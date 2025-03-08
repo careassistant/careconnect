@@ -16,6 +16,21 @@ class User < ApplicationRecord
 
   has_many :identities
 
+  # contacts can be, email, phonenumber, address, messenger, instagram
+  has_many :contacts, class_name: 'Contact::Record', as: :owner, dependent: :destroy do
+    def address
+      addresses.primary.first
+    end
+
+    def number
+      numbers.primary.first
+    end
+
+    def email
+      emails.primary.first
+    end
+  end
+
   validates :email, length: { in: 6..256, allow_blank: true },
                     format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true },
                     uniqueness: { case_sensitive: false }

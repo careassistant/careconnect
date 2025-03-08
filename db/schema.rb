@@ -10,14 +10,39 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_08_083814) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_08_085551) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
+  create_table "contact_records", force: :cascade do |t|
+    t.string "type"
+    t.string "identity"
+    t.string "title"
+    t.boolean "primary"
+    t.string "address_line_1"
+    t.string "address_line_2"
+    t.string "state"
+    t.string "city"
+    t.string "zipcode"
+    t.string "country_code", limit: 3
+    t.float "lat"
+    t.float "lng"
+    t.string "owner_type"
+    t.bigint "owner_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["identity"], name: "index_contact_records_on_identity"
+    t.index ["owner_type", "owner_id"], name: "index_contact_records_on_owner"
+    t.index ["type", "owner_type", "identity"], name: "index_on_contact_records_polymorphic_identity"
+    t.index ["type", "owner_type", "owner_id", "primary"], name: "index_on_contact_records_polymorphic_primary"
+    t.index ["type", "owner_type", "owner_id"], name: "index_on_contact_records_polymorphic_id"
+    t.index ["type"], name: "index_contact_records_on_type"
+  end
+
   create_table "identities", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.bigint "user_id"
     t.integer "medium"
     t.string "identifier"
-    t.uuid "user_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["medium", "identifier"], name: "index_identities_on_medium_and_identifier", unique: true
