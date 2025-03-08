@@ -8,6 +8,7 @@ gem "good_migrations"
 gem "importmap-rails"
 gem "jbuilder"
 gem "kamal", require: false
+gem "nanoid"
 gem "omniauth"
 gem "omniauth-rails_csrf_protection"
 gem "pg", "~> 1.1"
