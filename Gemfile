@@ -26,10 +26,14 @@ group :development, :test do
 end
 
 group :development do
+  gem "awesome_print"
   gem "bundler-audit", require: false
+  gem "debug", require: false, group: :development, platforms: :mri
   gem "erb_lint", require: false
   gem "letter_opener"
   gem "pgcli-rails"
+  gem "pry-rails" # Enable pry in console automatically
+  gem "pry-stack_explorer" # Enable pry in console automatically
   gem "rubocop", require: false
   gem "rubocop-capybara", require: false
   gem "rubocop-factory_bot", require: false
