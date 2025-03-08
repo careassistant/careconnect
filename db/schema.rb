@@ -58,9 +58,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_08_104707) do
     t.datetime "updated_at", null: false
     t.index ["identity"], name: "index_contact_records_on_identity"
     t.index ["owner_type", "owner_id"], name: "index_contact_records_on_owner"
-    t.index ["type", "owner_type", "identity"], name: "index_on_contact_records_polymorphic_identity"
+    t.index ["type", "owner_type", "identity"], name: "index_on_contact_records_polymorphic_identity", unique: true
     t.index ["type", "owner_type", "owner_id", "primary"], name: "index_on_contact_records_polymorphic_primary"
-    t.index ["type", "owner_type", "owner_id"], name: "index_on_contact_records_polymorphic_id"
     t.index ["type"], name: "index_contact_records_on_type"
   end
 

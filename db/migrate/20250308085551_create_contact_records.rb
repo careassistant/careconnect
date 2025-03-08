@@ -20,10 +20,9 @@ class CreateContactRecords < ActiveRecord::Migration[8.0]
 
       t.belongs_to :owner, type: :uuid, polymorphic: true
       t.timestamps
-    end
 
-    add_index :contact_records, [:type, :owner_type, :identity], name: :index_on_contact_records_polymorphic_identity
-    add_index :contact_records, [:type, :owner_type, :owner_id], name: :index_on_contact_records_polymorphic_id
-    add_index :contact_records, [:type, :owner_type, :owner_id, :primary], name: :index_on_contact_records_polymorphic_primary
+      t.index [:type, :owner_type, :identity], name: :index_on_contact_records_polymorphic_identity, unique: true
+      t.index [:type, :owner_type, :owner_id, :primary], name: :index_on_contact_records_polymorphic_primary
+    end
   end
 end
