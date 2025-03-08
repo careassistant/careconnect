@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_08_085551) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_08_094443) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -28,7 +28,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_08_085551) do
     t.float "lat"
     t.float "lng"
     t.string "owner_type"
-    t.bigint "owner_id"
+    t.uuid "owner_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["identity"], name: "index_contact_records_on_identity"
@@ -39,8 +39,59 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_08_085551) do
     t.index ["type"], name: "index_contact_records_on_type"
   end
 
+  create_table "conversation_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "channel_type"
+    t.uuid "channel_id"
+    t.string "author_type"
+    t.uuid "author_id"
+    t.string "recipient_type"
+    t.uuid "recipient_id"
+    t.string "message_identifier"
+    t.string "subject"
+    t.text "body"
+    t.jsonb "messages"
+    t.datetime "received_at"
+    t.datetime "sent_at"
+    t.datetime "read_at"
+    t.datetime "unsent_at"
+    t.datetime "removed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_type", "author_id"], name: "index_conversation_records_on_author"
+    t.index ["channel_type", "channel_id"], name: "index_conversation_records_on_channel"
+    t.index ["created_at"], name: "index_conversation_records_on_created_at"
+    t.index ["message_identifier"], name: "index_conversation_records_on_message_identifier"
+    t.index ["recipient_type", "recipient_id"], name: "index_conversation_records_on_recipient"
+    t.index ["sent_at"], name: "index_conversation_records_on_sent_at"
+  end
+
+  create_table "conversation_threads", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.bigint "record_id"
+    t.string "author_type"
+    t.uuid "author_id"
+    t.string "recipient_type"
+    t.uuid "recipient_id"
+    t.string "message_identifier"
+    t.integer "status"
+    t.string "subject"
+    t.text "body"
+    t.datetime "received_at"
+    t.datetime "sent_at"
+    t.datetime "read_at"
+    t.datetime "unsent_at"
+    t.datetime "removed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_type", "author_id"], name: "index_conversation_threads_on_author"
+    t.index ["created_at"], name: "index_conversation_threads_on_created_at"
+    t.index ["message_identifier"], name: "index_conversation_threads_on_message_identifier"
+    t.index ["recipient_type", "recipient_id"], name: "index_conversation_threads_on_recipient"
+    t.index ["record_id"], name: "index_conversation_threads_on_record_id"
+    t.index ["sent_at"], name: "index_conversation_threads_on_sent_at"
+  end
+
   create_table "identities", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.bigint "user_id"
+    t.uuid "user_id"
     t.integer "medium"
     t.string "identifier"
     t.datetime "created_at", null: false

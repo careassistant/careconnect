@@ -18,7 +18,7 @@ class CreateContactRecords < ActiveRecord::Migration[8.0]
       t.float :lat, default: nil, null: true
       t.float :lng, default: nil, null: true
 
-      t.belongs_to :owner, polymorphic: true
+      t.belongs_to :owner, type: :uuid, polymorphic: true
       t.timestamps
     end
 
