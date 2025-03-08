@@ -1,52 +1,24 @@
-# care_connect
+# README
 
-This is a Rails 8.0 app.
+This README would normally document whatever steps are necessary to get the
+application up and running.
 
-## Prerequisites
+Things you may want to cover:
 
-This project requires:
+* Ruby version
 
-- Ruby (see [.ruby-version](./.ruby-version)), preferably managed using [rbenv](https://github.com/rbenv/rbenv)
-- Node 20 (LTS) or newer
-- Yarn 1.x (classic)
-- PostgreSQL must be installed and accepting connections
+* System dependencies
 
-On macOS, these [Homebrew](http://brew.sh) packages are recommended:
+* Configuration
 
-```
-brew install rbenv
-brew install node
-brew install yarn
-brew install postgresql@17
-```
+* Database creation
 
-## Getting started
+* Database initialization
 
-### bin/setup
+* How to run the test suite
 
-Run this script to install necessary dependencies and prepare the Rails app to be started for the first time.
+* Services (job queues, cache servers, search engines, etc.)
 
-```
-bin/setup
-```
+* Deployment instructions
 
-> [!TIP]
-> The `bin/setup` script is idempotent and is designed to be run often. You should run it every time you pull code that introduces new dependencies or makes other significant changes to the project.
-
-### Run the app!
-
-Start the Rails server with this command:
-
-```
-bin/dev
-```
-
-The app will be located at <http://localhost:3000/>.
-
-## Development
-
-Use this command to run the full suite of automated tests:
-
-```
-bin/rake
-```
+* ...
