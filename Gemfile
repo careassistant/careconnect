@@ -3,6 +3,7 @@
 source "https://rubygems.org"
 
 gem "bootsnap", require: false
+gem "devise"
 gem "good_migrations"
 gem "importmap-rails"
 gem "jbuilder"
