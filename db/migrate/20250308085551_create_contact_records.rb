@@ -2,7 +2,7 @@
 
 class CreateContactRecords < ActiveRecord::Migration[8.0]
   def change
-    create_table :contact_records do |t|
+    create_table :contact_records, id: :uuid do |t|
       t.string :type, index: true
       t.string :identity, index: true
 

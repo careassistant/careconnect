@@ -14,7 +14,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_08_085551) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
-  create_table "contact_records", force: :cascade do |t|
+  create_table "contact_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "type"
     t.string "identity"
     t.string "title"
