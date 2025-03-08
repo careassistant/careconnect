@@ -12,4 +12,6 @@ class User < ApplicationRecord
     :timeoutable,
     :trackable,
     :omniauthable
+
+  # has_many :identities
 end
