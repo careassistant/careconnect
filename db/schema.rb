@@ -10,9 +10,34 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_08_094443) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_08_104707) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "calendar_attendees", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "event_id"
+    t.string "participant_type"
+    t.uuid "participant_id"
+    t.string "role"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_calendar_attendees_on_event_id"
+    t.index ["participant_type", "participant_id"], name: "index_calendar_attendees_on_participant"
+  end
+
+  create_table "calendar_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "owner_id"
+    t.integer "status"
+    t.string "title"
+    t.text "description"
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id"], name: "index_calendar_events_on_owner_id"
+    t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
+    t.index ["status"], name: "index_calendar_events_on_status"
+  end
 
   create_table "contact_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "type"

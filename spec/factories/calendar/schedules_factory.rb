@@ -1,0 +1,6 @@
+# frozen_string_literal: true
+
+FactoryBot.define do
+  factory :calendar_schedule, class: "Calendar::Schedule" do
+  end
+end
