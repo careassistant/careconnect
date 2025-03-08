@@ -4,6 +4,11 @@ source "https://rubygems.org"
 
 gem "bootsnap", require: false
 gem "devise"
+gem "dry-monads"
+gem "dry-matcher"
+gem "dry-transaction"
+gem "dry-container"
+gem "dry-struct"
 gem "good_migrations"
 gem "importmap-rails"
 gem "jbuilder"
