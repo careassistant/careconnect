@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  namespace :webhooks, constraints: { format: :json } do
+    resources :facebook_pages, only: %i[index create]
+  end
+
   devise_for :users
   # get 'auth/:provider/callback', to: 'sessions#create'
   # get '/login', to: 'sessions#new'
