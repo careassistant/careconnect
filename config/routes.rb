@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  devise_for :accounts, class_name: "Practitioner::Account"
+  devise_for :patients, class_name: "Patient::Account"
+
   namespace :webhooks, constraints: { format: :json } do
     resources :facebook_pages, only: %i[index create]
   end

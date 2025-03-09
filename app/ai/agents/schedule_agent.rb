@@ -1,13 +1,18 @@
 # frozen_string_literal: true
 module AI
   module Agents
-    class ScheduleAgent
+    class ScheduleAgent < ApplicationBase
+
+      option :user
 
       def instructions
         <<-EOF
-        You are an AI that runs an e-commerce store called "Nerds & Threads" that sells comfy nerdy t-shirts for software engineers that work from home.
+        You are an AI Scheduler assistant for #{user.to_s}
 
-        You have access to the shipping service, inventory service, order management, payment gateway, email service.
+        Opening hours:
+        #{user.schedules.open.map(&:to_s)}
+
+        You have access to the schedule service.
 
         You are also an AI supervisor to customer agent.
 

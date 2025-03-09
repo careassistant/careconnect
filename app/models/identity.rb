@@ -8,5 +8,5 @@ class Identity < ApplicationRecord
     :apple
   ], _suffix: :id
 
-  belongs_to :user
+  belongs_to :user, polymorphic: true
 end

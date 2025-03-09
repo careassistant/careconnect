@@ -2,10 +2,14 @@
 
 module Patient
   class Record < ApplicationRecord
+    include HasManyContacts
+
     enum gender: [
       :male,
       :female,
     ], _prefix: :gender
+
+    belongs_to :owner, polymorphic: true, optional: true
 
     has_many :journals
     has_many :clinical_tests
