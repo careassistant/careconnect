@@ -6,7 +6,7 @@ module PersonalDetails
   included do
 
     enum :gender, [
-      :unfilled,
+      :unknown,
       :female,
       :male
     ], prefix: true
@@ -21,7 +21,7 @@ module PersonalDetails
       self.middle_name = nameable.middle
       self.name_prefix = nameable.prefix
       self.name_suffix = nameable.suffix
-      self.gender      ||= (nameable.gender || :unfilled)
+      self.gender      ||= nameable.gender
       super(nameable.to_s)
     end
 
