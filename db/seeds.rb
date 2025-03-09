@@ -15,7 +15,13 @@ User.delete_all
 Practitioner::Account.delete_all
 Practitioner::Record.delete_all
 Practitioner::Organization.delete_all
-FactoryBot.create(:practitioner_account, :with_organization)
+FactoryBot.create(:practitioner_account, :with_organizations)
+
+Patient::Account.delete_all
+Patient::Record.delete_all
+Patient::Journal.delete_all
+Patient::ClinicalTest.delete_all
+FactoryBot.create(:patient_account, :with_records)
 
 # Calendar::Schedule.delete_all
 # FactoryBot.create(:calendar_schedule)

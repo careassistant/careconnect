@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
-class Patient::Account < ApplicationRecord
-  # Include default devise modules. Others available are:
-  # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
-  devise :database_authenticatable,
-    :registerable,
-    :recoverable,
-    :rememberable,
-    :validatable
+module Patient
+  class Account < ApplicationRecord
+    include UserLogin
+    include PersonalDetails
+
+    has_many :records
+  end
 end

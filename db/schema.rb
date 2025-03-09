@@ -171,18 +171,25 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
   end
 
   create_table "patient_clinical_tests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id"
     t.string "name"
+    t.text "summary"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_patient_clinical_tests_on_account_id"
   end
 
   create_table "patient_journals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id"
     t.text "entry"
+    t.integer "status"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_patient_journals_on_account_id"
   end
 
   create_table "patient_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id"
     t.string "name"
     t.string "first_name"
     t.string "last_name"
@@ -194,6 +201,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
     t.date "birth_date"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_patient_records_on_account_id"
   end
 
   create_table "practitioner_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

@@ -10,7 +10,7 @@ FactoryBot.define do
       user.skip_confirmation!
     end
 
-    trait :with_organization do
+    trait :with_organizations do
       transient do
         organization_count { 1 }
       end

@@ -2,6 +2,7 @@
 
 FactoryBot.define do
   factory :patient_record, class: "Patient::Record" do
-    name { "MyString" }
+    name { Faker::Name.name }
+    birth_date { Faker::Date.birthday }
   end
 end
