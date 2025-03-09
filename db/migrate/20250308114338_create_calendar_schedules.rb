@@ -3,7 +3,7 @@
 class CreateCalendarSchedules < ActiveRecord::Migration[8.0]
   def change
     create_table :calendar_schedules, id: :uuid do |t|
-      t.belongs_to :owner, type: :uuid
+      t.belongs_to :owner, type: :uuid, polymorphic: true
       t.integer :status, index: true
 
       t.string :title
@@ -13,7 +13,7 @@ class CreateCalendarSchedules < ActiveRecord::Migration[8.0]
 
       t.timestamps
 
-      t.index [:starts_at, :ends_at]
+      # t.index [:starts_at, :ends_at]
     end
   end
 end

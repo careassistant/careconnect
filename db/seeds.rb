@@ -9,3 +9,7 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+User.delete_all
+Calendar::Schedule.delete_all
+FactoryBot.create(:calendar_schedule)

@@ -35,11 +35,6 @@ class User < ApplicationRecord
                     format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true },
                     uniqueness: { case_sensitive: false }
 
-  validates :user_name, length: { in: 4..256, allow_blank: true },
-                        format: { with: VALID_USERNAME_REGEX, allow_blank: true },
-                        uniqueness: { case_sensitive: false, allow_blank: true, scope: :active_organization_id },
-                        presence: { unless: :email? }
-
   validates :first_name, length: { in: 2..256, allow_blank: true }
   validates :last_name, length: { in: 2..256, allow_blank: true }
 end

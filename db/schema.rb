@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_08_104707) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_08_115235) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -37,6 +37,19 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_08_104707) do
     t.index ["owner_id"], name: "index_calendar_events_on_owner_id"
     t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
     t.index ["status"], name: "index_calendar_events_on_status"
+  end
+
+  create_table "calendar_schedules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "owner_type"
+    t.uuid "owner_id"
+    t.integer "status"
+    t.string "title"
+    t.text "description"
+    t.text "rrule"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_calendar_schedules_on_owner"
+    t.index ["status"], name: "index_calendar_schedules_on_status"
   end
 
   create_table "contact_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -122,6 +135,32 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_08_104707) do
     t.datetime "updated_at", null: false
     t.index ["medium", "identifier"], name: "index_identities_on_medium_and_identifier", unique: true
     t.index ["user_id"], name: "index_identities_on_user_id"
+  end
+
+  create_table "patient_clinical_tests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "patient_journals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.text "entry"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "patient_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name"
+    t.string "first_name"
+    t.string "last_name"
+    t.string "middle_name"
+    t.string "name_prefix"
+    t.string "name_suffix"
+    t.integer "gender"
+    t.string "citizenship"
+    t.date "birth_date"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

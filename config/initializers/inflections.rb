@@ -16,3 +16,14 @@
 # ActiveSupport::Inflector.inflections(:en) do |inflect|
 #   inflect.acronym "RESTful"
 # end
+
+ActiveSupport::Inflector.inflections(:en) do |inflect|
+  inflect.acronym 'ID'
+  inflect.acronym 'MSISDN'
+  inflect.acronym 'URL'
+  inflect.acronym 'GQL'
+  inflect.acronym 'HTML'
+  inflect.acronym 'SMS'
+  inflect.acronym 'SES'
+  inflect.acronym 'AI'
+end

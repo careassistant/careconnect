@@ -3,6 +3,8 @@
 source "https://rubygems.org"
 
 gem "bootsnap", require: false
+gem "business_time"
+gem "csv"
 gem "devise"
 gem "dry-monads"
 gem "dry-matcher"
@@ -11,6 +13,7 @@ gem "dry-container"
 gem "dry-struct"
 gem "good_migrations"
 gem "importmap-rails"
+gem "ice_cube"
 gem "jbuilder"
 gem "kamal", require: false
 gem "nameable"
@@ -35,6 +38,7 @@ group :development, :test do
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   gem "dotenv", ">= 3.0"
   gem "factory_bot_rails"
+  gem "faker"
   gem "rspec-rails"
 end
 
