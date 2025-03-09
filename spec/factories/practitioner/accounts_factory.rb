@@ -15,8 +15,8 @@ FactoryBot.define do
         organization_count { 1 }
       end
 
-      before(:create) do |account, evaluator|
-        build_list(:practitioner_record, evaluator.organization_count, account: account)
+      after(:create) do |account, evaluator|
+        create_list(:practitioner_record, evaluator.organization_count, account: account)
       end
     end
   end

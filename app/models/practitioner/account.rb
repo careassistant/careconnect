@@ -6,5 +6,7 @@ module Practitioner
     include PersonalDetails
 
     has_many :records
+
+    has_many :schedules, class_name: 'Calendar::Schedule', as: :owner
   end
 end

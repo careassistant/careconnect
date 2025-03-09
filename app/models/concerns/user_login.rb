@@ -11,8 +11,8 @@ module UserLogin
       :confirmable,
       :lockable,
       :timeoutable,
-      :trackable,
-      :omniauthable
+      :trackable
+      # :omniauthable
 
     has_many :identities, as: :user
 

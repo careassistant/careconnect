@@ -76,8 +76,13 @@ GEM
       uri (>= 0.13.1)
     addressable (2.8.7)
       public_suffix (>= 2.0.2, < 7.0)
+    anthropic (0.3.2)
+      event_stream_parser (>= 0.3.0, < 2.0.0)
+      faraday (>= 1)
+      faraday-multipart (>= 1)
     ast (2.4.2)
     awesome_print (1.9.2)
+    baran (0.1.12)
     base64 (0.2.0)
     bcrypt (3.1.20)
     bcrypt_pbkdf (1.1.1)
@@ -154,6 +159,7 @@ GEM
       concurrent-ruby (~> 1.0)
       dry-core (~> 1.1)
     dry-inflector (1.2.0)
+    dry-initializer (3.2.0)
     dry-logic (1.6.0)
       bigdecimal
       concurrent-ruby (~> 1.0)
@@ -193,6 +199,7 @@ GEM
     erubi (1.13.1)
     et-orbi (1.2.11)
       tzinfo
+    event_stream_parser (1.0.0)
     factory_bot (6.5.1)
       activesupport (>= 6.1.0)
     factory_bot_rails (6.4.4)
@@ -200,6 +207,14 @@ GEM
       railties (>= 5.0.0)
     faker (3.5.1)
       i18n (>= 1.8.11, < 2)
+    faraday (2.12.2)
+      faraday-net_http (>= 2.0, < 3.5)
+      json
+      logger
+    faraday-multipart (1.1.0)
+      multipart-post (~> 2.0)
+    faraday-net_http (3.4.0)
+      net-http (>= 0.5.0)
     fugit (1.11.1)
       et-orbi (~> 1, >= 1.2.11)
       raabro (~> 1.4)
@@ -227,6 +242,8 @@ GEM
       actionview (>= 5.0.0)
       activesupport (>= 5.0.0)
     json (2.10.1)
+    json-schema (4.3.1)
+      addressable (>= 2.8)
     kamal (2.5.3)
       activesupport (>= 7.0)
       base64 (~> 0.2)
@@ -238,6 +255,12 @@ GEM
       sshkit (>= 1.23.0, < 2.0)
       thor (~> 1.3)
       zeitwerk (>= 2.6.18, < 3.0)
+    langchainrb (0.19.0)
+      baran (~> 0.1.9)
+      json-schema (~> 4)
+      matrix
+      pragmatic_segmenter (~> 0.3.0)
+      zeitwerk (~> 2.5)
     language_server-protocol (3.17.0.4)
     launchy (3.1.1)
       addressable (~> 2.8)
@@ -261,8 +284,11 @@ GEM
     mini_mime (1.1.5)
     minitest (5.25.4)
     msgpack (1.8.0)
+    multipart-post (2.4.1)
     nameable (1.1.4)
     nanoid (2.0.0)
+    net-http (0.6.0)
+      uri
     net-imap (0.5.6)
       date
       net-protocol
@@ -312,6 +338,7 @@ GEM
       railties (>= 4.2.0)
     pp (0.6.2)
       prettyprint
+    pragmatic_segmenter (0.3.24)
     prettyprint (0.2.0)
     propshaft (1.1.0)
       actionpack (>= 7.0.0)
@@ -434,6 +461,10 @@ GEM
       rubocop (>= 1.72.1, < 2.0)
       rubocop-ast (>= 1.38.0, < 2.0)
     ruby-next-core (1.1.1)
+    ruby-openai (7.4.0)
+      event_stream_parser (>= 0.3.0, < 2.0.0)
+      faraday (>= 1)
+      faraday-multipart (>= 1)
     ruby-progressbar (1.13.0)
     ruby2_keywords (0.0.5)
     rubyzip (2.4.1)
@@ -519,6 +550,7 @@ PLATFORMS
 
 DEPENDENCIES
   action_policy
+  anthropic
   awesome_print
   bootsnap
   brakeman
@@ -531,6 +563,7 @@ DEPENDENCIES
   devise
   dotenv (>= 3.0)
   dry-container
+  dry-initializer
   dry-matcher
   dry-monads
   dry-struct
@@ -538,11 +571,13 @@ DEPENDENCIES
   erb_lint
   factory_bot_rails
   faker
+  faraday
   good_migrations
   ice_cube
   importmap-rails
   jbuilder
   kamal
+  langchainrb (= 0.19.0)
   letter_opener
   nameable
   nanoid
@@ -562,6 +597,7 @@ DEPENDENCIES
   rubocop-factory_bot
   rubocop-performance
   rubocop-rails
+  ruby-openai
   selenium-webdriver
   solid_cable
   solid_cache

@@ -11,5 +11,7 @@ module Practitioner
 
     belongs_to :account
     belongs_to :organization
+
+    delegate :schedules, to: :account
   end
 end
