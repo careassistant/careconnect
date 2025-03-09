@@ -8,7 +8,6 @@ Rails.application.routes.draw do
     resources :facebook_pages, only: %i[index create]
   end
 
-  devise_for :users
   # get 'auth/:provider/callback', to: 'sessions#create'
   # get '/login', to: 'sessions#new'
   root "home#index"

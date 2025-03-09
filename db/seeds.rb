@@ -10,8 +10,6 @@
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
 
-User.delete_all
-
 Practitioner::Account.delete_all
 Practitioner::Record.delete_all
 Practitioner::Organization.delete_all
