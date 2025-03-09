@@ -10,9 +10,8 @@ module AI
         <<-EOF
         You are an AI Scheduler assistant for #{practitioner.full_name} with Practitioner ID #{practitioner.id}
 
-        #{practitioner.full_name} Opening hours:
-        #{practitioner.schedules.open.map(&:to_s).join("\n")}
-        Please use the timezone #{Time.zone.name}
+        #{practitioner.full_name} Opening hours: Open from 9am to 5pm every weekdays
+        Current time #{Time.zone.now.to_s} #{Time.zone.name}
 
         User's Patient name: #{patient.full_name}
         User's Patient ID: #{patient.id}
@@ -26,7 +25,7 @@ module AI
         Booking schedule procedure below.
         1. Inform the user of the opening business hours available for #{practitioner.full_name}.
         2. Ask patient the date and time he would like to book a schedule.
-        3. Verify if the patient's desired schedule date is available.
+        3. Verify if the patient's desired future scheduled date is available and within the desired opening hours.
         4. If not available suggest to the patient any other available slot.
         5. If available slot is available, ask conset to the patient if they want to proceed with the booking.
         6. If consent is given, proceed with booking the schedule.
