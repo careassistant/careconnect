@@ -11,5 +11,11 @@
 #   end
 
 User.delete_all
-Calendar::Schedule.delete_all
-FactoryBot.create(:calendar_schedule)
+
+Practitioner::Account.delete_all
+Practitioner::Record.delete_all
+Practitioner::Organization.delete_all
+FactoryBot.create(:practitioner_account, :with_organization)
+
+# Calendar::Schedule.delete_all
+# FactoryBot.create(:calendar_schedule)

@@ -5,10 +5,11 @@ module PersonalDetails
 
   included do
 
-    enum gender: [
-      :male,
+    enum :gender, [
+      :unfilled,
       :female,
-    ], _prefix: :gender
+      :male
+    ], prefix: true
 
     validates :first_name, length: { in: 2..256, allow_blank: true }
     validates :last_name, length: { in: 2..256, allow_blank: true }
@@ -20,6 +21,7 @@ module PersonalDetails
       self.middle_name = nameable.middle
       self.name_prefix = nameable.prefix
       self.name_suffix = nameable.suffix
+      self.gender      ||= (nameable.gender || :unfilled)
       super(nameable.to_s)
     end
 

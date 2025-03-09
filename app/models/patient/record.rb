@@ -3,13 +3,14 @@
 module Patient
   class Record < ApplicationRecord
     include HasManyContacts
+    include PersonalDetails
 
     enum gender: [
       :male,
       :female,
     ], _prefix: :gender
 
-    belongs_to :owner, polymorphic: true, optional: true
+    belongs_to :account
 
     has_many :journals
     has_many :clinical_tests

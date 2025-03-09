@@ -2,7 +2,7 @@
 
 class User < ApplicationRecord
   include HasManyContacts
-  include DeviseUser
+  # include DeviseUser
 
   has_many :schedules, class_name: 'Calendar::Schedule', as: :owner, dependent: :destroy
 
