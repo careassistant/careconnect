@@ -2,6 +2,11 @@
 
 FactoryBot.define do
   factory :calendar_event, class: "Calendar::Event" do
-    start_at { "2025-03-08 18:39:40" }
+    transient do
+      booked_date { WorkingHours.next_working_time(1.day.from_now) }
+    end
+
+    title { 'Booked event' }
+    starts_at { |e| e.booked_date }
   end
 end

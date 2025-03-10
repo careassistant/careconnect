@@ -4,21 +4,11 @@ module Calendar
   class WorkingHour < ApplicationRecord
     belongs_to :owner, polymorphic: true
 
-    WDAY = {
-      :sun => 0,
-      :mon => 1,
-      :tue => 2,
-      :wed => 3,
-      :thu => 4,
-      :fri => 5,
-      :sat => 6,
-    }
-
     def wday_sym
       WDAY.key(wday)
     end
 
-    def shift_hours
+    def hours
       { opening.hour.strftime => closing.hour.strftime }
     end
 

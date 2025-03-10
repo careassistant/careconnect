@@ -42,18 +42,27 @@ RSpec.shared_examples "WorkingHourSchedule" do
           let!(:holiday_once_tomorrow) { create(:calendar_schedule, :once_holiday, owner: subject, date: 1.day.ago) }
           let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
 
-          it "is false for scheduled date" do
+          it "is available for scheduled date" do
             expect(subject.working_hours.available?(scheduled_date)).to be_truthy
           end
         end
       end
+
+      context "when scheduled date is blocked by calendar event" do
+        let!(:booked_calendar_event) { create(:calendar_event, owner: subject, booked_date: scheduled_date) }
+        let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+        it "is blocked for the scheduled date" do
+          expect(subject.events.blocked?(scheduled_date)).to be_truthy
+        end
+      end
     end
 
-    describe '.to_hash' do
+    describe '.config_working_hours' do
       let!(:working_hours) { subject.working_hours.setup_default_working_hours }
 
       it "returns a hash configuration for working_hours" do
-        expect(subject.working_hours.to_hash).to eq(WorkingHours::Config.working_hours)
+        expect(subject.working_hours.config_working_hours).to eq(WorkingHours::Config.working_hours)
       end
     end
 
