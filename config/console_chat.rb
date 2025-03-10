@@ -1,13 +1,12 @@
 def format_message(message)
-  {
+  [
     emoji: format_role(message.role),
     role: message.role,
-    content: format_content(message)
-  }
+  ]
 end
 
 def format_content(message)
-  message.content.empty? ? message.tool_calls&.first.dig("function") : message.content
+  message.content.empty? ? message.tool_calls&.first.dig("function") : message.content.yellow
 end
 
 def format_role(role)
@@ -47,6 +46,7 @@ def chat(message)
   assistant.messages.each do |message|
     next if message.object_id < @last_message_object_id
     ap format_message(message)
+    puts format_content(message)
   end
   @last_message_object_id = assistant.messages.last.object_id
 end
