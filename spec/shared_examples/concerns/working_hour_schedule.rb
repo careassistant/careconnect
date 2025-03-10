@@ -41,6 +41,21 @@ RSpec.shared_examples "WorkingHourSchedule" do
           end.to change(subject.events, :count).by(1)
         end
       end
+
+      context "when scheduled date is not available" do
+        let!(:guest) { create(:patient_account, :with_records) }
+        let!(:booked_calendar_event) { create(:calendar_event, owner: subject, booked_date: scheduled_date) }
+        let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
+
+        it "successfully booked the scheduled event" do
+          expect(
+            subject.events
+                   .book(scheduled_date)
+                   .for(guest)
+                   .save
+          ).to be_falsy
+        end
+      end
     end
   end
 
