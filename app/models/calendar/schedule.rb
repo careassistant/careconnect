@@ -2,7 +2,6 @@
 
 module Calendar
   class Schedule < ApplicationRecord
-    belongs_to :owner, polymorphic: true
 
     enum :status, [
       :upcoming,
@@ -14,6 +13,10 @@ module Calendar
       :recurring,
       :once
     ], prefix: true
+
+    belongs_to :owner, polymorphic: true
+
+    scope :on, ->(datetime) { where(arel_table[:starts_at].gteq(datetime)).or(occurrence_recurring) }
 
     validates :rrule, presence: true
 

@@ -2,6 +2,9 @@ module WorkingHourSchedule
   extend ActiveSupport::Concern
 
   included do
+
+    has_many :schedules, class_name: 'Calendar::Schedule', as: :owner
+
     has_many :events, class_name: 'Calendar::Event', as: :owner do
       def config_working_hours(datetime)
         all.on(datetime).group_by(&:wday_sym).to_h do |wday, event_records|
@@ -25,8 +28,6 @@ module WorkingHourSchedule
       end
     end
 
-    has_many :schedules, class_name: 'Calendar::Schedule', as: :owner
-
     has_many :working_hours, class_name: 'Calendar::WorkingHour', as: :owner do
 
       def available?(datetime)
@@ -34,7 +35,7 @@ module WorkingHourSchedule
 
         WorkingHours::Config.with_config(
           working_hours: config_working_hours,
-          holidays: owner.schedules.map(&:upcoming_date),
+          holidays: owner.schedules.on(datetime).map(&:upcoming_date),
           time_zone: owner.timezone,
         ) { datetime.in_working_hours? }
       end
