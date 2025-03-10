@@ -21,7 +21,7 @@ module AI
       end
 
       def opening_hours(practitioner_id:)
-        practitioner = Practitioner::Record.find(practitioner_id)
+        practitioner = Practitioner::Account.find(practitioner_id)
         [
           'Opening hours schedule',
           practitioner.schedules.open.map(&:to_s)
@@ -30,9 +30,9 @@ module AI
 
       def verify_schedule(future_date:, patient_id:, practitioner_id:)
         lookup_date = Time.zone.parse(future_date)
-        practitioner = Practitioner::Record.find(practitioner_id)
-        available = practitioner.working_hours.available?(future_date)
-        blocked = practitioner.events.blocked?(future_date)
+        practitioner = Practitioner::Account.find(practitioner_id)
+        available = practitioner.working_hours.available?(lookup_date)
+        blocked = practitioner.events.blocked?(lookup_date)
 
         if available && !blocked
           "Congratulations the date #{lookup_date} is available for booking."
@@ -43,7 +43,15 @@ module AI
 
       def book_schedule(scheduled_date:, patient_id:, practitioner_id:)
         booked_date = Time.zone.parse(scheduled_date)
-        "Congratulations you've booked the date #{booked_date}"
+        practitioner = Practitioner::Account.find(practitioner_id)
+        patient = Patient::Record.find patient_id
+
+        event = practitioner.events.book(booked_date).for(patient)
+        if event.save
+          "Congratulations you've booked the date #{booked_date}"
+        else
+          "Unfortunately the #{booked_date} is not available."
+        end
       end
     end
   end
