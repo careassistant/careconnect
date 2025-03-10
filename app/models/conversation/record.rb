@@ -18,7 +18,5 @@ module Conversation
     belongs_to :recipient # Contact::FacebookPage
 
     has_many :threads
-
-    default_scope { order(sent_id: :asc) }
   end
 end

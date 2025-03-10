@@ -16,6 +16,7 @@ gem "dry-container"
 gem "dry-struct"
 gem "faraday"
 gem "good_migrations"
+gem "hashid-rails"
 gem "importmap-rails"
 gem "ice_cube"
 gem "icalendar" # https://stackoverflow.com/a/40407600
