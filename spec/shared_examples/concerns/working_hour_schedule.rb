@@ -56,6 +56,18 @@ RSpec.shared_examples "WorkingHourSchedule" do
           expect(subject.events.blocked?(scheduled_date)).to be_truthy
         end
       end
+
+      context "when scheduled date is available by calendar event" do
+        let!(:booked_calendar_event) do
+          create(:calendar_event, owner: subject, booked_date: WorkingHours.next_working_time(1.day.from_now))
+        end
+
+        let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
+
+        it "is available for the scheduled date" do
+          expect(subject.events.blocked?(scheduled_date)).to be_falsy
+        end
+      end
     end
 
     describe '.config_working_hours' do

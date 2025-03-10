@@ -15,8 +15,11 @@ module WorkingHourSchedule
       def blocked?(datetime)
         owner = proxy_association.owner
 
+        blocked_hours = config_working_hours(datetime)
+        return false if blocked_hours.blank?
+
         WorkingHours::Config.with_config(
-          working_hours: config_working_hours(datetime),
+          working_hours: blocked_hours,
           time_zone: owner.timezone,
         ) { datetime.in_working_hours? }
       end
