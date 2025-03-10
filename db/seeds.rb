@@ -14,16 +14,25 @@ require 'factory_bot'
 # Include FactoryBot methods
 include FactoryBot::Syntax::Methods
 
-Practitioner::Account.delete_all
-Practitioner::Record.delete_all
-Practitioner::Organization.delete_all
-practitioner = create(:practitioner_account, :with_organizations)
+[
+  Calendar::Schedule,
+  Calendar::WorkingHour,
+  Calendar::Event,
+  Calendar::Attendee,
 
-Calendar::Schedule.delete_all
+  Practitioner::Account,
+  Practitioner::Record,
+  Practitioner::Organization,
+
+  Patient::Account,
+  Patient::Record,
+  Patient::Journal,
+  Patient::ClinicalTest
+].map(&:delete_all)
+
+practitioner = create(:practitioner_account, :with_organizations)
+practitioner.working_hours.setup_default_working_hours
+
 create(:calendar_schedule, owner: practitioner)
 
-Patient::Account.delete_all
-Patient::Record.delete_all
-Patient::Journal.delete_all
-Patient::ClinicalTest.delete_all
 create(:patient_account, :with_records)

@@ -26,20 +26,13 @@ module WorkingHourSchedule
           time_zone: owner.timezone,
         ) { datetime.in_working_hours? }
       end
+
+      def book(datetime)
+        build(starts_at: datetime)
+      end
     end
 
     has_many :working_hours, class_name: 'Calendar::WorkingHour', as: :owner do
-
-      def available?(datetime)
-        owner = proxy_association.owner
-
-        WorkingHours::Config.with_config(
-          working_hours: config_working_hours,
-          holidays: owner.schedules.on(datetime).map(&:upcoming_date),
-          time_zone: owner.timezone,
-        ) { datetime.in_working_hours? }
-      end
-
       def config_working_hours
         all.group_by(&:wday_sym).to_h do |wday, working_hour_records|
           [
@@ -47,6 +40,17 @@ module WorkingHourSchedule
             working_hour_records.map(&:hours).inject(&:merge)
           ]
         end
+      end
+
+      def available?(datetime)
+        owner = proxy_association.owner
+
+        opening_hours = config_working_hours
+        WorkingHours::Config.with_config(
+          working_hours: opening_hours,
+          holidays: owner.schedules.on(datetime).map(&:upcoming_date),
+          time_zone: owner.timezone,
+        ) { datetime.in_working_hours? }
       end
 
       def setup_default_working_hours

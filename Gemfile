@@ -18,6 +18,7 @@ gem "faraday"
 gem "good_migrations"
 gem "importmap-rails"
 gem "ice_cube"
+gem "icalendar" # https://stackoverflow.com/a/40407600
 gem "jbuilder"
 gem "kamal", require: false
 gem "nameable"

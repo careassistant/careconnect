@@ -4,6 +4,46 @@ RSpec.shared_examples "WorkingHourSchedule" do
 
   before { subject || raise(ArgumentError, "missing `subject`") }
 
+  describe '#events' do
+
+    describe '.blocked?' do
+      context "when scheduled date is blocked by calendar event" do
+        let!(:booked_calendar_event) { create(:calendar_event, owner: subject, booked_date: scheduled_date) }
+        let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+        it "is blocked for the scheduled date" do
+          expect(subject.events.blocked?(scheduled_date)).to be_truthy
+        end
+      end
+
+      context "when scheduled date is available by calendar event" do
+        let!(:booked_calendar_event) do
+          create(:calendar_event, owner: subject, booked_date: WorkingHours.next_working_time(1.day.from_now))
+        end
+
+        let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
+
+        it "is available for the scheduled date" do
+          expect(subject.events.blocked?(scheduled_date)).to be_falsy
+        end
+      end
+    end
+
+    describe '.book' do
+      context "when scheduled date is available to be booked" do
+        let!(:guest) { create(:patient_account, :with_records) }
+        let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
+
+        it "successfully booked the scheduled event" do
+          expect do
+            subject.events.book(scheduled_date).for(guest).save
+            subject.reload
+          end.to change(subject.events, :count).by(1)
+        end
+      end
+    end
+  end
+
   describe "#working_hours" do
     describe '.available?' do
       let!(:working_hours) { subject.working_hours.setup_default_working_hours }
@@ -45,27 +85,6 @@ RSpec.shared_examples "WorkingHourSchedule" do
           it "is available for scheduled date" do
             expect(subject.working_hours.available?(scheduled_date)).to be_truthy
           end
-        end
-      end
-
-      context "when scheduled date is blocked by calendar event" do
-        let!(:booked_calendar_event) { create(:calendar_event, owner: subject, booked_date: scheduled_date) }
-        let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
-
-        it "is blocked for the scheduled date" do
-          expect(subject.events.blocked?(scheduled_date)).to be_truthy
-        end
-      end
-
-      context "when scheduled date is available by calendar event" do
-        let!(:booked_calendar_event) do
-          create(:calendar_event, owner: subject, booked_date: WorkingHours.next_working_time(1.day.from_now))
-        end
-
-        let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
-
-        it "is available for the scheduled date" do
-          expect(subject.events.blocked?(scheduled_date)).to be_falsy
         end
       end
     end

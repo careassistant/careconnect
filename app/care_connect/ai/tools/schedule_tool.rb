@@ -30,7 +30,15 @@ module AI
 
       def verify_schedule(future_date:, patient_id:, practitioner_id:)
         lookup_date = Time.zone.parse(future_date)
-        "Congratulations the date #{lookup_date} is available for booking"
+        practitioner = Practitioner::Record.find(practitioner_id)
+        available = practitioner.working_hours.available?(future_date)
+        blocked = practitioner.events.blocked?(future_date)
+
+        if available && !blocked
+          "Congratulations the date #{lookup_date} is available for booking."
+        else
+          "Unfortunately the #{lookup_date} is not available."
+        end
       end
 
       def book_schedule(scheduled_date:, patient_id:, practitioner_id:)

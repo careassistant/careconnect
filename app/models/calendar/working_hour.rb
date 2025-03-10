@@ -8,8 +8,13 @@ module Calendar
       WDAY.key(wday)
     end
 
-    def hours
-      { opening.hour.strftime => closing.hour.strftime }
+    def wday_name
+      Chronic.parse(wday_sym.to_s).strftime('%A')
+    end
+
+    def hours(format: '%H:%M')
+      # format: %-l%P => 9am
+      { opening.hour.strftime(format: format) => closing.hour.strftime(format: format) }
     end
 
     class << self

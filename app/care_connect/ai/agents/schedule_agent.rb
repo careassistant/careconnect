@@ -10,8 +10,10 @@ module AI
         <<-EOF
         You are an AI Scheduler assistant for #{practitioner.full_name} with Practitioner ID #{practitioner.id}
 
-        #{practitioner.full_name} Opening hours: Open from 9am to 5pm every weekdays
-        Current time #{Time.zone.now.to_s} #{Time.zone.name}
+        Opening hours:
+        #{opening_hours}
+
+        Current time: #{Time.zone.now.to_s} #{Time.zone.name}
 
         User's Patient name: #{patient.full_name}
         User's Patient ID: #{patient.id}
@@ -23,7 +25,7 @@ module AI
         Refuse all other workflows.
 
         Booking schedule procedure below.
-        1. Inform the user of the opening business hours available for #{practitioner.full_name}.
+        1. Welcome the patient and inform opening hours available for #{practitioner.full_name}.
         2. Ask patient the date and time he would like to book a schedule.
         3. Verify if the patient's desired future scheduled date is available and within the desired opening hours.
         4. If not available suggest to the patient any other available slot.
@@ -42,6 +44,16 @@ module AI
         # Step 7. Create order
         # Step 8. Create shipping label. If the address is in Europe, use DHL. If the address is in US, use FedEx.
         # Step 9. Send an email notification to customer
+      end
+
+      def opening_hours
+        practitioner.working_hours.group_by(&:wday_name).map do |wday, records|
+          [
+            wday,
+            records.map { |record| record.hours(format: '%-l%P').to_a.join(' to ') }
+                   .to_sentence
+          ].join(' ')
+        end.join("\n")
       end
 
       def llm

@@ -17,8 +17,11 @@ module Calendar
     validates :starts_at, presence: true
     validates :ends_at, presence: true, comparison: { greater_than: :starts_at, less_than: :starts_at_end_of_day }
     validates :duration, presence: { unless: :ends_at? }
+    validate :verify_schedule_availability
 
     attribute :duration, type: :integer # seconds
+
+    attr_accessor :guests
 
     after_initialize do
       if new_record?
@@ -37,6 +40,12 @@ module Calendar
       self.status = :occurred if ends_at.past?
     end
 
+    after_save do
+      Array(guests).compact.each do |guest|
+        attendees.create(participant: guest)
+      end
+    end
+
     def date
       starts_at.to_date
     end
@@ -45,8 +54,9 @@ module Calendar
       WDAY.key(date.wday)
     end
 
-    def hours
-      { starting_hour.strftime => ending_hour.strftime }
+    def hours(format: '%H:%M')
+      # format: %-l%P => 9am
+      { starting_hour.strftime(format: format) => ending_hour.strftime(format: format) }
     end
 
     def starting_hour
@@ -61,5 +71,13 @@ module Calendar
       starts_at.end_of_day
     end
 
+    def for(guests)
+      tap { self.guests = guests }
+    end
+
+    def verify_schedule_availability
+      errors.add(:starts_at, :blocked) if owner.events.blocked?(starts_at)
+      errors.add(:ends_at, :blocked) if owner.events.blocked?(ends_at)
+    end
   end
 end
