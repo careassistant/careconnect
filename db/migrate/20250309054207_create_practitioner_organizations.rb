@@ -7,6 +7,9 @@ class CreatePractitionerOrganizations < ActiveRecord::Migration[8.0]
       t.text :summary
       t.text :details
 
+      t.string :locale, default: 'en'
+      t.string :timezone, default: 'Asia/Manila'
+
       t.timestamps
     end
   end

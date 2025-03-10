@@ -2,6 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Practitioner::Account, type: :model do
-  pending "add some examples to (or delete) #{__FILE__}"
+describe Practitioner::Account, type: :model do
+  subject { create(:practitioner_account) }
+  it_behaves_like "WorkingHourSchedule"
 end

@@ -5,23 +5,51 @@ module Calendar
     belongs_to :owner, polymorphic: true
 
     enum :status, [
-      :open,
-      :holiday,
-      :out_of_office,
-      :sick,
-      :closed
-    ]
+      :upcoming,
+      :cancelled,
+      :occured
+    ], prefix: true
+
+    enum :occurrence, [
+      :recurring,
+      :once
+    ], prefix: true
+
+    validates :rrule, presence: true
+
+    before_save :set_occurrence
+    before_save :set_status
+    before_save :set_date_range, if: -> { icecube.terminating? }
 
     def to_s
-      schedule.to_s
+      icecube.to_s
     end
 
-    def schedule
-      @schedule ||= IceCube::Schedule.new do |s|
+    def upcoming_date
+      icecube.next_occurrence.to_date
+    end
+
+    def icecube
+      @icecube ||= IceCube::Schedule.new do |s|
         s.add_recurrence_rule(
           IceCube::Rule.from_ical(rrule)
         )
-      end.to_s
+      end
+    end
+
+    private
+    def set_date_range
+      self.starts_at = icecube.first
+      self.ends_at = icecube.last
+    end
+
+    def set_occurrence
+      self.occurrence = icecube.terminating? ? :once : :recurring
+    end
+
+    def set_status
+      self.status = :upcoming if upcoming_date.future?
+      self.status = :occurred if upcoming_date.past?
     end
   end
 end

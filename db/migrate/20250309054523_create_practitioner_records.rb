@@ -19,6 +19,9 @@ class CreatePractitionerRecords < ActiveRecord::Migration[8.0]
       t.string :citizenship
       t.date :birth_date
 
+      t.string :locale, default: 'en'
+      t.string :timezone, default: 'Asia/Manila'
+
       t.text :summary
       t.text :details
 

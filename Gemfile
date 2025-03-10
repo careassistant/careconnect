@@ -5,7 +5,7 @@ source "https://rubygems.org"
 gem "anthropic"
 gem "action_policy"
 gem "bootsnap", require: false
-gem "business_time"
+gem "chronic"
 gem "csv"
 gem "devise"
 gem "dry-initializer"
@@ -38,25 +38,27 @@ gem "solid_cache"
 gem "solid_queue"
 gem "thruster", require: false
 gem "tzinfo-data", platforms: %i[windows jruby]
+gem "working_hours"
 
 group :development, :test do
   gem "brakeman", require: false
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
+  # gem "debug", require: false, group: :development, platforms: :mri
   gem "dotenv", ">= 3.0"
   gem "factory_bot_rails"
   gem "faker"
+  gem "pry-doc"
+  gem "pry-rails" # Enable pry in console automatically
+  gem "pry-stack_explorer" # Enable pry in console automatically
   gem "rspec-rails"
 end
 
 group :development do
   gem "awesome_print"
   gem "bundler-audit", require: false
-  gem "debug", require: false, group: :development, platforms: :mri
   gem "erb_lint", require: false
   gem "letter_opener"
   gem "pgcli-rails"
-  gem "pry-rails" # Enable pry in console automatically
-  gem "pry-stack_explorer" # Enable pry in console automatically
   gem "rubocop", require: false
   gem "rubocop-capybara", require: false
   gem "rubocop-factory_bot", require: false
@@ -68,7 +70,10 @@ end
 group :test do
   gem "capybara", require: false
   gem "capybara-lockstep", require: false
+  gem "database_cleaner-active_record"
+  # gem "database_cleaner-redis"
   gem "selenium-webdriver", require: false
   gem "vcr"
   gem "webmock"
+  gem "rspec-its"
 end

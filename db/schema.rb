@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -26,6 +26,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
   end
 
   create_table "calendar_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "owner_type"
     t.uuid "owner_id"
     t.integer "status"
     t.string "title"
@@ -34,7 +35,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
     t.datetime "ends_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["owner_id"], name: "index_calendar_events_on_owner_id"
+    t.index ["owner_type", "owner_id"], name: "index_calendar_events_on_owner"
     t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
     t.index ["status"], name: "index_calendar_events_on_status"
   end
@@ -43,13 +44,32 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
     t.string "owner_type"
     t.uuid "owner_id"
     t.integer "status"
+    t.integer "occurrence"
     t.string "title"
     t.text "description"
     t.text "rrule"
+    t.datetime "starts_at"
+    t.datetime "ends_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["ends_at"], name: "index_calendar_schedules_on_ends_at"
+    t.index ["occurrence"], name: "index_calendar_schedules_on_occurrence"
     t.index ["owner_type", "owner_id"], name: "index_calendar_schedules_on_owner"
+    t.index ["starts_at"], name: "index_calendar_schedules_on_starts_at"
     t.index ["status"], name: "index_calendar_schedules_on_status"
+  end
+
+  create_table "calendar_working_hours", force: :cascade do |t|
+    t.string "owner_type"
+    t.uuid "owner_id"
+    t.integer "wday"
+    t.integer "opening"
+    t.integer "closing"
+    t.integer "slots", default: 1
+    t.string "timezone", default: "Asia/Manila"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_calendar_working_hours_on_owner"
   end
 
   create_table "contact_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -147,6 +167,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
     t.string "name_prefix"
     t.string "name_suffix"
     t.integer "gender"
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
     t.string "reset_password_token"
     t.datetime "reset_password_sent_at"
     t.datetime "remember_created_at"
@@ -199,6 +221,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
     t.integer "gender"
     t.string "citizenship"
     t.date "birth_date"
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_patient_records_on_account_id"
@@ -214,6 +238,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
     t.string "name_prefix"
     t.string "name_suffix"
     t.integer "gender"
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
     t.string "reset_password_token"
     t.datetime "reset_password_sent_at"
     t.datetime "remember_created_at"
@@ -241,6 +267,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
     t.string "name"
     t.text "summary"
     t.text "details"
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
@@ -258,6 +286,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_054523) do
     t.integer "gender"
     t.string "citizenship"
     t.date "birth_date"
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
     t.text "summary"
     t.text "details"
     t.datetime "created_at", null: false

@@ -27,6 +27,17 @@ practitioner = Practitioner::Record.first
 patient = Patient::Record.first
 @assistant = AI::Agents::ScheduleAgent.new(practitioner: practitioner, patient: patient).assistant
 
+# FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR
+# FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9,10,11;BYMINUTE=0
+# FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=13,14,15,16;BYMINUTE=0
+# FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=25
+
+rrule = 'FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR'
+icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.from_ical(rrule)) }
+icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.from_ical('FREQ=DAILY;BYHOUR=9,10,11;BYMINUTE=0')) }
+icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.from_ical('FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=25')) }
+icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.hourly.hour_of_day(8)) }
+
 def assistant
   @assistant
 end

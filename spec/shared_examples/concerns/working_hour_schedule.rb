@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+RSpec.shared_examples "WorkingHourSchedule" do
+
+  before { subject || raise(ArgumentError, "missing `subject`") }
+
+  describe "#working_hours" do
+    describe '.available?' do
+      let!(:working_hours) { subject.working_hours.setup_default_working_hours }
+      let(:scheduled_date) { WorkingHours.next_working_time(Time.zone.now) }
+
+      context "when scheduled date is within working hours" do
+        it "is true for scheduled date" do
+          expect(subject.working_hours.available?(scheduled_date)).to be_truthy
+        end
+      end
+
+      context "when scheduled date falls into holiday" do
+        context "with recurring holiday" do
+          let!(:holiday_tomorrow) { create(:calendar_schedule, :recurring_holiday_tomorrow, owner: subject) }
+          let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+          it "is false for scheduled date" do
+            expect(subject.working_hours.available?(scheduled_date)).to be_falsy
+          end
+        end
+
+        context "with fixed upcoming holiday" do
+          let!(:holiday_once_tomorrow) { create(:calendar_schedule, :once_holiday, owner: subject) }
+          let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+          it "is false for scheduled date" do
+            expect(holiday_once_tomorrow).to be_occurrence_once
+            expect(holiday_once_tomorrow).to be_status_upcoming
+            expect(holiday_once_tomorrow.starts_at).to be_present
+            expect(holiday_once_tomorrow.ends_at).to be_present
+            expect(subject.working_hours.available?(scheduled_date)).to be_falsy
+          end
+        end
+
+        context "with fixed occurred holiday" do
+          let!(:holiday_once_tomorrow) { create(:calendar_schedule, :once_holiday, owner: subject, date: 1.day.ago) }
+          let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+          it "is false for scheduled date" do
+            expect(subject.working_hours.available?(scheduled_date)).to be_truthy
+          end
+        end
+      end
+    end
+
+    describe '.to_hash' do
+      let!(:working_hours) { subject.working_hours.setup_default_working_hours }
+
+      it "returns a hash configuration for working_hours" do
+        expect(subject.working_hours.to_hash).to eq(WorkingHours::Config.working_hours)
+      end
+    end
+
+    describe '.setup_default_working_hours' do
+
+      it "initialize the working_hours" do
+        expect do
+          subject.working_hours.setup_default_working_hours
+          subject.reload
+        end.to change(subject.working_hours, :count)
+      end
+    end
+  end
+end

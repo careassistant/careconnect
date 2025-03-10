@@ -16,6 +16,9 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.string :citizenship
       t.date :birth_date
 
+      t.string :locale, default: 'en'
+      t.string :timezone, default: 'Asia/Manila'
+
       t.timestamps
     end
   end

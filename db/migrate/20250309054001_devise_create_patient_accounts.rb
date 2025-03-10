@@ -15,6 +15,9 @@ class DeviseCreatePatientAccounts < ActiveRecord::Migration[8.0]
       t.string :name_suffix
       t.integer :gender
 
+      t.string :locale, default: 'en'
+      t.string :timezone, default: 'Asia/Manila'
+
       ## Recoverable
       t.string :reset_password_token
       t.datetime :reset_password_sent_at

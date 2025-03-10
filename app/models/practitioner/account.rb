@@ -4,9 +4,8 @@ module Practitioner
   class Account < ApplicationRecord
     include UserLogin
     include PersonalDetails
+    include WorkingHourSchedule
 
     has_many :records
-
-    has_many :schedules, class_name: 'Calendar::Schedule', as: :owner
   end
 end
