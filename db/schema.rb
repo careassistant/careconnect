@@ -284,25 +284,16 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_001848) do
     t.index ["unlock_token"], name: "index_patient_accounts_on_unlock_token", unique: true
   end
 
-  create_table "patient_clinical_tests", force: :cascade do |t|
-    t.bigint "account_id"
+  create_table "patient_clinical_tests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "record_id"
     t.string "name"
     t.text "summary"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_patient_clinical_tests_on_account_id"
+    t.index ["record_id"], name: "index_patient_clinical_tests_on_record_id"
   end
 
-  create_table "patient_journals", force: :cascade do |t|
-    t.bigint "account_id"
-    t.text "entry"
-    t.integer "status"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_patient_journals_on_account_id"
-  end
-
-  create_table "patient_records", force: :cascade do |t|
+  create_table "patient_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.bigint "account_id"
     t.string "name"
     t.string "first_name"
@@ -311,6 +302,16 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_001848) do
     t.string "name_prefix"
     t.string "name_suffix"
     t.integer "gender"
+    t.string "email"
+    t.string "msidn"
+    t.string "address_line_1"
+    t.string "address_line_2"
+    t.string "state"
+    t.string "city"
+    t.string "zipcode"
+    t.string "country_code", limit: 3
+    t.float "lat"
+    t.float "lng"
     t.string "citizenship"
     t.date "birth_date"
     t.string "locale", default: "en"
