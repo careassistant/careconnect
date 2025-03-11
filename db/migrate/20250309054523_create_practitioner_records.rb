@@ -15,6 +15,7 @@ class CreatePractitionerRecords < ActiveRecord::Migration[8.0]
       t.string :name_prefix
       t.string :name_suffix
       t.integer :gender
+      t.integer :civil_status
 
       t.string :citizenship
       t.date :birth_date

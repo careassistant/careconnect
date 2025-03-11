@@ -14,6 +14,7 @@ class DeviseCreatePractitionerAccounts < ActiveRecord::Migration[8.0]
       t.string :name_prefix
       t.string :name_suffix
       t.integer :gender
+      t.integer :civil_status
 
       t.string :locale, default: 'en'
       t.string :timezone, default: 'Asia/Manila'

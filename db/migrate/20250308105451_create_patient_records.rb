@@ -14,6 +14,7 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.string :name_prefix
       t.string :name_suffix
       t.integer :gender
+      t.integer :civil_status
 
       t.string :email
       t.string :msidn

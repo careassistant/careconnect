@@ -11,6 +11,13 @@ module PersonalDetails
       :male
     ], prefix: true
 
+    enum :civil_status, [
+      :unknown,
+      :single,
+      :married,
+      :divorced
+    ], prefix: true
+
     validates :first_name, length: { in: 2..256, allow_blank: true }
     validates :last_name, length: { in: 2..256, allow_blank: true }
 
