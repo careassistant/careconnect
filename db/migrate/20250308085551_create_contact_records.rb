@@ -15,8 +15,6 @@ class CreateContactRecords < ActiveRecord::Migration[8.0]
       t.string :city, null: true
       t.string :zipcode, null: true
       t.string :country_code, limit: 3, null: true
-      t.float :lat, default: nil, null: true
-      t.float :lng, default: nil, null: true
 
       t.belongs_to :owner, polymorphic: true
       t.timestamps

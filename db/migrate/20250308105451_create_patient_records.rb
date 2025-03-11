@@ -25,8 +25,6 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.string :city, null: true
       t.string :zipcode, null: true
       t.string :country_code, limit: 3, null: true
-      t.float :lat, default: nil, null: true
-      t.float :lng, default: nil, null: true
 
       t.string :citizenship
       t.date :birth_date

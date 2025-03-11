@@ -84,8 +84,6 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.string "city"
     t.string "zipcode"
     t.string "country_code", limit: 3
-    t.float "lat"
-    t.float "lng"
     t.string "owner_type"
     t.bigint "owner_id"
     t.datetime "created_at", null: false
@@ -339,8 +337,6 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.string "city"
     t.string "zipcode"
     t.string "country_code", limit: 3
-    t.float "lat"
-    t.float "lng"
     t.string "citizenship"
     t.date "birth_date"
     t.string "locale", default: "en"
