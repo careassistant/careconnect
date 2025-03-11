@@ -32,9 +32,8 @@ module AI
         lookup_date = Time.zone.parse(future_date)
         practitioner = Practitioner::Account.find(practitioner_id)
         available = practitioner.working_hours.available?(lookup_date)
-        blocked = practitioner.events.blocked?(lookup_date)
 
-        if available && !blocked
+        if available && !practitioner.events.blocked?(lookup_date)
           "Congratulations the date #{lookup_date} is available for booking."
         else
           "Unfortunately the #{lookup_date} is not available."

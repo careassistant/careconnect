@@ -36,6 +36,27 @@ patient = Patient::Record.first
 # icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.from_ical('FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=25')) }
 # icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.hourly.hour_of_day(8)) }
 
+datetime = Time.utc(2025, 8, 4, 7, 16)
+WorkingHours::Config.with_config(
+  holidays: [datetime.to_date],
+  holiday_hours: { datetime.to_date => { '07:00' => '11:00' } },
+  time_zone: 'UTC'
+) { datetime.in_working_hours? }
+
+booked_event = practitioner.events.group_by(&:wday_sym).to_h do |wday, event_records|
+  [
+    wday,
+    event_records.map(&:hours).inject(&:merge)
+  ]
+end
+
+working_hours = practitioner.working_hours.config_working_hours
+
+working_hours[:wed]
+booked_event[:wed]
+
+# ---------------------------------
+
 def assistant
   @assistant
 end

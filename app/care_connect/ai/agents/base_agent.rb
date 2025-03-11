@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 module AI
   module Agents
-    class PractitionerSchedulerAgent < ApplicationBase
+    class BaseAgent < ApplicationBase
 
       def llm
         @llm ||= Langchain::LLM::OpenAI.new(api_key: ENV["OPENAI_API_KEY"], default_options: { chat_model: "gpt-4o-mini" })
