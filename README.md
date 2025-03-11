@@ -18,6 +18,7 @@ brew install rbenv
 brew install node
 brew install yarn
 brew install postgresql@17
+brew install pgvector
 ```
 
 ## Getting started
