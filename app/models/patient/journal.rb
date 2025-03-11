@@ -2,6 +2,8 @@
 
 module Patient
   class Journal < ApplicationRecord
+    include Hashid::Rails
+
     belongs_to :record
     enum :status, [
       :draft,

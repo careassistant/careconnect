@@ -2,7 +2,7 @@
 
 class CreateContactRecords < ActiveRecord::Migration[8.0]
   def change
-    create_table :contact_records, id: :uuid do |t|
+    create_table :contact_records do |t|
       t.string :type, index: true
       t.string :identity, index: true
 
@@ -18,7 +18,7 @@ class CreateContactRecords < ActiveRecord::Migration[8.0]
       t.float :lat, default: nil, null: true
       t.float :lng, default: nil, null: true
 
-      t.belongs_to :owner, type: :uuid, polymorphic: true
+      t.belongs_to :owner, polymorphic: true
       t.timestamps
 
       t.index [:type, :owner_type, :identity], name: :index_on_contact_records_polymorphic_identity, unique: true

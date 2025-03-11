@@ -5,6 +5,7 @@ module Practitioner
     include UserLogin
     include PersonalDetails
     include WorkingHourSchedule
+    include Hashid::Rails
 
     has_many :records
   end

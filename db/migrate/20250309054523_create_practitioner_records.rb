@@ -2,9 +2,9 @@
 
 class CreatePractitionerRecords < ActiveRecord::Migration[8.0]
   def change
-    create_table :practitioner_records, id: :uuid do |t|
-      t.belongs_to :organization, type: :uuid
-      t.belongs_to :account, type: :uuid
+    create_table :practitioner_records do |t|
+      t.belongs_to :organization
+      t.belongs_to :account
 
       t.integer :role, index: true
 

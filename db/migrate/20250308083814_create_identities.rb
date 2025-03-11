@@ -2,8 +2,8 @@
 
 class CreateIdentities < ActiveRecord::Migration[8.0]
   def change
-    create_table :identities, id: :uuid do |t|
-      t.belongs_to :user, type: :uuid, polymorphic: true
+    create_table :identities do |t|
+      t.belongs_to :user, polymorphic: true
 
       t.integer :medium
       t.string :identifier

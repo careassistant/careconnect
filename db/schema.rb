@@ -14,10 +14,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
-  create_table "calendar_attendees", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "event_id"
+  create_table "calendar_attendees", force: :cascade do |t|
+    t.bigint "event_id"
     t.string "participant_type"
-    t.uuid "participant_id"
+    t.bigint "participant_id"
     t.string "role"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -25,9 +25,9 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["participant_type", "participant_id"], name: "index_calendar_attendees_on_participant"
   end
 
-  create_table "calendar_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "calendar_events", force: :cascade do |t|
     t.string "owner_type"
-    t.uuid "owner_id"
+    t.bigint "owner_id"
     t.integer "status"
     t.string "title"
     t.text "description"
@@ -40,9 +40,9 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["status"], name: "index_calendar_events_on_status"
   end
 
-  create_table "calendar_schedules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "calendar_schedules", force: :cascade do |t|
     t.string "owner_type"
-    t.uuid "owner_id"
+    t.bigint "owner_id"
     t.integer "status"
     t.integer "occurrence"
     t.string "title"
@@ -61,7 +61,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
 
   create_table "calendar_working_hours", force: :cascade do |t|
     t.string "owner_type"
-    t.uuid "owner_id"
+    t.bigint "owner_id"
     t.integer "wday"
     t.integer "opening"
     t.integer "closing"
@@ -72,7 +72,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["owner_type", "owner_id"], name: "index_calendar_working_hours_on_owner"
   end
 
-  create_table "contact_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "contact_records", force: :cascade do |t|
     t.string "type"
     t.string "identity"
     t.string "title"
@@ -86,7 +86,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.float "lat"
     t.float "lng"
     t.string "owner_type"
-    t.uuid "owner_id"
+    t.bigint "owner_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["identity"], name: "index_contact_records_on_identity"
@@ -96,13 +96,13 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["type"], name: "index_contact_records_on_type"
   end
 
-  create_table "conversation_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "conversation_records", force: :cascade do |t|
     t.string "channel_type"
-    t.uuid "channel_id"
+    t.bigint "channel_id"
     t.string "author_type"
-    t.uuid "author_id"
+    t.bigint "author_id"
     t.string "recipient_type"
-    t.uuid "recipient_id"
+    t.bigint "recipient_id"
     t.string "message_identifier"
     t.string "subject"
     t.text "body"
@@ -122,12 +122,12 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["sent_at"], name: "index_conversation_records_on_sent_at"
   end
 
-  create_table "conversation_threads", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "conversation_threads", force: :cascade do |t|
     t.bigint "record_id"
     t.string "author_type"
-    t.uuid "author_id"
+    t.bigint "author_id"
     t.string "recipient_type"
-    t.uuid "recipient_id"
+    t.bigint "recipient_id"
     t.string "message_identifier"
     t.integer "status"
     t.string "subject"
@@ -147,17 +147,18 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["sent_at"], name: "index_conversation_threads_on_sent_at"
   end
 
-  create_table "identities", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "user_id"
+  create_table "identities", force: :cascade do |t|
+    t.string "user_type"
+    t.bigint "user_id"
     t.integer "medium"
     t.string "identifier"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["medium", "identifier"], name: "index_identities_on_medium_and_identifier", unique: true
-    t.index ["user_id"], name: "index_identities_on_user_id"
+    t.index ["user_type", "user_id"], name: "index_identities_on_user"
   end
 
-  create_table "patient_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "patient_accounts", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
     t.string "name"
@@ -192,8 +193,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["unlock_token"], name: "index_patient_accounts_on_unlock_token", unique: true
   end
 
-  create_table "patient_clinical_tests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "account_id"
+  create_table "patient_clinical_tests", force: :cascade do |t|
+    t.bigint "account_id"
     t.string "name"
     t.text "summary"
     t.datetime "created_at", null: false
@@ -201,8 +202,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["account_id"], name: "index_patient_clinical_tests_on_account_id"
   end
 
-  create_table "patient_journals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "account_id"
+  create_table "patient_journals", force: :cascade do |t|
+    t.bigint "account_id"
     t.text "entry"
     t.integer "status"
     t.datetime "created_at", null: false
@@ -210,8 +211,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["account_id"], name: "index_patient_journals_on_account_id"
   end
 
-  create_table "patient_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "account_id"
+  create_table "patient_records", force: :cascade do |t|
+    t.bigint "account_id"
     t.string "name"
     t.string "first_name"
     t.string "last_name"
@@ -228,7 +229,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["account_id"], name: "index_patient_records_on_account_id"
   end
 
-  create_table "practitioner_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "practitioner_accounts", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
     t.string "name"
@@ -263,7 +264,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["unlock_token"], name: "index_practitioner_accounts_on_unlock_token", unique: true
   end
 
-  create_table "practitioner_organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "practitioner_organizations", force: :cascade do |t|
     t.string "name"
     t.text "summary"
     t.text "details"
@@ -273,9 +274,9 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.datetime "updated_at", null: false
   end
 
-  create_table "practitioner_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "organization_id"
-    t.uuid "account_id"
+  create_table "practitioner_records", force: :cascade do |t|
+    t.bigint "organization_id"
+    t.bigint "account_id"
     t.integer "role"
     t.string "name"
     t.string "first_name"
@@ -295,36 +296,5 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_09_221909) do
     t.index ["account_id"], name: "index_practitioner_records_on_account_id"
     t.index ["organization_id"], name: "index_practitioner_records_on_organization_id"
     t.index ["role"], name: "index_practitioner_records_on_role"
-  end
-
-  create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "email", default: "", null: false
-    t.string "encrypted_password", default: "", null: false
-    t.string "first_name"
-    t.string "last_name"
-    t.string "default_avatar"
-    t.string "reset_password_token"
-    t.datetime "reset_password_sent_at"
-    t.datetime "remember_created_at"
-    t.integer "sign_in_count", default: 0, null: false
-    t.datetime "current_sign_in_at"
-    t.datetime "last_sign_in_at"
-    t.string "current_sign_in_ip"
-    t.string "last_sign_in_ip"
-    t.string "confirmation_token"
-    t.datetime "confirmed_at"
-    t.datetime "confirmation_sent_at"
-    t.string "unconfirmed_email"
-    t.integer "failed_attempts", default: 0, null: false
-    t.string "unlock_token"
-    t.datetime "locked_at"
-    t.string "locale"
-    t.string "timezone"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
-    t.index ["email"], name: "index_users_on_email", unique: true
-    t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
-    t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
   end
 end

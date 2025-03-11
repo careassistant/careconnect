@@ -3,7 +3,7 @@
 class CreateCalendarWorkingHours < ActiveRecord::Migration[8.0]
   def change
     create_table :calendar_working_hours do |t|
-      t.belongs_to :owner, type: :uuid, polymorphic: true
+      t.belongs_to :owner, polymorphic: true
 
       t.integer :wday
       t.integer :opening

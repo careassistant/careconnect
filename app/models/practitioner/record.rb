@@ -4,6 +4,7 @@ module Practitioner
   class Record < ApplicationRecord
     include HasManyContacts
     include PersonalDetails
+    include Hashid::Rails
 
     enum :role, [
       :owner

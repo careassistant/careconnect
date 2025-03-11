@@ -4,6 +4,7 @@ module Patient
   class Record < ApplicationRecord
     include HasManyContacts
     include PersonalDetails
+    include Hashid::Rails
 
     belongs_to :account, optional: true
 

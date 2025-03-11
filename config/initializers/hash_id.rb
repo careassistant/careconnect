@@ -7,8 +7,8 @@ Hashid::Rails.configure do |config|
   config.min_hash_length = 8
 
   # The alphabet to use for generating hashids
-  config.alphabet = "abcdefghijklmnopqrstuvwxyz" \
-                    "ABCDEFGHIJKLMNOPQRSTUVWXYZ" \
+  config.alphabet = "bcdfghjklmnpqrstvwxyz" \
+                    "BCDFGHJKLMNPQRSTVWXYZ" \
                     "1234567890"
 
   # Whether to override the `find` method

@@ -2,11 +2,11 @@
 
 class CreateConversationRecords < ActiveRecord::Migration[8.0]
   def change
-    create_table :conversation_records, id: :uuid do |t|
-      t.belongs_to :channel, type: :uuid, polymorphic: true
+    create_table :conversation_records do |t|
+      t.belongs_to :channel, polymorphic: true
 
-      t.belongs_to :author, type: :uuid, polymorphic: true
-      t.belongs_to :recipient, type: :uuid, polymorphic: true
+      t.belongs_to :author, polymorphic: true
+      t.belongs_to :recipient, polymorphic: true
 
       t.string :message_identifier, index: true # email message id
 

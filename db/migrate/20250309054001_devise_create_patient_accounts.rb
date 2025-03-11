@@ -2,7 +2,7 @@
 
 class DeviseCreatePatientAccounts < ActiveRecord::Migration[8.0]
   def change
-    create_table :patient_accounts, id: :uuid do |t|
+    create_table :patient_accounts do |t|
       ## Database authenticatable
       t.string :email, null: false, default: ""
       t.string :encrypted_password, null: false, default: ""

@@ -2,8 +2,8 @@
 
 class CreatePatientRecords < ActiveRecord::Migration[8.0]
   def change
-    create_table :patient_records, id: :uuid do |t|
-      t.belongs_to :account, type: :uuid
+    create_table :patient_records do |t|
+      t.belongs_to :account
 
       t.string :name
       t.string :first_name
