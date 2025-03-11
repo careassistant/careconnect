@@ -307,7 +307,6 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
   create_table "patient_permissions", force: :cascade do |t|
     t.bigint "account_id"
     t.uuid "record_id"
-    t.string "provider_type"
     t.bigint "provider_id"
     t.integer "status"
     t.datetime "requested_at"
@@ -316,7 +315,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_patient_permissions_on_account_id"
-    t.index ["provider_type", "provider_id"], name: "index_patient_permissions_on_provider"
+    t.index ["provider_id"], name: "index_patient_permissions_on_provider_id"
     t.index ["record_id"], name: "index_patient_permissions_on_record_id"
     t.index ["status"], name: "index_patient_permissions_on_status"
   end
@@ -331,6 +330,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.string "name_suffix"
     t.integer "gender"
     t.integer "civil_status"
+    t.integer "age"
     t.string "email"
     t.string "msidn"
     t.string "address_line_1"

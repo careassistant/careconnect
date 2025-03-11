@@ -16,6 +16,7 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.integer :gender
       t.integer :civil_status
 
+      t.integer :age
       t.string :email
       t.string :msidn
       t.string :address_line_1, null: true

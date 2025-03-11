@@ -3,7 +3,7 @@ class CreatePatientPermissions < ActiveRecord::Migration[8.0]
     create_table :patient_permissions do |t|
       t.belongs_to :account
       t.belongs_to :record, type: :uuid
-      t.belongs_to :provider, polymorphic: true
+      t.belongs_to :provider
       t.integer :status, index: true
       t.datetime :requested_at
       t.datetime :granted_at

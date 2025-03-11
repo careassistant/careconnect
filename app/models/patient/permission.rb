@@ -7,9 +7,10 @@ module Patient
 
     belongs_to :account
     belongs_to :record, type: :uuid
-    belongs_to :provider, polymorphic: true
+    belongs_to :provider, class_name: 'Practitioner::Organization'
 
     enum :status [
+      :authored,
       :pending,
       :granted,
       :revoked
