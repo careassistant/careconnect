@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  # authenticate :admin, ->(user) { user.admin? } do
+  #   mount GoodJob::Engine => 'good_job'
+  # end
+
   devise_for :accounts, class_name: "Practitioner::Account"
   devise_for :patients, class_name: "Patient::Account"
 

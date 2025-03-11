@@ -43,6 +43,8 @@ module CareConnect
 
     config.autoload_paths += %W(#{config.root}/app/ai)
 
+    config.active_job.queue_adapter = :good_job
+
     console do
       require_relative 'console_chat'
     end
