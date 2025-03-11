@@ -10,14 +10,14 @@ module AI
 
       define_function :verify_schedule, description: "Verify if date is available for booking" do
         property :future_date, type: "string", description: "string date time in ISO8601 format", required: true
-        property :patient_id, type: "string", description: "uuid identifier for the patient", required: true
-        property :practitioner_id, type: "string", description: "uuid identifier for the practitioner", required: true
+        property :patient_id, type: "string", description: "record identifier for the patient", required: true
+        property :practitioner_id, type: "string", description: "record identifier for the practitioner", required: true
       end
 
       define_function :book_schedule, description: "Book the scheduled date" do
         property :scheduled_date, type: "string", description: "string date time in ISO8601 format", required: true
-        property :patient_id, type: "string", description: "uuid identifier for the patient", required: true
-        property :practitioner_id, type: "string", description: "uuid identifier for the practitioner", required: true
+        property :patient_id, type: "string", description: "record identifier for the patient", required: true
+        property :practitioner_id, type: "string", description: "record identifier for the practitioner", required: true
       end
 
       def opening_hours(practitioner_id:)

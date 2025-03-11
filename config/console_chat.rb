@@ -24,7 +24,7 @@ end
 
 practitioner = Practitioner::Account.first
 patient = Patient::Record.first
-@assistant = AI::Agents::PractitionerSchedulerAgent.new(practitioner: practitioner, patient: patient).assistant
+@assistant = AI::Agents::PatientBookingAgent.new(practitioner: practitioner, patient: patient).assistant
 
 # FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR
 # FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9,10,11;BYMINUTE=0

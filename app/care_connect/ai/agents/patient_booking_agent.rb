@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 module AI
   module Agents
-    class PatientBookingAgent < ApplicationBase
+    class PatientBookingAgent < BaseAgent
 
       option :practitioner
       option :patient
@@ -56,19 +56,10 @@ module AI
         end.join("\n")
       end
 
-      def llm
-        @llm ||= Langchain::LLM::OpenAI.new(api_key: ENV["OPENAI_API_KEY"], default_options: { chat_model: "gpt-4o-mini" })
-      end
-
-      def assistant
-        @assistant ||= Langchain::Assistant.new(
-          instructions: instructions,
-          llm: llm,
-          parallel_tool_calls: false,
-          tools: [
-            Tools::ScheduleTool.new
-          ],
-        )
+      def tools
+        [
+          Tools::ScheduleTool.new
+        ]
       end
     end
   end

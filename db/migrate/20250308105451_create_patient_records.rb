@@ -2,7 +2,9 @@
 
 class CreatePatientRecords < ActiveRecord::Migration[8.0]
   def change
-    create_table :patient_records do |t|
+    # it needs to be uuid, Patient::Record is not public model
+    # we should be able to copy/sync record between tenant
+    create_table :patient_records, id: :uuid do |t|
       t.belongs_to :account
 
       t.string :name
@@ -12,6 +14,17 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.string :name_prefix
       t.string :name_suffix
       t.integer :gender
+
+      t.string :email
+      t.string :msidn
+      t.string :address_line_1, null: true
+      t.string :address_line_2, null: true
+      t.string :state, null: true
+      t.string :city, null: true
+      t.string :zipcode, null: true
+      t.string :country_code, limit: 3, null: true
+      t.float :lat, default: nil, null: true
+      t.float :lng, default: nil, null: true
 
       t.string :citizenship
       t.date :birth_date
