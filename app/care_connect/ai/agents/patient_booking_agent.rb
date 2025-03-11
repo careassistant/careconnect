@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 module AI
   module Agents
-    class ScheduleAgent < ApplicationBase
+    class PatientBookingAgent < ApplicationBase
 
       option :practitioner
       option :patient
