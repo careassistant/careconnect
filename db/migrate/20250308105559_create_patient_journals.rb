@@ -2,7 +2,7 @@
 
 class CreatePatientJournals < ActiveRecord::Migration[8.0]
   def change
-    create_table :patient_journals, type: :uuid do |t|
+    create_table :patient_journals, id: :uuid do |t|
       t.belongs_to :record, type: :uuid
 
       t.text :entry

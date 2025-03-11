@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_11_001848) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -291,6 +291,33 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_001848) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["record_id"], name: "index_patient_clinical_tests_on_record_id"
+  end
+
+  create_table "patient_journals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "record_id"
+    t.text "entry"
+    t.integer "status"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["record_id"], name: "index_patient_journals_on_record_id"
+    t.index ["status"], name: "index_patient_journals_on_status"
+  end
+
+  create_table "patient_permissions", force: :cascade do |t|
+    t.bigint "account_id"
+    t.uuid "record_id"
+    t.string "provider_type"
+    t.bigint "provider_id"
+    t.integer "status"
+    t.datetime "requested_at"
+    t.datetime "granted_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_patient_permissions_on_account_id"
+    t.index ["provider_type", "provider_id"], name: "index_patient_permissions_on_provider"
+    t.index ["record_id"], name: "index_patient_permissions_on_record_id"
+    t.index ["status"], name: "index_patient_permissions_on_status"
   end
 
   create_table "patient_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

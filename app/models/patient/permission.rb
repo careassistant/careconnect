@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+module Patient
+  # public model
+  class Permission < ApplicationRecord
+    include Hashid::Rails
+
+    belongs_to :account
+    belongs_to :record, type: :uuid
+    belongs_to :provider, polymorphic: true
+
+    enum :status [
+      :pending,
+      :granted,
+      :revoked
+    ], prefix: :status
+  end
+end

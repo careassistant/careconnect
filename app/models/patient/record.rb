@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module Patient
+  # tenant model
+  # care provider get's a copy of the patients record
   class Record < ApplicationRecord
     include PersonalDetails
 
