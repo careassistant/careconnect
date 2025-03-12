@@ -33,5 +33,14 @@ module FullAddress
       self.state        = parsed_address.delete(:state)
       self.country_code = country&.alpha2
     end
+
+    def full_address
+      [
+        [address_line_1, address_line_2].join(' ').strip,
+        city,
+        state,
+        [country_code, zipcode].join(' ').strip
+      ].compact.join(', ')
+    end
   end
 end

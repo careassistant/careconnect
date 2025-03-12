@@ -7,6 +7,7 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
     create_table :patient_records, id: :uuid do |t|
       t.belongs_to :account
 
+      t.string :code
       t.string :name
       t.string :first_name
       t.string :last_name
@@ -18,7 +19,7 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
 
       t.integer :age
       t.string :email
-      t.string :msidn
+      t.string :msisdn
       t.string :address_line_1, null: true
       t.string :address_line_2, null: true
       t.string :state, null: true
@@ -33,6 +34,8 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.string :timezone, default: 'Asia/Manila'
 
       t.timestamps
+
+      t.index :code, unique: true
     end
   end
 end

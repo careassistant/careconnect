@@ -320,6 +320,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
 
   create_table "patient_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.bigint "account_id"
+    t.string "code"
     t.string "name"
     t.string "first_name"
     t.string "last_name"
@@ -330,7 +331,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.integer "civil_status"
     t.integer "age"
     t.string "email"
-    t.string "msidn"
+    t.string "msisdn"
     t.string "address_line_1"
     t.string "address_line_2"
     t.string "state"
@@ -344,6 +345,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_patient_records_on_account_id"
+    t.index ["code"], name: "index_patient_records_on_code", unique: true
   end
 
   create_table "practitioner_accounts", force: :cascade do |t|
