@@ -34,7 +34,7 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.string :timezone, default: "Asia/Manila"
       t.timestamps
 
-      t.vector :embedding, limit: 1024 # dimensions
+      t.sparsevec :embedding, limit: 30_522 # dimensions
 
       t.index :code, unique: true
     end

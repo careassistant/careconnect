@@ -35,4 +35,4 @@ practitioner.working_hours.setup_default_working_hours
 
 create(:calendar_schedule, owner: practitioner)
 
-create(:patient_record, :with_account, embedding: nil)
+create(:patient_record, :with_account)
