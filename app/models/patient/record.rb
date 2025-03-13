@@ -6,7 +6,7 @@ module Patient
   class Record < ApplicationRecord
     include PersonalDetails
     include FullAddress
-    include NeighborSparseVectorEmbedding
+    include VectorEmbedding
 
     belongs_to :account, optional: true
 
@@ -34,8 +34,6 @@ module Patient
 
     before_validation do
       if new_record?
-        year      = Time.zone.now.year * 100
-        month     = Time.zone.now.month
         self.code = Hashids.new(
           [
             full_name,
@@ -45,7 +43,7 @@ module Patient
           ].compact.join(" "),
           3,
           CODE_CHARSET
-        ).encode(year + month)
+        ).encode(Time.zone.now.year)
       end
     end
   end

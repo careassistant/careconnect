@@ -22,6 +22,7 @@ gem "hashid-rails"
 gem "icalendar" # https://stackoverflow.com/a/40407600
 gem "ice_cube"
 gem "importmap-rails"
+gem "informers" # "transformers-rb"
 gem "jbuilder"
 gem "kamal", require: false
 gem "langchainrb", "0.19.0"
@@ -34,10 +35,7 @@ gem "pg", "~> 1.1"
 gem "phonelib"
 gem "propshaft"
 gem "puma", ">= 5.0"
-gem "torch-rb" , "~> 0.19.1" # libtorch version 2.6
-# gem "rack-attack"
-gem "rails", "~> 8.0.1"
-# gem "rails-healthcheck"
+gem "rails", "~> 8.0.1" # gem "rack-attack" gem "rails-healthcheck"
 gem "rrule"
 gem "ruby-openai"
 gem "ruby_postal", require: "ruby_postal/parser"
@@ -45,7 +43,7 @@ gem "solid_cable"
 gem "solid_cache"
 gem "solid_queue"
 gem "thruster", require: false
-gem "transformers-rb"
+gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
 gem "tzinfo-data", platforms: %i[windows jruby]
 gem "working_hours"
 

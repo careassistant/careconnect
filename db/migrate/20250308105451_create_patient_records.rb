@@ -18,8 +18,8 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.integer :civil_status
 
       t.integer :age
-      t.string :email
-      t.string :msisdn
+      t.string :email, index: true
+      t.string :msisdn, index: true
       t.string :address_line_1, null: true
       t.string :address_line_2, null: true
       t.string :state, null: true
@@ -34,9 +34,11 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.string :timezone, default: "Asia/Manila"
       t.timestamps
 
-      t.sparsevec :embedding, limit: 30_522 # dimensions
+      t.vector :embedding, limit: 1024 # dimensions
 
       t.index :code, unique: true
+
+      t.index :embedding, using: :hnsw, opclass: :vector_cosine_ops
     end
   end
 end

@@ -344,9 +344,12 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.string "timezone", default: "Asia/Manila"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.sparsevec "embedding", limit: 30522
+    t.vector "embedding", limit: 1024
     t.index ["account_id"], name: "index_patient_records_on_account_id"
     t.index ["code"], name: "index_patient_records_on_code", unique: true
+    t.index ["email"], name: "index_patient_records_on_email"
+    t.index ["embedding"], name: "index_patient_records_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["msisdn"], name: "index_patient_records_on_msisdn"
   end
 
   create_table "practitioner_accounts", force: :cascade do |t|
