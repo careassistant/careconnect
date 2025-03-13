@@ -50,6 +50,8 @@ module Patient
       end
     end
 
+    before_save :set_embedding
+
     def llm
       @llm ||= Langchain::LLM::OpenAI.new(
         api_key: ENV["OPENAI_API_KEY"],
@@ -57,10 +59,12 @@ module Patient
       )
     end
 
-    def embedding_text
+    def set_embedding
+      self.embedding ||= llm.embed(text: embedding_text).embedding[0..1023]
     end
 
-    def get_embedding
+    def embedding_text
+      to_json
     end
   end
 end

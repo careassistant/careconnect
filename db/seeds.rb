@@ -9,7 +9,7 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
-require 'factory_bot'
+require "factory_bot"
 
 # Include FactoryBot methods
 include FactoryBot::Syntax::Methods
@@ -35,4 +35,4 @@ practitioner.working_hours.setup_default_working_hours
 
 create(:calendar_schedule, owner: practitioner)
 
-create(:patient_account, :with_records)
+create(:patient_record, :with_account, embedding: nil)
