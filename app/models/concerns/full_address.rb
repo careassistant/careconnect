@@ -5,6 +5,8 @@ module FullAddress
 
   included do
     def full_address=(value)
+      return if value.blank?
+
       # https://github.com/openvenues/libpostal#parser-labels
       parsed_address = Postal::Parser.parse_address(value).to_h { |h| [h[:label], h[:value]] }
 
@@ -13,7 +15,7 @@ module FullAddress
         country = Country[parsed_country] || Country[Country.find_all_by(:unofficial_names, parsed_country).keys.first]
       end
 
-      country ||= Country['PH']
+      country ||= Country["PH"]
 
       self.address_line_1 = [
         parsed_address[:house],
@@ -26,7 +28,7 @@ module FullAddress
         parsed_address[:staircase],
         parsed_address[:entrance],
         parsed_address[:po_box]
-      ].compact.join(' ')
+      ].compact.join(" ")
 
       self.zipcode      = parsed_address.delete(:postcode)
       self.city         = parsed_address.delete(:city)
@@ -36,11 +38,11 @@ module FullAddress
 
     def full_address
       [
-        [address_line_1, address_line_2].join(' ').strip,
+        [address_line_1, address_line_2].join(" ").strip,
         city,
         state,
-        [country_code, zipcode].join(' ').strip
-      ].compact.join(', ')
+        [country_code, zipcode].join(" ").strip
+      ].compact.join(", ")
     end
   end
 end
