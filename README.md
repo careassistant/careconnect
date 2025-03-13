@@ -19,6 +19,19 @@ brew install node
 brew install yarn
 brew install postgresql@17
 brew install pgvector
+brew install pytorch
+```
+
+# install specific libtorch version 2.6
+
+```
+cd vendor
+curl -L https://download.pytorch.org/libtorch/cpu/libtorch-macos-arm64-2.6.0.zip > libtorch.zip
+unzip -q libtorch.zip
+```
+
+```
+bundle config build.torch-rb --with-torch-dir=$(pwd)/vendor/libtorch
 ```
 
 ## Getting started

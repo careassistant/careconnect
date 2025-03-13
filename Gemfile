@@ -2,26 +2,26 @@
 
 source "https://rubygems.org"
 
-gem "anthropic"
 gem "action_policy"
+gem "anthropic"
 gem "bootsnap", require: false
 gem "chronic"
-gem "csv"
 gem "countries", require: "countries/global"
+gem "csv"
 gem "devise"
-gem "dry-initializer"
-gem "dry-monads"
-gem "dry-matcher"
-gem "dry-transaction"
 gem "dry-container"
+gem "dry-initializer"
+gem "dry-matcher"
+gem "dry-monads"
 gem "dry-struct"
+gem "dry-transaction"
 gem "faraday"
-gem "good_migrations"
 gem "good_job"
+gem "good_migrations"
 gem "hashid-rails"
-gem "importmap-rails"
-gem "ice_cube"
 gem "icalendar" # https://stackoverflow.com/a/40407600
+gem "ice_cube"
+gem "importmap-rails"
 gem "jbuilder"
 gem "kamal", require: false
 gem "langchainrb", "0.19.0"
@@ -34,6 +34,7 @@ gem "pg", "~> 1.1"
 gem "phonelib"
 gem "propshaft"
 gem "puma", ">= 5.0"
+gem "torch-rb" , "~> 0.19.1" # libtorch version 2.6
 # gem "rack-attack"
 gem "rails", "~> 8.0.1"
 # gem "rails-healthcheck"
@@ -44,6 +45,7 @@ gem "solid_cable"
 gem "solid_cache"
 gem "solid_queue"
 gem "thruster", require: false
+gem "transformers-rb"
 gem "tzinfo-data", platforms: %i[windows jruby]
 gem "working_hours"
 
@@ -80,8 +82,8 @@ group :test do
   gem "capybara-lockstep", require: false
   gem "database_cleaner-active_record"
   # gem "database_cleaner-redis"
+  gem "rspec-its"
   gem "selenium-webdriver", require: false
   gem "vcr"
   gem "webmock"
-  gem "rspec-its"
 end
