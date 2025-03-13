@@ -66,5 +66,16 @@ module Patient
     def embedding_text
       to_json
     end
+
+    class << self
+      def embedding_query(text)
+        @llm ||= Langchain::LLM::OpenAI.new(
+          api_key: ENV["OPENAI_API_KEY"],
+          default_options: {chat_model: "gpt-4o-mini"}
+        )
+
+        nearest_neighbors(:embedding, @llm.embed(text: text).embedding[0..1023], distance: "euclidean").to_a
+      end
+    end
   end
 end
