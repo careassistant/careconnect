@@ -1,19 +1,20 @@
 # frozen_string_literal: true
+
 module AI
   module Agents
     class PractitionerAdministratorAgent < BaseAgent
-
       option :practitioner
 
       def instructions
         <<-EOF
-        Current time: #{Time.zone.now.to_s} #{Time.zone.name}
+        Current time: #{Time.zone.now} #{Time.zone.name}
         You are an AI Administrator for #{practitioner.full_name} with Practitioner ID #{practitioner.hashid}
 
         You have access to Patient Records Management, Patient Journal Management, Practitioner's Calendar Management
 
         You are only responsible for:
         - Creating a patient records.
+        - Retrieving a patient records.
         * Refuse all other workflows.
 
         Creating a new patient record procedure below.
@@ -37,7 +38,7 @@ module AI
 
       def tools
         [
-          Tools::ScheduleTool.new
+          Tools::PatientManagementTool.new(practitioner: practitioner)
         ]
       end
     end

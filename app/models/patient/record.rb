@@ -28,15 +28,19 @@ module Patient
     attr_readonly :code
 
     before_validation do
-      self.code = Hashids.new(
-        [
-          full_name,
-          email,
-          msisdn,
-          full_address
-        ].join(' '),
-        3, CODE_CHARSET
-      ).encode(Time.zone.now.year) if new_record?
+      if new_record?
+        year = Time.zone.now.year * 100
+        month = Time.zone.now.month
+        self.code = Hashids.new(
+          [
+            full_name,
+            email,
+            msisdn,
+            full_address
+          ].compact.join(' '),
+          3, CODE_CHARSET
+        ).encode(year + month)
+      end
     end
   end
 end

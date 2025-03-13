@@ -1,0 +1,2 @@
+Pry.config.pager = false
+Pry.config.prompt_name = 'Astraeus'

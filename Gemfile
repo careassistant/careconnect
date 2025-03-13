@@ -64,6 +64,7 @@ group :development do
   gem "awesome_print"
   gem "bundler-audit", require: false
   gem "erb_lint", require: false
+  gem "i18n-debug"
   gem "letter_opener"
   gem "pgcli-rails"
   gem "rubocop", require: false
