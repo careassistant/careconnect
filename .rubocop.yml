@@ -30,6 +30,63 @@ AllCops:
 Layout/ArgumentAlignment:
   EnforcedStyle: with_fixed_indentation
 
+Layout/ClassStructure:
+  Enabled: true
+  Categories:
+    associations:
+      - belongs_to
+      - has_one
+      - has_many
+      - has_and_belongs_to_many
+    validations:
+      - validates
+      - validate
+    callbacks:
+      - after_initialize
+      - before_validation
+      - before_create
+      - before_save
+      - after_create
+      - after_save
+      - after_update
+      - after_commit
+    attributes:
+      - attr_accessor
+      - attr_reader
+      - attr_writer
+      - attribute
+      - serialize
+      - enum
+      - encrypts
+      - store
+    delegations:
+      - delegate
+    macros:
+      - devise
+      - acts_as_list
+      - acts_as_mappable
+      - has_one_attached
+      - has_paper_trail
+      - searchable_by
+      - phony_normalize
+    scopes:
+      - scope
+  ExpectedOrder:
+    - module_inclusion
+    - constants
+    - macros
+    - attributes
+    - associations
+    - validations
+    - callbacks
+    - scopes
+    - class_methods
+    - delegations
+    - initializer
+    - public_methods
+    - protected_methods
+    - private_methods
+
 Layout/ExtraSpacing:
   AllowForAlignment: false
   AllowBeforeTrailingComments: true
