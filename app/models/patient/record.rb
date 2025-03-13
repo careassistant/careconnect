@@ -12,6 +12,8 @@ module Patient
     # has_many :journals
     # has_many :clinical_tests
 
+    has_neighbors :embedding
+
     validates :msisdn,
       length: {in: 6..256, allow_blank: true},
       presence: {unless: :email?},
@@ -46,6 +48,19 @@ module Patient
           CODE_CHARSET
         ).encode(year + month)
       end
+    end
+
+    def llm
+      @llm ||= Langchain::LLM::OpenAI.new(
+        api_key: ENV["OPENAI_API_KEY"],
+        default_options: {chat_model: "gpt-4o-mini"}
+      )
+    end
+
+    def embedding_text
+    end
+
+    def get_embedding
     end
   end
 end

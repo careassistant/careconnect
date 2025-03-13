@@ -30,10 +30,11 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.string :citizenship
       t.date :birth_date
 
-      t.string :locale, default: 'en'
-      t.string :timezone, default: 'Asia/Manila'
-
+      t.string :locale, default: "en"
+      t.string :timezone, default: "Asia/Manila"
       t.timestamps
+
+      t.vector :embedding, limit: 2048 # dimensions
 
       t.index :code, unique: true
     end

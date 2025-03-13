@@ -65,18 +65,16 @@ end
 # @assistant = AI::Agents::PractitionerAdministratorAgent.new(practitioner: Practitioner::Account.first).assistant
 # chat 'new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan'
 
-attr_reader :assistant
-
 @last_message_object_id = 0
 def chat(message)
   return "set @assistant" if @assistant.blank?
 
-  assistant.add_message_and_run! content: message
-  assistant.messages.each do |message|
+  @assistant.add_message_and_run! content: message
+  @assistant.messages.each do |message|
     next if message.object_id < @last_message_object_id
 
     ap format_message(message)
     puts format_content(message)
   end
-  @last_message_object_id = assistant.messages.last.object_id
+  @last_message_object_id = @assistant.messages.last.object_id
 end

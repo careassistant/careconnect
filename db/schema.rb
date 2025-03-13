@@ -344,6 +344,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.string "timezone", default: "Asia/Manila"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.vector "embedding", limit: 2048
     t.index ["account_id"], name: "index_patient_records_on_account_id"
     t.index ["code"], name: "index_patient_records_on_code", unique: true
   end
