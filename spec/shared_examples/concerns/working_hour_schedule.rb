@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.shared_examples "WorkingHourSchedule" do
-
   before { subject || raise(ArgumentError, "missing `subject`") }
 
-  describe '#events' do
-
-    describe '.blocked?' do
+  describe "#events" do
+    describe ".blocked?" do
       context "when scheduled date is blocked by calendar event" do
         let!(:booked_calendar_event) { create(:calendar_event, owner: subject, booked_date: scheduled_date) }
         let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
@@ -23,13 +21,19 @@ RSpec.shared_examples "WorkingHourSchedule" do
 
         let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
 
+        around(:example) do |example|
+          travel_to Time.zone.now.at_beginning_of_week do
+            example.run
+          end
+        end
+
         it "is available for the scheduled date" do
           expect(subject.events.blocked?(scheduled_date)).to be_falsy
         end
       end
     end
 
-    describe '.book' do
+    describe ".book" do
       context "when scheduled date is available to be booked" do
         let!(:guest) { create(:patient_account, :with_records) }
         let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
@@ -60,7 +64,7 @@ RSpec.shared_examples "WorkingHourSchedule" do
   end
 
   describe "#working_hours" do
-    describe '.available?' do
+    describe ".available?" do
       let!(:working_hours) { subject.working_hours.setup_default_working_hours }
       let(:scheduled_date) { WorkingHours.next_working_time(Time.zone.now) }
 
@@ -104,7 +108,7 @@ RSpec.shared_examples "WorkingHourSchedule" do
       end
     end
 
-    describe '.config_working_hours' do
+    describe ".config_working_hours" do
       let!(:working_hours) { subject.working_hours.setup_default_working_hours }
 
       it "returns a hash configuration for working_hours" do
@@ -112,8 +116,7 @@ RSpec.shared_examples "WorkingHourSchedule" do
       end
     end
 
-    describe '.setup_default_working_hours' do
-
+    describe ".setup_default_working_hours" do
       it "initialize the working_hours" do
         expect do
           subject.working_hours.setup_default_working_hours
