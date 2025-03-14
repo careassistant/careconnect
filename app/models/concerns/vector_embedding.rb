@@ -4,6 +4,8 @@ module VectorEmbedding
   extend ActiveSupport::Concern
 
   included do
+    connection.execute("SET hnsw.ef_search = 100")
+
     has_neighbors :embedding, dimensions: 1024
 
     before_save :set_embedding
@@ -20,7 +22,14 @@ module VectorEmbedding
     # end
 
     def embedding_text
-      to_json(except: :embedding)
+      text = []
+      self.class.embedding_attributes.each do |attribute|
+        value = send(attribute)
+        next if value.blank?
+
+        text << [self.class.human_attribute_name(attribute), value.to_s.strip].join(": ")
+      end
+      text.join("\n")
     end
 
     private
@@ -31,9 +40,16 @@ module VectorEmbedding
   end
 
   module ClassMethods
-    def vector_query(text, distance: 'cosine')
-      nearest_neighbors(:embedding, Model.embed(text), distance: distance)
-      # where("embedding MATCH ? ", Model.embed(text).to_s)
+    def search_vector(query, limit: 25)
+      nearest_neighbors(:embedding, Model.embed(query), distance: "cosine").first(limit)
+    end
+
+    def embedding_attributes(*attributes)
+      if attributes.blank?
+        @embedding_attributes || columns.filter_map { |column| column.name if column.type == :string }
+      else
+        @embedding_attributes = attributes
+      end
     end
   end
 

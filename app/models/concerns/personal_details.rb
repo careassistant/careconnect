@@ -35,7 +35,7 @@ module PersonalDetails
         middle_name,
         last_name,
         name_suffix
-      ].join(" ")
+      ].select(&:present?).join(" ")
     end
   end
 end

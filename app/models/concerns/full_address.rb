@@ -38,11 +38,11 @@ module FullAddress
 
     def full_address
       [
-        [address_line_1, address_line_2].join(" ").strip,
+        [address_line_1, address_line_2].compact.join(" ").strip,
         city,
         state,
-        [country_code, zipcode].join(" ").strip
-      ].compact.join(", ")
+        [country_code, zipcode].compact.join(" ").strip
+      ].select(&:present?).join(", ")
     end
   end
 end

@@ -4,9 +4,19 @@ module Patient
   # tenant model
   # care provider get's a copy of the patients record
   class Record < ApplicationRecord
+    include VectorEmbedding
     include PersonalDetails
     include FullAddress
-    include VectorEmbedding
+
+    embedding_attributes(
+      :code,
+      :full_name,
+      :full_address,
+      :msisdn,
+      :email,
+      :age,
+      :birth_date
+    )
 
     belongs_to :account, optional: true
 
