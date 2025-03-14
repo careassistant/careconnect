@@ -57,6 +57,13 @@ module AI
           required: false
       end
 
+      define_function :select_patient_record, description: "Select current patient's record" do
+        property :code,
+          type: "string",
+          description: "Patient's #{Patient::Record.human_attribute_name(:code)}",
+          required: true
+      end
+
       define_function :update_patient_record, description: "Update patien'ts record" do
         property :code,
           type: "string",
@@ -150,6 +157,13 @@ module AI
         patients
       end
 
+      def select_patient_record(code:)
+        patient = Patient::Record.browse.find_by!(code: code)
+        patient.to_s
+      rescue ActiveRecord::RecordNotFound
+        "Patient's #{Patient::Record.human_attribute_name(:code)} #{code} does not exists"
+      end
+
       def update_patient_record(code:, name: nil, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
         patient = Patient::Record.browse.find_by!(code: code)
 
@@ -158,7 +172,7 @@ module AI
           age: age,
           full_address: address,
           email: email,
-          msidn: phone,
+          msisdn: phone,
           birth_date: birth_date
         }.each do |attr, value|
           next if value.blank?

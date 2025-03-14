@@ -76,6 +76,9 @@ end
 # chat "patient ref code 3334"
 # chat "patient ref code DPP4"
 # chat 'show current patient record'
+# chat "patient ref code DPP4"
+# chat "update patient mobile number to 09471398986 and birthday nov 29 1980"
+# chat "confirm update patient mobile number to 09471398986 and birthday nov 29 1980"
 # chat "update patient name to dr voyer claude sr."
 # patients = Patient::Record.browse.map(&:to_s).join("\n\n")
 
