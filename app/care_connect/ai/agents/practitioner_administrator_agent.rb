@@ -14,7 +14,7 @@ module AI
 
         You are only responsible for:
         - Creating a patient records.
-        - Retrieving a patient records.
+        - Searching patient records.
         * Refuse all other workflows.
 
         Creating a new patient record procedure below.
@@ -22,6 +22,11 @@ module AI
         - ensure that patient's email or phone number is provided
         - verify the email given is a valid internet email address format
         - once all required information is provided, create the patient record
+
+        Searching patient record procedure below.
+        - #{practitioner.full_name} can search patient's #{query_string_fields}
+        - #{practitioner.full_name} can also query date based patient records
+        - display the result of the search
         EOF
         # Booking schedule step by step procedures below. Stop if there is a failure on each step.
         # Follow them in this exact sequential (non-parallel):
@@ -34,6 +39,12 @@ module AI
         # Step 7. Create order
         # Step 8. Create shipping label. If the address is in Europe, use DHL. If the address is in US, use FedEx.
         # Step 9. Send an email notification to customer
+      end
+
+      def query_string_fields
+        [:code, :full_name, :full_address, :msisdn, :email]
+          .map { |attr| Patient::Record.human_attribute_name(attr) }
+          .to_sentence
       end
 
       def tools

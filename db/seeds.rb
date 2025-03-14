@@ -14,21 +14,7 @@ require "factory_bot"
 # Include FactoryBot methods
 include FactoryBot::Syntax::Methods
 
-[
-  Calendar::Schedule,
-  Calendar::WorkingHour,
-  Calendar::Event,
-  Calendar::Attendee,
-
-  Practitioner::Account,
-  Practitioner::Record,
-  Practitioner::Organization,
-
-  Patient::Account,
-  Patient::Record,
-  Patient::Journal,
-  Patient::ClinicalTest
-].map(&:delete_all)
+# run rails db:seed:replant # to clear tables
 
 practitioner = create(:practitioner_account, :with_organizations)
 practitioner.working_hours.setup_default_working_hours

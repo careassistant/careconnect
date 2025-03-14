@@ -62,8 +62,15 @@ end
 # @assistant = AI::Agents::PractitionerAdministratorAgent.new(practitioner: Practitioner::Account.first).assistant
 # chat 'new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan'
 
+# NOTE: chat on creating new patient record
 # @assistant = AI::Agents::PractitionerAdministratorAgent.new(practitioner: Practitioner::Account.first).assistant
 # chat 'new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan'
+#
+# NOTE: chat on searching patient record
+# chat "find #{Patient::Record.first.code}"
+# chat "find who's birthday is 1999"
+# chat "find that was created last week"
+# patients = Patient::Record.browse.map(&:to_s).join("\n\n")
 
 @last_message_object_id = 0
 def chat(message)

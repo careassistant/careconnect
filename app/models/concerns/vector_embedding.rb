@@ -4,11 +4,13 @@ module VectorEmbedding
   extend ActiveSupport::Concern
 
   included do
-    connection.execute("SET hnsw.ef_search = 100")
+    connection.execute("SET hnsw.ef_search = 300")
 
     has_neighbors :embedding, dimensions: 1024
 
     before_save :set_embedding
+
+    scope :browse, -> { select(attribute_names - ["embedding"]) }
 
     # def llm
     #   @llm ||= Langchain::LLM::OpenAI.new(
@@ -41,7 +43,7 @@ module VectorEmbedding
 
   module ClassMethods
     def search_vector(query, limit: 25)
-      nearest_neighbors(:embedding, Model.embed(query), distance: "cosine").first(limit)
+      browse.nearest_neighbors(:embedding, Model.embed(query), distance: "cosine").first(limit)
     end
 
     def embedding_attributes(*attributes)

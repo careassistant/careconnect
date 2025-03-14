@@ -15,7 +15,9 @@ module Patient
       :msisdn,
       :email,
       :age,
-      :birth_date
+      :birth_date,
+      :created_at,
+      :updated_at
     )
 
     belongs_to :account, optional: true
@@ -55,6 +57,10 @@ module Patient
           CODE_CHARSET
         ).encode(Time.zone.now.year)
       end
+    end
+
+    def to_s
+      embedding_text
     end
   end
 end
