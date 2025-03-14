@@ -74,6 +74,8 @@ end
 # chat "find that was created last week"
 # chat "select patient 3334"
 # chat "patient ref code 3334"
+# chat "patient ref code DPP4"
+# chat 'show current patient record'
 # chat "update patient name to dr voyer claude sr."
 # patients = Patient::Record.browse.map(&:to_s).join("\n\n")
 

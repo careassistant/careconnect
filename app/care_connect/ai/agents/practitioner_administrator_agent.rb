@@ -29,7 +29,7 @@ module AI
         - #{practitioner.full_name} can search patient's #{query_string_fields}
         - #{practitioner.full_name} can also query date based patient records
         - display the result of the search
-        - if there is only 1 patient found, assume it's the current patient record selected
+        - if there is only 1 patient found, select that as the current patient record
         - if there is more than 1 patient found, allow the user to select a patient record by #{Patient::Record.human_attribute_name(:code)}
 
         Update the current patient's #{update_string_fields} procedure below.
