@@ -33,12 +33,12 @@ module AI
         - if there is more than 1 patient found, allow the user to select a patient record by #{Patient::Record.human_attribute_name(:code)}
 
         Update the current patient's #{update_string_fields} procedure below.
-        - Patient's #{Patient::Record.human_attribute_name(:code)} is provided select that at the current patient record
-        - ensure that there is a current patient record selected
+        - If Patient's #{Patient::Record.human_attribute_name(:code)} is not provided, use the current selected patient record #{Patient::Record.human_attribute_name(:code)}
+        - ensure that Patient's #{Patient::Record.human_attribute_name(:code)} is provided during the update
         - if there is no current patient, ask for Patient's #{Patient::Record.human_attribute_name(:code)}
         - #{practitioner.full_name} can update the patient's #{update_string_fields}
-        - verify and confirm with #{practitioner.full_name} of the patients updated information
-        - once #{practitioner.full_name} confirmed the updated patient's information and commit the updated the patient record
+        - show to #{practitioner.full_name} of the patients updated information
+        - once #{practitioner.full_name} confirmed, commit the updated the patient record
         EOF
       end
 
