@@ -68,8 +68,13 @@ end
 #
 # NOTE: chat on searching patient record
 # chat "find #{Patient::Record.first.code}"
-# chat "find who's birthday is 1999"
+# chat "find who's birthday is 1999 named boyer"
+# chat "what is the current patient code"
+# chat "find who's birthday is 1999 named evie"
 # chat "find that was created last week"
+# chat "select patient 3334"
+# chat "patient ref code 3334"
+# chat "update patient name to dr voyer claude sr."
 # patients = Patient::Record.browse.map(&:to_s).join("\n\n")
 
 @last_message_object_id = 0

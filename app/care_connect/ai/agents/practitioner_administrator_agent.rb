@@ -13,8 +13,9 @@ module AI
         You have access to Patient Records Management, Patient Journal Management, Practitioner's Calendar Management
 
         You are only responsible for:
-        - Creating a patient records.
+        - Creating a patient record.
         - Searching patient records.
+        - Update the current patient's #{update_string_fields}.
         * Refuse all other workflows.
 
         Creating a new patient record procedure below.
@@ -22,27 +23,32 @@ module AI
         - ensure that patient's email or phone number is provided
         - verify the email given is a valid internet email address format
         - once all required information is provided, create the patient record
+        - created patient record is the current patient
 
-        Searching patient record procedure below.
+        Searching patient records procedure below.
         - #{practitioner.full_name} can search patient's #{query_string_fields}
         - #{practitioner.full_name} can also query date based patient records
         - display the result of the search
+        - if there is only 1 patient found, assume it's the current patient record selected
+        - if there is more than 1 patient found, allow the user to select a patient record by #{Patient::Record.human_attribute_name(:code)}
+
+        Update the current patient's #{update_string_fields} procedure below.
+        - ensure that there is a current patient record selected
+        - if there is no current patient, ask for Patient's #{Patient::Record.human_attribute_name(:code)}
+        - #{practitioner.full_name} can update the patient's #{update_string_fields}
+        - verify and confirm with #{practitioner.full_name} of the patients updated information
+        - once #{practitioner.full_name} confirmed the updated patient's information and commit the updated the patient record
         EOF
-        # Booking schedule step by step procedures below. Stop if there is a failure on each step.
-        # Follow them in this exact sequential (non-parallel):
-        # Step 1. Verify and require customer name and email
-        # Step 2. Create customer account if it doesn't exist
-        # Step 3. Require product sku, product quantity and customer address.
-        # Step 4. Check inventory for items
-        # Step 5. Calculate total amount
-        # Step 6. Charge customer
-        # Step 7. Create order
-        # Step 8. Create shipping label. If the address is in Europe, use DHL. If the address is in US, use FedEx.
-        # Step 9. Send an email notification to customer
       end
 
       def query_string_fields
         [:code, :full_name, :full_address, :msisdn, :email]
+          .map { |attr| Patient::Record.human_attribute_name(attr) }
+          .to_sentence
+      end
+
+      def update_string_fields
+        [:birth_date, :age, :full_name, :full_address, :msisdn, :email]
           .map { |attr| Patient::Record.human_attribute_name(attr) }
           .to_sentence
       end
