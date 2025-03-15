@@ -68,7 +68,7 @@ end
 @practitioner = Practitioner::Account.first
 @agent        = AI::Agents::PractitionerAdministratorAgent.new(practitioner: @practitioner)
 @assistant    = @agent.assistant
-puts Patient::Record.browse.map(&:to_s).join("\n\n")
+puts Patient::Record.browse.limit(10).map(&:to_s).join("\n\n")
 
 @last_message_object_id = 0
 def chat(message)

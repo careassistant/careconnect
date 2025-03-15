@@ -7,8 +7,6 @@ module AI
 
       option :practitioner
 
-      NEIGHBOR_DISTANCE_TOLERENACE = 0.20
-
       define_function :create_patient_record, description: "Creates a new patient record" do
         property :name,
           type: "string",
@@ -131,7 +129,7 @@ module AI
         end
 
         patients = patients.where(code: code) if code.present?
-        patients = patients.search_vector(query) if query.present?
+        patients = patients.search_vector(query).limit(RESULT_LIMIT) if query.present?
 
         patients_output(patients, query)
       end

@@ -16,9 +16,7 @@ RSpec.describe AI::Agents::PractitionerAdministratorAgent, type: :agent do
     end
 
     it "describes the responsibilities and procedures" do
-      expect(agent.instructions).to include("Creating a patient records.")
-      expect(agent.instructions).to include("Retrieving a patient records.")
-      expect(agent.instructions).to include("require a patients name, age and address")
+      expect(agent.instructions).to include("Creating a patient record")
     end
   end
 

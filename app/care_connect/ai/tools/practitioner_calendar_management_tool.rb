@@ -9,9 +9,6 @@ module AI
 
       option :practitioner
 
-      RESULT_LIMIT                 = 20
-      NEIGHBOR_DISTANCE_TOLERENACE = 0.20
-
       define_function :create_event, description: "Creates a new calendar event for a practitioner" do
         property :event_title,
           type: "string",
@@ -81,7 +78,7 @@ module AI
       def query_events(date: Time.zone.now.iso8601, query: nil)
         events = practitioner.events.on(Time.zone.parse(date))
         events = if query.present?
-                   events.search_vector(query).ascending_event
+                   events.search_vector(query).limit(RESULT_LIMIT).ascending_event
                  else
                    events.ascending_event
                  end
