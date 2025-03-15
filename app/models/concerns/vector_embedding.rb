@@ -38,7 +38,7 @@ module VectorEmbedding
 
   module ClassMethods
     def search_vector(query, limit: 25)
-      browse.nearest_neighbors(:embedding, Model.embed(query), distance: "cosine")
+      browse.nearest_neighbors(:embedding, Model.embed(query), distance: "cosine").limit(limit)
     end
 
     def embedding_attributes(*attributes)

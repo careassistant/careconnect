@@ -129,7 +129,7 @@ module AI
         end
 
         patients = patients.where(code: code) if code.present?
-        patients = patients.search_vector(query).limit(RESULT_LIMIT) if query.present?
+        patients = patients.search_vector(query, limit: RESULT_LIMIT) if query.present?
 
         patients_output(patients, query)
       end
