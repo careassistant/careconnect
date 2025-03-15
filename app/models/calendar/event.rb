@@ -7,14 +7,15 @@ module Calendar
 
     hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 
-    to_string :event_id,
-      :title,
-      :organizer,
-      :start_date,
-      :start_time,
-      :description,
-      :participants,
-      name: :event # NOTE: method created to_string_event
+    to_string :event,
+      attributes: [
+        :event_id,
+        :title,
+        :start_date,
+        :start_time,
+        :description,
+        :participants
+      ]
 
     embedding_attributes(
       :event_id,
@@ -69,8 +70,7 @@ module Calendar
     end
 
     after_save do
-      # NOTE: only create attendees on new record
-      Array(guests).compact.each { |guest| attendees.create(participant: guest) } if id_changed?
+      Array(guests).compact.each { |guest| attendees.create(participant: guest) }
     end
 
     def date

@@ -48,7 +48,7 @@ module AI
           required: false
         property :query,
           type: "string",
-          description: "Search string for event title, description, organizer and participants",
+          description: "String to filter for event title, description, organizer and participants",
           required: false
       end
 

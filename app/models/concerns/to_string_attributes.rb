@@ -20,9 +20,9 @@ module ToStringAttributes
   end
 
   module ClassMethods
-    def to_string(*attributes, name:)
-      define_method "to_string_#{name}" do
-        to_s(*attributes)
+    def to_string(name, attributes:)
+      define_method :"to_string_#{name}" do
+        to_s(*Array(attributes))
       end
     end
   end

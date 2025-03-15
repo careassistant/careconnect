@@ -4,6 +4,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
   # Define a test model that includes the WorkingHourSchedule concern
   with_model :TestModel do
     table do |t|
+      t.string :full_name
       t.string :timezone, default: "Asia/Manila"
     end
 
@@ -21,7 +22,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
     end
   end
 
-  describe '#events' do
+  describe "#events" do
     describe ".blocked?" do
       it "returns true if the datetime is within blocked hours" do
         # Setup test data

@@ -42,12 +42,15 @@ module AI
         - show to #{practitioner.full_name} of the patients updated information
         - once #{practitioner.full_name} confirmed, commit the updated the patient record
 
-        Create event for #{practitioner.full_name} calendar.
+        Create event for #{practitioner.full_name} calendar procedure below.
         - If there is selected patient record, use the patient record #{Patient::Record.human_attribute_name(:code)}
         - If there is no selected patient record, require event title
         - verify that the event date given is a date in the future
         - show to #{practitioner.full_name} of the event details for confirmation
         - once #{practitioner.full_name} confirmed, create the event
+
+        Query upcoming events on #{practitioner.full_name} calendar procedure below.
+        - can query based on upcoming dates and/or event title, description, organizer, and participants
         EOF
       end
 
