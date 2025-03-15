@@ -34,8 +34,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.text "description"
     t.datetime "starts_at"
     t.datetime "ends_at"
+    t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["embedding"], name: "index_calendar_events_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["owner_type", "owner_id"], name: "index_calendar_events_on_owner"
     t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
     t.index ["status"], name: "index_calendar_events_on_status"
@@ -346,10 +348,13 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.datetime "updated_at", null: false
     t.vector "embedding", limit: 1024
     t.index ["account_id"], name: "index_patient_records_on_account_id"
+    t.index ["birth_date"], name: "index_patient_records_on_birth_date"
     t.index ["code"], name: "index_patient_records_on_code", unique: true
+    t.index ["created_at"], name: "index_patient_records_on_created_at"
     t.index ["email"], name: "index_patient_records_on_email"
     t.index ["embedding"], name: "index_patient_records_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["msisdn"], name: "index_patient_records_on_msisdn"
+    t.index ["updated_at"], name: "index_patient_records_on_updated_at"
   end
 
   create_table "practitioner_accounts", force: :cascade do |t|

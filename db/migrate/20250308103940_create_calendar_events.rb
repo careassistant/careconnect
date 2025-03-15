@@ -12,9 +12,12 @@ class CreateCalendarEvents < ActiveRecord::Migration[8.0]
       t.datetime :starts_at
       t.datetime :ends_at
 
+      t.vector :embedding, limit: 1024 # dimensions
+
       t.timestamps
 
       t.index [:starts_at, :ends_at]
+      t.index :embedding, using: :hnsw, opclass: :vector_cosine_ops
     end
   end
 end

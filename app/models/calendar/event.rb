@@ -2,7 +2,11 @@
 
 module Calendar
   class Event < ApplicationRecord
+    include VectorEmbedding
     include Hashid::Rails
+
+    to_string :event_id, :title, :description, :organizer, :starts_at, :ends_at, :participants,
+      name: :event
 
     enum :status,
       {upcoming: 0, cancelled: 1, occured: 2},
@@ -34,7 +38,7 @@ module Calendar
       self.ends_at ||= starts_at + duration
 
       primay_guest = Array(guests).first
-      if primay_guest.present?
+      if new_record? && primay_guest.present?
         self.title       ||= primay_guest.full_name
         self.description ||= primay_guest.full_name if title?
       end
@@ -46,9 +50,8 @@ module Calendar
     end
 
     after_save do
-      Array(guests).compact.each do |guest|
-        attendees.create(participant: guest)
-      end
+      # NOTE: only create attendees on new record
+      Array(guests).compact.each { |guest| attendees.create(participant: guest) } if id_changed?
     end
 
     def date
@@ -90,6 +93,18 @@ module Calendar
     def verify_schedule_availability
       errors.add(:starts_at, :blocked) if owner.events.blocked?(starts_at)
       errors.add(:ends_at, :blocked) if owner.events.blocked?(ends_at)
+    end
+
+    def event_id
+      to_param
+    end
+
+    def organizer
+      owner.to_s(:full_name)
+    end
+
+    def participants
+
     end
   end
 end

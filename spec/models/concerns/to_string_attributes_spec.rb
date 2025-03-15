@@ -10,6 +10,8 @@ describe ToStringAttributes, type: :model do
 
     model do
       include ToStringAttributes
+
+      to_s :name, :email, name: :contact
     end
   end
 
@@ -33,6 +35,13 @@ describe ToStringAttributes, type: :model do
         test_model.name = ""
         expect(test_model.to_s).to eq("Email: john@example.com")
       end
+    end
+  end
+
+  describe '.to_s' do
+
+    it "creates the dynamic method to_string_contact" do
+      expect(test_model.to_string_contact).to include('John Doe')
     end
   end
 end

@@ -18,4 +18,12 @@ module ToStringAttributes
       text.join("\n")
     end
   end
+
+  module ClassMethods
+    def to_string(*attributes, name:)
+      define_method "to_string_#{name}" do
+        to_s(*attributes)
+      end
+    end
+  end
 end

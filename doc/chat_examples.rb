@@ -1,5 +1,8 @@
+@practitioner = Practitioner::Account.first
+@agent = AI::Agents::PractitionerAdministratorAgent.new(practitioner: @practitioner)
+@assistant = @agent.assistant
+
 # NOTE: chat on creating new patient record
-@assistant = AI::Agents::PractitionerAdministratorAgent.new(practitioner: Practitioner::Account.first).assistant
 chat "new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan"
 
 # NOTE: chat on searching patient record

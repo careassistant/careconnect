@@ -1,3 +1,7 @@
+require "factory_bot"
+# Include FactoryBot methods
+include FactoryBot::Syntax::Methods
+
 def format_message(message)
   [
     emoji: format_role(message.role),
