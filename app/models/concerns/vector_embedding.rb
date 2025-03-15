@@ -3,10 +3,12 @@
 module VectorEmbedding
   extend ActiveSupport::Concern
 
+  include ToStringAttributes
+
   included do
     connection.execute("SET hnsw.ef_search = 300")
 
-    has_neighbors :embedding, dimensions: 1024
+    has_neighbors :embedding #, dimensions: 1024
 
     before_save :set_embedding
 
