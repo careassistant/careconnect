@@ -12,7 +12,7 @@ module VectorEmbedding
 
     before_save :set_embedding
 
-    scope :browse, -> { select(attribute_names - ["embedding"]) }
+    scope :browse, -> { select(columns.map(&:name) - ["embedding"]) }
 
     # def llm
     #   @llm ||= Langchain::LLM::OpenAI.new(

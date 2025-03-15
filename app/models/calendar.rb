@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
 module Calendar
-  def self.table_name_prefix
-    "calendar_"
-  end
+  CODE_CHARSET = 'ABCDEFGHiJKLMNPoQRSTUVWXYZ1234567890'
 
   WDAY = {
     :sun => 0,
@@ -14,4 +12,9 @@ module Calendar
     :fri => 5,
     :sat => 6,
   }
+
+  def self.table_name_prefix
+    "calendar_"
+  end
+
 end

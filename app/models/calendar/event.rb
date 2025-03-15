@@ -4,8 +4,9 @@ module Calendar
   class Event < ApplicationRecord
     include VectorEmbedding
     include Hashid::Rails
+    hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 
-    to_string :event_id, :title, :description, :organizer, :starts_at, :ends_at, :participants,
+    to_string :event_id, :title, :organizer, :start_date, :start_time, :description, :participants,
       name: :event
 
     enum :status,
@@ -100,11 +101,19 @@ module Calendar
     end
 
     def organizer
-      owner.to_s(:full_name)
+      owner.full_name
     end
 
     def participants
+      attendees.map(&:full_name).to_sentence
+    end
 
+    def start_date
+      I18n.l(starts_at, format: :date)
+    end
+
+    def start_time
+      I18n.l(starts_at, format: :time_12hour)
     end
   end
 end
