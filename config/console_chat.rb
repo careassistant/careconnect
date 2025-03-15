@@ -66,7 +66,7 @@ end
 # chat 'new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan'
 
 @practitioner = Practitioner::Account.first
-@agent        = AI::Agents::PractitionerAdministratorAgent.new(practitioner: @practitioner)
+@agent        = Practitioner::AdministratorAgent.new(practitioner: @practitioner)
 @assistant    = @agent.assistant
 puts Patient::Record.browse.limit(10).map(&:to_s).join("\n\n")
 

@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
-module AI
-  module Agents
-    class PractitionerAdministratorAgent < BaseAgent
-      option :practitioner
+module Practitioner
+  class AdministratorAgent < ApplicationAgent
+    option :practitioner
 
-      def instructions
-        <<-EOF
+    def instructions
+      <<-EOF
         Current time: #{Time.zone.now} #{Time.zone.name}
         You are an AI Administrator for #{practitioner.full_name} with Practitioner ID #{practitioner.hashid}
 
@@ -51,27 +50,26 @@ module AI
 
         Query upcoming events on #{practitioner.full_name} calendar procedure below.
         - can query based on upcoming dates and/or event title, description, organizer, and participants
-        EOF
-      end
+      EOF
+    end
 
-      def query_string_fields
-        [:code, :full_name, :full_address, :msisdn, :email]
-          .map { |attr| Patient::Record.human_attribute_name(attr) }
-          .to_sentence
-      end
+    def query_string_fields
+      [:code, :full_name, :full_address, :msisdn, :email]
+        .map { |attr| Patient::Record.human_attribute_name(attr) }
+        .to_sentence
+    end
 
-      def update_string_fields
-        [:birth_date, :age, :full_name, :full_address, :msisdn, :email]
-          .map { |attr| Patient::Record.human_attribute_name(attr) }
-          .to_sentence
-      end
+    def update_string_fields
+      [:birth_date, :age, :full_name, :full_address, :msisdn, :email]
+        .map { |attr| Patient::Record.human_attribute_name(attr) }
+        .to_sentence
+    end
 
-      def tools
-        [
-          Tools::PatientManagementTool.new(practitioner: practitioner),
-          Tools::PractitionerCalendarManagementTool.new(practitioner: practitioner)
-        ]
-      end
+    def tools
+      [
+        PatientManagementTool.new(practitioner: practitioner),
+        CalendarManagementTool.new(practitioner: practitioner)
+      ]
     end
   end
 end

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe AI::Tools::PatientManagementTool, type: :tool do
+RSpec.describe Practitioner::PatientManagementTool, type: :tool do
   let(:practitioner) { create(:practitioner_account, :with_organizations) }
   let(:tool) { described_class.new(practitioner: practitioner) }
 

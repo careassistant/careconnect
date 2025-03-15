@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
-module AI
-  module Agents
-    class PatientBookingAgent < BaseAgent
-      option :practitioner
-      option :patient
+module Patient
+  class BookingAgent < ApplicationAgent
+    option :practitioner
+    option :patient
 
-      def instructions
-        <<-EOF
+    def instructions
+      <<-EOF
         You are an AI Scheduler assistant for #{practitioner.full_name} with Practitioner ID #{practitioner.id}
 
         Opening hours:
@@ -32,24 +31,23 @@ module AI
         5. If available slot is available, ask conset to the patient if they want to proceed with the booking.
         6. If consent is given, proceed with booking the schedule.
         7. If schedule booking failed, inform the user and suggest available slots.
-        EOF
-      end
+      EOF
+    end
 
-      def opening_hours
-        practitioner.working_hours.group_by(&:wday_name).map do |wday, records|
-          [
-            wday,
-            records.map { |record| record.hours(format: "%-l%P").to_a.join(" to ") }
-              .to_sentence
-          ].join(" ")
-        end.join("\n")
-      end
-
-      def tools
+    def opening_hours
+      practitioner.working_hours.group_by(&:wday_name).map do |wday, records|
         [
-          Tools::ScheduleTool.new
-        ]
-      end
+          wday,
+          records.map { |record| record.hours(format: "%-l%P").to_a.join(" to ") }
+            .to_sentence
+        ].join(" ")
+      end.join("\n")
+    end
+
+    def tools
+      [
+        ScheduleTool.new
+      ]
     end
   end
 end

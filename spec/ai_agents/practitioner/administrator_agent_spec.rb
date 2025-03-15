@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe AI::Agents::PractitionerAdministratorAgent, type: :agent do
+RSpec.describe Practitioner::AdministratorAgent, type: :agent do
   let(:practitioner) { create(:practitioner_account, :with_organizations) }
   let(:agent) { described_class.new(practitioner: practitioner) }
 
@@ -22,7 +22,7 @@ RSpec.describe AI::Agents::PractitionerAdministratorAgent, type: :agent do
 
   describe "#tools" do
     it "includes the PatientManagementTool" do
-      expect(agent.tools.first).to be_a(AI::Tools::PatientManagementTool)
+      expect(agent.tools.first).to be_a(Practitioner::PatientManagementTool)
     end
   end
 end

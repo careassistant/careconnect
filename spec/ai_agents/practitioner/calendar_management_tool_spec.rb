@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe AI::Tools::PractitionerCalendarManagementTool, type: :model do
+RSpec.describe Practitioner::CalendarManagementTool, type: :model do
   let(:practitioner) { create(:practitioner_account) }
   let(:tool) { described_class.new(practitioner: practitioner) }
 
