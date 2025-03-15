@@ -130,8 +130,8 @@ module AI
           )
         end
 
-        patients = patients.search_vector(query) if query.present?
         patients = patients.where(code: code) if code.present?
+        patients = patients.search_vector(query) if query.present?
 
         patients_output(patients, query)
       end

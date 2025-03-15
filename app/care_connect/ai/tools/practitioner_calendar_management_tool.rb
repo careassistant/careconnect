@@ -79,8 +79,12 @@ module AI
       end
 
       def query_events(date: Time.zone.now.iso8601, query: nil)
-        events = practitioner.events.on(Time.zone.parse(date)).ascending_event
-        events.search_vector(query) if query.present?
+        events = practitioner.events.on(Time.zone.parse(date))
+        events = if query.present?
+                   events.search_vector(query).ascending_event
+                 else
+                   events.ascending_event
+                 end
         events_output(events, query)
       end
 

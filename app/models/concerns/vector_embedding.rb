@@ -8,7 +8,7 @@ module VectorEmbedding
   included do
     connection.execute("SET hnsw.ef_search = 300")
 
-    has_neighbors :embedding #, dimensions: 1024
+    has_neighbors :embedding # , dimensions: 1024
 
     before_save :set_embedding
 
@@ -38,7 +38,7 @@ module VectorEmbedding
 
   module ClassMethods
     def search_vector(query, limit: 25)
-      browse.nearest_neighbors(:embedding, Model.embed(query), distance: "cosine").first(limit)
+      browse.nearest_neighbors(:embedding, Model.embed(query), distance: "cosine")
     end
 
     def embedding_attributes(*attributes)
