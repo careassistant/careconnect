@@ -7,7 +7,13 @@ module Calendar
 
     hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 
-    to_string :event_id, :title, :organizer, :start_date, :start_time, :description, :participants,
+    to_string :event_id,
+      :title,
+      :organizer,
+      :start_date,
+      :start_time,
+      :description,
+      :participants,
       name: :event # NOTE: method created to_string_event
 
     embedding_attributes(
@@ -32,7 +38,7 @@ module Calendar
     validates :starts_at, presence: true
     validates :ends_at, presence: true, comparison: {greater_than: :starts_at, less_than: :starts_at_end_of_day}
     validates :duration, presence: {unless: :ends_at?}
-    validate :verify_schedule_availability
+    validate :verify_schedule_availability, unless: -> { validation_context == :create_overlapping_event }
 
     attribute :duration, type: :integer # seconds
 

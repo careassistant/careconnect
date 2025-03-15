@@ -35,7 +35,7 @@ RSpec.describe AI::Tools::PractitionerCalendarManagementTool, type: :model do
       end
       let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
 
-      it "returns an invalid scheduled date" do
+      it "fails to create the calendar event" do
         result = tool.create_event(
           event_date: I18n.l(scheduled_date.to_date),
           event_time: I18n.l(scheduled_date, format: :time_only),
@@ -43,6 +43,18 @@ RSpec.describe AI::Tools::PractitionerCalendarManagementTool, type: :model do
           event_description: "Routine check-up"
         )
         expect(result).to include("is blocked")
+        expect(result).to include(tool.t(:suggest_force_create_event))
+      end
+
+      it "forcefully create the overlapping calendar event" do
+        result = tool.create_event(
+          event_date: I18n.l(scheduled_date.to_date),
+          event_time: I18n.l(scheduled_date, format: :time_only),
+          event_title: "Consultation",
+          event_description: "Routine check-up",
+          force: true
+        )
+        expect(result).to include("Event created for practitioner")
       end
     end
   end

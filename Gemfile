@@ -54,6 +54,7 @@ group :development, :test do
   gem "dotenv", ">= 3.0"
   gem "factory_bot_rails"
   gem "faker"
+  gem "i18n-debug"
   gem "pry-doc"
   gem "pry-rails" # Enable pry in console automatically
   gem "pry-stack_explorer" # Enable pry in console automatically
@@ -64,7 +65,6 @@ group :development do
   gem "awesome_print"
   gem "bundler-audit", require: false
   gem "erb_lint", require: false
-  gem "i18n-debug"
   gem "letter_opener"
   gem "pgcli-rails"
   gem "rubocop", require: false
