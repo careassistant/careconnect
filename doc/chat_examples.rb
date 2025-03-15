@@ -1,6 +1,7 @@
 @practitioner = Practitioner::Account.first
 @agent = AI::Agents::PractitionerAdministratorAgent.new(practitioner: @practitioner)
 @assistant = @agent.assistant
+puts Patient::Record.browse.map(&:to_s).join("\n\n")
 
 # NOTE: chat on creating new patient record
 chat "new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan"
@@ -24,4 +25,10 @@ chat "update name to Dr. Foo Bar baz III on patient 3334"
 chat "update name to Dr. Foo Bar baz IV on patient DPP4"
 chat "update birthday to 1990 dec 1 on patient DPP4"
 
-Patient::Record.browse.map(&:to_s).join("\n\n")
+chat 'what is the patient name for 2EEQ'
+chat 'schedule the patient tomorrow at 1pm'
+chat 'what is the birthday of patient kunde?'
+chat 'update patient birthday to 1980'
+chat 'yes update the patient KWWG'
+chat 'show me the patient information of stehr'
+chat 'yes and schedule the patient tomorrow at 1pm'

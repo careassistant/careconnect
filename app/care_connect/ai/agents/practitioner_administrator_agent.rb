@@ -40,6 +40,13 @@ module AI
         - #{practitioner.full_name} can update the patient's #{update_string_fields}
         - show to #{practitioner.full_name} of the patients updated information
         - once #{practitioner.full_name} confirmed, commit the updated the patient record
+
+        Create event for #{practitioner.full_name} calendar.
+        - If there is selected patient record, use the patient record #{Patient::Record.human_attribute_name(:code)}
+        - If there is no selected patient record, require event title
+        - verify that the event date given is a date in the future
+        - show to #{practitioner.full_name} of the event details for confirmation
+        - once #{practitioner.full_name} confirmed, create the event
         EOF
       end
 
@@ -57,8 +64,8 @@ module AI
 
       def tools
         [
-          Tools::PatientManagementTool.new(practitioner: practitioner)
-          Tools::PatientJournalManagementTool.new(practitioner: practitioner)
+          Tools::PatientManagementTool.new(practitioner: practitioner),
+          Tools::PractitionerCalendarManagementTool.new(practitioner: practitioner)
         ]
       end
     end

@@ -7,6 +7,8 @@ module AI
 
       option :practitioner
 
+      RESULT_LIMIT = 20
+
       define_function :create_event, description: "Creates a new calendar event for a practitioner" do
         property :event_title,
           type: "string",
@@ -34,12 +36,12 @@ module AI
           required: false
       end
 
-      # define_function :query_events, description: "Query calendar events for a practitioner" do
-      #   property :date,
-      #     type: "string",
-      #     description: "Date to filter events in ISO8601 format",
-      #     required: false
-      # end
+      define_function :query_events, description: "Query calendar events for a practitioner, result limit is #{RESULT_LIMIT}" do
+        property :date,
+          type: "string",
+          description: "Date to filter events in ISO8601 format, if blank, it will show all upcoming events",
+          required: false
+      end
 
       def create_event(
         event_date:, event_time:, event_duration: 1.hour.to_i,
@@ -49,7 +51,7 @@ module AI
         patient       = Patient::Record.browse.find_by!(code: patient_code) if patient_code.present?
 
         event = practitioner.events
-          .book(schedule_date, duration: duration).for(patient)
+          .book(schedule_date, duration: event_duration).for(patient)
           .with_details(title: event_title, description: event_description)
 
         if event.valid? && event.save
@@ -58,21 +60,12 @@ module AI
           "Invalid event: #{event.errors.full_messages.to_sentence}"
         end
       rescue ActiveRecord::RecordNotFound
-        "Patient's #{Patient::Record.human_attribute_name(:code)} #{code} does not exists"
+        "Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
       end
 
-      # def query_events(practitioner_id:, date: nil)
-      #   practitioner = Practitioner::Record.find(practitioner_id)
-      #   events       = practitioner.calendar_events
-      #
-      #   events = events.where(date: Date.parse(date)) if date.present?
-      #
-      #   return "No events found" if events.blank?
-      #
-      #   events.map(&:to_s).join("\n\n")
-      # rescue ActiveRecord::RecordNotFound
-      #   "Practitioner with ID #{practitioner_id} does not exist"
-      # end
+      def query_events(date: nil)
+
+      end
     end
   end
 end

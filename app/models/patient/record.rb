@@ -8,6 +8,10 @@ module Patient
     include PersonalDetails
     include FullAddress
 
+    to_string :code, :full_name, :full_address, :msisdn, :email,
+      :age, :birth_date, :created_at, :updated_at,
+      name: :ai # NOTE: method created to_string_ai
+
     embedding_attributes(
       :code,
       :full_name,

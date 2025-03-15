@@ -1,0 +1,58 @@
+require "rails_helper"
+
+RSpec.describe AI::Tools::PractitionerCalendarManagementTool, type: :model do
+  let(:practitioner) { create(:practitioner_account) }
+  let(:tool) { described_class.new(practitioner: practitioner) }
+
+  describe "#create_event" do
+    it "creates a new event with valid details" do
+      result = tool.create_event(
+        event_date: "2025-03-20",
+        event_time: "14:00",
+        event_duration: 60,
+        event_title: "Consultation",
+        event_description: "Routine check-up"
+      )
+      expect(result).to include("Event created for practitioner")
+    end
+
+    it "returns an error for an invalid patient code" do
+      result = tool.create_event(
+        event_date: "2025-03-20",
+        event_time: "14:00",
+        patient_code: "INVALID_CODE"
+      )
+      expect(result).to include("does not exists")
+    end
+
+    context "when event date is blocked" do
+      let!(:booked_calendar_event) do
+        create(
+          :calendar_event,
+          owner: practitioner,
+          booked_date: scheduled_date
+        )
+      end
+      let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+      it "returns an invalid scheduled date" do
+        result = tool.create_event(
+          event_date: I18n.l(scheduled_date.to_date),
+          event_time: I18n.l(scheduled_date, format: :time_only),
+          event_title: "Consultation",
+          event_description: "Routine check-up"
+        )
+        expect(result).to include("is blocked")
+      end
+    end
+  end
+
+  describe "#query_events" do
+    it "returns no events message when there are no events" do
+      result = tool.query_events(date: "2025-03-20")
+      expect(result).to eq("No events found")
+    end
+
+    # Additional tests for querying events can be added here
+  end
+end

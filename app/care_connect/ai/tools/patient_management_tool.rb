@@ -7,7 +7,7 @@ module AI
 
       option :practitioner
 
-      NEIGHBOR_DISTANCE_TOLERENACE = 0.23
+      NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
       define_function :create_patient_record, description: "Creates a new patient record" do
         property :name,
@@ -106,7 +106,7 @@ module AI
         )
 
         if patient.valid? && patient.save
-          "Patient record created #{patient}"
+          "Patient record created #{patient.to_string_ai}"
         else
           "Invalid #{patient.errors.full_messages.to_sentence} "
         end
@@ -181,7 +181,7 @@ module AI
         end
 
         if patient.valid? && patient.save
-          "Patient updated #{patient}"
+          "Patient updated #{patient.to_string_ai}"
         else
           "Update failed #{patient.errors.full_messages.to_sentence}"
         end
@@ -195,7 +195,7 @@ module AI
         output = patients.filter_map do |patient|
           next if patient.respond_to?(:neighbor_distance) && patient.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-          patient.to_s
+          patient.to_string_ai
         end.join("\n\n")
 
         return "No matching patient's record found" if output.blank?

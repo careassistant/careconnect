@@ -4,10 +4,21 @@ module Calendar
   class Event < ApplicationRecord
     include VectorEmbedding
     include Hashid::Rails
+
     hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 
     to_string :event_id, :title, :organizer, :start_date, :start_time, :description, :participants,
-      name: :event
+      name: :event # NOTE: method created to_string_event
+
+    embedding_attributes(
+      :event_id,
+      :title,
+      :organizer,
+      :start_date,
+      :start_time,
+      :description,
+      :participants
+    )
 
     enum :status,
       {upcoming: 0, cancelled: 1, occured: 2},

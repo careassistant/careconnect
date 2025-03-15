@@ -14,7 +14,7 @@ require "factory_bot"
 # Include FactoryBot methods
 include FactoryBot::Syntax::Methods
 
-# run rails db:seed:replant # to clear tables
+# NOTE: run rails db:seed:replant # to clear tables
 
 practitioner = create(:practitioner_account, :with_organizations)
 practitioner.working_hours.setup_default_working_hours
