@@ -53,7 +53,7 @@ module AI
           .with_details(title: event_title, description: event_description)
 
         if event.valid? && event.save
-          "Event created for practitioner #{practitioner.full_name}\n#{event}"
+          "Event created for practitioner #{practitioner.full_name}\n#{event.to_string_event}"
         else
           "Invalid event: #{event.errors.full_messages.to_sentence}"
         end
