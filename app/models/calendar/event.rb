@@ -34,6 +34,7 @@ module Calendar
     has_many :attendees
 
     scope :on, ->(datetime) { where(arel_table[:starts_at].gteq(datetime)) }
+    scope :ascending_event, -> { order(starts_at: :asc) }
 
     validates :starts_at, presence: true
     validates :ends_at, presence: true, comparison: {greater_than: :starts_at, less_than: :starts_at_end_of_day}

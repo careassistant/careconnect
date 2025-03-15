@@ -9,7 +9,8 @@ module AI
 
       option :practitioner
 
-      RESULT_LIMIT = 20
+      RESULT_LIMIT                 = 20
+      NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
       define_function :create_event, description: "Creates a new calendar event for a practitioner" do
         property :event_title,
@@ -46,7 +47,11 @@ module AI
         description: "Query calendar events for a practitioner, result limit is #{RESULT_LIMIT}" do
         property :date,
           type: "string",
-          description: "Date to filter events in ISO8601 format, if blank, it will show all upcoming events",
+          description: "Date to filter events in ISO8601 format, blank value show all upcoming events",
+          required: false
+        property :query,
+          type: "string",
+          description: "Search string for event title, description, organizer and participants",
           required: false
       end
 
@@ -73,7 +78,27 @@ module AI
         "Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
       end
 
-      def query_events(date: nil)
+      def query_events(date: Time.zone.now.iso8601, query: nil)
+        events = practitioner.events.on(Time.zone.parse(date)).ascending_event
+        events.search_vector(query) if query.present?
+        events_output(events, query)
+      end
+
+      def events_output(events, _query)
+        return "No events found" if events.blank?
+
+        output = events.filter_map do |event|
+          next if event.respond_to?(:neighbor_distance) && event.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
+
+          event.to_string_event
+        end.join("\n\n")
+
+        return "No events found" if output.blank?
+
+        [
+          "Calendar event's found:",
+          output
+        ].join("\n")
       end
     end
   end

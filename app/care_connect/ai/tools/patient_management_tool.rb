@@ -198,10 +198,12 @@ module AI
           patient.to_string_ai
         end.join("\n\n")
 
+        return "Improve #{query} to refine better matching results" if patients.any? && output.blank?
+
         return "No matching patient's record found" if output.blank?
 
         [
-          "Patients found for #{query}:\n",
+          "Patients found for #{query}:",
           output
         ].join("\n")
       end

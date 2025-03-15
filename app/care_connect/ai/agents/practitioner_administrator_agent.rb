@@ -17,6 +17,7 @@ module AI
         - Searching patient records
         - Update the current patient's #{update_string_fields}
         - Create event for #{practitioner.full_name} calendar
+        - Query upcoming events on #{practitioner.full_name} calendar
         * Refuse all other workflows.
 
         Creating a new patient record procedure below.
