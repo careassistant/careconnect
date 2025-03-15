@@ -2,12 +2,11 @@
 
 module Calendar
   class Event < ApplicationRecord
+    include Hashid::Rails
 
-    enum :status, [
-      :upcoming,
-      :cancelled,
-      :occured
-    ], prefix: true
+    enum :status,
+      {upcoming: 0, cancelled: 1, occured: 2},
+      prefix: true
 
     belongs_to :owner, polymorphic: true
     has_many :attendees
@@ -15,8 +14,8 @@ module Calendar
     scope :on, ->(datetime) { where(arel_table[:starts_at].gteq(datetime)) }
 
     validates :starts_at, presence: true
-    validates :ends_at, presence: true, comparison: { greater_than: :starts_at, less_than: :starts_at_end_of_day }
-    validates :duration, presence: { unless: :ends_at? }
+    validates :ends_at, presence: true, comparison: {greater_than: :starts_at, less_than: :starts_at_end_of_day}
+    validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability
 
     attribute :duration, type: :integer # seconds
@@ -33,6 +32,12 @@ module Calendar
 
     before_validation do
       self.ends_at ||= starts_at + duration
+
+      primay_guest = Array(guests).first
+      if primay_guest.present?
+        self.title       ||= primay_guest.full_name
+        self.description ||= primay_guest.full_name if title?
+      end
     end
 
     before_save do
@@ -54,9 +59,9 @@ module Calendar
       WDAY.key(date.wday)
     end
 
-    def hours(format: '%H:%M')
+    def hours(format: "%H:%M")
       # format: %-l%P => 9am
-      { starting_hour.strftime(format: format) => ending_hour.strftime(format: format) }
+      {starting_hour.strftime(format: format) => ending_hour.strftime(format: format)}
     end
 
     def starting_hour
@@ -73,6 +78,13 @@ module Calendar
 
     def for(guests)
       tap { self.guests = guests }
+    end
+
+    def with_details(title:, description:)
+      tap do
+        self.title       = title
+        self.description = description
+      end
     end
 
     def verify_schedule_availability

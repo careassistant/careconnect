@@ -11,18 +11,14 @@ FactoryBot.define do
     end
 
     trait :once_holiday do
-      transient do
-        date { WorkingHours.next_working_time(1.day.from_now) }
-      end
-
       title { 'Today only holiday' }
-      rrule do |eval|
-        date = eval.date
+      starts_at { WorkingHours.next_working_time(1.day.from_now) }
+      rrule do
         [
           'FREQ=DAILY',
           'COUNT=1',
-          "BYMONTHDAY=#{date.mday}",
-          "BYMONTH=#{date.month}",
+          "BYMONTHDAY=#{starts_at.mday}",
+          "BYMONTH=#{starts_at.month}",
         ].join(';')
       end
     end

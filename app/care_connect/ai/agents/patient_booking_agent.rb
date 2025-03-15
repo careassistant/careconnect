@@ -1,8 +1,8 @@
 # frozen_string_literal: true
+
 module AI
   module Agents
     class PatientBookingAgent < BaseAgent
-
       option :practitioner
       option :patient
 
@@ -13,7 +13,7 @@ module AI
         Opening hours:
         #{opening_hours}
 
-        Current time: #{Time.zone.now.to_s} #{Time.zone.name}
+        Current time: #{Time.zone.now} #{Time.zone.name}
 
         User's Patient name: #{patient.full_name}
         User's Patient ID: #{patient.id}
@@ -33,26 +33,15 @@ module AI
         6. If consent is given, proceed with booking the schedule.
         7. If schedule booking failed, inform the user and suggest available slots.
         EOF
-        # Booking schedule step by step procedures below. Stop if there is a failure on each step.
-        # Follow them in this exact sequential (non-parallel):
-        # Step 1. Verify and require customer name and email
-        # Step 2. Create customer account if it doesn't exist
-        # Step 3. Require product sku, product quantity and customer address.
-        # Step 4. Check inventory for items
-        # Step 5. Calculate total amount
-        # Step 6. Charge customer
-        # Step 7. Create order
-        # Step 8. Create shipping label. If the address is in Europe, use DHL. If the address is in US, use FedEx.
-        # Step 9. Send an email notification to customer
       end
 
       def opening_hours
         practitioner.working_hours.group_by(&:wday_name).map do |wday, records|
           [
             wday,
-            records.map { |record| record.hours(format: '%-l%P').to_a.join(' to ') }
-                   .to_sentence
-          ].join(' ')
+            records.map { |record| record.hours(format: "%-l%P").to_a.join(" to ") }
+              .to_sentence
+          ].join(" ")
         end.join("\n")
       end
 

@@ -2,6 +2,7 @@
 
 module Practitioner
   class Account < ApplicationRecord
+    include ToStringAttributes
     include UserLogin
     include PersonalDetails
     include WorkingHourSchedule

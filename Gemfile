@@ -84,4 +84,5 @@ group :test do
   gem "selenium-webdriver", require: false
   gem "vcr"
   gem "webmock"
+  gem "with_model"
 end

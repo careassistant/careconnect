@@ -1,0 +1,21 @@
+# frozen_string_literal: true
+
+module ToStringAttributes
+  extend ActiveSupport::Concern
+
+  included do
+    # This method will convert the record to a string representation
+    def to_s(*attrs)
+      attrs = self.class.columns.filter_map { |c| c.name if c.type == :string } if attrs.empty?
+
+      text = []
+      attrs.each do |attribute|
+        value = send(attribute)
+        next if value.blank?
+
+        text << [self.class.human_attribute_name(attribute), value.to_s.strip].join(": ")
+      end
+      text.join("\n")
+    end
+  end
+end

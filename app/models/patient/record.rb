@@ -4,6 +4,7 @@ module Patient
   # tenant model
   # care provider get's a copy of the patients record
   class Record < ApplicationRecord
+    include ToStringAttributes
     include VectorEmbedding
     include PersonalDetails
     include FullAddress
@@ -57,10 +58,6 @@ module Patient
           CODE_CHARSET
         ).encode(Time.zone.now.year)
       end
-    end
-
-    def to_s
-      embedding_text
     end
   end
 end

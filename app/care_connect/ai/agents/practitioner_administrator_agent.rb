@@ -10,12 +10,13 @@ module AI
         Current time: #{Time.zone.now} #{Time.zone.name}
         You are an AI Administrator for #{practitioner.full_name} with Practitioner ID #{practitioner.hashid}
 
-        You have access to Patient Records Management, Patient Journal Management, Practitioner's Calendar Management
+        You have access to Patient Records Management, Practitioner's Calendar Management
 
         You are only responsible for:
-        - Creating a patient record.
-        - Searching patient records.
-        - Update the current patient's #{update_string_fields}.
+        - Creating a patient record
+        - Searching patient records
+        - Update the current patient's #{update_string_fields}
+        - Create event for #{practitioner.full_name} calendar
         * Refuse all other workflows.
 
         Creating a new patient record procedure below.
@@ -57,6 +58,7 @@ module AI
       def tools
         [
           Tools::PatientManagementTool.new(practitioner: practitioner)
+          Tools::PatientJournalManagementTool.new(practitioner: practitioner)
         ]
       end
     end

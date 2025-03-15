@@ -24,14 +24,7 @@ module VectorEmbedding
     # end
 
     def embedding_text
-      text = []
-      self.class.embedding_attributes.each do |attribute|
-        value = send(attribute)
-        next if value.blank?
-
-        text << [self.class.human_attribute_name(attribute), value.to_s.strip].join(": ")
-      end
-      text.join("\n")
+      to_s(*self.class.embedding_attributes)
     end
 
     private

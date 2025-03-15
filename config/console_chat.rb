@@ -52,7 +52,6 @@ end
 #
 # working_hours[:wed]
 # booked_event[:wed]
-
 # ---------------------------------
 
 # practitioner = Practitioner::Account.first
@@ -61,31 +60,6 @@ end
 
 # @assistant = AI::Agents::PractitionerAdministratorAgent.new(practitioner: Practitioner::Account.first).assistant
 # chat 'new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan'
-
-# NOTE: chat on creating new patient record
-# @assistant = AI::Agents::PractitionerAdministratorAgent.new(practitioner: Practitioner::Account.first).assistant
-# chat 'new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan'
-#
-# NOTE: chat on searching patient record
-# chat "find #{Patient::Record.first.code}"
-# chat "find who's birthday is 1999 named boyer"
-# chat "what is the current patient code"
-# chat "find who's birthday is 1999 named evie"
-# chat "find that was created last week"
-# chat "select patient 3334"
-# chat "patient ref code 3334"
-# chat "patient ref code DPP4"
-# chat 'show current patient record'
-# chat "patient ref code DPP4"
-# chat "update patient mobile number to 09471398986 and birthday nov 29 1980"
-# chat "confirm update patient mobile number to 09471398986 and birthday nov 29 1980"
-# chat "update patient name to dr voyer claude sr."
-# chat "patient ref code 3334, update name to Foo Bar baz III"
-# chat "update name to Dr. Foo Bar baz III on patient 3334"
-# chat "update name to Dr. Foo Bar baz IV on patient DPP4"
-# chat "update birthday to 1990 dec 1 on patient DPP4"
-#
-# patients = Patient::Record.browse.map(&:to_s).join("\n\n")
 
 @last_message_object_id = 0
 def chat(message)

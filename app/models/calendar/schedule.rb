@@ -44,6 +44,8 @@ module Calendar
     def set_date_range
       self.starts_at = icecube.first
       self.ends_at = icecube.last
+      # self.starts_at = icecube.start_time.beginning_of_day
+      # self.ends_at = icecube.end_time || starts_at.end_of_day
     end
 
     def set_occurrence
