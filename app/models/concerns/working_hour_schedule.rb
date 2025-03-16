@@ -22,24 +22,14 @@ module WorkingHourSchedule
     end
 
     has_many :working_hours, class_name: "Calendar::WorkingHour", as: :owner do
-      def config_working_hours
-        all.group_by(&:wday_sym).to_h do |wday, working_hour_records|
-          [
-            wday,
-            working_hour_records.map(&:hours).inject(&:merge)
-          ]
-        end
-      end
-
       def available?(datetime)
         owner = proxy_association.owner
 
-        opening_hours = config_working_hours
-        WorkingHours::Config.with_config(
-          working_hours: opening_hours,
-          holidays: owner.schedules.on(datetime.beginning_of_day).map(&:upcoming_date),
-          time_zone: owner.timezone
-        ) { datetime.in_working_hours? }
+        AvailableSchedule.new(
+          working_hours: all,
+          timezone: owner.timezone,
+          holidays: owner.schedules.on(datetime.beginning_of_day).map(&:upcoming_date)
+        ).call(datetime)
       end
 
       def setup_default_working_hours
@@ -91,6 +81,29 @@ module WorkingHourSchedule
       end
 
       merged
+    end
+  end
+
+  class AvailableSchedule < ApplicationBase
+    option :working_hours
+    option :holidays
+    option :timezone
+
+    def call(datetime)
+      WorkingHours::Config.with_config(
+        working_hours: opening_hours,
+        holidays: holidays,
+        time_zone: timezone
+      ) { datetime.in_working_hours? }
+    end
+
+    def opening_hours
+      working_hours.group_by(&:wday_sym).to_h do |wday, working_hour_records|
+        [
+          wday,
+          working_hour_records.map(&:hours).inject(&:merge)
+        ]
+      end
     end
   end
 end

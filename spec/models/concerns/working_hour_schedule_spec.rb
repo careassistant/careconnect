@@ -117,20 +117,6 @@ RSpec.describe WorkingHourSchedule, type: :model do
   end
 
   describe "#working_hours" do
-    describe ".config_working_hours" do
-      let!(:monday_working_hours) { owner.working_hours.create(wday: 1, opening: 9, closing: 17) }
-      let!(:tuesday_working_hours) { owner.working_hours.create(wday: 2, opening: 10, closing: 18) }
-
-      it "returns a hash of working hours grouped by weekday" do
-        expected_hours = {
-          mon: {"09:00" => "17:00"},
-          tue: {"10:00" => "18:00"}
-        }
-
-        expect(owner.working_hours.config_working_hours).to eq(expected_hours)
-      end
-    end
-
     describe ".available?" do
       let!(:working_hours) { owner.working_hours.setup_default_working_hours }
       let(:scheduled_date) { WorkingHours.next_working_time(Time.zone.now) }

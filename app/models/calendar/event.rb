@@ -83,34 +83,34 @@ module Calendar
       starts_at.to_date
     end
 
-    def wday_sym
-      WDAY.key(date.wday)
-    end
-
-    def hours(format: "%H:%M")
-      # format: %-l%P => 9am
-      {starting_hour.strftime(format: format) => ending_hour.strftime(format: format)}
-    end
-
-    def starting_hour
-      starts_at.hour.hour
-    end
-
-    def ending_hour
-      ends_at.hour.hour
-    end
-
-    def config_working_hours
-      (starts_at.to_date..ends_at.to_date).map(&:wday)
-    end
+    # def wday_sym
+    #   WDAY.key(date.wday)
+    # end
+    #
+    # def hours(format: "%H:%M")
+    #   # format: %-l%P => 9am
+    #   {starting_hour.strftime(format: format) => ending_hour.strftime(format: format)}
+    # end
+    #
+    # def starting_hour
+    #   starts_at.hour.hour
+    # end
+    #
+    # def ending_hour
+    #   ends_at.hour.hour
+    # end
+    #
+    # def config_working_hours
+    #   (starts_at.to_date..ends_at.to_date).map(&:wday)
+    # end
 
     def covered_days
       (starts_at.to_date..ends_at.to_date).map { |d| WDAY.key(d.wday) }
     end
 
-    def days_count
-      (starts_at.to_date..ends_at.to_date).map(&:wday)
-    end
+    # def days_count
+    #   (starts_at.to_date..ends_at.to_date).map(&:wday)
+    # end
 
     def for(guests)
       tap { self.guests = guests }
