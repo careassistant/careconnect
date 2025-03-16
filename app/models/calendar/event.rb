@@ -34,11 +34,17 @@ module Calendar
     belongs_to :owner, polymorphic: true
     has_many :attendees
 
-    scope :on, ->(datetime) { where(arel_table[:starts_at].gteq(datetime)) }
+    scope :on,
+      lambda { |datetime|
+        where(
+          arel_table[:starts_at].gteq(datetime)
+            .or(arel_table[:ends_at].gteq(datetime))
+        )
+      }
     scope :ascending_event, -> { order(starts_at: :asc) }
 
     validates :starts_at, presence: true
-    validates :ends_at, presence: true, comparison: {greater_than: :starts_at, less_than: :starts_at_end_of_day}
+    validates :ends_at, presence: true, comparison: {greater_than: :starts_at}
     validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability, unless: -> { validation_context == :create_overlapping_event }
 
@@ -94,12 +100,46 @@ module Calendar
       ends_at.hour.hour
     end
 
-    def starts_at_end_of_day
-      starts_at.end_of_day
+    def config_working_hours
+      (starts_at.to_date..ends_at.to_date).map(&:wday)
+    end
+
+    def covered_days
+      (starts_at.to_date..ends_at.to_date).map { |d| WDAY.key(d.wday) }
+    end
+
+    def days_count
+      (starts_at.to_date..ends_at.to_date).map(&:wday)
     end
 
     def for(guests)
       tap { self.guests = guests }
+    end
+
+    def to_range
+      (starts_at.to_time..ends_at.to_time)
+    end
+
+    def to_range_for(wday)
+      if covered_days.many?
+        all_day = if starts_at.wday == WDAY[wday.to_sym]
+                    starts_at..starts_at.end_of_day
+
+                  elsif ends_at.wday == WDAY[wday.to_sym]
+                    ends_at.beginning_of_day..ends_at
+
+                  else
+                    Chronic.parse(wday, now: starts_at.to_time).all_day
+
+                  end
+
+        wday_start = [to_range.begin, all_day.begin].max
+        wday_end   = [to_range.end, all_day.end].min
+
+        wday_start..wday_end
+      elsif starts_at.wday == WDAY[wday.to_sym] && ends_at.wday == WDAY[wday.to_sym]
+        to_range
+      end
     end
 
     def with_details(title:, description:)

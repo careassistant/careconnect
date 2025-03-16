@@ -57,6 +57,22 @@ RSpec.describe Practitioner::CalendarManagementTool, type: :model do
         expect(result).to include("Event created for practitioner")
       end
     end
+
+    context "when scheduled event goes beyond the next day" do
+      let(:scheduled_date) { Chronic.parse("11pm") }
+
+      it "creates the event at 11pm" do
+        result = tool.create_event(
+          event_date: I18n.l(scheduled_date.to_date),
+          event_time: I18n.l(scheduled_date, format: :time_only),
+          event_title: "Consultation",
+          event_description: "Routine check-up",
+          event_duration: 2.hours.to_i,
+          force: true
+        )
+        expect(result).to include("Event created for practitioner")
+      end
+    end
   end
 
   describe "#query_events" do

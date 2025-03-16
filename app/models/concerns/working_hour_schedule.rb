@@ -7,25 +7,13 @@ module WorkingHourSchedule
     has_many :schedules, class_name: "Calendar::Schedule", as: :owner
 
     has_many :events, class_name: "Calendar::Event", as: :owner do
-      def config_working_hours(datetime)
-        all.on(datetime).group_by(&:wday_sym).to_h do |wday, event_records|
-          [
-            wday,
-            event_records.map(&:hours).inject(&:merge)
-          ]
-        end
-      end
-
       def blocked?(datetime)
         owner = proxy_association.owner
 
-        blocked_hours = config_working_hours(datetime)
-        return false if blocked_hours.blank?
-
-        WorkingHours::Config.with_config(
-          working_hours: blocked_hours,
-          time_zone: owner.timezone
-        ) { datetime.in_working_hours? }
+        BlockedSchedule.new(
+          calendar_events: all.on(datetime).browse,
+          timezone: owner.timezone
+        ).call(datetime)
       end
 
       def book(datetime, duration: 1.hour.to_i)
@@ -58,6 +46,51 @@ module WorkingHourSchedule
         owner = proxy_association.owner
         proxy_association.reflection.klass.set_default_for(owner)
       end
+    end
+  end
+
+  class BlockedSchedule < ApplicationBase
+    option :calendar_events
+    option :timezone
+
+    def call(datetime)
+      @datetime = datetime
+      return false if blocked_hours.blank?
+
+      WorkingHours::Config.with_config(
+        working_hours: blocked_hours,
+        time_zone: timezone
+      ) { datetime.in_working_hours? }
+    end
+
+    def blocked_hours
+      event_days = Hash.new { |h, k| h[k] = [] }
+      calendar_events.each do |event|
+        event.covered_days.each do |wday|
+          event_days[wday] << event.to_range_for(wday)
+        end
+      end
+
+      event_days.map do |wday, ranges|
+        time_ranges = ranges.compact
+        time_ranges = merge_ranges(time_ranges) if time_ranges.many?
+        [wday, time_ranges.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }]
+      end.to_h
+    end
+
+    def merge_ranges(ranges)
+      sorted_ranges = ranges.sort_by(&:begin) # Sort by range start
+      merged        = []
+
+      sorted_ranges.each do |range|
+        if merged.empty? || merged.last.end < range.begin - 1
+          merged << range
+        else
+          merged[-1] = merged.last.begin..[merged.last.end, range.end].max
+        end
+      end
+
+      merged
     end
   end
 end

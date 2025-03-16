@@ -34,16 +34,16 @@ module Practitioner
         - if there is more than 1 patient found, allow the user to select a patient record by #{Patient::Record.human_attribute_name(:code)}
 
         Update the current patient's #{update_string_fields} procedure below.
-        - if Patient's #{Patient::Record.human_attribute_name(:code)} is not provided, use the current selected patient record #{Patient::Record.human_attribute_name(:code)}
+        - if Patient's #{Patient::Record.human_attribute_name(:code)} is not provided, use the current patient #{Patient::Record.human_attribute_name(:code)}
         - ensure that Patient's #{Patient::Record.human_attribute_name(:code)} is provided during the update
-        - if there is no current patient, ask for Patient's #{Patient::Record.human_attribute_name(:code)}
+        - if current patient is missing, ask for Patient's #{Patient::Record.human_attribute_name(:code)}
         - #{practitioner.full_name} can update the patient's #{update_string_fields}
         - show to #{practitioner.full_name} of the patients updated information
         - once #{practitioner.full_name} confirmed, commit the updated the patient record
 
         Create event for #{practitioner.full_name} calendar procedure below.
-        - if there is selected patient record, use the patient record #{Patient::Record.human_attribute_name(:code)}
-        - if there is no selected patient record, require event title
+        - if there is current patient, use the patient record #{Patient::Record.human_attribute_name(:code)}
+        - event title default value is the current patient #{Patient::Record.human_attribute_name(:name)}, however if current patient is missing require event title
         - verify that the event date given is a date in the future
         - show to #{practitioner.full_name} of the event details for confirmation
         - once #{practitioner.full_name} confirmed, create the event

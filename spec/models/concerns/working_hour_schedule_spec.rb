@@ -28,7 +28,8 @@ RSpec.describe WorkingHourSchedule, type: :model do
         # Setup test data
         owner.events.create(starts_at: datetime, ends_at: datetime + 1.hour)
 
-        expect(owner.events.blocked?(datetime)).to be true
+        $pry = true
+        expect(owner.events.blocked?(datetime)).to be_truthy
       end
 
       it "returns false if the datetime is not within blocked hours" do
@@ -53,6 +54,27 @@ RSpec.describe WorkingHourSchedule, type: :model do
 
         it "is available for the scheduled date" do
           expect(owner.events.blocked?(scheduled_date)).to be_falsy
+        end
+      end
+
+      context "when blocked event is 3 days" do
+        let!(:booked_calendar_event_3days) do
+          create(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(1.day.ago), duration: 3.days.to_i)
+        end
+
+        let!(:booked_calendar_event_1day) do
+          event = build(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(1.day.from_now))
+          event.save(context: :create_overlapping_event)
+        end
+
+        let!(:booked_calendar_event_on_3rd_day) do
+          create(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(3.days.from_now) + 1.hour)
+        end
+
+        let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+        it "is blocked for the scheduled date" do
+          expect(owner.events.blocked?(scheduled_date)).to be_truthy
         end
       end
     end

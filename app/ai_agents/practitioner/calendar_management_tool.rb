@@ -67,7 +67,7 @@ module Practitioner
       if event.valid?(context) && event.save(context: context)
         "Event created for practitioner #{practitioner.full_name}\n#{event.to_string_event}"
       else
-        suffix_messages = t(:suggest_force_create_event) if event.errors.group_by_attribute[:starts_at].map(&:type).include?(:blocked)
+        suffix_messages = t(:suggest_force_create_event) if event.errors.group_by_attribute[:starts_at]&.map(&:type)&.include?(:blocked)
         "Invalid event: #{event.errors.full_messages.to_sentence}\n#{suffix_messages}"
       end
     rescue ActiveRecord::RecordNotFound
