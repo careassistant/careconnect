@@ -116,7 +116,7 @@ module Practitioner
         required: false
     end
 
-    def query_events(start_date_time: Time.zone.now.iso8601, end_date_time: Time.zone.now.end_day.iso8601, query: nil)
+    def query_events(start_date_time: Time.zone.now.iso8601, end_date_time: Time.zone.now.end_of_day.iso8601, query: nil)
       # events = practitioner.events.on(Time.zone.parse(start_date_time))
       date_time_range = Time.zone.parse(start_date_time)..Time.zone.parse(end_date_time)
 

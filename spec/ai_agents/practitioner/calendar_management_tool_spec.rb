@@ -77,7 +77,7 @@ RSpec.describe Practitioner::CalendarManagementTool, type: :model do
 
   describe "#query_events" do
     it "returns no events message when there are no events" do
-      result = tool.query_events(date: "2025-03-20")
+      result = tool.query_events(start_date_time: "2025-03-20")
       expect(result).to eq("No events found")
     end
 
