@@ -121,25 +121,23 @@ module Calendar
     end
 
     def to_range_for(wday)
-      if covered_days.many?
-        all_day = if starts_at.wday == WDAY[wday.to_sym]
-                    starts_at..starts_at.end_of_day
+      return nil if covered_days.exclude?(wday.to_sym)
 
-                  elsif ends_at.wday == WDAY[wday.to_sym]
-                    ends_at.beginning_of_day..ends_at
+      return to_range if covered_days.one? && starts_at.wday == WDAY[wday.to_sym] && ends_at.wday == WDAY[wday.to_sym]
 
-                  else
-                    Chronic.parse(wday, now: starts_at.to_time).all_day
+      all_day = case WDAY[wday.to_sym]
+                when starts_at.wday
+                  starts_at..starts_at.end_of_day
+                when ends_at.wday
+                  ends_at.beginning_of_day..ends_at
+                else
+                  Chronic.parse(wday, now: starts_at.to_time).all_day
+                end
 
-                  end
+      wday_start = [to_range.begin, all_day.begin].max
+      wday_end   = [to_range.end, all_day.end].min
 
-        wday_start = [to_range.begin, all_day.begin].max
-        wday_end   = [to_range.end, all_day.end].min
-
-        wday_start..wday_end
-      elsif starts_at.wday == WDAY[wday.to_sym] && ends_at.wday == WDAY[wday.to_sym]
-        to_range
-      end
+      wday_start..wday_end
     end
 
     def with_details(title:, description:)
