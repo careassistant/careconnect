@@ -47,7 +47,7 @@ module Practitioner
         required: false
       property :end_date_time,
         type: "string",
-        description: "Ending date time to filter events in ISO8601 format, default value is end of day today",
+        description: "Ending date time to filter events in ISO8601 format, default value is end of day of starting date",
         required: false
       property :query,
         type: "string",
