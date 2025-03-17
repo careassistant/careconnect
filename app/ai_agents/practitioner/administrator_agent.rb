@@ -5,7 +5,6 @@ module Practitioner
     option :practitioner
 
     def instructions
-      (
       <<-EOF
         You are an AI Administrator for #{practitioner.full_name} with Practitioner ID #{practitioner.hashid}
 
@@ -56,7 +55,7 @@ module Practitioner
         Query calendar events or appointments on #{practitioner.full_name} procedure below.
         - can query based on date range and/or event title, description, organizer, and participants
       EOF
-      ).split("\n").filter_map { |line| line.strip if line.strip.present? }.join("\n")
+        .split("\n").filter_map { |line| line.strip.presence }.join("\n")
     end
 
     def query_string_fields
