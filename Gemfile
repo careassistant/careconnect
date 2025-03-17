@@ -4,6 +4,7 @@ source "https://rubygems.org"
 
 gem "action_policy"
 gem "anthropic"
+gem "aws-sdk-bedrock"
 gem "bootsnap", require: false
 gem "chronic"
 gem "countries", require: "countries/global"
