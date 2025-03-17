@@ -40,10 +40,14 @@ module Practitioner
     end
 
     define_function :query_events,
-      description: "Query calendar events for a practitioner, result limit is #{RESULT_LIMIT}" do
-      property :date,
+      description: "Query calendar events or appointments for a practitioner, result limit is #{RESULT_LIMIT}" do
+      property :start_date_time,
         type: "string",
-        description: "Date to filter events in ISO8601 format, blank value show all upcoming events",
+        description: "Starting date time to filter events in ISO8601 format, blank value show all upcoming events",
+        required: false
+      property :end_date_time,
+        type: "string",
+        description: "Ending date time to filter events in ISO8601 format, default value is end of day today",
         required: false
       property :query,
         type: "string",
@@ -74,8 +78,11 @@ module Practitioner
       "Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
     end
 
-    def query_events(date: Time.zone.now.iso8601, query: nil)
-      events = practitioner.events.on(Time.zone.parse(date))
+    def query_events(start_date_time: Time.zone.now.iso8601, end_date_time: Time.zone.now.end_day.iso8601, query: nil)
+      # events = practitioner.events.on(Time.zone.parse(start_date_time))
+      date_time_range = Time.zone.parse(start_date_time)..Time.zone.parse(end_date_time)
+
+      events = practitioner.events.between(date_time_range)
       events = if query.present?
                  events.search_vector(query, limit: RESULT_LIMIT).ascending_event
                else

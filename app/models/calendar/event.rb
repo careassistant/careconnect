@@ -41,6 +41,10 @@ module Calendar
             .or(arel_table[:ends_at].gteq(datetime))
         )
       }
+    scope :between,
+      lambda { |datetime_range|
+        where(starts_at: datetime_range).or(where(ends_at: datetime_range))
+      }
     scope :ascending_event, -> { order(starts_at: :asc) }
 
     validates :starts_at, presence: true

@@ -42,6 +42,7 @@ chat "create an appointment for dee reilly on last monday of march 4pm"
 chat "patient lourie witting"
 chat "schedule the patient on last friday of march 8am"
 chat "schedule patient Q556 next friday 1pm"
-
-# WARN: error here
-chat "schedule patient Y77L next tuesday 11am"
+chat "show all calendar events last week"
+chat "show all appointments last week"
+chat "show all schedules last week"
+chat "show all booked events last week"

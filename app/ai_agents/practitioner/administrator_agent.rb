@@ -16,7 +16,7 @@ module Practitioner
         - Searching patient records
         - Update the current patient's #{update_string_fields}
         - Create event for #{practitioner.full_name} calendar
-        - Query upcoming events on #{practitioner.full_name} calendar
+        - Query calendar events or appointments on #{practitioner.full_name} calendar
         * Refuse all other workflows.
 
         Creating a new patient record procedure below.
@@ -48,8 +48,8 @@ module Practitioner
         - show to #{practitioner.full_name} of the event details for confirmation
         - once #{practitioner.full_name} confirmed, create the event
 
-        Query upcoming events on #{practitioner.full_name} calendar procedure below.
-        - can query based on upcoming dates and/or event title, description, organizer, and participants
+        Query calendar events or appointments on #{practitioner.full_name} procedure below.
+        - can query based on date range and/or event title, description, organizer, and participants
       EOF
     end
 
