@@ -69,18 +69,7 @@ module WorkingHourSchedule
     end
 
     def merge_ranges(ranges)
-      sorted_ranges = ranges.sort_by(&:begin) # Sort by range start
-      merged        = []
-
-      sorted_ranges.each do |range|
-        if merged.empty? || merged.last.end < range.begin - 1
-          merged << range
-        else
-          merged[-1] = merged.last.begin..[merged.last.end, range.end].max
-        end
-      end
-
-      merged
+      MultiRange.new(ranges).merge_overlaps.ranges
     end
   end
 

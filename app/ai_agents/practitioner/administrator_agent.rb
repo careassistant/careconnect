@@ -47,6 +47,7 @@ module Practitioner
         - verify that the event date given is a date in the future
         - show to #{practitioner.full_name} of the event details for confirmation
         - once #{practitioner.full_name} confirmed, create the event
+        - can create event to block a date range, default to block a whole day
 
         Query calendar events or appointments on #{practitioner.full_name} procedure below.
         - can query based on date range and/or event title, description, organizer, and participants

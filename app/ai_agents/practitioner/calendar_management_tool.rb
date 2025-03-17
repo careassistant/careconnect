@@ -39,22 +39,6 @@ module Practitioner
         required: false
     end
 
-    define_function :query_events,
-      description: "Query calendar events or appointments for a practitioner, result limit is #{RESULT_LIMIT}" do
-      property :start_date_time,
-        type: "string",
-        description: "Starting date time to filter events in ISO8601 format, blank value show all upcoming events",
-        required: false
-      property :end_date_time,
-        type: "string",
-        description: "Ending date time to filter events in ISO8601 format, default value is end of day of starting date",
-        required: false
-      property :query,
-        type: "string",
-        description: "String to filter for event title, description, organizer and participants",
-        required: false
-    end
-
     def create_event(
       event_date:, event_time:, event_duration: 1.hour.to_i,
       patient_code: nil, event_title: nil, event_description: nil, force: false
@@ -78,6 +62,60 @@ module Practitioner
       "Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
     end
 
+    define_function :update_event, description: "Update calendar event or appointment" do
+      property :event_id,
+        type: "string",
+        description: "Event id to update",
+        required: true
+      property :event_title,
+        type: "string",
+        description: "Title of the event",
+        required: false
+      property :event_description,
+        type: "string",
+        description: "Description of the event",
+        required: false
+      property :start_date_time,
+        type: "string",
+        description: "Starting date time to filter events in ISO8601 format, blank value show all upcoming events",
+        required: false
+      property :end_date_time,
+        type: "string",
+        description: "Ending date time to filter events in ISO8601 format, default value is end of day of starting date",
+        required: false
+    end
+
+    def update_event(event_id:, event_description: nil, event_title: nil, start_date_time: nil, end_date_time: nil)
+      event = practitioner.events.find(event_id)
+
+      event.title       = event_title if event_title.present?
+      event.description = event_description if event_description.present?
+      event.starts_at   = start_date_time if start_date_time.present?
+      event.ends_at     = end_date_time if end_date_time.present?
+
+      if event.valid?(:create_overlapping_event) && event.save(context: :create_overlapping_event)
+        "Event updated\n#{event.to_string_event}"
+      else
+        "Invalid event\n#{event.errors.full_messages.to_sentence}"
+      end
+    end
+
+    define_function :query_events,
+      description: "Query calendar events or appointments for a practitioner, result limit is #{RESULT_LIMIT}" do
+      property :start_date_time,
+        type: "string",
+        description: "Starting date time to filter events in ISO8601 format, blank value show all upcoming events",
+        required: false
+      property :end_date_time,
+        type: "string",
+        description: "Ending date time to filter events in ISO8601 format, default value is end of day of starting date",
+        required: false
+      property :query,
+        type: "string",
+        description: "String to filter for event title, description, organizer and participants",
+        required: false
+    end
+
     def query_events(start_date_time: Time.zone.now.iso8601, end_date_time: Time.zone.now.end_day.iso8601, query: nil)
       # events = practitioner.events.on(Time.zone.parse(start_date_time))
       date_time_range = Time.zone.parse(start_date_time)..Time.zone.parse(end_date_time)
@@ -90,6 +128,8 @@ module Practitioner
                end
       events_output(events, query)
     end
+
+    private
 
     def events_output(events, _query)
       return "No events found" if events.blank?

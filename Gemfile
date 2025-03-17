@@ -26,6 +26,7 @@ gem "informers" # "transformers-rb"
 gem "jbuilder"
 gem "kamal", require: false
 gem "langchainrb", "0.19.0"
+gem "multi_range"
 gem "nameable"
 gem "nanoid"
 gem "neighbor"

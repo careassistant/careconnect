@@ -2,6 +2,8 @@
 
 module Calendar
   class WorkingHour < ApplicationRecord
+    include ToStringAttributes
+
     belongs_to :owner, polymorphic: true
 
     def wday_sym
@@ -9,12 +11,12 @@ module Calendar
     end
 
     def wday_name
-      Chronic.parse(wday_sym.to_s).strftime('%A')
+      Chronic.parse(wday_sym.to_s).strftime("%A")
     end
 
-    def hours(format: '%H:%M')
+    def hours(format: "%H:%M")
       # format: %-l%P => 9am
-      { opening.hour.strftime(format: format) => closing.hour.strftime(format: format) }
+      {opening.hour.strftime(format: format) => closing.hour.strftime(format: format)}
     end
 
     class << self

@@ -46,3 +46,11 @@ chat "show all calendar events last week"
 chat "show all appointments last week"
 chat "show all schedules last week"
 chat "show all booked events last week"
+
+chat "block wednesday this week"
+chat "block next wednesday to friday"
+chat "block tomorrow morning"
+chat "update that event start time to 8am"
+
+chat "show my schedules for tomorrow"
+chat "update cleaning day start time to 8am"
