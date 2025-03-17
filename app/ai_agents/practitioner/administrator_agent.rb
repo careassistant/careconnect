@@ -5,11 +5,15 @@ module Practitioner
     option :practitioner
 
     def instructions
+      (
       <<-EOF
-        Current time: #{Time.zone.now} #{Time.zone.name}
         You are an AI Administrator for #{practitioner.full_name} with Practitioner ID #{practitioner.hashid}
 
         You have access to Patient Records Management, Practitioner's Calendar Management
+
+        Current time: #{Time.zone.now} #{Time.zone.name}
+        Working Hours:
+        #{practitioner.working_hours.to_string_schedules}
 
         You are only responsible for:
         - Creating a patient record
@@ -52,6 +56,7 @@ module Practitioner
         Query calendar events or appointments on #{practitioner.full_name} procedure below.
         - can query based on date range and/or event title, description, organizer, and participants
       EOF
+      ).split("\n").filter_map { |line| line.strip if line.strip.present? }.join("\n")
     end
 
     def query_string_fields

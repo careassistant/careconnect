@@ -19,7 +19,27 @@ module Calendar
       {opening.hour.strftime(format: format) => closing.hour.strftime(format: format)}
     end
 
+    def to_range
+      opening.hour..closing.hour
+    end
+
     class << self
+      def to_string_schedules
+        all.group_by(&:wday_name).map do |wday, working_hour_records|
+          time_ranges = MultiRange.new(working_hour_records.map(&:to_range)).merge_overlaps.ranges
+
+          [
+            wday,
+            time_ranges.map do|range|
+              [
+                range.begin.strftime(format: '%-l%P'),
+                range.end.strftime(format: '%-l%P')
+              ].join(' to ')
+            end.to_sentence
+          ].join(": ")
+        end.join("\n")
+      end
+
       def set_default_for(owner)
         WorkingHours::Config.working_hours.each do |wday, hours|
           hours.each do |range|

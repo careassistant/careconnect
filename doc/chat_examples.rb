@@ -54,3 +54,6 @@ chat "update that event start time to 8am"
 
 chat "show my schedules for tomorrow"
 chat "update cleaning day start time to 8am"
+
+chat "block tomorrow afternoon"
+chat 'whats my schedule for this week'
