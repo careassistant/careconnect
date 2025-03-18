@@ -6,7 +6,7 @@ class ApplicationAgent < ApplicationBase
 
   def llm
     @llm ||= Langchain::LLM::OpenAI.new(
-      api_key: ENV["OPENAI_API_KEY"],
+      api_key: ENV.fetch("OPENAI_API_KEY"),
       default_options: {chat_model: "gpt-4o-mini"}
     )
   end
