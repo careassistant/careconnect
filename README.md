@@ -22,7 +22,7 @@ brew install pgvector
 brew install pytorch
 ```
 
-# install specific libtorch version 2.6
+### install specific libtorch version 2.6
 
 ```
 cd vendor
