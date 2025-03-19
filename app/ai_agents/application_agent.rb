@@ -14,12 +14,10 @@ class ApplicationAgent < ApplicationBase
     #   default_options: {}
     # )
 
-    Langchain.logger.level = Logger::DEBUG
-
     @llm ||= Langchain::LLM::Ollama.new(default_options: {
-      # chat_model: "mistral:latest",
-      # completion_model: "mistral:latest",
-      # embedding_model: "mistral:latest"
+      chat_model: "llama3.2",
+      completion_model: "llama3.2",
+      embedding_model: "llama3.2"
     })
   end
 
