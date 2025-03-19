@@ -34,6 +34,13 @@ unzip -q libtorch.zip
 bundle config build.torch-rb --with-torch-dir=$(pwd)/vendor/libtorch
 ```
 
+### ollama
+
+```
+ollama pull llama3.2
+ollama serve
+```
+
 ## Getting started
 
 ### bin/setup
