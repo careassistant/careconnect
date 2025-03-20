@@ -5,19 +5,42 @@ class ApplicationAgent < ApplicationBase
   NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
   def llm
-    # @llm ||= Langchain::LLM::OpenAI.new(
-    #   api_key: ENV.fetch("OPENAI_API_KEY"),
-    #   default_options: {chat_model: "gpt-4o-mini"}
-    # )
+    @llm ||= llm_openai
+    # @llm ||= llm_mistralai
+
     # NOTE: langchainrb assistant doesn't support awsbedrock
     # @llm ||= Langchain::LLM::AwsBedrock.new(
     #   default_options: {}
     # )
 
-    @llm ||= Langchain::LLM::Ollama.new(default_options: {
-      chat_model: "llama3.2",
-      completion_model: "llama3.2",
-      embedding_model: "llama3.2"
+    # @llm ||= llm_ollama("llama3.2")
+    # @llm ||= llm_ollama("llama3.1:8b")
+    # @llm ||= llm_ollama("granite3-dense:8b")
+
+    # WARN: not working for my use cases
+    # @llm ||= llm_ollama("granite3-moe:3b")
+    # @llm ||= llm_ollama("hermes3:8b")
+  end
+
+  def llm_mistralai
+    Langchain::LLM::MistralAI.new(
+      api_key: ENV.fetch("MISTRALAI_API_KEY"),
+      default_options: {chat_model: "mistral-large-latest"}
+    )
+  end
+
+  def llm_openai
+    Langchain::LLM::OpenAI.new(
+      api_key: ENV.fetch("OPENAI_API_KEY"),
+      default_options: {chat_model: "gpt-4o-mini"}
+    )
+  end
+
+  def llm_ollama(model)
+    Langchain::LLM::Ollama.new(default_options: {
+      chat_model: model,
+      completion_model: model,
+      embedding_model: model
     })
   end
 

@@ -49,6 +49,7 @@ gem "thruster", require: false
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
 gem "tzinfo-data", platforms: %i[windows jruby]
 gem "working_hours"
+gem "mistral-ai"
 
 group :development, :test do
   gem "brakeman", require: false

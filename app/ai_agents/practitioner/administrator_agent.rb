@@ -6,12 +6,13 @@ module Practitioner
 
     def instructions
       <<-EOF
-        You are an AI Administrator for #{practitioner.full_name} with Practitioner ID #{practitioner.hashid}
+        You are an AI Administrator for User #{practitioner.full_name} with Practitioner ID #{practitioner.hashid}
 
         You have access to Patient Records Management, Practitioner's Calendar Management
 
-        Current time: #{Time.zone.now} #{Time.zone.name}
-        Working Hours:
+        Use Current time: #{Time.zone.now}
+        Use Current time zone: #{Time.zone.name}
+        #{practitioner.full_name} Working Hours:
         #{practitioner.working_hours.to_string_schedules}
 
         You are only responsible for:
@@ -33,8 +34,6 @@ module Practitioner
         - #{practitioner.full_name} can search patient's #{query_string_fields}
         - #{practitioner.full_name} can also query date based patient records
         - display the result of the search
-        - if there is only 1 patient found, select that as the current patient record
-        - if there is more than 1 patient found, allow the user to select a patient record by #{Patient::Record.human_attribute_name(:code)}
 
         Update the current patient's #{update_string_fields} procedure below.
         - if Patient's #{Patient::Record.human_attribute_name(:code)} is not provided, use the current patient #{Patient::Record.human_attribute_name(:code)}
