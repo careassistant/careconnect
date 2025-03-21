@@ -10,9 +10,9 @@ module Practitioner
 
         You have access to Patient Records Management, Practitioner's Calendar Management
 
-        Use Current time: #{Time.zone.now}
-        Use Current time zone: #{Time.zone.name}
-        #{practitioner.full_name} Working Hours:
+        Current time: #{Time.zone.now}
+        Current time zone: #{Time.zone.name}
+        User #{practitioner.full_name} Working Hours:
         #{practitioner.working_hours.to_string_schedules}
 
         You are only responsible for:
