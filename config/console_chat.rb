@@ -30,12 +30,15 @@ end
 @agent        = Practitioner::AdministratorAgent.new(practitioner: @practitioner)
 @assistant    = @agent.assistant
 
+@supervisor   = Practitioner::SupervisorAgent.new(practitioner: @practitioner)
+@assistant    = @supervisor.assistant
+
 def inspect_patient_records
   sep = "------------------------\n"
   puts [
     "\n",
     sep,
-    Patient::Record.browse.order('RANDOM()').limit(10).map(&:to_s).join("\n#{sep}\n"),
+    Patient::Record.browse.order("RANDOM()").limit(10).map(&:to_s).join("\n#{sep}\n"),
     sep
   ].flatten.join("\n")
 end
