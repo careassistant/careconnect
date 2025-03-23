@@ -98,29 +98,27 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
   end
 
   create_table "conversation_records", force: :cascade do |t|
-    t.string "channel_type"
-    t.bigint "channel_id"
+    t.string "owner_type"
+    t.bigint "owner_id"
     t.string "author_type"
     t.bigint "author_id"
     t.string "recipient_type"
     t.bigint "recipient_id"
-    t.string "message_identifier"
-    t.string "subject"
-    t.text "body"
-    t.jsonb "messages"
-    t.datetime "received_at"
-    t.datetime "sent_at"
-    t.datetime "read_at"
-    t.datetime "unsent_at"
-    t.datetime "removed_at"
+    t.integer "status"
+    t.text "summary"
+    t.text "messages"
+    t.datetime "archived_at"
+    t.datetime "last_message_at"
+    t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["archived_at"], name: "index_conversation_records_on_archived_at"
     t.index ["author_type", "author_id"], name: "index_conversation_records_on_author"
-    t.index ["channel_type", "channel_id"], name: "index_conversation_records_on_channel"
     t.index ["created_at"], name: "index_conversation_records_on_created_at"
-    t.index ["message_identifier"], name: "index_conversation_records_on_message_identifier"
+    t.index ["last_message_at"], name: "index_conversation_records_on_last_message_at"
+    t.index ["owner_type", "owner_id"], name: "index_conversation_records_on_owner"
     t.index ["recipient_type", "recipient_id"], name: "index_conversation_records_on_recipient"
-    t.index ["sent_at"], name: "index_conversation_records_on_sent_at"
+    t.index ["status"], name: "index_conversation_records_on_status"
   end
 
   create_table "conversation_threads", force: :cascade do |t|
@@ -298,6 +296,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.uuid "record_id"
     t.text "entry"
     t.integer "status"
+    t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["record_id"], name: "index_patient_journals_on_record_id"

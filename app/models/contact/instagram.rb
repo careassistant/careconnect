@@ -1,4 +1,6 @@
 # frozen_string_literal: true
 
-class Contact::Instagram < Contact::Record
+module Contact
+  class Instagram < Record
+  end
 end

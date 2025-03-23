@@ -8,7 +8,7 @@ module Patient
     include PersonalDetails
     include FullAddress
 
-    # NOTE: method created to_string_ai
+    # NOTE: method created to_string_ai and to_string_json_ai
     to_string :ai,
       attributes: [
         :code,

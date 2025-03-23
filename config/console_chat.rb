@@ -30,8 +30,9 @@ end
 @agent        = Practitioner::AdministratorAgent.new(practitioner: @practitioner)
 @assistant    = @agent.assistant
 
-@supervisor   = Practitioner::SupervisorAgent.new(practitioner: @practitioner)
-@assistant    = @supervisor.assistant
+# INFO: POC supervisor agent
+# @supervisor   = Practitioner::SupervisorAgent.new(practitioner: @practitioner)
+# @assistant    = @supervisor.assistant
 
 def inspect_patient_records
   sep = "------------------------\n"

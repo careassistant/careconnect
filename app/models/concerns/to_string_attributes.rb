@@ -17,12 +17,29 @@ module ToStringAttributes
       end
       text.join("\n")
     end
+
+    private
+
+    def to_string_json(*attrs)
+      Jbuilder.encode do |json|
+        attrs.each do |attribute|
+          value = send(attribute)
+          next if value.blank?
+
+          json.set!(self.class.human_attribute_name(attribute), value)
+        end
+      end
+    end
   end
 
   module ClassMethods
     def to_string(name, attributes:)
       define_method :"to_string_#{name}" do
         to_s(*Array(attributes))
+      end
+
+      define_method :"to_string_json_#{name}" do
+        to_string_json(*Array(attributes))
       end
     end
   end

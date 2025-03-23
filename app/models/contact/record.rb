@@ -1,8 +1,15 @@
 # frozen_string_literal: true
 
-class Contact::Record < ApplicationRecord
-  belongs_to :owner, polymorphic: true, optional: true
+module Contact
+  class Record < ApplicationRecord
+    belongs_to :owner, polymorphic: true, optional: true
 
-  validates :identity, uniqueness: { case_sensitive: false, scope: [:type, :owner_type] },
-                       presence: true
+    validates :identity,
+      uniqueness: {case_sensitive: false, scope: [:type, :owner_type]},
+      presence: true
+
+    scope :addresses, -> { where(type: "Contact::Address") }
+    scope :numbers, -> { where(type: "Contact::Number") }
+    scope :emails, -> { where(type: "Contact::Email") }
+  end
 end
