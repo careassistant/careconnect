@@ -31,6 +31,7 @@ module Calendar
       {upcoming: 0, cancelled: 1, occured: 2},
       prefix: true
 
+    belongs_to :working_hour, optional: true
     belongs_to :owner, polymorphic: true
     has_many :attendees
 

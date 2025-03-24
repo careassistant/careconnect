@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
   create_table "calendar_events", force: :cascade do |t|
     t.string "owner_type"
     t.bigint "owner_id"
+    t.bigint "working_hour_id"
     t.integer "status"
     t.string "title"
     t.text "description"
@@ -41,6 +42,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.index ["owner_type", "owner_id"], name: "index_calendar_events_on_owner"
     t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
     t.index ["status"], name: "index_calendar_events_on_status"
+    t.index ["working_hour_id"], name: "index_calendar_events_on_working_hour_id"
   end
 
   create_table "calendar_schedules", force: :cascade do |t|
@@ -68,11 +70,14 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.integer "wday"
     t.integer "opening"
     t.integer "closing"
-    t.integer "slots", default: 1
+    t.integer "slots", default: 30
     t.string "timezone", default: "Asia/Manila"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["closing"], name: "index_calendar_working_hours_on_closing"
+    t.index ["opening"], name: "index_calendar_working_hours_on_opening"
     t.index ["owner_type", "owner_id"], name: "index_calendar_working_hours_on_owner"
+    t.index ["wday"], name: "index_calendar_working_hours_on_wday"
   end
 
   create_table "contact_records", force: :cascade do |t|

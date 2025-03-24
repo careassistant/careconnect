@@ -6,6 +6,8 @@ module Calendar
 
     belongs_to :owner, polymorphic: true
 
+    has_many :events
+
     def wday_sym
       WDAY.key(wday)
     end

@@ -16,6 +16,9 @@ module WorkingHourSchedule
         ).call(datetime)
       end
 
+      def busy(datetime)
+      end
+
       def book(datetime, duration: 1.hour.to_i)
         build(starts_at: datetime, duration: duration)
       end
@@ -23,6 +26,10 @@ module WorkingHourSchedule
 
     has_many :working_hours, class_name: "Calendar::WorkingHour", as: :owner do
       def available?(datetime)
+        availability(datetime).success?
+      end
+
+      def availability(datetime)
         owner = proxy_association.owner
 
         AvailableSchedule.new(
@@ -79,15 +86,24 @@ module WorkingHourSchedule
     option :timezone
 
     def call(datetime)
-      WorkingHours::Config.with_config(
-        working_hours: opening_hours,
+      opening_hours = query_opening_hours(wday: datetime.wday)
+      result        = WorkingHours::Config.with_config(
+        working_hours: config(opening_hours),
         holidays: holidays,
         time_zone: timezone
       ) { datetime.in_working_hours? }
+      return Failure([:schedule_not_available, datetime]) unless result
+
+      working_hour = opening_hours.find { |wh| wh.to_range.cover?(datetime.hour.hour) }
+      Success([:schedule_available, datetime, working_hour])
     end
 
-    def opening_hours
-      working_hours.group_by(&:wday_sym).to_h do |wday, working_hour_records|
+    def query_opening_hours(wday: Time.zone.now.wday)
+      working_hours.where(wday: wday)
+    end
+
+    def config(opening_hours)
+      opening_hours.group_by(&:wday_sym).to_h do |wday, working_hour_records|
         [
           wday,
           working_hour_records.map(&:hours).inject(&:merge)

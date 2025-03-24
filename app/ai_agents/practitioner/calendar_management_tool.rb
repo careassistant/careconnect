@@ -53,7 +53,7 @@ module Practitioner
       context = force ? :create_overlapping_event : :create
 
       if event.valid?(context) && event.save(context: context)
-        "Event created for practitioner #{practitioner.full_name}\n#{event.to_string_event}"
+        "Event created for practitioner #{practitioner.full_name}\n#{event.to_string_json_event}"
       else
         suffix_messages = t(:suggest_force_create_event) if event.errors.group_by_attribute[:starts_at]&.map(&:type)&.include?(:blocked)
         "Invalid event: #{event.errors.full_messages.to_sentence}\n#{suffix_messages}"
@@ -94,7 +94,7 @@ module Practitioner
       event.ends_at     = end_date_time if end_date_time.present?
 
       if event.valid?(:create_overlapping_event) && event.save(context: :create_overlapping_event)
-        "Event updated\n#{event.to_string_event}"
+        "Event updated\n#{event.to_string_json_event}"
       else
         "Invalid event\n#{event.errors.full_messages.to_sentence}"
       end
@@ -116,7 +116,8 @@ module Practitioner
         required: false
     end
 
-    def query_events(start_date_time: Time.zone.now.iso8601, end_date_time: Time.zone.now.end_of_day.iso8601, query: nil)
+    def query_events(start_date_time: Time.zone.now.iso8601, end_date_time: Time.zone.now.end_of_day.iso8601,
+                     query: nil)
       # events = practitioner.events.on(Time.zone.parse(start_date_time))
       date_time_range = Time.zone.parse(start_date_time)..Time.zone.parse(end_date_time)
 
@@ -137,7 +138,7 @@ module Practitioner
       output = events.filter_map do |event|
         next if event.respond_to?(:neighbor_distance) && event.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-        event.to_string_event
+        event.to_string_json_event
       end.join("\n\n")
 
       return "No events found" if output.blank?
