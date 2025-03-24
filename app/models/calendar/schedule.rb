@@ -29,7 +29,7 @@ module Calendar
     end
 
     def upcoming_date
-      icecube.next_occurrence.to_date
+      icecube.next_occurrence&.to_date
     end
 
     def icecube
@@ -53,8 +53,8 @@ module Calendar
     end
 
     def set_status
-      self.status = :upcoming if upcoming_date.future?
-      self.status = :occurred if upcoming_date.past?
+      self.status = :upcoming if upcoming_date&.future?
+      self.status = :occured if upcoming_date.nil?
     end
   end
 end
