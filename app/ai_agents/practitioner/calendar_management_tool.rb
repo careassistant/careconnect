@@ -75,7 +75,7 @@ module Practitioner
       event = practitioner.events
         .queue.for(patient).with_details(title: patient.full_name)
 
-      if event.valid? && event.save
+      if event.valid?(:queue) && event.save
         "Success: Event created for practitioner #{practitioner.full_name}\n#{event.to_string_json_event}"
       else
         "Failure: Invalid event: #{event.errors.full_messages.to_sentence}"

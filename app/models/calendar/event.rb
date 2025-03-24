@@ -51,6 +51,7 @@ module Calendar
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
 
     validates :starts_at, presence: true
+    validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
     validates :ends_at, presence: true, comparison: {greater_than: :starts_at}
     validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability, unless: -> { validation_context == :create_overlapping_event }

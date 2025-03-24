@@ -56,10 +56,10 @@ module WorkingHourSchedule
         book(datetime)
       end
 
-      def list
+      def list(date: nil)
         owner = proxy_association.owner
 
-        _, datetime = AvailableSchedule.new(
+        _, now = AvailableSchedule.new(
           working_hours: owner.working_hours,
           timezone: owner.timezone,
           holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
@@ -67,7 +67,7 @@ module WorkingHourSchedule
           WorkingHours.advance_to_working_time(Time.zone.now)
         end
 
-        all.where(list_date: datetime.to_date)
+        all.where(list_date: (date || now).to_date)
       end
 
       def book(datetime, duration: 1.hour.to_i)
