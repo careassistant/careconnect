@@ -78,6 +78,7 @@ module Calendar
     end
 
     before_save do
+      self.list_date = starts_at.to_date
       self.status = :upcoming if starts_at.future?
       self.status = :occured if ends_at.past?
     end

@@ -70,6 +70,14 @@ RSpec.describe Calendar::Event, type: :model do
 
       context "and calendar slots is 30" do
         its(:valid?) { is_expected.to be_truthy }
+
+        context "with same list_date" do
+
+          it "sets the queue on calendar events" do
+            subject.save!
+            expect(subject.position).to eq(2)
+          end
+        end
       end
 
       context "and calendar slots is 1" do
