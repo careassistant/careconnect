@@ -79,8 +79,8 @@ module Calendar
 
     before_save do
       self.list_date = starts_at.to_date
-      self.status = :upcoming if starts_at.future?
-      self.status = :occured if ends_at.past?
+      self.status    = :upcoming if starts_at.future?
+      self.status    = :occured if ends_at.past?
     end
 
     after_save do
@@ -152,7 +152,7 @@ module Calendar
       wday_start..wday_end
     end
 
-    def with_details(title:, description:)
+    def with_details(title:, description: nil)
       tap do
         self.title       = title
         self.description = description

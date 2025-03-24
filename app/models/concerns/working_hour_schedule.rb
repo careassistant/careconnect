@@ -42,6 +42,34 @@ module WorkingHourSchedule
         end
       end
 
+      def queue
+        owner = proxy_association.owner
+
+        _, datetime = AvailableSchedule.new(
+          working_hours: owner.working_hours,
+          timezone: owner.timezone,
+          holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
+        ).eval do
+          WorkingHours.advance_to_working_time(Time.zone.now)
+        end
+
+        book(datetime)
+      end
+
+      def list
+        owner = proxy_association.owner
+
+        _, datetime = AvailableSchedule.new(
+          working_hours: owner.working_hours,
+          timezone: owner.timezone,
+          holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
+        ).eval do
+          WorkingHours.advance_to_working_time(Time.zone.now)
+        end
+
+        all.where(list_date: datetime.to_date)
+      end
+
       def book(datetime, duration: 1.hour.to_i)
         build(starts_at: datetime, duration: duration)
       end
@@ -100,13 +128,15 @@ module WorkingHourSchedule
       return Failure([:no_calendar_event, datetime]) unless result
 
       events_by_range = all_calendar_events.index_by(&:to_range)
-      range_key = merge_ranges(events_by_range.keys).first
-      Success([
-        :busy_calendar_event,
-        datetime,
-        events_by_range.values.count,
-        events_by_range.fetch(range_key)
-      ])
+      range_key       = merge_ranges(events_by_range.keys).first
+      Success(
+        [
+          :busy_calendar_event,
+          datetime,
+          events_by_range.values.count,
+          events_by_range.fetch(range_key)
+        ]
+      )
     end
 
     def query_calendar_events(datetime)
@@ -142,17 +172,25 @@ module WorkingHourSchedule
     option :timezone
 
     def call(datetime)
-      opening_hours = query_opening_hours(wday: datetime.wday)
-
-      in_working_hours = WorkingHours::Config.with_config(
-        working_hours: (opening_hours.any? ? config(opening_hours) : WorkingHours::Config.working_hours),
-        holidays: holidays,
-        time_zone: timezone
-      ) { datetime.in_working_hours? }
+      whour_records, in_working_hours = eval(wday: datetime.wday) { datetime.in_working_hours? }
       return Failure([:schedule_not_available, datetime]) unless in_working_hours
 
-      working_hour = opening_hours.find { |wh| wh.to_range.cover?(datetime.hour.hour) }
+      working_hour = whour_records.find { |wh| wh.to_range.cover?(datetime.hour.hour) }
       Success([:schedule_available, datetime, working_hour])
+    end
+
+    def eval(wday: Time.zone.now.wday, &)
+      whour_records = query_opening_hours(wday: wday)
+      opening_hours = whour_records.any? ? config(whour_records) : WorkingHours::Config.working_hours
+      [
+        whour_records,
+        WorkingHours::Config.with_config(
+          working_hours: opening_hours,
+          holidays: holidays,
+          time_zone: timezone,
+          &
+        )
+      ]
     end
 
     def query_opening_hours(wday: Time.zone.now.wday)

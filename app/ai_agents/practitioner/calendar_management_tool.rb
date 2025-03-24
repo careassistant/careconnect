@@ -43,7 +43,7 @@ module Practitioner
       event_date:, event_time:, event_duration: 1.hour.to_i,
       patient_code: nil, event_title: nil, event_description: nil, force: false
     )
-      schedule_date = Time.zone.parse([event_date, event_time].join(' '))
+      schedule_date = Time.zone.parse([event_date, event_time].join(" "))
       patient       = Patient::Record.browse.find_by!(code: patient_code) if patient_code.present?
 
       event = practitioner.events
@@ -57,6 +57,28 @@ module Practitioner
       else
         suffix_messages = t(:suggest_force_create_event) if event.errors.group_by_attribute[:starts_at]&.map(&:type)&.include?(:blocked)
         "Failure: Invalid event: #{event.errors.full_messages.to_sentence}\n#{suffix_messages}"
+      end
+    rescue ActiveRecord::RecordNotFound
+      "Failure: Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
+    end
+
+    define_function :queue_patient, description: "Queue patient to current time slot available" do
+      property :patient_code,
+        type: "string",
+        description: "Patient's #{Patient::Record.human_attribute_name(:code)}",
+        required: true
+    end
+
+    def queue_patient(patient_code:)
+      patient = Patient::Record.browse.find_by!(code: patient_code)
+
+      event = practitioner.events
+        .queue.for(patient).with_details(title: patient.full_name)
+
+      if event.valid? && event.save
+        "Success: Event created for practitioner #{practitioner.full_name}\n#{event.to_string_json_event}"
+      else
+        "Failure: Invalid event: #{event.errors.full_messages.to_sentence}"
       end
     rescue ActiveRecord::RecordNotFound
       "Failure: Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"

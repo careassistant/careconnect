@@ -87,6 +87,19 @@ RSpec.describe Practitioner::CalendarManagementTool, type: :model do
     end
   end
 
+  describe "#queue_patient" do
+    let(:patient) { create(:patient_record) }
+
+    it "queue's a new event with valid details" do
+      result = tool.queue_patient(
+        patient_code: patient.code
+      )
+      expect(practitioner.events.list.count).to eq(1)
+      expect(practitioner.events.list.first.position).to eq(1)
+      expect(result).to include("Event created for practitioner")
+    end
+  end
+
   describe "#query_events" do
     it "returns no events message when there are no events" do
       result = tool.query_events(start_date_time: "2025-03-20")
