@@ -56,30 +56,31 @@ module WorkingHourSchedule
     def call(datetime)
       return Success([:max_future_date, datetime]) if datetime >= max_future_date.beginning_of_day
 
-      blocked_hours = query_blocked_hours(datetime)
-      return Failure([:free_calendar_event, datetime]) if blocked_hours.blank?
+      all_calendar_events = query_calendar_events(datetime)
+      return Failure([:free_calendar_event, datetime]) if all_calendar_events.blank?
 
       result = WorkingHours::Config.with_config(
-        working_hours: config(blocked_hours),
+        working_hours: config_blocked_hours(all_calendar_events),
         time_zone: timezone
       ) { datetime.in_working_hours? }
       return Failure([:no_calendar_event, datetime]) unless result
 
-      Success([:busy_calendar_event, datetime])
+      Success([:busy_calendar_event, datetime, all_calendar_events])
     end
 
-    def query_blocked_hours(datetime)
+    def query_calendar_events(datetime)
+      calendar_events.on(datetime).max_date(max_future_date)
+    end
+
+    def config_blocked_hours(all_calendar_events)
       event_days = Hash.new { |h, k| h[k] = [] }
-      calendar_events.on(datetime).max_date(max_future_date).each do |event|
+      all_calendar_events.each do |event|
         event.covered_days.each do |wday|
           event_days[wday] << event.to_range_for(wday)
         end
       end
-      event_days
-    end
 
-    def config(blocked_hours)
-      blocked_hours.map do |wday, ranges|
+      event_days.map do |wday, ranges|
         time_ranges = ranges.compact
         time_ranges = merge_ranges(time_ranges) if time_ranges.many?
         [
