@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Practitioner::CalendarManagementTool, type: :model do
-  let(:practitioner) { create(:practitioner_account) }
+  let(:practitioner) { create(:practitioner_account, :setup_default_working_hours) }
   let(:tool) { described_class.new(practitioner: practitioner) }
 
   describe "#create_event" do
@@ -33,7 +33,19 @@ RSpec.describe Practitioner::CalendarManagementTool, type: :model do
           booked_date: scheduled_date
         )
       end
+
+      let!(:booked_calendar_event_3days) do
+        create(
+          :calendar_event,
+          owner: practitioner,
+          booked_date: scheduled_date,
+          duration: 3.days.to_i
+        )
+      end
+
       let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+      before { Calendar::WorkingHour.update_all(slots: 1) }
 
       it "fails to create the calendar event" do
         result = tool.create_event(

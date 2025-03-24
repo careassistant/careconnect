@@ -6,6 +6,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
     table do |t|
       t.string :full_name
       t.string :timezone, default: "Asia/Manila"
+      t.jsonb :features, default: nil
     end
 
     model do
@@ -14,7 +15,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
   end
 
   let(:owner) { TestModel.create }
-  let(:datetime) { Time.zone.now }
+  let(:datetime) { WorkingHours.next_working_time(Time.zone.now) }
 
   around(:example) do |example|
     travel_to Time.zone.now.at_beginning_of_week do
@@ -26,7 +27,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
     describe ".blocked?" do
       it "returns true if the datetime is within blocked hours" do
         # Setup test data
-        owner.events.create(starts_at: datetime, ends_at: datetime + 1.hour)
+        owner.events.create!(starts_at: datetime, ends_at: datetime + 1.hour)
 
         expect(owner.events.blocked?(datetime)).to be_truthy
       end
@@ -84,7 +85,8 @@ RSpec.describe WorkingHourSchedule, type: :model do
 
       context "when datetime is max date limit" do
         it "returns true if the datetime is within blocked hours" do
-          expect(owner.events.blocked?(datetime, max_future_date: datetime)).to be_truthy
+          allow(owner.feature_flags).to receive(:max_future_date).and_return(datetime)
+          expect(owner.events.blocked?(datetime)).to be_truthy
         end
       end
     end
@@ -120,7 +122,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
                  .book(scheduled_date)
                  .for(guest)
                  .save
-          ).to be_falsy
+          ).to be_truthy
         end
       end
     end

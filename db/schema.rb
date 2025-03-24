@@ -392,6 +392,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_24_013754) do
     t.integer "failed_attempts", default: 0, null: false
     t.string "unlock_token"
     t.datetime "locked_at"
+    t.jsonb "features"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["confirmation_token"], name: "index_practitioner_accounts_on_confirmation_token", unique: true

@@ -90,6 +90,10 @@ module Calendar
       starts_at.to_date
     end
 
+    def slot?
+      duration <= 1.hour
+    end
+
     # def wday_sym
     #   WDAY.key(date.wday)
     # end

@@ -3,6 +3,8 @@
 module WorkingHourSchedule
   extend ActiveSupport::Concern
 
+  include FeatureFlags
+
   included do
     has_many :schedules, class_name: "Calendar::Schedule", as: :owner
 
@@ -28,11 +30,14 @@ module WorkingHourSchedule
         in Success[:max_future_date]
           Failure([:limit_max_future_date])
 
-        in Success[:busy_calendar_event, datetime, booked_events]
-          owner.working_hours.slot_availability(datetime, booked_events)
+        in Success[:busy_calendar_event, datetime, booked_events_count, booked_event] if booked_event.slot?
+          owner.working_hours.slot_availability(datetime, booked_events_count)
+
+        in Success[:busy_calendar_event, _, _, booked_event] unless booked_event.slot?
+          Failure([:blocked_whole_day])
 
         in Failure[_, datetime]
-          owner.working_hours.slot_availability(datetime, [])
+          owner.working_hours.slot_availability(datetime, 0)
 
         end
       end
@@ -57,15 +62,17 @@ module WorkingHourSchedule
         ).call(datetime)
       end
 
-      def slot_availability(datetime, booked_events)
+      def slot_availability(datetime, booked_events_count)
         availability_result = availability(datetime)
         return availability_result if availability_result.failure?
 
         working_hour = availability_result.value!.last
 
-        return Failure([:scheduled_slot_limit, datetime, working_hour]) if working_hour.slots <= booked_events.size
-
-        Success([:scheduled_slot_available, datetime, working_hour])
+        if working_hour.present? && (working_hour.slots <= booked_events_count)
+          Failure([:scheduled_slot_limit, datetime, working_hour])
+        else
+          Success([:scheduled_slot_available, datetime, working_hour])
+        end
       end
 
       def setup_default_working_hours
@@ -92,7 +99,14 @@ module WorkingHourSchedule
       ) { datetime.in_working_hours? }
       return Failure([:no_calendar_event, datetime]) unless result
 
-      Success([:busy_calendar_event, datetime, all_calendar_events])
+      events_by_range = all_calendar_events.index_by(&:to_range)
+      range_key = merge_ranges(events_by_range.keys).first
+      Success([
+        :busy_calendar_event,
+        datetime,
+        events_by_range.values.count,
+        events_by_range.fetch(range_key)
+      ])
     end
 
     def query_calendar_events(datetime)
@@ -131,7 +145,7 @@ module WorkingHourSchedule
       opening_hours = query_opening_hours(wday: datetime.wday)
 
       in_working_hours = WorkingHours::Config.with_config(
-        working_hours: config(opening_hours),
+        working_hours: (opening_hours.any? ? config(opening_hours) : WorkingHours::Config.working_hours),
         holidays: holidays,
         time_zone: timezone
       ) { datetime.in_working_hours? }
