@@ -35,10 +35,6 @@ gem "nanoid"
 gem "neighbor"
 gem "omniauth"
 gem "omniauth-rails_csrf_protection"
-gem "openfeature-sdk"
-# WARN: Problematic
-# gem "openfeature-go-feature-flag-provider"
-
 gem "pg", "~> 1.1"
 gem "phonelib"
 gem "propshaft"
