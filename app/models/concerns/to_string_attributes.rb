@@ -30,6 +30,17 @@ module ToStringAttributes
         end
       end
     end
+
+    def to_string_values(*attrs)
+      text = []
+      attrs.each do |attribute|
+        value = send(attribute)
+        next if value.blank?
+
+        text << value
+      end
+      text.join("\n")
+    end
   end
 
   module ClassMethods
@@ -39,6 +50,10 @@ module ToStringAttributes
       end
 
       define_method :"to_string_json_#{name}" do
+        to_string_json(*Array(attributes))
+      end
+
+      define_method :"to_string_values_#{name}" do
         to_string_json(*Array(attributes))
       end
     end

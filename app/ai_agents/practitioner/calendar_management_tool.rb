@@ -53,13 +53,13 @@ module Practitioner
       context = force ? :create_overlapping_event : :create
 
       if event.valid?(context) && event.save(context: context)
-        "Event created for practitioner #{practitioner.full_name}\n#{event.to_string_json_event}"
+        "Success: Event created for practitioner #{practitioner.full_name}\n#{event.to_string_json_event}"
       else
         suffix_messages = t(:suggest_force_create_event) if event.errors.group_by_attribute[:starts_at]&.map(&:type)&.include?(:blocked)
-        "Invalid event: #{event.errors.full_messages.to_sentence}\n#{suffix_messages}"
+        "Failure: Invalid event: #{event.errors.full_messages.to_sentence}\n#{suffix_messages}"
       end
     rescue ActiveRecord::RecordNotFound
-      "Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
+      "Failure: Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
     end
 
     define_function :update_event, description: "Update calendar event or appointment" do
@@ -94,9 +94,9 @@ module Practitioner
       event.ends_at     = end_date_time if end_date_time.present?
 
       if event.valid?(:create_overlapping_event) && event.save(context: :create_overlapping_event)
-        "Event updated\n#{event.to_string_json_event}"
+        "Success: Event updated\n#{event.to_string_json_event}"
       else
-        "Invalid event\n#{event.errors.full_messages.to_sentence}"
+        "Failure: id event\n#{event.errors.full_messages.to_sentence}"
       end
     end
 
@@ -133,7 +133,7 @@ module Practitioner
     private
 
     def events_output(events, _query)
-      return "No events found" if events.blank?
+      return "Failure: No events found" if events.blank?
 
       output = events.filter_map do |event|
         next if event.respond_to?(:neighbor_distance) && event.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
@@ -141,9 +141,10 @@ module Practitioner
         event.to_string_json_event
       end.join("\n\n")
 
-      return "No events found" if output.blank?
+      return "Failure: No events found" if output.blank?
 
       [
+        "Success:",
         "Calendar event's found:",
         output
       ].join("\n")

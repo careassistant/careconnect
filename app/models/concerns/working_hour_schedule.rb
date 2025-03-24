@@ -21,6 +21,22 @@ module WorkingHourSchedule
         ).call(datetime)
       end
 
+      def booked_slot_availability(...)
+        owner = proxy_association.owner
+
+        case booked(...)
+        in Success[:max_future_date]
+          Failure([:limit_max_future_date])
+
+        in Success[:busy_calendar_event, datetime, booked_events]
+          owner.working_hours.slot_availability(datetime, booked_events)
+
+        in Failure[_, datetime]
+          owner.working_hours.slot_availability(datetime, [])
+
+        end
+      end
+
       def book(datetime, duration: 1.hour.to_i)
         build(starts_at: datetime, duration: duration)
       end
@@ -39,6 +55,17 @@ module WorkingHourSchedule
           timezone: owner.timezone,
           holidays: owner.schedules.on(datetime.beginning_of_day).map(&:upcoming_date)
         ).call(datetime)
+      end
+
+      def slot_availability(datetime, booked_events)
+        availability_result = availability(datetime)
+        return availability_result if availability_result.failure?
+
+        working_hour = availability_result.value!.last
+
+        return Failure([:scheduled_slot_limit, datetime, working_hour]) if working_hour.slots >= booked_events.count
+
+        Success([:scheduled_slot_available, datetime, working_hour])
       end
 
       def setup_default_working_hours
@@ -102,12 +129,13 @@ module WorkingHourSchedule
 
     def call(datetime)
       opening_hours = query_opening_hours(wday: datetime.wday)
-      result        = WorkingHours::Config.with_config(
+
+      in_working_hours = WorkingHours::Config.with_config(
         working_hours: config(opening_hours),
         holidays: holidays,
         time_zone: timezone
       ) { datetime.in_working_hours? }
-      return Failure([:schedule_not_available, datetime]) unless result
+      return Failure([:schedule_not_available, datetime]) unless in_working_hours
 
       working_hour = opening_hours.find { |wh| wh.to_range.cover?(datetime.hour.hour) }
       Success([:schedule_available, datetime, working_hour])
