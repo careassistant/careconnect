@@ -31,9 +31,10 @@ module Patient::BookingAgent
     def verify_schedule(future_date:, patient_id:, practitioner_id:)
       lookup_date  = Time.zone.parse(future_date)
       practitioner = Practitioner::Account.find(practitioner_id)
-      available    = practitioner.working_hours.available?(lookup_date)
+      available    = practitioner.working_hours.availability(lookup_date)
 
-      if available && !practitioner.events.blocked?(lookup_date)
+      case [available.success?, !practitioner.events.blocked?(lookup_date)]
+      in [true, true]
         "Congratulations the date #{lookup_date} is available for booking."
       else
         "Unfortunately the #{lookup_date} is not available."

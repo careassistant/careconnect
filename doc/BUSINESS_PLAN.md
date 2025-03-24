@@ -14,3 +14,4 @@
 - invoice
 - conversation session 24hr
 - your own facebook page integration
+- gmail calendar event integration
