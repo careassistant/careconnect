@@ -7,16 +7,18 @@ module WorkingHourSchedule
     has_many :schedules, class_name: "Calendar::Schedule", as: :owner
 
     has_many :events, class_name: "Calendar::Event", as: :owner do
-      def blocked?(datetime)
+      def blocked?(...)
+        booked(...).success?
+      end
+
+      def booked(datetime, max_future_date: 1.month.from_now)
         owner = proxy_association.owner
 
         BlockedSchedule.new(
-          calendar_events: all.on(datetime).browse,
+          calendar_events: all.browse,
+          max_future_date: max_future_date,
           timezone: owner.timezone
         ).call(datetime)
-      end
-
-      def busy(datetime)
       end
 
       def book(datetime, duration: 1.hour.to_i)
@@ -48,30 +50,42 @@ module WorkingHourSchedule
 
   class BlockedSchedule < ApplicationBase
     option :calendar_events
+    option :max_future_date
     option :timezone
 
     def call(datetime)
-      @datetime = datetime
-      return false if blocked_hours.blank?
+      return Success([:max_future_date, datetime]) if datetime >= max_future_date.beginning_of_day
 
-      WorkingHours::Config.with_config(
-        working_hours: blocked_hours,
+      blocked_hours = query_blocked_hours(datetime)
+      return Failure([:free_calendar_event, datetime]) if blocked_hours.blank?
+
+      result = WorkingHours::Config.with_config(
+        working_hours: config(blocked_hours),
         time_zone: timezone
       ) { datetime.in_working_hours? }
+      return Failure([:no_calendar_event, datetime]) unless result
+
+      Success([:busy_calendar_event, datetime])
     end
 
-    def blocked_hours
+    def query_blocked_hours(datetime)
       event_days = Hash.new { |h, k| h[k] = [] }
-      calendar_events.each do |event|
+      calendar_events.on(datetime).max_date(max_future_date).each do |event|
         event.covered_days.each do |wday|
           event_days[wday] << event.to_range_for(wday)
         end
       end
+      event_days
+    end
 
-      event_days.map do |wday, ranges|
+    def config(blocked_hours)
+      blocked_hours.map do |wday, ranges|
         time_ranges = ranges.compact
         time_ranges = merge_ranges(time_ranges) if time_ranges.many?
-        [wday, time_ranges.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }]
+        [
+          wday,
+          time_ranges.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
+        ]
       end.to_h
     end
 

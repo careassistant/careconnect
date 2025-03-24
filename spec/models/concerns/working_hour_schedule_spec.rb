@@ -28,7 +28,6 @@ RSpec.describe WorkingHourSchedule, type: :model do
         # Setup test data
         owner.events.create(starts_at: datetime, ends_at: datetime + 1.hour)
 
-        $pry = true
         expect(owner.events.blocked?(datetime)).to be_truthy
       end
 
@@ -59,7 +58,12 @@ RSpec.describe WorkingHourSchedule, type: :model do
 
       context "when blocked event is 3 days" do
         let!(:booked_calendar_event_3days) do
-          create(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(1.day.ago), duration: 3.days.to_i)
+          create(
+            :calendar_event,
+            owner: owner,
+            booked_date: WorkingHours.next_working_time(1.day.ago),
+            duration: 3.days.to_i
+          )
         end
 
         let!(:booked_calendar_event_1day) do
@@ -75,6 +79,12 @@ RSpec.describe WorkingHourSchedule, type: :model do
 
         it "is blocked for the scheduled date" do
           expect(owner.events.blocked?(scheduled_date)).to be_truthy
+        end
+      end
+
+      context "when datetime is max date limit" do
+        it "returns true if the datetime is within blocked hours" do
+          expect(owner.events.blocked?(datetime, max_future_date: datetime)).to be_truthy
         end
       end
     end

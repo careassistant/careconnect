@@ -47,6 +47,7 @@ module Calendar
         where(starts_at: datetime_range).or(where(ends_at: datetime_range))
       }
     scope :ascending_event, -> { order(starts_at: :asc) }
+    scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
 
     validates :starts_at, presence: true
     validates :ends_at, presence: true, comparison: {greater_than: :starts_at}
