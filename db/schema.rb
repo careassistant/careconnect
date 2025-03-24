@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_24_013754) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -38,7 +38,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "position"
+    t.date "list_date"
     t.index ["embedding"], name: "index_calendar_events_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["list_date"], name: "index_calendar_events_on_list_date"
     t.index ["owner_type", "owner_id"], name: "index_calendar_events_on_owner"
     t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
     t.index ["status"], name: "index_calendar_events_on_status"
