@@ -5,7 +5,7 @@ class ApplicationAgent < ApplicationBase
   NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
   def llm
-    # @llm ||= llm_openai
+    @llm ||= llm_openai
     # @llm ||= llm_mistralai
 
     # NOTE: langchainrb assistant doesn't support awsbedrock
@@ -13,7 +13,7 @@ class ApplicationAgent < ApplicationBase
     #   default_options: {}
     #
 
-    # @llm ||= llm_ollama("ebdm/gemma3-enhanced:12b") # NOTE: currently best open source llm
+    # @llm ||= llm_ollama("ebdm/gemma3-enhanced:12b") # NOTE: currently BEST OPEN SOURCE LLM
     # @llm ||= llm_ollama("llama3.2")
     # @llm ||= llm_ollama("llama3.1:8b")
     # @llm ||= llm_ollama("granite3-dense:8b")

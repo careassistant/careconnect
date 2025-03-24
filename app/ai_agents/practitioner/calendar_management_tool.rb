@@ -43,7 +43,7 @@ module Practitioner
       event_date:, event_time:, event_duration: 1.hour.to_i,
       patient_code: nil, event_title: nil, event_description: nil, force: false
     )
-      schedule_date = Time.parse(event_time, Date.parse(event_date))
+      schedule_date = Time.zone.parse([event_date, event_time].join(' '))
       patient       = Patient::Record.browse.find_by!(code: patient_code) if patient_code.present?
 
       event = practitioner.events

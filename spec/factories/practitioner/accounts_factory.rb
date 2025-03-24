@@ -10,6 +10,12 @@ FactoryBot.define do
       user.skip_confirmation!
     end
 
+    trait :setup_default_working_hours do
+      after(:create) do |account|
+        account.working_hours.setup_default_working_hours
+      end
+    end
+
     trait :with_organizations do
       transient do
         organization_count { 1 }

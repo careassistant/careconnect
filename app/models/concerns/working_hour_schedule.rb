@@ -11,12 +11,12 @@ module WorkingHourSchedule
         booked(...).success?
       end
 
-      def booked(datetime, max_future_date: 1.month.from_now)
+      def booked(datetime)
         owner = proxy_association.owner
 
         BlockedSchedule.new(
           calendar_events: all.browse,
-          max_future_date: max_future_date,
+          max_future_date: owner.feature_flags.max_future_date,
           timezone: owner.timezone
         ).call(datetime)
       end
@@ -63,7 +63,7 @@ module WorkingHourSchedule
 
         working_hour = availability_result.value!.last
 
-        return Failure([:scheduled_slot_limit, datetime, working_hour]) if working_hour.slots >= booked_events.count
+        return Failure([:scheduled_slot_limit, datetime, working_hour]) if working_hour.slots <= booked_events.size
 
         Success([:scheduled_slot_available, datetime, working_hour])
       end

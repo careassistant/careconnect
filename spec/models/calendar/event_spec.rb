@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe Calendar::Event, type: :model do
-  let(:owner) { create(:practitioner_account, :with_organizations) }
+  let(:owner) { create(:practitioner_account, :with_organizations, :setup_default_working_hours) }
 
   describe "#to_range_for" do
     let(:event) { create(:calendar_event, starts_at: starts_at, ends_at: ends_at, owner: owner) }
@@ -40,52 +40,58 @@ RSpec.describe Calendar::Event, type: :model do
   end
 
   describe "#verify_schedule_availability" do
+    let!(:patient) { create(:patient_record) }
+    let(:event_duration) { 1.hour.to_i }
+    let(:event_title) { "Consultation" }
+    let(:event_description) { "Routine check-up" }
+
+    around(:example) do |example|
+      travel_to Time.zone.now.at_beginning_of_week do
+        example.run
+      end
+    end
+
+    subject do
+      owner.events
+           .book(scheduled_date, duration: event_duration).for(patient)
+           .with_details(title: event_title, description: event_description)
+    end
+
     context "when event date is blocked" do
       let!(:booked_calendar_event) do
         create(
           :calendar_event,
-          owner: practitioner,
+          owner: owner,
           booked_date: scheduled_date
         )
       end
+
       let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
 
-      it "fails to create the calendar event" do
-        result = tool.create_event(
-          event_date: I18n.l(scheduled_date.to_date),
-          event_time: I18n.l(scheduled_date, format: :time_only),
-          event_title: "Consultation",
-          event_description: "Routine check-up"
-        )
-        expect(result).to include("is blocked")
-        expect(result).to include(tool.t(:suggest_force_create_event))
+      context "and calendar slots is 30" do
+        its(:valid?) { is_expected.to be_truthy }
       end
 
-      it "forcefully create the overlapping calendar event" do
-        result = tool.create_event(
-          event_date: I18n.l(scheduled_date.to_date),
-          event_time: I18n.l(scheduled_date, format: :time_only),
-          event_title: "Consultation",
-          event_description: "Routine check-up",
-          force: true
-        )
-        expect(result).to include("Event created for practitioner")
+      context "and calendar slots is 1" do
+        before { Calendar::WorkingHour.update_all(slots: 1) }
+
+        its(:valid?) { is_expected.to be_falsy }
+
+        it "valid on create_overlapping_event context" do
+          expect(subject.valid?(:create_overlapping_event)).to be_truthy
+        end
       end
     end
 
     context "when scheduled event goes beyond the next day" do
-      let(:scheduled_date) { Chronic.parse("11pm") }
+      let(:scheduled_date) { Chronic.parse("11pm", now: Time.zone.now) }
+      let(:event_duration) { 4.hours.to_i }
 
       it "creates the event at 11pm" do
-        result = tool.create_event(
-          event_date: I18n.l(scheduled_date.to_date),
-          event_time: I18n.l(scheduled_date, format: :time_only),
-          event_title: "Consultation",
-          event_description: "Routine check-up",
-          event_duration: 2.hours.to_i,
-          force: true
-        )
-        expect(result).to include("Event created for practitioner")
+        subject.save(context: :create_overlapping_event)
+        expect(subject.starts_at.hour).to eq(23)
+        expect(subject.ends_at.hour).to eq(3)
+        expect(subject.ends_at.day).to eq(subject.starts_at.day + 1)
       end
     end
   end

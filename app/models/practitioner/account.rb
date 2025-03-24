@@ -7,6 +7,7 @@ module Practitioner
     include PersonalDetails
     include WorkingHourSchedule
     include Hashid::Rails
+    include FeatureFlags
 
     has_many :records
 

@@ -16,8 +16,7 @@ include FactoryBot::Syntax::Methods
 
 # NOTE: run rails db:seed:replant # to clear tables
 
-practitioner = create(:practitioner_account, :with_organizations)
-practitioner.working_hours.setup_default_working_hours
+practitioner = create(:practitioner_account, :with_organizations, :setup_default_working_hours)
 
 create(:calendar_schedule, owner: practitioner)
 

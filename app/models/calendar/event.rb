@@ -33,7 +33,6 @@ module Calendar
       {upcoming: 0, cancelled: 1, occured: 2},
       prefix: true
 
-    belongs_to :working_hour, optional: true
     belongs_to :owner, polymorphic: true
     has_many :attendees
 
@@ -156,8 +155,23 @@ module Calendar
     end
 
     def verify_schedule_availability
-      errors.add(:starts_at, :blocked) if owner.events.blocked?(starts_at)
       errors.add(:ends_at, :blocked) if owner.events.blocked?(ends_at)
+
+      case owner.events.booked_slot_availability(starts_at)
+      in Failure[:scheduled_slot_limit, _datetime, working_hour]
+        errors.add(
+          :starts_at,
+          :slot_limit,
+          count: working_hour.slots,
+          hour_slot: working_hour.hours(format: "%-l%P").to_a.flatten.join(" - ")
+        )
+
+      in Failure(*)
+        errors.add(:starts_at, :blocked)
+
+      in Success(*)
+        # do nothing here
+      end
     end
 
     def event_id
