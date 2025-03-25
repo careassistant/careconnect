@@ -53,8 +53,8 @@ RSpec.describe Calendar::Event, type: :model do
 
     subject do
       owner.events
-           .book(scheduled_date, duration: event_duration).for(patient)
-           .with_details(title: event_title, description: event_description)
+        .book(scheduled_date, duration: event_duration).for(patient)
+        .with_details(title: event_title, description: event_description)
     end
 
     context "when event date is blocked" do
@@ -62,20 +62,29 @@ RSpec.describe Calendar::Event, type: :model do
         create(
           :calendar_event,
           owner: owner,
-          booked_date: scheduled_date
+          booked_date: calendar_booked_date
         )
       end
 
+      let(:calendar_booked_date) { scheduled_date }
       let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
 
       context "and calendar slots is 30" do
         its(:valid?) { is_expected.to be_truthy }
 
         context "with same list_date" do
-
           it "sets the queue on calendar events" do
             subject.save!
             expect(subject.position).to eq(2)
+          end
+
+          context "after noon booking" do
+            let(:calendar_booked_date) { WorkingHours.next_working_time(1.day.from_now) }
+            let(:scheduled_date) { WorkingHours.next_working_time(calendar_booked_date) }
+
+            before { subject.save! }
+
+            its(:position) { is_expected.to eq(1) }
           end
         end
       end

@@ -7,7 +7,7 @@ module Calendar
 
     hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 
-    acts_as_list scope: [:owner_type, :owner_id, :list_date]
+    acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
 
     to_string :event,
       attributes: [
@@ -34,6 +34,7 @@ module Calendar
       prefix: true
 
     belongs_to :owner, polymorphic: true
+    belongs_to :working_hour, optional: true
     has_many :attendees
 
     scope :on,
@@ -96,34 +97,9 @@ module Calendar
       duration <= 1.hour
     end
 
-    # def wday_sym
-    #   WDAY.key(date.wday)
-    # end
-    #
-    # def hours(format: "%H:%M")
-    #   # format: %-l%P => 9am
-    #   {starting_hour.strftime(format: format) => ending_hour.strftime(format: format)}
-    # end
-    #
-    # def starting_hour
-    #   starts_at.hour.hour
-    # end
-    #
-    # def ending_hour
-    #   ends_at.hour.hour
-    # end
-    #
-    # def config_working_hours
-    #   (starts_at.to_date..ends_at.to_date).map(&:wday)
-    # end
-
     def covered_days
       (starts_at.to_date..ends_at.to_date).map { |d| WDAY.key(d.wday) }
     end
-
-    # def days_count
-    #   (starts_at.to_date..ends_at.to_date).map(&:wday)
-    # end
 
     def for(guests)
       tap { self.guests = guests }
@@ -175,8 +151,8 @@ module Calendar
       in Failure(*)
         errors.add(:starts_at, :blocked)
 
-      in Success(*)
-        # do nothing here
+      in Success[:scheduled_slot_available, _datetime, working_hour]
+        self.working_hour = working_hour
       end
     end
 
