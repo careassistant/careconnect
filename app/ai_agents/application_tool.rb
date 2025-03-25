@@ -2,7 +2,7 @@
 
 class ApplicationTool < ApplicationBase
   RESULT_LIMIT                 = 20
-  NEIGHBOR_DISTANCE_TOLERENACE = 0.10
+  NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
   extend ActiveModel::Translation
 
