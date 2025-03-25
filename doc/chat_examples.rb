@@ -97,4 +97,7 @@ chat "show my schedules for tomorrow"
 chat "update cleaning day start time to 8am"
 
 chat "block tomorrow afternoon"
-chat 'whats my schedule for this week'
+chat "whats my schedule for this week"
+
+chat "list patients queue"
+chat "queue patient adalberto murazik"

@@ -5,15 +5,19 @@ module ToStringAttributes
 
   included do
     # This method will convert the record to a string representation
-    def to_s(*attrs)
+    def to_s(*attrs, values_only: false)
       attrs = self.class.columns.filter_map { |c| c.name unless [:vector, :uuid].include?(c.type) } if attrs.empty?
 
       text = []
       attrs.each do |attribute|
-        value = send(attribute)
+        value = send(attribute).to_s.strip
         next if value.blank?
 
-        text << [self.class.human_attribute_name(attribute), value.to_s.strip].join(": ")
+        text << if values_only
+                  value
+                else
+                  [self.class.human_attribute_name(attribute), value].join(": ")
+                end
       end
       text.join("\n")
     end
@@ -30,17 +34,6 @@ module ToStringAttributes
         end
       end
     end
-
-    def to_string_values(*attrs)
-      text = []
-      attrs.each do |attribute|
-        value = send(attribute)
-        next if value.blank?
-
-        text << value
-      end
-      text.join("\n")
-    end
   end
 
   module ClassMethods
@@ -50,10 +43,6 @@ module ToStringAttributes
       end
 
       define_method :"to_string_json_#{name}" do
-        to_string_json(*Array(attributes))
-      end
-
-      define_method :"to_string_values_#{name}" do
         to_string_json(*Array(attributes))
       end
     end

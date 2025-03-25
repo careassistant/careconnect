@@ -26,7 +26,7 @@ module VectorEmbedding
     # end
 
     def embedding_text
-      to_s(*self.class.embedding_attributes)
+      to_s(*self.class.embedding_attributes, values_only: true)
     end
 
     private

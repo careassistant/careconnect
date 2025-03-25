@@ -29,6 +29,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_24_013754) do
   create_table "calendar_events", force: :cascade do |t|
     t.string "owner_type"
     t.bigint "owner_id"
+    t.string "customer_type"
+    t.uuid "customer_id"
     t.bigint "working_hour_id"
     t.integer "status"
     t.string "title"
@@ -40,6 +42,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_24_013754) do
     t.datetime "updated_at", null: false
     t.integer "position"
     t.date "list_date"
+    t.index ["customer_type", "customer_id"], name: "index_calendar_events_on_customer"
     t.index ["embedding"], name: "index_calendar_events_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["list_date"], name: "index_calendar_events_on_list_date"
     t.index ["owner_type", "owner_id"], name: "index_calendar_events_on_owner"

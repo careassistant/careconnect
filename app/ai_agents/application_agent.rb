@@ -4,6 +4,8 @@ class ApplicationAgent < ApplicationBase
   RESULT_LIMIT                 = 20
   NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
+  extend ActiveModel::Translation
+
   def llm
     @llm ||= llm_openai
     # @llm ||= llm_mistralai
@@ -58,5 +60,13 @@ class ApplicationAgent < ApplicationBase
 
   def tools
     []
+  end
+
+  def t(...)
+    self.class.human_attribute_name(...)
+  end
+
+  def l(...)
+    I18n.l(...)
   end
 end

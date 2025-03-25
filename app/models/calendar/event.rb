@@ -13,10 +13,17 @@ module Calendar
       attributes: [
         :event_id,
         :title,
-        :start_date,
-        :start_time,
+        :schedule,
         :description,
         :participants
+      ]
+
+    to_string :queue,
+      attributes: [
+        :position,
+        :event_id,
+        :title,
+        :schedule
       ]
 
     embedding_attributes(
@@ -34,8 +41,10 @@ module Calendar
       prefix: true
 
     belongs_to :owner, polymorphic: true
+    belongs_to :customer, polymorphic: true, optional: true
     belongs_to :working_hour, optional: true
-    has_many :attendees
+
+    has_many :attendees # NOTE: not sure if we need this
 
     scope :on,
       lambda { |datetime|
@@ -59,8 +68,6 @@ module Calendar
 
     attribute :duration, type: :integer # seconds
 
-    attr_accessor :guests
-
     after_initialize do
       if new_record?
         self.duration ||= 1.hour.to_i
@@ -72,10 +79,9 @@ module Calendar
     before_validation do
       self.ends_at ||= starts_at + duration
 
-      primay_guest = Array(guests).first
-      if new_record? && primay_guest.present?
-        self.title       ||= primay_guest.full_name
-        self.description ||= primay_guest.full_name if title?
+      if new_record? && customer.present?
+        self.title       ||= customer.full_name
+        self.description ||= customer.full_name if title?
       end
     end
 
@@ -83,10 +89,6 @@ module Calendar
       self.list_date = starts_at.to_date
       self.status    = :upcoming if starts_at.future?
       self.status    = :occured if ends_at.past?
-    end
-
-    after_save do
-      Array(guests).compact.each { |guest| attendees.create(participant: guest) }
     end
 
     def date
@@ -101,8 +103,8 @@ module Calendar
       (starts_at.to_date..ends_at.to_date).map { |d| WDAY.key(d.wday) }
     end
 
-    def for(guests)
-      tap { self.guests = guests }
+    def for(customer)
+      tap { self.customer = customer }
     end
 
     def to_range
@@ -174,6 +176,22 @@ module Calendar
 
     def start_time
       I18n.l(starts_at, format: :time_12hour)
+    end
+
+    def schedule
+      output = []
+      output << I18n.l(starts_at, format: :date)
+      output << I18n.l(starts_at, format: :time_12hour)
+      output << "-"
+
+      if covered_days.one?
+        output << I18n.l(ends_at, format: :time_12hour)
+      else
+        output << I18n.l(ends_at, format: :date)
+        output << I18n.l(ends_at, format: :time_12hour)
+      end
+
+      output.join(" ")
     end
   end
 end
