@@ -29,10 +29,31 @@ module Practitioner
         required: false
     end
 
+    def create_patient_record(name:, age:, address:, email: nil, phone: nil)
+      patient = Patient::Record.new(
+        name: name,
+        age: age,
+        email: email,
+        msisdn: phone,
+        full_address: address
+      )
+
+      if patient.valid? && patient.save
+        "Success: Patient record created #{patient.to_string_json_ai}"
+      else
+        "Failure: Invalid #{patient.errors.full_messages.to_sentence} "
+      end
+    end
+
     define_function :search_patient_record, description: "Query patient's record" do
       property :query,
         type: "string",
         description: "query string that can identify a patient record",
+        required: false
+
+      property :full_name,
+        type: "string",
+        description: "Patient's #{Patient::Record.human_attribute_name(:full_name)}",
         required: false
 
       property :code,
@@ -54,11 +75,65 @@ module Practitioner
         required: false
     end
 
+    def search_patient_record(query: nil, full_name: nil, code: nil, created_at: nil, updated_at: nil, birth_date: nil)
+      patients = Patient::Record.browse
+      return "Please select the search criteria for seaching patient's record" if [
+        query,
+        code,
+        full_name,
+        created_at,
+        updated_at,
+        birth_date
+      ].compact.blank?
+
+      if [created_at, updated_at, birth_date].compact.present?
+        patients = find_patient_record_by_date(
+          created_at: created_at,
+          updated_at: updated_at,
+          birth_date: birth_date
+        )
+      end
+
+      patients = patients.where(code: code) if code.present?
+      patients = patients.search_name(full_name) if full_name.present?
+      patients = patients.search_vector(query, limit: RESULT_LIMIT) if query.present?
+
+      patients_output(patients, query)
+    end
+
+    def find_patient_record_by_date(created_at: nil, updated_at: nil, birth_date: nil)
+      patients = Patient::Record.browse
+      if birth_date.present?
+        birthday       = Date.parse(birth_date)
+        birthday_query = patients.where(birth_date: birthday)
+
+        if birthday.month == 1 && birthday.day == 1
+          birthday_query = birthday_query.or(patients.where(birth_date: birthday.all_year))
+        elsif birthday.day == 1
+          birthday_query = birthday_query.or(patients.where(birth_date: birthday.all_month))
+        end
+
+        patients = birthday_query
+      end
+
+      patients = patients.where(created_at: Time.zone.parse(created_at).all_day) if created_at.present?
+      patients = patients.where(updated_at: Time.zone.parse(updated_at).all_day) if updated_at.present?
+
+      patients
+    end
+
     define_function :select_patient_record, description: "Select current patient's record" do
       property :code,
         type: "string",
         description: "Patient's #{Patient::Record.human_attribute_name(:code)}",
         required: true
+    end
+
+    def select_patient_record(code:)
+      patient = Patient::Record.browse.find_by!(code: code)
+      patient.to_string_json_ai
+    rescue ActiveRecord::RecordNotFound
+      "Failure: Patient's #{Patient::Record.human_attribute_name(:code)} #{code} does not exists"
     end
 
     define_function :update_patient_record, description: "Update patien'ts record" do
@@ -93,74 +168,6 @@ module Practitioner
         required: false
     end
 
-    def create_patient_record(name:, age:, address:, email: nil, phone: nil)
-      patient = Patient::Record.new(
-        name: name,
-        age: age,
-        email: email,
-        msisdn: phone,
-        full_address: address
-      )
-
-      if patient.valid? && patient.save
-        "Patient record created #{patient.to_string_ai}"
-      else
-        "Invalid #{patient.errors.full_messages.to_sentence} "
-      end
-    end
-
-    def search_patient_record(query: nil, code: nil, created_at: nil, updated_at: nil, birth_date: nil)
-      patients = Patient::Record.browse
-      return "Please select the search criteria for seaching patient's record" if [
-        query,
-        code,
-        created_at,
-        updated_at,
-        birth_date
-      ].compact.blank?
-
-      if [created_at, updated_at, birth_date].compact.present?
-        patients = find_patient_record_by_date(
-          created_at: created_at,
-          updated_at: updated_at,
-          birth_date: birth_date
-        )
-      end
-
-      patients = patients.where(code: code) if code.present?
-      patients = patients.search_vector(query, limit: RESULT_LIMIT) if query.present?
-
-      patients_output(patients, query)
-    end
-
-    def find_patient_record_by_date(created_at: nil, updated_at: nil, birth_date: nil)
-      patients = Patient::Record.browse
-      if birth_date.present?
-        birthday       = Date.parse(birth_date)
-        birthday_query = patients.where(birth_date: birthday)
-
-        if birthday.month == 1 && birthday.day == 1
-          birthday_query = birthday_query.or(patients.where(birth_date: birthday.all_year))
-        elsif birthday.day == 1
-          birthday_query = birthday_query.or(patients.where(birth_date: birthday.all_month))
-        end
-
-        patients = birthday_query
-      end
-
-      patients = patients.where(created_at: Time.zone.parse(created_at).all_day) if created_at.present?
-      patients = patients.where(updated_at: Time.zone.parse(updated_at).all_day) if updated_at.present?
-
-      patients
-    end
-
-    def select_patient_record(code:)
-      patient = Patient::Record.browse.find_by!(code: code)
-      patient.to_s
-    rescue ActiveRecord::RecordNotFound
-      "Patient's #{Patient::Record.human_attribute_name(:code)} #{code} does not exists"
-    end
-
     def update_patient_record(code:, name: nil, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
       patient = Patient::Record.browse.find_by!(code: code)
 
@@ -178,29 +185,29 @@ module Practitioner
       end
 
       if patient.valid? && patient.save
-        "Patient updated #{patient.to_string_ai}"
+        "Success: Patient updated #{patient.to_string_ai}"
       else
-        "Update failed #{patient.errors.full_messages.to_sentence}"
+        "Failure: #{patient.errors.full_messages.to_sentence}"
       end
     rescue ActiveRecord::RecordNotFound
-      "Patient's #{Patient::Record.human_attribute_name(:code)} #{code} does not exists"
+      "Failure: Patient's #{Patient::Record.human_attribute_name(:code)} #{code} does not exists"
     end
 
     def patients_output(patients, query)
-      return "No matching patient's record found" if patients.blank?
+      return "Failure: No matching patient's record found" if patients.blank?
 
       output = patients.filter_map do |patient|
         next if patient.respond_to?(:neighbor_distance) && patient.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-        patient.to_string_ai
+        patient.to_string_json_ai
       end.join("\n\n")
 
-      return "Improve #{query} to refine better matching results" if patients.any? && output.blank?
+      return "Failure: Improve #{query} to refine better matching results" if patients.any? && output.blank?
 
-      return "No matching patient's record found" if output.blank?
+      return "Failure: No matching patient's record found" if output.blank?
 
       [
-        "Patients found for #{query}:",
+        "Success:",
         output
       ].join("\n")
     end

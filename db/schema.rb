@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_24_013754) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_25_041107) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -357,6 +357,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_24_013754) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.vector "embedding", limit: 1024
+    t.tsvector "tsv_name"
     t.index ["account_id"], name: "index_patient_records_on_account_id"
     t.index ["birth_date"], name: "index_patient_records_on_birth_date"
     t.index ["code"], name: "index_patient_records_on_code", unique: true
@@ -364,6 +365,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_24_013754) do
     t.index ["email"], name: "index_patient_records_on_email"
     t.index ["embedding"], name: "index_patient_records_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["msisdn"], name: "index_patient_records_on_msisdn"
+    t.index ["tsv_name"], name: "index_patient_records_on_tsv_name", using: :gin
     t.index ["updated_at"], name: "index_patient_records_on_updated_at"
   end
 

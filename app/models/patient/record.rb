@@ -7,6 +7,18 @@ module Patient
     include VectorEmbedding
     include PersonalDetails
     include FullAddress
+    include PgSearch
+
+    pg_search_scope(
+      :search_name,
+      against: [ :name ],
+      using: {
+        tsearch: {
+          dictionary: "english",
+          tsvector_column: "tsv_name"
+        }
+      }
+    )
 
     # NOTE: method created to_string_ai and to_string_json_ai
     to_string :ai,
