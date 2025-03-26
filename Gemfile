@@ -65,6 +65,7 @@ group :development, :test do
   gem "pry-rails" # Enable pry in console automatically
   gem "pry-stack_explorer" # Enable pry in console automatically
   gem "rspec-rails"
+  gem "with_model"
 end
 
 group :development do
@@ -90,5 +91,4 @@ group :test do
   gem "selenium-webdriver", require: false
   gem "vcr"
   gem "webmock"
-  gem "with_model"
 end
