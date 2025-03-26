@@ -5,7 +5,7 @@ Account ( main user login, public model )
 Organization ( tenant )
   has_many :affiliations
 
-Customer/Record
+Customer/Record # uuid
 
 Provider/Profile
 

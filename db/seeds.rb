@@ -18,7 +18,7 @@ include FactoryBot::Syntax::Methods
 
 create(:account)
 
-3.times { create(:provider_profiles) }
+3.times { create(:provider_profile) }
 5.times { create(:customer_record) }
 
 # practitioner = create(:practitioner_account, :with_organizations, :setup_default_working_hours)
