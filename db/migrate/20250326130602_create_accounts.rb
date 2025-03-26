@@ -8,7 +8,7 @@ class CreateAccounts < ActiveRecord::Migration[8.0]
       t.string :email, null: false, default: ""
       t.string :encrypted_password, null: false, default: ""
       t.integer :status, index: true
-      t.integer :roles, null: false, default: 0, limit: 8
+      t.integer :roles, null: false, default: 0, limit: 8, index: true
 
       t.string :name
       t.string :first_name
