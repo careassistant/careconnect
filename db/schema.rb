@@ -542,6 +542,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
     t.bigint "account_id"
     t.integer "status"
     t.bigint "roles", default: 0, null: false
+    t.string "code"
     t.string "name"
     t.string "first_name"
     t.string "last_name"
@@ -557,6 +558,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
     t.vector "embedding", limit: 1024
     t.tsvector "tsv_name"
     t.index ["account_id"], name: "index_provider_profiles_on_account_id"
+    t.index ["code"], name: "index_provider_profiles_on_code", unique: true
     t.index ["embedding"], name: "index_provider_profiles_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["roles"], name: "index_provider_profiles_on_roles"
     t.index ["status"], name: "index_provider_profiles_on_status"

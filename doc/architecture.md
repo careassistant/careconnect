@@ -1,13 +1,23 @@
-Account ( main user login, public model )
-  -> identities
-  has_many :affiliations
+[!IMPORTANT]
 
-Organization ( tenant )
-  has_many :affiliations
+    Account ( main user login, public model )
+      -> identities (Identity also public model)
+      has_many :affiliations
 
-Customer/Record # uuid
+    Organization ( tenant )
+      has_many :affiliations
 
-Provider/Profile
+    Customer/Record # uuid
+
+    Provider/Profile
+
+[!NOTE]
 
 Invoice/Statement
-Invoice/Entry
+  - issuer # organization
+  - customer # customer/record
+
+Invoice/Detail
+
+[!TIP]
+Invoice/SessionRef # calendar/event

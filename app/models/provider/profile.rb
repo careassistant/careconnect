@@ -7,10 +7,18 @@ module Provider
     include PgSearch
     include WorkingHourSchedule
     include Hashid::Rails
+    include HasManyContacts
+    include CodeHashids
+
+    code_prefix "P"
+    code_hashids_fields(
+      :full_name,
+      :birth_date
+    )
 
     pg_search_scope(
       :search_name,
-      against: [ :name ],
+      against: [:name],
       using: {
         tsearch: {
           dictionary: "english",
@@ -18,6 +26,5 @@ module Provider
         }
       }
     )
-
   end
 end
