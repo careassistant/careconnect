@@ -8,10 +8,6 @@ module PersonalDetails
       {unknown: 0, female: 1, male: 2},
       prefix: true
 
-    enum :civil_status,
-      {unknown: 0, single: 1, married: 2, divorced: 3},
-      prefix: true
-
     validates :first_name, presence: true, length: {in: 2..256, allow_blank: true}
     validates :last_name, presence: true, length: {in: 2..256, allow_blank: true}
 

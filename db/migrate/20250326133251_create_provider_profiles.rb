@@ -3,7 +3,7 @@
 class CreateProviderProfiles < ActiveRecord::Migration[8.0]
   def change
     create_table :provider_profiles do |t|
-      t.belongs_to :organization
+      t.belongs_to :account
 
       t.integer :status, index: true
       t.integer :roles, null: false, default: 0, limit: 8, index: true

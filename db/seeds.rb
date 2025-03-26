@@ -15,11 +15,12 @@ require "factory_bot"
 include FactoryBot::Syntax::Methods
 
 # NOTE: run rails db:seed:replant # to clear tables
+create(:account)
 
-practitioner = create(:practitioner_account, :with_organizations, :setup_default_working_hours)
-
-create(:calendar_schedule, owner: practitioner)
-
-Patient::Record.transaction do
-  42.times { create(:patient_record) }
-end
+# practitioner = create(:practitioner_account, :with_organizations, :setup_default_working_hours)
+#
+# create(:calendar_schedule, owner: practitioner)
+#
+# Patient::Record.transaction do
+#   42.times { create(:patient_record) }
+# end

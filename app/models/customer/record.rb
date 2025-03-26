@@ -1,4 +1,10 @@
 # frozen_string_literal: true
 
-class Customer::Record < ApplicationRecord
+module Customer
+  class Record < ApplicationRecord
+    include VectorEmbedding
+    include PersonalDetails
+    include FullAddress
+    include PgSearch
+  end
 end

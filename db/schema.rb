@@ -10,17 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_26_133251) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_26_135645) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
 
   create_table "accounts", force: :cascade do |t|
-    t.bigint "organization_id"
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
     t.integer "status"
-    t.bigint "roles", default: 0, null: false
     t.string "name"
     t.string "first_name"
     t.string "last_name"
@@ -50,7 +48,6 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_133251) do
     t.datetime "updated_at", null: false
     t.index ["confirmation_token"], name: "index_accounts_on_confirmation_token", unique: true
     t.index ["email"], name: "index_accounts_on_email", unique: true
-    t.index ["organization_id"], name: "index_accounts_on_organization_id"
     t.index ["reset_password_token"], name: "index_accounts_on_reset_password_token", unique: true
     t.index ["status"], name: "index_accounts_on_status"
     t.index ["unlock_token"], name: "index_accounts_on_unlock_token", unique: true
@@ -335,12 +332,25 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_133251) do
     t.index ["user_type", "user_id"], name: "index_identities_on_user"
   end
 
+  create_table "org_affiliations", force: :cascade do |t|
+    t.bigint "account_id"
+    t.bigint "organization_id"
+    t.bigint "roles", default: 0, null: false
+    t.datetime "switched_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_org_affiliations_on_account_id"
+    t.index ["organization_id"], name: "index_org_affiliations_on_organization_id"
+    t.index ["roles"], name: "index_org_affiliations_on_roles"
+  end
+
   create_table "organizations", force: :cascade do |t|
     t.string "name"
     t.text "summary"
     t.text "details"
     t.string "locale", default: "en"
     t.string "timezone", default: "Asia/Manila"
+    t.jsonb "features"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
@@ -529,7 +539,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_133251) do
   end
 
   create_table "provider_profiles", force: :cascade do |t|
-    t.bigint "organization_id"
+    t.bigint "account_id"
     t.integer "status"
     t.bigint "roles", default: 0, null: false
     t.string "name"
@@ -546,8 +556,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_133251) do
     t.datetime "updated_at", null: false
     t.vector "embedding", limit: 1024
     t.tsvector "tsv_name"
+    t.index ["account_id"], name: "index_provider_profiles_on_account_id"
     t.index ["embedding"], name: "index_provider_profiles_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
-    t.index ["organization_id"], name: "index_provider_profiles_on_organization_id"
     t.index ["roles"], name: "index_provider_profiles_on_roles"
     t.index ["status"], name: "index_provider_profiles_on_status"
     t.index ["tsv_name"], name: "index_provider_profiles_on_tsv_name", using: :gin

@@ -4,6 +4,7 @@ source "https://rubygems.org"
 
 gem "action_policy"
 gem "acts_as_list"
+gem "active_flag"
 gem "anthropic"
 gem "aws-sdk-bedrock"
 gem "aws-sdk-bedrockruntime"

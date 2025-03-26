@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
 class Organization < ApplicationRecord
-  has_many :accounts
+  include HasManyContacts
+
+  has_many :affiliations
+  has_many :accounts, through: :affiliations
+  has_many :providers, class_name: 'Provider::Profile'
 end

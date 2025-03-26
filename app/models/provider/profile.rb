@@ -1,4 +1,9 @@
 # frozen_string_literal: true
 
-class Provider::Profile < ApplicationRecord
+module Provider
+  class Profile < ApplicationRecord
+    include VectorEmbedding
+    include PersonalDetails
+    include PgSearch
+  end
 end
