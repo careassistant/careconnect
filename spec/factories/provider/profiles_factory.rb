@@ -2,8 +2,8 @@
 
 FactoryBot.define do
   factory :provider_profile, class: "Provider::Profile" do
-    sequence(:email) { |n| Faker::Internet.email(name: [first_name, last_name, "-", n].join("-")) }
     name { Faker::Name.name }
+    birth_date { Faker::Date.birthday }
 
     after(:create) do |account|
       account.working_hours.setup_default_working_hours

@@ -1,8 +1,8 @@
-Account ( main user login )
+Account ( main user login, public model )
   -> identities
   has_many :affiliations
 
-Organization
+Organization ( tenant )
   has_many :affiliations
 
 Customer/Record
