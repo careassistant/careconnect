@@ -77,7 +77,9 @@ module Patient
             full_name,
             email,
             msisdn,
-            full_address
+            full_address,
+            age,
+            birth_date
           ].compact.join(" "),
           3,
           CODE_CHARSET

@@ -34,16 +34,16 @@ end
 # @supervisor   = Practitioner::SupervisorAgent.new(practitioner: @practitioner)
 # @assistant    = @supervisor.assistant
 
+@patients = nil
 def inspect_patient_records
-  patients = Patient::Record.browse.order("RANDOM()").limit(5)
-  sep      = "------------------------\n"
+  @patients ||= Patient::Record.browse.order("RANDOM()").limit(3)
+  sep         = "------------------------\n"
   puts [
     "\n",
     sep,
-    patients.map(&:to_s).join("\n#{sep}\n"),
+    @patients.map(&:to_s).join("\n#{sep}\n"),
     sep
   ].flatten.join("\n")
-  patients
 end
 
 @last_message_object_id = 0

@@ -15,3 +15,7 @@
 - conversation session 24hr
 - your own facebook page integration
 - gmail calendar event integration
+
+# AWS Cost Estimate
+
+https://calculator.aws/#/estimate?id=f5c85134337fa9d6ffcb783e297ac7bd30424b5e

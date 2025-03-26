@@ -38,9 +38,10 @@ module Practitioner
     end
 
     def list_patients(patient_code: nil)
-      # patient = Patient::Record.browse.find_by!(code: patient_code) if patient_code.present?
+      patient = Patient::Record.browse.find_by!(code: patient_code) if patient_code.present?
 
       list = practitioner.events.list
+      list = list.where(customer: patient) if patient_code.present?
       return "Failure: Empty list" if list.blank?
 
       output = []
@@ -59,6 +60,36 @@ module Practitioner
       ].join("\n")
     rescue ActiveRecord::RecordNotFound
       "Failure: Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
+    end
+
+    define_function :serve_patient, description: "Serve queued patient"
+
+    def serve_patient
+      list = practitioner.events.list
+      return "Failure: Empty list" if list.blank?
+
+      patient = list.in_order_of(:status, [:in_session, :upcoming]).first
+      if patient.status_upcoming?
+        patient.status_in_session!
+      else
+        next_patient = patient.lower_item
+        patient.status_occured!
+        next_patient.status_in_session! if next_patient.present?
+      end
+
+      list_patients
+    end
+
+    define_function :skip_patient, description: "Skip queued patient"
+
+    def skip_patient
+      list = practitioner.events.list
+      return "Failure: Empty list" if list.blank?
+
+      patient = list.in_order_of(:status, [:in_session, :upcoming]).first
+      patient.status_cancelled!
+
+      list_patients
     end
 
     private

@@ -23,7 +23,8 @@ module Calendar
         :position,
         :event_id,
         :title,
-        :schedule
+        :schedule,
+        :queue_status
       ]
 
     embedding_attributes(
@@ -37,11 +38,11 @@ module Calendar
     )
 
     enum :status,
-      {upcoming: 0, cancelled: 1, occured: 2},
+      {upcoming: 0, cancelled: 1, occured: 2, in_session: 3},
       prefix: true
 
     belongs_to :owner, polymorphic: true
-    belongs_to :customer, polymorphic: true, optional: true
+    belongs_to :customer, polymorphic: true, optional: true # NOTE: uuid requirement
     belongs_to :working_hour, optional: true
 
     has_many :attendees # NOTE: not sure if we need this
@@ -86,9 +87,9 @@ module Calendar
     end
 
     before_save do
-      self.list_date = starts_at.to_date
-      self.status    = :upcoming if starts_at.future?
-      self.status    = :occured if ends_at.past?
+      self.list_date ||= starts_at.to_date
+      self.status    ||= :upcoming if starts_at.future?
+      # self.status      = :occured if (ends_at + 1.day).past?
     end
 
     def date
@@ -192,6 +193,10 @@ module Calendar
       end
 
       output.join(" ")
+    end
+
+    def queue_status
+      status
     end
   end
 end

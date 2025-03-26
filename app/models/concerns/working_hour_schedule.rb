@@ -67,7 +67,9 @@ module WorkingHourSchedule
           WorkingHours.advance_to_working_time(Time.zone.now)
         end
 
-        all.where(list_date: (datetime || now).to_date)
+        where(list_date: (datetime || now).to_date)
+          .where.not(working_hour_id: nil, position: nil)
+          .order(position: :asc)
       end
 
       def book(datetime, duration: 1.hour.to_i)

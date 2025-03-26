@@ -20,8 +20,6 @@ practitioner = create(:practitioner_account, :with_organizations, :setup_default
 
 create(:calendar_schedule, owner: practitioner)
 
-10.times do
-  Patient::Record.transaction do
-    10.times { create(:patient_record) }
-  end
+Patient::Record.transaction do
+  42.times { create(:patient_record) }
 end

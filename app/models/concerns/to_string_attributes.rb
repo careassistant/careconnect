@@ -6,10 +6,16 @@ module ToStringAttributes
   included do
     # This method will convert the record to a string representation
     def to_s(*attrs, values_only: false)
-      attrs = self.class.columns.filter_map { |c| c.name unless [:vector, :uuid].include?(c.type) } if attrs.empty?
+      if attrs.empty?
+        attrs = self.class.columns.filter_map do |c|
+          c.name unless [:vector, :uuid, :tsvector].include?(c.type)
+        end
+      end
 
       text = []
       attrs.each do |attribute|
+        next unless respond_to?(attribute)
+
         value = send(attribute).to_s.strip
         next if value.blank?
 
