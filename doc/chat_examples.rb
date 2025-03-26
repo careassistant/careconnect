@@ -3,6 +3,47 @@
 @assistant    = @agent.assistant
 puts Patient::Record.browse.map(&:to_s).join("\n\n")
 
+# ---------------------------------
+#
+# FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR
+# FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9,10,11;BYMINUTE=0
+# FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=13,14,15,16;BYMINUTE=0
+# FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=25
+# rrule = 'FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR'
+# icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.from_ical(rrule)) }
+# icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.from_ical('FREQ=DAILY;BYHOUR=9,10,11;BYMINUTE=0')) }
+# icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.from_ical('FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=25')) }
+# icecube = IceCube::Schedule.new  { |s| s.add_recurrence_rule(IceCube::Rule.hourly.hour_of_day(8)) }
+
+# datetime = Time.utc(2025, 8, 4, 7, 16)
+# WorkingHours::Config.with_config(
+#   holidays: [datetime.to_date],
+#   holiday_hours: { datetime.to_date => { '07:00' => '11:00' } },
+#   time_zone: 'UTC'
+# ) { datetime.in_working_hours? }
+
+# booked_event = practitioner.events.group_by(&:wday_sym).to_h do |wday, event_records|
+#   [
+#     wday,
+#     event_records.map(&:hours).inject(&:merge)
+#   ]
+# end
+
+# working_hours = practitioner.working_hours.config_working_hours
+#
+# working_hours[:wed]
+# booked_event[:wed]
+# ---------------------------------
+
+# practitioner = Practitioner::Account.first
+# patient = Patient::Record.first
+# @assistant = AI::Agents::PatientBookingAgent.new(practitioner: practitioner, patient: patient).assistant
+
+# @assistant = AI::Agents::PractitionerAdministratorAgent.new(practitioner: Practitioner::Account.first).assistant
+# chat 'new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan'
+#
+# ---------------------------------
+
 # NOTE: chat on creating new patient record
 chat "new patient record, qen empaces, 45, qen.empaces@example.com, madera grove estate maolos bulacan"
 
@@ -56,4 +97,7 @@ chat "show my schedules for tomorrow"
 chat "update cleaning day start time to 8am"
 
 chat "block tomorrow afternoon"
-chat 'whats my schedule for this week'
+chat "whats my schedule for this week"
+
+chat "list patients queue"
+chat "queue patient adalberto murazik"

@@ -6,7 +6,7 @@ FactoryBot.define do
       booked_date { WorkingHours.next_working_time(1.day.from_now) }
     end
 
-    title { 'Booked event' }
+    title { "Booked event" }
     starts_at { |e| e.booked_date }
   end
 end

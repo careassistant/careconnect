@@ -1,4 +1,6 @@
 # frozen_string_literal: true
 
-class Contact::FacebookPage < Contact::Record
+module Contact
+  class FacebookPage < Record
+  end
 end

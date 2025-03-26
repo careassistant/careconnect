@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_25_041107) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -29,6 +29,9 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
   create_table "calendar_events", force: :cascade do |t|
     t.string "owner_type"
     t.bigint "owner_id"
+    t.string "customer_type"
+    t.uuid "customer_id"
+    t.bigint "working_hour_id"
     t.integer "status"
     t.string "title"
     t.text "description"
@@ -37,10 +40,15 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "position"
+    t.date "list_date"
+    t.index ["customer_type", "customer_id"], name: "index_calendar_events_on_customer"
     t.index ["embedding"], name: "index_calendar_events_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["list_date"], name: "index_calendar_events_on_list_date"
     t.index ["owner_type", "owner_id"], name: "index_calendar_events_on_owner"
     t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
     t.index ["status"], name: "index_calendar_events_on_status"
+    t.index ["working_hour_id"], name: "index_calendar_events_on_working_hour_id"
   end
 
   create_table "calendar_schedules", force: :cascade do |t|
@@ -68,11 +76,14 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.integer "wday"
     t.integer "opening"
     t.integer "closing"
-    t.integer "slots", default: 1
+    t.integer "slots", default: 30
     t.string "timezone", default: "Asia/Manila"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["closing"], name: "index_calendar_working_hours_on_closing"
+    t.index ["opening"], name: "index_calendar_working_hours_on_opening"
     t.index ["owner_type", "owner_id"], name: "index_calendar_working_hours_on_owner"
+    t.index ["wday"], name: "index_calendar_working_hours_on_wday"
   end
 
   create_table "contact_records", force: :cascade do |t|
@@ -98,29 +109,27 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
   end
 
   create_table "conversation_records", force: :cascade do |t|
-    t.string "channel_type"
-    t.bigint "channel_id"
+    t.string "owner_type"
+    t.bigint "owner_id"
     t.string "author_type"
     t.bigint "author_id"
     t.string "recipient_type"
     t.bigint "recipient_id"
-    t.string "message_identifier"
-    t.string "subject"
-    t.text "body"
-    t.jsonb "messages"
-    t.datetime "received_at"
-    t.datetime "sent_at"
-    t.datetime "read_at"
-    t.datetime "unsent_at"
-    t.datetime "removed_at"
+    t.integer "status"
+    t.text "summary"
+    t.text "messages"
+    t.datetime "archived_at"
+    t.datetime "last_message_at"
+    t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["archived_at"], name: "index_conversation_records_on_archived_at"
     t.index ["author_type", "author_id"], name: "index_conversation_records_on_author"
-    t.index ["channel_type", "channel_id"], name: "index_conversation_records_on_channel"
     t.index ["created_at"], name: "index_conversation_records_on_created_at"
-    t.index ["message_identifier"], name: "index_conversation_records_on_message_identifier"
+    t.index ["last_message_at"], name: "index_conversation_records_on_last_message_at"
+    t.index ["owner_type", "owner_id"], name: "index_conversation_records_on_owner"
     t.index ["recipient_type", "recipient_id"], name: "index_conversation_records_on_recipient"
-    t.index ["sent_at"], name: "index_conversation_records_on_sent_at"
+    t.index ["status"], name: "index_conversation_records_on_status"
   end
 
   create_table "conversation_threads", force: :cascade do |t|
@@ -298,6 +307,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.uuid "record_id"
     t.text "entry"
     t.integer "status"
+    t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["record_id"], name: "index_patient_journals_on_record_id"
@@ -347,6 +357,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.vector "embedding", limit: 1024
+    t.tsvector "tsv_name"
     t.index ["account_id"], name: "index_patient_records_on_account_id"
     t.index ["birth_date"], name: "index_patient_records_on_birth_date"
     t.index ["code"], name: "index_patient_records_on_code", unique: true
@@ -354,6 +365,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.index ["email"], name: "index_patient_records_on_email"
     t.index ["embedding"], name: "index_patient_records_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["msisdn"], name: "index_patient_records_on_msisdn"
+    t.index ["tsv_name"], name: "index_patient_records_on_tsv_name", using: :gin
     t.index ["updated_at"], name: "index_patient_records_on_updated_at"
   end
 
@@ -385,6 +397,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_11_113200) do
     t.integer "failed_attempts", default: 0, null: false
     t.string "unlock_token"
     t.datetime "locked_at"
+    t.jsonb "features"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["confirmation_token"], name: "index_practitioner_accounts_on_confirmation_token", unique: true

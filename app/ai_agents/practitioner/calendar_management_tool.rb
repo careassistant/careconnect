@@ -43,7 +43,7 @@ module Practitioner
       event_date:, event_time:, event_duration: 1.hour.to_i,
       patient_code: nil, event_title: nil, event_description: nil, force: false
     )
-      schedule_date = Time.parse(event_time, Date.parse(event_date))
+      schedule_date = Time.zone.parse([event_date, event_time].join(" "))
       patient       = Patient::Record.browse.find_by!(code: patient_code) if patient_code.present?
 
       event = practitioner.events
@@ -53,13 +53,35 @@ module Practitioner
       context = force ? :create_overlapping_event : :create
 
       if event.valid?(context) && event.save(context: context)
-        "Event created for practitioner #{practitioner.full_name}\n#{event.to_string_event}"
+        "Success: Event created for practitioner #{practitioner.full_name}\n#{event.to_string_json_event}"
       else
         suffix_messages = t(:suggest_force_create_event) if event.errors.group_by_attribute[:starts_at]&.map(&:type)&.include?(:blocked)
-        "Invalid event: #{event.errors.full_messages.to_sentence}\n#{suffix_messages}"
+        "Failure: Invalid event: #{event.errors.full_messages.to_sentence}\n#{suffix_messages}"
       end
     rescue ActiveRecord::RecordNotFound
-      "Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
+      "Failure: Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
+    end
+
+    define_function :queue_patient, description: "Queue patient to current time slot available" do
+      property :patient_code,
+        type: "string",
+        description: "Patient's #{Patient::Record.human_attribute_name(:code)}",
+        required: true
+    end
+
+    def queue_patient(patient_code:)
+      patient = Patient::Record.browse.find_by!(code: patient_code)
+
+      event = practitioner.events
+        .queue.for(patient).with_details(title: patient.full_name)
+
+      if event.valid?(:queue) && event.save
+        "Success: Event created for practitioner #{practitioner.full_name}\n#{event.to_string_json_event}"
+      else
+        "Failure: Invalid event: #{event.errors.full_messages.to_sentence}"
+      end
+    rescue ActiveRecord::RecordNotFound
+      "Failure: Patient's #{Patient::Record.human_attribute_name(:code)} #{patient_code} does not exists"
     end
 
     define_function :update_event, description: "Update calendar event or appointment" do
@@ -94,9 +116,9 @@ module Practitioner
       event.ends_at     = end_date_time if end_date_time.present?
 
       if event.valid?(:create_overlapping_event) && event.save(context: :create_overlapping_event)
-        "Event updated\n#{event.to_string_event}"
+        "Success: Event updated\n#{event.to_string_json_event}"
       else
-        "Invalid event\n#{event.errors.full_messages.to_sentence}"
+        "Failure: id event\n#{event.errors.full_messages.to_sentence}"
       end
     end
 
@@ -116,7 +138,8 @@ module Practitioner
         required: false
     end
 
-    def query_events(start_date_time: Time.zone.now.iso8601, end_date_time: Time.zone.now.end_day.iso8601, query: nil)
+    def query_events(start_date_time: Time.zone.now.iso8601, end_date_time: Time.zone.now.end_of_day.iso8601,
+                     query: nil)
       # events = practitioner.events.on(Time.zone.parse(start_date_time))
       date_time_range = Time.zone.parse(start_date_time)..Time.zone.parse(end_date_time)
 
@@ -132,17 +155,18 @@ module Practitioner
     private
 
     def events_output(events, _query)
-      return "No events found" if events.blank?
+      return "Failure: No events found" if events.blank?
 
       output = events.filter_map do |event|
         next if event.respond_to?(:neighbor_distance) && event.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-        event.to_string_event
+        event.to_string_json_event
       end.join("\n\n")
 
-      return "No events found" if output.blank?
+      return "Failure: No events found" if output.blank?
 
       [
+        "Success:",
         "Calendar event's found:",
         output
       ].join("\n")

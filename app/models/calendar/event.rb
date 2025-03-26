@@ -7,14 +7,24 @@ module Calendar
 
     hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 
+    acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
+
     to_string :event,
       attributes: [
         :event_id,
         :title,
-        :start_date,
-        :start_time,
+        :schedule,
         :description,
         :participants
+      ]
+
+    to_string :queue,
+      attributes: [
+        :position,
+        :event_id,
+        :title,
+        :schedule,
+        :queue_status
       ]
 
     embedding_attributes(
@@ -28,11 +38,14 @@ module Calendar
     )
 
     enum :status,
-      {upcoming: 0, cancelled: 1, occured: 2},
+      {upcoming: 0, cancelled: 1, occured: 2, in_session: 3},
       prefix: true
 
     belongs_to :owner, polymorphic: true
-    has_many :attendees
+    belongs_to :customer, polymorphic: true, optional: true # NOTE: uuid requirement
+    belongs_to :working_hour, optional: true
+
+    has_many :attendees # NOTE: not sure if we need this
 
     scope :on,
       lambda { |datetime|
@@ -46,15 +59,15 @@ module Calendar
         where(starts_at: datetime_range).or(where(ends_at: datetime_range))
       }
     scope :ascending_event, -> { order(starts_at: :asc) }
+    scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
 
     validates :starts_at, presence: true
+    validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
     validates :ends_at, presence: true, comparison: {greater_than: :starts_at}
     validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability, unless: -> { validation_context == :create_overlapping_event }
 
     attribute :duration, type: :integer # seconds
-
-    attr_accessor :guests
 
     after_initialize do
       if new_record?
@@ -67,57 +80,32 @@ module Calendar
     before_validation do
       self.ends_at ||= starts_at + duration
 
-      primay_guest = Array(guests).first
-      if new_record? && primay_guest.present?
-        self.title       ||= primay_guest.full_name
-        self.description ||= primay_guest.full_name if title?
+      if new_record? && customer.present?
+        self.title       ||= customer.full_name
+        self.description ||= customer.full_name if title?
       end
     end
 
     before_save do
-      self.status = :upcoming if starts_at.future?
-      self.status = :occurred if ends_at.past?
-    end
-
-    after_save do
-      Array(guests).compact.each { |guest| attendees.create(participant: guest) }
+      self.list_date ||= starts_at.to_date
+      self.status    ||= :upcoming if starts_at.future?
+      # self.status      = :occured if (ends_at + 1.day).past?
     end
 
     def date
       starts_at.to_date
     end
 
-    # def wday_sym
-    #   WDAY.key(date.wday)
-    # end
-    #
-    # def hours(format: "%H:%M")
-    #   # format: %-l%P => 9am
-    #   {starting_hour.strftime(format: format) => ending_hour.strftime(format: format)}
-    # end
-    #
-    # def starting_hour
-    #   starts_at.hour.hour
-    # end
-    #
-    # def ending_hour
-    #   ends_at.hour.hour
-    # end
-    #
-    # def config_working_hours
-    #   (starts_at.to_date..ends_at.to_date).map(&:wday)
-    # end
+    def slot?
+      duration <= 1.hour
+    end
 
     def covered_days
       (starts_at.to_date..ends_at.to_date).map { |d| WDAY.key(d.wday) }
     end
 
-    # def days_count
-    #   (starts_at.to_date..ends_at.to_date).map(&:wday)
-    # end
-
-    def for(guests)
-      tap { self.guests = guests }
+    def for(customer)
+      tap { self.customer = customer }
     end
 
     def to_range
@@ -144,7 +132,7 @@ module Calendar
       wday_start..wday_end
     end
 
-    def with_details(title:, description:)
+    def with_details(title:, description: nil)
       tap do
         self.title       = title
         self.description = description
@@ -152,8 +140,23 @@ module Calendar
     end
 
     def verify_schedule_availability
-      errors.add(:starts_at, :blocked) if owner.events.blocked?(starts_at)
       errors.add(:ends_at, :blocked) if owner.events.blocked?(ends_at)
+
+      case owner.events.booked_slot_availability(starts_at)
+      in Failure[:scheduled_slot_limit, _datetime, working_hour]
+        errors.add(
+          :starts_at,
+          :slot_limit,
+          count: working_hour.slots,
+          hour_slot: working_hour.hours(format: "%-l%P").to_a.flatten.join(" - ")
+        )
+
+      in Failure(*)
+        errors.add(:starts_at, :blocked)
+
+      in Success[:scheduled_slot_available, _datetime, working_hour]
+        self.working_hour = working_hour
+      end
     end
 
     def event_id
@@ -174,6 +177,26 @@ module Calendar
 
     def start_time
       I18n.l(starts_at, format: :time_12hour)
+    end
+
+    def schedule
+      output = []
+      output << I18n.l(starts_at, format: :date)
+      output << I18n.l(starts_at, format: :time_12hour)
+      output << "-"
+
+      if covered_days.one?
+        output << I18n.l(ends_at, format: :time_12hour)
+      else
+        output << I18n.l(ends_at, format: :date)
+        output << I18n.l(ends_at, format: :time_12hour)
+      end
+
+      output.join(" ")
+    end
+
+    def queue_status
+      status
     end
   end
 end

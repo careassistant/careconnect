@@ -1,4 +1,6 @@
 # frozen_string_literal: true
 
-class Contact::Number < Contact::Record
+module Contact
+  class Number < Record
+  end
 end

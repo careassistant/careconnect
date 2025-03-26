@@ -3,28 +3,25 @@
 class CreateConversationRecords < ActiveRecord::Migration[8.0]
   def change
     create_table :conversation_records do |t|
-      t.belongs_to :channel, polymorphic: true
-
+      t.belongs_to :owner, polymorphic: true
       t.belongs_to :author, polymorphic: true
       t.belongs_to :recipient, polymorphic: true
 
-      t.string :message_identifier, index: true # email message id
+      t.integer :status, index: true
 
-      t.string :subject
-      t.text :body
+      t.text :summary
+      t.text :messages # Langchain::Assistant::Messages
 
-      t.jsonb :messages # Langchain::Assistant::Messages
+      t.datetime :archived_at
+      t.datetime :last_message_at
 
-      t.datetime :received_at
-      t.datetime :sent_at
-      t.datetime :read_at
-      t.datetime :unsent_at
-      t.datetime :removed_at
+      t.vector :embedding, limit: 1024 # dimensions
 
       t.timestamps
 
       t.index :created_at
-      t.index :sent_at
+      t.index :last_message_at
+      t.index :archived_at
     end
   end
 end

@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Practitioner::CalendarManagementTool, type: :model do
-  let(:practitioner) { create(:practitioner_account) }
+  let(:practitioner) { create(:practitioner_account, :setup_default_working_hours) }
   let(:tool) { described_class.new(practitioner: practitioner) }
 
   describe "#create_event" do
@@ -33,7 +33,19 @@ RSpec.describe Practitioner::CalendarManagementTool, type: :model do
           booked_date: scheduled_date
         )
       end
+
+      let!(:booked_calendar_event_3days) do
+        create(
+          :calendar_event,
+          owner: practitioner,
+          booked_date: scheduled_date,
+          duration: 3.days.to_i
+        )
+      end
+
       let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+
+      before { Calendar::WorkingHour.update_all(slots: 1) }
 
       it "fails to create the calendar event" do
         result = tool.create_event(
@@ -77,8 +89,8 @@ RSpec.describe Practitioner::CalendarManagementTool, type: :model do
 
   describe "#query_events" do
     it "returns no events message when there are no events" do
-      result = tool.query_events(date: "2025-03-20")
-      expect(result).to eq("No events found")
+      result = tool.query_events(start_date_time: "2025-03-20")
+      expect(result).to include("No events found")
     end
 
     # Additional tests for querying events can be added here

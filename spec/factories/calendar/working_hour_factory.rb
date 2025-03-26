@@ -5,5 +5,6 @@ FactoryBot.define do
     wday { :mon }
     opening { 9 }
     closing { 17 }
+    slot { 1 }
   end
 end

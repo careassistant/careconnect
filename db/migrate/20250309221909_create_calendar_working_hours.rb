@@ -5,11 +5,11 @@ class CreateCalendarWorkingHours < ActiveRecord::Migration[8.0]
     create_table :calendar_working_hours do |t|
       t.belongs_to :owner, polymorphic: true
 
-      t.integer :wday
-      t.integer :opening
-      t.integer :closing
-      t.integer :slots, default: 1
-      t.string :timezone, default: 'Asia/Manila'
+      t.integer :wday, index: true
+      t.integer :opening, index: true
+      t.integer :closing, index: true
+      t.integer :slots, default: 30
+      t.string :timezone, default: "Asia/Manila"
 
       t.timestamps
     end

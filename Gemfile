@@ -3,7 +3,10 @@
 source "https://rubygems.org"
 
 gem "action_policy"
+gem "acts_as_list"
 gem "anthropic"
+gem "aws-sdk-bedrock"
+gem "aws-sdk-bedrockruntime"
 gem "bootsnap", require: false
 gem "chronic"
 gem "countries", require: "countries/global"
@@ -25,7 +28,7 @@ gem "importmap-rails"
 gem "informers" # "transformers-rb"
 gem "jbuilder"
 gem "kamal", require: false
-gem "langchainrb", "0.19.0"
+gem "langchainrb"
 gem "multi_range"
 gem "nameable"
 gem "nanoid"
@@ -33,6 +36,7 @@ gem "neighbor"
 gem "omniauth"
 gem "omniauth-rails_csrf_protection"
 gem "pg", "~> 1.1"
+gem "pg_search"
 gem "phonelib"
 gem "propshaft"
 gem "puma", ">= 5.0"
@@ -47,6 +51,7 @@ gem "thruster", require: false
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
 gem "tzinfo-data", platforms: %i[windows jruby]
 gem "working_hours"
+gem "mistral-ai"
 
 group :development, :test do
   gem "brakeman", require: false

@@ -2,13 +2,32 @@
 
 module Conversation
   class Record < ApplicationRecord
-    enum :status, {draft: 0, sent: 1, received: 2, read: 3, unread: 4, unsent: 5, removed: 6}
+    include Hashid::Rails
 
-    belongs_to :channel, polymorphic: true
+    enum :status, {active: 0, archived: 1}, prefix: true
+
+    belongs_to :owner
 
     belongs_to :author # Contact::Messenger
     belongs_to :recipient # Contact::FacebookPage
 
     has_many :threads
+
+    serialize :messages, coder: YAML
+
+    scope :latest, -> { active.where(last_message_at: 1.day.ago..) }
+
+    def last_message_content_by(role: "user")
+      index = assistant.messages.rindex { |m| m.role == role }
+      assistant.messages[index].content
+    end
+
+    def assistant
+      @assistant ||= agent.assistant
+    end
+
+    def agent
+      @agent ||= Practitioner::AdministratorAgent.new(practitioner: author)
+    end
   end
 end

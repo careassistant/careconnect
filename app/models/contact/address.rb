@@ -1,4 +1,7 @@
 # frozen_string_literal: true
 
-class Contact::Address < Contact::Record
+module Contact
+  class Address < Record
+    include FullAddress
+  end
 end

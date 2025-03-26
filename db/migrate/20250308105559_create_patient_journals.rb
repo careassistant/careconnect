@@ -8,6 +8,8 @@ class CreatePatientJournals < ActiveRecord::Migration[8.0]
       t.text :entry
       t.integer :status, index: true
 
+      t.vector :embedding, limit: 1024 # dimensions
+
       t.timestamps
     end
   end
