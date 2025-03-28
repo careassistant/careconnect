@@ -31,7 +31,7 @@ module Customer
         required: false
     end
 
-    def create_patient_record(name:, age:, address:, email: nil, phone: nil)
+    def create(name:, age:, address:, email: nil, phone: nil)
       customer = Record.new(
         name: name,
         age: age,
@@ -50,43 +50,52 @@ module Customer
     # INFO: Search Action
     # -------------------
     define_function :search, description: "Search customer's record" do
-      property :query,
-        type: "string",
-        description: "query string that can identify a patient record",
-        required: false
-
-      property :full_name,
-        type: "string",
-        description: "#{Customer.t(:full_name)}",
-        required: false
-
       property :code,
         type: "string",
         description: "#{Customer.t(:code)}",
+        required: false
+      property :name,
+        type: "string",
+        description: "#{Customer.t(:full_name)}",
+        required: false
+      property :address,
+        type: "string",
+        description: "#{Customer.t(:full_address)}",
+        required: false
+      property :email,
+        type: "string",
+        description: "#{Customer.t(:email)}",
+        required: false
+      property :phone,
+        type: "string",
+        description: "#{Customer.t(:msisdn)}",
         required: false
 
       property :created_at,
         type: "string",
         description: "string date time in ISO8601 format, query when the patient's #{Customer.t(:created_at)}",
         required: false
-
       property :updated_at,
         type: "string",
         description: "string date time in ISO8601 format, query when the patient's #{Customer.t(:updated_at)}",
         required: false
-
       property :birth_date,
         type: "string",
         description: "string date time in ISO8601 format, query when was the patient's #{Customer.t(:birth_date)}",
         required: false
     end
 
-    def search(query: nil, full_name: nil, code: nil, created_at: nil, updated_at: nil, birth_date: nil)
+    def search(
+      code: nil, name: nil, address: nil, email: nil, phone: nil,
+      created_at: nil, updated_at: nil, birth_date: nil
+    )
       customers = Record.browse
       return "Please select the search criteria for seaching patient's record" if [
-        query,
         code,
-        full_name,
+        name,
+        address,
+        email,
+        phone,
         created_at,
         updated_at,
         birth_date
@@ -100,8 +109,10 @@ module Customer
         )
       end
 
+      query = [address, email, phone].join(" ")
+
       customers = customers.where(code: code) if code.present?
-      customers = customers.search_name(full_name) if full_name.present?
+      customers = customers.search_name(name) if name.present?
       customers = customers.search_vector(query, limit: RESULT_LIMIT) if query.present?
 
       customers_output(customers.limit(RESULT_LIMIT), query)

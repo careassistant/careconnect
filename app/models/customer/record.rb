@@ -56,7 +56,6 @@ module Customer
 
     validates :msisdn,
       length: {in: 6..256, allow_blank: true},
-      presence: {unless: :email?},
       phone: {
         possible: true,
         allow_blank: true,
@@ -66,7 +65,6 @@ module Customer
 
     validates :email,
       length: {in: 6..256, allow_blank: true},
-      format: {with: URI::MailTo::EMAIL_REGEXP, allow_blank: true},
-      presence: {unless: :msisdn?}
+      format: {with: URI::MailTo::EMAIL_REGEXP, allow_blank: true}
   end
 end
