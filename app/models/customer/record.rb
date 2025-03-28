@@ -29,6 +29,31 @@ module Customer
       }
     )
 
+    to_string :ai,
+      attributes: [
+        :code,
+        :full_name,
+        :full_address,
+        :msisdn,
+        :email,
+        :age,
+        :birth_date,
+        :created_at,
+        :updated_at
+      ]
+
+    embedding_attributes(
+      :code,
+      :full_name,
+      :full_address,
+      :msisdn,
+      :email,
+      :age,
+      :birth_date,
+      :created_at,
+      :updated_at
+    )
+
     validates :msisdn,
       length: {in: 6..256, allow_blank: true},
       presence: {unless: :email?},

@@ -15,9 +15,8 @@
 
 Invoice/Statement
   - issuer # organization
-  - customer # customer/record
+  - recipient # customer/record
 
 Invoice/Detail
 
-[!TIP]
-Invoice/SessionRef # calendar/event
+Invoice/Session # calendar/event

@@ -21,6 +21,9 @@ create(:account)
 3.times { create(:provider_profile) }
 5.times { create(:customer_record) }
 
+# INFO: practitioner/patient seeds below
+# --------------------------
+
 # practitioner = create(:practitioner_account, :with_organizations, :setup_default_working_hours)
 #
 # create(:calendar_schedule, owner: practitioner)

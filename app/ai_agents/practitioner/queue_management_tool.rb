@@ -2,7 +2,6 @@
 
 module Practitioner
   class QueueManagementTool < ApplicationTool
-    extend Langchain::ToolDefinition
 
     include ActionView::Helpers::TranslationHelper
 

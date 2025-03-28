@@ -2,7 +2,6 @@
 
 module Patient::BookingAgent
   class ScheduleTool < BaseTool
-    extend Langchain::ToolDefinition
 
     define_function :opening_hours, description: "Shows the opening hours" do
       property :practitioner_id, type: "string", description: "uuid identifier for the practitioner", required: true
