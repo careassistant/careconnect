@@ -3,7 +3,7 @@
 FactoryBot.define do
   factory :patient_account, class: "Patient::Account" do
     name { Faker::Name.name }
-    sequence(:email) { |n| Faker::Internet.email(name: [name.paramterize, "-", n].join("-")) }
+    sequence(:email) { |n| Faker::Internet.email(name: [name.parameterize, "-", n].join("-")) }
     password { "123password" }
 
     before(:create) do |user|
