@@ -162,6 +162,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
           let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
 
           it "is false for scheduled date" do
+            binding.pry
             expect(holiday_once_tomorrow).to be_occurrence_once
             expect(holiday_once_tomorrow).to be_status_upcoming
             expect(holiday_once_tomorrow.starts_at).to be_present
@@ -184,6 +185,60 @@ RSpec.describe WorkingHourSchedule, type: :model do
     describe ".setup_default_working_hours" do
       it "sets up default working hours for the owner" do
         expect { owner.working_hours.setup_default_working_hours }.to change { owner.working_hours.count }.from(0)
+      end
+    end
+  end
+
+  describe ".available_on" do
+    let!(:available_providers) { create_list(:provider_profile, 2) }
+    let!(:busy_provider) { create(:provider_profile) }
+    let(:datetime) { 1.day.ago..1.day.from_now }
+
+    context "when all providers are available" do
+      subject { Provider::Profile.available_on(datetime: datetime) }
+
+      it "also include busy provider is available" do
+        is_expected.to include(busy_provider)
+        is_expected.to include(*available_providers)
+      end
+    end
+
+    context "when busy provider is not available tomorrow" do
+      subject { Provider::Profile.available_on(datetime: datetime) }
+
+      let(:datetime) { 1.day.from_now }
+
+      let!(:holiday_once_tomorrow) { create(:calendar_schedule, :once_holiday, owner: busy_provider) }
+
+      it "excludes the busy provider" do
+        is_expected.to include(*available_providers)
+        is_expected.not_to include(busy_provider)
+      end
+    end
+
+    context "when busy provider is not available for a week" do
+      subject { Provider::Profile.available_on(datetime: datetime) }
+
+      let(:datetime) { 1.day.from_now }
+
+      let!(:one_week_holiday) { create(:calendar_schedule, :once_holiday, owner: busy_provider) }
+
+      it "excludes the busy provider" do
+        is_expected.to include(*available_providers)
+        is_expected.not_to include(busy_provider)
+      end
+    end
+
+    context "when busy provider has no working hour schedule on that day" do
+      subject { Provider::Profile.available_on(datetime: datetime) }
+
+      let(:datetime) { 1.day.from_now }
+
+      let!(:no_working_hour) { busy_provider.working_hours.where(wday: datetime.wday).delete_all }
+
+      it "excludes the busy provider" do
+        is_expected.to include(*available_providers)
+        is_expected.not_to include(busy_provider)
       end
     end
   end

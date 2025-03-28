@@ -4,6 +4,7 @@ module WorkingHourSchedule
   extend ActiveSupport::Concern
 
   include FeatureFlags
+  include ScheduleAvailability
 
   included do
     has_many :schedules, class_name: "Calendar::Schedule", as: :owner

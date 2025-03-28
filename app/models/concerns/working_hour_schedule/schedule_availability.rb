@@ -1,0 +1,32 @@
+# frozen_string_literal: true
+
+module WorkingHourSchedule
+  module ScheduleAvailability
+    extend ActiveSupport::Concern
+
+    module ClassMethods
+      def available_on(datetime:)
+        start_date, end_date = if datetime.is_a?(Range)
+                                 [datetime.begin.beginning_of_day, datetime.end.end_of_day]
+                               else
+                                 [datetime.beginning_of_day, datetime.end_of_day]
+                               end
+
+        record_schedules = Calendar::Schedule.where(owner: all)
+
+        upcoming_schedules = record_schedules.status_upcoming
+          .where(starts_at: start_date..).or(record_schedules.where(ends_at: ..end_date))
+
+        schedule_availability = if upcoming_schedules.size == 0
+                                  all
+                                else
+                                  where.not(id: upcoming_schedules.select(:owner_id))
+                                end
+
+        working_hour_schedules = Calendar::WorkingHour.where(owner: all).available_on(datetime: datetime)
+
+        schedule_availability.where(id: working_hour_schedules.select(:owner_id))
+      end
+    end
+  end
+end
