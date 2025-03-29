@@ -101,3 +101,12 @@ chat "whats my schedule for this week"
 
 chat "list patients queue"
 chat "queue patient adalberto murazik"
+
+chat "queue customer roland terry"
+chat "show available pro"
+chat "show queue list"
+chat "serve customer roland terry"
+chat "serve customer roland terry to edmundo kuvalis"
+chat "serve customer adolfo kohler"
+chat "show waiting customers"
+chat "show idle pros"

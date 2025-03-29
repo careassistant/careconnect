@@ -30,15 +30,19 @@ module ToStringAttributes
 
     private
 
-    def to_string_json(*attrs)
-      Jbuilder.encode do |json|
+    def to_string_json(...)
+      to_string_hash(...).to_json
+    end
+
+    def to_string_hash(*attrs)
+      Jbuilder.new do |json|
         attrs.each do |attribute|
           value = send(attribute)
           next if value.blank?
 
           json.set!(self.class.human_attribute_name(attribute), value)
         end
-      end
+      end.attributes!
     end
   end
 
@@ -50,6 +54,10 @@ module ToStringAttributes
 
       define_method :"to_string_json_#{name}" do
         to_string_json(*Array(attributes))
+      end
+
+      define_method :"to_string_hash_#{name}" do
+        to_string_hash(*Array(attributes))
       end
     end
   end

@@ -13,8 +13,16 @@ module Calendar
     :sat => 6,
   }
 
-  def self.table_name_prefix
+  module_function
+
+  extend ActiveModel::Translation
+
+  def table_name_prefix
     "calendar_"
+  end
+
+  def t(...)
+    Event.human_attribute_name(...)
   end
 
 end

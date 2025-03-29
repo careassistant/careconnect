@@ -8,14 +8,14 @@ module Customer
     include PgSearch
     include CodeHashids
 
-    code_prefix "C"
     code_hashids_fields(
       :full_name,
       :email,
       :msisdn,
       :full_address,
       :age,
-      :birth_date
+      :birth_date,
+      prefix: "C"
     )
 
     pg_search_scope(
@@ -41,6 +41,9 @@ module Customer
         :created_at,
         :updated_at
       ]
+
+    to_string :event,
+      attributes: [ :code, :full_name ]
 
     embedding_attributes(
       :code,

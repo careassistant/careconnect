@@ -57,7 +57,7 @@ module WorkingHourSchedule
         book(datetime)
       end
 
-      def list(datetime: nil, attendee: nil)
+      def list(datetime: nil)
         owner = proxy_association.owner
 
         _, now = AvailableSchedule.new(

@@ -14,7 +14,7 @@ module Customer
   end
 
   def t(...)
-    human_attribute_name(...)
+    Record.human_attribute_name(...)
   end
 
   def l(...)

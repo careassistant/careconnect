@@ -162,7 +162,6 @@ RSpec.describe WorkingHourSchedule, type: :model do
           let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
 
           it "is false for scheduled date" do
-            binding.pry
             expect(holiday_once_tomorrow).to be_occurrence_once
             expect(holiday_once_tomorrow).to be_status_upcoming
             expect(holiday_once_tomorrow.starts_at).to be_present

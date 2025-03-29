@@ -31,7 +31,8 @@ module CodeHashids
   end
 
   module ClassMethods
-    def code_hashids_fields(*fields)
+    def code_hashids_fields(*fields, prefix: nil)
+      @code_prefix = prefix if prefix.present?
       if fields.blank?
         @code_hashids_fields || columns.filter_map { |column| column.name if column.type == :string }
       else

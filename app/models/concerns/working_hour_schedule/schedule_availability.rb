@@ -27,6 +27,11 @@ module WorkingHourSchedule
 
         schedule_availability.where(id: working_hour_schedules.select(:owner_id))
       end
+
+      def currently_idle
+        now = Time.zone.now
+        where.not(id: Calendar::Event.where(owner: all).on(now).status_in_session.select(:owner_id))
+      end
     end
   end
 end

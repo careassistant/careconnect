@@ -21,8 +21,9 @@ module Calendar
     to_string :queue,
       attributes: [
         :position,
-        :event_id,
-        :title,
+        :queue_id,
+        :customer_record,
+        :pro_record,
         :schedule,
         :queue_status
       ]
@@ -132,6 +133,11 @@ module Calendar
       wday_start..wday_end
     end
 
+    def queue_with_details(...)
+      self.status = :upcoming
+      with_details(...)
+    end
+
     def with_details(title:, description: nil)
       tap do
         self.title       = title
@@ -163,7 +169,13 @@ module Calendar
       to_param
     end
 
+    def queue_id
+      to_param
+    end
+
     def organizer
+      return nil unless owner.respond_to?(:full_name)
+
       owner.full_name
     end
 
@@ -196,7 +208,19 @@ module Calendar
     end
 
     def queue_status
-      status
+      self.class.human_attribute_name(["queue", status].join("."))
+    end
+
+    def customer_record
+      return nil unless customer.respond_to?(:to_string_hash_event)
+
+      customer.to_string_hash_event
+    end
+
+    def pro_record
+      return nil unless owner.respond_to?(:to_string_hash_event)
+
+      owner.to_string_hash_event
     end
   end
 end

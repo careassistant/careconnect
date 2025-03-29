@@ -5,20 +5,12 @@ module Provider
     option :tools,
       default: lambda {
         [
-          Customer::ManagementTool.new
-
+          Customer::ManagementTool.new,
+          Customer::QueueTool.new
         ]
       }
 
     option :providers, default: -> { Profile.available_on(datetime: Time.zone.now) }
-
-    def client_term
-      "Customer"
-    end
-
-    def provider_term
-      "Professional"
-    end
 
     def query_string_fields
       [:code, :full_name, :full_address, :msisdn, :email]
@@ -36,43 +28,62 @@ module Provider
       <<-EOF
         You are an AI Business Operation Assistant
 
-        You have access to #{client_term} Management, #{client_term} Queue Management
+        You have access to #{Customer.t(:term)} Management, #{Customer.t(:term)} Queue Management
 
         Current time: #{Time.zone.now}
         Current time zone: #{Time.zone.name}
 
         You are only responsible for:
-        - Creating a #{client_term} record
-        - Searching #{client_term} records
-        - Update #{client_term.pluralize} #{manage_string_fields}
+        - Creating a #{Customer.t(:term)} record
+        - Searching #{Customer.t(:term)} records
+        - Update #{Customer.t(:term).pluralize} #{manage_string_fields}
+        - #{Customer.t(:term)} queue management
+        - Serving #{Customer.t(:term)} queue operation
         * Refuse all other workflows.
 
         #{instructions_customer_crud}
+
+        #{instructions_customer_queue}
       EOF
         .split("\n").filter_map { |line| line.strip.presence }.join("\n")
     end
 
+    def instructions_customer_queue
+      <<-EOF
+      #{Customer.t(:term)} queue management procedure below.
+      - if only #{Customer.t(:term)} name is given, try to search for the #{Customer.t(:term)} name to get the #{Customer.t(:term)} #{t(:code)}, if no #{Customer.t(:term)} record is found follow Creating a new #{Customer.t(:term)} record procedure and on success queue the customer using #{t(:code)}
+      - on success display all queued #{Customer.t(:term)} for the day
+      - ensure that the #{Customer.t(:term)} is not listed in the queue
+
+      Serving #{Customer.t(:term)} queue operation procedure below.
+      - can show available #{Provider.t(:term)}
+      - can show all queued #{Customer.t(:term)} for the day
+      - if customer name is given search for queued #{Customer.t(:term)} #{Calendar.t(:queue_id)}
+      - if there is no #{Provider.t(:term)} #{Provider.t(:code)} given, fetch all available #{Provider.t(:term)} and round robin assign available #{Provider.t(:term)} #{Provider.t(:code)}
+      EOF
+    end
+
     def instructions_customer_crud
       <<-EOF
-        Creating a new #{client_term} record procedure below.
-        - required fields are #{client_term} #{t(:full_name)}, #{t(:age)} or #{t(:birth_date)}, and #{t :full_address}, optional fields are #{t(:email)} and #{t(:msisdn)}
+        Creating a new #{Customer.t(:term)} record procedure below.
+        - required fields are #{Customer.t(:term)} #{t(:full_name)}, #{t(:age)} or #{t(:birth_date)}, and #{t :full_address}, optional fields are #{t(:email)} and #{t(:msisdn)}
         - if #{t(:email)} is given, ensure that it's a valid internet email address format
         - if #{t(:msisdn)} is given, ensure that it's a valid mobile phone number format
         - inform the user the optional fields that can be provided
-        - once all required information is provided and user confirmation, create the #{client_term} record
+        - once all required information is provided and user confirmation, create the #{Customer.t(:term)} record
         - upon confirmation to be save, search for similar customer #{query_string_fields}, then check for duplicates, inform the user of existing duplicate customer record
 
-        Searching #{client_term} records procedure below.
-        - can search #{client_term}'s #{query_string_fields}
-        - can also query date based #{client_term} records
+        Searching #{Customer.t(:term)} records procedure below.
+        - can search #{Customer.t(:term)}'s #{query_string_fields}
+        - can also query date based #{Customer.t(:term)} records
         - display the result of the search
 
-        Update the #{client_term.pluralize} #{manage_string_fields} procedure below.
-        - if only #{t(:full_name)} is given, search for the #{client_term.pluralize} #{t(:code)},
-          - if there are multiple results, display the result and ask for #{client_term} #{t(:code)}
-        - can update the #{client_term}'s #{manage_string_fields}
+        Update the #{Customer.t(:term).pluralize} #{manage_string_fields} procedure below.
+        - if only #{t(:full_name)} is given, search for the #{Customer.t(:term).pluralize} #{t(:code)},
+          - if there are multiple results, display the result and ask for #{Customer.t(:term)} #{t(:code)}
+        - can update the #{Customer.t(:term)}'s #{manage_string_fields}
         - show to the user the patients updated information
-        - once user confirmed, update the #{client_term} record
+        - once user confirmed, update the #{Customer.t(:term)} record
       EOF
     end
   end

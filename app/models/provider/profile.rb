@@ -10,10 +10,10 @@ module Provider
     include HasManyContacts
     include CodeHashids
 
-    code_prefix "P"
     code_hashids_fields(
       :full_name,
-      :birth_date
+      :birth_date,
+      prefix: "P"
     )
 
     pg_search_scope(
@@ -26,5 +26,15 @@ module Provider
         }
       }
     )
+
+    to_string :event,
+      attributes: [:code, :full_name]
+
+    to_string :queue,
+      attributes: [:code, :full_name]
+
+    def features
+      Organization.current.features
+    end
   end
 end

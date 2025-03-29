@@ -5,8 +5,8 @@ FactoryBot.define do
     name { Faker::Name.name }
     birth_date { Faker::Date.birthday }
 
-    after(:create) do |account|
-      account.working_hours.setup_default_working_hours
+    after(:create) do |profile|
+      profile.working_hours.setup_default_working_hours
     end
   end
 end
