@@ -2,26 +2,42 @@
 
 module Customer
   class QueueTool < ApplicationTool
-    # INFO: Queue customer
-    # -------------------
-    define_function :queue, description: "Queue #{Customer.t(:term)} to current time slot available" do
+    # INFO: Queue customer to any available pros
+    # ------------------------------------------
+    define_function :queue_to_any_pros,
+      description: "Queue #{Customer.t(:term)} to any available #{Provider.t(:term)}" do
       property :customer_code,
         type: "string",
         description: "#{Customer.t(:code)}",
         required: true
-      property :profile_code,
-        type: "string",
-        description: "#{Provider.t(:code)}",
-        required: false
     end
 
-    def queue(customer_code:, profile_code: nil)
+    def queue_to_any_pros(customer_code:)
+      queue(
+        customer_code: customer_code,
+        to_owner: Organization.current
+      )
+    end
+
+    def find_customer_event(customer)
+      Organization.current.events.list(customer: customer).to_a.concat(
+        available_profiles.filter_map { |profile| profile.events.list(customer: customer) }.flatten
+      ).compact.first
+    end
+
+    def queue(customer_code:, to_owner:)
       customer = Record.browse.find_by!(code: customer_code)
 
-      events_queue = profile_code.blank? ? Organization.current.events.queue : Provider::Profile.find_by!(code: profile_code).events.queue
+      event = find_customer_event(customer)
 
-      event = events_queue.for(customer).queue_with_details(title: Customer.t(:appointment, name: customer.full_name))
+      event ||= to_owner.events.queue.for(customer).queue_with_details(
+        title: Customer.t(
+          :appointment,
+          name: customer.full_name
+        )
+      )
 
+      event.owner = to_owner
       if event.valid?(:queue) && event.save(context: :queue)
         "Success: #{customer.full_name} queued \n#{event.to_string_json_queue}"
       else
@@ -31,37 +47,66 @@ module Customer
       "Failure: #{Customer.t(:code)} #{customer_code} does not exists"
     end
 
-    # INFO: Customer queue lists
-    # --------------------------
-    define_function :list, description: "Show all of queued #{Customer.t(:term)} for the day" do
+    # INFO: Queue customer to a professional
+    # --------------------------------------
+    define_function :queue_to_pro, description: "Queue #{Customer.t(:term)} to a #{Provider.t(:term)}" do
       property :customer_code,
         type: "string",
         description: "#{Customer.t(:code)}",
+        required: true
+      property :profile_code,
+        type: "string",
+        description: "#{Provider.t(:code)}",
+        required: true
+    end
+
+    def queue_to_pro(customer_code:, profile_code:)
+      queue(
+        customer_code: customer_code,
+        to_owner: available_profiles.find_by!(code: profile_code)
+      )
+    end
+
+    # INFO: Customer queue waiting lists
+    # ----------------------------------
+    define_function :waiting_list, description: "Show queued #{Customer.t(:term)} for the day" do
+      property :customer_code,
+        type: "string",
+        description: "Search Queued #{Customer.t(:term)} #{Customer.t(:code)}",
+        required: false
+      property :customer_name,
+        type: "string",
+        description: "Search Queued #{Customer.t(:term)} #{Customer.t(:name)}",
         required: false
     end
 
-    def list(customer_code: nil)
+    def waiting_list(customer_name: nil, customer_code: nil)
+      # INFO: sometimes tsvecor search by name returns empty, so list all customer instead
+      customer = Record.browse.search_name(customer_name).first if customer_name.present?
       customer = Record.browse.find_by!(code: customer_code) if customer_code.present?
 
-      list = if customer_code.present?
-               Calendar::Event.where(customer: customer).list
-             else
-               Organization.current.events.list.to_a.concat(
-                 available_profiles.filter_map { |profile| profile.events.list }.flatten
-               ).compact
-             end
+      queue_list(
+        Organization.current.events.list(customer: customer).status_upcoming.to_a.concat(
+          available_profiles.filter_map do |profile|
+            profile.events.list(customer: customer).status_upcoming
+          end.flatten
+        ).compact
+      )
+    rescue ActiveRecord::RecordNotFound
+      "Failure: #{Customer.t(:code)} #{profile_code} does not exists"
+    end
 
-      return "Failure: Empty list" if list.blank?
+    def queue_list(events)
+      return "Failure: Empty list" if events.blank?
 
       output = []
 
-      list.group_by(&:owner).each do |owner, owner_events|
+      events.group_by(&:owner).each do |owner, owner_events|
         output_owner = []
-        owner_events.group_by(&:working_hour).each do |working_hour, events|
+        owner_events.group_by(&:working_hour).each do |_working_hour, events|
           text = list_output(events)
           next if text.blank?
 
-          output_owner << working_hour.hours(format: "%-l%P").flatten.flatten.join(" - ")
           output_owner << text
         end
 
@@ -73,8 +118,6 @@ module Customer
         "Success:",
         output.join("\n")
       ].join("\n")
-    rescue ActiveRecord::RecordNotFound
-      "Failure: #{Customer.t(:code)} #{profile_code} does not exists"
     end
 
     def list_output(events)
@@ -89,17 +132,41 @@ module Customer
       output
     end
 
-    # INFO: Available providers
+    # INFO: Customer in session lists
+    # ----------------------------------
+    define_function :in_session_list, description: "Show In session #{Customer.t(:term)} for the day"
+
+    def in_session_list
+      queue_list(
+        Organization.current.events.list.status_in_session.to_a.concat(
+          available_profiles.filter_map do |profile|
+            profile.events.list.status_in_session
+          end.flatten
+        ).compact
+      )
+    rescue ActiveRecord::RecordNotFound
+      "Failure: #{Customer.t(:code)} #{profile_code} does not exists"
+    end
+
+    # INFO: Available (idle) providers
     # --------------------------
 
-    define_function :available_idle_pros, description: "Show available idle #{Provider.t(:term)} "
+    define_function :available_idle_pros, description: "Show available #{Provider.t(:term)} "
     def available_idle_pros
-      pros = available_profiles.currently_idle.browse
-      return "Failure: no available #{Provider.t(:term)}" unless pros.any?
+      output_profiles(available_profiles.currently_idle.browse)
+    end
+
+    define_function :all_pros, description: "Show all #{Provider.t(:term)} "
+    def all_pros
+      output_profiles(available_profiles.browse)
+    end
+
+    def output_profiles(profiles)
+      return "Failure: no available #{Provider.t(:term)}" unless profiles.any?
 
       [
         "Success:",
-        pros.map(&:to_string_json_queue).join("\n")
+        profiles.map(&:to_string_json_queue).join("\n")
       ].join("\n")
     end
 
@@ -124,7 +191,10 @@ module Customer
     def serve_customer(queue_id:, profile_code:)
       event = Calendar::Event.find(queue_id)
 
-      event.owner     = available_profiles.find_by!(code: profile_code)
+      profile = available_profiles.find_by!(code: profile_code)
+      return "Failure: Currently in session #{profile.to_string_json_queue} " if profile.events.status_in_session.any?
+
+      event.owner     = profile
       event.status    = :in_session
       event.starts_at = Time.zone.now
       event.ends_at   = nil
@@ -133,31 +203,31 @@ module Customer
 
       event.save!(context: :queue)
 
-      list
+      in_session_list
     rescue ActiveRecord::RecordNotFound => e
       "Failure: #{e}"
     end
 
     # INFO: Customer done
     # --------------------------
-    define_function :settle, description: "Settle/Conclude/Close in session #{Customer.t(:term)}" do
+    define_function :end_session, description: "Settle/Conclude/Close in session #{Customer.t(:term)}" do
       property :queue_id,
         type: "string",
         description: "#{Customer.t(:term)} #{Calendar.t(:queue_id)}",
         required: true
     end
 
-    def settle(queue_id:)
+    def end_session(queue_id:)
       event = Calendar::Event.find(queue_id)
 
       event.duration = nil
-      event.status = :occured
+      event.status   = :occured
 
       return "Failure: #{event.errors.full_messages.to_sentence}" unless event.valid?(:queue)
 
       event.save!(context: :queue)
 
-      list
+      in_session_list
     rescue ActiveRecord::RecordNotFound => e
       "Failure: #{e}"
     end

@@ -52,9 +52,20 @@ module Provider
     def instructions_customer_queue
       <<-EOF
       #{Customer.t(:term)} queue management procedure below.
-      - if only #{Customer.t(:term)} name is given, try to search for the #{Customer.t(:term)} name to get the #{Customer.t(:term)} #{t(:code)}, if #{Customer.t(:term)} is found, and ask confirmation to queue the customer using #{t(:code)}, however if no #{Customer.t(:term)} record is found follow Creating a new #{Customer.t(:term)} record procedure, if a new #{Customer.t(:term)} is successfully created, and ask confirmation to queue the customer using #{t(:code)}
-      - on success display all queued #{Customer.t(:term)} for the day
-      - ensure that the #{Customer.t(:term)} is not listed in the queue
+      - given only a #{Customer.t(:term)} #{Customer.t(:name)},
+        first search for the #{Customer.t(:term)} name to get the #{Customer.t(:term)} #{Customer.t(:code)},
+        if #{Customer.t(:term)} is found, and ask confirmation to queue the customer using #{Customer.t(:term)} #{Customer.t(:code)},
+        however if no #{Customer.t(:term)} #{Customer.t(:name)} is found follow Creating a new #{Customer.t(:term)} record procedure,
+        if a new #{Customer.t(:term)} is successfully created, and ask confirmation to queue the customer using #{Customer.t(:term)} #{Customer.t(:code)}
+        on success display all queued #{Customer.t(:term)} for the day
+      - given a #{Customer.t(:term)} #{Customer.t(:name)} and #{Provider.t(:term)} #{Provider.t(:name)},
+        first search for the #{Customer.t(:term)} name to get the #{Customer.t(:term)} #{Customer.t(:code)},
+        if #{Customer.t(:term)} is found, and ask confirmation to queue the customer using #{Customer.t(:term)} #{Customer.t(:code)},
+        however if no #{Customer.t(:term)} #{Customer.t(:name)} is found follow Creating a new #{Customer.t(:term)} record procedure,
+        once #{Customer.t(:term)} #{Customer.t(:code)} is acquired
+        next search for available pros #{Provider.t(:term)} #{Provider.t(:name)} to get the #{Provider.t(:term)} #{Provider.t(:code)},
+        and then to queue #{Customer.t(:term)} #{Customer.t(:code)} to #{Provider.t(:term)} #{Provider.t(:code)}
+        on success display all queued #{Customer.t(:term)} for the day
 
       Serving #{Customer.t(:term)} queue operation procedure below.
       - can show available #{Provider.t(:term)}
@@ -62,8 +73,10 @@ module Provider
       - if customer name is given search for queued #{Customer.t(:term)} #{Calendar.t(:queue_id)}
       - if there is no #{Provider.t(:term)} #{Provider.t(:code)} given, fetch all available #{Provider.t(:term)} and round robin assign available #{Provider.t(:term)} #{Provider.t(:code)}
 
-      Settle in session #{Customer.t(:term)} operation procedure below.
-      - if customer name is given search for in session #{Customer.t(:term)} #{Calendar.t(:queue_id)}
+      End session #{Customer.t(:term)} operation procedure below.
+      - given a #{Customer.t(:term)} #{Customer.t(:name)},
+        first search in session #{Customer.t(:term)} #{Customer.t(:name)} to get #{Calendar.t(:queue_id)}
+        once found ask confirmation to end in session customer using #{Customer.t(:term)} #{Customer.t(:queue_id)}
       EOF
     end
 

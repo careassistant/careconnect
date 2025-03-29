@@ -55,7 +55,7 @@ module Calendar
       lambda { |datetime|
         where(
           arel_table[:starts_at].gteq(datetime)
-            .or(arel_table[:ends_at].gteq(datetime))
+            .or(arel_table[:ends_at].lteq(datetime))
         )
       }
     scope :between,
@@ -64,12 +64,18 @@ module Calendar
       }
     scope :ascending_event, -> { order(starts_at: :asc) }
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
+    scope :not_done, -> { not_status_cancelled.or(not_status_occured) }
 
     validates :starts_at, presence: true
     validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
     validates :ends_at, presence: true, comparison: {greater_than: :starts_at}
     validates :duration, presence: {unless: :ends_at?}
-    validate :verify_schedule_availability, unless: -> { [:create_overlapping_event, :queue].include?(validation_context) }
+    validate :verify_schedule_availability,
+      unless: lambda {
+        [:create_overlapping_event, :queue].include?(validation_context)
+      }
+    validate :verify_booked_slot_availability, on: [:create_overlapping_event, :queue]
+    validate :verify_customer_uniqueness, on: [:queue]
 
     attribute :duration, type: :integer # seconds
 
@@ -150,7 +156,9 @@ module Calendar
 
     def verify_schedule_availability
       errors.add(:ends_at, :blocked) if owner.events.blocked?(ends_at)
+    end
 
+    def verify_booked_slot_availability
       case owner.events.booked_slot_availability(starts_at)
       in Failure[:scheduled_slot_limit, _datetime, working_hour]
         errors.add(
@@ -165,6 +173,19 @@ module Calendar
 
       in Success[:scheduled_slot_available, _datetime, working_hour]
         self.working_hour = working_hour
+      end
+    end
+
+    def verify_customer_uniqueness
+      events_not_done_today = self.class.not_done.on(Time.zone.now.beginning_of_day)
+      events_not_done_today = events_not_done_today.where.not(id: id) if persisted? && id?
+      if events_not_done_today.exists?(customer: customer)
+        errors.add(
+          :customer,
+          :already_booked,
+          name: customer.name,
+          status: queue_status
+        )
       end
     end
 
@@ -224,7 +245,7 @@ module Calendar
       return nil unless status_upcoming?
 
       output = []
-      output << I18n.l(starts_at, format: :date)
+      output << I18n.l(starts_at, format: :date) unless starts_at.to_date.today?
       output << I18n.l(starts_at, format: :time_12hour)
       output.join(" ")
     end

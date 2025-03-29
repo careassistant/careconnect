@@ -28,9 +28,23 @@ module WorkingHourSchedule
         schedule_availability.where(id: working_hour_schedules.select(:owner_id))
       end
 
+      # NOTE: NOT WORKING
+      def with_busy_status(idle_only: false, datetime: nil)
+        datetime ||= Time.zone.now
+
+        events = Calendar::Event.on(datetime.beginning_of_day)
+        events = idle_only ? events.status_upcoming : events.not_done
+        events = events.or(Calendar::Event.where(id: nil))
+
+        left_joins(:events)
+          .merge(events)
+          .select(Calendar::Event.arel_table[:status].as("busy_status"))
+          .browse
+      end
+
       def currently_idle
         now = Time.zone.now
-        where.not(id: Calendar::Event.where(owner: all).on(now).status_in_session.select(:owner_id))
+        where.not(id: Calendar::Event.where(owner: all).on(now.beginning_of_day).status_in_session.select(:owner_id))
       end
     end
   end

@@ -113,3 +113,12 @@ chat "show idle pros"
 chat "show in session customers"
 chat "settle customers"
 chat "queue customer kitty"
+
+chat "queue customer Chang Wunsch" # INFO: need an actual test queue_to_any_pros
+chat "queue customer Chang Wunsch to Ricky Kessler" # INFO: need an actual test queue_to_pro
+chat "queue customer Kitty Langworth to Ricky Kessler"
+chat "queue customer Kitty to Liza Orn"
+
+chat "show next available pros"
+
+chat "end session lionel"

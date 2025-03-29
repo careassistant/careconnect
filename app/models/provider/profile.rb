@@ -36,5 +36,13 @@ module Provider
     def features
       Organization.current.features
     end
+
+    # NOTE: NOT WORKING scope .with_busy_status
+    def work_state
+      return nil unless respond_to?(:busy_status)
+
+      locale = ["work_state", Calendar::Event.statuses.key(busy_status || 0)].compact.join(".")
+      self.class.human_attribute_name(locale)
+    end
   end
 end
