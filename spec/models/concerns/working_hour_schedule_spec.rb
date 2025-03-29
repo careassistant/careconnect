@@ -89,6 +89,32 @@ RSpec.describe WorkingHourSchedule, type: :model do
           expect(owner.events.blocked?(datetime)).to be_truthy
         end
       end
+
+      context "when two booked events overlaps" do
+
+        let!(:booked_calendar_event_one) do
+          build(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(1.day.from_now)).tap do |event|
+            event.starts_at = 1.hour.ago
+            event.duration = 1.hour
+            event.save(context: :create_overlapping_event)
+          end
+        end
+
+        let!(:booked_calendar_event_two) do
+          build(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(1.day.from_now)).tap do |event|
+            event.starts_at = 1.hour.ago + 42.minutes
+            event.duration = 1.hour
+            event.save(context: :create_overlapping_event)
+          end
+        end
+
+        let(:datetime) { 1.hour.ago }
+
+        it "test blocked? datetime successfully" do
+          expect(owner.events.status_in_session.blocked?(datetime)).to be_falsy
+          expect(owner.events.blocked?(datetime)).to be_truthy
+        end
+      end
     end
 
     describe ".book" do

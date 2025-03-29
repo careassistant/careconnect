@@ -137,5 +137,29 @@ module Customer
     rescue ActiveRecord::RecordNotFound => e
       "Failure: #{e}"
     end
+
+    # INFO: Customer done
+    # --------------------------
+    define_function :settle, description: "Settle/Conclude/Close in session #{Customer.t(:term)}" do
+      property :queue_id,
+        type: "string",
+        description: "#{Customer.t(:term)} #{Calendar.t(:queue_id)}",
+        required: true
+    end
+
+    def settle(queue_id:)
+      event = Calendar::Event.find(queue_id)
+
+      event.duration = nil
+      event.status = :occured
+
+      return "Failure: #{event.errors.full_messages.to_sentence}" unless event.valid?(:queue)
+
+      event.save!(context: :queue)
+
+      list
+    rescue ActiveRecord::RecordNotFound => e
+      "Failure: #{e}"
+    end
   end
 end

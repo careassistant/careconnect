@@ -24,7 +24,10 @@ module Calendar
         :queue_id,
         :customer_record,
         :pro_record,
-        :schedule,
+        :waiting_since,
+        :in_session_since,
+        :finished_at,
+        :session_duration,
         :queue_status
       ]
 
@@ -66,7 +69,7 @@ module Calendar
     validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
     validates :ends_at, presence: true, comparison: {greater_than: :starts_at}
     validates :duration, presence: {unless: :ends_at?}
-    validate :verify_schedule_availability, unless: -> { validation_context == :create_overlapping_event }
+    validate :verify_schedule_availability, unless: -> { [:create_overlapping_event, :queue].include?(validation_context) }
 
     attribute :duration, type: :integer # seconds
 
@@ -215,6 +218,39 @@ module Calendar
       return nil unless customer.respond_to?(:to_string_hash_event)
 
       customer.to_string_hash_event
+    end
+
+    def waiting_since
+      return nil unless status_upcoming?
+
+      output = []
+      output << I18n.l(starts_at, format: :date)
+      output << I18n.l(starts_at, format: :time_12hour)
+      output.join(" ")
+    end
+
+    def in_session_since
+      return nil if status_upcoming?
+
+      output = []
+      output << I18n.l(starts_at, format: :date)
+      output << I18n.l(starts_at, format: :time_12hour)
+      output.join(" ")
+    end
+
+    def finished_at
+      return nil unless status_occured?
+
+      output = []
+      output << I18n.l(ends_at, format: :date)
+      output << I18n.l(ends_at, format: :time_12hour)
+      output.join(" ")
+    end
+
+    def session_duration
+      return nil unless status_occured?
+
+      duration
     end
 
     def pro_record

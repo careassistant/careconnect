@@ -20,12 +20,13 @@ module WorkingHourSchedule
 
       events_by_range = all_calendar_events.index_by(&:to_range)
       range_key       = merge_ranges(events_by_range.keys).first
+
       Success(
         [
           :busy_calendar_event,
           datetime,
           events_by_range.values.count,
-          events_by_range.fetch(range_key)
+          events_by_range.values.select { |event| range_key.cover?(event.to_range) }
         ]
       )
     end

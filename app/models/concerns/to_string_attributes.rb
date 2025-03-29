@@ -34,13 +34,14 @@ module ToStringAttributes
       to_string_hash(...).to_json
     end
 
-    def to_string_hash(*attrs)
+    def to_string_hash(*attrs, locale_prefix: nil)
       Jbuilder.new do |json|
         attrs.each do |attribute|
           value = send(attribute)
           next if value.blank?
 
-          json.set!(self.class.human_attribute_name(attribute), value)
+          locale = [locale_prefix, attribute].compact.join(".")
+          json.set!(self.class.human_attribute_name(locale), value)
         end
       end.attributes!
     end
@@ -53,11 +54,11 @@ module ToStringAttributes
       end
 
       define_method :"to_string_json_#{name}" do
-        to_string_json(*Array(attributes))
+        to_string_json(*Array(attributes), locale_prefix: name)
       end
 
       define_method :"to_string_hash_#{name}" do
-        to_string_hash(*Array(attributes))
+        to_string_hash(*Array(attributes), locale_prefix: name)
       end
     end
   end

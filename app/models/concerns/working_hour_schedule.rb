@@ -31,10 +31,10 @@ module WorkingHourSchedule
         in Success[:max_future_date]
           Failure([:limit_max_future_date])
 
-        in Success[:busy_calendar_event, datetime, booked_events_count, booked_event] if booked_event.slot?
+        in Success[:busy_calendar_event, datetime, booked_events_count, booked_events] if booked_events.map(&:slot?).any?
           owner.working_hours.slot_availability(datetime, booked_events_count)
 
-        in Success[:busy_calendar_event, _, _, booked_event] unless booked_event.slot?
+        in Success[:busy_calendar_event, _, _, booked_events] unless booked_events.map(&:slot?).any?
           Failure([:blocked_whole_day])
 
         in Failure[_, datetime]

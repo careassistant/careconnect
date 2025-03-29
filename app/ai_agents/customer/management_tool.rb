@@ -31,7 +31,7 @@ module Customer
         required: false
     end
 
-    def create(name:, age:, address:, email: nil, phone: nil)
+    def create(name:, age: nil, address: nil, email: nil, phone: nil)
       customer = Record.new(
         name: name,
         age: age,
@@ -73,15 +73,15 @@ module Customer
 
       property :created_at,
         type: "string",
-        description: "string date time in ISO8601 format, query when the patient's #{Customer.t(:created_at)}",
+        description: "string date time in ISO8601 format, query when the #{Customer.t(:term)} #{Customer.t(:created_at)}",
         required: false
       property :updated_at,
         type: "string",
-        description: "string date time in ISO8601 format, query when the patient's #{Customer.t(:updated_at)}",
+        description: "string date time in ISO8601 format, query when the #{Customer.t(:term)} #{Customer.t(:updated_at)}",
         required: false
       property :birth_date,
         type: "string",
-        description: "string date time in ISO8601 format, query when was the patient's #{Customer.t(:birth_date)}",
+        description: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}",
         required: false
     end
 
@@ -90,7 +90,7 @@ module Customer
       created_at: nil, updated_at: nil, birth_date: nil
     )
       customers = Record.browse
-      return "Please select the search criteria for seaching patient's record" if [
+      return "Please select the search criteria for seaching #{Customer.t(:term)} record" if [
         code,
         name,
         address,
@@ -140,7 +140,7 @@ module Customer
     end
 
     def customers_output(customers, query)
-      return "Failure: No matching patient's record found" if customers.blank?
+      return "Failure: No matching #{Customer.t(:term)} record found" if customers.blank?
 
       output = customers.filter_map do |customer|
         next if customer.respond_to?(:neighbor_distance) && customer.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
@@ -150,7 +150,7 @@ module Customer
 
       return "Failure: Improve #{query} to refine better matching results" if customers.any? && output.blank?
 
-      return "Failure: No matching patient's record found" if output.blank?
+      return "Failure: No matching #{Customer.t(:term)} record found" if output.blank?
 
       [
         "Success:",
