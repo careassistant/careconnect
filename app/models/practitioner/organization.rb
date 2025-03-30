@@ -5,6 +5,6 @@ module Practitioner
     include HasManyContacts
     include Hashid::Rails
 
-    has_many :associates, class_name: 'Practitioner::Record'
+    has_many :associates, class_name: "Practitioner::Record", dependent: :destroy
   end
 end

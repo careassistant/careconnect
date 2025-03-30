@@ -7,7 +7,7 @@ module Practitioner
     include PersonalDetails
     include Hashid::Rails
 
-    has_many :records
+    has_many :records, dependent: :destroy
 
     has_many :conversations, class_name: "Conversation::Record", as: :owner, dependent: :destroy do
       def latest

@@ -6,9 +6,9 @@ module Practitioner
     include PersonalDetails
     include Hashid::Rails
 
-    enum :role, [
-      :owner
-    ], prefix: :role
+    enum :role,
+      {owner: 0},
+      prefix: :role
 
     belongs_to :account
     belongs_to :organization
