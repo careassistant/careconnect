@@ -6,10 +6,11 @@ module WorkingHourSchedule
   include FeatureFlags
   include ScheduleAvailability
 
+  # rubocop:disable Metrics/BlockLength
   included do
-    has_many :schedules, class_name: "Calendar::Schedule", as: :owner
+    has_many :schedules, class_name: "Calendar::Schedule", as: :owner, dependent: :destroy
 
-    has_many :events, class_name: "Calendar::Event", as: :owner do
+    has_many :events, class_name: "Calendar::Event", as: :owner, dependent: :destroy do
       def blocked?(...)
         booked(...).success?
       end
@@ -31,8 +32,8 @@ module WorkingHourSchedule
         in Success[:max_future_date]
           Failure([:limit_max_future_date])
 
-        in Success[:busy_calendar_event, datetime, booked_events_count, booked_events] if booked_events.map(&:slot?).any?
-          owner.working_hours.slot_availability(datetime, booked_events_count)
+        in Success[:busy_calendar_event, datetime, count, events] if events.map(&:slot?).any?
+          owner.working_hours.slot_availability(datetime, count)
 
         in Success[:busy_calendar_event, _, _, booked_events] unless booked_events.map(&:slot?).any?
           Failure([:blocked_whole_day])
@@ -73,7 +74,8 @@ module WorkingHourSchedule
         events = customer.present? ? where(customer: customer) : all
 
         events.where(list_date: (datetime || now).to_date)
-          .where.not(working_hour_id: nil, position: nil)
+          .where.not(working_hour_id: nil)
+          .where.not(position: nil)
           .order(position: :asc)
       end
 
@@ -82,7 +84,7 @@ module WorkingHourSchedule
       end
     end
 
-    has_many :working_hours, class_name: "Calendar::WorkingHour", as: :owner do
+    has_many :working_hours, class_name: "Calendar::WorkingHour", as: :owner, dependent: :destroy do
       def available?(datetime)
         availability(datetime).success?
       end
@@ -112,8 +114,9 @@ module WorkingHourSchedule
 
       def setup_default_working_hours
         owner = proxy_association.owner
-        proxy_association.reflection.klass.set_default_for(owner)
+        proxy_association.reflection.klass.default_for(owner)
       end
     end
   end
+  # rubocop:enable Metrics/BlockLength
 end

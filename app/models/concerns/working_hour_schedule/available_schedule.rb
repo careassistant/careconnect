@@ -7,7 +7,7 @@ module WorkingHourSchedule
     option :timezone
 
     def call(datetime)
-      whour_records, in_working_hours = eval(wday: datetime.wday) { datetime.in_working_hours? }
+      whour_records, in_working_hours = self.eval(wday: datetime.wday) { datetime.in_working_hours? }
       return Failure([:schedule_not_available, datetime]) unless in_working_hours
 
       working_hour = whour_records.find { |wh| wh.to_range.cover?(datetime.hour.hour) }
@@ -33,11 +33,8 @@ module WorkingHourSchedule
     end
 
     def config(opening_hours)
-      opening_hours.group_by(&:wday_sym).to_h do |wday, working_hour_records|
-        [
-          wday,
-          working_hour_records.map(&:hours).inject(&:merge)
-        ]
+      opening_hours.group_by(&:wday_sym).transform_values do |working_hour_records|
+        working_hour_records.map(&:hours).inject(&:merge)
       end
     end
   end

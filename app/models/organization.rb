@@ -4,7 +4,7 @@ class Organization < ApplicationRecord
   include WorkingHourSchedule
   include HasManyContacts
 
-  has_many :affiliations
+  has_many :affiliations, dependent: :destroy
   has_many :accounts, through: :affiliations
 
   class << self

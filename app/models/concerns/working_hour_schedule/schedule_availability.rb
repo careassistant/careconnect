@@ -17,7 +17,7 @@ module WorkingHourSchedule
         upcoming_schedules = record_schedules.status_upcoming
           .where(starts_at: start_date..).or(record_schedules.where(ends_at: ..end_date))
 
-        schedule_availability = if upcoming_schedules.size == 0
+        schedule_availability = if upcoming_schedules.empty?
                                   all
                                 else
                                   where.not(id: upcoming_schedules.select(:owner_id))

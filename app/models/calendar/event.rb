@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Calendar
+  # rubocop:disable Metrics/ClassLength
   class Event < ApplicationRecord
     include VectorEmbedding
     include Hashid::Rails
@@ -14,8 +15,7 @@ module Calendar
         :event_id,
         :title,
         :schedule,
-        :description,
-        :participants
+        :description
       ]
 
     to_string :queue,
@@ -37,34 +37,21 @@ module Calendar
       :organizer,
       :start_date,
       :start_time,
-      :description,
-      :participants
+      :description
     )
 
     enum :status,
       {upcoming: 0, cancelled: 1, occured: 2, in_session: 3},
       prefix: true
 
+    attribute :duration, type: :integer # seconds
+
     belongs_to :owner, polymorphic: true
     belongs_to :customer, polymorphic: true, optional: true # NOTE: uuid requirement
     belongs_to :working_hour, optional: true
 
-    has_many :attendees # NOTE: not sure if we need this
-
-    scope :on,
-      lambda { |datetime|
-        where(
-          arel_table[:starts_at].gteq(datetime)
-            .or(arel_table[:ends_at].lteq(datetime))
-        )
-      }
-    scope :between,
-      lambda { |datetime_range|
-        where(starts_at: datetime_range).or(where(ends_at: datetime_range))
-      }
-    scope :ascending_event, -> { order(starts_at: :asc) }
-    scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
-    scope :not_done, -> { not_status_cancelled.or(not_status_occured) }
+    # NOTE: not sure if we need this
+    # has_many :attendees
 
     validates :starts_at, presence: true
     validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
@@ -78,8 +65,6 @@ module Calendar
       validate :verify_booked_slot_availability, on: [:queue]
     end
     validate :verify_customer_uniqueness, on: [:queue]
-
-    attribute :duration, type: :integer # seconds
 
     after_initialize do
       if new_record?
@@ -103,6 +88,21 @@ module Calendar
       self.status    ||= :upcoming if starts_at.future?
       # self.status      = :occured if (ends_at + 1.day).past?
     end
+
+    scope :on,
+      lambda { |datetime|
+        where(
+          arel_table[:starts_at].gteq(datetime)
+            .or(arel_table[:ends_at].lteq(datetime))
+        )
+      }
+    scope :between,
+      lambda { |datetime_range|
+        where(starts_at: datetime_range).or(where(ends_at: datetime_range))
+      }
+    scope :ascending_event, -> { order(starts_at: :asc) }
+    scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
+    scope :not_done, -> { not_status_cancelled.or(not_status_occured) }
 
     def date
       starts_at.to_date
@@ -205,10 +205,6 @@ module Calendar
       owner.full_name
     end
 
-    def participants
-      attendees.map(&:full_name).to_sentence
-    end
-
     def start_date
       I18n.l(starts_at, format: :date)
     end
@@ -223,12 +219,8 @@ module Calendar
       output << I18n.l(starts_at, format: :time_12hour)
       output << "-"
 
-      if covered_days.one?
-        output << I18n.l(ends_at, format: :time_12hour)
-      else
-        output << I18n.l(ends_at, format: :date)
-        output << I18n.l(ends_at, format: :time_12hour)
-      end
+      output << I18n.l(ends_at, format: :date) if covered_days.many?
+      output << I18n.l(ends_at, format: :time_12hour)
 
       output.join(" ")
     end
@@ -282,4 +274,5 @@ module Calendar
       owner.to_string_hash_event
     end
   end
+  # rubocop:enable Metrics/ClassLength
 end

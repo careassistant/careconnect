@@ -7,8 +7,8 @@ class Account < ApplicationRecord
   include Hashid::Rails
   include HasManyContacts
 
-  has_many :identities
-  has_many :affiliations
+  has_many :identities, dependent: :destroy
+  has_many :affiliations, dependent: :destroy
   has_many :organizations, through: :affiliations
 
   def roles

@@ -3,6 +3,7 @@
 module FullAddress
   extend ActiveSupport::Concern
 
+  # rubocop:disable Metrics/BlockLength
   included do
     def full_address=(value)
       return if value.blank?
@@ -42,7 +43,8 @@ module FullAddress
         city,
         state,
         [country_code, zipcode].compact.join(" ").strip
-      ].select(&:present?).join(", ")
+      ].compact_blank.join(", ")
     end
   end
+  # rubocop:enable Metrics/BlockLength
 end

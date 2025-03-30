@@ -3,6 +3,7 @@
 module PersonalDetails
   extend ActiveSupport::Concern
 
+  # rubocop:disable Metrics/BlockLength
   included do
     enum :gender,
       {unknown: 0, female: 1, male: 2},
@@ -31,7 +32,8 @@ module PersonalDetails
         middle_name,
         last_name,
         name_suffix
-      ].select(&:present?).join(" ")
+      ].compact_blank.join(" ")
     end
   end
+  # rubocop:enable Metrics/BlockLength
 end

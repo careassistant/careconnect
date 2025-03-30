@@ -6,7 +6,7 @@ module Calendar
 
     belongs_to :owner, polymorphic: true
 
-    has_many :events
+    has_many :events, dependent: :destroy
 
     def wday_sym
       WDAY.key(wday)
@@ -52,7 +52,7 @@ module Calendar
         where(wday: (start_date.to_date..end_date.to_date).map(&:wday))
       end
 
-      def set_default_for(owner)
+      def default_for(owner)
         WorkingHours::Config.working_hours.each do |wday, hours|
           hours.each do |range|
             create(

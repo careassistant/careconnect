@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 module FeatureFlags
-
   extend ActiveSupport::Concern
 
   included do
@@ -14,7 +13,7 @@ module FeatureFlags
     option :features
 
     def max_future_date
-      features.fetch('max_future_date', 2).weeks.from_now
+      features.fetch("max_future_date", 2).weeks.from_now
     end
   end
 end

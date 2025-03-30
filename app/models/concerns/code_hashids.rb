@@ -25,7 +25,7 @@ module CodeHashids
           CODE_CHARSET
         ).encode(Time.zone.now.year)
 
-        self.code = [prefix, suffix].compact.join("")
+        self.code = [prefix, suffix].compact.join
       end
     end
   end

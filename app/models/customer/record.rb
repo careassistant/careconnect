@@ -43,7 +43,7 @@ module Customer
       ]
 
     to_string :event,
-      attributes: [ :code, :full_name ]
+      attributes: [:code, :full_name]
 
     embedding_attributes(
       :code,

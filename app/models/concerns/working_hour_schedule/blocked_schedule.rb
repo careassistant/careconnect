@@ -43,14 +43,14 @@ module WorkingHourSchedule
         end
       end
 
-      event_days.map do |wday, ranges|
+      event_days.to_h do |wday, ranges|
         time_ranges = ranges.compact
         time_ranges = merge_ranges(time_ranges) if time_ranges.many?
         [
           wday,
           time_ranges.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
         ]
-      end.to_h
+      end
     end
 
     def merge_ranges(ranges)

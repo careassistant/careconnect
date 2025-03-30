@@ -13,13 +13,13 @@ module Calendar
 
     belongs_to :owner, polymorphic: true
 
-    scope :on, ->(datetime) { where(arel_table[:starts_at].gteq(datetime)).or(occurrence_recurring) }
-
     validates :rrule, presence: true
 
     before_save :set_occurrence
     before_save :set_status
     before_save :set_date_range, if: -> { icecube.terminating? }
+
+    scope :on, ->(datetime) { where(arel_table[:starts_at].gteq(datetime)).or(occurrence_recurring) }
 
     def to_s
       icecube.to_s

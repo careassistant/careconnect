@@ -3,12 +3,15 @@
 module ToStringAttributes
   extend ActiveSupport::Concern
 
+  SKIP_TYPE = [:vector, :uuid, :tsvector].freeze
+
+  # rubocop:disable Metrics/BlockLength
   included do
     # This method will convert the record to a string representation
     def to_s(*attrs, values_only: false)
       if attrs.empty?
         attrs = self.class.columns.filter_map do |c|
-          c.name unless [:vector, :uuid, :tsvector].include?(c.type)
+          c.name unless SKIP_TYPE.include?(c.type)
         end
       end
 
@@ -46,6 +49,7 @@ module ToStringAttributes
       end.attributes!
     end
   end
+  # rubocop:enable Metrics/BlockLength
 
   module ClassMethods
     def to_string(name, attributes:)
