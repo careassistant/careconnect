@@ -7,6 +7,6 @@ module Patient
     include PersonalDetails
     include Hashid::Rails
 
-    has_many :records
+    has_many :records, dependent: :destroy
   end
 end
