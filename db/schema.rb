@@ -149,20 +149,20 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
   create_table "conversation_records", force: :cascade do |t|
     t.string "owner_type"
     t.bigint "owner_id"
-    t.string "author_type"
-    t.bigint "author_id"
+    t.string "channel_type"
+    t.bigint "channel_id"
     t.string "recipient_type"
     t.bigint "recipient_id"
     t.integer "status"
+    t.string "state"
     t.text "summary"
-    t.text "messages"
     t.datetime "archived_at"
     t.datetime "last_message_at"
     t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["archived_at"], name: "index_conversation_records_on_archived_at"
-    t.index ["author_type", "author_id"], name: "index_conversation_records_on_author"
+    t.index ["channel_type", "channel_id"], name: "index_conversation_records_on_channel"
     t.index ["created_at"], name: "index_conversation_records_on_created_at"
     t.index ["last_message_at"], name: "index_conversation_records_on_last_message_at"
     t.index ["owner_type", "owner_id"], name: "index_conversation_records_on_owner"

@@ -3,31 +3,115 @@
 module Conversation
   class Record < ApplicationRecord
     include Hashid::Rails
+    include Redis::Objects
+    TIMEOUT_IN_SECONDS = 3
+    LLM_MESSAGE_LIMIT  = 100
 
-    enum :status, {active: 0, archived: 1}, prefix: true
+    enum :status, {active: 0, archived: 1, failure: 2}, prefix: true
 
-    serialize :messages, coder: YAML
+    redis_id_field :org_hashid
+    sorted_set :queued_messages
+    sorted_set :llm_messages
 
-    belongs_to :owner
-
-    belongs_to :author # Contact::Messenger
-    belongs_to :recipient # Contact::FacebookPage
-
+    belongs_to :owner, polymorphic: true # NOTE: user
+    belongs_to :channel, polymorphic: true, optional: true # NOTE: Contact::Messenger
+    belongs_to :recipient, polymorphic: true, optional: true # NOTE: Contact::FacebookPage
     has_many :threads, dependent: :destroy
 
-    scope :latest, -> { active.where(last_message_at: 1.day.ago..) }
+    after_initialize :llm_message_rehydrate, if: :persisted?
+    scope :latest, -> { status_active.where(last_message_at: 1.day.ago..) }
 
-    def last_message_content_by(role: "user")
-      index = assistant.messages.rindex { |m| m.role == role }
-      assistant.messages[index].content
+    def org_hashid
+      [Organization.current.hashid, hashid].join(":")
     end
 
     def assistant
-      @assistant ||= agent.assistant
+      @assistant ||= agent.assistant.tap do |assistant|
+        assistant.add_message_callback = method(:add_message_callback)
+      end
     end
 
     def agent
-      @agent ||= Practitioner::AdministratorAgent.new(practitioner: author)
+      @agent ||= Provider::OperationAgent.new
+    end
+
+    def chat(messages)
+      Array(messages).each do |message|
+        queued_messages[message] = Time.now.utc.to_f
+      end
+    end
+
+    def chat!(...)
+      chat(...)
+      read_enqueued_messages
+      complete!
+      print_last_assistant_message
+    end
+
+    def print_last_assistant_message
+      puts last_message_by(role: "assistant").content
+    end
+
+    def last_message_by(role: "assistant")
+      index = assistant.messages.rindex { |m| m.role == role }
+      assistant.messages[index]
+    end
+
+    def read_enqueued_messages
+      return nil unless queued_messages.any?
+
+      count = queued_messages.count
+      key   = queued_messages.key
+
+      messages_with_scores = queued_messages.redis.zpopmin(key, count)
+      return nil if messages_with_scores.empty?
+
+      messages_with_scores = [messages_with_scores] if count == 1
+
+      messages_with_scores.each do |content, _score|
+        assistant.add_message(content: content)
+      end
+    end
+
+    # NOTE:
+    # Faraday::TooManyRequestsError gets raise if there is throlling limit
+    # Timeout::Error raised if it maxed out on waiing for response
+    def complete!
+      return if status_failure?
+
+      assistant.run!
+      Timeout.timeout(TIMEOUT_IN_SECONDS) do
+        sleep 0.25 until assistant.state == :completed
+      end
+      true
+    # WARN: bad request, issues with assistant.messages
+    rescue Faraday::BadRequestError
+      status_failure!
+      @assistant = nil # INFO:  re instantiate assistant
+      llm_messages.clear # INFO: unfortunately message context can't be saved
+    end
+
+    def add_message_callback(message)
+      llm_messages[
+        {
+          at: Time.zone.now.iso8601,
+          yaml: YAML.dump(message)
+        }.to_json
+      ] = Time.now.utc.to_f
+    end
+
+    def llm_message_histories
+      return [] unless llm_messages.any?
+
+      message_class = assistant.messages.first.class
+      llm_messages.max(LLM_MESSAGE_LIMIT).reverse.map do |json|
+        hash = JSON.parse(json)
+        YAML.load(hash.fetch("yaml"), permitted_classes: [message_class])
+      end
+    end
+
+    def llm_message_rehydrate
+      assistant.messages.concat(llm_message_histories) if assistant.messages.one?
     end
   end
 end

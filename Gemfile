@@ -92,6 +92,7 @@ group :test do
   # gem "database_cleaner-redis"
   gem "rspec-its"
   gem "selenium-webdriver", require: false
+  gem "shoulda-matchers"
   gem "vcr"
   gem "webmock"
 end

@@ -16,7 +16,7 @@ include FactoryBot::Syntax::Methods
 
 # NOTE: run rails db:seed:replant # to clear tables
 
-create(:account)
+create(:conversation_record, owner: create(:account))
 
 3.times { create_list(:provider_profile, 3) }
 5.times { create(:customer_record) }
