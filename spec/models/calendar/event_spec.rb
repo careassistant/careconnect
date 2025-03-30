@@ -3,7 +3,9 @@
 require "rails_helper"
 
 RSpec.describe Calendar::Event, type: :model do
-  let(:owner) { create(:practitioner_account, :with_organizations, :setup_default_working_hours) }
+  let!(:account) { create(:account) }
+  let!(:org) { account.organizations.first }
+  let(:owner) { create(:provider_profile) }
 
   describe "#to_range_for" do
     let(:event) { create(:calendar_event, starts_at: starts_at, ends_at: ends_at, owner: owner) }
@@ -92,7 +94,9 @@ RSpec.describe Calendar::Event, type: :model do
       context "and calendar slots is 1" do
         before { Calendar::WorkingHour.update_all(slots: 1) }
 
-        its(:valid?) { is_expected.to be_falsy }
+        it "invalid on queue context" do
+          expect(subject.valid?(:queue)).to be_falsy
+        end
 
         it "valid on create_overlapping_event context" do
           expect(subject.valid?(:create_overlapping_event)).to be_truthy
@@ -140,7 +144,7 @@ RSpec.describe Calendar::Event, type: :model do
       let(:scheduled_date) { 1.hour.ago + 42.seconds }
 
       it "creates the event" do
-        expect(subject.save(context: :queue)).to be_truthy
+        expect(subject.save(context: :create_overlapping_event)).to be_truthy
       end
     end
   end

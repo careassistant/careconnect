@@ -74,7 +74,9 @@ module Calendar
       unless: lambda {
         [:create_overlapping_event, :queue].include?(validation_context)
       }
-    validate :verify_booked_slot_availability, on: [:create_overlapping_event, :queue]
+    with_options unless: -> { validation_context == :create_overlapping_event } do
+      validate :verify_booked_slot_availability, on: [:queue]
+    end
     validate :verify_customer_uniqueness, on: [:queue]
 
     attribute :duration, type: :integer # seconds
