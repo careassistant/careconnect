@@ -18,7 +18,7 @@ include FactoryBot::Syntax::Methods
 
 create(:account)
 
-3.times { create(:provider_profile) }
+3.times { create_list(:provider_profile, 3) }
 5.times { create(:customer_record) }
 
 # INFO: practitioner/patient seeds below

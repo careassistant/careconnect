@@ -14,7 +14,7 @@ module FeatureFlags
     option :features
 
     def max_future_date
-      features.fetch('max_future_date', 1).month.from_now
+      features.fetch('max_future_date', 2).weeks.from_now
     end
   end
 end

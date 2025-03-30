@@ -133,7 +133,7 @@ module Customer
     end
 
     # INFO: Customer in session lists
-    # ----------------------------------
+    # -------------------------------
     define_function :in_session_list, description: "Show In session #{Customer.t(:term)} for the day"
 
     def in_session_list
@@ -149,7 +149,7 @@ module Customer
     end
 
     # INFO: Available (idle) providers
-    # --------------------------
+    # --------------------------------
 
     define_function :available_idle_pros, description: "Show available #{Provider.t(:term)} "
     def available_idle_pros
@@ -175,7 +175,7 @@ module Customer
     end
 
     # INFO: Customer serve
-    # --------------------------
+    # --------------------
     define_function :serve_customer, description: "Serve queued #{Customer.t(:term)}" do
       property :queue_id,
         type: "string",
@@ -209,7 +209,7 @@ module Customer
     end
 
     # INFO: Customer done
-    # --------------------------
+    # -------------------
     define_function :end_session, description: "Settle/Conclude/Close in session #{Customer.t(:term)}" do
       property :queue_id,
         type: "string",
@@ -220,14 +220,18 @@ module Customer
     def end_session(queue_id:)
       event = Calendar::Event.find(queue_id)
 
-      event.duration = nil
+      event.duration = nil # INFO: recompute duration
+      event.ends_at  = Time.zone.now
       event.status   = :occured
 
       return "Failure: #{event.errors.full_messages.to_sentence}" unless event.valid?(:queue)
 
       event.save!(context: :queue)
 
-      in_session_list
+      [
+        in_session_list,
+        "Session ended: #{event.to_string_json_queue}"
+      ].join("\n")
     rescue ActiveRecord::RecordNotFound => e
       "Failure: #{e}"
     end

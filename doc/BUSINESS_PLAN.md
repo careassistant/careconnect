@@ -4,20 +4,21 @@
 - customer queue
 - 1 active conversation sessions per day 8hr expiration
 - limited 1 Provider::Profile
-- invoice
 
 # Paid tier
 - full to calendar event ( schedule 3 months in future )
 - customizable working hours, with slots
 - schedule calendar appointment
 - conversation session 24hr
-- your own facebook page integration
+- facebook page integration
 - gmail calendar event integration
 - UI Access
 - 2 Provider::Profile
 - 2 Account
 - $3 per additional Provider::Profile
 - $2 per additional Account
+- invoicing
+- providers absences
 
 # AWS Cost Estimate
 

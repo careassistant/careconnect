@@ -122,3 +122,5 @@ chat "queue customer Kitty to Liza Orn"
 chat "show next available pros"
 
 chat "end session lionel"
+
+chat "queue customer qen empaces" # INFO: new customer

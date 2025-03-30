@@ -33,6 +33,8 @@ module Provider
         Current time: #{Time.zone.now}
         Current time zone: #{Time.zone.name}
 
+        On first greeting, query all available pros and display results to the user
+
         You are only responsible for:
         - Creating a #{Customer.t(:term)} record
         - Searching #{Customer.t(:term)} records
