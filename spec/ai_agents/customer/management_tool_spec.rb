@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "rails_helper"
 
 module Customer
@@ -46,7 +48,7 @@ module Customer
     describe "#search" do
       context "when search criteria match records" do
         subject(:search_code) { management_tool.search(code: customer.code) }
-        subject(:search_name) { management_tool.search(name: customer.first_name) }
+        subject(:search_name) { management_tool.search(name: customer.full_name) }
         subject(:search_address) { management_tool.search(address: customer.full_address) }
         subject(:search_email) { management_tool.search(email: customer.email) }
         subject(:search_phone) { management_tool.search(phone: customer.msisdn) }

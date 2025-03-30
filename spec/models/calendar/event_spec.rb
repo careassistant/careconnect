@@ -36,7 +36,8 @@ RSpec.describe Calendar::Event, type: :model do
       end
 
       it "returns the full day range for a middle day" do
-        expect(event.to_range_for("tue")).to eq(Time.zone.parse("2025-03-18 00:00:00").to_time..Time.zone.parse("2025-03-18 23:59:59").to_time.end_of_day)
+        expect(event.to_range_for("tue")).to \
+          eq(Time.zone.parse("2025-03-18 00:00:00").to_time..Time.zone.parse("2025-03-18 23:59:59").to_time.end_of_day)
       end
     end
   end

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "rails_helper"
 
 RSpec.describe Customer::QueueTool, type: :model do
@@ -58,15 +60,15 @@ RSpec.describe Customer::QueueTool, type: :model do
     end
 
     subject(:list_all) { queue_tool.waiting_list }
-    subject(:list_customer_name) { queue_tool.waiting_list(customer_name: booked_customer_to_pro.customer.name) }
+    subject(:list_customer_name) { queue_tool.waiting_list(customer_name: booked_customer_to_pro.customer.full_name) }
     subject(:list_customer_code) { queue_tool.waiting_list(customer_code: booked_customer_any_pro.customer.code) }
 
     it "shows the queued customers for the day" do
       [booked_customer_to_pro, booked_customer_any_pro].each do |booked|
         expect(list_all).to include(booked.customer.code)
       end
-      expect(list_customer_name).to include(booked_customer_to_pro.customer.name)
-      expect(list_customer_code).to include(booked_customer_any_pro.customer.name)
+      expect(list_customer_name).to include(booked_customer_to_pro.customer.full_name)
+      expect(list_customer_code).to include(booked_customer_any_pro.customer.full_name)
     end
   end
 
@@ -91,8 +93,8 @@ RSpec.describe Customer::QueueTool, type: :model do
     subject { queue_tool.in_session_list }
 
     it "shows customers currently in session" do
-      expect(subject).to include(booked_customer_to_pro.customer.name)
-      expect(subject).to include(booked_customer_any_pro.customer.name)
+      expect(subject).to include(booked_customer_to_pro.customer.full_name)
+      expect(subject).to include(booked_customer_any_pro.customer.full_name)
     end
   end
 

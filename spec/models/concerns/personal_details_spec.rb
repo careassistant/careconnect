@@ -1,4 +1,6 @@
-require 'rails_helper'
+# frozen_string_literal: true
+
+require "rails_helper"
 
 RSpec.describe PersonalDetails, type: :model do
   with_model :TestModel do
@@ -22,25 +24,25 @@ RSpec.describe PersonalDetails, type: :model do
 
   let(:test_instance) { TestModel.new }
 
-  describe '#name=' do
-    it 'parses and sets name components' do
-      test_instance.name = 'Dr. John A. Doe Jr.'
-      expect(test_instance.first_name).to eq('John')
-      expect(test_instance.middle_name).to eq('A.')
-      expect(test_instance.last_name).to eq('Doe')
-      expect(test_instance.name_prefix).to eq('Dr.')
-      expect(test_instance.name_suffix).to eq('Jr.')
+  describe "#name=" do
+    it "parses and sets name components" do
+      test_instance.name = "Dr. John A. Doe Jr."
+      expect(test_instance.first_name).to eq("John")
+      expect(test_instance.middle_name).to eq("A.")
+      expect(test_instance.last_name).to eq("Doe")
+      expect(test_instance.name_prefix).to eq("Dr.")
+      expect(test_instance.name_suffix).to eq("Jr.")
     end
   end
 
-  describe '#full_name' do
-    it 'returns the full name as a string' do
-      test_instance.first_name = 'John'
-      test_instance.middle_name = 'A.'
-      test_instance.last_name = 'Doe'
-      test_instance.name_prefix = 'Dr.'
-      test_instance.name_suffix = 'Jr.'
-      expect(test_instance.full_name).to eq('Dr. John A. Doe Jr.')
+  describe "#full_name" do
+    it "returns the full name as a string" do
+      test_instance.first_name  = "John"
+      test_instance.middle_name = "A."
+      test_instance.last_name   = "Doe"
+      test_instance.name_prefix = "Dr."
+      test_instance.name_suffix = "Jr."
+      expect(test_instance.full_name).to eq("Dr. John A. Doe Jr.")
     end
   end
 end

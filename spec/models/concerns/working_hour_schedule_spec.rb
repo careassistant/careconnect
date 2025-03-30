@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "rails_helper"
 
 RSpec.describe WorkingHourSchedule, type: :model do
@@ -91,19 +93,26 @@ RSpec.describe WorkingHourSchedule, type: :model do
       end
 
       context "when two booked events overlaps" do
-
         let!(:booked_calendar_event_one) do
-          build(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(1.day.from_now)).tap do |event|
+          build(
+            :calendar_event,
+            owner: owner,
+            booked_date: WorkingHours.next_working_time(1.day.from_now)
+          ).tap do |event|
             event.starts_at = 1.hour.ago
-            event.duration = 1.hour
+            event.duration  = 1.hour
             event.save(context: :create_overlapping_event)
           end
         end
 
         let!(:booked_calendar_event_two) do
-          build(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(1.day.from_now)).tap do |event|
+          build(
+            :calendar_event,
+            owner: owner,
+            booked_date: WorkingHours.next_working_time(1.day.from_now)
+          ).tap do |event|
             event.starts_at = 1.hour.ago + 42.minutes
-            event.duration = 1.hour
+            event.duration  = 1.hour
             event.save(context: :create_overlapping_event)
           end
         end
