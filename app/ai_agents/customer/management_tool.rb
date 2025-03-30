@@ -31,13 +31,14 @@ module Customer
         required: false
     end
 
-    def create(name:, age: nil, address: nil, email: nil, phone: nil)
+    def create(name:, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
       customer = Record.new(
         name: name,
         age: age,
         email: email,
         msisdn: phone,
-        full_address: address
+        full_address: address,
+        birth_date: birth_date
       )
 
       if customer.valid? && customer.save
@@ -109,10 +110,10 @@ module Customer
         )
       end
 
-      query = [address, email, phone].join(" ")
+      query = [name, address, email, phone].join(" ").strip
 
       customers = customers.where(code: code) if code.present?
-      customers = customers.search_name(name) if name.present?
+      customers = customers.search_name(name) if name.present? && Record.browse.search_name(name).any?
       customers = customers.search_vector(query, limit: RESULT_LIMIT) if query.present?
 
       customers_output(customers.limit(RESULT_LIMIT), query)
@@ -140,7 +141,7 @@ module Customer
     end
 
     def customers_output(customers, query)
-      return "Failure: No matching #{Customer.t(:term)} record found" if customers.blank?
+      return "Failure: No matching #{Customer.t(:term)} record found" if customers.none?
 
       output = customers.filter_map do |customer|
         next if customer.respond_to?(:neighbor_distance) && customer.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
