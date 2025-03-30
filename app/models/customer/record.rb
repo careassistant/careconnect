@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+module Customer
+  class Record < ApplicationRecord
+    include VectorEmbedding
+    include PersonalDetails
+    include FullAddress
+    include PgSearch
+    include CodeHashids
+
+    code_hashids_fields(
+      :full_name,
+      :email,
+      :msisdn,
+      :full_address,
+      :age,
+      :birth_date,
+      prefix: "C"
+    )
+
+    pg_search_scope(
+      :search_name,
+      against: [:name],
+      using: {
+        tsearch: {
+          dictionary: "english",
+          tsvector_column: "tsv_name"
+        }
+      }
+    )
+
+    to_string :ai,
+      attributes: [
+        :code,
+        :full_name,
+        :full_address,
+        :msisdn,
+        :email,
+        :age,
+        :birth_date,
+        :created_at,
+        :updated_at
+      ]
+
+    to_string :event,
+      attributes: [:code, :full_name]
+
+    embedding_attributes(
+      :code,
+      :full_name,
+      :full_address,
+      :msisdn,
+      :email,
+      :age,
+      :birth_date,
+      :created_at,
+      :updated_at
+    )
+
+    validates :msisdn,
+      length: {in: 6..256, allow_blank: true},
+      phone: {
+        possible: true,
+        allow_blank: true,
+        types: [:voip, :mobile],
+        country_specifier: ->(_phone) { Country["PH"].alpha2 }
+      }
+
+    validates :email,
+      length: {in: 6..256, allow_blank: true},
+      format: {with: URI::MailTo::EMAIL_REGEXP, allow_blank: true}
+  end
+end

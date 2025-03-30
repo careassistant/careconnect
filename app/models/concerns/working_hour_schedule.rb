@@ -4,11 +4,13 @@ module WorkingHourSchedule
   extend ActiveSupport::Concern
 
   include FeatureFlags
+  include ScheduleAvailability
 
+  # rubocop:disable Metrics/BlockLength
   included do
-    has_many :schedules, class_name: "Calendar::Schedule", as: :owner
+    has_many :schedules, class_name: "Calendar::Schedule", as: :owner, dependent: :destroy
 
-    has_many :events, class_name: "Calendar::Event", as: :owner do
+    has_many :events, class_name: "Calendar::Event", as: :owner, dependent: :destroy do
       def blocked?(...)
         booked(...).success?
       end
@@ -30,10 +32,10 @@ module WorkingHourSchedule
         in Success[:max_future_date]
           Failure([:limit_max_future_date])
 
-        in Success[:busy_calendar_event, datetime, booked_events_count, booked_event] if booked_event.slot?
-          owner.working_hours.slot_availability(datetime, booked_events_count)
+        in Success[:busy_calendar_event, datetime, count, events] if events.map(&:slot?).any?
+          owner.working_hours.slot_availability(datetime, count)
 
-        in Success[:busy_calendar_event, _, _, booked_event] unless booked_event.slot?
+        in Success[:busy_calendar_event, _, _, booked_events] unless booked_events.map(&:slot?).any?
           Failure([:blocked_whole_day])
 
         in Failure[_, datetime]
@@ -56,19 +58,24 @@ module WorkingHourSchedule
         book(datetime)
       end
 
-      def list(datetime: nil, attendee: nil)
+      def list(datetime: Time.zone.now, customer: nil)
         owner = proxy_association.owner
 
-        _, now = AvailableSchedule.new(
-          working_hours: owner.working_hours,
-          timezone: owner.timezone,
-          holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
-        ).eval do
-          WorkingHours.advance_to_working_time(Time.zone.now)
+        if datetime.blank?
+          _, now = AvailableSchedule.new(
+            working_hours: owner.working_hours,
+            timezone: owner.timezone,
+            holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
+          ).eval do
+            WorkingHours.advance_to_working_time(Time.zone.now)
+          end
         end
 
-        where(list_date: (datetime || now).to_date)
-          .where.not(working_hour_id: nil, position: nil)
+        events = customer.present? ? where(customer: customer) : all
+
+        events.where(list_date: (datetime || now).to_date)
+          .where.not(working_hour_id: nil)
+          .where.not(position: nil)
           .order(position: :asc)
       end
 
@@ -77,7 +84,7 @@ module WorkingHourSchedule
       end
     end
 
-    has_many :working_hours, class_name: "Calendar::WorkingHour", as: :owner do
+    has_many :working_hours, class_name: "Calendar::WorkingHour", as: :owner, dependent: :destroy do
       def available?(datetime)
         availability(datetime).success?
       end
@@ -107,105 +114,9 @@ module WorkingHourSchedule
 
       def setup_default_working_hours
         owner = proxy_association.owner
-        proxy_association.reflection.klass.set_default_for(owner)
+        proxy_association.reflection.klass.default_for(owner)
       end
     end
   end
-
-  class BlockedSchedule < ApplicationBase
-    option :calendar_events
-    option :max_future_date
-    option :timezone
-
-    def call(datetime)
-      return Success([:max_future_date, datetime]) if datetime >= max_future_date.beginning_of_day
-
-      all_calendar_events = query_calendar_events(datetime)
-      return Failure([:free_calendar_event, datetime]) if all_calendar_events.blank?
-
-      result = WorkingHours::Config.with_config(
-        working_hours: config_blocked_hours(all_calendar_events),
-        time_zone: timezone
-      ) { datetime.in_working_hours? }
-      return Failure([:no_calendar_event, datetime]) unless result
-
-      events_by_range = all_calendar_events.index_by(&:to_range)
-      range_key       = merge_ranges(events_by_range.keys).first
-      Success(
-        [
-          :busy_calendar_event,
-          datetime,
-          events_by_range.values.count,
-          events_by_range.fetch(range_key)
-        ]
-      )
-    end
-
-    def query_calendar_events(datetime)
-      calendar_events.on(datetime).max_date(max_future_date)
-    end
-
-    def config_blocked_hours(all_calendar_events)
-      event_days = Hash.new { |h, k| h[k] = [] }
-      all_calendar_events.each do |event|
-        event.covered_days.each do |wday|
-          event_days[wday] << event.to_range_for(wday)
-        end
-      end
-
-      event_days.map do |wday, ranges|
-        time_ranges = ranges.compact
-        time_ranges = merge_ranges(time_ranges) if time_ranges.many?
-        [
-          wday,
-          time_ranges.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
-        ]
-      end.to_h
-    end
-
-    def merge_ranges(ranges)
-      MultiRange.new(ranges).merge_overlaps.ranges
-    end
-  end
-
-  class AvailableSchedule < ApplicationBase
-    option :working_hours
-    option :holidays
-    option :timezone
-
-    def call(datetime)
-      whour_records, in_working_hours = eval(wday: datetime.wday) { datetime.in_working_hours? }
-      return Failure([:schedule_not_available, datetime]) unless in_working_hours
-
-      working_hour = whour_records.find { |wh| wh.to_range.cover?(datetime.hour.hour) }
-      Success([:schedule_available, datetime, working_hour])
-    end
-
-    def eval(wday: Time.zone.now.wday, &)
-      whour_records = query_opening_hours(wday: wday)
-      opening_hours = whour_records.any? ? config(whour_records) : WorkingHours::Config.working_hours
-      [
-        whour_records,
-        WorkingHours::Config.with_config(
-          working_hours: opening_hours,
-          holidays: holidays,
-          time_zone: timezone,
-          &
-        )
-      ]
-    end
-
-    def query_opening_hours(wday: Time.zone.now.wday)
-      working_hours.where(wday: wday)
-    end
-
-    def config(opening_hours)
-      opening_hours.group_by(&:wday_sym).to_h do |wday, working_hour_records|
-        [
-          wday,
-          working_hour_records.map(&:hours).inject(&:merge)
-        ]
-      end
-    end
-  end
+  # rubocop:enable Metrics/BlockLength
 end

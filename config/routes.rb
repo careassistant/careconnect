@@ -5,10 +5,12 @@ Rails.application.routes.draw do
   #   mount GoodJob::Engine => 'good_job'
   # end
 
-  devise_for :accounts, class_name: "Practitioner::Account"
-  devise_for :patients, class_name: "Patient::Account"
+  # devise_for :accounts, class_name: "Practitioner::Account"
+  # devise_for :patients, class_name: "Patient::Account"
 
-  namespace :webhooks, constraints: { format: :json } do
+  devise_for :accounts, class_name: "Account"
+
+  namespace :webhooks, constraints: {format: :json} do
     resources :facebook_pages, only: %i[index create]
   end
 

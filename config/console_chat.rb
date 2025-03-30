@@ -26,25 +26,43 @@ def format_role(role)
   end
 end
 
-@practitioner = Practitioner::Account.first
-@agent        = Practitioner::AdministratorAgent.new(practitioner: @practitioner)
-@assistant    = @agent.assistant
-
-# INFO: POC supervisor agent
-# @supervisor   = Practitioner::SupervisorAgent.new(practitioner: @practitioner)
-# @assistant    = @supervisor.assistant
-
-@patients = nil
-def inspect_patient_records
-  @patients ||= Patient::Record.browse.order("RANDOM()").limit(3)
-  sep         = "------------------------\n"
+@agent     = Provider::OperationAgent.new
+@assistant = @agent.assistant
+@customers = nil
+def inspect_customer_records
+  @customers ||= Customer::Record.browse.order("RANDOM()").limit(3)
+  sep          = "------------------------\n"
   puts [
     "\n",
     sep,
-    @patients.map(&:to_s).join("\n#{sep}\n"),
+    @customers.map(&:to_s).join("\n#{sep}\n"),
     sep
   ].flatten.join("\n")
 end
+
+# INFO: Practitioner POC assistant ----------------------------
+# @practitioner = Practitioner::Account.first
+# @agent        = Practitioner::AdministratorAgent.new(practitioner: @practitioner)
+# @assistant    = @agent.assistant
+# ----------------------------
+#
+# INFO: POC supervisor agent
+# ----------------------------
+# @supervisor   = Practitioner::SupervisorAgent.new(practitioner: @practitioner)
+# @assistant    = @supervisor.assistant
+# ----------------------------
+# @patients = nil
+# def inspect_patient_records
+#   @patients ||= Patient::Record.browse.order("RANDOM()").limit(3)
+#   sep         = "------------------------\n"
+#   puts [
+#     "\n",
+#     sep,
+#     @patients.map(&:to_s).join("\n#{sep}\n"),
+#     sep
+#   ].flatten.join("\n")
+# end
+# ----------------------------
 
 @last_message_object_id = 0
 def chat(message)

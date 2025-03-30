@@ -13,7 +13,6 @@ class ApplicationAgent < ApplicationBase
     # NOTE: langchainrb assistant doesn't support awsbedrock
     # @llm ||= Langchain::LLM::AwsBedrock.new(
     #   default_options: {}
-    #
 
     # @llm ||= llm_ollama("ebdm/gemma3-enhanced:12b") # NOTE: currently BEST OPEN SOURCE LLM
     # @llm ||= llm_ollama("llama3.2")

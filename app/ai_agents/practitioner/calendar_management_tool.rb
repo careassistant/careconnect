@@ -2,10 +2,6 @@
 
 module Practitioner
   class CalendarManagementTool < ApplicationTool
-    extend Langchain::ToolDefinition
-
-    include ActionView::Helpers::TranslationHelper
-
     option :practitioner
 
     define_function :create_event, description: "Creates a new calendar event for a practitioner" do

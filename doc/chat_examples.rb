@@ -101,3 +101,26 @@ chat "whats my schedule for this week"
 
 chat "list patients queue"
 chat "queue patient adalberto murazik"
+
+chat "queue customer roland terry"
+chat "show available pro"
+chat "show queue list"
+chat "serve customer roland terry"
+chat "serve customer roland terry to edmundo kuvalis"
+chat "serve customer adolfo kohler"
+chat "show waiting customers"
+chat "show idle pros"
+chat "show in session customers"
+chat "settle customers"
+chat "queue customer kitty"
+
+chat "queue customer Chang Wunsch" # INFO: need an actual test queue_to_any_pros
+chat "queue customer Chang Wunsch to Ricky Kessler" # INFO: need an actual test queue_to_pro
+chat "queue customer Kitty Langworth to Ricky Kessler"
+chat "queue customer Kitty to Liza Orn"
+
+chat "show next available pros"
+
+chat "end session lionel"
+
+chat "queue customer qen empaces" # INFO: new customer

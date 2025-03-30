@@ -2,9 +2,9 @@
 
 FactoryBot.define do
   factory :practitioner_account, class: "Practitioner::Account" do
-    sequence(:email) { |n| Faker::Internet.email(name: [first_name, last_name, '-', n].join('-')) }
-    name             { Faker::Name.name  }
-    password         { "123password" }
+    name { Faker::Name.name }
+    sequence(:email) { |n| Faker::Internet.email(name: [name.parameterize, "-", n].join("-")) }
+    password { "123password" }
 
     before(:create) do |user|
       user.skip_confirmation!

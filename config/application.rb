@@ -41,12 +41,15 @@ module CareConnect
     # Don't generate system test files.
     config.generators.system_tests = nil
 
-    config.autoload_paths += %W(#{config.root}/app/ai)
+    config.autoload_paths += %W[#{config.root}/app/ai]
 
     config.active_job.queue_adapter = :good_job
 
+    # NOTE: SKIP_PENDING_MIGRATIONS_CHECK=true
+    # config.active_record.migration_error = false
+
     console do
-      require_relative 'console_chat'
+      require_relative "console_chat"
     end
   end
 end

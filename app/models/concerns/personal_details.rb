@@ -3,13 +3,10 @@
 module PersonalDetails
   extend ActiveSupport::Concern
 
+  # rubocop:disable Metrics/BlockLength
   included do
     enum :gender,
       {unknown: 0, female: 1, male: 2},
-      prefix: true
-
-    enum :civil_status,
-      {unknown: 0, single: 1, married: 2, divorced: 3},
       prefix: true
 
     validates :first_name, presence: true, length: {in: 2..256, allow_blank: true}
@@ -35,7 +32,8 @@ module PersonalDetails
         middle_name,
         last_name,
         name_suffix
-      ].select(&:present?).join(" ")
+      ].compact_blank.join(" ")
     end
   end
+  # rubocop:enable Metrics/BlockLength
 end

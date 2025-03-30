@@ -10,10 +10,48 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_03_25_041107) do
+ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
+
+  create_table "accounts", force: :cascade do |t|
+    t.string "email", default: "", null: false
+    t.string "encrypted_password", default: "", null: false
+    t.integer "status"
+    t.string "name"
+    t.string "first_name"
+    t.string "last_name"
+    t.string "middle_name"
+    t.string "name_prefix"
+    t.string "name_suffix"
+    t.integer "gender"
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
+    t.jsonb "features"
+    t.string "reset_password_token"
+    t.datetime "reset_password_sent_at"
+    t.datetime "remember_created_at"
+    t.integer "sign_in_count", default: 0, null: false
+    t.datetime "current_sign_in_at"
+    t.datetime "last_sign_in_at"
+    t.string "current_sign_in_ip"
+    t.string "last_sign_in_ip"
+    t.string "confirmation_token"
+    t.datetime "confirmed_at"
+    t.datetime "confirmation_sent_at"
+    t.string "unconfirmed_email"
+    t.integer "failed_attempts", default: 0, null: false
+    t.string "unlock_token"
+    t.datetime "locked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["confirmation_token"], name: "index_accounts_on_confirmation_token", unique: true
+    t.index ["email"], name: "index_accounts_on_email", unique: true
+    t.index ["reset_password_token"], name: "index_accounts_on_reset_password_token", unique: true
+    t.index ["status"], name: "index_accounts_on_status"
+    t.index ["unlock_token"], name: "index_accounts_on_unlock_token", unique: true
+  end
 
   create_table "calendar_attendees", force: :cascade do |t|
     t.bigint "event_id"
@@ -157,6 +195,42 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_25_041107) do
     t.index ["sent_at"], name: "index_conversation_threads_on_sent_at"
   end
 
+  create_table "customer_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "code"
+    t.string "name"
+    t.string "first_name"
+    t.string "last_name"
+    t.string "middle_name"
+    t.string "name_prefix"
+    t.string "name_suffix"
+    t.integer "gender"
+    t.integer "civil_status"
+    t.integer "age"
+    t.date "birth_date"
+    t.string "email"
+    t.string "msisdn"
+    t.string "address_line_1"
+    t.string "address_line_2"
+    t.string "state"
+    t.string "city"
+    t.string "zipcode"
+    t.string "country_code", limit: 3
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.vector "embedding", limit: 1024
+    t.tsvector "tsv_name"
+    t.index ["birth_date"], name: "index_customer_records_on_birth_date"
+    t.index ["code"], name: "index_customer_records_on_code", unique: true
+    t.index ["created_at"], name: "index_customer_records_on_created_at"
+    t.index ["email"], name: "index_customer_records_on_email"
+    t.index ["embedding"], name: "index_customer_records_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["msisdn"], name: "index_customer_records_on_msisdn"
+    t.index ["tsv_name"], name: "index_customer_records_on_tsv_name", using: :gin
+    t.index ["updated_at"], name: "index_customer_records_on_updated_at"
+  end
+
   create_table "good_job_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -256,6 +330,29 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_25_041107) do
     t.datetime "updated_at", null: false
     t.index ["medium", "identifier"], name: "index_identities_on_medium_and_identifier", unique: true
     t.index ["user_type", "user_id"], name: "index_identities_on_user"
+  end
+
+  create_table "org_affiliations", force: :cascade do |t|
+    t.bigint "account_id"
+    t.bigint "organization_id"
+    t.bigint "roles", default: 0, null: false
+    t.datetime "switched_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_org_affiliations_on_account_id"
+    t.index ["organization_id"], name: "index_org_affiliations_on_organization_id"
+    t.index ["roles"], name: "index_org_affiliations_on_roles"
+  end
+
+  create_table "organizations", force: :cascade do |t|
+    t.string "name"
+    t.text "summary"
+    t.text "details"
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
+    t.jsonb "features"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "patient_accounts", force: :cascade do |t|
@@ -439,5 +536,32 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_25_041107) do
     t.index ["account_id"], name: "index_practitioner_records_on_account_id"
     t.index ["organization_id"], name: "index_practitioner_records_on_organization_id"
     t.index ["role"], name: "index_practitioner_records_on_role"
+  end
+
+  create_table "provider_profiles", force: :cascade do |t|
+    t.bigint "account_id"
+    t.integer "status"
+    t.bigint "roles", default: 0, null: false
+    t.string "code"
+    t.string "name"
+    t.string "first_name"
+    t.string "last_name"
+    t.string "middle_name"
+    t.string "name_prefix"
+    t.string "name_suffix"
+    t.integer "gender"
+    t.date "birth_date"
+    t.string "locale", default: "en"
+    t.string "timezone", default: "Asia/Manila"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.vector "embedding", limit: 1024
+    t.tsvector "tsv_name"
+    t.index ["account_id"], name: "index_provider_profiles_on_account_id"
+    t.index ["code"], name: "index_provider_profiles_on_code", unique: true
+    t.index ["embedding"], name: "index_provider_profiles_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["roles"], name: "index_provider_profiles_on_roles"
+    t.index ["status"], name: "index_provider_profiles_on_status"
+    t.index ["tsv_name"], name: "index_provider_profiles_on_tsv_name", using: :gin
   end
 end

@@ -6,14 +6,14 @@ module Conversation
 
     enum :status, {active: 0, archived: 1}, prefix: true
 
+    serialize :messages, coder: YAML
+
     belongs_to :owner
 
     belongs_to :author # Contact::Messenger
     belongs_to :recipient # Contact::FacebookPage
 
-    has_many :threads
-
-    serialize :messages, coder: YAML
+    has_many :threads, dependent: :destroy
 
     scope :latest, -> { active.where(last_message_at: 1.day.ago..) }
 

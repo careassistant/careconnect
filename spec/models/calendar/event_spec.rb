@@ -3,7 +3,9 @@
 require "rails_helper"
 
 RSpec.describe Calendar::Event, type: :model do
-  let(:owner) { create(:practitioner_account, :with_organizations, :setup_default_working_hours) }
+  let!(:account) { create(:account) }
+  let!(:org) { account.organizations.first }
+  let(:owner) { create(:provider_profile) }
 
   describe "#to_range_for" do
     let(:event) { create(:calendar_event, starts_at: starts_at, ends_at: ends_at, owner: owner) }
@@ -34,7 +36,8 @@ RSpec.describe Calendar::Event, type: :model do
       end
 
       it "returns the full day range for a middle day" do
-        expect(event.to_range_for("tue")).to eq(Time.zone.parse("2025-03-18 00:00:00").to_time..Time.zone.parse("2025-03-18 23:59:59").to_time.end_of_day)
+        expect(event.to_range_for("tue")).to \
+          eq(Time.zone.parse("2025-03-18 00:00:00").to_time..Time.zone.parse("2025-03-18 23:59:59").to_time.end_of_day)
       end
     end
   end
@@ -92,7 +95,9 @@ RSpec.describe Calendar::Event, type: :model do
       context "and calendar slots is 1" do
         before { Calendar::WorkingHour.update_all(slots: 1) }
 
-        its(:valid?) { is_expected.to be_falsy }
+        it "invalid on queue context" do
+          expect(subject.valid?(:queue)).to be_falsy
+        end
 
         it "valid on create_overlapping_event context" do
           expect(subject.valid?(:create_overlapping_event)).to be_truthy
@@ -109,6 +114,38 @@ RSpec.describe Calendar::Event, type: :model do
         expect(subject.starts_at.hour).to eq(23)
         expect(subject.ends_at.hour).to eq(3)
         expect(subject.ends_at.day).to eq(subject.starts_at.day + 1)
+      end
+    end
+
+    context "when two booked events overlaps" do
+      let!(:booked_calendar_event_one) do
+        build(
+          :calendar_event,
+          owner: owner,
+          booked_date: WorkingHours.next_working_time(1.day.from_now)
+        ).tap do |event|
+          event.starts_at = 1.hour.ago
+          event.duration  = 1.hour
+          event.save(context: :create_overlapping_event)
+        end
+      end
+
+      let!(:booked_calendar_event_two) do
+        build(
+          :calendar_event,
+          owner: owner,
+          booked_date: WorkingHours.next_working_time(1.day.from_now)
+        ).tap do |event|
+          event.starts_at = 1.hour.ago + 42.minutes
+          event.duration  = 1.hour
+          event.save(context: :create_overlapping_event)
+        end
+      end
+
+      let(:scheduled_date) { 1.hour.ago + 42.seconds }
+
+      it "creates the event" do
+        expect(subject.save(context: :create_overlapping_event)).to be_truthy
       end
     end
   end

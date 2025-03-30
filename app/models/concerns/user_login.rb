@@ -1,9 +1,9 @@
 # frozen_string_literal: true
+
 module UserLogin
   extend ActiveSupport::Concern
 
   included do
-
     devise :database_authenticatable,
       :registerable,
       :recoverable,
@@ -13,12 +13,13 @@ module UserLogin
       :lockable,
       :timeoutable,
       :trackable
-      # :omniauthable
+    # :omniauthable
 
-    has_many :identities, as: :user
+    has_many :identities, as: :user, dependent: :destroy
 
-    validates :email, length: { in: 6..256, allow_blank: true },
-                      format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true },
-                      uniqueness: { case_sensitive: false }
+    validates :email,
+      length: {in: 6..256, allow_blank: true},
+      format: {with: URI::MailTo::EMAIL_REGEXP, allow_blank: true},
+      uniqueness: {case_sensitive: false}
   end
 end

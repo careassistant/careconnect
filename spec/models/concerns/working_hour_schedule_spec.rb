@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "rails_helper"
 
 RSpec.describe WorkingHourSchedule, type: :model do
@@ -86,6 +88,39 @@ RSpec.describe WorkingHourSchedule, type: :model do
       context "when datetime is max date limit" do
         it "returns true if the datetime is within blocked hours" do
           allow(owner.feature_flags).to receive(:max_future_date).and_return(datetime)
+          expect(owner.events.blocked?(datetime)).to be_truthy
+        end
+      end
+
+      context "when two booked events overlaps" do
+        let!(:booked_calendar_event_one) do
+          build(
+            :calendar_event,
+            owner: owner,
+            booked_date: WorkingHours.next_working_time(1.day.from_now)
+          ).tap do |event|
+            event.starts_at = 1.hour.ago
+            event.duration  = 1.hour
+            event.save(context: :create_overlapping_event)
+          end
+        end
+
+        let!(:booked_calendar_event_two) do
+          build(
+            :calendar_event,
+            owner: owner,
+            booked_date: WorkingHours.next_working_time(1.day.from_now)
+          ).tap do |event|
+            event.starts_at = 1.hour.ago + 42.minutes
+            event.duration  = 1.hour
+            event.save(context: :create_overlapping_event)
+          end
+        end
+
+        let(:datetime) { 1.hour.ago }
+
+        it "test blocked? datetime successfully" do
+          expect(owner.events.status_in_session.blocked?(datetime)).to be_falsy
           expect(owner.events.blocked?(datetime)).to be_truthy
         end
       end
@@ -184,6 +219,60 @@ RSpec.describe WorkingHourSchedule, type: :model do
     describe ".setup_default_working_hours" do
       it "sets up default working hours for the owner" do
         expect { owner.working_hours.setup_default_working_hours }.to change { owner.working_hours.count }.from(0)
+      end
+    end
+  end
+
+  describe ".available_on" do
+    let!(:available_providers) { create_list(:provider_profile, 2) }
+    let!(:busy_provider) { create(:provider_profile) }
+    let(:datetime) { 1.day.ago..1.day.from_now }
+
+    context "when all providers are available" do
+      subject { Provider::Profile.available_on(datetime: datetime) }
+
+      it "also include busy provider is available" do
+        is_expected.to include(busy_provider)
+        is_expected.to include(*available_providers)
+      end
+    end
+
+    context "when busy provider is not available tomorrow" do
+      subject { Provider::Profile.available_on(datetime: datetime) }
+
+      let(:datetime) { 1.day.from_now }
+
+      let!(:holiday_once_tomorrow) { create(:calendar_schedule, :once_holiday, owner: busy_provider) }
+
+      it "excludes the busy provider" do
+        is_expected.to include(*available_providers)
+        is_expected.not_to include(busy_provider)
+      end
+    end
+
+    context "when busy provider is not available for a week" do
+      subject { Provider::Profile.available_on(datetime: datetime) }
+
+      let(:datetime) { 1.day.from_now }
+
+      let!(:one_week_holiday) { create(:calendar_schedule, :once_holiday, owner: busy_provider) }
+
+      it "excludes the busy provider" do
+        is_expected.to include(*available_providers)
+        is_expected.not_to include(busy_provider)
+      end
+    end
+
+    context "when busy provider has no working hour schedule on that day" do
+      subject { Provider::Profile.available_on(datetime: datetime) }
+
+      let(:datetime) { 1.day.from_now }
+
+      let!(:no_working_hour) { busy_provider.working_hours.where(wday: datetime.wday).delete_all }
+
+      it "excludes the busy provider" do
+        is_expected.to include(*available_providers)
+        is_expected.not_to include(busy_provider)
       end
     end
   end

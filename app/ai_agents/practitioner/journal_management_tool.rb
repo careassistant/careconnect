@@ -2,7 +2,6 @@
 
 module Practitioner
   class JournalManagementTool < ApplicationTool
-    extend Langchain::ToolDefinition
 
     option :practitioner
 

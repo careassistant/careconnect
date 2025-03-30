@@ -3,12 +3,15 @@
 module ToStringAttributes
   extend ActiveSupport::Concern
 
+  SKIP_TYPE = [:vector, :uuid, :tsvector].freeze
+
+  # rubocop:disable Metrics/BlockLength
   included do
     # This method will convert the record to a string representation
     def to_s(*attrs, values_only: false)
       if attrs.empty?
         attrs = self.class.columns.filter_map do |c|
-          c.name unless [:vector, :uuid, :tsvector].include?(c.type)
+          c.name unless SKIP_TYPE.include?(c.type)
         end
       end
 
@@ -30,17 +33,23 @@ module ToStringAttributes
 
     private
 
-    def to_string_json(*attrs)
-      Jbuilder.encode do |json|
+    def to_string_json(...)
+      to_string_hash(...).to_json
+    end
+
+    def to_string_hash(*attrs, locale_prefix: nil)
+      Jbuilder.new do |json|
         attrs.each do |attribute|
           value = send(attribute)
           next if value.blank?
 
-          json.set!(self.class.human_attribute_name(attribute), value)
+          locale = [locale_prefix, attribute].compact.join(".")
+          json.set!(self.class.human_attribute_name(locale), value)
         end
-      end
+      end.attributes!
     end
   end
+  # rubocop:enable Metrics/BlockLength
 
   module ClassMethods
     def to_string(name, attributes:)
@@ -49,7 +58,11 @@ module ToStringAttributes
       end
 
       define_method :"to_string_json_#{name}" do
-        to_string_json(*Array(attributes))
+        to_string_json(*Array(attributes), locale_prefix: name)
+      end
+
+      define_method :"to_string_hash_#{name}" do
+        to_string_hash(*Array(attributes), locale_prefix: name)
       end
     end
   end

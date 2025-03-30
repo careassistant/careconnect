@@ -6,7 +6,7 @@ module Calendar
 
     belongs_to :owner, polymorphic: true
 
-    has_many :events
+    has_many :events, dependent: :destroy
 
     def wday_sym
       WDAY.key(wday)
@@ -32,17 +32,27 @@ module Calendar
 
           [
             wday,
-            time_ranges.map do|range|
+            time_ranges.map do |range|
               [
-                range.begin.strftime(format: '%-l%P'),
-                range.end.strftime(format: '%-l%P')
-              ].join(' to ')
+                range.begin.strftime(format: "%-l%P"),
+                range.end.strftime(format: "%-l%P")
+              ].join(" to ")
             end.to_sentence
           ].join(": ")
         end.join("\n")
       end
 
-      def set_default_for(owner)
+      def available_on(datetime:)
+        start_date, end_date = if datetime.is_a?(Range)
+                                 [datetime.begin.beginning_of_day, datetime.end.end_of_day]
+                               else
+                                 [datetime.beginning_of_day, datetime.end_of_day]
+                               end
+
+        where(wday: (start_date.to_date..end_date.to_date).map(&:wday))
+      end
+
+      def default_for(owner)
         WorkingHours::Config.working_hours.each do |wday, hours|
           hours.each do |range|
             create(

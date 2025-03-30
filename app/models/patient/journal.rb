@@ -6,10 +6,8 @@ module Patient
   class Journal < ApplicationRecord
     include Hashid::Rails
 
+    enum :status, {draft: 0, published: 1}, prefix: true
+
     belongs_to :record
-    enum :status, [
-      :draft,
-      :published
-    ], prefix: true
   end
 end

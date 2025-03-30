@@ -2,7 +2,6 @@
 
 module Practitioner
   class PatientManagementTool < ApplicationTool
-    extend Langchain::ToolDefinition
 
     option :practitioner
 

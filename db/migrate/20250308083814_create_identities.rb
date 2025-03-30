@@ -11,7 +11,6 @@ class CreateIdentities < ActiveRecord::Migration[8.0]
       t.timestamps null: false
 
       t.index [ :medium, :identifier ], unique: true
-      # t.index [ :user_id ]
     end
   end
 end

@@ -5,15 +5,10 @@ module Patient
   class Permission < ApplicationRecord
     include Hashid::Rails
 
+    enum :status, {authored: 0, pending: 1, granted: 2, revoked: 3}, prefix: :status
+
     belongs_to :account
     belongs_to :record, type: :uuid
-    belongs_to :provider, class_name: 'Practitioner::Organization'
-
-    enum :status [
-      :authored,
-      :pending,
-      :granted,
-      :revoked
-    ], prefix: :status
+    belongs_to :provider, class_name: "Practitioner::Organization"
   end
 end
