@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 class ApplicationAgent < ApplicationBase
+  extend ActiveModel::Translation
   RESULT_LIMIT                 = 20
   NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
-  extend ActiveModel::Translation
-
   def llm
-    @llm ||= llm_openai
+    # @llm ||= llm_openai
+    @llm ||= vllm_openai
     # @llm ||= llm_mistralai
 
     # NOTE: langchainrb assistant doesn't support awsbedrock
@@ -22,6 +22,16 @@ class ApplicationAgent < ApplicationBase
     # WARN: not working for my use cases
     # @llm ||= llm_ollama("granite3-moe:3b")
     # @llm ||= llm_ollama("hermes3:8b")
+  end
+
+  def vllm_openai
+    Langchain::LLM::OpenAI.new(
+      api_key: ENV.fetch("OPENAI_API_KEY"),
+      default_options: {chat_model: "NousResearch/Hermes-2-Pro-Llama-3-8B"},
+      llm_options: {
+        uri_base: 'http://localhost:8000/'
+      }
+    )
   end
 
   def llm_mistralai

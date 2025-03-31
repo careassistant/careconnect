@@ -4,7 +4,7 @@ module Conversation
   class Record < ApplicationRecord
     include Hashid::Rails
     include Redis::Objects
-    TIMEOUT_IN_SECONDS = 3
+    TIMEOUT_IN_SECONDS = 60.seconds.to_i
     LLM_MESSAGE_LIMIT  = 100
 
     enum :status, {active: 0, archived: 1, failure: 2}, prefix: true

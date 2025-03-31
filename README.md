@@ -35,6 +35,34 @@ unzip -q libtorch.zip
 bundle config build.torch-rb --with-torch-dir=$(pwd)/vendor/libtorch
 ```
 
+### vLLM
+
+```
+cd ~/
+uv venv vllm --python 3.12 --seed
+source ~/vllm/bin/activate
+```
+
+```
+git clone https://github.com/vllm-project/vllm.git
+cd vllm
+pip install -r requirements/cpu.txt
+pip install -e .
+```
+
+```
+export VLLM_CPU_KVCACHE_SPACE=80
+export VLLM_CPU_OMP_THREADS_BIND=0-29
+vllm serve facebook/opt-125m
+vllm serve ZySec-AI/gemma-3-27b-tools --enable-auto-tool-choice --tool-call-parser hermes
+vllm serve Qwen/Qwen2.5-1.5B-Instruct
+vllm serve NousResearch/Hermes-2-Pro-Llama-3-8B --chat-template examples/tool_chat_template_hermes.jinja --enable-auto-tool-choice --tool-call-parser hermes
+```
+
+#### list of available models
+
+http://localhost:8000/v1/models
+
 ### ollama
 
 ```
