@@ -7,5 +7,9 @@ FactoryBot.define do
     birth_date { Faker::Date.birthday }
     email { Faker::Internet.email(name: name) }
     msisdn { Faker::PhoneNumber.cell_phone_in_e164 }
+
+    trait :fixed_code do
+      code { 'C23NQ' }
+    end
   end
 end

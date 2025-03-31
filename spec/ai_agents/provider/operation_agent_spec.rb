@@ -30,11 +30,6 @@ RSpec.describe Provider::OperationAgent, type: :model do
     describe "Customer record procedure" do
       context "when create new customer" do
         let(:customer) { build(:customer_record) }
-        let(:host) do
-          URI.parse(
-            assistant.llm.client.instance_variable_get(:@uri_base)
-          ).host
-        end
 
         it "creates a new customer record" do
           expect do
@@ -44,7 +39,18 @@ RSpec.describe Provider::OperationAgent, type: :model do
           end.to change(Customer::Record, :count).by(1)
         end
       end
-      context "when updating customer"
+
+      context "when updating customer" do
+        let!(:customer) { create(:customer_record, :fixed_code) }
+
+        it "updates customer birthday and email" do
+          expect do
+            llm_chat("update customer #{customer.full_name} birthday to jan 1 1980 and email to hello@world.com")
+            customer.reload
+          end.to change(customer, :birth_date).to(Date.parse("jan 1 1980"))
+            .and change(customer, :email).to("hello@world.com")
+        end
+      end
       context "when search customer" do
         context "with name"
         context "with address"
