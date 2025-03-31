@@ -24,3 +24,4 @@ VCR.configure do |config|
     end
   end
 end
+

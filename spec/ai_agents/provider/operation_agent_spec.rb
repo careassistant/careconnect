@@ -4,6 +4,7 @@ require "rails_helper"
 
 RSpec.describe Provider::OperationAgent, type: :model do
   let(:operation_agent) { described_class.new }
+  let(:assistant) { operation_agent.assistant }
 
   describe "#query_string_fields" do
     it "returns a sentence of query string fields" do
@@ -17,41 +18,58 @@ RSpec.describe Provider::OperationAgent, type: :model do
     end
   end
 
-  describe "#instructions" do
+  describe "#instructions", type: :llm_chat do
+    let!(:account) { create(:account) }
+    let!(:org) { account.organizations.first }
+    let!(:pros) { create_list(:provider_profile, 2) }
+
     it "returns the correct instructions" do
       expect(operation_agent.instructions).to include("You are an AI Business Operation Assistant")
     end
-  end
 
-  describe 'assistant operations', type: :llm do
-    describe 'Customer record procedure' do
-      context 'when create new customer'
-      context 'when updating customer'
-      context 'when search customer' do
-        context 'with name'
-        context 'with address'
-        context 'with birthday'
-        context 'with creation date'
+    describe "Customer record procedure" do
+      context "when create new customer" do
+        let(:customer) { build(:customer_record) }
+        let(:host) do
+          URI.parse(
+            assistant.llm.client.instance_variable_get(:@uri_base)
+          ).host
+        end
+
+        it "creates a new customer record" do
+          expect do
+            llm_chat("add new customer #{customer.full_name}, 43, dakila malolos bulacan")
+            llm_chat("yes")
+            llm_chat("save")
+          end.to change(Customer::Record, :count).by(1)
+        end
+      end
+      context "when updating customer"
+      context "when search customer" do
+        context "with name"
+        context "with address"
+        context "with birthday"
+        context "with creation date"
       end
     end
 
-    describe 'Customer queue management procedure' do
-      context 'when queueing a customer to any pro' do
-        context 'with existing customer'
-        context 'with new customer'
+    describe "Customer queue management procedure" do
+      context "when queueing a customer to any pro" do
+        context "with existing customer"
+        context "with new customer"
       end
 
-      context 'when queueing a customer to a pro' do
-        context 'with existing queued customer'
+      context "when queueing a customer to a pro" do
+        context "with existing queued customer"
       end
 
-      context 'when serving queued customer'
+      context "when serving queued customer"
 
-      context 'when showing all available pro'
+      context "when showing all available pro"
 
-      context 'when showing all queued customer'
+      context "when showing all queued customer"
 
-      context 'when ending in session customer'
+      context "when ending in session customer"
     end
   end
 end

@@ -26,4 +26,5 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym 'SMS'
   inflect.acronym 'SES'
   inflect.acronym 'AI'
+  inflect.acronym 'LLM'
 end
