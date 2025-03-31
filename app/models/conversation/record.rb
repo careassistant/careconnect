@@ -77,7 +77,7 @@ module Conversation
     # Faraday::TooManyRequestsError gets raise if there is throlling limit
     # Timeout::Error raised if it maxed out on waiing for response
     def complete!
-      return if status_failure?
+      return unless status_active?
 
       assistant.run!
       Timeout.timeout(TIMEOUT_IN_SECONDS) do
@@ -87,8 +87,8 @@ module Conversation
     # WARN: bad request, issues with assistant.messages
     rescue Faraday::BadRequestError
       status_failure!
-      @assistant = nil # INFO:  re instantiate assistant
-      llm_messages.clear # INFO: unfortunately message context can't be saved
+      # @assistant = nil # INFO:  re instantiate assistant
+      # llm_messages.clear # INFO: unfortunately message context can't be saved
     end
 
     def add_message_callback(message)
