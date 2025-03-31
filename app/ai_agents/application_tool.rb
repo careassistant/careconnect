@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
 class ApplicationTool < ApplicationBase
-  RESULT_LIMIT                 = 20
-  NEIGHBOR_DISTANCE_TOLERENACE = 0.20
-
   extend Langchain::ToolDefinition
   extend ActiveModel::Translation
+  RESULT_LIMIT                 = 20
+  NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
   protected
 

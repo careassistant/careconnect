@@ -166,8 +166,8 @@ module Customer
 
       [
         "Success:",
-        profiles.map(&:to_string_json_queue).join("\n")
-      ].join("\n")
+        profiles.map(&:full_name).join(" ")
+      ].join(" ")
     end
 
     def available_profiles
