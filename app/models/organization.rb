@@ -3,6 +3,7 @@
 class Organization < ApplicationRecord
   include WorkingHourSchedule
   include HasManyContacts
+  include Hashid::Rails
 
   has_many :affiliations, dependent: :destroy
   has_many :accounts, through: :affiliations

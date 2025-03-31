@@ -1,8 +1,9 @@
 # TODO in order of priority
 
-- [ ] conversation persistence
+- [x] conversation persistence
   - store threads in redis
   - once conversation is archive, persists all redis messages in db
+- [ ] install vLLM
 - [ ] apartment gem, tenancy
 - [ ] full unit test
 - [ ] Good Job

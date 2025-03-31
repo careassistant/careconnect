@@ -4,13 +4,13 @@ class CreateConversationRecords < ActiveRecord::Migration[8.0]
   def change
     create_table :conversation_records do |t|
       t.belongs_to :owner, polymorphic: true
-      t.belongs_to :author, polymorphic: true
+      t.belongs_to :channel, polymorphic: true
       t.belongs_to :recipient, polymorphic: true
 
       t.integer :status, index: true
+      t.string :state
 
       t.text :summary
-      t.text :messages # Langchain::Assistant::Messages
 
       t.datetime :archived_at
       t.datetime :last_message_at

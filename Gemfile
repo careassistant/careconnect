@@ -23,6 +23,7 @@ gem "faraday"
 gem "good_job"
 gem "good_migrations"
 gem "hashid-rails"
+gem "hiredis"
 gem "icalendar" # https://stackoverflow.com/a/40407600
 gem "ice_cube"
 gem "importmap-rails"
@@ -42,6 +43,7 @@ gem "phonelib"
 gem "propshaft"
 gem "puma", ">= 5.0"
 gem "rails", "~> 8.0.1" # gem "rack-attack" gem "rails-healthcheck"
+gem "redis-objects"
 gem "rrule"
 gem "ruby-openai"
 gem "ruby_postal", require: "ruby_postal/parser"
@@ -90,6 +92,7 @@ group :test do
   # gem "database_cleaner-redis"
   gem "rspec-its"
   gem "selenium-webdriver", require: false
+  gem "shoulda-matchers"
   gem "vcr"
   gem "webmock"
 end
