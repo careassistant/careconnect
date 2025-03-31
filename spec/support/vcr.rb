@@ -5,11 +5,13 @@ require "vcr"
 VCR.configure do |config|
   config.hook_into :webmock
   config.allow_http_connections_when_no_cassette = false
-  config.ignore_localhost                        = true
+
+  config.ignore_localhost = true
   config.ignore_host "chromedriver.storage.googleapis.com"
-  config.cassette_library_dir                    = File.expand_path("../cassettes", __dir__)
+
+  config.cassette_library_dir = File.expand_path("../cassettes", __dir__)
   config.configure_rspec_metadata!
-  config.default_cassette_options                = {
+  config.default_cassette_options = {
     # Enable automatic expiration and re-recording of cassettes
     # re_record_interval: 1.week,
     record: ENV["CI"] ? :none : :once,
@@ -24,4 +26,3 @@ VCR.configure do |config|
     end
   end
 end
-

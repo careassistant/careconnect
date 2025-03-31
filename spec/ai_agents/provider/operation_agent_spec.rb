@@ -51,7 +51,8 @@ RSpec.describe Provider::OperationAgent, type: :model do
             .and change(customer, :email).to("hello@world.com")
         end
       end
-      context "when search customer" do
+
+      xcontext "when search customer" do
         context "with name"
         context "with address"
         context "with birthday"

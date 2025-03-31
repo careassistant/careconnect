@@ -5,7 +5,7 @@ module Conversation
     include Hashid::Rails
     include Redis::Objects
     TIMEOUT_IN_SECONDS = 3
-    LLM_MESSAGE_LIMIT  = 100
+    LLM_MESSAGE_LIMIT  = 50
 
     enum :status, {active: 0, archived: 1, failure: 2}, prefix: true
 
