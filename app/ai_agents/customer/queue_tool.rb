@@ -200,7 +200,6 @@ module Customer
       event.status    = :in_session
       event.starts_at = Time.zone.now
       event.ends_at   = nil
-
       return "Failure: #{event.errors.full_messages.to_sentence}" unless event.valid?(:queue)
 
       event.save!(context: :queue)

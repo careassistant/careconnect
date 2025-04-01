@@ -98,3 +98,9 @@ bin/rake fix
 > A small number of Rubocop's auto-corrections are considered "unsafe" and may
 > occasionally produce incorrect results. After running `fix`, you should
 > review the changes and make sure the code still works as intended.
+
+# Testing
+
+> [!TIP] VCR testing
+> example with `vcr: { tag: :rerecord }` resets and rerecord cassettes
+> remove the tag once test is satified

@@ -73,7 +73,7 @@ module Provider
       Serving #{Customer.t(:term)} queue operation procedure below.
       - can show available #{Provider.t(:term)}
       - can show all queued #{Customer.t(:term)} for the day
-      - if customer name is given search for queued #{Customer.t(:term)} #{Calendar.t(:queue_id)}
+      - if customer name is given search for queued #{Customer.t(:term)} #{Customer.t(:name)} and acquire #{Customer.t(:term)} #{Calendar.t(:queue_id)}
       - if there is no #{Provider.t(:term)} #{Provider.t(:code)} given, fetch all available #{Provider.t(:term)} and round robin assign available #{Provider.t(:term)} #{Provider.t(:code)}
 
       End session #{Customer.t(:term)} operation procedure below.

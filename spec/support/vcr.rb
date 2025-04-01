@@ -51,3 +51,18 @@ module VCR::RSpec::Metadata
     end
   end
 end
+
+RSpec.configure do |config|
+  def check_vcr_rerecord_mode
+    cassette = VCR.current_cassette
+    return unless cassette.present?
+    return unless cassette.tags.include?(:rerecord) || ENV['RERECORD_CASSETTES']
+    raise ':rerecord tag used in non-test env' unless Rails.env.test?
+
+    File.write(cassette.file, '') if File.file?(cassette.file)
+  end
+
+  config.before :example do
+    check_vcr_rerecord_mode
+  end
+end

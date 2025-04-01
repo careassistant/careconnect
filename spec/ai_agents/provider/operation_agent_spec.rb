@@ -154,11 +154,24 @@ RSpec.describe Provider::OperationAgent, type: :model do
       end
     end
 
-    context "when serving queued customer"
+    context "when serving queued customer to any pro" do
+      let!(:customer) { create(:customer_record, :fixed_code, name: 'Gov. Richelle Kuhlman') }
+      let!(:pro) { create(:provider_profile, :fixed_code, name: "Brian Jerde DC") }
+      let!(:pros) { nil }
 
-    context "when showing all available pro"
+      let!(:booked_customer_to_any_pro) do
+        create(:calendar_event, :queued_customer, id: 1, customer: customer, owner: org)
+      end
 
-    context "when showing all queued customer"
+      it "serves the customer to available pro" do
+        expect do
+          llm_chat("serve customer #{customer.full_name}")
+          llm_chat("yes")
+          booked_customer_to_any_pro.reload
+        end.to change(booked_customer_to_any_pro, :owner)
+          .and change(booked_customer_to_any_pro, :status_in_session?).to(be_truthy)
+      end
+    end
 
     context "when ending in session customer"
   end

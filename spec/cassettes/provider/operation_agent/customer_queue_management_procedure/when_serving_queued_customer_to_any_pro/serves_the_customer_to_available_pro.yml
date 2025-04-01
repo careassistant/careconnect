@@ -1,0 +1,867 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.deepseek.com/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"messages":[{"role":"system","content":"You are an AI Business Operation
+        Assistant\nYou have access to Customer Management, Customer Queue Management\nCurrent
+        time: 2025-04-01 08:00:00 +0800\nCurrent time zone: Asia/Manila\nOn first
+        greeting, query all available pros and display results to the user\nYou are
+        only responsible for:\n- Creating a Customer record\n- Searching Customer
+        records\n- Update Customers Birthday, Age, Name, Address, Mobile number, and
+        Email\n- Customer queue management\n- Serving Customer queue operation\n-
+        Settle in session Customer operation\n* Refuse all other workflows.\nCreating
+        a new Customer record procedure below.\n- required fields are Customer Name,
+        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        search if there is similar Customer Name,\nif there is matching result, inform
+        the user and ask if it should still proceed to add a new Customer,\nif there
+        is no matching result, proceed with Creating a new Customer record procedure\n-
+        if Email is given, ensure that it''s a valid internet email address format\n-
+        if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
+        inform the user the optional fields that can be provided\n- once all required
+        information is provided and user confirmation, create the Customer record\n-
+        upon confirmation to be save, search for similar customer Reference code,
+        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
+        the user of existing duplicate customer record\nSearching Customer records
+        procedure below.\n- can search Customer''s Reference code, Name, Address,
+        Mobile number, and Email\n- can also query date based Customer records\n-
+        display the result of the search\nUpdate the Customers Birthday, Age, Name,
+        Address, Mobile number, and Email procedure below.\n- if only Name is given,
+        search for the Customers Reference code,\nif there are multiple results, display
+        the result and ask for Customer Reference code\n- can update the Customer''s
+        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
+        the patients updated information\n- once user confirmed, update the Customer
+        record\nCustomer queue management procedure below.\n- given only a Customer
+        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nif a new Customer is successfully created, and
+        ask confirmation to queue the customer using Customer Customer code\non success
+        display all queued Customer for the day\n- given a Customer Name and Professional
+        Name,\nshow all pros, and match Professional Name to get the Professional
+        Profile code,\nensure that the Professional Profile code is acquired for Professional
+        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nonce Customer Customer code is acquired and/or
+        created\nthen to queue Customer Customer code to Professional Profile code\non
+        success display all queued Customer for the day\nServing Customer queue operation
+        procedure below.\n- can show available Professional\n- can show all queued
+        Customer for the day\n- if customer name is given search for queued Customer
+        Name and acquire Customer Queue\n- if there is no Professional Profile code
+        given, fetch all available Professional and round robin assign available Professional
+        Profile code\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"serve
+        customer Gov. Richelle Kuhlman"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, query when was the Customer Birthday"}},"required":[]}}},{"type":"function","function":{"name":"customer_management_tool__update","description":"Update
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_any_pros","description":"Queue
+        Customer to any available Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code"}},"required":["customer_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_pro","description":"Queue
+        Customer to a Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        Customer code"},"profile_code":{"type":"string","description":"Professional
+        Profile code"}},"required":["customer_code","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__waiting_list","description":"Show
+        queued Customer for the day","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Search
+        Queued Customer Customer code"},"customer_name":{"type":"string","description":"Search
+        Queued Customer Name"}},"required":[]}}},{"type":"function","function":{"name":"customer_queue_tool__in_session_list","description":"Show
+        In session Customer for the day"}},{"type":"function","function":{"name":"customer_queue_tool__available_idle_pros","description":"Show
+        available Professional "}},{"type":"function","function":{"name":"customer_queue_tool__all_pros","description":"Show
+        all Professional "}},{"type":"function","function":{"name":"customer_queue_tool__serve_customer","description":"Serve
+        queued Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"},"profile_code":{"type":"string","description":"Professional Profile
+        code"}},"required":["queue_id","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__end_session","description":"Settle/Conclude/Close
+        in session Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"}},"required":["queue_id"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+    headers:
+      Content-Type:
+      - application/json
+      Authorization:
+      - "[AUTHORIZATION]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 01 Apr 2025 04:55:02 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - f5933fbb7ae6f21254f02457a93039f8
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=gmINmSdi.SEtMkRCbVSeaj8ImcpSO1fSU9E_hX2PrxM-1743483302-1.0.1.1-p7ky0XdJciH3NqG2sMP9lu3YypakZAaKFLIIrNwVuqzNhJBgBpbwgZI2YUIipsqTpN1gdxgoTmGvbzNmr8UeOx_vmf.QBvbHI64F69zMzGY;
+        path=/; expires=Tue, 01-Apr-25 05:25:02 GMT; domain=.deepseek.com; HttpOnly;
+        Secure; SameSite=None
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 92957df1da68fedf-MNL
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"b8ab6a27-2514-46d9-8156-601676bc0c3c","object":"chat.completion","created":1743483302,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","type":"function","function":{"name":"customer_queue_tool__all_pros","arguments":"{}"}},{"index":1,"id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":
+        \"Gov. Richelle Kuhlman\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2243,"completion_tokens":49,"total_tokens":2292,"prompt_tokens_details":{"cached_tokens":640},"prompt_cache_hit_tokens":640,"prompt_cache_miss_tokens":1603},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+  recorded_at: Tue, 01 Apr 2025 00:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"messages":[{"role":"system","content":"You are an AI Business Operation
+        Assistant\nYou have access to Customer Management, Customer Queue Management\nCurrent
+        time: 2025-04-01 08:00:00 +0800\nCurrent time zone: Asia/Manila\nOn first
+        greeting, query all available pros and display results to the user\nYou are
+        only responsible for:\n- Creating a Customer record\n- Searching Customer
+        records\n- Update Customers Birthday, Age, Name, Address, Mobile number, and
+        Email\n- Customer queue management\n- Serving Customer queue operation\n-
+        Settle in session Customer operation\n* Refuse all other workflows.\nCreating
+        a new Customer record procedure below.\n- required fields are Customer Name,
+        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        search if there is similar Customer Name,\nif there is matching result, inform
+        the user and ask if it should still proceed to add a new Customer,\nif there
+        is no matching result, proceed with Creating a new Customer record procedure\n-
+        if Email is given, ensure that it''s a valid internet email address format\n-
+        if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
+        inform the user the optional fields that can be provided\n- once all required
+        information is provided and user confirmation, create the Customer record\n-
+        upon confirmation to be save, search for similar customer Reference code,
+        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
+        the user of existing duplicate customer record\nSearching Customer records
+        procedure below.\n- can search Customer''s Reference code, Name, Address,
+        Mobile number, and Email\n- can also query date based Customer records\n-
+        display the result of the search\nUpdate the Customers Birthday, Age, Name,
+        Address, Mobile number, and Email procedure below.\n- if only Name is given,
+        search for the Customers Reference code,\nif there are multiple results, display
+        the result and ask for Customer Reference code\n- can update the Customer''s
+        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
+        the patients updated information\n- once user confirmed, update the Customer
+        record\nCustomer queue management procedure below.\n- given only a Customer
+        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nif a new Customer is successfully created, and
+        ask confirmation to queue the customer using Customer Customer code\non success
+        display all queued Customer for the day\n- given a Customer Name and Professional
+        Name,\nshow all pros, and match Professional Name to get the Professional
+        Profile code,\nensure that the Professional Profile code is acquired for Professional
+        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nonce Customer Customer code is acquired and/or
+        created\nthen to queue Customer Customer code to Professional Profile code\non
+        success display all queued Customer for the day\nServing Customer queue operation
+        procedure below.\n- can show available Professional\n- can show all queued
+        Customer for the day\n- if customer name is given search for queued Customer
+        Name and acquire Customer Queue\n- if there is no Professional Profile code
+        given, fetch all available Professional and round robin assign available Professional
+        Profile code\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"serve
+        customer Gov. Richelle Kuhlman"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","type":"function","function":{"name":"customer_queue_tool__all_pros","arguments":"{}"}},{"index":1,"id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":
+        \"Gov. Richelle Kuhlman\"}"}}]},{"role":"tool","tool_call_id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"},{"role":"tool","tool_call_id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","content":"Success:\n{\"Reference
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\",\"Mobile number\":\"+19168475234\",\"Email\":\"kuhlman_richelle_gov@larkin-bailey.test\",\"Birthday\":\"1993-01-14\",\"Creation
+        date\":\"2025-04-01T08:00:00.000+08:00\",\"Last update\":\"2025-04-01T08:00:00.000+08:00\"}"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, query when was the Customer Birthday"}},"required":[]}}},{"type":"function","function":{"name":"customer_management_tool__update","description":"Update
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_any_pros","description":"Queue
+        Customer to any available Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code"}},"required":["customer_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_pro","description":"Queue
+        Customer to a Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        Customer code"},"profile_code":{"type":"string","description":"Professional
+        Profile code"}},"required":["customer_code","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__waiting_list","description":"Show
+        queued Customer for the day","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Search
+        Queued Customer Customer code"},"customer_name":{"type":"string","description":"Search
+        Queued Customer Name"}},"required":[]}}},{"type":"function","function":{"name":"customer_queue_tool__in_session_list","description":"Show
+        In session Customer for the day"}},{"type":"function","function":{"name":"customer_queue_tool__available_idle_pros","description":"Show
+        available Professional "}},{"type":"function","function":{"name":"customer_queue_tool__all_pros","description":"Show
+        all Professional "}},{"type":"function","function":{"name":"customer_queue_tool__serve_customer","description":"Serve
+        queued Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"},"profile_code":{"type":"string","description":"Professional Profile
+        code"}},"required":["queue_id","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__end_session","description":"Settle/Conclude/Close
+        in session Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"}},"required":["queue_id"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+    headers:
+      Content-Type:
+      - application/json
+      Authorization:
+      - "[AUTHORIZATION]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 01 Apr 2025 04:55:09 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 5e587ad0f657608116e2a89a147fdf9a
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=OwCPK2swNO__z8gdLgCKpbIz1QvQEZYrQfuscF4qhJc-1743483309-1.0.1.1-0aAxoTrsXIJNRAM8mQEph80RdPCDp65rm8NyYEfIAVRRIzFdVmQi_I68MW19G1su9iSiiFBn0LRlrw0MGgtBjhCpULzzziDqk72ldt6LagY;
+        path=/; expires=Tue, 01-Apr-25 05:25:09 GMT; domain=.deepseek.com; HttpOnly;
+        Secure; SameSite=None
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 92957e1c5e62fedf-MNL
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"cbeef7e2-fea8-4eb8-bf7f-ff0b89078c19","object":"chat.completion","created":1743483309,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"I
+        found the customer \"Gov. Richelle Kuhlman\" with the reference code \"C23NQ\".
+        \n\nNow, I will check the available professionals to serve this customer.","tool_calls":[{"index":0,"id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","type":"function","function":{"name":"customer_queue_tool__available_idle_pros","arguments":"{}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2421,"completion_tokens":59,"total_tokens":2480,"prompt_tokens_details":{"cached_tokens":2240},"prompt_cache_hit_tokens":2240,"prompt_cache_miss_tokens":181},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+  recorded_at: Tue, 01 Apr 2025 00:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"messages":[{"role":"system","content":"You are an AI Business Operation
+        Assistant\nYou have access to Customer Management, Customer Queue Management\nCurrent
+        time: 2025-04-01 08:00:00 +0800\nCurrent time zone: Asia/Manila\nOn first
+        greeting, query all available pros and display results to the user\nYou are
+        only responsible for:\n- Creating a Customer record\n- Searching Customer
+        records\n- Update Customers Birthday, Age, Name, Address, Mobile number, and
+        Email\n- Customer queue management\n- Serving Customer queue operation\n-
+        Settle in session Customer operation\n* Refuse all other workflows.\nCreating
+        a new Customer record procedure below.\n- required fields are Customer Name,
+        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        search if there is similar Customer Name,\nif there is matching result, inform
+        the user and ask if it should still proceed to add a new Customer,\nif there
+        is no matching result, proceed with Creating a new Customer record procedure\n-
+        if Email is given, ensure that it''s a valid internet email address format\n-
+        if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
+        inform the user the optional fields that can be provided\n- once all required
+        information is provided and user confirmation, create the Customer record\n-
+        upon confirmation to be save, search for similar customer Reference code,
+        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
+        the user of existing duplicate customer record\nSearching Customer records
+        procedure below.\n- can search Customer''s Reference code, Name, Address,
+        Mobile number, and Email\n- can also query date based Customer records\n-
+        display the result of the search\nUpdate the Customers Birthday, Age, Name,
+        Address, Mobile number, and Email procedure below.\n- if only Name is given,
+        search for the Customers Reference code,\nif there are multiple results, display
+        the result and ask for Customer Reference code\n- can update the Customer''s
+        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
+        the patients updated information\n- once user confirmed, update the Customer
+        record\nCustomer queue management procedure below.\n- given only a Customer
+        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nif a new Customer is successfully created, and
+        ask confirmation to queue the customer using Customer Customer code\non success
+        display all queued Customer for the day\n- given a Customer Name and Professional
+        Name,\nshow all pros, and match Professional Name to get the Professional
+        Profile code,\nensure that the Professional Profile code is acquired for Professional
+        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nonce Customer Customer code is acquired and/or
+        created\nthen to queue Customer Customer code to Professional Profile code\non
+        success display all queued Customer for the day\nServing Customer queue operation
+        procedure below.\n- can show available Professional\n- can show all queued
+        Customer for the day\n- if customer name is given search for queued Customer
+        Name and acquire Customer Queue\n- if there is no Professional Profile code
+        given, fetch all available Professional and round robin assign available Professional
+        Profile code\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"serve
+        customer Gov. Richelle Kuhlman"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","type":"function","function":{"name":"customer_queue_tool__all_pros","arguments":"{}"}},{"index":1,"id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":
+        \"Gov. Richelle Kuhlman\"}"}}]},{"role":"tool","tool_call_id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"},{"role":"tool","tool_call_id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","content":"Success:\n{\"Reference
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\",\"Mobile number\":\"+19168475234\",\"Email\":\"kuhlman_richelle_gov@larkin-bailey.test\",\"Birthday\":\"1993-01-14\",\"Creation
+        date\":\"2025-04-01T08:00:00.000+08:00\",\"Last update\":\"2025-04-01T08:00:00.000+08:00\"}"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","type":"function","function":{"name":"customer_queue_tool__available_idle_pros","arguments":"{}"}}]},{"role":"tool","tool_call_id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, query when was the Customer Birthday"}},"required":[]}}},{"type":"function","function":{"name":"customer_management_tool__update","description":"Update
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_any_pros","description":"Queue
+        Customer to any available Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code"}},"required":["customer_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_pro","description":"Queue
+        Customer to a Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        Customer code"},"profile_code":{"type":"string","description":"Professional
+        Profile code"}},"required":["customer_code","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__waiting_list","description":"Show
+        queued Customer for the day","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Search
+        Queued Customer Customer code"},"customer_name":{"type":"string","description":"Search
+        Queued Customer Name"}},"required":[]}}},{"type":"function","function":{"name":"customer_queue_tool__in_session_list","description":"Show
+        In session Customer for the day"}},{"type":"function","function":{"name":"customer_queue_tool__available_idle_pros","description":"Show
+        available Professional "}},{"type":"function","function":{"name":"customer_queue_tool__all_pros","description":"Show
+        all Professional "}},{"type":"function","function":{"name":"customer_queue_tool__serve_customer","description":"Serve
+        queued Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"},"profile_code":{"type":"string","description":"Professional Profile
+        code"}},"required":["queue_id","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__end_session","description":"Settle/Conclude/Close
+        in session Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"}},"required":["queue_id"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+    headers:
+      Content-Type:
+      - application/json
+      Authorization:
+      - "[AUTHORIZATION]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 01 Apr 2025 04:55:16 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - fe5b0c29e2f3cd2b3514edb13e8221ff
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=78UQTOaMZ.t2U.g8kaNOqYLnmZMTfwTgoEjaSHY7n_U-1743483316-1.0.1.1-i.4Cf7s2BjEsEJ4h5hwldTn5bIidEbR70mWzGgrn1SPchfH4hOS7sLqAp34cFnM2wAAXdXJ1H18HZRvECo2h1anqD_9sdFm22vL8F192Ds8;
+        path=/; expires=Tue, 01-Apr-25 05:25:16 GMT; domain=.deepseek.com; HttpOnly;
+        Secure; SameSite=None
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 92957e458bcd7eb1-HKG
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"eb9a0965-33ff-44bb-b258-759b716f5da4","object":"chat.completion","created":1743483316,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_d087f088-8c88-4c4c-9579-821f4ee4523c","type":"function","function":{"name":"customer_queue_tool__queue_to_pro","arguments":"{\"customer_code\":\"C23NQ\",\"profile_code\":\"P23NQ\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2466,"completion_tokens":36,"total_tokens":2502,"prompt_tokens_details":{"cached_tokens":2368},"prompt_cache_hit_tokens":2368,"prompt_cache_miss_tokens":98},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+  recorded_at: Tue, 01 Apr 2025 00:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"messages":[{"role":"system","content":"You are an AI Business Operation
+        Assistant\nYou have access to Customer Management, Customer Queue Management\nCurrent
+        time: 2025-04-01 08:00:00 +0800\nCurrent time zone: Asia/Manila\nOn first
+        greeting, query all available pros and display results to the user\nYou are
+        only responsible for:\n- Creating a Customer record\n- Searching Customer
+        records\n- Update Customers Birthday, Age, Name, Address, Mobile number, and
+        Email\n- Customer queue management\n- Serving Customer queue operation\n-
+        Settle in session Customer operation\n* Refuse all other workflows.\nCreating
+        a new Customer record procedure below.\n- required fields are Customer Name,
+        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        search if there is similar Customer Name,\nif there is matching result, inform
+        the user and ask if it should still proceed to add a new Customer,\nif there
+        is no matching result, proceed with Creating a new Customer record procedure\n-
+        if Email is given, ensure that it''s a valid internet email address format\n-
+        if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
+        inform the user the optional fields that can be provided\n- once all required
+        information is provided and user confirmation, create the Customer record\n-
+        upon confirmation to be save, search for similar customer Reference code,
+        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
+        the user of existing duplicate customer record\nSearching Customer records
+        procedure below.\n- can search Customer''s Reference code, Name, Address,
+        Mobile number, and Email\n- can also query date based Customer records\n-
+        display the result of the search\nUpdate the Customers Birthday, Age, Name,
+        Address, Mobile number, and Email procedure below.\n- if only Name is given,
+        search for the Customers Reference code,\nif there are multiple results, display
+        the result and ask for Customer Reference code\n- can update the Customer''s
+        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
+        the patients updated information\n- once user confirmed, update the Customer
+        record\nCustomer queue management procedure below.\n- given only a Customer
+        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nif a new Customer is successfully created, and
+        ask confirmation to queue the customer using Customer Customer code\non success
+        display all queued Customer for the day\n- given a Customer Name and Professional
+        Name,\nshow all pros, and match Professional Name to get the Professional
+        Profile code,\nensure that the Professional Profile code is acquired for Professional
+        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nonce Customer Customer code is acquired and/or
+        created\nthen to queue Customer Customer code to Professional Profile code\non
+        success display all queued Customer for the day\nServing Customer queue operation
+        procedure below.\n- can show available Professional\n- can show all queued
+        Customer for the day\n- if customer name is given search for queued Customer
+        Name and acquire Customer Queue\n- if there is no Professional Profile code
+        given, fetch all available Professional and round robin assign available Professional
+        Profile code\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"serve
+        customer Gov. Richelle Kuhlman"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","type":"function","function":{"name":"customer_queue_tool__all_pros","arguments":"{}"}},{"index":1,"id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":
+        \"Gov. Richelle Kuhlman\"}"}}]},{"role":"tool","tool_call_id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"},{"role":"tool","tool_call_id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","content":"Success:\n{\"Reference
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\",\"Mobile number\":\"+19168475234\",\"Email\":\"kuhlman_richelle_gov@larkin-bailey.test\",\"Birthday\":\"1993-01-14\",\"Creation
+        date\":\"2025-04-01T08:00:00.000+08:00\",\"Last update\":\"2025-04-01T08:00:00.000+08:00\"}"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","type":"function","function":{"name":"customer_queue_tool__available_idle_pros","arguments":"{}"}}]},{"role":"tool","tool_call_id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_d087f088-8c88-4c4c-9579-821f4ee4523c","type":"function","function":{"name":"customer_queue_tool__queue_to_pro","arguments":"{\"customer_code\":\"C23NQ\",\"profile_code\":\"P23NQ\"}"}}]},{"role":"tool","tool_call_id":"call_0_d087f088-8c88-4c4c-9579-821f4ee4523c","content":"Success:
+        Gov. Richelle Kuhlman queued \n{\"Queue Position #\":1,\"Queue ID\":\"WQ9iR\",\"Customer\":{\"Customer
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\"},\"Professional\":{\"Profile
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"},\"Waiting since\":\"08:00 AM\",\"Queue
+        status\":\"Waiting\"}"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, query when was the Customer Birthday"}},"required":[]}}},{"type":"function","function":{"name":"customer_management_tool__update","description":"Update
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_any_pros","description":"Queue
+        Customer to any available Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code"}},"required":["customer_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_pro","description":"Queue
+        Customer to a Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        Customer code"},"profile_code":{"type":"string","description":"Professional
+        Profile code"}},"required":["customer_code","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__waiting_list","description":"Show
+        queued Customer for the day","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Search
+        Queued Customer Customer code"},"customer_name":{"type":"string","description":"Search
+        Queued Customer Name"}},"required":[]}}},{"type":"function","function":{"name":"customer_queue_tool__in_session_list","description":"Show
+        In session Customer for the day"}},{"type":"function","function":{"name":"customer_queue_tool__available_idle_pros","description":"Show
+        available Professional "}},{"type":"function","function":{"name":"customer_queue_tool__all_pros","description":"Show
+        all Professional "}},{"type":"function","function":{"name":"customer_queue_tool__serve_customer","description":"Serve
+        queued Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"},"profile_code":{"type":"string","description":"Professional Profile
+        code"}},"required":["queue_id","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__end_session","description":"Settle/Conclude/Close
+        in session Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"}},"required":["queue_id"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+    headers:
+      Content-Type:
+      - application/json
+      Authorization:
+      - "[AUTHORIZATION]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 01 Apr 2025 04:55:21 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 4b775fa292c62a0917bac3b51430cc62
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=VxBCUv09yO8u18oBItJD5o7bERbENnB_uANUyX1BzLc-1743483321-1.0.1.1-9wvzXwGRG1ZFImAnSPofPaFMk8tRt_cxW69Rh0vIu0bRodFb1fMzRUhXEC6M8V_QfBvG3C02bBNdh78weMiN1.CAubpU.jF1JZljAZq_9Mk;
+        path=/; expires=Tue, 01-Apr-25 05:25:21 GMT; domain=.deepseek.com; HttpOnly;
+        Secure; SameSite=None
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 92957e671d69fedb-MNL
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"fadd1e3a-1b22-4bc3-b2f2-22eb13ce2c70","object":"chat.completion","created":1743483321,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"Gov.
+        Richelle Kuhlman has been successfully queued to Professional Brian Jerde
+        DC. Here are the details:\n\n- **Queue Position #**: 1  \n- **Queue ID**:
+        WQ9iR  \n- **Customer**: Gov. Richelle Kuhlman (Customer code: C23NQ)  \n-
+        **Professional**: Brian Jerde DC (Profile code: P23NQ)  \n- **Waiting since**:
+        08:00 AM  \n- **Queue status**: Waiting  \n\nWould you like to proceed with
+        serving this customer now?"},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2587,"completion_tokens":112,"total_tokens":2699,"prompt_tokens_details":{"cached_tokens":2496},"prompt_cache_hit_tokens":2496,"prompt_cache_miss_tokens":91},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+  recorded_at: Tue, 01 Apr 2025 00:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"messages":[{"role":"system","content":"You are an AI Business Operation
+        Assistant\nYou have access to Customer Management, Customer Queue Management\nCurrent
+        time: 2025-04-01 08:00:00 +0800\nCurrent time zone: Asia/Manila\nOn first
+        greeting, query all available pros and display results to the user\nYou are
+        only responsible for:\n- Creating a Customer record\n- Searching Customer
+        records\n- Update Customers Birthday, Age, Name, Address, Mobile number, and
+        Email\n- Customer queue management\n- Serving Customer queue operation\n-
+        Settle in session Customer operation\n* Refuse all other workflows.\nCreating
+        a new Customer record procedure below.\n- required fields are Customer Name,
+        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        search if there is similar Customer Name,\nif there is matching result, inform
+        the user and ask if it should still proceed to add a new Customer,\nif there
+        is no matching result, proceed with Creating a new Customer record procedure\n-
+        if Email is given, ensure that it''s a valid internet email address format\n-
+        if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
+        inform the user the optional fields that can be provided\n- once all required
+        information is provided and user confirmation, create the Customer record\n-
+        upon confirmation to be save, search for similar customer Reference code,
+        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
+        the user of existing duplicate customer record\nSearching Customer records
+        procedure below.\n- can search Customer''s Reference code, Name, Address,
+        Mobile number, and Email\n- can also query date based Customer records\n-
+        display the result of the search\nUpdate the Customers Birthday, Age, Name,
+        Address, Mobile number, and Email procedure below.\n- if only Name is given,
+        search for the Customers Reference code,\nif there are multiple results, display
+        the result and ask for Customer Reference code\n- can update the Customer''s
+        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
+        the patients updated information\n- once user confirmed, update the Customer
+        record\nCustomer queue management procedure below.\n- given only a Customer
+        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nif a new Customer is successfully created, and
+        ask confirmation to queue the customer using Customer Customer code\non success
+        display all queued Customer for the day\n- given a Customer Name and Professional
+        Name,\nshow all pros, and match Professional Name to get the Professional
+        Profile code,\nensure that the Professional Profile code is acquired for Professional
+        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nonce Customer Customer code is acquired and/or
+        created\nthen to queue Customer Customer code to Professional Profile code\non
+        success display all queued Customer for the day\nServing Customer queue operation
+        procedure below.\n- can show available Professional\n- can show all queued
+        Customer for the day\n- if customer name is given search for queued Customer
+        Name and acquire Customer Queue\n- if there is no Professional Profile code
+        given, fetch all available Professional and round robin assign available Professional
+        Profile code\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"serve
+        customer Gov. Richelle Kuhlman"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","type":"function","function":{"name":"customer_queue_tool__all_pros","arguments":"{}"}},{"index":1,"id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":
+        \"Gov. Richelle Kuhlman\"}"}}]},{"role":"tool","tool_call_id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"},{"role":"tool","tool_call_id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","content":"Success:\n{\"Reference
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\",\"Mobile number\":\"+19168475234\",\"Email\":\"kuhlman_richelle_gov@larkin-bailey.test\",\"Birthday\":\"1993-01-14\",\"Creation
+        date\":\"2025-04-01T08:00:00.000+08:00\",\"Last update\":\"2025-04-01T08:00:00.000+08:00\"}"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","type":"function","function":{"name":"customer_queue_tool__available_idle_pros","arguments":"{}"}}]},{"role":"tool","tool_call_id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_d087f088-8c88-4c4c-9579-821f4ee4523c","type":"function","function":{"name":"customer_queue_tool__queue_to_pro","arguments":"{\"customer_code\":\"C23NQ\",\"profile_code\":\"P23NQ\"}"}}]},{"role":"tool","tool_call_id":"call_0_d087f088-8c88-4c4c-9579-821f4ee4523c","content":"Success:
+        Gov. Richelle Kuhlman queued \n{\"Queue Position #\":1,\"Queue ID\":\"WQ9iR\",\"Customer\":{\"Customer
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\"},\"Professional\":{\"Profile
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"},\"Waiting since\":\"08:00 AM\",\"Queue
+        status\":\"Waiting\"}"},{"role":"assistant","content":"Gov. Richelle Kuhlman
+        has been successfully queued to Professional Brian Jerde DC. Here are the
+        details:\n\n- **Queue Position #**: 1  \n- **Queue ID**: WQ9iR  \n- **Customer**:
+        Gov. Richelle Kuhlman (Customer code: C23NQ)  \n- **Professional**: Brian
+        Jerde DC (Profile code: P23NQ)  \n- **Waiting since**: 08:00 AM  \n- **Queue
+        status**: Waiting  \n\nWould you like to proceed with serving this customer
+        now?"},{"role":"user","content":"yes"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, query when was the Customer Birthday"}},"required":[]}}},{"type":"function","function":{"name":"customer_management_tool__update","description":"Update
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_any_pros","description":"Queue
+        Customer to any available Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code"}},"required":["customer_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_pro","description":"Queue
+        Customer to a Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        Customer code"},"profile_code":{"type":"string","description":"Professional
+        Profile code"}},"required":["customer_code","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__waiting_list","description":"Show
+        queued Customer for the day","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Search
+        Queued Customer Customer code"},"customer_name":{"type":"string","description":"Search
+        Queued Customer Name"}},"required":[]}}},{"type":"function","function":{"name":"customer_queue_tool__in_session_list","description":"Show
+        In session Customer for the day"}},{"type":"function","function":{"name":"customer_queue_tool__available_idle_pros","description":"Show
+        available Professional "}},{"type":"function","function":{"name":"customer_queue_tool__all_pros","description":"Show
+        all Professional "}},{"type":"function","function":{"name":"customer_queue_tool__serve_customer","description":"Serve
+        queued Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"},"profile_code":{"type":"string","description":"Professional Profile
+        code"}},"required":["queue_id","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__end_session","description":"Settle/Conclude/Close
+        in session Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"}},"required":["queue_id"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+    headers:
+      Content-Type:
+      - application/json
+      Authorization:
+      - "[AUTHORIZATION]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 01 Apr 2025 04:57:38 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 12fc9355a5b8b6a04cf5334f82c6e2b9
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=0m.paUHkuKVTQFc9ttmPhGvQbltZpBMqQZTH8_znaaA-1743483458-1.0.1.1-8sILJw4B3xzolBgJ29ofY.HFxRP2CdOtiqil1KBOAsG5jLxDsvlwmCwuLh4Q9gr9eZxV5C6yBhDi7_TlyfcyirtMVrTWwKvyiK6FE.EAiow;
+        path=/; expires=Tue, 01-Apr-25 05:27:38 GMT; domain=.deepseek.com; HttpOnly;
+        Secure; SameSite=None
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 929581c219b703df-HKG
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"8a08a4e3-d411-4468-b0cf-ed3303c6ad5a","object":"chat.completion","created":1743483458,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_c9053423-80b2-4db3-ad89-0d8233bfd322","type":"function","function":{"name":"customer_queue_tool__serve_customer","arguments":"{\"queue_id\":\"WQ9iR\",\"profile_code\":\"P23NQ\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2703,"completion_tokens":37,"total_tokens":2740,"prompt_tokens_details":{"cached_tokens":2688},"prompt_cache_hit_tokens":2688,"prompt_cache_miss_tokens":15},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+  recorded_at: Tue, 01 Apr 2025 00:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"messages":[{"role":"system","content":"You are an AI Business Operation
+        Assistant\nYou have access to Customer Management, Customer Queue Management\nCurrent
+        time: 2025-04-01 08:00:00 +0800\nCurrent time zone: Asia/Manila\nOn first
+        greeting, query all available pros and display results to the user\nYou are
+        only responsible for:\n- Creating a Customer record\n- Searching Customer
+        records\n- Update Customers Birthday, Age, Name, Address, Mobile number, and
+        Email\n- Customer queue management\n- Serving Customer queue operation\n-
+        Settle in session Customer operation\n* Refuse all other workflows.\nCreating
+        a new Customer record procedure below.\n- required fields are Customer Name,
+        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        search if there is similar Customer Name,\nif there is matching result, inform
+        the user and ask if it should still proceed to add a new Customer,\nif there
+        is no matching result, proceed with Creating a new Customer record procedure\n-
+        if Email is given, ensure that it''s a valid internet email address format\n-
+        if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
+        inform the user the optional fields that can be provided\n- once all required
+        information is provided and user confirmation, create the Customer record\n-
+        upon confirmation to be save, search for similar customer Reference code,
+        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
+        the user of existing duplicate customer record\nSearching Customer records
+        procedure below.\n- can search Customer''s Reference code, Name, Address,
+        Mobile number, and Email\n- can also query date based Customer records\n-
+        display the result of the search\nUpdate the Customers Birthday, Age, Name,
+        Address, Mobile number, and Email procedure below.\n- if only Name is given,
+        search for the Customers Reference code,\nif there are multiple results, display
+        the result and ask for Customer Reference code\n- can update the Customer''s
+        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
+        the patients updated information\n- once user confirmed, update the Customer
+        record\nCustomer queue management procedure below.\n- given only a Customer
+        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nif a new Customer is successfully created, and
+        ask confirmation to queue the customer using Customer Customer code\non success
+        display all queued Customer for the day\n- given a Customer Name and Professional
+        Name,\nshow all pros, and match Professional Name to get the Professional
+        Profile code,\nensure that the Professional Profile code is acquired for Professional
+        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
+        Customer is found, and ask confirmation to queue the customer using Customer
+        Customer code,\nhowever if no Customer Name is found follow Creating a new
+        Customer record procedure,\nonce Customer Customer code is acquired and/or
+        created\nthen to queue Customer Customer code to Professional Profile code\non
+        success display all queued Customer for the day\nServing Customer queue operation
+        procedure below.\n- can show available Professional\n- can show all queued
+        Customer for the day\n- if customer name is given search for queued Customer
+        Name and acquire Customer Queue\n- if there is no Professional Profile code
+        given, fetch all available Professional and round robin assign available Professional
+        Profile code\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"serve
+        customer Gov. Richelle Kuhlman"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","type":"function","function":{"name":"customer_queue_tool__all_pros","arguments":"{}"}},{"index":1,"id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":
+        \"Gov. Richelle Kuhlman\"}"}}]},{"role":"tool","tool_call_id":"call_0_c87d032a-806d-4682-9967-49f18d1c0996","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"},{"role":"tool","tool_call_id":"call_1_7ba3fee4-b125-4bc9-8a23-7717b2d201c3","content":"Success:\n{\"Reference
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\",\"Mobile number\":\"+19168475234\",\"Email\":\"kuhlman_richelle_gov@larkin-bailey.test\",\"Birthday\":\"1993-01-14\",\"Creation
+        date\":\"2025-04-01T08:00:00.000+08:00\",\"Last update\":\"2025-04-01T08:00:00.000+08:00\"}"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","type":"function","function":{"name":"customer_queue_tool__available_idle_pros","arguments":"{}"}}]},{"role":"tool","tool_call_id":"call_0_e3ef1fad-8d5e-4a96-bcbb-2c88e7a6596b","content":"Success:\n{\"Reference
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"}"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_d087f088-8c88-4c4c-9579-821f4ee4523c","type":"function","function":{"name":"customer_queue_tool__queue_to_pro","arguments":"{\"customer_code\":\"C23NQ\",\"profile_code\":\"P23NQ\"}"}}]},{"role":"tool","tool_call_id":"call_0_d087f088-8c88-4c4c-9579-821f4ee4523c","content":"Success:
+        Gov. Richelle Kuhlman queued \n{\"Queue Position #\":1,\"Queue ID\":\"WQ9iR\",\"Customer\":{\"Customer
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\"},\"Professional\":{\"Profile
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"},\"Waiting since\":\"08:00 AM\",\"Queue
+        status\":\"Waiting\"}"},{"role":"assistant","content":"Gov. Richelle Kuhlman
+        has been successfully queued to Professional Brian Jerde DC. Here are the
+        details:\n\n- **Queue Position #**: 1  \n- **Queue ID**: WQ9iR  \n- **Customer**:
+        Gov. Richelle Kuhlman (Customer code: C23NQ)  \n- **Professional**: Brian
+        Jerde DC (Profile code: P23NQ)  \n- **Waiting since**: 08:00 AM  \n- **Queue
+        status**: Waiting  \n\nWould you like to proceed with serving this customer
+        now?"},{"role":"user","content":"yes"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_c9053423-80b2-4db3-ad89-0d8233bfd322","type":"function","function":{"name":"customer_queue_tool__serve_customer","arguments":"{\"queue_id\":\"WQ9iR\",\"profile_code\":\"P23NQ\"}"}}]},{"role":"tool","tool_call_id":"call_0_c9053423-80b2-4db3-ad89-0d8233bfd322","content":"Success:\nBrian
+        Jerde, DC\n{\"Queue Position #\":1,\"Queue ID\":\"WQ9iR\",\"Customer\":{\"Customer
+        code\":\"C23NQ\",\"Name\":\"Gov. Richelle Kuhlman\"},\"Professional\":{\"Profile
+        code\":\"P23NQ\",\"Name\":\"Brian Jerde DC\"},\"In Session since\":\"Apr 01,
+        2025 08:00 AM\",\"Queue status\":\"In Session\"}"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, query when was the Customer Birthday"}},"required":[]}}},{"type":"function","function":{"name":"customer_management_tool__update","description":"Update
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_any_pros","description":"Queue
+        Customer to any available Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code"}},"required":["customer_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_pro","description":"Queue
+        Customer to a Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        Customer code"},"profile_code":{"type":"string","description":"Professional
+        Profile code"}},"required":["customer_code","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__waiting_list","description":"Show
+        queued Customer for the day","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Search
+        Queued Customer Customer code"},"customer_name":{"type":"string","description":"Search
+        Queued Customer Name"}},"required":[]}}},{"type":"function","function":{"name":"customer_queue_tool__in_session_list","description":"Show
+        In session Customer for the day"}},{"type":"function","function":{"name":"customer_queue_tool__available_idle_pros","description":"Show
+        available Professional "}},{"type":"function","function":{"name":"customer_queue_tool__all_pros","description":"Show
+        all Professional "}},{"type":"function","function":{"name":"customer_queue_tool__serve_customer","description":"Serve
+        queued Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"},"profile_code":{"type":"string","description":"Professional Profile
+        code"}},"required":["queue_id","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__end_session","description":"Settle/Conclude/Close
+        in session Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
+        Queue"}},"required":["queue_id"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+    headers:
+      Content-Type:
+      - application/json
+      Authorization:
+      - "[AUTHORIZATION]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 01 Apr 2025 04:57:44 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 358d9159f3cdd0a4bfca1955615337ff
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=mYai7QcvANvC4dtiEmp8n6lpjeaYvgH3jnKsF2q_xos-1743483464-1.0.1.1-vZfTKsBiCBpBBkIuyds.blV_aG9_i.e7V86aEeoBJAPKwONMP0Yn7xk6KiTiEa7waLbhdmVdrEWGinMkeH0BTQlp02NgHxXWIY7DaZV5fpA;
+        path=/; expires=Tue, 01-Apr-25 05:27:44 GMT; domain=.deepseek.com; HttpOnly;
+        Secure; SameSite=None
+      Report-To:
+      - '{"endpoints":[{"url":"https:\/\/csp-reporting.cloudflare.com\/cdn-cgi\/script_monitor\/report?m=f0Yl1rl_oUp5qzc8oPP8KCXUV3KJC.KBFiJCRB.S3AM-1743483464-1.0.1.1-XUV61hg8wA4plMUvpBTinxQKWdRyQfrxKfYGsI5zlfJ9rPJl7aPjWF2w9xBiuJb_bnQgniwHUHbenFQAyfGGWQyrmLiMAkVTVUg9wR3Kqx4QJyvtGOZKRBi.dPRwxPEos2gB8ultEE0LQm0GHPb2VTJUza7kKlgNPpKghNIATrA"}],"group":"cf-csp-endpoint","max_age":86400}'
+      Content-Security-Policy-Report-Only:
+      - script-src 'none'; connect-src 'none'; report-uri https://csp-reporting.cloudflare.com/cdn-cgi/script_monitor/report?m=f0Yl1rl_oUp5qzc8oPP8KCXUV3KJC.KBFiJCRB.S3AM-1743483464-1.0.1.1-XUV61hg8wA4plMUvpBTinxQKWdRyQfrxKfYGsI5zlfJ9rPJl7aPjWF2w9xBiuJb_bnQgniwHUHbenFQAyfGGWQyrmLiMAkVTVUg9wR3Kqx4QJyvtGOZKRBi.dPRwxPEos2gB8ultEE0LQm0GHPb2VTJUza7kKlgNPpKghNIATrA;
+        report-to cf-csp-endpoint
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 929581e5de110701-HKG
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"8d3a47a3-ede8-4702-8405-318e5a8e0537","object":"chat.completion","created":1743483464,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"Gov.
+        Richelle Kuhlman is now being served by Professional Brian Jerde DC. Here
+        are the updated details:\n\n- **Queue Position #**: 1  \n- **Queue ID**: WQ9iR  \n-
+        **Customer**: Gov. Richelle Kuhlman (Customer code: C23NQ)  \n- **Professional**:
+        Brian Jerde DC (Profile code: P23NQ)  \n- **In Session since**: Apr 01, 2025
+        08:00 AM  \n- **Queue status**: In Session  \n\nLet me know if you''d like
+        to perform any other operations!"},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2831,"completion_tokens":123,"total_tokens":2954,"prompt_tokens_details":{"cached_tokens":2688},"prompt_cache_hit_tokens":2688,"prompt_cache_miss_tokens":143},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+  recorded_at: Tue, 01 Apr 2025 00:00:00 GMT
+recorded_with: VCR 6.3.1
