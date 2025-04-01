@@ -7,7 +7,7 @@ RSpec.describe Provider::OperationAgent, type: :model do
   let(:assistant) { operation_agent.assistant }
 
   around(:each, :april_1_2025) do |example|
-    travel_to(WorkingHours.advance_to_working_time(Time.zone.parse("April 1 2025"))) do
+    travel_to(Time.zone.parse("April 1 2025 9am")) do
       example.run
     end
   end
@@ -173,6 +173,28 @@ RSpec.describe Provider::OperationAgent, type: :model do
       end
     end
 
-    context "when ending in session customer"
+    context "when ending in session customer" do
+      let!(:customer) { create(:customer_record, :fixed_code, name: 'Gov. Richelle Kuhlman') }
+      let!(:pro) { create(:provider_profile, :fixed_code, name: "Brian Jerde DC") }
+      let!(:pros) { nil }
+
+      let!(:booked_customer_to_pro) do
+        create(
+          :calendar_event,
+          :queued_customer,
+          id: 1,
+          customer: customer,
+          owner: pro,
+          starts_at: 2.minutes.ago
+        ).tap(&:status_in_session!)
+      end
+
+      it "ends the in session customer" do
+        expect do
+          llm_chat("end session #{customer.full_name}")
+          booked_customer_to_pro.reload
+        end.to change(booked_customer_to_pro, :status_occured?).to(be_truthy)
+      end
+    end
   end
 end
