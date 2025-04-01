@@ -69,8 +69,12 @@ RSpec.describe Provider::OperationAgent, type: :model do
         end
       end
 
+      # NOTE: tag vcr: {record: :new_episodes} would rerecord new cassestes
+      # remove it once test is satisfied
       it "returns customer that was born 1980" do
         llm_chat("search customer that was born on 1980")
+        expect(llm_assistant_response).to include(customer.code)
+        llm_chat("search customer that was born on April 1, 1980")
         expect(llm_assistant_response).to include(customer.code)
       end
 
