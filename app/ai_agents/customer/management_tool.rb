@@ -73,13 +73,16 @@ module Customer
         required: false
 
       property :created_at,
-        type: "string",
-        description: "string date time in ISO8601 format, query when the #{Customer.t(:term)} #{Customer.t(:created_at)}",
-        required: false
-      property :updated_at,
-        type: "string",
-        description: "string date time in ISO8601 format, query when the #{Customer.t(:term)} #{Customer.t(:updated_at)}",
-        required: false
+        type: "object",
+        required: false,
+        description: "An object of date range criteria for #{Customer.t(:term)} #{Customer.t(:created_at)}" do
+        property :date_start,
+          type: "string",
+          description: "string starting date time in ISO8601 format",
+          required: true
+        property :date_end, type: "string", description: "string ending date time in ISO8601 format", required: false
+      end
+
       property :birth_date,
         type: "string",
         description: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}",
@@ -88,7 +91,7 @@ module Customer
 
     def search(
       code: nil, name: nil, address: nil, email: nil, phone: nil,
-      created_at: nil, updated_at: nil, birth_date: nil
+      created_at: nil, birth_date: nil
     )
       customers = Record.browse
       return "Please select the search criteria for seaching #{Customer.t(:term)} record" if [
@@ -98,14 +101,12 @@ module Customer
         email,
         phone,
         created_at,
-        updated_at,
         birth_date
       ].compact.blank?
 
-      if [created_at, updated_at, birth_date].compact.present?
+      if [created_at, birth_date].compact.present?
         customers = search_customers_by_date(
           created_at: created_at,
-          updated_at: updated_at,
           birth_date: birth_date
         )
       end
@@ -119,7 +120,7 @@ module Customer
       customers_output(customers.limit(RESULT_LIMIT), query)
     end
 
-    def search_customers_by_date(created_at: nil, updated_at: nil, birth_date: nil)
+    def search_customers_by_date(created_at: nil, birth_date: nil)
       customers = Record.browse
       if birth_date.present?
         birthday       = Date.parse(birth_date)
@@ -134,8 +135,18 @@ module Customer
         customers = birthday_query
       end
 
-      customers = customers.where(created_at: Time.zone.parse(created_at).all_day) if created_at.present?
-      customers = customers.where(updated_at: Time.zone.parse(updated_at).all_day) if updated_at.present?
+      if created_at.present?
+        date_start = created_at.fetch(:date_start)
+        date_end   = created_at.fetch(:date_end)
+
+        date_range = if date_end.blank?
+                       Time.zone.parse(created_at).all_day
+                     else
+                       Time.zone.parse(date_start).beginning_of_day..Time.zone.parse(date_end).end_of_day
+                     end
+
+        customers = customers.where(created_at: date_range)
+      end
 
       customers
     end
