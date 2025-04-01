@@ -52,11 +52,11 @@ module Customer
     define_function :queue_to_pro, description: "Queue #{Customer.t(:term)} to a #{Provider.t(:term)}" do
       property :customer_code,
         type: "string",
-        description: "#{Customer.t(:code)}",
+        description: "#{Customer.t(:term)} #{Customer.t(:code)}",
         required: true
       property :profile_code,
         type: "string",
-        description: "#{Provider.t(:code)}",
+        description: "#{Provider.t(:term)} #{Provider.t(:code)}",
         required: true
     end
 
@@ -65,6 +65,8 @@ module Customer
         customer_code: customer_code,
         to_owner: available_profiles.find_by!(code: profile_code)
       )
+    rescue ActiveRecord::RecordNotFound
+      "Failure: #{Provider.t(:term)} #{Provider.t(:code)} #{customer_code} does not exists"
     end
 
     # INFO: Customer queue waiting lists
@@ -166,8 +168,8 @@ module Customer
 
       [
         "Success:",
-        profiles.map(&:full_name).join(" ")
-      ].join(" ")
+        profiles.map(&:to_string_json_queue).join("\n")
+      ].join("\n")
     end
 
     def available_profiles

@@ -108,7 +108,20 @@ RSpec.describe Provider::OperationAgent, type: :model do
             .and change(org.events.list, :size).by(1)
         end
       end
-      context "with new customer to specific pro"
+
+      context "with new customer to specific pro" do
+        let(:customer) { build(:customer_record) }
+        let(:pro) { create(:provider_profile, :fixed_code, name: "Brian Jerde DC") }
+
+        it "queue customer to pro" do
+          expect do
+            llm_chat("queue customer #{customer.full_name} to #{pro.full_name}")
+            llm_chat("42, address catmon malolos bulacan")
+            llm_chat("yes")
+          end.to change(Customer::Record, :count).by(1)
+            .and change(pro.events.list, :size).by(1)
+        end
+      end
       context "with queued customer to any pro"
       context "with queued customer to specific pro"
     end
