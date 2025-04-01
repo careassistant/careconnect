@@ -20,7 +20,6 @@ brew install yarn
 brew install postgresql@17
 brew install pgvector
 brew install pytorch
-brew install go-feature-flag-relay-proxy
 ```
 
 ### install specific libtorch version 2.6
@@ -40,12 +39,6 @@ bundle config build.torch-rb --with-torch-dir=$(pwd)/vendor/libtorch
 ```
 ollama pull llama3.2
 ollama serve
-```
-
-### go-feature-flag-relay-proxy
-
-```
-go-feature-flag-relay-proxy --config config/goff-proxy.yml &
 ```
 
 ## Getting started

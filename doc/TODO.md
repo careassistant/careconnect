@@ -5,7 +5,7 @@
   - once conversation is archive, persists all redis messages in db
 - [ ] install vLLM
 - [ ] apartment gem, tenancy
-- [ ] full unit test
+- [x] full unit test
 - [ ] Good Job
 - [ ] facebook integration
 - [ ] AI Bot Sign Up
