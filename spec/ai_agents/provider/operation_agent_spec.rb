@@ -6,6 +6,12 @@ RSpec.describe Provider::OperationAgent, type: :model do
   let(:operation_agent) { described_class.new }
   let(:assistant) { operation_agent.assistant }
 
+  around(:each, :april_1_2025) do |example|
+    travel_to(Time.zone.parse("April 1 2025")) do
+      example.run
+    end
+  end
+
   describe "#query_string_fields" do
     it "returns a sentence of query string fields" do
       expect(operation_agent.query_string_fields).to eq("Reference code, Name, Address, Mobile number, and Email")
@@ -24,7 +30,9 @@ RSpec.describe Provider::OperationAgent, type: :model do
     end
   end
 
-  describe "Customer record procedure", type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
+  # NOTE: tag vcr: {record: :new_episodes} would rerecord new cassestes
+  # remove it once test is satisfied
+  describe "Customer record procedure", :april_1_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     let!(:account) { create(:account) }
     let!(:org) { account.organizations.first }
     let!(:pros) { create_list(:provider_profile, 2) }
@@ -63,12 +71,6 @@ RSpec.describe Provider::OperationAgent, type: :model do
         )
       end
 
-      around(:each) do |example|
-        travel_to(Time.zone.parse("April 1 2025")) do
-          example.run
-        end
-      end
-
       # NOTE: tag vcr: {record: :new_episodes} would rerecord new cassestes
       # remove it once test is satisfied
       it "returns customer that was born 1980" do
@@ -85,14 +87,30 @@ RSpec.describe Provider::OperationAgent, type: :model do
     end
   end
 
-  describe "Customer queue management procedure", type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
-    context "when queueing a customer to any pro" do
-      context "with existing customer"
-      context "with new customer"
-    end
+  # NOTE: tag vcr: {record: :new_episodes} would rerecord new cassestes
+  # remove it once test is satisfied
+  describe "Customer queue management procedure", :april_1_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
+    let!(:account) { create(:account) }
+    let!(:org) { account.organizations.first }
+    let!(:pros) { create_list(:provider_profile, 2) }
 
-    context "when queueing a customer to a pro" do
-      context "with existing queued customer"
+    context "when queueing a customer" do
+      context "with new customer to any pro" do
+        let(:customer) { build(:customer_record) }
+
+        it "queue customer to org" do
+          expect do
+            llm_chat("queue customer #{customer.full_name}")
+            llm_chat("born on april 1 1980, address catmon malolos bulacan")
+            llm_chat("yes")
+            org.reload
+          end.to change(Customer::Record, :count).by(1)
+            .and change(org.events.list, :size).by(1)
+        end
+      end
+      context "with new customer to specific pro"
+      context "with queued customer to any pro"
+      context "with queued customer to specific pro"
     end
 
     context "when serving queued customer"
