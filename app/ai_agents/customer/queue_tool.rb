@@ -188,14 +188,20 @@ module Customer
         type: "string",
         description: "#{Provider.t(:term)} #{Provider.t(:code)}",
         required: true
+
+      property :professional_service,
+        type: "string",
+        description: "#{Provider.t(:term)} #{Provider.t(:service)} description",
+        required: true
     end
 
-    def serve_customer(queue_id:, profile_code:)
+    def serve_customer(queue_id:, profile_code:, professional_service:)
       event = Calendar::Event.find(queue_id)
 
       profile = available_profiles.find_by!(code: profile_code)
       return "Failure: Currently in session #{profile.to_string_json_queue} " if profile.events.status_in_session.any?
 
+      event.title     = professional_service
       event.owner     = profile
       event.status    = :in_session
       event.starts_at = Time.zone.now

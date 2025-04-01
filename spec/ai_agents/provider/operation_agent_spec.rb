@@ -166,10 +166,11 @@ RSpec.describe Provider::OperationAgent, type: :model do
       it "serves the customer to available pro" do
         expect do
           llm_chat("serve customer #{customer.full_name}")
-          llm_chat("yes")
+          llm_chat("haircut")
           booked_customer_to_any_pro.reload
         end.to change(booked_customer_to_any_pro, :owner)
           .and change(booked_customer_to_any_pro, :status_in_session?).to(be_truthy)
+          .and change(booked_customer_to_any_pro, :title).to(eq('haircut'))
       end
     end
 
