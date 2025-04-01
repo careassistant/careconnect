@@ -75,6 +75,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
     t.text "description"
     t.datetime "starts_at"
     t.datetime "ends_at"
+    t.datetime "checkin_at"
     t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
