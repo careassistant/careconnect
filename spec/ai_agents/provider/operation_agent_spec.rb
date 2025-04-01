@@ -7,7 +7,7 @@ RSpec.describe Provider::OperationAgent, type: :model do
   let(:assistant) { operation_agent.assistant }
 
   around(:each, :april_1_2025) do |example|
-    travel_to(Time.zone.parse("April 1 2025")) do
+    travel_to(WorkingHours.advance_to_working_time(Time.zone.parse("April 1 2025"))) do
       example.run
     end
   end
@@ -30,8 +30,6 @@ RSpec.describe Provider::OperationAgent, type: :model do
     end
   end
 
-  # NOTE: tag vcr: {record: :new_episodes} would rerecord new cassestes
-  # remove it once test is satisfied
   describe "Customer record procedure", :april_1_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     let!(:account) { create(:account) }
     let!(:org) { account.organizations.first }
@@ -71,8 +69,6 @@ RSpec.describe Provider::OperationAgent, type: :model do
         )
       end
 
-      # NOTE: tag vcr: {record: :new_episodes} would rerecord new cassestes
-      # remove it once test is satisfied
       it "returns customer that was born 1980" do
         llm_chat("search customer that was born on 1980")
         expect(llm_assistant_response).to include(customer.code)
@@ -87,8 +83,6 @@ RSpec.describe Provider::OperationAgent, type: :model do
     end
   end
 
-  # NOTE: tag vcr: {record: :new_episodes} would rerecord new cassestes
-  # remove it once test is satisfied
   describe "Customer queue management procedure", :april_1_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     let!(:account) { create(:account) }
     let!(:org) { account.organizations.first }
@@ -122,8 +116,42 @@ RSpec.describe Provider::OperationAgent, type: :model do
             .and change(pro.events.list, :size).by(1)
         end
       end
-      context "with queued customer to any pro"
-      context "with queued customer to specific pro"
+
+      context "with queued customer to any pro" do
+        let!(:customer) { create(:customer_record, :fixed_code) }
+        let!(:pro) { create(:provider_profile, :fixed_code, name: "Brian Jerde DC") }
+
+        let!(:booked_customer_any_pro) do
+          create(:calendar_event, :queued_customer, customer: customer, owner: org)
+        end
+
+        it "queued customer to a pro" do
+          expect(booked_customer_any_pro.customer).to eq(customer)
+          expect(booked_customer_any_pro.owner).to eq(org)
+          expect do
+            llm_chat("queue customer #{customer.full_name} to #{pro.full_name}")
+            booked_customer_any_pro.reload
+          end.to change(booked_customer_any_pro, :owner).to(pro)
+        end
+      end
+
+      context "with queued customer to specific pro" do
+        let!(:customer) { create(:customer_record, :fixed_code) }
+        let!(:pro) { create(:provider_profile, :fixed_code, name: "Brian Jerde DC") }
+
+        let!(:booked_customer_to_pro) do
+          create(:calendar_event, :queued_customer, customer: customer, owner: pro)
+        end
+
+        it "queue customer to any pro" do
+          expect(booked_customer_to_pro.customer).to eq(customer)
+          expect(booked_customer_to_pro.owner).to eq(pro)
+          expect do
+            llm_chat("queue customer #{customer.full_name} to any pro")
+            booked_customer_to_pro.reload
+          end.to change(booked_customer_to_pro, :owner).to(org)
+        end
+      end
     end
 
     context "when serving queued customer"
