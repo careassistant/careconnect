@@ -44,6 +44,7 @@ gem "propshaft"
 gem "puma", ">= 5.0"
 gem "rails", "~> 8.0.1" # gem "rack-attack" gem "rails-healthcheck"
 gem "redis-objects"
+gem "ros-apartment", require: "apartment"
 gem "rrule"
 gem "ruby-openai"
 gem "ruby_postal", require: "ruby_postal/parser"
@@ -64,6 +65,7 @@ group :development, :test do
   gem "factory_bot_rails"
   gem "faker"
   gem "i18n-debug"
+  gem "pgcli-rails"
   gem "pry-doc"
   gem "pry-rails" # Enable pry in console automatically
   gem "pry-stack_explorer" # Enable pry in console automatically
@@ -76,7 +78,6 @@ group :development do
   gem "bundler-audit", require: false
   gem "erb_lint", require: false
   gem "letter_opener"
-  gem "pgcli-rails"
   gem "rubocop", require: false
   gem "rubocop-capybara", require: false
   gem "rubocop-factory_bot", require: false

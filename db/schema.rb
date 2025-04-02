@@ -13,7 +13,9 @@
 ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
-  enable_extension "vector"
+  enable_extension "shared_extensions.hstore"
+  enable_extension "shared_extensions.uuid-ossp"
+  enable_extension "shared_extensions.vector"
 
   create_table "accounts", force: :cascade do |t|
     t.string "email", default: "", null: false
@@ -351,6 +353,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
 
   create_table "organizations", force: :cascade do |t|
     t.string "name"
+    t.string "tenant_name"
+    t.integer "plan"
+    t.integer "status"
+    t.bigint "addons", default: 0, null: false
     t.text "summary"
     t.text "details"
     t.string "locale", default: "en"
@@ -358,6 +364,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
     t.jsonb "features"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["addons"], name: "index_organizations_on_addons"
+    t.index ["plan"], name: "index_organizations_on_plan"
+    t.index ["status"], name: "index_organizations_on_status"
+    t.index ["tenant_name"], name: "index_organizations_on_tenant_name"
   end
 
   create_table "patient_accounts", force: :cascade do |t|

@@ -16,14 +16,29 @@ include FactoryBot::Syntax::Methods
 
 # NOTE: run rails db:seed:replant # to clear tables
 
-create(:conversation_record, owner: create(:account))
+org = Organization.find_or_initialize_by(name: "Acme", tenant_name: "acme-dev-01")
+if org.new_record?
+  org.save!
+  begin
+    Apartment::Tenant.create(org.tenant_name)
+  rescue Apartment::TenantExists
+    Apartment::Tenant.drop(org.tenant_name)
+    Apartment::Tenant.create(org.tenant_name)
+  end
+  # WARN: for replant, most likely that the org a new record
+  # we return immediately after, db:seed will automatically be called again
+  return
+end
 
-3.times { create_list(:provider_profile, 3) }
-5.times { create(:customer_record) }
+org.switch!
+
+create(:conversation_record, owner: create(:account))
+create_list(:provider_profile, 3)
+create_list(:customer_record, 10)
 
 # INFO: practitioner/patient seeds below
 # --------------------------
-
+#
 # practitioner = create(:practitioner_account, :with_organizations, :setup_default_working_hours)
 #
 # create(:calendar_schedule, owner: practitioner)

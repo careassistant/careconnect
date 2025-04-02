@@ -4,7 +4,7 @@
   - [x] store threads in redis
   - [x] once conversation is archive, persists all redis messages in db
 - [x] full unit test, green
-- [ ] apartment gem, tenancy
+- [x] apartment gem, tenancy
 - [ ] rubocop fixes
 - [ ] install vLLM
 - [ ] Good Job

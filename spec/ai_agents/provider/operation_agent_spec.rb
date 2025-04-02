@@ -86,7 +86,11 @@ RSpec.describe Provider::OperationAgent, type: :model do
 
     describe "Customer queue management procedure" do
       let!(:account) { create(:account) }
-      let!(:org) { account.organizations.first }
+      let!(:org) do
+        account.organizations.first.tap do |org|
+          org.working_hours.setup_default_working_hours
+        end
+      end
       let!(:pros) { create_list(:provider_profile, 2) }
 
       context "when queueing a customer" do
@@ -100,7 +104,7 @@ RSpec.describe Provider::OperationAgent, type: :model do
               llm_chat("yes")
               org.reload
             end.to change(Customer::Record, :count).by(1)
-              .and change(org.events.list, :size).by(1)
+              .and change(org.events.list, :count).by(1)
           end
         end
 
@@ -157,7 +161,7 @@ RSpec.describe Provider::OperationAgent, type: :model do
       end
 
       context "when serving queued customer to any pro" do
-        let!(:customer) { create(:customer_record, :fixed_code, name: 'Gov. Richelle Kuhlman') }
+        let!(:customer) { create(:customer_record, :fixed_code, name: "Gov. Richelle Kuhlman") }
         let!(:pro) { create(:provider_profile, :fixed_code, name: "Brian Jerde DC") }
         let!(:pros) { nil }
 
@@ -172,12 +176,12 @@ RSpec.describe Provider::OperationAgent, type: :model do
             booked_customer_to_any_pro.reload
           end.to change(booked_customer_to_any_pro, :owner)
             .and change(booked_customer_to_any_pro, :status_in_session?).to(be_truthy)
-            .and change(booked_customer_to_any_pro, :title).to(eq('haircut'))
+            .and change(booked_customer_to_any_pro, :title).to(eq("haircut"))
         end
       end
 
       context "when ending in session customer" do
-        let!(:customer) { create(:customer_record, :fixed_code, name: 'Gov. Richelle Kuhlman') }
+        let!(:customer) { create(:customer_record, :fixed_code, name: "Gov. Richelle Kuhlman") }
         let!(:pro) { create(:provider_profile, :fixed_code, name: "Brian Jerde DC") }
         let!(:pros) { nil }
 

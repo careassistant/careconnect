@@ -10,7 +10,11 @@ RSpec.describe Customer::QueueTool, type: :model do
   let(:pro) { pros.first }
   let!(:customer) { create(:customer_record) }
 
-  let!(:working_hours) { org.working_hours }
+  let!(:working_hours) do
+    org.working_hours.setup_default_working_hours
+    org.working_hours
+  end
+
   let(:timezone) { org.timezone }
   let(:holidays) { org.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date) }
 
@@ -148,7 +152,7 @@ RSpec.describe Customer::QueueTool, type: :model do
         queue_tool.serve_customer(
           queue_id: booked_customer_any_pro.queue_id,
           profile_code: pro.code,
-          professional_service: 'Consultation'
+          professional_service: "Consultation"
         )
         booked_customer_any_pro.reload
       end.to change { queue_tool.in_session_list }.to(include(booked_customer_any_pro.queue_id))
