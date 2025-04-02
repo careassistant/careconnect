@@ -45,6 +45,17 @@ module CareConnect
 
     config.active_job.queue_adapter = :good_job
 
+    # NOTE: semantic logging config
+    config.rails_semantic_logger.quiet_assets      = true
+    config.rails_semantic_logger.add_file_appender = false
+
+    config.log_level = :debug
+    config.log_tags  = {
+      request_id: :request_id,
+      remote_ip: :remote_ip,
+      tenant: ->(_request) { Apartment::Tenant.current }
+    }
+
     # NOTE: SKIP_PENDING_MIGRATIONS_CHECK=true
     # config.active_record.migration_error = false
 

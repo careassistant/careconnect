@@ -104,3 +104,18 @@ bin/rake fix
 ```sh
 RERECORD_CASSETTES=1 bundle exec rspec --tag=deepseek spec/ai_agents/provider/operation_agent_spec.rb
 ```
+
+# Semantic Logging
+
+https://logger.rocketjob.io/api.html
+
+```
+logger.debug("Calling Supplier", request: "update", user: "Jack")
+```
+
+```
+SemanticLogger.tagged(user: "Jack", zip_code: 12345) do
+  # All log entries in this block will include the above named tags
+  logger.debug("Hello World")
+end
+```

@@ -92,4 +92,12 @@ Rails.application.configure do
 
   config.active_job.queue_adapter = :good_job
   config.good_job.execution_mode  = :external
+
+  # NOTE: semantic logging config
+  config.semantic_logger.backtrace_level         = :error
+  config.rails_semantic_logger.add_file_appender = false
+  config.rails_semantic_logger.format            = :one_line
+
+  $stdout.sync = true
+  config.semantic_logger.add_appender(io: $stdout, formatter: config.rails_semantic_logger.format)
 end
