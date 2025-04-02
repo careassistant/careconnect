@@ -52,7 +52,7 @@ module Customer
         subject(:search_address) { management_tool.search(address: customer.full_address) }
         subject(:search_email) { management_tool.search(email: customer.email) }
         subject(:search_phone) { management_tool.search(phone: customer.msisdn) }
-        subject(:search_created) { management_tool.search(created_at: customer.created_at.iso8601) }
+        subject(:search_created) { management_tool.search(created_at: { date_start: customer.created_at.iso8601}) }
         subject(:search_birth_date) { management_tool.search(birth_date: customer.birth_date.iso8601) }
 
         it "returns matching customer records" do

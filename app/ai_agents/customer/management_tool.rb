@@ -137,10 +137,10 @@ module Customer
 
       if created_at.present?
         date_start = created_at.fetch(:date_start)
-        date_end   = created_at.fetch(:date_end)
+        date_end   = created_at.fetch(:date_end, nil)
 
         date_range = if date_end.blank?
-                       Time.zone.parse(created_at).all_day
+                       Time.zone.parse(date_start).all_day
                      else
                        Time.zone.parse(date_start).beginning_of_day..Time.zone.parse(date_end).end_of_day
                      end
