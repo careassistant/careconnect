@@ -30,11 +30,7 @@ module Calendar
     end
 
     def icecube
-      @icecube ||= IceCube::Schedule.new do |s|
-        s.add_recurrence_rule(
-          IceCube::Rule.from_ical(rrule)
-        )
-      end
+      @icecube ||= IceCube::Schedule.from_ical(rrule)
     end
 
     private

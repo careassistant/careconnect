@@ -110,10 +110,10 @@ RSpec.describe Calendar::Event, type: :model do
       let(:event_duration) { 4.hours.to_i }
 
       it "creates the event at 11pm" do
-        subject.save(context: :create_overlapping_event)
+        subject.save!(context: :create_overlapping_event)
         expect(subject.starts_at.hour).to eq(23)
         expect(subject.ends_at.hour).to eq(3)
-        expect(subject.ends_at.day).to eq(subject.starts_at.day + 1)
+        expect(subject.ends_at.day).to eq((subject.starts_at + 1.day).day)
       end
     end
 

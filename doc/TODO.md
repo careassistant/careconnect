@@ -2,9 +2,10 @@
 
 - [x] conversation persistence
   - [x] store threads in redis
-  - [ ] once conversation is archive, persists all redis messages in db
-- [x] full unit test
+  - [x] once conversation is archive, persists all redis messages in db
+- [x] full unit test, green
 - [ ] apartment gem, tenancy
+- [ ] rubocop fixes
 - [ ] install vLLM
 - [ ] Good Job
 - [ ] facebook integration
