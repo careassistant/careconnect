@@ -92,6 +92,12 @@ bin/rake fix
 > occasionally produce incorrect results. After running `fix`, you should
 > review the changes and make sure the code still works as intended.
 
+# Good job
+
+```
+bundle exec good_job start
+```
+
 # Testing
 
 > [!TIP] VCR testing
