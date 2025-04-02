@@ -5,6 +5,7 @@ source "https://rubygems.org"
 gem "action_policy"
 gem "acts_as_list"
 gem "active_flag"
+gem "apartment-activejob"
 gem "anthropic"
 gem "aws-sdk-bedrock"
 gem "aws-sdk-bedrockruntime"
@@ -70,6 +71,7 @@ group :development, :test do
   gem "pry-rails" # Enable pry in console automatically
   gem "pry-stack_explorer" # Enable pry in console automatically
   gem "rspec-rails"
+  gem "shoulda-matchers"
   gem "with_model"
 end
 
@@ -93,7 +95,6 @@ group :test do
   # gem "database_cleaner-redis"
   gem "rspec-its"
   gem "selenium-webdriver", require: false
-  gem "shoulda-matchers"
   gem "vcr"
   gem "webmock"
 end
