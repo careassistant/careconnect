@@ -26,6 +26,8 @@ def format_role(role)
   end
 end
 
+Organization.first.switch!
+
 @agent     = Provider::OperationAgent.new
 @assistant = @agent.assistant
 @customers = nil
