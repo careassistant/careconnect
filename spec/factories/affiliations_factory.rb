@@ -3,7 +3,7 @@
 FactoryBot.define do
   factory :affiliation do
     association :account
-    association :organization
+    organization { Organization.current }
     roles { 0 }
   end
 end

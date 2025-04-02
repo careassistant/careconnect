@@ -2,7 +2,8 @@
 
 FactoryBot.define do
   factory :organization do
-    name { [Faker::Company.name, Faker::Company.suffix].join(" ") }
+    name { 'Acme' }
+    tenant_name { 'acme-test-01' }
     summary { Faker::Company.catch_phrase }
 
     after(:create) do |org|

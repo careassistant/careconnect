@@ -16,6 +16,13 @@ include FactoryBot::Syntax::Methods
 
 # NOTE: run rails db:seed:replant # to clear tables
 
+org = Organization.find_or_create_by(name: 'Acme', tenant_name: 'acme-dev-01')
+begin
+  Apartment::Tenant.create(org.tenant_name)
+rescue Apartment::TenantExists
+end
+
+org.switch!
 create(:conversation_record, owner: create(:account))
 
 3.times { create_list(:provider_profile, 3) }
