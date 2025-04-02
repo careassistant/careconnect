@@ -4,6 +4,7 @@ RSpec.describe Conversation::Record, type: :model do
   let!(:conversation) { create(:conversation_record, :with_account, last_message_at: 4.hours.ago) }
   let!(:account) { conversation.owner }
   let!(:org) { account.organizations.first }
+  let!(:pros) { create_list(:provider_profile, 2) }
 
   before do
     conversation.queued_messages.clear
@@ -43,16 +44,59 @@ RSpec.describe Conversation::Record, type: :model do
     end
   end
 
-  describe '#chat!' do
-    let!(:stub_openai_request) do
+  describe '#chat!', type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
+    let(:fixture_file_path) { 'spec/fixtures/models/conversation/llm_message_histories.txt' }
+
+    let(:historical_entries) do
+      File.readlines(
+        Rails.root.join(fixture_file_path)
+      )
     end
 
+    let!(:seed_llm_messages) do
+      historical_entries.each do |message|
+        conversation.llm_messages[message] = Time.now.utc.to_f
+      end
+      conversation.llm_message_rehydrate
+    end
+
+    let(:customer_queue_tool) { conversation.assistant.tools.second }
+
     it 'processes queued messages and prints the last assistant message' do
-      conversation.chat!('hello')
+      # NOTE: since llm message histories already have tool output for
+      # available pros, this tool call should not be executed anymore
+      expect(customer_queue_tool).not_to receive(:available_idle_pros)
+      conversation.chat!('show available pros')
+      conversation.assistant.messages
     end
   end
 
-  describe '#complete!' do
+  describe '#commit_llm_messages' do
+    let(:fixture_file_path) { 'spec/fixtures/models/conversation/llm_message_histories.txt' }
+
+    let(:historical_entries) do
+      File.readlines(
+        Rails.root.join(fixture_file_path)
+      )
+    end
+
+    let!(:seed_llm_messages) do
+      historical_entries.each do |message|
+        conversation.llm_messages[message] = Time.now.utc.to_f
+      end
+      conversation.llm_message_rehydrate
+    end
+
+    it "persist llm messages to threads on status archived" do
+      expect do
+        conversation.status_archived!
+        conversation.reload
+      end.to change(conversation.threads, :count).to(eq(conversation.llm_messages.size))
+        .and change(conversation, :status_archived?).to(be_truthy)
+    end
+  end
+
+  xdescribe '#complete!' do
     context 'when status is not failure' do
       it 'runs the assistant and waits for completion' do
         # Add test logic here
@@ -63,24 +107,6 @@ RSpec.describe Conversation::Record, type: :model do
       it 'handles the error and clears llm_messages' do
         # Add test logic here
       end
-    end
-  end
-
-  describe '#add_message_callback' do
-    it 'adds a message to llm_messages with a timestamp' do
-      # Add test logic here
-    end
-  end
-
-  describe '#llm_message_histories' do
-    it 'returns the last LLM_MESSAGE_LIMIT messages' do
-      # Add test logic here
-    end
-  end
-
-  describe '#llm_message_rehydrate' do
-    it 'rehydrates assistant messages if only one message exists' do
-      # Add test logic here
     end
   end
 end

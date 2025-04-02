@@ -11,7 +11,7 @@ module CodeHashids
     attr_readonly :code
 
     before_validation do
-      if new_record?
+      if new_record? && !code?
         field_values = self.class.code_hashids_fields.filter_map do |attr|
           next unless respond_to?(attr)
 

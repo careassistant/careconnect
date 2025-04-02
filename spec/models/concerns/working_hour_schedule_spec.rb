@@ -193,7 +193,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
         end
 
         context "with fixed upcoming holiday" do
-          let!(:holiday_once_tomorrow) { create(:calendar_schedule, :once_holiday, owner: owner) }
+          let!(:holiday_once_tomorrow) { create(:calendar_schedule, :holiday_tomorrow, owner: owner) }
           let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
 
           it "is false for scheduled date" do

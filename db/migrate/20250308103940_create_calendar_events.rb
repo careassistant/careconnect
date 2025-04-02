@@ -13,6 +13,7 @@ class CreateCalendarEvents < ActiveRecord::Migration[8.0]
 
       t.datetime :starts_at
       t.datetime :ends_at
+      t.datetime :checkin_at
 
       t.vector :embedding, limit: 1024 # dimensions
 

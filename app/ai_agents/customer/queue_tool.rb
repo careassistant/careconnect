@@ -52,11 +52,11 @@ module Customer
     define_function :queue_to_pro, description: "Queue #{Customer.t(:term)} to a #{Provider.t(:term)}" do
       property :customer_code,
         type: "string",
-        description: "#{Customer.t(:code)}",
+        description: "#{Customer.t(:term)} #{Customer.t(:code)}",
         required: true
       property :profile_code,
         type: "string",
-        description: "#{Provider.t(:code)}",
+        description: "#{Provider.t(:term)} #{Provider.t(:code)}",
         required: true
     end
 
@@ -65,6 +65,8 @@ module Customer
         customer_code: customer_code,
         to_owner: available_profiles.find_by!(code: profile_code)
       )
+    rescue ActiveRecord::RecordNotFound
+      "Failure: #{Provider.t(:term)} #{Provider.t(:code)} #{customer_code} does not exists"
     end
 
     # INFO: Customer queue waiting lists
@@ -186,19 +188,24 @@ module Customer
         type: "string",
         description: "#{Provider.t(:term)} #{Provider.t(:code)}",
         required: true
+
+      property :professional_service,
+        type: "string",
+        description: "#{Provider.t(:term)} #{Provider.t(:service)} description",
+        required: true
     end
 
-    def serve_customer(queue_id:, profile_code:)
+    def serve_customer(queue_id:, profile_code:, professional_service:)
       event = Calendar::Event.find(queue_id)
 
       profile = available_profiles.find_by!(code: profile_code)
       return "Failure: Currently in session #{profile.to_string_json_queue} " if profile.events.status_in_session.any?
 
+      event.title     = professional_service
       event.owner     = profile
       event.status    = :in_session
       event.starts_at = Time.zone.now
       event.ends_at   = nil
-
       return "Failure: #{event.errors.full_messages.to_sentence}" unless event.valid?(:queue)
 
       event.save!(context: :queue)

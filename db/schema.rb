@@ -75,6 +75,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
     t.text "description"
     t.datetime "starts_at"
     t.datetime "ends_at"
+    t.datetime "checkin_at"
     t.vector "embedding", limit: 1024
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -178,8 +179,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
     t.bigint "recipient_id"
     t.string "message_identifier"
     t.integer "status"
+    t.integer "role"
     t.string "subject"
     t.text "body"
+    t.text "llm_message_dump"
     t.datetime "received_at"
     t.datetime "sent_at"
     t.datetime "read_at"
@@ -192,7 +195,9 @@ ActiveRecord::Schema[8.0].define(version: 2025_03_26_142829) do
     t.index ["message_identifier"], name: "index_conversation_threads_on_message_identifier"
     t.index ["recipient_type", "recipient_id"], name: "index_conversation_threads_on_recipient"
     t.index ["record_id"], name: "index_conversation_threads_on_record_id"
+    t.index ["role"], name: "index_conversation_threads_on_role"
     t.index ["sent_at"], name: "index_conversation_threads_on_sent_at"
+    t.index ["status"], name: "index_conversation_threads_on_status"
   end
 
   create_table "customer_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

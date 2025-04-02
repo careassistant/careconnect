@@ -147,7 +147,8 @@ RSpec.describe Customer::QueueTool, type: :model do
       expect do
         queue_tool.serve_customer(
           queue_id: booked_customer_any_pro.queue_id,
-          profile_code: pro.code
+          profile_code: pro.code,
+          professional_service: 'Consultation'
         )
         booked_customer_any_pro.reload
       end.to change { queue_tool.in_session_list }.to(include(booked_customer_any_pro.queue_id))

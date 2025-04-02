@@ -5,20 +5,27 @@ module Conversation
     include Hashid::Rails
     include Redis::Objects
     TIMEOUT_IN_SECONDS = 3
-    LLM_MESSAGE_LIMIT  = 100
+    LLM_MESSAGE_LIMIT  = 50
 
     enum :status, {active: 0, archived: 1, failure: 2}, prefix: true
 
     redis_id_field :org_hashid
-    sorted_set :queued_messages
-    sorted_set :llm_messages
+    sorted_set :queued_messages, expiration: 2.weeks.to_i
+    sorted_set :llm_messages, expiration: 2.weeks.to_i
 
     belongs_to :owner, polymorphic: true # NOTE: user
     belongs_to :channel, polymorphic: true, optional: true # NOTE: Contact::Messenger
     belongs_to :recipient, polymorphic: true, optional: true # NOTE: Contact::FacebookPage
-    has_many :threads, dependent: :destroy
+    has_many :threads, dependent: :destroy do
+      def persist_llm_messages
+        owner = proxy_association.owner
+        commit_llm_messages(owner)
+      end
+    end
 
     after_initialize :llm_message_rehydrate, if: :persisted?
+    after_commit :commit_llm_messages, if: :status_archived?
+
     scope :latest, -> { status_active.where(last_message_at: 1.day.ago..) }
 
     def org_hashid
@@ -58,26 +65,27 @@ module Conversation
     end
 
     def read_enqueued_messages
-      return nil unless queued_messages.any?
+      return false unless queued_messages.any?
 
       count = queued_messages.count
       key   = queued_messages.key
 
       messages_with_scores = queued_messages.redis.zpopmin(key, count)
-      return nil if messages_with_scores.empty?
+      return false if messages_with_scores.empty?
 
       messages_with_scores = [messages_with_scores] if count == 1
 
       messages_with_scores.each do |content, _score|
         assistant.add_message(content: content)
       end
+      true
     end
 
     # NOTE:
     # Faraday::TooManyRequestsError gets raise if there is throlling limit
     # Timeout::Error raised if it maxed out on waiing for response
     def complete!
-      return if status_failure?
+      return unless status_active?
 
       assistant.run!
       Timeout.timeout(TIMEOUT_IN_SECONDS) do
@@ -87,8 +95,8 @@ module Conversation
     # WARN: bad request, issues with assistant.messages
     rescue Faraday::BadRequestError
       status_failure!
-      @assistant = nil # INFO:  re instantiate assistant
-      llm_messages.clear # INFO: unfortunately message context can't be saved
+      # @assistant = nil # INFO:  re instantiate assistant
+      # llm_messages.clear # INFO: unfortunately message context can't be saved
     end
 
     def add_message_callback(message)
@@ -112,6 +120,10 @@ module Conversation
 
     def llm_message_rehydrate
       assistant.messages.concat(llm_message_histories) if assistant.messages.one?
+    end
+
+    def commit_llm_messages
+      threads.persist_llm_messages
     end
   end
 end

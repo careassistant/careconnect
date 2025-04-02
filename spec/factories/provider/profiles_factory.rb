@@ -5,6 +5,10 @@ FactoryBot.define do
     name { Faker::Name.name }
     birth_date { Faker::Date.birthday }
 
+    trait :fixed_code do
+      code { 'P23NQ' }
+    end
+
     after(:create) do |profile|
       profile.working_hours.setup_default_working_hours
     end

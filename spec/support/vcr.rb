@@ -5,11 +5,13 @@ require "vcr"
 VCR.configure do |config|
   config.hook_into :webmock
   config.allow_http_connections_when_no_cassette = false
-  config.ignore_localhost                        = true
+
+  config.ignore_localhost = true
   config.ignore_host "chromedriver.storage.googleapis.com"
-  config.cassette_library_dir                    = File.expand_path("../cassettes", __dir__)
+
+  config.cassette_library_dir = File.expand_path("../cassettes", __dir__)
   config.configure_rspec_metadata!
-  config.default_cassette_options                = {
+  config.default_cassette_options = {
     # Enable automatic expiration and re-recording of cassettes
     # re_record_interval: 1.week,
     record: ENV["CI"] ? :none : :once,
@@ -22,5 +24,45 @@ VCR.configure do |config|
     config.filter_sensitive_data("[#{sensitive_header.upcase}]") do |interaction|
       interaction.request.headers[sensitive_header]&.first
     end
+  end
+end
+
+module VCR::RSpec::Metadata
+  def vcr_cassette_name_for(metadata)
+    description   =
+      if metadata[:description].empty?
+        # we have an "it { is_expected.to be something }" block
+        metadata[:scoped_id].parameterize
+      else
+        metadata[:description].underscore
+      end
+
+    example_group =
+      if metadata.key?(:example_group)
+        metadata[:example_group]
+      else
+        metadata[:parent_example_group]
+      end
+
+    if example_group
+      [vcr_cassette_name_for(example_group), description].join("/")
+    else
+      description
+    end
+  end
+end
+
+RSpec.configure do |config|
+  def check_vcr_rerecord_mode
+    cassette = VCR.current_cassette
+    return unless cassette.present?
+    return unless cassette.tags.include?(:rerecord) || ENV['RERECORD_CASSETTES']
+    raise ':rerecord tag used in non-test env' unless Rails.env.test?
+
+    File.write(cassette.file, '') if File.file?(cassette.file)
+  end
+
+  config.before :example do
+    check_vcr_rerecord_mode
   end
 end

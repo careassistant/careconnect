@@ -20,7 +20,6 @@ brew install yarn
 brew install postgresql@17
 brew install pgvector
 brew install pytorch
-brew install go-feature-flag-relay-proxy
 ```
 
 ### install specific libtorch version 2.6
@@ -40,12 +39,6 @@ bundle config build.torch-rb --with-torch-dir=$(pwd)/vendor/libtorch
 ```
 ollama pull llama3.2
 ollama serve
-```
-
-### go-feature-flag-relay-proxy
-
-```
-go-feature-flag-relay-proxy --config config/goff-proxy.yml &
 ```
 
 ## Getting started
@@ -98,3 +91,16 @@ bin/rake fix
 > A small number of Rubocop's auto-corrections are considered "unsafe" and may
 > occasionally produce incorrect results. After running `fix`, you should
 > review the changes and make sure the code still works as intended.
+
+# Testing
+
+> [!TIP] VCR testing
+> example with `vcr: { tag: :rerecord }` resets and rerecord cassettes
+> remove the tag once test is satified
+> source: [vcr tag rerecord](https://github.com/vcr/vcr/discussions/864#discussioncomment-3609844)
+
+## ENV RERECORD_CASSETTES
+
+```sh
+RERECORD_CASSETTES=1 bundle exec rspec --tag=deepseek spec/ai_agents/provider/operation_agent_spec.rb
+```

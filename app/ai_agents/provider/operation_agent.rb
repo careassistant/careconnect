@@ -61,19 +61,21 @@ module Provider
         if a new #{Customer.t(:term)} is successfully created, and ask confirmation to queue the customer using #{Customer.t(:term)} #{Customer.t(:code)}
         on success display all queued #{Customer.t(:term)} for the day
       - given a #{Customer.t(:term)} #{Customer.t(:name)} and #{Provider.t(:term)} #{Provider.t(:name)},
-        first search for the #{Customer.t(:term)} name to get the #{Customer.t(:term)} #{Customer.t(:code)},
+        show all pros, and match #{Provider.t(:term)} #{Provider.t(:name)} to get the #{Provider.t(:term)} #{Provider.t(:code)},
+        ensure that the #{Provider.t(:term)} #{Provider.t(:code)} is acquired for #{Provider.t(:term)} #{Provider.t(:name)},
+        next search for the #{Customer.t(:term)} name to get the #{Customer.t(:term)} #{Customer.t(:code)},
         if #{Customer.t(:term)} is found, and ask confirmation to queue the customer using #{Customer.t(:term)} #{Customer.t(:code)},
         however if no #{Customer.t(:term)} #{Customer.t(:name)} is found follow Creating a new #{Customer.t(:term)} record procedure,
-        once #{Customer.t(:term)} #{Customer.t(:code)} is acquired
-        next search for available pros #{Provider.t(:term)} #{Provider.t(:name)} to get the #{Provider.t(:term)} #{Provider.t(:code)},
-        and then to queue #{Customer.t(:term)} #{Customer.t(:code)} to #{Provider.t(:term)} #{Provider.t(:code)}
+        once #{Customer.t(:term)} #{Customer.t(:code)} is acquired and/or created
+        then to queue #{Customer.t(:term)} #{Customer.t(:code)} to #{Provider.t(:term)} #{Provider.t(:code)}
         on success display all queued #{Customer.t(:term)} for the day
 
       Serving #{Customer.t(:term)} queue operation procedure below.
       - can show available #{Provider.t(:term)}
       - can show all queued #{Customer.t(:term)} for the day
-      - if customer name is given search for queued #{Customer.t(:term)} #{Calendar.t(:queue_id)}
+      - if customer name is given search for queued #{Customer.t(:term)} #{Customer.t(:name)} and acquire #{Customer.t(:term)} #{Calendar.t(:queue_id)}
       - if there is no #{Provider.t(:term)} #{Provider.t(:code)} given, fetch all available #{Provider.t(:term)} and round robin assign available #{Provider.t(:term)} #{Provider.t(:code)}
+      - require user to input #{Provider.t(:term)} #{Provider.t(:service)}
 
       End session #{Customer.t(:term)} operation procedure below.
       - given a #{Customer.t(:term)} #{Customer.t(:name)},
