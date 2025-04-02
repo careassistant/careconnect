@@ -3,7 +3,11 @@
 FactoryBot.define do
   factory :affiliation do
     association :account
-    organization { Organization.current }
+    organization do
+      # NOTE: this is for the let! because on that context
+      # there is no current tenant yet
+      Organization.first
+    end
     roles { 0 }
   end
 end
