@@ -98,3 +98,9 @@ bin/rake fix
 > example with `vcr: { tag: :rerecord }` resets and rerecord cassettes
 > remove the tag once test is satified
 > source: [vcr tag rerecord](https://github.com/vcr/vcr/discussions/864#discussioncomment-3609844)
+
+## ENV RERECORD_CASSETTES
+
+```sh
+RERECORD_CASSETTES=1 bundle exec rspec --tag=deepseek spec/ai_agents/provider/operation_agent_spec.rb
+```
