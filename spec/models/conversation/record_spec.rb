@@ -66,7 +66,33 @@ RSpec.describe Conversation::Record, type: :model do
       # NOTE: since llm message histories already have tool output for
       # available pros, this tool call should not be executed anymore
       expect(customer_queue_tool).not_to receive(:available_idle_pros)
+      conversation.chat!('show available pros')
       conversation.assistant.messages
+    end
+  end
+
+  describe '#commit_llm_messages' do
+    let(:fixture_file_path) { 'spec/fixtures/models/conversation/llm_message_histories.txt' }
+
+    let(:historical_entries) do
+      File.readlines(
+        Rails.root.join(fixture_file_path)
+      )
+    end
+
+    let!(:seed_llm_messages) do
+      historical_entries.each do |message|
+        conversation.llm_messages[message] = Time.now.utc.to_f
+      end
+      conversation.llm_message_rehydrate
+    end
+
+    it "persist llm messages to threads on status archived" do
+      expect do
+        conversation.status_archived!
+        conversation.reload
+      end.to change(conversation.threads, :count).to(eq(conversation.llm_messages.size))
+        .and change(conversation, :status_archived?).to(be_truthy)
     end
   end
 

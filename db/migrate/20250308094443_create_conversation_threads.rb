@@ -9,9 +9,11 @@ class CreateConversationThreads < ActiveRecord::Migration[8.0]
 
       t.string :message_identifier, index: true # email message id
 
-      t.integer :status
+      t.integer :status, index: true
+      t.integer :role, index: true
       t.string :subject
       t.text :body
+      t.text :llm_message_dump
 
       t.datetime :received_at
       t.datetime :sent_at
