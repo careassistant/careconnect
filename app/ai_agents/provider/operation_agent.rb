@@ -75,7 +75,7 @@ module Provider
       - can show all queued #{Customer.t(:term)} for the day
       - if customer name is given search for queued #{Customer.t(:term)} #{Customer.t(:name)} and acquire #{Customer.t(:term)} #{Calendar.t(:queue_id)}
       - if there is no #{Provider.t(:term)} #{Provider.t(:code)} given, fetch all available #{Provider.t(:term)} and round robin assign available #{Provider.t(:term)} #{Provider.t(:code)}
-      - require user to input #{Provider.t(:term)} #{Provider.t(:service)}
+      - require user to input
 
       End session #{Customer.t(:term)} operation procedure below.
       - given a #{Customer.t(:term)} #{Customer.t(:name)},
