@@ -5,11 +5,13 @@
   - [x] once conversation is archive, persists all redis messages in db
 - [x] full unit test, green
 - [x] apartment gem, tenancy
-- [ ] rubocop fixes
-- [ ] install vLLM
-- [ ] Good Job
+- [x] Good Job
+- [ ] Admin user page
+  - [ ] good job dashboard
 - [ ] facebook integration
 - [ ] AI Bot Sign Up
+- [ ] rubocop fixes
+- [ ] install vLLM
 - [ ] kamal deployment
   - setup vLLM using gemma3
 
