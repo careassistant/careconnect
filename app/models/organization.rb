@@ -48,8 +48,12 @@ class Organization < ApplicationRecord
       find_by!(tenant_name: Apartment::Tenant.current)
     end
 
-    def public!
-      Apartment::Tenant.switch!("public")
-    end
+    # def public!
+    #   Apartment::Tenant.switch!("public")
+    # end
+    #
+    # def public?
+    #   Apartment::Tenant.current == "public"
+    # end
   end
 end
