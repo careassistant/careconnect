@@ -6,8 +6,8 @@
 - [x] full unit test, green
 - [x] apartment gem, tenancy
 - [x] Good Job
-- [ ] Admin user page
-  - [ ] good job dashboard
+- [x] Admin user page
+  - [x] good job dashboard
 - [ ] facebook integration
 - [ ] AI Bot Sign Up
 - [ ] rubocop fixes
