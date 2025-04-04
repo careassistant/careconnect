@@ -125,3 +125,9 @@ SemanticLogger.tagged(user: "Jack", zip_code: 12345) do
   logger.debug("Hello World")
 end
 ```
+
+# Import map
+
+```
+bin/importmapt pin @rails/ujs
+```

@@ -1,26 +1,16 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
-  devise_for :admin,
-    class_name: "Admin",
-    path: "admin",
-    # controllers: {
-    #   sessions: "admins/sessions",
-    #   omniauth_callbacks: "admin/omniauth_callbacks"
-    # }
+  def draw(routes_name)
+    instance_eval(File.read(Rails.root.join("config/routes/#{routes_name}.rb")))
+  end
 
-  # authenticate :admin, ->(user) { user.admin? } do
-  #   mount GoodJob::Engine => 'good_job'
-  # end
+  draw :administration
+  draw :webhooks
 
   # devise_for :accounts, class_name: "Practitioner::Account"
   # devise_for :patients, class_name: "Patient::Account"
-
   # devise_for :account, class_name: "Account"
-
-  namespace :webhooks, constraints: {format: :json} do
-    resources :facebook_pages, only: %i[index create]
-  end
 
   # get 'auth/:provider/callback', to: 'sessions#create'
   # get '/login', to: 'sessions#new'
