@@ -25,7 +25,6 @@ class Admin < ApplicationRecord
   class << self
     def register(email)
       password = Hashids.new(email, 32, CODE_CHARSET).encode(Time.zone.now.to_f)
-      create(email: email, password: password)
       [email, password, create(email: email, password: password)]
     end
   end
