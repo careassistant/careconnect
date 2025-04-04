@@ -23,6 +23,7 @@ Apartment.configure do |config|
     Organization
     Affiliation
     Account
+    Admin
     Contact::Record
     GoodJob::Job
     GoodJob::Process

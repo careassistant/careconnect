@@ -25,6 +25,13 @@ if org.new_record?
     Apartment::Tenant.drop(org.tenant_name)
     Apartment::Tenant.create(org.tenant_name)
   end
+  email, password, = Admin.register("admin@example.com")
+  ap "--------------------------------------"
+  ap "Admin User"
+  ap "--------------------------------------"
+  puts email.yellow
+  puts password.purple
+  ap "--------------------------------------"
   # WARN: for replant, most likely that the org a new record
   # we return immediately after, db:seed will automatically be called again
   return

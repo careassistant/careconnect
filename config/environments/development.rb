@@ -77,4 +77,9 @@ Rails.application.configure do
 
   config.active_job.queue_adapter = :good_job
   config.good_job.execution_mode  = :async
+
+  # NOTE: semantic logging config
+  config.semantic_logger.backtrace_level = :debug
+  config.colorize_logging                = false
+  config.rails_semantic_logger.format    = :json
 end
