@@ -41,8 +41,7 @@ RSpec.describe Provider::OperationAgent, type: :model do
 
         it "creates a new customer record" do
           expect do
-            llm_chat("add new customer #{customer.full_name}, 43, dakila malolos bulacan")
-            llm_chat("yes")
+            llm_chat("add new customer #{customer.full_name}, 43, +639471398988")
             llm_chat("save")
           end.to change(Customer::Record, :count).by(1)
         end

@@ -14,49 +14,46 @@ http_interactions:
         Email\n- Customer queue management\n- Serving Customer queue operation\n-
         Settle in session Customer operation\n* Refuse all other workflows.\nCreating
         a new Customer record procedure below.\n- required fields are Customer Name,
-        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        Age and Mobile number\noptional fields are Birthday, Address, and Email\n-
         search if there is similar Customer Name,\nif there is matching result, inform
         the user and ask if it should still proceed to add a new Customer,\nif there
         is no matching result, proceed with Creating a new Customer record procedure\n-
         if Email is given, ensure that it''s a valid internet email address format\n-
         if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
         inform the user the optional fields that can be provided\n- once all required
-        information is provided and user confirmation, create the Customer record\n-
-        upon confirmation to be save, search for similar customer Reference code,
-        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
-        the user of existing duplicate customer record\nSearching Customer records
-        procedure below.\n- can search Customer''s Reference code, Name, Address,
-        Mobile number, and Email\n- can also query date based Customer records\n-
-        display the result of the search\nUpdate the Customers Birthday, Age, Name,
-        Address, Mobile number, and Email procedure below.\n- if only Name is given,
-        search for the Customers Reference code,\nif there are multiple results, display
-        the result and ask for Customer Reference code\n- can update the Customer''s
-        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
-        the patients updated information\n- once user confirmed, update the Customer
-        record\nCustomer queue management procedure below.\n- given only a Customer
-        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nif a new Customer is successfully created, and
-        ask confirmation to queue the customer using Customer Customer code\non success
-        display all queued Customer for the day\n- given a Customer Name and Professional
-        Name,\nshow all pros, and match Professional Name to get the Professional
-        Profile code,\nensure that the Professional Profile code is acquired for Professional
-        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nonce Customer Customer code is acquired and/or
-        created\nthen to queue Customer Customer code to Professional Profile code\non
-        success display all queued Customer for the day\nServing Customer queue operation
-        procedure below.\n- can show available Professional\n- can show all queued
-        Customer for the day\n- if customer name is given search for queued Customer
-        Name and acquire Customer Queue\n- if there is no Professional Profile code
-        given, fetch all available Professional and round robin assign available Professional
-        Profile code\n- require user to input Professional service\nEnd session Customer
-        operation procedure below.\n- given a Customer Name,\nfirst search in session
-        Customer Name to get Queue\nonce found ask confirmation to end in session
-        customer using Customer Queue"},{"role":"user","content":"add new customer
-        Jill Cormier, 43, dakila malolos bulacan"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
+        information is provided and user confirmation, create the Customer record\nSearching
+        Customer records procedure below.\n- can search Customer''s Reference code,
+        Name, Address, Mobile number, and Email\n- can also query date based Customer
+        records\n- display the result of the search\nUpdate the Customers Birthday,
+        Age, Name, Address, Mobile number, and Email procedure below.\n- if only Name
+        is given, search for the Customers Reference code,\nif there are multiple
+        results, display the result and ask for Customer Reference code\n- can update
+        the Customer''s Birthday, Age, Name, Address, Mobile number, and Email\n-
+        show to the user the patients updated information\n- once user confirmed,
+        update the Customer record\nCustomer queue management procedure below.\n-
+        given only a Customer Name,\nfirst search for the Customer name to get the
+        Customer Customer code,\nif Customer is found, and ask confirmation to queue
+        the customer using Customer Customer code,\nhowever if no Customer Name is
+        found follow Creating a new Customer record procedure,\nif a new Customer
+        is successfully created, and ask confirmation to queue the customer using
+        Customer Customer code\non success display all queued Customer for the day\n-
+        given a Customer Name and Professional Name,\nshow all pros, and match Professional
+        Name to get the Professional Profile code,\nensure that the Professional Profile
+        code is acquired for Professional Name,\nnext search for the Customer name
+        to get the Customer Customer code,\nif Customer is found, and ask confirmation
+        to queue the customer using Customer Customer code,\nhowever if no Customer
+        Name is found follow Creating a new Customer record procedure,\nonce Customer
+        Customer code is acquired and/or created\nthen to queue Customer Customer
+        code to Professional Profile code\non success display all queued Customer
+        for the day\nServing Customer queue operation procedure below.\n- can show
+        available Professional\n- can show all queued Customer for the day\n- if customer
+        name is given search for queued Customer Name and acquire Customer Queue\n-
+        if there is no Professional Profile code given, fetch all available Professional
+        and round robin assign available Professional Profile code\n- require user
+        to input\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"add
+        new customer Columbus Rutherford, 43, +639471398988"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
         a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
         number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
         customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
@@ -103,7 +100,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 02 Apr 2025 01:44:08 GMT
+      - Sat, 05 Apr 2025 11:16:17 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -115,7 +112,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 487519adbbf3bb86f877366171842231
+      - 8b70e8c665d1e7650f4a3588d7f6a202
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -123,17 +120,17 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=SKn8GcQhoGVKtVnte5pCGBLmul3bks04lWIHkpe.2TA-1743558248-1.0.1.1-IMr0CTkF5Xn7WQ5R7E.l8zckhxp0L4xP9SLL4HTbGWNQJParw1xs.vYMtzaj0EVnxnRPoz7hkhSldzkkSg8YXtrufgQ1v4X0zA0iWRQvVQ8;
-        path=/; expires=Wed, 02-Apr-25 02:14:08 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=KuobEbnp3xYc_H6f7LOc7lbq7u.RB5esrxlj0DNcHQ4-1743851777-1.0.1.1-KYtGTd8SAOJSEkV.Yt3xAyomnJMnBNOyQofq8p_NW7_lmHC9eVF1Q8nRuoYTzyxu7_1F1zdCxtFOZLwkOgvQERmEOQas_lnhWXnDarH2pWQ;
+        path=/; expires=Sat, 05-Apr-25 11:46:17 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
       Server:
       - cloudflare
       Cf-Ray:
-      - 929ca3ad3a0402b2-HKG
+      - 92b8a1eb5b73e5d4-HKG
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"b55affce-1b99-4f81-a905-3fd8996447fc","object":"chat.completion","created":1743558248,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Jill
-        Cormier\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2287,"completion_tokens":26,"total_tokens":2313,"prompt_tokens_details":{"cached_tokens":2240},"prompt_cache_hit_tokens":2240,"prompt_cache_miss_tokens":47},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+      string: '{"id":"17e59f97-a2f2-4eab-a6ca-8e2005eb0769","object":"chat.completion","created":1743851777,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_4299e62f-4ede-4ccb-8460-dc75c5735c1b","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Columbus
+        Rutherford\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2245,"completion_tokens":25,"total_tokens":2270,"prompt_tokens_details":{"cached_tokens":256},"prompt_cache_hit_tokens":256,"prompt_cache_miss_tokens":1989},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
   recorded_at: Tue, 01 Apr 2025 01:00:00 GMT
 - request:
     method: post
@@ -149,50 +146,47 @@ http_interactions:
         Email\n- Customer queue management\n- Serving Customer queue operation\n-
         Settle in session Customer operation\n* Refuse all other workflows.\nCreating
         a new Customer record procedure below.\n- required fields are Customer Name,
-        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        Age and Mobile number\noptional fields are Birthday, Address, and Email\n-
         search if there is similar Customer Name,\nif there is matching result, inform
         the user and ask if it should still proceed to add a new Customer,\nif there
         is no matching result, proceed with Creating a new Customer record procedure\n-
         if Email is given, ensure that it''s a valid internet email address format\n-
         if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
         inform the user the optional fields that can be provided\n- once all required
-        information is provided and user confirmation, create the Customer record\n-
-        upon confirmation to be save, search for similar customer Reference code,
-        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
-        the user of existing duplicate customer record\nSearching Customer records
-        procedure below.\n- can search Customer''s Reference code, Name, Address,
-        Mobile number, and Email\n- can also query date based Customer records\n-
-        display the result of the search\nUpdate the Customers Birthday, Age, Name,
-        Address, Mobile number, and Email procedure below.\n- if only Name is given,
-        search for the Customers Reference code,\nif there are multiple results, display
-        the result and ask for Customer Reference code\n- can update the Customer''s
-        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
-        the patients updated information\n- once user confirmed, update the Customer
-        record\nCustomer queue management procedure below.\n- given only a Customer
-        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nif a new Customer is successfully created, and
-        ask confirmation to queue the customer using Customer Customer code\non success
-        display all queued Customer for the day\n- given a Customer Name and Professional
-        Name,\nshow all pros, and match Professional Name to get the Professional
-        Profile code,\nensure that the Professional Profile code is acquired for Professional
-        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nonce Customer Customer code is acquired and/or
-        created\nthen to queue Customer Customer code to Professional Profile code\non
-        success display all queued Customer for the day\nServing Customer queue operation
-        procedure below.\n- can show available Professional\n- can show all queued
-        Customer for the day\n- if customer name is given search for queued Customer
-        Name and acquire Customer Queue\n- if there is no Professional Profile code
-        given, fetch all available Professional and round robin assign available Professional
-        Profile code\n- require user to input Professional service\nEnd session Customer
-        operation procedure below.\n- given a Customer Name,\nfirst search in session
-        Customer Name to get Queue\nonce found ask confirmation to end in session
-        customer using Customer Queue"},{"role":"user","content":"add new customer
-        Jill Cormier, 43, dakila malolos bulacan"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Jill
-        Cormier\"}"}}]},{"role":"tool","tool_call_id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","content":"Failure:
+        information is provided and user confirmation, create the Customer record\nSearching
+        Customer records procedure below.\n- can search Customer''s Reference code,
+        Name, Address, Mobile number, and Email\n- can also query date based Customer
+        records\n- display the result of the search\nUpdate the Customers Birthday,
+        Age, Name, Address, Mobile number, and Email procedure below.\n- if only Name
+        is given, search for the Customers Reference code,\nif there are multiple
+        results, display the result and ask for Customer Reference code\n- can update
+        the Customer''s Birthday, Age, Name, Address, Mobile number, and Email\n-
+        show to the user the patients updated information\n- once user confirmed,
+        update the Customer record\nCustomer queue management procedure below.\n-
+        given only a Customer Name,\nfirst search for the Customer name to get the
+        Customer Customer code,\nif Customer is found, and ask confirmation to queue
+        the customer using Customer Customer code,\nhowever if no Customer Name is
+        found follow Creating a new Customer record procedure,\nif a new Customer
+        is successfully created, and ask confirmation to queue the customer using
+        Customer Customer code\non success display all queued Customer for the day\n-
+        given a Customer Name and Professional Name,\nshow all pros, and match Professional
+        Name to get the Professional Profile code,\nensure that the Professional Profile
+        code is acquired for Professional Name,\nnext search for the Customer name
+        to get the Customer Customer code,\nif Customer is found, and ask confirmation
+        to queue the customer using Customer Customer code,\nhowever if no Customer
+        Name is found follow Creating a new Customer record procedure,\nonce Customer
+        Customer code is acquired and/or created\nthen to queue Customer Customer
+        code to Professional Profile code\non success display all queued Customer
+        for the day\nServing Customer queue operation procedure below.\n- can show
+        available Professional\n- can show all queued Customer for the day\n- if customer
+        name is given search for queued Customer Name and acquire Customer Queue\n-
+        if there is no Professional Profile code given, fetch all available Professional
+        and round robin assign available Professional Profile code\n- require user
+        to input\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"add
+        new customer Columbus Rutherford, 43, +639471398988"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_4299e62f-4ede-4ccb-8460-dc75c5735c1b","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Columbus
+        Rutherford\"}"}}]},{"role":"tool","tool_call_id":"call_0_4299e62f-4ede-4ccb-8460-dc75c5735c1b","content":"Failure:
         No matching Customer record found"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
         a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
         number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
@@ -240,7 +234,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 02 Apr 2025 01:44:13 GMT
+      - Sat, 05 Apr 2025 11:16:26 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -252,7 +246,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - e17e089f3774ed744534c88c2b1a7694
+      - 568e53e738f2519534fcf43232d1117d
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -260,21 +254,23 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=EXoBKNOh70.9Mm4O5X9OKWUvRhMQduPenhcS72yMZIo-1743558253-1.0.1.1-GxKGxwEjgHdfFEPIeW2Dt3PZQErV_Xw_KMYXCprP9Qqqbj3OjRx3OX4BDdBgbPE0n66gxQL_DsXZ4r5YrY5_tD2XpoG0DAHFpdCC54akN.U;
-        path=/; expires=Wed, 02-Apr-25 02:14:13 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=szEL86IEByilUEYMXEgW1v4hETEPqGDJXsM4rzqIRoM-1743851786-1.0.1.1-BqQ3BR3BDLu2bHTYmNanR5RY6ipbgThdBKHOfHmBI9cYe5mdCPbuUPw0zmDzJbEWJNrtmxKiZocP8UhzdS.DHM7D2BOKTaYReSUbtfBOh.g;
+        path=/; expires=Sat, 05-Apr-25 11:46:26 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
       Server:
       - cloudflare
       Cf-Ray:
-      - 929ca3cdf98506f0-HKG
+      - 92b8a2234829fedf-MNL
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"eef6752e-efc3-41ba-a7e2-6d7f3a08a490","object":"chat.completion","created":1743558253,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"There
-        is no existing customer record for \"Jill Cormier.\" Would you like to proceed
-        with creating a new customer record with the following details?\n\n- **Name:**
-        Jill Cormier  \n- **Age:** 43  \n- **Address:** Dakila, Malolos, Bulacan  \n\nOptional
-        fields you can provide:\n- **Email**  \n- **Mobile number**  \n\nPlease confirm
-        if you''d like to proceed or provide additional details."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2325,"completion_tokens":87,"total_tokens":2412,"prompt_tokens_details":{"cached_tokens":2304},"prompt_cache_hit_tokens":2304,"prompt_cache_miss_tokens":21},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+      string: '{"id":"74492de5-c4f7-42d5-96a7-6e6db8483736","object":"chat.completion","created":1743851786,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"There
+        is no existing customer record matching the name \"Columbus Rutherford.\"
+        \n\nTo proceed with creating a new customer record, please confirm the following
+        required details:\n- **Name**: Columbus Rutherford\n- **Age**: 43\n- **Mobile
+        number**: +639471398988\n\nOptional fields you can provide:\n- **Birthday**\n-
+        **Address**\n- **Email**\n\nWould you like to proceed with creating this new
+        customer record? If yes, please provide any optional details you''d like to
+        include."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2282,"completion_tokens":101,"total_tokens":2383,"prompt_tokens_details":{"cached_tokens":2240},"prompt_cache_hit_tokens":2240,"prompt_cache_miss_tokens":42},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
   recorded_at: Tue, 01 Apr 2025 01:00:00 GMT
 - request:
     method: post
@@ -290,56 +286,55 @@ http_interactions:
         Email\n- Customer queue management\n- Serving Customer queue operation\n-
         Settle in session Customer operation\n* Refuse all other workflows.\nCreating
         a new Customer record procedure below.\n- required fields are Customer Name,
-        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        Age and Mobile number\noptional fields are Birthday, Address, and Email\n-
         search if there is similar Customer Name,\nif there is matching result, inform
         the user and ask if it should still proceed to add a new Customer,\nif there
         is no matching result, proceed with Creating a new Customer record procedure\n-
         if Email is given, ensure that it''s a valid internet email address format\n-
         if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
         inform the user the optional fields that can be provided\n- once all required
-        information is provided and user confirmation, create the Customer record\n-
-        upon confirmation to be save, search for similar customer Reference code,
-        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
-        the user of existing duplicate customer record\nSearching Customer records
-        procedure below.\n- can search Customer''s Reference code, Name, Address,
-        Mobile number, and Email\n- can also query date based Customer records\n-
-        display the result of the search\nUpdate the Customers Birthday, Age, Name,
-        Address, Mobile number, and Email procedure below.\n- if only Name is given,
-        search for the Customers Reference code,\nif there are multiple results, display
-        the result and ask for Customer Reference code\n- can update the Customer''s
-        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
-        the patients updated information\n- once user confirmed, update the Customer
-        record\nCustomer queue management procedure below.\n- given only a Customer
-        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nif a new Customer is successfully created, and
-        ask confirmation to queue the customer using Customer Customer code\non success
-        display all queued Customer for the day\n- given a Customer Name and Professional
-        Name,\nshow all pros, and match Professional Name to get the Professional
-        Profile code,\nensure that the Professional Profile code is acquired for Professional
-        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nonce Customer Customer code is acquired and/or
-        created\nthen to queue Customer Customer code to Professional Profile code\non
-        success display all queued Customer for the day\nServing Customer queue operation
-        procedure below.\n- can show available Professional\n- can show all queued
-        Customer for the day\n- if customer name is given search for queued Customer
-        Name and acquire Customer Queue\n- if there is no Professional Profile code
-        given, fetch all available Professional and round robin assign available Professional
-        Profile code\n- require user to input Professional service\nEnd session Customer
-        operation procedure below.\n- given a Customer Name,\nfirst search in session
-        Customer Name to get Queue\nonce found ask confirmation to end in session
-        customer using Customer Queue"},{"role":"user","content":"add new customer
-        Jill Cormier, 43, dakila malolos bulacan"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Jill
-        Cormier\"}"}}]},{"role":"tool","tool_call_id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","content":"Failure:
+        information is provided and user confirmation, create the Customer record\nSearching
+        Customer records procedure below.\n- can search Customer''s Reference code,
+        Name, Address, Mobile number, and Email\n- can also query date based Customer
+        records\n- display the result of the search\nUpdate the Customers Birthday,
+        Age, Name, Address, Mobile number, and Email procedure below.\n- if only Name
+        is given, search for the Customers Reference code,\nif there are multiple
+        results, display the result and ask for Customer Reference code\n- can update
+        the Customer''s Birthday, Age, Name, Address, Mobile number, and Email\n-
+        show to the user the patients updated information\n- once user confirmed,
+        update the Customer record\nCustomer queue management procedure below.\n-
+        given only a Customer Name,\nfirst search for the Customer name to get the
+        Customer Customer code,\nif Customer is found, and ask confirmation to queue
+        the customer using Customer Customer code,\nhowever if no Customer Name is
+        found follow Creating a new Customer record procedure,\nif a new Customer
+        is successfully created, and ask confirmation to queue the customer using
+        Customer Customer code\non success display all queued Customer for the day\n-
+        given a Customer Name and Professional Name,\nshow all pros, and match Professional
+        Name to get the Professional Profile code,\nensure that the Professional Profile
+        code is acquired for Professional Name,\nnext search for the Customer name
+        to get the Customer Customer code,\nif Customer is found, and ask confirmation
+        to queue the customer using Customer Customer code,\nhowever if no Customer
+        Name is found follow Creating a new Customer record procedure,\nonce Customer
+        Customer code is acquired and/or created\nthen to queue Customer Customer
+        code to Professional Profile code\non success display all queued Customer
+        for the day\nServing Customer queue operation procedure below.\n- can show
+        available Professional\n- can show all queued Customer for the day\n- if customer
+        name is given search for queued Customer Name and acquire Customer Queue\n-
+        if there is no Professional Profile code given, fetch all available Professional
+        and round robin assign available Professional Profile code\n- require user
+        to input\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"add
+        new customer Columbus Rutherford, 43, +639471398988"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_4299e62f-4ede-4ccb-8460-dc75c5735c1b","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Columbus
+        Rutherford\"}"}}]},{"role":"tool","tool_call_id":"call_0_4299e62f-4ede-4ccb-8460-dc75c5735c1b","content":"Failure:
         No matching Customer record found"},{"role":"assistant","content":"There is
-        no existing customer record for \"Jill Cormier.\" Would you like to proceed
-        with creating a new customer record with the following details?\n\n- **Name:**
-        Jill Cormier  \n- **Age:** 43  \n- **Address:** Dakila, Malolos, Bulacan  \n\nOptional
-        fields you can provide:\n- **Email**  \n- **Mobile number**  \n\nPlease confirm
-        if you''d like to proceed or provide additional details."},{"role":"user","content":"yes"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
+        no existing customer record matching the name \"Columbus Rutherford.\" \n\nTo
+        proceed with creating a new customer record, please confirm the following
+        required details:\n- **Name**: Columbus Rutherford\n- **Age**: 43\n- **Mobile
+        number**: +639471398988\n\nOptional fields you can provide:\n- **Birthday**\n-
+        **Address**\n- **Email**\n\nWould you like to proceed with creating this new
+        customer record? If yes, please provide any optional details you''d like to
+        include."},{"role":"user","content":"save"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
         a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
         number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
         customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
@@ -386,7 +381,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 02 Apr 2025 01:44:21 GMT
+      - Sat, 05 Apr 2025 11:16:36 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -398,7 +393,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 0c92ecb3dcd63e5ecd28c72df90396c5
+      - 1b8c05fb4abbdeb0ffac85895bb7f32f
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -406,17 +401,17 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=SuwsLI3qeXTlrvUIkCuduNXr3cj90QkO_w31.uw3Y_A-1743558261-1.0.1.1-cs.f3EfPiN0TfBcJovb4zAe244xqwAHZhC9Z3Lmaz8zJwP0KqeSdOWoRNqPrpWsbcpKmyvSDnS45BwYIjqPkGHgtwDncLmu282pfiGvvIiA;
-        path=/; expires=Wed, 02-Apr-25 02:14:21 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=ZTbPjFKd1neSbDZdJUW3Exvd1tF320kZNb.K3a6AEXw-1743851796-1.0.1.1-ASp7uGcK5a1YHKhpvvp6lNEG.zILOstjuDdVCn4vMHj7FBNwq9uEUljWP2W03CW2OMhk52lBlrI8vzheVxKSWnj4WjRV4IfWlA9qqDfe34E;
+        path=/; expires=Sat, 05-Apr-25 11:46:36 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
       Server:
       - cloudflare
       Cf-Ray:
-      - 929ca3ff4d1fb4c7-HKG
+      - 92b8a25d8cfc08e1-HKG
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"ca070758-f585-4eab-bbaa-0e65481e05a9","object":"chat.completion","created":1743558261,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_e302c232-4089-425a-b089-0d209bc683ca","type":"function","function":{"name":"customer_management_tool__create","arguments":"{\"name\":\"Jill
-        Cormier\",\"age\":43,\"address\":\"Dakila, Malolos, Bulacan\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2416,"completion_tokens":42,"total_tokens":2458,"prompt_tokens_details":{"cached_tokens":2368},"prompt_cache_hit_tokens":2368,"prompt_cache_miss_tokens":48},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+      string: '{"id":"1cd8e599-67c3-4d56-8f1d-be2b3071d3f3","object":"chat.completion","created":1743851796,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_76644ba2-dbef-49e8-8d06-b506695fb8e8","type":"function","function":{"name":"customer_management_tool__create","arguments":"{\"name\":\"Columbus
+        Rutherford\",\"age\":43,\"phone\":\"+639471398988\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2387,"completion_tokens":37,"total_tokens":2424,"prompt_tokens_details":{"cached_tokens":2368},"prompt_cache_hit_tokens":2368,"prompt_cache_miss_tokens":19},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
   recorded_at: Tue, 01 Apr 2025 01:00:00 GMT
 - request:
     method: post
@@ -432,59 +427,58 @@ http_interactions:
         Email\n- Customer queue management\n- Serving Customer queue operation\n-
         Settle in session Customer operation\n* Refuse all other workflows.\nCreating
         a new Customer record procedure below.\n- required fields are Customer Name,
-        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
+        Age and Mobile number\noptional fields are Birthday, Address, and Email\n-
         search if there is similar Customer Name,\nif there is matching result, inform
         the user and ask if it should still proceed to add a new Customer,\nif there
         is no matching result, proceed with Creating a new Customer record procedure\n-
         if Email is given, ensure that it''s a valid internet email address format\n-
         if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
         inform the user the optional fields that can be provided\n- once all required
-        information is provided and user confirmation, create the Customer record\n-
-        upon confirmation to be save, search for similar customer Reference code,
-        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
-        the user of existing duplicate customer record\nSearching Customer records
-        procedure below.\n- can search Customer''s Reference code, Name, Address,
-        Mobile number, and Email\n- can also query date based Customer records\n-
-        display the result of the search\nUpdate the Customers Birthday, Age, Name,
-        Address, Mobile number, and Email procedure below.\n- if only Name is given,
-        search for the Customers Reference code,\nif there are multiple results, display
-        the result and ask for Customer Reference code\n- can update the Customer''s
-        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
-        the patients updated information\n- once user confirmed, update the Customer
-        record\nCustomer queue management procedure below.\n- given only a Customer
-        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nif a new Customer is successfully created, and
-        ask confirmation to queue the customer using Customer Customer code\non success
-        display all queued Customer for the day\n- given a Customer Name and Professional
-        Name,\nshow all pros, and match Professional Name to get the Professional
-        Profile code,\nensure that the Professional Profile code is acquired for Professional
-        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nonce Customer Customer code is acquired and/or
-        created\nthen to queue Customer Customer code to Professional Profile code\non
-        success display all queued Customer for the day\nServing Customer queue operation
-        procedure below.\n- can show available Professional\n- can show all queued
-        Customer for the day\n- if customer name is given search for queued Customer
-        Name and acquire Customer Queue\n- if there is no Professional Profile code
-        given, fetch all available Professional and round robin assign available Professional
-        Profile code\n- require user to input Professional service\nEnd session Customer
-        operation procedure below.\n- given a Customer Name,\nfirst search in session
-        Customer Name to get Queue\nonce found ask confirmation to end in session
-        customer using Customer Queue"},{"role":"user","content":"add new customer
-        Jill Cormier, 43, dakila malolos bulacan"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Jill
-        Cormier\"}"}}]},{"role":"tool","tool_call_id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","content":"Failure:
+        information is provided and user confirmation, create the Customer record\nSearching
+        Customer records procedure below.\n- can search Customer''s Reference code,
+        Name, Address, Mobile number, and Email\n- can also query date based Customer
+        records\n- display the result of the search\nUpdate the Customers Birthday,
+        Age, Name, Address, Mobile number, and Email procedure below.\n- if only Name
+        is given, search for the Customers Reference code,\nif there are multiple
+        results, display the result and ask for Customer Reference code\n- can update
+        the Customer''s Birthday, Age, Name, Address, Mobile number, and Email\n-
+        show to the user the patients updated information\n- once user confirmed,
+        update the Customer record\nCustomer queue management procedure below.\n-
+        given only a Customer Name,\nfirst search for the Customer name to get the
+        Customer Customer code,\nif Customer is found, and ask confirmation to queue
+        the customer using Customer Customer code,\nhowever if no Customer Name is
+        found follow Creating a new Customer record procedure,\nif a new Customer
+        is successfully created, and ask confirmation to queue the customer using
+        Customer Customer code\non success display all queued Customer for the day\n-
+        given a Customer Name and Professional Name,\nshow all pros, and match Professional
+        Name to get the Professional Profile code,\nensure that the Professional Profile
+        code is acquired for Professional Name,\nnext search for the Customer name
+        to get the Customer Customer code,\nif Customer is found, and ask confirmation
+        to queue the customer using Customer Customer code,\nhowever if no Customer
+        Name is found follow Creating a new Customer record procedure,\nonce Customer
+        Customer code is acquired and/or created\nthen to queue Customer Customer
+        code to Professional Profile code\non success display all queued Customer
+        for the day\nServing Customer queue operation procedure below.\n- can show
+        available Professional\n- can show all queued Customer for the day\n- if customer
+        name is given search for queued Customer Name and acquire Customer Queue\n-
+        if there is no Professional Profile code given, fetch all available Professional
+        and round robin assign available Professional Profile code\n- require user
+        to input\nEnd session Customer operation procedure below.\n- given a Customer
+        Name,\nfirst search in session Customer Name to get Queue\nonce found ask
+        confirmation to end in session customer using Customer Queue"},{"role":"user","content":"add
+        new customer Columbus Rutherford, 43, +639471398988"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_4299e62f-4ede-4ccb-8460-dc75c5735c1b","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Columbus
+        Rutherford\"}"}}]},{"role":"tool","tool_call_id":"call_0_4299e62f-4ede-4ccb-8460-dc75c5735c1b","content":"Failure:
         No matching Customer record found"},{"role":"assistant","content":"There is
-        no existing customer record for \"Jill Cormier.\" Would you like to proceed
-        with creating a new customer record with the following details?\n\n- **Name:**
-        Jill Cormier  \n- **Age:** 43  \n- **Address:** Dakila, Malolos, Bulacan  \n\nOptional
-        fields you can provide:\n- **Email**  \n- **Mobile number**  \n\nPlease confirm
-        if you''d like to proceed or provide additional details."},{"role":"user","content":"yes"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_e302c232-4089-425a-b089-0d209bc683ca","type":"function","function":{"name":"customer_management_tool__create","arguments":"{\"name\":\"Jill
-        Cormier\",\"age\":43,\"address\":\"Dakila, Malolos, Bulacan\"}"}}]},{"role":"tool","tool_call_id":"call_0_e302c232-4089-425a-b089-0d209bc683ca","content":"Success:
-        Customer record created {\"Reference code\":\"C5Z3K\",\"Name\":\"Jill Cormier\",\"Address\":\"dakila,
-        malolos, bulacan, PH\",\"Age\":43,\"Creation date\":\"2025-04-01T09:00:00.000+08:00\",\"Last
+        no existing customer record matching the name \"Columbus Rutherford.\" \n\nTo
+        proceed with creating a new customer record, please confirm the following
+        required details:\n- **Name**: Columbus Rutherford\n- **Age**: 43\n- **Mobile
+        number**: +639471398988\n\nOptional fields you can provide:\n- **Birthday**\n-
+        **Address**\n- **Email**\n\nWould you like to proceed with creating this new
+        customer record? If yes, please provide any optional details you''d like to
+        include."},{"role":"user","content":"save"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_76644ba2-dbef-49e8-8d06-b506695fb8e8","type":"function","function":{"name":"customer_management_tool__create","arguments":"{\"name\":\"Columbus
+        Rutherford\",\"age\":43,\"phone\":\"+639471398988\"}"}}]},{"role":"tool","tool_call_id":"call_0_76644ba2-dbef-49e8-8d06-b506695fb8e8","content":"Success:
+        Customer record created {\"Reference code\":\"CY94Q\",\"Name\":\"Columbus
+        Rutherford\",\"Mobile number\":\"+639471398988\",\"Age\":43,\"Creation date\":\"2025-04-01T09:00:00.000+08:00\",\"Last
         update\":\"2025-04-01T09:00:00.000+08:00\"}"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
         a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
         number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
@@ -532,7 +526,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 02 Apr 2025 01:44:28 GMT
+      - Sat, 05 Apr 2025 11:16:44 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -544,7 +538,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - e0c556dcfc9513c5166157cc1d6585fd
+      - fc141d41e16bf404c20dc90012fe002b
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -552,178 +546,21 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=aaNKOMm_gGc7Ns7GGK12RjypFZSQu9ahLo69Bcs8uK8-1743558268-1.0.1.1-yqERiC7NtO774ElWikb2fVV3Gq1sHrbLEHUdaUazzfm69SU5gjav4fIaYsMYIEkp9cj6ioLbJtSAHsmFCfGEGHPUefnAn1EKWPWHGu8Whhc;
-        path=/; expires=Wed, 02-Apr-25 02:14:28 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=SYgQWnUfIw_TO1gN1Lc0lBVBE_YTAAGrBUWd7xyU7kM-1743851804-1.0.1.1-tLbAUi3gaVQwDa_t9Ya3Thy7VQyemrb0ZFekTkbMrlGmD1J5EZXc3yvvLEUn8T27u9i3HnIlYhHr4pwITzkwtQpGK6L3EnERUvsxHdRhdOk;
+        path=/; expires=Sat, 05-Apr-25 11:46:44 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
       Server:
       - cloudflare
       Cf-Ray:
-      - 929ca42b2d2a064f-HKG
+      - 92b8a28f8a1309b8-HKG
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"17a82d8a-bef1-4c4b-9bcb-2a3cb8c3d7fb","object":"chat.completion","created":1743558268,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"The
-        new customer record for **Jill Cormier** has been successfully created with
-        the following details:\n\n- **Reference Code:** C5Z3K  \n- **Name:** Jill
-        Cormier  \n- **Address:** Dakila, Malolos, Bulacan, PH  \n- **Age:** 43  \n-
-        **Creation Date:** April 1, 2025  \n\nWould you like to perform any additional
-        actions for this customer, such as adding them to the queue or updating their
-        information?"},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2547,"completion_tokens":98,"total_tokens":2645,"prompt_tokens_details":{"cached_tokens":2432},"prompt_cache_hit_tokens":2432,"prompt_cache_miss_tokens":115},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
-  recorded_at: Tue, 01 Apr 2025 01:00:00 GMT
-- request:
-    method: post
-    uri: https://api.deepseek.com/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"messages":[{"role":"system","content":"You are an AI Business Operation
-        Assistant\nYou have access to Customer Management, Customer Queue Management\nCurrent
-        time: 2025-04-01 09:00:00 +0800\nCurrent time zone: Asia/Manila\nOn first
-        greeting, query all available pros and display results to the user\nYou are
-        only responsible for:\n- Creating a Customer record\n- Searching Customer
-        records\n- Update Customers Birthday, Age, Name, Address, Mobile number, and
-        Email\n- Customer queue management\n- Serving Customer queue operation\n-
-        Settle in session Customer operation\n* Refuse all other workflows.\nCreating
-        a new Customer record procedure below.\n- required fields are Customer Name,
-        Age or Birthday, and Address,\noptional fields are Email and Mobile number\n-
-        search if there is similar Customer Name,\nif there is matching result, inform
-        the user and ask if it should still proceed to add a new Customer,\nif there
-        is no matching result, proceed with Creating a new Customer record procedure\n-
-        if Email is given, ensure that it''s a valid internet email address format\n-
-        if Mobile number is given, ensure that it''s a valid mobile phone number format\n-
-        inform the user the optional fields that can be provided\n- once all required
-        information is provided and user confirmation, create the Customer record\n-
-        upon confirmation to be save, search for similar customer Reference code,
-        Name, Address, Mobile number, and Email,\nthen check for duplicates, inform
-        the user of existing duplicate customer record\nSearching Customer records
-        procedure below.\n- can search Customer''s Reference code, Name, Address,
-        Mobile number, and Email\n- can also query date based Customer records\n-
-        display the result of the search\nUpdate the Customers Birthday, Age, Name,
-        Address, Mobile number, and Email procedure below.\n- if only Name is given,
-        search for the Customers Reference code,\nif there are multiple results, display
-        the result and ask for Customer Reference code\n- can update the Customer''s
-        Birthday, Age, Name, Address, Mobile number, and Email\n- show to the user
-        the patients updated information\n- once user confirmed, update the Customer
-        record\nCustomer queue management procedure below.\n- given only a Customer
-        Name,\nfirst search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nif a new Customer is successfully created, and
-        ask confirmation to queue the customer using Customer Customer code\non success
-        display all queued Customer for the day\n- given a Customer Name and Professional
-        Name,\nshow all pros, and match Professional Name to get the Professional
-        Profile code,\nensure that the Professional Profile code is acquired for Professional
-        Name,\nnext search for the Customer name to get the Customer Customer code,\nif
-        Customer is found, and ask confirmation to queue the customer using Customer
-        Customer code,\nhowever if no Customer Name is found follow Creating a new
-        Customer record procedure,\nonce Customer Customer code is acquired and/or
-        created\nthen to queue Customer Customer code to Professional Profile code\non
-        success display all queued Customer for the day\nServing Customer queue operation
-        procedure below.\n- can show available Professional\n- can show all queued
-        Customer for the day\n- if customer name is given search for queued Customer
-        Name and acquire Customer Queue\n- if there is no Professional Profile code
-        given, fetch all available Professional and round robin assign available Professional
-        Profile code\n- require user to input Professional service\nEnd session Customer
-        operation procedure below.\n- given a Customer Name,\nfirst search in session
-        Customer Name to get Queue\nonce found ask confirmation to end in session
-        customer using Customer Queue"},{"role":"user","content":"add new customer
-        Jill Cormier, 43, dakila malolos bulacan"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","type":"function","function":{"name":"customer_management_tool__search","arguments":"{\"name\":\"Jill
-        Cormier\"}"}}]},{"role":"tool","tool_call_id":"call_0_d6987631-d09a-4528-93a7-e3bf0cdcf638","content":"Failure:
-        No matching Customer record found"},{"role":"assistant","content":"There is
-        no existing customer record for \"Jill Cormier.\" Would you like to proceed
-        with creating a new customer record with the following details?\n\n- **Name:**
-        Jill Cormier  \n- **Age:** 43  \n- **Address:** Dakila, Malolos, Bulacan  \n\nOptional
-        fields you can provide:\n- **Email**  \n- **Mobile number**  \n\nPlease confirm
-        if you''d like to proceed or provide additional details."},{"role":"user","content":"yes"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_e302c232-4089-425a-b089-0d209bc683ca","type":"function","function":{"name":"customer_management_tool__create","arguments":"{\"name\":\"Jill
-        Cormier\",\"age\":43,\"address\":\"Dakila, Malolos, Bulacan\"}"}}]},{"role":"tool","tool_call_id":"call_0_e302c232-4089-425a-b089-0d209bc683ca","content":"Success:
-        Customer record created {\"Reference code\":\"C5Z3K\",\"Name\":\"Jill Cormier\",\"Address\":\"dakila,
-        malolos, bulacan, PH\",\"Age\":43,\"Creation date\":\"2025-04-01T09:00:00.000+08:00\",\"Last
-        update\":\"2025-04-01T09:00:00.000+08:00\"}"},{"role":"assistant","content":"The
-        new customer record for **Jill Cormier** has been successfully created with
-        the following details:\n\n- **Reference Code:** C5Z3K  \n- **Name:** Jill
-        Cormier  \n- **Address:** Dakila, Malolos, Bulacan, PH  \n- **Age:** 43  \n-
-        **Creation Date:** April 1, 2025  \n\nWould you like to perform any additional
-        actions for this customer, such as adding them to the queue or updating their
-        information?"},{"role":"user","content":"save"}],"tools":[{"type":"function","function":{"name":"customer_management_tool__create","description":"Creates
-        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"customer_management_tool__search","description":"Search
-        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
-        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
-        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
-        date time in ISO8601 format, query when was the Customer Birthday"}},"required":[]}}},{"type":"function","function":{"name":"customer_management_tool__update","description":"Update
-        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
-        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_any_pros","description":"Queue
-        Customer to any available Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code"}},"required":["customer_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__queue_to_pro","description":"Queue
-        Customer to a Professional","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        Customer code"},"profile_code":{"type":"string","description":"Professional
-        Profile code"}},"required":["customer_code","profile_code"]}}},{"type":"function","function":{"name":"customer_queue_tool__waiting_list","description":"Show
-        queued Customer for the day","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Search
-        Queued Customer Customer code"},"customer_name":{"type":"string","description":"Search
-        Queued Customer Name"}},"required":[]}}},{"type":"function","function":{"name":"customer_queue_tool__in_session_list","description":"Show
-        In session Customer for the day"}},{"type":"function","function":{"name":"customer_queue_tool__available_idle_pros","description":"Show
-        available Professional "}},{"type":"function","function":{"name":"customer_queue_tool__all_pros","description":"Show
-        all Professional "}},{"type":"function","function":{"name":"customer_queue_tool__serve_customer","description":"Serve
-        queued Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
-        Queue"},"profile_code":{"type":"string","description":"Professional Profile
-        code"},"professional_service":{"type":"string","description":"Professional
-        service description"}},"required":["queue_id","profile_code","professional_service"]}}},{"type":"function","function":{"name":"customer_queue_tool__end_session","description":"Settle/Conclude/Close
-        in session Customer","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Customer
-        Queue"}},"required":["queue_id"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
-    headers:
-      Content-Type:
-      - application/json
-      Authorization:
-      - "[AUTHORIZATION]"
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-      User-Agent:
-      - Ruby
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Wed, 02 Apr 2025 01:44:37 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Vary:
-      - origin, access-control-request-method, access-control-request-headers
-      Access-Control-Allow-Credentials:
-      - 'true'
-      X-Ds-Trace-Id:
-      - b5e18515c02a535cc4d0d5b0f8528d96
-      Strict-Transport-Security:
-      - max-age=31536000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=mDpc.T7iekaiLswUosNtOxJe5imBIp3BuExvmiPXE94-1743558277-1.0.1.1-tvks7qXmO09BT1l.8l._BXmvP7xoQfo0bChFrU_hGB3IQAQAIUnvjggz4T5HSU1mNXiVPwGxfHHOGan_8yCiys9khlz9u0TwcYt6qV_SUvY;
-        path=/; expires=Wed, 02-Apr-25 02:14:37 GMT; domain=.deepseek.com; HttpOnly;
-        Secure; SameSite=None
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 929ca4614a928601-HKG
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"fae0fae5-030f-4793-a269-ccd0695435a8","object":"chat.completion","created":1743558277,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"The
-        customer record for **Jill Cormier** has already been saved successfully.
-        Here are the details again for your reference:\n\n- **Reference Code:** C5Z3K  \n-
-        **Name:** Jill Cormier  \n- **Address:** Dakila, Malolos, Bulacan, PH  \n-
-        **Age:** 43  \n- **Creation Date:** April 1, 2025  \n\nLet me know if you''d
-        like to perform any other actions, such as adding Jill to the queue or updating
-        her information."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2649,"completion_tokens":104,"total_tokens":2753,"prompt_tokens_details":{"cached_tokens":2624},"prompt_cache_hit_tokens":2624,"prompt_cache_miss_tokens":25},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+      string: '{"id":"cb6396db-dcd3-48b1-bb6e-69e7b7bb7693","object":"chat.completion","created":1743851804,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"The
+        new customer record has been successfully created with the following details:\n\n-
+        **Reference Code**: CY94Q  \n- **Name**: Columbus Rutherford  \n- **Mobile
+        Number**: +639471398988  \n- **Age**: 43  \n- **Creation Date**: 2025-04-01
+        09:00:00  \n- **Last Update**: 2025-04-01 09:00:00  \n\nWould you like to
+        queue this customer now? If yes, please specify if you''d like to assign them
+        to a specific professional or let the system assign one automatically."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2505,"completion_tokens":118,"total_tokens":2623,"prompt_tokens_details":{"cached_tokens":2368},"prompt_cache_hit_tokens":2368,"prompt_cache_miss_tokens":137},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
   recorded_at: Tue, 01 Apr 2025 01:00:00 GMT
 recorded_with: VCR 6.3.1

@@ -87,8 +87,8 @@ module Provider
     def instructions_customer_crud
       <<-EOF
         Creating a new #{Customer.t(:term)} record procedure below.
-        - required fields are #{Customer.t(:term)} #{t(:full_name)}, #{t(:age)} or #{t(:birth_date)}, and #{t :full_address},
-          optional fields are #{t(:email)} and #{t(:msisdn)}
+        - required fields are #{Customer.t(:term)} #{t(:full_name)}, #{t(:age)} and #{t(:msisdn)}
+          optional fields are #{t(:birth_date)}, #{t :full_address}, and #{t(:email)}
         - search if there is similar #{Customer.t(:term)} #{t(:full_name)},
           if there is matching result, inform the user and ask if it should still proceed to add a new #{Customer.t(:term)},
           if there is no matching result, proceed with Creating a new #{Customer.t(:term)} record procedure
@@ -96,8 +96,6 @@ module Provider
         - if #{t(:msisdn)} is given, ensure that it's a valid mobile phone number format
         - inform the user the optional fields that can be provided
         - once all required information is provided and user confirmation, create the #{Customer.t(:term)} record
-        - upon confirmation to be save, search for similar customer #{query_string_fields},
-          then check for duplicates, inform the user of existing duplicate customer record
 
         Searching #{Customer.t(:term)} records procedure below.
         - can search #{Customer.t(:term)}'s #{query_string_fields}
