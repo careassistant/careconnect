@@ -2,5 +2,9 @@
 
 module Contact
   class FacebookPage < Record
+
+    class << self
+
+    end
   end
 end

@@ -45,6 +45,9 @@ module CareConnect
 
     config.active_job.queue_adapter = :good_job
 
+    # NOTE: tenant we need to clear host
+    config.hosts.clear
+
     # NOTE: semantic logging config
     config.rails_semantic_logger.quiet_assets      = true
     config.rails_semantic_logger.add_file_appender = false

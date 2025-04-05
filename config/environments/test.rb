@@ -55,6 +55,6 @@ Rails.application.configure do
 
   # config.active_record.migration_error = false
 
-  config.active_job.queue_adapter = :good_job
+  config.active_job.queue_adapter = :test
   config.good_job.execution_mode  = :inline
 end

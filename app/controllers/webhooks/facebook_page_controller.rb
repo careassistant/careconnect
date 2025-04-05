@@ -4,15 +4,16 @@ module Webhooks
   class FacebookPageController < BaseController
 
     HUB_MODE = 'subscribe'
+    VERIFICATION_TOKEN = '@_1P07mn@#QprVXL!k4E3KgDw_J1l80NQk42zN82jG$yMWBYo6ROPAxq950ZoX5O'
 
-    def index
+    def verify
       verify_subscription
         .fmap { render plain: params.require('hub.challenge'), content_type: 'text/plain' }
         .or { head :unauthorized }
     end
 
-    def create
-
+    def assistant
+      binding.pry
     end
 
     private
@@ -25,8 +26,7 @@ module Webhooks
     end
 
     def verification_token
-      # Rails.application.credentials.dig(:meta, :chatbot_app, :webhooks, :verification_token) || DEFAULT_VERIFICATION_TOKEN
-      'HELLO'
+      VERIFICATION_TOKEN
     end
   end
 end

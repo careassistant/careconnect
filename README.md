@@ -13,7 +13,7 @@ This project requires:
 
 On macOS, these [Homebrew](http://brew.sh) packages are recommended:
 
-```
+```sh
 brew install rbenv
 brew install node
 brew install yarn
@@ -24,19 +24,19 @@ brew install pytorch
 
 ### install specific libtorch version 2.6
 
-```
+```sh
 cd vendor
 curl -L https://download.pytorch.org/libtorch/cpu/libtorch-macos-arm64-2.6.0.zip > libtorch.zip
 unzip -q libtorch.zip
 ```
 
-```
+```sh
 bundle config build.torch-rb --with-torch-dir=$(pwd)/vendor/libtorch
 ```
 
 ### ollama
 
-```
+```sh
 ollama pull llama3.2
 ollama serve
 ```
@@ -47,7 +47,7 @@ ollama serve
 
 Run this script to install necessary dependencies and prepare the Rails app to be started for the first time.
 
-```
+```sh
 bin/setup
 ```
 
@@ -58,7 +58,7 @@ bin/setup
 
 Start the Rails server with this command:
 
-```
+```sh
 bin/dev
 ```
 
@@ -68,14 +68,14 @@ The app will be located at <http://localhost:3000/>.
 
 Use this command to run the full suite of automated tests and lint checks:
 
-```
+```sh
 bin/rake
 ```
 
 > [!TIP]
 > Rake allows you to run all checks in parallel with the `-m` option. This is much faster, but since the output is interleaved, it may be harder to read.
 
-```
+```sh
 bin/rake -m
 ```
 
@@ -83,7 +83,7 @@ bin/rake -m
 
 Some lint issues can be auto-corrected. To fix them, run:
 
-```
+```sh
 bin/rake fix
 ```
 
@@ -94,7 +94,7 @@ bin/rake fix
 
 # Good job
 
-```
+```sh
 bundle exec good_job start
 ```
 
@@ -115,11 +115,11 @@ RERECORD_CASSETTES=1 bundle exec rspec --tag=deepseek spec/ai_agents/provider/op
 
 https://logger.rocketjob.io/api.html
 
-```
+```ruby
 logger.debug("Calling Supplier", request: "update", user: "Jack")
 ```
 
-```
+```ruby
 SemanticLogger.tagged(user: "Jack", zip_code: 12345) do
   # All log entries in this block will include the above named tags
   logger.debug("Hello World")
@@ -128,6 +128,30 @@ end
 
 # Import map
 
-```
+```sh
 bin/importmapt pin @rails/ujs
 ```
+
+# ngrok.io
+
+```sh
+ngrok http 3000
+```
+
+## endpoints
+
+### /webhooks/messenger/assistant
+
+Meant to assist the account on their day to day operation, basically this is `Provider::OperationAgent`
+
+Subscription needed are:
+
+- messages
+- message_reactions
+- message_reads
+- messaging_postbacks
+- message_deliveries
+
+### /webhooks/facebook_page
+
+Meant for account facebook page, using assitant AI to help customer do scheduling

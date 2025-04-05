@@ -13,7 +13,7 @@ module Conversation
     sorted_set :queued_messages, expiration: 2.weeks.to_i
     sorted_set :llm_messages, expiration: 2.weeks.to_i
 
-    belongs_to :owner, polymorphic: true # NOTE: user
+    belongs_to :owner, polymorphic: true # NOTE: user or Contact::MEssenger
     belongs_to :channel, polymorphic: true, optional: true # NOTE: Contact::Messenger
     belongs_to :recipient, polymorphic: true, optional: true # NOTE: Contact::FacebookPage
     has_many :threads, dependent: :destroy do
