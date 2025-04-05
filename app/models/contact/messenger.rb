@@ -21,6 +21,15 @@ module Contact
       end
     end
 
+    def read
+    end
+
+    def composing_reply
+    end
+
+    def reply(message)
+    end
+
     class << self
       def get_profile(_sender_id)
         # Faraday.get(

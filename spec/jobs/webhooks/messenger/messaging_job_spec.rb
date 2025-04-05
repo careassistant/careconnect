@@ -18,6 +18,8 @@ module Webhooks::Messenger
         expect do
           subject.perform
         end.to have_enqueued_job(Conversation::ChatResponseJob)
+          .and change(Contact::Messenger.all, :size).by(1)
+          .and change(Conversation::Record.all, :size).by(1)
       end
     end
   end

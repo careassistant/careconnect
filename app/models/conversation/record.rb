@@ -12,6 +12,7 @@ module Conversation
     redis_id_field :org_hashid
     sorted_set :queued_messages, expiration: 2.weeks.to_i
     sorted_set :llm_messages, expiration: 2.weeks.to_i
+    sorted_set :failed_messages, expiration: 3.days.to_i
 
     belongs_to :owner, polymorphic: true # NOTE: user or Contact::MEssenger
     belongs_to :channel, polymorphic: true, optional: true # NOTE: Contact::Messenger
@@ -29,7 +30,7 @@ module Conversation
     scope :latest, -> { status_active.where(last_message_at: 1.day.ago..) }
 
     def org_hashid
-      [Organization.current.hashid, hashid].join(":")
+      [Apartment::Tenant.current, hashid].join(":")
     end
 
     def assistant
@@ -52,16 +53,22 @@ module Conversation
       chat(...)
       read_enqueued_messages
       complete!
-      print_last_assistant_message
+      last_assistant_message
     end
 
-    def print_last_assistant_message
-      puts last_message_by(role: "assistant").content
+    def last_assistant_message
+      last_message_by(role: "assistant").content
     end
 
     def last_message_by(role: "assistant")
       index = assistant.messages.rindex { |m| m.role == role }
       assistant.messages[index]
+    end
+
+    def send_reply_to_channel
+      channel&.composing_reply if channel.respond_to?(:composing_reply)
+      complete!
+      channel.reply(last_assistant_message) if status_active?
     end
 
     def read_enqueued_messages
@@ -78,7 +85,10 @@ module Conversation
       messages_with_scores.each do |content, _score|
         assistant.add_message(content: content)
       end
-      true
+
+      channel&.read if channel.respond_to?(:read)
+
+      messages_with_scores
     end
 
     # NOTE:

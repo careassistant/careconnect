@@ -8,8 +8,9 @@ module Webhooks
       queue_as :default
 
       sorted_set :queued_messages, expiration: 2.weeks.to_i, global: true
-      sorted_set :failed_messages, expiration: 2.weeks.to_i, global: true
+      sorted_set :failed_messages, expiration: 3.days.to_i, global: true
 
+      # WARN: executes on public tenant
       def perform
         return false unless self.class.queued_messages.any?
 

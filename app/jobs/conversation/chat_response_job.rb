@@ -4,8 +4,21 @@ module Conversation
   class ChatResponseJob < ApplicationJob
     queue_as :conversation
 
+    # WARN: executes on public tenant
     def perform(conversation_id)
-      # Do something later
+      conversation = Record.find conversation_id
+
+      enqueued_messages = conversation.read_enqueued_messages
+      conversation.send_reply_to_channel
+
+    rescue => e
+      enqueued_messages.each do |json, _score|
+        conversation.failed_messages[json] = Time.now.utc.to_f
+      end
+
+      logger.tagged(job: self.class.name) do
+        logger.error(e.to_s)
+      end
     end
   end
 end
