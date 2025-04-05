@@ -7,24 +7,69 @@ module Webhooks
 
       queue_as :default
 
-      sorted_set :messages, expiration: 2.weeks.to_i, global: true
+      sorted_set :queued_messages, expiration: 2.weeks.to_i, global: true
+      sorted_set :failed_messages, expiration: 2.weeks.to_i, global: true
 
       def perform
-        return false unless messages.any?
+        return false unless self.class.queued_messages.any?
 
-        count = messages.count
-        key   = messages.key
+        chat_messages_with_scores = from(:queued_messages)
+        respond_to(chat_messages_with_scores)
+      rescue => e
+        chat_messages_with_scores.each do |json, _score|
+          self.class.failed_messages[json] = Time.now.utc.to_f
+        end
 
-        messages_with_scores = messages.redis.zpopmin(key, count)
-        messages_with_scores = [messages_with_scores] if count == 1
-        binding.pry
-
-        messages_with_scores.each do |json, _score|
-          reply_to JSON.parse(json)
+        logger.tagged(job: self.class.name) do
+          logger.error(e.to_s)
         end
       end
 
-      def reply_to(message)
+      def from(source_messages)
+        count = self.class.send(source_messages).count
+        key   = self.class.send(source_messages).key
+
+        messages_with_scores = self.class.send(source_messages).redis.zpopmin(key, count)
+        count == 1 ? [messages_with_scores] : messages_with_scores
+      end
+
+      def respond_to(messages_with_scores)
+        messaging_entries = []
+        messages_with_scores.each do |json, _score|
+          messaging_entries << JSON.parse(json).fetch("messaging")
+        end
+
+        for_each_conversation_messages(messaging_entries) do |conversation, messages|
+          messages.each do |text|
+            conversation.chat(text)
+          end
+          # NOTE: individual failure happens per conversation
+          Conversation::ChatResponseJob.perform_later(conversation.id)
+        end
+      end
+
+      def for_each_conversation_messages(entries, &)
+        entries.flatten.group_by do |messaging|
+          conversation(messaging.dig("sender", "id"))
+        end.transform_values do |value|
+          value
+            .sort_by { |messaging| messaging.dig("timestamp") }
+            .map { |messaging| messaging.dig("message", "text") }
+        end.each(&)
+      end
+
+      def reply_to(entry)
+        entry["messaging"].each do |message|
+          sender_id = message.dig("sender", "id")
+          conversation(sender_id).reply(message.dig("message", "text"))
+        end
+      end
+
+      def conversation(identifier)
+        Contact::Messenger
+          .find_or_create_by(identity: identifier)
+          .conversations
+          .find_or_create_latest
       end
 
       class << self
@@ -35,7 +80,7 @@ module Webhooks
             message_hash["entry"].each do |entry|
               next unless entry["id"] == ENV.fetch("MESSENGER_ASSISTANT_PAGE_ID")
 
-              messages[entry.to_json] = Time.now.utc.to_f
+              queued_messages[entry.to_json] = Time.now.utc.to_f
             end
           end
         end

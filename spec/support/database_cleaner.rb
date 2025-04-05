@@ -18,8 +18,7 @@ RSpec.configure do |config|
     # INFO: Start transaction for this test
     DatabaseCleaner.start
     # INFO: basically on test environment, we are always on acme-test-01
-    # except if the example is tagged as public_tenant
-    Apartment::Tenant.switch!(TENANT_NAME) unless example.metatdata[:public_tenant]
+    Apartment::Tenant.switch!(TENANT_NAME) unless example.metadata[:public_tenant]
 
     example.run
 

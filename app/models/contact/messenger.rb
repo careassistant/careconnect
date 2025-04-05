@@ -2,7 +2,6 @@
 
 module Contact
   class Messenger < Record
-
     MESSENGER_GRAPH_URL = "https://graph.facebook.com/v22.0"
 
     has_many :conversations, class_name: "Conversation::Record", as: :channel, dependent: :destroy do
@@ -12,12 +11,18 @@ module Contact
         # NOTE: messenger.owner means there is not account yet
         # TODO: once messenger record is linked to account, we need to update
         # all conversations owner to the account
-        latest.first || create(owner: messenger.owner || messenger, channel: owner)
+
+        new_conversation = build(
+          owner: messenger.owner || messenger,
+          channel: messenger
+        )
+
+        latest.first || new_conversation.tap(&:save!)
       end
     end
 
     class << self
-      def get_profile(sender_id)
+      def get_profile(_sender_id)
         # Faraday.get(
         #   "#{MESSENGER_GRAPH_URL}/#{sender_id}",
         #   params: {
@@ -26,8 +31,8 @@ module Contact
         #   }
         # )
         {
-          "first_name": "Peter",
-          "last_name": "Chang",
+          first_name: "Peter",
+          last_name: "Chang"
         }
       end
     end

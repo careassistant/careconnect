@@ -2,6 +2,7 @@
 
 class ApplicationJob < ActiveJob::Base
   include Apartment::ActiveJob
+  include SemanticLogger::Loggable
   # Automatically retry jobs that encountered a deadlock
   # retry_on ActiveRecord::Deadlocked
 
