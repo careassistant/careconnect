@@ -57,7 +57,8 @@ class Account::SignUpTool < ApplicationTool
     org.validate!(:create_tenant)
 
     Organization.transaction do
-      channel.owner = account
+      channel.owner   = account
+      channel.primary = true
       channel.save!(context: :owner)
 
       raise ConfirmFailure, account_code unless account.confirm

@@ -27,8 +27,11 @@ RSpec.describe Account::SignUpAgent, type: :agent do
             llm_chat("Establishment is thompson barber shop")
             llm_chat("mcarthur highway, malolos bulacan")
             account.reload
+            messenger_contact.reload
           end.to change(account, :confirmed?).to(be_truthy)
             .and change(account.affiliations.where_roles(:owner), :count).by(1)
+            .and change(messenger_contact, :owner).to(eq(account))
+            .and change(account.contacts, :messenger).to(eq(messenger_contact))
             .and change(Organization, :count).by(1)
             .and change(Contact::Address, :count).by(1)
         end

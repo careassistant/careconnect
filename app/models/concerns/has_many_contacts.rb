@@ -17,6 +17,10 @@ module HasManyContacts
       def email
         emails.primary.first || emails.primary.build
       end
+
+      def messenger
+        messengers.primary.first
+      end
     end
   end
 end

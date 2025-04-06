@@ -9,8 +9,8 @@
 - [x] Admin user page
   - [x] good job dashboard
 - [ ] facebook integration
-- [ ] AI Bot Sign Up
-- [ ] Devise web ui signup / email confirmation
+- [x] AI Bot Sign Up
+- [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin
 - [ ] rubocop fixes
