@@ -19,9 +19,11 @@ class Organization < ApplicationRecord
   # or hyphen/minus signs (-). It must start and end with a letter or number, not a hyphen.
   validates :tenant_name, presence: true, uniqueness: true, format: {with: /\A[a-z0-9][a-z0-9\-]+[a-z0-9]\z/}
 
+  after_initialize :set_address
   before_validation :set_tenant_name, unless: :tenant_name?
 
   with_options if: -> { validation_context == :create_tenant } do
+    before_validation :suffix_tenant_name_address, if: :address?
     after_commit :create_tenant
   end
 
@@ -66,11 +68,30 @@ class Organization < ApplicationRecord
   end
 
   def address
-    contacts.address&.full_address
+    @address.full_address if address?
   end
 
   def address=(value)
-    contacts.address(full_address: value)
+    set_address
+    @address.full_address = value
+  end
+
+  def address?
+    @address.full_address.present?
+  end
+
+  def suffix_tenant_name_address
+    self.tenant_name = [
+      tenant_name.to_s,
+      [
+        @address&.city,
+        @address&.country_code
+      ].join(" ").underscore.parameterize
+    ].compact.join("-")
+  end
+
+  def set_address
+    @address ||= contacts.address!
   end
 
   class << self

@@ -6,16 +6,20 @@ module HasManyContacts
   included do
     # contacts can be, email, phonenumber, address, messenger, instagram
     has_many :contacts, class_name: "Contact::Record", as: :owner, dependent: :destroy do
-      def address(...)
-        addresses.primary.first || addresses.primary.build(...)
+      def address
+        addresses.primary.first
+      end
+
+      def address!
+        addresses.primary.first || addresses.primary.build
       end
 
       def number
-        numbers.primary.first || numbers.primary.build
+        numbers.primary.first
       end
 
       def email
-        emails.primary.first || emails.primary.build
+        emails.primary.first
       end
 
       def messenger
