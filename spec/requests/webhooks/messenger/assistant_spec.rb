@@ -5,7 +5,7 @@ require "rails_helper"
 module Webhooks::Messenger
   describe AssistantController, type: :request do
     before(:each) do
-      MessagingJob.queued_messages.clear
+      MessengerAssistant::InboxMessageJob.queued_messages.clear
     end
 
     describe "POST /webhooks/messenger/assistant", :public_tenant do
@@ -20,8 +20,8 @@ module Webhooks::Messenger
             params: json,
             headers: {"Content-Type" => "application/json"}
           )
-        end.to have_enqueued_job(MessagingJob)
-          .and change(MessagingJob.queued_messages, :count).by(1)
+        end.to have_enqueued_job(MessengerAssistant::InboxMessageJob)
+          .and change(MessengerAssistant::InboxMessageJob.queued_messages, :count).by(1)
       end
     end
   end
