@@ -4,7 +4,7 @@ module Conversation
   class Record < ApplicationRecord
     include Hashid::Rails
     include Redis::Objects
-    TIMEOUT_IN_SECONDS = 3
+    TIMEOUT_IN_SECONDS = 60.seconds.to_i
     LLM_MESSAGE_LIMIT  = 50
 
     enum :status, {active: 0, archived: 1, failure: 2}, prefix: true
@@ -40,12 +40,10 @@ module Conversation
     end
 
     def agent
-      @agent ||= begin
-                   if anonymous?
-                     Account::SignUpAgent.new(conversation: self)
-                   else
-                      Provider::OperationAgent.new
-                   end
+      @agent ||= if anonymous?
+                   Account::SignUpAgent.new(conversation: self)
+                 else
+                   Provider::OperationAgent.new
                  end
     end
 
@@ -113,10 +111,9 @@ module Conversation
       end
       true
     # WARN: bad request, issues with assistant.messages
-    rescue Faraday::BadRequestError
+    rescue Timeout::Error, Faraday::BadRequestError
       status_failure!
-      # @assistant = nil # INFO:  re instantiate assistant
-      # llm_messages.clear # INFO: unfortunately message context can't be saved
+      false
     end
 
     def add_message_callback(message)
