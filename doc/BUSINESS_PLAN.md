@@ -13,8 +13,7 @@
 - facebook page integration
 - gmail calendar event integration
 - UI Access
-- 2 Provider::Profile
-- 2 Account
+- 5 Provider::Profile per Account
 - $3 per additional Provider::Profile
 - $2 per additional Account
 - invoicing

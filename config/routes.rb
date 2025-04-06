@@ -10,7 +10,7 @@ Rails.application.routes.draw do
 
   # devise_for :accounts, class_name: "Practitioner::Account"
   # devise_for :patients, class_name: "Patient::Account"
-  # devise_for :account, class_name: "Account"
+  devise_for :account, class_name: "Account"
 
   # get 'auth/:provider/callback', to: 'sessions#create'
   # get '/login', to: 'sessions#new'

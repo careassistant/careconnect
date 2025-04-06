@@ -8,10 +8,10 @@ module Contact
       def find_or_create_latest
         messenger = proxy_association.owner
 
-        # NOTE: messenger.owner means there is not account yet
-        # TODO: once messenger record is linked to account, we need to update
-        # all conversations owner to the account
-
+        # NOTE: conversatoin owner is messenger, it means there is NO account yet
+        # WARN: once messenger record is linked to account,
+        # conversation in public tenant will be lost
+        # TODO: clean up public conversation cron job
         new_conversation = build(
           owner: messenger.owner || messenger,
           channel: messenger
@@ -28,6 +28,15 @@ module Contact
     end
 
     def reply(message)
+    end
+
+    def tenant_name
+      case owner
+      when Account
+        owner.current_tenant_name
+      else
+        "public"
+      end
     end
 
     class << self

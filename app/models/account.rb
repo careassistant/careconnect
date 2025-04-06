@@ -7,11 +7,38 @@ class Account < ApplicationRecord
   include Hashid::Rails
   include HasManyContacts
 
-  has_many :identities, dependent: :destroy
+  has_many :identities, as: :user, dependent: :destroy
   has_many :affiliations, dependent: :destroy
   has_many :organizations, through: :affiliations
 
+  to_string :signup,
+    attributes: [:code, :full_name]
+
   def roles
     Organization.current.affiliations.find_by!(account: self).roles
+  end
+
+  def first_name_required?
+    confirmed?
+  end
+
+  def last_name_required?
+    confirmed?
+  end
+
+  def password_required?
+    if validation_context == :web
+      true
+    else
+      identities.any?
+    end
+  end
+
+  def code
+    hashid
+  end
+
+  def current_tenant_name
+    super || affiliations.first&.organization&.tenant_name
   end
 end

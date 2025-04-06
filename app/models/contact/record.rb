@@ -14,5 +14,6 @@ module Contact
     scope :numbers, -> { where(type: "Contact::Number") }
     scope :emails, -> { where(type: "Contact::Email") }
     scope :messengers, -> { where(type: "Contact::Messenger") }
+    scope :primary, -> { where(primary: true) }
   end
 end

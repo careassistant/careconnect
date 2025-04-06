@@ -28,6 +28,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_02_214608) do
     t.string "name_prefix"
     t.string "name_suffix"
     t.integer "gender"
+    t.string "current_tenant_name"
     t.string "locale", default: "en"
     t.string "timezone", default: "Asia/Manila"
     t.jsonb "features"

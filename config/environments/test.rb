@@ -57,4 +57,5 @@ Rails.application.configure do
 
   config.active_job.queue_adapter = :test
   config.good_job.execution_mode  = :inline
+  config.cache_classes            = true
 end

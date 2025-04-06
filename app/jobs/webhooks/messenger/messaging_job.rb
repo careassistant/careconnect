@@ -40,18 +40,21 @@ module Webhooks
           messaging_entries << JSON.parse(json).fetch("messaging")
         end
 
-        for_each_conversation_messages(messaging_entries) do |conversation, messages|
-          messages.each do |text|
-            conversation.chat(text)
+        for_each_messenger_messages(messaging_entries) do |messenger_contact, messages|
+          Organization.switch(messenger_contact.tenant_name) do
+            conversation = messenger_contact.conversations.find_or_create_latest
+            messages.each do |text|
+              conversation.chat(text)
+            end
+            # NOTE: individual failure happens per conversation
+            Conversation::ChatResponseJob.perform_later(conversation.id)
           end
-          # NOTE: individual failure happens per conversation
-          Conversation::ChatResponseJob.perform_later(conversation.id)
         end
       end
 
-      def for_each_conversation_messages(entries, &)
+      def for_each_messenger_messages(entries, &)
         entries.flatten.group_by do |messaging|
-          conversation(messaging.dig("sender", "id"))
+          messenger_contact(messaging.dig("sender", "id"))
         end.transform_values do |value|
           value
             .sort_by { |messaging| messaging.dig("timestamp") }
@@ -66,11 +69,8 @@ module Webhooks
         end
       end
 
-      def conversation(identifier)
-        Contact::Messenger
-          .find_or_create_by(identity: identifier)
-          .conversations
-          .find_or_create_latest
+      def messenger_contact(identifier)
+        Contact::Messenger.find_or_create_by(identity: identifier)
       end
 
       class << self

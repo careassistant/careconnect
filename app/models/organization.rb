@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Organization < ApplicationRecord
+  include ToStringAttributes
   include WorkingHourSchedule
   include HasManyContacts
   include Hashid::Rails
@@ -16,7 +17,16 @@ class Organization < ApplicationRecord
   # NOTE: subdomain. It can only contain lowercase letters,
   # the 26 letters of the English alphabet, numbers (0-9),
   # or hyphen/minus signs (-). It must start and end with a letter or number, not a hyphen.
-  validates :tenant_name, uniqueness: true, format: {with: /\A[a-z0-9][a-z0-9\-]+[a-z0-9]\z/}
+  validates :tenant_name, presence: true, uniqueness: true, format: {with: /\A[a-z0-9][a-z0-9\-]+[a-z0-9]\z/}
+
+  before_validation :set_tenant_name, unless: :tenant_name?
+
+  with_options if: -> { validation_context == :create_tenant } do
+    after_commit :create_tenant
+  end
+
+  to_string :signup,
+    attributes: [:code, :name, :address]
 
   def switch
     return nil unless block_given?
@@ -43,9 +53,41 @@ class Organization < ApplicationRecord
     Time.zone   = timezone || "Asia/Manila"
   end
 
+  def set_tenant_name
+    self.tenant_name ||= name.to_s.underscore.parameterize
+  end
+
+  def create_tenant
+    Apartment::Tenant.create(tenant_name)
+  end
+
+  def code
+    hashid
+  end
+
+  def address
+    contacts.address&.full_address
+  end
+
+  def address=(value)
+    contacts.address(full_address: value)
+  end
+
   class << self
     def current
       find_by!(tenant_name: Apartment::Tenant.current)
+    end
+
+    def t(...)
+      human_attribute_name(...)
+    end
+
+    def switch(tenant_name, &)
+      if tenant_name == "public"
+        Apartment::Tenant.switch(&)
+      else
+        find_by!(tenant_name: tenant_name).switch(&)
+      end
     end
 
     # def public!

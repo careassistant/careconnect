@@ -138,6 +138,10 @@ bin/importmapt pin @rails/ujs
 ngrok http 3000
 ```
 
+# Facebook Messenger
+
+https://developers.facebook.com/docs/messenger-platform/discovery/welcome-screen
+
 ## endpoints
 
 ### /webhooks/messenger/assistant

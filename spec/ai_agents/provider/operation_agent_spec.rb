@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Provider::OperationAgent, type: :model do
+RSpec.describe Provider::OperationAgent, type: :agent do
   let(:operation_agent) { described_class.new }
   let(:assistant) { operation_agent.assistant }
 

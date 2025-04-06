@@ -10,6 +10,9 @@
   - [x] good job dashboard
 - [ ] facebook integration
 - [ ] AI Bot Sign Up
+- [ ] Devise web ui signup / email confirmation
+- [ ] AWS SES integration
+- [ ] Scheduler checkin
 - [ ] rubocop fixes
 - [ ] install vLLM
 - [ ] kamal deployment

@@ -3,7 +3,7 @@
 require "rails_helper"
 
 module Customer
-  RSpec.describe ManagementTool, type: :model do
+  RSpec.describe ManagementTool, type: :tool do
     let(:management_tool) { described_class.new }
     let!(:account) { create(:account) }
     let!(:org) { account.organizations.first }

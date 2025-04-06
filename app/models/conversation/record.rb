@@ -14,7 +14,7 @@ module Conversation
     sorted_set :llm_messages, expiration: 2.weeks.to_i
     sorted_set :failed_messages, expiration: 3.days.to_i
 
-    belongs_to :owner, polymorphic: true # NOTE: user or Contact::MEssenger
+    belongs_to :owner, polymorphic: true # NOTE: user or Contact::Messenger
     belongs_to :channel, polymorphic: true, optional: true # NOTE: Contact::Messenger
     belongs_to :recipient, polymorphic: true, optional: true # NOTE: Contact::FacebookPage
     has_many :threads, dependent: :destroy do
@@ -40,7 +40,17 @@ module Conversation
     end
 
     def agent
-      @agent ||= Provider::OperationAgent.new
+      @agent ||= begin
+                   if anonymous?
+                     Account::SignUpAgent.new(conversation: self)
+                   else
+                      Provider::OperationAgent.new
+                   end
+                 end
+    end
+
+    def anonymous?
+      owner == channel
     end
 
     def chat(messages)

@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Customer::QueueTool, type: :model do
+RSpec.describe Customer::QueueTool, type: :tool do
   let(:queue_tool) { described_class.new }
   let!(:account) { create(:account) }
   let!(:org) { account.organizations.first }
