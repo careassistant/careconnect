@@ -2,7 +2,6 @@
 
 module Contact
   class Messenger < Record
-    MESSENGER_GRAPH_URL = "https://graph.facebook.com/v22.0"
 
     has_many :conversations, class_name: "Conversation::Record", as: :channel, dependent: :destroy do
       def find_or_create_latest
@@ -42,7 +41,7 @@ module Contact
     class << self
       def get_profile(_sender_id)
         # Faraday.get(
-        #   "#{MESSENGER_GRAPH_URL}/#{sender_id}",
+        #   "#{GRAPH_FACEBOOK_URL}/#{sender_id}",
         #   params: {
         #     access_token: ENV.fetch('MESSENGER_ASSISTANT_TOKEN'),
         #     fields: "first_name,last_name"
