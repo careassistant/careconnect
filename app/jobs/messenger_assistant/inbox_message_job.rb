@@ -76,10 +76,10 @@ module MessengerAssistant
       def page_inbox(message_hash)
         return unless message_hash["object"] == "page"
 
-        assistant = MessengerAssistant::FacebookPage.new
+        fb = FacebookPage.new
         tap do
           message_hash["entry"].each do |entry|
-            next unless entry["id"] == assistant.page_id
+            next unless entry["id"] == fb.page_id
 
             queued_messages[entry.to_json] = Time.now.utc.to_f
           end

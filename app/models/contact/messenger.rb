@@ -3,6 +3,8 @@
 module Contact
   class Messenger < Record
 
+    self.ignored_columns = %i[address_line_1 address_line_2 state city zipcode country-code]
+
     has_many :conversations, class_name: "Conversation::Record", as: :channel, dependent: :destroy do
       def find_or_create_latest
         messenger = proxy_association.owner

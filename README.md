@@ -154,7 +154,9 @@ Subscription needed are:
 - message_reactions
 - message_reads
 - messaging_postbacks
+- messaging_referrals
 - message_deliveries
+- response_feedback
 
 ### /webhooks/facebook_page
 

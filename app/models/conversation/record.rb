@@ -14,9 +14,15 @@ module Conversation
     sorted_set :llm_messages, expiration: 2.weeks.to_i
     sorted_set :failed_messages, expiration: 3.days.to_i
 
-    belongs_to :owner, polymorphic: true # NOTE: user or Contact::Messenger
-    belongs_to :channel, polymorphic: true, optional: true # NOTE: Contact::Messenger
-    belongs_to :recipient, polymorphic: true, optional: true # NOTE: Contact::FacebookPage
+    # NOTE: user or Contact::Messenger
+    belongs_to :owner, polymorphic: true
+
+    # NOTE: Contact::Messenger
+    belongs_to :channel, polymorphic: true, optional: true
+
+    # NOTE: Contact::FacebookPage if blank its MessengerAssistant::FacebookPage
+    belongs_to :recipient, polymorphic: true, optional: true
+
     has_many :threads, dependent: :destroy do
       def persist_llm_messages
         owner = proxy_association.owner
@@ -33,10 +39,23 @@ module Conversation
       [Apartment::Tenant.current, hashid].join(":")
     end
 
+    def recipient
+      super || MessengerAssistant::FacebookPage
+    end
+
     def assistant
       @assistant ||= agent.assistant.tap do |assistant|
-        assistant.add_message_callback = method(:add_message_callback)
+        assistant.add_message_callback = method(:assistant_add_llm_messages)
       end
+    end
+
+    def assistant_add_llm_messages(message)
+      llm_messages[
+        {
+          at: Time.zone.now.iso8601,
+          yaml: YAML.dump(message)
+        }.to_json
+      ] = Time.now.utc.to_f
     end
 
     def agent
@@ -114,15 +133,6 @@ module Conversation
     rescue Timeout::Error, Faraday::BadRequestError
       status_failure!
       false
-    end
-
-    def add_message_callback(message)
-      llm_messages[
-        {
-          at: Time.zone.now.iso8601,
-          yaml: YAML.dump(message)
-        }.to_json
-      ] = Time.now.utc.to_f
     end
 
     def llm_message_histories
