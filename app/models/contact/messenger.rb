@@ -33,13 +33,17 @@ module Contact
       identity
     end
 
-    def read
+    def read(by:)
+      sender_action("mark_seen")
     end
 
-    def composing_reply
+    def composing_reply(from:)
+      sender_action("typing_on")
     end
 
-    def reply(text, to: conversation)
+    def reply(text, to:)
+      sender_action("typing_off")
+
       return false if text.blank? && !block_given?
 
       post("/#{to.recipient.page_id}/messages?access_token=#{to.recipient.page_access_token}") do |json|
@@ -55,6 +59,15 @@ module Contact
         elsif block_given?
           yield(json)
         end
+      end
+    end
+
+    def sender_action(type)
+      post("/#{by.recipient.page_id}/messages?access_token=#{by.recipient.page_access_token}") do |json|
+        json.recipient do
+          json.id sender_id
+        end
+        json.sender_action type
       end
     end
 

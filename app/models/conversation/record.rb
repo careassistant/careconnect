@@ -99,7 +99,7 @@ module Conversation
     end
 
     def send_reply_to_channel
-      channel&.composing_reply if channel.respond_to?(:composing_reply)
+      channel&.composing_reply(from: self) if channel.respond_to?(:composing_reply)
       complete!
       channel.reply(last_assistant_message, to: self) if status_active?
     end
@@ -119,7 +119,7 @@ module Conversation
         assistant.add_message(content: content)
       end
 
-      channel&.read if channel.respond_to?(:read)
+      channel&.read(by: self) if channel.respond_to?(:read)
 
       messages_with_scores
     end
