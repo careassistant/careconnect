@@ -10,15 +10,17 @@ module Webhooks
       sorted_set :queued_messages, expiration: 2.weeks.to_i, global: true
       sorted_set :failed_messages, expiration: 3.days.to_i, global: true
 
+      delegate :queued_messages, :failed_messages, to: :class
+
       # WARN: executes on public tenant
       def perform
-        return false unless self.class.queued_messages.any?
+        return false unless queued_messages.any?
 
         chat_messages_with_scores = from(:queued_messages)
         respond_to(chat_messages_with_scores)
       rescue => e
         chat_messages_with_scores.each do |json, _score|
-          self.class.failed_messages[json] = Time.now.utc.to_f
+          failed_messages[json] = Time.now.utc.to_f
         end
 
         logger.tagged(job: self.class.name) do
@@ -27,14 +29,11 @@ module Webhooks
       end
 
       def from(source_messages)
-        count = self.class.send(source_messages).count
-        key   = self.class.send(source_messages).key
+        count = send(source_messages).count
+        key   = send(source_messages).key
 
         messages_with_scores = self.class.send(source_messages).redis.zpopmin(key, count)
         count == 1 ? [messages_with_scores] : messages_with_scores
-      end
-
-      def recipients
       end
 
       def respond_to(messages_with_scores)
@@ -99,11 +98,8 @@ module Webhooks
         def receive(message_hash)
           return unless message_hash["object"] == "page"
 
-          fb = MessengerAssistant::FacebookPage.new
           tap do
             message_hash["entry"].each do |entry|
-              next unless entry["id"] == fb.page_id
-
               queued_messages[entry.to_json] = Time.now.utc.to_f
             end
           end

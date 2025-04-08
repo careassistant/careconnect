@@ -20,5 +20,12 @@ module MessengerAssistant
         end
       end
     end
+
+    def get_sender_profile(sender_id)
+      get("/#{sender_id}") do |json|
+        json.access_token page_access_token
+        json.fields "first_name,last_name"
+      end
+    end
   end
 end
