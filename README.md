@@ -146,7 +146,11 @@ https://developers.facebook.com/docs/messenger-platform/discovery/welcome-screen
 
 ### /webhooks/messenger/assistant
 
-Meant to assist the account on their day to day operation, basically this is `Provider::OperationAgent`
+- depending on the recipient id (Facebook Page id)
+  - if Facebook Page ID is Care Connect Assistant FB Page
+    - meant to assist the account on their day to day operation, basically this is `Provider::OperationAgent`
+  - if Facebook Page ID is Organization Facebook Page (`Contact::FacebookPage`)
+    - Meant to assist the customer for scheduling
 
 Subscription needed are:
 
@@ -157,7 +161,3 @@ Subscription needed are:
 - messaging_referrals
 - message_deliveries
 - response_feedback
-
-### /webhooks/facebook_page
-
-Meant for account facebook page, using assitant AI to help customer do scheduling
