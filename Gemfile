@@ -62,6 +62,7 @@ gem "working_hours"
 gem "mistral-ai"
 
 group :development, :test do
+  gem "awesome_print"
   gem "brakeman", require: false
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   # gem "debug", require: false, group: :development, platforms: :mri
@@ -79,7 +80,6 @@ group :development, :test do
 end
 
 group :development do
-  gem "awesome_print"
   gem "bundler-audit", require: false
   gem "erb_lint", require: false
   gem "letter_opener"

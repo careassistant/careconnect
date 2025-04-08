@@ -15,7 +15,8 @@ module Webhooks
 
       def create
         message = params.require("assistant").permit!.to_h
-        MessengerAssistant::InboxMessageJob.page_inbox(message).perform_later
+        MessageDeliveriesJob.receive(message).perform_later
+        head :ok
       end
 
       private
