@@ -15,10 +15,11 @@ module Contact
         # WARN: once messenger record is linked to account,
         # conversation in public tenant will be lost
         # TODO: clean up public conversation cron job
-        new_conversation    = build(
+        new_conversation = build(
           owner: messenger.owner || messenger,
           channel: messenger,
-          recipient: recipient
+          recipient: recipient,
+          status: "active"
         )
 
         latest_conversation = recipient ? latest.where(recipient: recipient) : latest
@@ -38,7 +39,23 @@ module Contact
     def composing_reply
     end
 
-    def reply(message)
+    def reply(text, to: conversation)
+      return false if text.blank? && !block_given?
+
+      post("/#{to.recipient.page_id}/messages?access_token=#{to.recipient.page_access_token}") do |json|
+        json.recipient do
+          json.id sender_id
+        end
+
+        if text.present?
+          json.messaging_type "RESPONSE"
+          json.message do
+            json.text text
+          end
+        elsif block_given?
+          yield(json)
+        end
+      end
     end
 
     def tenant_name

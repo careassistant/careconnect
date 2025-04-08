@@ -44,7 +44,7 @@ module Conversation
     end
 
     def recipient
-      super || MessengerAssistant::FacebookPage
+      super || MessengerAssistant::FacebookPage.new
     end
 
     def assistant
@@ -76,6 +76,8 @@ module Conversation
 
     def chat(messages)
       Array(messages).each do |message|
+        next if message.blank?
+
         queued_messages[message] = Time.now.utc.to_f
       end
     end
@@ -88,18 +90,18 @@ module Conversation
     end
 
     def last_assistant_message
-      last_message_by(role: "assistant").content
+      last_message_by(role: "assistant")&.content
     end
 
     def last_message_by(role: "assistant")
       index = assistant.messages.rindex { |m| m.role == role }
-      assistant.messages[index]
+      assistant.messages[index] if index
     end
 
     def send_reply_to_channel
       channel&.composing_reply if channel.respond_to?(:composing_reply)
       complete!
-      channel.reply(last_assistant_message) if status_active?
+      channel.reply(last_assistant_message, to: self) if status_active?
     end
 
     def read_enqueued_messages

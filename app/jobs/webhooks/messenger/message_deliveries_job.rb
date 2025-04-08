@@ -26,13 +26,14 @@ module Webhooks
         logger.tagged(job: self.class.name) do
           logger.error(e.to_s)
         end
+        raise e
       end
 
       def from(source_messages)
         count = send(source_messages).count
         key   = send(source_messages).key
 
-        messages_with_scores = self.class.send(source_messages).redis.zpopmin(key, count)
+        messages_with_scores = send(source_messages).redis.zpopmin(key, count)
         count == 1 ? [messages_with_scores] : messages_with_scores
       end
 
@@ -69,9 +70,8 @@ module Webhooks
           recipient         = recipients[recipient_id]
 
           Organization.switch(messenger_contact.tenant_name) do
-            # NOTE: recipient_id becomes the topic_identifier
             conversation = messenger_contact.conversations.find_or_create_latest(recipient: recipient)
-            messages.each do |text|
+            messages.compact.each do |text|
               conversation.chat(text)
             end
 

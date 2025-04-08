@@ -8,6 +8,8 @@ module Conversation
     def perform(conversation_id)
       conversation = Record.find conversation_id
 
+      return false unless conversation.queued_messages.any?
+
       enqueued_messages = conversation.read_enqueued_messages
       conversation.send_reply_to_channel
       conversation.update(last_message_at: Time.zone.now)

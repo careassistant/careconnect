@@ -22,10 +22,27 @@ module MessengerAssistant
     end
 
     def get_sender_profile(sender_id)
-      get("/#{sender_id}") do |json|
+      # Faraday.get(
+      #   "https://graph.facebook.com/#{sender_id}",
+      #   params: {
+      #     access_token: ENV.fetch("MESSENGER_ASSISTANT_TOKEN"),
+      #     fields: "first_name,last_name"
+      #   }
+      # )
+      get("/#{sender_id}?access_token=#{page_access_token}") do |json|
         json.access_token page_access_token
         json.fields "first_name,last_name"
       end
+    end
+
+    def valid_hub_signature?(request)
+      request_signature = request.headers.fetch("X-Hub-Signature-256").split("=").last
+
+      OpenSSL::HMAC.hexdigest(
+        OpenSSL::Digest.new("sha256"),
+        app_secret,
+        request.body.read.encode("utf-8")
+      ) == request_signature
     end
   end
 end
