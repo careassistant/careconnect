@@ -30,9 +30,9 @@ RSpec.describe Conversation::Record, type: :model do
     end
   end
 
-  describe "#org_hashid" do
-    it "returns the correct organization hashid" do
-      expect(conversation.org_hashid).to include(Apartment::Tenant.current)
+  describe "#redis_id_field" do
+    it "returns includes the appartment current tenant" do
+      expect(conversation.redis_id_field).to include(Apartment::Tenant.current)
     end
   end
 
