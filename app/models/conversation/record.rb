@@ -9,9 +9,9 @@ module Conversation
 
     enum :status, {active: 0, archived: 1, failure: 2}, prefix: true
 
-    redis_id_field :org_hashid
-    sorted_set :queued_messages, expiration: 2.weeks.to_i
-    sorted_set :llm_messages, expiration: 2.weeks.to_i
+    redis_id_field :redis_id_field
+    sorted_set :queued_messages, expiration: 5.days.to_i
+    sorted_set :llm_messages, expiration: 5.days.to_i
     sorted_set :failed_messages, expiration: 3.days.to_i
 
     # NOTE: user or Contact::Messenger
@@ -35,8 +35,12 @@ module Conversation
 
     scope :latest, -> { status_active.where(last_message_at: 1.day.ago..) }
 
-    def org_hashid
-      [Apartment::Tenant.current, hashid].join(":")
+    def redis_id_field
+      [
+        Apartment::Tenant.current,
+        "Conversation",
+        hashid
+      ].join(":")
     end
 
     def recipient

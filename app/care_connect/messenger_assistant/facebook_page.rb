@@ -4,7 +4,6 @@ module MessengerAssistant
   # NOTE: this represents CareConnect facebook page
   # -----------------------------------------------
   class FacebookPage < ApplicationBase
-
     include FaradayConnection
 
     connection_to(GRAPH_FACEBOOK_URL)
@@ -17,7 +16,7 @@ module MessengerAssistant
     def setup_get_started
       post("/me/messenger_profile?access_token=#{page_access_token}") do |json|
         json.get_started do
-          json.payload 'welcome'
+          json.payload "welcome"
         end
       end
     end

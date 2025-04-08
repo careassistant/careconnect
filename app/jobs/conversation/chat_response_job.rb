@@ -10,6 +10,7 @@ module Conversation
 
       enqueued_messages = conversation.read_enqueued_messages
       conversation.send_reply_to_channel
+      conversation.update(last_message_at: Time.zone.now)
 
       send_failure_reply(conversation) if conversation.status_failure?
     rescue => e
