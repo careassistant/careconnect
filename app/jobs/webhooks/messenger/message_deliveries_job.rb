@@ -17,7 +17,18 @@ module Webhooks
         return false unless queued_messages.any?
 
         chat_messages_with_scores = from(:queued_messages)
-        respond_to(chat_messages_with_scores)
+        respond_to(chat_messages_with_scores) do |messenger_contact, recipient, messages|
+          Organization.switch(messenger_contact.tenant_name) do
+            conversation = messenger_contact.conversations.find_or_create_latest(recipient: recipient)
+
+            route = RouteMessaging.new(conversation: conversation, messenger_contact: messenger_contact)
+            messages.compact.each do |messaging|
+              route.call(messaging)
+            end
+
+            route.done
+          end
+        end
       rescue => e
         chat_messages_with_scores.each do |json, _score|
           failed_messages[json] = Time.now.utc.to_f
@@ -69,15 +80,7 @@ module Webhooks
           messenger_contact = senders[sender_id] || Contact::Messenger.create(identity: sender_id)
           recipient         = recipients[recipient_id]
 
-          Organization.switch(messenger_contact.tenant_name) do
-            conversation = messenger_contact.conversations.find_or_create_latest(recipient: recipient)
-            messages.compact.each do |text|
-              conversation.chat(text)
-            end
-
-            # NOTE: individual failure happens per conversation
-            Conversation::ChatResponseJob.perform_later(conversation.id)
-          end
+          yield(messenger_contact, recipient, messages)
         end
       end
 
@@ -87,10 +90,6 @@ module Webhooks
             messaging.dig("sender", "id"),
             messaging.dig("recipient", "id")
           ]
-        end.transform_values do |value|
-          value
-            .sort_by { |messaging| messaging.dig("timestamp") }
-            .map { |messaging| messaging.dig("message", "text") }
         end.each(&)
       end
 

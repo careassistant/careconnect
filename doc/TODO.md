@@ -8,8 +8,13 @@
 - [x] Good Job
 - [x] Admin user page
   - [x] good job dashboard
-- [ ] facebook integration
+- [x] facebook integration
+  - [ ] Quick Replies
+  - [ ] Chat Menu Agent Switching
+  - [ ] Demo Account for Get Started
 - [x] AI Bot Sign Up
+  - [ ] Agent switching to professional management tool after signup
+  - [ ] Agent Provider's Management tool
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin

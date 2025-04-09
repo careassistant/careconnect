@@ -33,7 +33,7 @@ module Conversation
     after_initialize :llm_message_rehydrate, if: :persisted?
     after_commit :commit_llm_messages, if: :status_archived?
 
-    scope :latest, -> { status_active.where(last_message_at: 1.day.ago..) }
+    scope :latest, -> { where(last_message_at: 1.day.ago..) }
 
     def redis_id_field
       [
@@ -44,7 +44,7 @@ module Conversation
     end
 
     def recipient
-      super || MessengerAssistant::FacebookPage.new
+      super || MessengerAssistant::FacebookPage.new(conversation: self)
     end
 
     def assistant
@@ -99,9 +99,8 @@ module Conversation
     end
 
     def send_reply_to_channel
-      channel&.composing_reply(from: self) if channel.respond_to?(:composing_reply)
-      complete!
-      channel.reply(last_assistant_message, to: self) if status_active?
+      channel&.typing_on(by: self) if channel.respond_to?(:typing_on)
+      channel.reply(last_assistant_message, by: self) if complete!
     end
 
     def read_enqueued_messages
@@ -109,6 +108,8 @@ module Conversation
 
       count = queued_messages.count
       key   = queued_messages.key
+
+      channel&.mark_seen(by: self) if channel.respond_to?(:mark_seen)
 
       messages_with_scores = queued_messages.redis.zpopmin(key, count)
       return false if messages_with_scores.empty?
@@ -118,8 +119,6 @@ module Conversation
       messages_with_scores.each do |content, _score|
         assistant.add_message(content: content)
       end
-
-      channel&.read(by: self) if channel.respond_to?(:read)
 
       messages_with_scores
     end
@@ -137,6 +136,7 @@ module Conversation
       true
     # WARN: bad request, issues with assistant.messages
     rescue Timeout::Error, Faraday::BadRequestError
+      channel&.typing_off(by: self) if channel.respond_to?(:typing_off)
       status_failure!
       false
     end

@@ -5,6 +5,7 @@ class Organization < ApplicationRecord
   include WorkingHourSchedule
   include HasManyContacts
   include Hashid::Rails
+  hashid_config alphabet: "ABCDEFGHIJKLMNPQRSTUVWXYZ1234567890", min_hash_length: 5
 
   enum :plan, {free: 0, paid: 1, enterprise: 2}, prefix: true
   enum :status, {active: 0, disabled: 1}, prefix: true
@@ -24,8 +25,10 @@ class Organization < ApplicationRecord
 
   with_options if: -> { validation_context == :create_tenant } do
     before_validation :suffix_tenant_name_address, if: :address?
-    after_commit :create_tenant
+    before_validation :create_tenant
   end
+
+  after_commit :create_tenant!, if: :create_tenant?
 
   to_string :signup,
     attributes: [:code, :name, :address]
@@ -60,6 +63,14 @@ class Organization < ApplicationRecord
   end
 
   def create_tenant
+    @create_tenant = true
+  end
+
+  def create_tenant?
+    @create_tenant
+  end
+
+  def create_tenant!
     Apartment::Tenant.create(tenant_name)
   end
 

@@ -24,7 +24,7 @@ module Contact
 
         latest_conversation = recipient ? latest.where(recipient: recipient) : latest
 
-        latest_conversation.first || new_conversation.tap(&:save!)
+        latest_conversation.status_active.first || new_conversation.tap(&:save!)
       end
     end
 
@@ -33,20 +33,16 @@ module Contact
       identity
     end
 
-    def read(by:)
-      sender_action("mark_seen")
+    [:mark_seen, :typing_on, :typing_off].each do |action|
+      define_method(action) do |by:|
+        sender_action(action, by: by)
+      end
     end
 
-    def composing_reply(from:)
-      sender_action("typing_on")
-    end
-
-    def reply(text, to:)
-      sender_action("typing_off")
-
+    def reply(text, by:)
       return false if text.blank? && !block_given?
 
-      post("/#{to.recipient.page_id}/messages?access_token=#{to.recipient.page_access_token}") do |json|
+      post("/#{by.recipient.page_id}/messages?access_token=#{by.recipient.page_access_token}") do |json|
         json.recipient do
           json.id sender_id
         end
@@ -60,9 +56,11 @@ module Contact
           yield(json)
         end
       end
+      typing_off(by: by)
+
     end
 
-    def sender_action(type)
+    def sender_action(type, by:)
       post("/#{by.recipient.page_id}/messages?access_token=#{by.recipient.page_access_token}") do |json|
         json.recipient do
           json.id sender_id

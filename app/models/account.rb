@@ -6,6 +6,7 @@ class Account < ApplicationRecord
   include PersonalDetails
   include Hashid::Rails
   include HasManyContacts
+  hashid_config alphabet: "BCDEFGHIJKLMNOPQRSTUVWXYZ1234567890", min_hash_length: 6
 
   has_many :identities, as: :user, dependent: :destroy
   has_many :affiliations, dependent: :destroy
