@@ -22,3 +22,7 @@
 # AWS Cost Estimate
 
 https://calculator.aws/#/estimate?id=f5c85134337fa9d6ffcb783e297ac7bd30424b5e
+
+# LLM Pricing
+
+https://docsbot.ai/tools/gpt-openai-api-pricing-calculator

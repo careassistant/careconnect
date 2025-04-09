@@ -9,9 +9,9 @@
 - [x] Admin user page
   - [x] good job dashboard
 - [x] facebook integration
+  - [ ] Demo Account for Get Started
   - [ ] Quick Replies
   - [ ] Chat Menu Agent Switching
-  - [ ] Demo Account for Get Started
 - [x] AI Bot Sign Up
   - [ ] Agent switching to professional management tool after signup
   - [ ] Agent Provider's Management tool
