@@ -6,21 +6,21 @@ RSpec.describe Provider::OperationAgent, type: :agent do
   let(:operation_agent) { described_class.new }
   let(:assistant) { operation_agent.assistant }
 
-  around(:each, :april_1_2025) do |example|
-    travel_to(Time.zone.parse("April 1 2025 9am")) do
+  around(:each, :april_8_2025) do |example|
+    travel_to(Time.zone.parse("April 8 2025 9am")) do
       example.run
     end
   end
 
-  describe "#query_string_fields" do
+  describe "#customer_query_string_fields" do
     it "returns a sentence of query string fields" do
-      expect(operation_agent.query_string_fields).to eq("Reference code, Name, Address, Mobile number, and Email")
+      expect(operation_agent.customer_query_string_fields).to eq("Customer code, Name, Address, Mobile number, and Email")
     end
   end
 
-  describe "#manage_string_fields" do
+  describe "#customer_manage_string_fields" do
     it "returns a sentence of manage string fields" do
-      expect(operation_agent.manage_string_fields).to eq("Birthday, Age, Name, Address, Mobile number, and Email")
+      expect(operation_agent.customer_manage_string_fields).to eq("Birthday, Age, Name, Address, Mobile number, and Email")
     end
   end
 
@@ -30,7 +30,7 @@ RSpec.describe Provider::OperationAgent, type: :agent do
     end
   end
 
-  context "deepseek", :deepseek, :april_1_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
+  context "deepseek", :deepseek, :april_8_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     describe "Customer record procedure" do
       let!(:account) { create(:account) }
       let!(:org) { account.organizations.first }

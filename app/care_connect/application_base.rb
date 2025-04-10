@@ -3,4 +3,5 @@
 class ApplicationBase
   extend Dry::Initializer
   include SemanticLogger::Loggable
+  include Translation
 end

@@ -26,7 +26,7 @@ class Account::SignUpAgent < ApplicationAgent
 
       #{Account.t(:term)} confirmation procedure below:
       - require the user for #{Account.t(:confirmation_token)} and search for unconfirmed #{Account.t(:term)}
-      - once found, require the user to enter their #{Account.t(:name)}, #{Organization.t(:name)} and #{Organization.t(:address)}
+      - once found, require the user to enter their #{Account.t(:term)} #{Account.t(:name)}, #{Organization.t(:name)} and #{Organization.t(:address)}
       - on success, #{Account.t(:term)} is now confirmed and congratulate the user
     EOF
       .split("\n").filter_map { |line| line.strip.presence }.join("\n")

@@ -12,6 +12,7 @@ describe ToStringAttributes, type: :model do
 
     model do
       include ToStringAttributes
+      include Translation
 
       to_string :contact, attributes: [:name, :email]
     end

@@ -78,7 +78,7 @@ module Customer
         required: false
       property :customer_name,
         type: "string",
-        description: "Search Queued #{Customer.t(:term)} #{Customer.t(:name)}",
+        description: "Search Queued #{Customer.t(:term)} #{Customer.t(:full_name)}",
         required: false
     end
 

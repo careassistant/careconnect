@@ -6,25 +6,26 @@ RSpec.describe Account::SignUpAgent, type: :agent do
   let(:agent) { described_class.new(conversation: conversation) }
   let(:assistant) { agent.assistant }
 
-  around(:each, :april_1_2025) do |example|
-    travel_to(Time.zone.parse("April 1 2025 9am")) do
+  around(:each, :april_8_2025) do |example|
+    travel_to(Time.zone.parse("April 8 2025 9am")) do
       example.run
     end
   end
 
-  context "deepseek", :deepseek, :april_1_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
+  context "deepseek", :deepseek, :april_8_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     describe "Account confirmation procedure" do
-      let!(:account) { create(:account, skip_confirmation: false, name: "") }
+      let!(:account) { create(:account, skip_confirmation: false, name: "", confirmation_token: "FqhXipspAxR2xjH-Nnvm") }
       let!(:messenger_contact) { create(:contact_messenger) }
       let!(:conversation) { create(:conversation_record, owner: messenger_contact, channel: messenger_contact) }
 
       context "with valid confirmation token" do
         it "confirms an account and creates an organization", :public_tenant do
+          # allow_any_instance_of(Conversation::Record).to receive(:complete!).and_call_original
           expect do
             llm_chat("hello")
             llm_chat(account.confirmation_token)
             llm_chat("account name is qen empaces")
-            llm_chat("Establishment is thompson barber shop")
+            llm_chat("Establishment name is thompson barber shop")
             llm_chat("mcarthur highway, malolos bulacan")
             account.reload
             messenger_contact.reload

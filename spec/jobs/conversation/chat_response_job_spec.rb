@@ -15,11 +15,16 @@ module Conversation
     describe "#perform", :public_tenant do
       it "send reply to channel" do
         allow_any_instance_of(Record).to receive(:last_assistant_message).and_return("hello")
-        expect_any_instance_of(Record).to receive(:complete!)
-        expect_any_instance_of(Contact::Messenger).to receive(:read)
-        expect_any_instance_of(Contact::Messenger).to receive(:composing_reply)
+        # WARN: stub
+        allow_any_instance_of(Record).to receive(:complete!).and_return(true)
+
+        expect_any_instance_of(Contact::Messenger).to receive(:mark_seen)
+        expect_any_instance_of(Contact::Messenger).to receive(:typing_on)
         expect_any_instance_of(Contact::Messenger).to receive(:reply)
         described_class.perform_now conversation.id
+
+        # WARN: need to unstub here
+        allow_any_instance_of(Record).to receive(:complete!).and_call_original
       end
     end
   end

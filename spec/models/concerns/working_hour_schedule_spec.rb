@@ -13,6 +13,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
 
     model do
       include WorkingHourSchedule
+      include Translation
     end
   end
 

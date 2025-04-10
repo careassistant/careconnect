@@ -15,6 +15,7 @@
 - [x] AI Bot Sign Up
   - [ ] Agent switching to professional management tool after signup
   - [ ] Agent Provider's Management tool
+- [ ] CareConnect Translation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin

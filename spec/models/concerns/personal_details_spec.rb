@@ -17,6 +17,7 @@ RSpec.describe PersonalDetails, type: :model do
 
     model do
       include PersonalDetails
+      include Translation
 
       attr_accessor :first_name, :last_name, :middle_name, :name_prefix, :name_suffix, :gender
     end

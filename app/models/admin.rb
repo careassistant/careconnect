@@ -24,7 +24,15 @@ class Admin < ApplicationRecord
 
   class << self
     def register(email)
-      password = Hashids.new(email, 32, CODE_CHARSET).encode(Time.zone.now.to_f)
+      password = if Rails.env.development?
+                   "c@r3C0nnect"
+                 else
+                   Hashids.new(
+                     email,
+                     32,
+                     CODE_CHARSET
+                   ).encode(Time.zone.now.to_f)
+                 end
       [email, password, create(email: email, password: password)]
     end
   end
