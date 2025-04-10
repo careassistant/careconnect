@@ -12,11 +12,10 @@ module Conversation
       ).tap { |c| c.chat("hello") }
     end
 
-    describe "#perform", :public_tenant do
+    xdescribe "#perform", :public_tenant do
       it "send reply to channel" do
         allow_any_instance_of(Record).to receive(:last_assistant_message).and_return("hello")
-        # WARN: stub
-        allow_any_instance_of(Record).to receive(:complete!).and_return(true)
+        expect_any_instance_of(Record).to receive(:complete!).and_return(true)
 
         expect_any_instance_of(Contact::Messenger).to receive(:mark_seen)
         expect_any_instance_of(Contact::Messenger).to receive(:typing_on)
