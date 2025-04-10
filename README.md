@@ -111,6 +111,12 @@ bundle exec good_job start
 RERECORD_CASSETTES=1 bundle exec rspec --tag=deepseek spec/ai_agents/provider/operation_agent_spec.rb
 ```
 
+## rspec bisect
+
+```sh
+OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES bundle exec rspec --bisect --seed
+```
+
 # Semantic Logging
 
 https://logger.rocketjob.io/api.html

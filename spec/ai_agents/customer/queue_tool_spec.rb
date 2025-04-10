@@ -24,7 +24,7 @@ RSpec.describe Customer::QueueTool, type: :tool do
       timezone: timezone,
       holidays: holidays
     ).eval do
-      travel_to WorkingHours.advance_to_working_time(Time.zone.now) do
+      travel_to WorkingHours.advance_to_working_time(Chronic.parse("9am", now: Time.zone.now)) do
         example.run
       end
     end

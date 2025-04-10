@@ -31,20 +31,21 @@ module Provider
         required: false
     end
 
-    def create(name:, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
-      customer = Record.new(
+    def create(name:, address: nil, phone: nil, birth_date: nil)
+      profile = Profile.new(
         name: name,
-        age: age,
-        email: email,
-        msisdn: phone,
-        full_address: address,
+        # msisdn: phone,
+        # full_address: address,
         birth_date: birth_date
       )
 
-      if customer.valid? && customer.save
-        "Success: Customer record created #{customer.to_string_json_ai}"
+      profile.contacts.number!(identity: phone) if phone.present?
+      profile.contacts.address!(identity: address) if address.present?
+
+      if profile.valid? && profile.save
+        "Success: #{Profile.t(:term)} record created #{profile.to_string_json_ai}"
       else
-        "Failure: Invalid #{customer.errors.full_messages.to_sentence} "
+        "Failure: Invalid #{profile.errors.full_messages.to_sentence} "
       end
     end
 
@@ -93,7 +94,7 @@ module Provider
       code: nil, name: nil, address: nil, email: nil, phone: nil,
       created_at: nil, birth_date: nil
     )
-      customers = Record.browse
+      profiles = Profile.browse
       return "Please select the search criteria for seaching #{Provider.t(:term)} record" if [
         code,
         name,
@@ -105,7 +106,7 @@ module Provider
       ].compact.blank?
 
       if [created_at, birth_date].compact.present?
-        customers = search_customers_by_date(
+        profiles = search_profiles_by_date(
           created_at: created_at,
           birth_date: birth_date
         )
@@ -113,26 +114,26 @@ module Provider
 
       query = [name, address, email, phone].join(" ").strip
 
-      customers = customers.where(code: code) if code.present?
-      customers = customers.search_name(name) if name.present? && Record.browse.search_name(name).any?
-      customers = customers.search_vector(query, limit: RESULT_LIMIT) if query.present?
+      profiles = profiles.where(code: code) if code.present?
+      profiles = profiles.search_name(name) if name.present? && Profile.browse.search_name(name).any?
+      profiles = profiles.search_vector(query, limit: RESULT_LIMIT) if query.present?
 
-      customers_output(customers.limit(RESULT_LIMIT), query)
+      profiles_output(profiles.limit(RESULT_LIMIT), query)
     end
 
-    def search_customers_by_date(created_at: nil, birth_date: nil)
-      customers = Record.browse
+    def search_profiles_by_date(created_at: nil, birth_date: nil)
+      profiles = Profile.browse
       if birth_date.present?
         birthday       = Date.parse(birth_date)
-        birthday_query = customers.where(birth_date: birthday)
+        birthday_query = profiles.where(birth_date: birthday)
 
         if birthday.month == 1 && birthday.day == 1
-          birthday_query = birthday_query.or(customers.where(birth_date: birthday.all_year))
+          birthday_query = birthday_query.or(profiles.where(birth_date: birthday.all_year))
         elsif birthday.day == 1
-          birthday_query = birthday_query.or(customers.where(birth_date: birthday.all_month))
+          birthday_query = birthday_query.or(profiles.where(birth_date: birthday.all_month))
         end
 
-        customers = birthday_query
+        profiles = birthday_query
       end
 
       if created_at.present?
@@ -145,22 +146,22 @@ module Provider
                        Time.zone.parse(date_start).beginning_of_day..Time.zone.parse(date_end).end_of_day
                      end
 
-        customers = customers.where(created_at: date_range)
+        profiles = profiles.where(created_at: date_range)
       end
 
-      customers
+      profiles
     end
 
-    def customers_output(customers, query)
-      return "Failure: No matching #{Provider.t(:term)} record found" if customers.none?
+    def profiles_output(profiles, query)
+      return "Failure: No matching #{Provider.t(:term)} record found" if profiles.none?
 
-      output = customers.filter_map do |customer|
-        next if customer.respond_to?(:neighbor_distance) && customer.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
+      output = profiles.filter_map do |pro|
+        next if pro.respond_to?(:neighbor_distance) && pro.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-        customer.to_string_json_ai
+        pro.to_string_json_ai
       end.join("\n\n")
 
-      return "Failure: Improve #{query} to refine better matching results" if customers.any? && output.blank?
+      return "Failure: Improve #{query} to refine better matching results" if profiles.any? && output.blank?
 
       return "Failure: No matching #{Provider.t(:term)} record found" if output.blank?
 
@@ -205,7 +206,7 @@ module Provider
     end
 
     def update(code:, name: nil, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
-      customer = Record.browse.find_by!(code: code)
+      pro = Profile.browse.find_by!(code: code)
 
       {
         name: name,
@@ -217,16 +218,16 @@ module Provider
       }.each do |attr, value|
         next if value.blank?
 
-        customer.send(:"#{attr}=", value)
+        pro.send(:"#{attr}=", value)
       end
 
-      if customer.valid? && customer.save
-        "Success: Customer updated #{customer.to_string_json_ai}"
+      if pro.valid? && pro.save
+        "Success: Customer updated #{pro.to_string_json_ai}"
       else
-        "Failure: #{customer.errors.full_messages.to_sentence}"
+        "Failure: #{pro.errors.full_messages.to_sentence}"
       end
     rescue ActiveRecord::RecordNotFound
-      "Failure: Customer's #{Provider.t(:code)} #{code} does not exists"
+      "Failure: #{Provider.t(:term)} #{Provider.t(:code)} #{code} does not exists"
     end
   end
 end

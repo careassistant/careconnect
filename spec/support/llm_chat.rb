@@ -1,9 +1,14 @@
 module LLMChat
-  def llm_chat(message)
+  def llm_chat(message, echo: true)
     raise "define let(:assistant)" if assistant.blank?
 
     assistant.add_message_and_run!(content: message)
-    assistant.messages.last
+    response = assistant.messages.last
+    if echo
+      puts "-------------------------".yellow
+      puts response.content.to_s.blue
+      puts "-------------------------".yellow
+    end
   end
 
   def llm_assistant_response

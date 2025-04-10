@@ -10,12 +10,16 @@ module HasManyContacts
         addresses.primary.first
       end
 
-      def address!
-        addresses.primary.first || addresses.primary.build
+      def address!(...)
+        address || addresses.primary.build(...)
       end
 
       def number
         numbers.primary.first
+      end
+
+      def number!(...)
+        number || numbers.primary.build(...)
       end
 
       def email

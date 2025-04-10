@@ -15,13 +15,13 @@ module Provider
 
     def query_string_fields
       [:code, :full_name, :birth_date, :msisdn]
-        .map { |attr| t(attr) }
+        .map { |attr| Profile.t(attr) }
         .to_sentence
     end
 
     def manage_string_fields
       [:full_name, :birth_date, :msisdn, :address]
-        .map { |attr| t(attr) }
+        .map { |attr| Profile.t(attr) }
         .to_sentence
     end
 

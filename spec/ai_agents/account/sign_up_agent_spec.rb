@@ -13,7 +13,7 @@ RSpec.describe Account::SignUpAgent, type: :agent do
   end
 
   context "deepseek", :deepseek, :april_8_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
-    describe "Account confirmation procedure", skip: "Only succeeds if run individually" do
+    describe "Account confirmation procedure" do # , skip: "Only succeeds if run individually" do
       let!(:account) { create(:account, skip_confirmation: false, name: "", confirmation_token: "FqhXipspAxR2xjH-Nnvm") }
       let!(:messenger_contact) { create(:contact_messenger) }
       let!(:conversation) { create(:conversation_record, owner: messenger_contact, channel: messenger_contact) }

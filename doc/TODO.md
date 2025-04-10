@@ -14,7 +14,7 @@
   - [ ] Chat Menu Agent Switching
 - [x] AI Bot Sign Up
   - [ ] Agent switching to professional management tool after signup
-  - [ ] Agent Provider's Management tool
+  - [ ] Agent Provider's Administration Agent
 - [ ] CareConnect Translation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
@@ -22,7 +22,8 @@
 - [ ] rubocop fixes
 - [ ] install vLLM
 - [ ] kamal deployment
-  - setup vLLM using gemma3
+  - [ ] ssh jump from bastion
+  - [ ] setup vLLM using gemma3
 
 ## Research vLLM vs ollama
 
