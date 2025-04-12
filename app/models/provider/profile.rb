@@ -33,6 +33,18 @@ module Provider
     to_string :queue,
       attributes: [:code, :full_name]
 
+    to_string :ai,
+      attributes: [
+        :code,
+        :full_name,
+        :full_address,
+        :msisdn,
+        :email,
+        :birth_date,
+        :created_at,
+        :updated_at
+      ]
+
     def features
       Organization.current.features
     end
@@ -43,6 +55,18 @@ module Provider
 
       locale = ["work_state", Calendar::Event.statuses.key(busy_status || 0)].compact.join(".")
       self.class.human_attribute_name(locale)
+    end
+
+    def full_address
+      contacts.address
+    end
+
+    def msisdn
+      contacts.number
+    end
+
+    def email
+      contacts.email
     end
   end
 end

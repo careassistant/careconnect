@@ -5,3 +5,6 @@ require_relative "application"
 
 # Initialize the Rails application.
 Rails.application.initialize!
+
+# NOTE: so that Devise.mappings would work
+Rails.application.routes.eager_load!

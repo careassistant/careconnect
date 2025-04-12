@@ -7,17 +7,9 @@ module Customer
 
   module_function
 
-  extend ActiveModel::Translation
+  include Translation
 
   def table_name_prefix
     "customer_"
-  end
-
-  def t(...)
-    Record.human_attribute_name(...)
-  end
-
-  def l(...)
-    I18n.l(...)
   end
 end

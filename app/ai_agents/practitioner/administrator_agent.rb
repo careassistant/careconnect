@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+# WARN: not working anymore
 module Practitioner
   class AdministratorAgent < ApplicationAgent
     option :practitioner

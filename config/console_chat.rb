@@ -26,21 +26,21 @@ def format_role(role)
   end
 end
 
-Organization.first.switch!
-
-@agent     = Provider::OperationAgent.new
-@assistant = @agent.assistant
-@customers = nil
-def inspect_customer_records
-  @customers ||= Customer::Record.browse.order("RANDOM()").limit(3)
-  sep          = "------------------------\n"
-  puts [
-    "\n",
-    sep,
-    @customers.map(&:to_s).join("\n#{sep}\n"),
-    sep
-  ].flatten.join("\n")
-end
+# Organization.first.switch!
+#
+# @agent     = Provider::OperationAgent.new
+# @assistant = @agent.assistant
+# @customers = nil
+# def inspect_customer_records
+#   @customers ||= Customer::Record.browse.order("RANDOM()").limit(3)
+#   sep          = "------------------------\n"
+#   puts [
+#     "\n",
+#     sep,
+#     @customers.map(&:to_s).join("\n#{sep}\n"),
+#     sep
+#   ].flatten.join("\n")
+# end
 
 # INFO: Practitioner POC assistant ----------------------------
 # @practitioner = Practitioner::Account.first

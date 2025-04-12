@@ -16,6 +16,7 @@ class CreateAccounts < ActiveRecord::Migration[8.0]
       t.string :name_suffix
       t.integer :gender
 
+      t.string :current_tenant_name
       t.string :locale, default: "en"
       t.string :timezone, default: "Asia/Manila"
 

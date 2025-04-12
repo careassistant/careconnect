@@ -25,7 +25,7 @@ module ToStringAttributes
         text << if values_only
                   value
                 else
-                  [self.class.human_attribute_name(attribute), value].join(": ")
+                  [t(attribute), value].join(": ")
                 end
       end
       text.join("\n")
@@ -44,7 +44,7 @@ module ToStringAttributes
           next if value.blank?
 
           locale = [locale_prefix, attribute].compact.join(".")
-          json.set!(self.class.human_attribute_name(locale), value)
+          json.set!(t(locale), value)
         end
       end.attributes!
     end

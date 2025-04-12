@@ -44,14 +44,16 @@ module WorkingHourSchedule
         end
       end
 
+      # INFO: queueing happens today only
       def queue
         owner = proxy_association.owner
+        now   = Time.zone.now
 
         _, datetime = AvailableSchedule.new(
           working_hours: owner.working_hours,
           timezone: owner.timezone,
           holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
-        ).eval do
+        ).eval(wday: now.wday) do
           WorkingHours.advance_to_working_time(Time.zone.now)
         end
 
@@ -62,11 +64,12 @@ module WorkingHourSchedule
         owner = proxy_association.owner
 
         if datetime.blank?
-          _, now = AvailableSchedule.new(
+          today_only = Time.zone.now.wday
+          _, now     = AvailableSchedule.new(
             working_hours: owner.working_hours,
             timezone: owner.timezone,
             holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
-          ).eval do
+          ).eval(wday: today_only) do
             WorkingHours.advance_to_working_time(Time.zone.now)
           end
         end
@@ -116,6 +119,26 @@ module WorkingHourSchedule
         owner = proxy_association.owner
         proxy_association.reflection.klass.default_for(owner)
       end
+    end
+
+    with_options if: -> { validation_context == :setup_default_working_hours } do
+      before_validation :setup_default_working_hours
+    end
+
+    after_commit :setup_default_working_hours!, if: :setup_default_working_hours?
+
+    private
+
+    def setup_default_working_hours
+      @setup_default_working_hours = true
+    end
+
+    def setup_default_working_hours?
+      @setup_default_working_hours
+    end
+
+    def setup_default_working_hours!
+      working_hours.setup_default_working_hours
     end
   end
   # rubocop:enable Metrics/BlockLength

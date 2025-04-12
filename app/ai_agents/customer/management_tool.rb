@@ -2,6 +2,8 @@
 
 module Customer
   class ManagementTool < ApplicationTool
+    option :conversation
+
     # INFO: Create Action
     # -------------------
     define_function :create, description: "Creates a new customer record" do

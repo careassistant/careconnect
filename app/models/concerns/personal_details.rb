@@ -9,8 +9,8 @@ module PersonalDetails
       {unknown: 0, female: 1, male: 2},
       prefix: true
 
-    validates :first_name, presence: true, length: {in: 2..256, allow_blank: true}
-    validates :last_name, presence: true, length: {in: 2..256, allow_blank: true}
+    validates :first_name, presence: true, length: {in: 2..256, allow_blank: true}, if: :first_name_required?
+    validates :last_name, presence: true, length: {in: 2..256, allow_blank: true}, if: :last_name_required?
 
     def name=(value)
       if value.present?
@@ -33,6 +33,14 @@ module PersonalDetails
         last_name,
         name_suffix
       ].compact_blank.join(" ")
+    end
+
+    def first_name_required?
+      true
+    end
+
+    def last_name_required?
+      true
     end
   end
   # rubocop:enable Metrics/BlockLength

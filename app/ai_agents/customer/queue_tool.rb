@@ -2,6 +2,7 @@
 
 module Customer
   class QueueTool < ApplicationTool
+    option :conversation
     # INFO: Queue customer to any available pros
     # ------------------------------------------
     define_function :queue_to_any_pros,
@@ -78,7 +79,7 @@ module Customer
         required: false
       property :customer_name,
         type: "string",
-        description: "Search Queued #{Customer.t(:term)} #{Customer.t(:name)}",
+        description: "Search Queued #{Customer.t(:term)} #{Customer.t(:full_name)}",
         required: false
     end
 

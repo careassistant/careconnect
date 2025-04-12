@@ -6,14 +6,27 @@
 - [x] full unit test, green
 - [x] apartment gem, tenancy
 - [x] Good Job
-- [ ] Admin user page
-  - [ ] good job dashboard
-- [ ] facebook integration
-- [ ] AI Bot Sign Up
+- [x] Admin user page
+  - [x] good job dashboard
+- [x] facebook integration
+  - [x] Demo Account for Get Started
+  - [x] Quick Replies
+  - [ ] Chat Menu Agent Switching
+- [x] AI Bot Sign Up
+  - [x] Signup Account, Organization and Provider
+  - [x] Agent Provider's Administration Agent
+- [x] CareConnect Translation
+- [ ] kamal deployment
+  - [ ] Dockerfile
+  - [ ] VPC with bastion
+  - [ ] aws script to turn off/on bastion
+  - [ ] ssh jump from bastion
+- [ ] Devise web ui signup
+- [ ] AWS SES integration
+- [ ] Scheduler checkin
 - [ ] rubocop fixes
 - [ ] install vLLM
-- [ ] kamal deployment
-  - setup vLLM using gemma3
+  - [ ] setup vLLM using gemma3
 
 ## Research vLLM vs ollama
 

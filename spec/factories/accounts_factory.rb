@@ -6,12 +6,17 @@ FactoryBot.define do
     sequence(:email) { |n| Faker::Internet.email(name: [name.parameterize, "-", n].join("-")) }
     password { "123password" }
 
-    before(:create) do |account|
-      account.skip_confirmation!
+    transient do
+      skip_confirmation { true }
+      skip_organization { false }
     end
 
-    after(:create) do |account, _evaluator|
-      create_list(:affiliation, 1, account: account)
+    before(:create) do |account, eval|
+      account.skip_confirmation! if eval.skip_confirmation
+    end
+
+    after(:create) do |account|
+      create_list(:affiliation, 1, account: account) if account.confirmed?
     end
   end
 end

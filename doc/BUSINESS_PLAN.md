@@ -13,8 +13,7 @@
 - facebook page integration
 - gmail calendar event integration
 - UI Access
-- 2 Provider::Profile
-- 2 Account
+- 5 Provider::Profile per Account
 - $3 per additional Provider::Profile
 - $2 per additional Account
 - invoicing
@@ -23,3 +22,7 @@
 # AWS Cost Estimate
 
 https://calculator.aws/#/estimate?id=f5c85134337fa9d6ffcb783e297ac7bd30424b5e
+
+# LLM Pricing
+
+https://docsbot.ai/tools/gpt-openai-api-pricing-calculator

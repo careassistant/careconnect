@@ -2,25 +2,26 @@
 
 require "rails_helper"
 
-RSpec.describe Provider::OperationAgent, type: :model do
-  let(:operation_agent) { described_class.new }
+RSpec.describe Provider::OperationAgent, type: :agent do
+  let(:operation_agent) { described_class.new(conversation: conversation) }
   let(:assistant) { operation_agent.assistant }
+  let!(:conversation) { create(:conversation_record, :with_account) }
 
-  around(:each, :april_1_2025) do |example|
-    travel_to(Time.zone.parse("April 1 2025 9am")) do
+  around(:each, :april_8_2025) do |example|
+    travel_to(Time.zone.parse("April 8 2025 9am")) do
       example.run
     end
   end
 
-  describe "#query_string_fields" do
+  describe "#customer_query_string_fields" do
     it "returns a sentence of query string fields" do
-      expect(operation_agent.query_string_fields).to eq("Reference code, Name, Address, Mobile number, and Email")
+      expect(operation_agent.customer_query_string_fields).to eq("Customer code, Name, Address, Mobile number, and Email")
     end
   end
 
-  describe "#manage_string_fields" do
+  describe "#customer_manage_string_fields" do
     it "returns a sentence of manage string fields" do
-      expect(operation_agent.manage_string_fields).to eq("Birthday, Age, Name, Address, Mobile number, and Email")
+      expect(operation_agent.customer_manage_string_fields).to eq("Birthday, Age, Name, Address, Mobile number, and Email")
     end
   end
 
@@ -30,7 +31,7 @@ RSpec.describe Provider::OperationAgent, type: :model do
     end
   end
 
-  context "deepseek", :deepseek, :april_1_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
+  context "deepseek", :deepseek, :april_8_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     describe "Customer record procedure" do
       let!(:account) { create(:account) }
       let!(:org) { account.organizations.first }
@@ -41,8 +42,7 @@ RSpec.describe Provider::OperationAgent, type: :model do
 
         it "creates a new customer record" do
           expect do
-            llm_chat("add new customer #{customer.full_name}, 43, dakila malolos bulacan")
-            llm_chat("yes")
+            llm_chat("add new customer #{customer.full_name}, 43, +639471398988")
             llm_chat("save")
           end.to change(Customer::Record, :count).by(1)
         end
