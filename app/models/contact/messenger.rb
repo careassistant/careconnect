@@ -7,7 +7,13 @@ module Contact
     include FaradayConnection
     connection_to(GRAPH_FACEBOOK_URL)
 
-    has_many :conversations, class_name: "Conversation::Record", as: :channel, inverse_of: :channel, dependent: :destroy do
+    events(Publisher.new)
+
+    has_many :conversations,
+      class_name: "Conversation::Record",
+      as: :channel,
+      inverse_of: :channel,
+      dependent: :destroy do
       def find_or_create_latest(recipient: nil)
         messenger = proxy_association.owner
 
@@ -45,6 +51,9 @@ module Contact
         if text.present?
           json.messaging_type "RESPONSE"
           json.message do
+            # WARN: important that the block does not return any value
+            # so call publish event here first
+            events.publish("reply.compose_message", json: json, text: text)
             json.text text
           end
         elsif block_given?

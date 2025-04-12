@@ -18,11 +18,13 @@ RSpec.describe Account::SignUpAgent, type: :agent do
       let!(:messenger_contact) { create(:contact_messenger) }
       let!(:conversation) { create(:conversation_record, owner: messenger_contact, channel: messenger_contact) }
 
+      let!(:graph_facebook_com) do
+        stub_request(:post, "https://graph.facebook.com/859431750835924/messages?access_token=MESSENGER_ASSISTANT_TOKEN")
+          .to_return(status: 200, body: "{}", headers: {"Content-Type" => "application/json;charset=utf-8"})
+      end
+
       context "with valid confirmation token" do
         it "confirms an account and creates an organization", :public_tenant do
-          allow_any_instance_of(Conversation::Record).to receive(:channel_typing_off)
-          allow_any_instance_of(Conversation::Record).to receive(:channel_typing_on)
-
           expect do
             llm_chat("hello")
             llm_chat(account.confirmation_token)

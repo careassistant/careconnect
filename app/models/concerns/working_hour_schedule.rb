@@ -44,14 +44,16 @@ module WorkingHourSchedule
         end
       end
 
+      # INFO: queueing happens today only
       def queue
         owner = proxy_association.owner
+        now   = Time.zone.now
 
         _, datetime = AvailableSchedule.new(
           working_hours: owner.working_hours,
           timezone: owner.timezone,
           holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
-        ).eval do
+        ).eval(wday: now.wday) do
           WorkingHours.advance_to_working_time(Time.zone.now)
         end
 
@@ -62,11 +64,12 @@ module WorkingHourSchedule
         owner = proxy_association.owner
 
         if datetime.blank?
-          _, now = AvailableSchedule.new(
+          today_only = Time.zone.now.wday
+          _, now     = AvailableSchedule.new(
             working_hours: owner.working_hours,
             timezone: owner.timezone,
             holidays: owner.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date)
-          ).eval do
+          ).eval(wday: today_only) do
             WorkingHours.advance_to_working_time(Time.zone.now)
           end
         end

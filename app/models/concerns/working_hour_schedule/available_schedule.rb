@@ -14,7 +14,7 @@ module WorkingHourSchedule
       Success([:schedule_available, datetime, working_hour])
     end
 
-    def eval(wday: Time.zone.now.wday, &)
+    def eval(wday: :all, &)
       whour_records = query_opening_hours(wday: wday)
       opening_hours = whour_records.any? ? config(whour_records) : WorkingHours::Config.working_hours
       [
@@ -28,8 +28,8 @@ module WorkingHourSchedule
       ]
     end
 
-    def query_opening_hours(wday: Time.zone.now.wday)
-      working_hours.where(wday: wday)
+    def query_opening_hours(wday: :all)
+      wday == :all ? working_hours : working_hours.where(wday: wday)
     end
 
     def config(opening_hours)

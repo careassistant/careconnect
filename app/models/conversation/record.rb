@@ -8,6 +8,7 @@ module Conversation
     LLM_MESSAGE_LIMIT  = 50
 
     enum :status, {active: 0, archived: 1, failure: 2}, prefix: true
+    events(Publisher.new)
 
     redis_id_field :redis_id_field
     sorted_set :queued_messages, expiration: 5.days.to_i
@@ -100,7 +101,10 @@ module Conversation
 
     def send_reply_to_channel
       channel_typing_on
-      channel.reply(last_assistant_message, by: self) if complete!
+      if complete!
+        channel.reply(last_assistant_message, by: self)
+        events.publish("replied_to_channel", channel: channel, message: last_assistant_message)
+      end
     end
 
     def channel_typing_on
