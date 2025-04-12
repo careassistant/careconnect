@@ -23,9 +23,12 @@ RSpec.describe Account::SignUpAgent, type: :agent do
           expect do
             llm_chat("hello")
             llm_chat(account.confirmation_token)
-            llm_chat("account name is qen empaces")
-            llm_chat("Establishment name is thompson barber shop")
-            llm_chat("mcarthur highway, malolos bulacan")
+            llm_chat(
+              "qen empaces " \
+              "thompson barbershop " \
+              "catmon malolos bulacan " \
+              "mr boris suave"
+            )
             account.reload
             messenger_contact.reload
           end.to change(account, :confirmed?).to(be_truthy)
@@ -34,6 +37,7 @@ RSpec.describe Account::SignUpAgent, type: :agent do
             .and change(account.contacts, :messenger).to(eq(messenger_contact))
             .and change(Organization, :count).by(1)
             .and change(Contact::Address, :count).by(1)
+            .and change(Provider::Profile, :count).by(1)
         end
       end
     end

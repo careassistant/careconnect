@@ -37,7 +37,7 @@ module Provider
       end
     end
 
-    context "deepseek", :deepseek, :april_8_2025, type: :llm_chat, vcr: {tag: :rerecord, match_requests_on: %i[method uri]} do
+    context "deepseek", :deepseek, :april_8_2025, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
       let!(:account) { create(:account) }
       let!(:org) { account.organizations.first }
 

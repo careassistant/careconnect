@@ -46,15 +46,21 @@ class Account::SignUpTool < ApplicationTool
       type: "string",
       description: "#{Organization.t(:address)}",
       required: true
+    property :profile_name,
+      type: "string",
+      description: "#{Provider.t(:term)} #{Provider.t(:full_name)}, defaults to account_name value",
+      required: false
   end
 
-  def confirm_account(account_code:, account_name:, organization_name:, organization_address:)
+  def confirm_account(account_code:, account_name:, organization_name:, organization_address:, profile_name: nil)
     account = Account.find(account_code)
 
     account.name = account_name
 
     org = Organization.new(name: organization_name, address: organization_address)
     org.validate!(:create_tenant)
+    pro = Provider::Profile.new(name: profile_name)
+    pro.validate!
 
     Organization.transaction do
       channel.owner   = account
@@ -65,15 +71,20 @@ class Account::SignUpTool < ApplicationTool
 
       org.save!(context: :create_tenant)
       account.affiliations.create!(organization: org, roles: [:owner])
+      pro.save!
     end
 
     [
       "Success:",
       account.to_string_json_signup,
+      pro.to_string_json_ai,
       org.to_string_json_signup
     ].join("\n")
+  rescue ActiveRecord::RecordInvalid => e
+    record = e.record
+    "Failure: #{record.t(:term)} #{record.errors.full_messages.to_sentence}"
   rescue ConfirmFailure
-    "Failure: #{Account.t(:term)} #{account.errors.full_messages}"
+    "Failure: #{Account.t(:term)} #{account.errors.full_messages.to_sentence}"
   rescue ActiveRecord::RecordNotFound
     "Failure: #{Account.t(:term)} #{Account.t(:code)} does not exists"
   end

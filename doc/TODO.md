@@ -13,8 +13,8 @@
   - [ ] Quick Replies
   - [ ] Chat Menu Agent Switching
 - [x] AI Bot Sign Up
-  - [ ] Agent switching to professional management tool after signup
-  - [ ] Agent Provider's Administration Agent
+  - [x] Signup Account, Organization and Provider
+  - [x] Agent Provider's Administration Agent
 - [x] CareConnect Translation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
