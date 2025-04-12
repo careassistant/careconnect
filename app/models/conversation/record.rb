@@ -66,7 +66,7 @@ module Conversation
       @agent ||= if anonymous?
                    Account::SignUpAgent.new(conversation: self)
                  else
-                   Provider::OperationAgent.new
+                   Provider::OperationAgent.new(conversation: self)
                  end
     end
 

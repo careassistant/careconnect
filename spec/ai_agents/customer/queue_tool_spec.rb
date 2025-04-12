@@ -3,12 +3,13 @@
 require "rails_helper"
 
 RSpec.describe Customer::QueueTool, type: :tool do
-  let(:queue_tool) { described_class.new }
+  let(:queue_tool) { described_class.new(conversation: conversation) }
   let!(:account) { create(:account) }
   let!(:org) { account.organizations.first }
   let!(:pros) { create_list(:provider_profile, 2) }
   let(:pro) { pros.first }
   let!(:customer) { create(:customer_record) }
+  let!(:conversation) { create(:conversation_record, owner: account) }
 
   let!(:working_hours) do
     org.working_hours.setup_default_working_hours

@@ -3,7 +3,7 @@
 FactoryBot.define do
   factory :calendar_event, class: "Calendar::Event" do
     transient do
-      booked_date { WorkingHours.next_working_time(1.hour.from_now) }
+      booked_date { 1.hour.from_now }
     end
 
     title { "Booked event" }

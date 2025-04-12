@@ -2,6 +2,7 @@
 
 module Customer
   class QueueTool < ApplicationTool
+    option :conversation
     # INFO: Queue customer to any available pros
     # ------------------------------------------
     define_function :queue_to_any_pros,

@@ -2,11 +2,12 @@
 
 module Provider
   class OperationAgent < ApplicationAgent
+    option :conversation
     option :tools,
       default: lambda {
         [
-          Customer::ManagementTool.new,
-          Customer::QueueTool.new
+          Customer::ManagementTool.new(conversation: conversation),
+          Customer::QueueTool.new(conversation: conversation)
         ]
       }
 

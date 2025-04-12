@@ -3,8 +3,9 @@
 require "rails_helper"
 
 RSpec.describe Provider::OperationAgent, type: :agent do
-  let(:operation_agent) { described_class.new }
+  let(:operation_agent) { described_class.new(conversation: conversation) }
   let(:assistant) { operation_agent.assistant }
+  let!(:conversation) { create(:conversation_record, :with_account) }
 
   around(:each, :april_8_2025) do |example|
     travel_to(Time.zone.parse("April 8 2025 9am")) do

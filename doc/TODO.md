@@ -16,14 +16,17 @@
   - [x] Signup Account, Organization and Provider
   - [x] Agent Provider's Administration Agent
 - [x] CareConnect Translation
+- [ ] kamal deployment
+  - [ ] Dockerfile
+  - [ ] VPC with bastion
+  - [ ] aws script to turn off/on bastion
+  - [ ] ssh jump from bastion
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin
 - [ ] rubocop fixes
 - [ ] install vLLM
-- [ ] kamal deployment
-  - [ ] ssh jump from bastion
-  - [https://github.com/talkpush/astraeus ] setup vLLM using gemma3
+  - [ ] setup vLLM using gemma3
 
 ## Research vLLM vs ollama
 
