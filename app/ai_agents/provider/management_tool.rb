@@ -34,8 +34,6 @@ module Provider
     def create(name:, address: nil, phone: nil, birth_date: nil)
       profile = Profile.new(
         name: name,
-        # msisdn: phone,
-        # full_address: address,
         birth_date: birth_date
       )
 

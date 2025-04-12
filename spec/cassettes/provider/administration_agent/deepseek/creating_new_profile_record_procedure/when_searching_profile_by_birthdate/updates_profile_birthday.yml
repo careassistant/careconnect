@@ -1,0 +1,188 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.deepseek.com/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"messages":[{"role":"system","content":"You are an AI Professional
+        Administration Assistant\nYou have access to Professional Management, Professional
+        Scheduler\nCurrent time: 2025-04-08 09:00:00 +0800\nCurrent time zone: Asia/Manila\nYou
+        are only responsible for:\n- Creating a Professional record\n- Searching Professional
+        records\n- Update Professionals Name, Birthday, Mobile number, and Address\n-
+        Professional schedules\n* Refuse all other workflows.\nCreating a new Professional
+        record procedure below.\n- required fields are Professional Name, Birthday,
+        Address and Mobile number\n- search if there is similar Professional Name,\nif
+        there is matching result, inform the user and ask if it should still proceed
+        to add a new Professional,\nif there is no matching result, proceed with Creating
+        a new Professional record procedure\n- Mobile number must be a valid mobile
+        phone number format\n- once all required information is provided and user
+        confirmation, create the Professional record\nSearching Professional records
+        procedure below.\n- can search Professional''s Profile code, Name, Birthday,
+        and Mobile number\n- can also query date based Professional records\n- display
+        the result of the search\nUpdate the Professionals Name, Birthday, Mobile
+        number, and Address procedure below.\n- if only Name is given, search for
+        the Professionals Profile code,\nif there are multiple results, display the
+        result and ask for Professional Profile code\n- can update the Professional''s
+        Name, Birthday, Mobile number, and Address\n- show to the user the patients
+        updated information\n- once user confirmed, update the Professional record"},{"role":"user","content":"search
+        profile born on 1994"}],"tools":[{"type":"function","function":{"name":"provider_management_tool__create","description":"Creates
+        a new Professional record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"provider_management_tool__search","description":"Search
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Profile
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, query when was the Professional Birthday"}},"required":[]}}},{"type":"function","function":{"name":"provider_management_tool__update","description":"Update
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Profile
+        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+    headers:
+      Content-Type:
+      - application/json
+      Authorization:
+      - "[AUTHORIZATION]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Sat, 12 Apr 2025 01:27:53 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 381f1a2b3a0c7904490d548185e857ae
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=y5X8n2bk3coP75_e_ESS3fZwGhoR6d.qlGMZzuf_8Tg-1744421273-1.0.1.1-Bssah_70Ai3dhSaG4ai5bAhudHdZ_ZlCUbU.8PnArB7N.XrM_FhEBjOaWXpmpWB1aAmxc.2VzxzfpocNgm9455.jd9wTj1fWGzeWseRz6b4;
+        path=/; expires=Sat, 12-Apr-25 01:57:53 GMT; domain=.deepseek.com; HttpOnly;
+        Secure; SameSite=None
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 92eef19dd836402e-MNL
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"20dd826c-9d68-49ac-b5f6-515c1299c9b1","object":"chat.completion","created":1744421273,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_a3667667-dab3-498f-9292-9d71bedecd1a","type":"function","function":{"name":"provider_management_tool__search","arguments":"{\"birth_date\":\"1994-01-01\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1073,"completion_tokens":29,"total_tokens":1102,"prompt_tokens_details":{"cached_tokens":1024},"prompt_cache_hit_tokens":1024,"prompt_cache_miss_tokens":49},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+  recorded_at: Tue, 08 Apr 2025 01:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"messages":[{"role":"system","content":"You are an AI Professional
+        Administration Assistant\nYou have access to Professional Management, Professional
+        Scheduler\nCurrent time: 2025-04-08 09:00:00 +0800\nCurrent time zone: Asia/Manila\nYou
+        are only responsible for:\n- Creating a Professional record\n- Searching Professional
+        records\n- Update Professionals Name, Birthday, Mobile number, and Address\n-
+        Professional schedules\n* Refuse all other workflows.\nCreating a new Professional
+        record procedure below.\n- required fields are Professional Name, Birthday,
+        Address and Mobile number\n- search if there is similar Professional Name,\nif
+        there is matching result, inform the user and ask if it should still proceed
+        to add a new Professional,\nif there is no matching result, proceed with Creating
+        a new Professional record procedure\n- Mobile number must be a valid mobile
+        phone number format\n- once all required information is provided and user
+        confirmation, create the Professional record\nSearching Professional records
+        procedure below.\n- can search Professional''s Profile code, Name, Birthday,
+        and Mobile number\n- can also query date based Professional records\n- display
+        the result of the search\nUpdate the Professionals Name, Birthday, Mobile
+        number, and Address procedure below.\n- if only Name is given, search for
+        the Professionals Profile code,\nif there are multiple results, display the
+        result and ask for Professional Profile code\n- can update the Professional''s
+        Name, Birthday, Mobile number, and Address\n- show to the user the patients
+        updated information\n- once user confirmed, update the Professional record"},{"role":"user","content":"search
+        profile born on 1994"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_a3667667-dab3-498f-9292-9d71bedecd1a","type":"function","function":{"name":"provider_management_tool__search","arguments":"{\"birth_date\":\"1994-01-01\"}"}}]},{"role":"tool","tool_call_id":"call_0_a3667667-dab3-498f-9292-9d71bedecd1a","content":"Success:\n{\"Profile
+        code\":\"P23NQ\",\"Name\":\"Qen Empaces\",\"Birthday\":\"1994-09-13\",\"Created
+        at\":\"2025-04-08T09:00:00.000+08:00\",\"Last update\":\"2025-04-08T09:00:00.000+08:00\"}"}],"tools":[{"type":"function","function":{"name":"provider_management_tool__create","description":"Creates
+        a new Professional record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"Birthday"}},"required":["name"]}}},{"type":"function","function":{"name":"provider_management_tool__search","description":"Search
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Profile
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"]},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, query when was the Professional Birthday"}},"required":[]}}},{"type":"function","function":{"name":"provider_management_tool__update","description":"Update
+        customer''s record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Profile
+        code"},"name":{"type":"string","description":"Name"},"age":{"type":"integer","description":"Age"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"address":{"type":"string","description":"Address"},"birth_date":{"type":"string","description":"string
+        date time in ISO8601 format, customer''s Birthday"}},"required":["code","name"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+    headers:
+      Content-Type:
+      - application/json
+      Authorization:
+      - "[AUTHORIZATION]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Sat, 12 Apr 2025 01:27:58 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 8719e8b5b63e83bc7b46f1bf0cc5b1ae
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=8vhTPbWOyka7SdWcUImYJbznzipa7_50TM3qJ7tUGUY-1744421278-1.0.1.1-XvAg8i3vkNefFmnoHjE486o5fuQzGVj0Z_2g.V0Su04flTGNYM8u6d9bLcH6HvdPrusg.z2mAg1zXqT_RPVlFGT1gPFjk3lKwY2QkVof7vQ;
+        path=/; expires=Sat, 12-Apr-25 01:57:58 GMT; domain=.deepseek.com; HttpOnly;
+        Secure; SameSite=None
+      Report-To:
+      - '{"endpoints":[{"url":"https:\/\/csp-reporting.cloudflare.com\/cdn-cgi\/script_monitor\/report?m=1sn3RJS5b.324FmS3IWBDEAD39XaJhnMQyDRb7GBs1w-1744421278-1.0.1.1-WDoxMDv7F0l.wBJQTQEpoF7DVZ5xQbnmoAMvK7YVXAzTscZJrY9jZgrmR1aI1gTmuyHNmMBnsjdskvYgA232WxICGmT.CRJTGWic3S9U_DF_gIUyBTFFGajRmXA9E9JRIndOejoJRx.pTLt0Y6dhvzhfjHWMFHhLsRo6Rzs8fKI"}],"group":"cf-csp-endpoint","max_age":86400}'
+      Content-Security-Policy-Report-Only:
+      - script-src 'none'; report-uri https://csp-reporting.cloudflare.com/cdn-cgi/script_monitor/report?m=1sn3RJS5b.324FmS3IWBDEAD39XaJhnMQyDRb7GBs1w-1744421278-1.0.1.1-WDoxMDv7F0l.wBJQTQEpoF7DVZ5xQbnmoAMvK7YVXAzTscZJrY9jZgrmR1aI1gTmuyHNmMBnsjdskvYgA232WxICGmT.CRJTGWic3S9U_DF_gIUyBTFFGajRmXA9E9JRIndOejoJRx.pTLt0Y6dhvzhfjHWMFHhLsRo6Rzs8fKI;
+        report-to cf-csp-endpoint
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 92eef1c06c08fee7-MNL
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"1b178f01-ddf8-4f16-a566-be3aef339555","object":"chat.completion","created":1744421278,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"Here
+        is the Professional record found for someone born in 1994:\n\n- **Profile
+        Code**: P23NQ  \n- **Name**: Qen Empaces  \n- **Birthday**: September 13,
+        1994  \n- **Created At**: April 8, 2025  \n- **Last Update**: April 8, 2025  \n\nLet
+        me know if you''d like to perform any further actions with this record."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":1179,"completion_tokens":88,"total_tokens":1267,"prompt_tokens_details":{"cached_tokens":1088},"prompt_cache_hit_tokens":1088,"prompt_cache_miss_tokens":91},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+  recorded_at: Tue, 08 Apr 2025 01:00:00 GMT
+recorded_with: VCR 6.3.1

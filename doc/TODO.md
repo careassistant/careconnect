@@ -15,7 +15,7 @@
 - [x] AI Bot Sign Up
   - [ ] Agent switching to professional management tool after signup
   - [ ] Agent Provider's Administration Agent
-- [ ] CareConnect Translation
+- [x] CareConnect Translation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin
@@ -23,7 +23,7 @@
 - [ ] install vLLM
 - [ ] kamal deployment
   - [ ] ssh jump from bastion
-  - [ ] setup vLLM using gemma3
+  - [https://github.com/talkpush/astraeus ] setup vLLM using gemma3
 
 ## Research vLLM vs ollama
 
