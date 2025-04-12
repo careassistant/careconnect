@@ -18,7 +18,7 @@ module Conversation
     belongs_to :owner, polymorphic: true
 
     # NOTE: Contact::Messenger
-    belongs_to :channel, polymorphic: true, optional: true
+    belongs_to :channel, polymorphic: true, optional: true, inverse_of: :conversations
 
     # NOTE: Contact::FacebookPage if blank its MessengerAssistant::FacebookPage
     belongs_to :recipient, polymorphic: true, optional: true
@@ -99,8 +99,16 @@ module Conversation
     end
 
     def send_reply_to_channel
-      channel&.typing_on(by: self) if channel.respond_to?(:typing_on)
+      channel_typing_on
       channel.reply(last_assistant_message, by: self) if complete!
+    end
+
+    def channel_typing_on
+      channel&.typing_on(by: self) if channel.respond_to?(:typing_on)
+    end
+
+    def channel_typing_off
+      channel&.typing_off(by: self) if channel.respond_to?(:typing_off)
     end
 
     def read_enqueued_messages
@@ -136,7 +144,7 @@ module Conversation
       true
     # WARN: bad request, issues with assistant.messages
     rescue Timeout::Error, Faraday::BadRequestError
-      channel&.typing_off(by: self) if channel.respond_to?(:typing_off)
+      channel_typing_off
       status_failure!
       false
     end
@@ -157,6 +165,10 @@ module Conversation
 
     def commit_llm_messages
       threads.persist_llm_messages
+    end
+
+    def update_late_message_at(now: Time.zone.now)
+      update(last_message_at: now)
     end
   end
 end

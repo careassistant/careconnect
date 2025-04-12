@@ -12,7 +12,6 @@ module Conversation
 
       enqueued_messages = conversation.read_enqueued_messages
       conversation.send_reply_to_channel
-      conversation.update(last_message_at: Time.zone.now)
     rescue => e
       enqueued_messages.each do |json, _score|
         conversation.failed_messages[json] = Time.now.utc.to_f

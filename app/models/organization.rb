@@ -110,10 +110,6 @@ class Organization < ApplicationRecord
       find_by!(tenant_name: Apartment::Tenant.current)
     end
 
-    def t(...)
-      human_attribute_name(...)
-    end
-
     def switch(tenant_name, &)
       if tenant_name == "public"
         Apartment::Tenant.switch(&)
