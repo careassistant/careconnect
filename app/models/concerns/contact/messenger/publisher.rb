@@ -4,6 +4,6 @@ module Contact
   class Messenger::Publisher < ApplicationBase
     include Dry::Events::Publisher[:messenger_publisher]
 
-    register_event("reply.compose_message")
+    register_event("messenger.reply.compose_message")
   end
 end

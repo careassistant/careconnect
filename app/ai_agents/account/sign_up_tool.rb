@@ -79,7 +79,7 @@ class Account::SignUpTool < ApplicationTool
     Organization.switch { conversation.status_archived! }
 
     # NOTE: subsribe to reply.compose_message
-    conversation.channel.events.subscribe("reply.compose_message") do |event|
+    conversation.channel.events.subscribe("messenger.reply.compose_message") do |event|
       json = event[:json]
       json.quick_replies [:show_available_pros, :queue_customer] do |quick_reply|
         json.content_type "text"
