@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Conversation::Record, type: :model do
-  let!(:conversation) { create(:conversation_record, :with_account, last_message_at: 4.hours.ago) }
+  let!(:conversation) { create(:conversation_record, :with_account, last_message_at: 4.hours.ago, channel: nil) }
   let!(:account) { conversation.owner }
   let!(:org) { account.organizations.first }
   let!(:pros) { create_list(:provider_profile, 2) }
