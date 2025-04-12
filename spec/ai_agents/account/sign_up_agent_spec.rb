@@ -20,6 +20,9 @@ RSpec.describe Account::SignUpAgent, type: :agent do
 
       context "with valid confirmation token" do
         it "confirms an account and creates an organization", :public_tenant do
+          allow_any_instance_of(Conversation::Record).to receive(:channel_typing_off)
+          allow_any_instance_of(Conversation::Record).to receive(:channel_typing_on)
+
           expect do
             llm_chat("hello")
             llm_chat(account.confirmation_token)
@@ -37,7 +40,15 @@ RSpec.describe Account::SignUpAgent, type: :agent do
             .and change(account.contacts, :messenger).to(eq(messenger_contact))
             .and change(Organization, :count).by(1)
             .and change(Contact::Address, :count).by(1)
-            .and change(Provider::Profile, :count).by(1)
+
+          Organization.switch do
+            expect(Conversation::Record.status_archived).to be_any
+          end
+
+          Organization.switch("thompson-barbershop-malolos-ph") do
+            expect(Provider::Profile.count).to be(1)
+            expect(Provider::Profile.first.working_hours).to be_any
+          end
         end
       end
     end

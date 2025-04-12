@@ -10,6 +10,7 @@ class Organization < ApplicationRecord
   enum :plan, {free: 0, paid: 1, enterprise: 2}, prefix: true
   enum :status, {active: 0, disabled: 1}, prefix: true
   flag :addons, %i[]
+  attr_readonly :tenant_name
 
   has_many :affiliations, dependent: :destroy
   has_many :accounts, through: :affiliations
@@ -110,9 +111,9 @@ class Organization < ApplicationRecord
       find_by!(tenant_name: Apartment::Tenant.current)
     end
 
-    def switch(tenant_name, &)
+    def switch(tenant_name = "public", &)
       if tenant_name == "public"
-        Apartment::Tenant.switch(&)
+        Apartment::Tenant.switch(tenant_name, &)
       else
         find_by!(tenant_name: tenant_name).switch(&)
       end

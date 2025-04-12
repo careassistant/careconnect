@@ -117,6 +117,26 @@ module WorkingHourSchedule
         proxy_association.reflection.klass.default_for(owner)
       end
     end
+
+    with_options if: -> { validation_context == :setup_default_working_hours } do
+      before_validation :setup_default_working_hours
+    end
+
+    after_commit :setup_default_working_hours!, if: :setup_default_working_hours?
+
+    private
+
+    def setup_default_working_hours
+      @setup_default_working_hours = true
+    end
+
+    def setup_default_working_hours?
+      @setup_default_working_hours
+    end
+
+    def setup_default_working_hours!
+      working_hours.setup_default_working_hours
+    end
   end
   # rubocop:enable Metrics/BlockLength
 end

@@ -9,18 +9,18 @@ module Webhooks
       good_job_control_concurrency_with(
         # Maximum number of unfinished jobs to allow with the concurrency key
         # Can be an Integer or Lambda/Proc that is invoked in the context of the job
-        total_limit: 1,
+        total_limit: 10,
 
         # Or, if more control is needed:
         # Maximum number of jobs with the concurrency key to be
         # concurrently enqueued (excludes performing jobs)
         # Can be an Integer or Lambda/Proc that is invoked in the context of the job
-        enqueue_limit: 2,
+        enqueue_limit: 10,
 
         # Maximum number of jobs with the concurrency key to be
         # concurrently performed (excludes enqueued jobs)
         # Can be an Integer or Lambda/Proc that is invoked in the context of the job
-        perform_limit: 1,
+        perform_limit: 10,
 
         # # Maximum number of jobs with the concurrency key to be enqueued within
         # # the time period, looking backwards from the current time. Must be an array

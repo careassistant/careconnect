@@ -61,7 +61,6 @@ class Account::SignUpTool < ApplicationTool
     org.validate!(:create_tenant)
     pro = Provider::Profile.new(name: profile_name)
     pro.validate!
-    binding.pry
 
     conversation.channel_typing_on
     Organization.transaction do
@@ -74,8 +73,12 @@ class Account::SignUpTool < ApplicationTool
       raise ConfirmFailure, account_code unless account.confirm
 
       account.affiliations.create!(organization: org, roles: [:owner])
-      pro.save!
     end
+
+    org.switch!
+    pro.save!(context: :setup_default_working_hours)
+
+    Organization.switch { conversation.status_archived! }
 
     conversation.channel_typing_off
     [

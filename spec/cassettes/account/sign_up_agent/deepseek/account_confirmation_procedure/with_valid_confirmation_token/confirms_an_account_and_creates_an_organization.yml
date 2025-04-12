@@ -12,13 +12,15 @@ http_interactions:
         Account confirmation procedure\n* Refuse all other workflows.\nAccount confirmation
         procedure below:\n- require the user for Account confirmation code and search
         for unconfirmed Account\n- once found, require the user to enter their Account
-        Name, Name and Address\n- optionally ask for Professional Name, otherwise
-        use Account Name given\n- on success, Account is now confirmed and congratulate
-        the user"},{"role":"user","content":"hello"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
+        Name, Establishment name and Establishment address\n- optionally ask for Professional
+        Name, otherwise use Account Name given\n- on success, Account is now confirmed
+        and congratulate the user"},{"role":"user","content":"hello"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
         unconfirmed Account","parameters":{"type":"object","properties":{"confirmation_token":{"type":"string","description":"Account
         confirmation code"}},"required":["confirmation_token"]}}},{"type":"function","function":{"name":"account_sign_up_tool__confirm_account","description":"Confirm
-        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Name"},"organization_address":{"type":"string","description":"Address"},"profile_name":{"type":"string","description":"Professional
-        Name, defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Establishment
+        name"},"organization_address":{"type":"string","description":"Establishment
+        address"},"profile_name":{"type":"string","description":"Professional Name,
+        defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address","profile_name"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
     headers:
       Content-Type:
       - application/json
@@ -36,7 +38,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 12 Apr 2025 01:44:48 GMT
+      - Sat, 12 Apr 2025 11:02:43 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -48,7 +50,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - d5906b9901bd1c3465b47e0795abd736
+      - 545328e73e8770c8024852818cebab96
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -56,20 +58,20 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=V.KeORI1iDkMaVxBlyMmG6EmRpRMLnLFCmiBrdjlyOY-1744422288-1.0.1.1-LeuACu3BxKSaJmYXJHL.dpkGypoiR8vbeIPafFgA3bnpMV_f4IX_.YWafuMyNtUzXnn.eVBn5BFmXogaMUMHfaowJqS0I4Da8QGu00rQFAY;
-        path=/; expires=Sat, 12-Apr-25 02:14:48 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=wifg9woeUhpD1f1B7dJwU4pDCqm.9IRkiTkJYqEWT7M-1744455763-1.0.1.1-oTNbzmWsIIrJ.OxUcnXPCUUZdargWwLmJLixaFWKqgpN6W0tLRHR5OR1iJlNF7Ti1CgDpNMkmTTZzP_cQeg2P1STcoOwru5j57r9l_lX4qM;
+        path=/; expires=Sat, 12-Apr-25 11:32:43 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
       Server:
       - cloudflare
       Cf-Ray:
-      - 92ef0a63faf7404c-MNL
+      - 92f23babf994fecd-MNL
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"86610530-863a-4f1d-b963-dfd452a98b49","object":"chat.completion","created":1744422288,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"Hello!
-        Please note that this service is currently in closed beta. If you''re here
-        to confirm your account, I can assist you with that. \n\nTo proceed, please
-        provide your **Account Confirmation Code**. If you don''t have one, I won''t
-        be able to assist further. Let me know how you''d like to proceed!"},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":467,"completion_tokens":68,"total_tokens":535,"prompt_tokens_details":{"cached_tokens":448},"prompt_cache_hit_tokens":448,"prompt_cache_miss_tokens":19},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+      string: '{"id":"c1f68180-8977-4a31-b3dd-23cd147fc094","object":"chat.completion","created":1744455763,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"Hello!
+        Please note that this service is currently in closed beta. I can only assist
+        you with the account confirmation procedure. \n\nIf you have an account confirmation
+        code, please provide it, and I can guide you through the confirmation process.
+        Let me know how I can help!"},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":478,"completion_tokens":55,"total_tokens":533,"prompt_tokens_details":{"cached_tokens":448},"prompt_cache_hit_tokens":448,"prompt_cache_miss_tokens":30},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
   recorded_at: Tue, 08 Apr 2025 01:00:00 GMT
 - request:
     method: post
@@ -83,17 +85,19 @@ http_interactions:
         Account confirmation procedure\n* Refuse all other workflows.\nAccount confirmation
         procedure below:\n- require the user for Account confirmation code and search
         for unconfirmed Account\n- once found, require the user to enter their Account
-        Name, Name and Address\n- optionally ask for Professional Name, otherwise
-        use Account Name given\n- on success, Account is now confirmed and congratulate
-        the user"},{"role":"user","content":"hello"},{"role":"assistant","content":"Hello!
-        Please note that this service is currently in closed beta. If you''re here
-        to confirm your account, I can assist you with that. \n\nTo proceed, please
-        provide your **Account Confirmation Code**. If you don''t have one, I won''t
-        be able to assist further. Let me know how you''d like to proceed!"},{"role":"user","content":"FqhXipspAxR2xjH-Nnvm"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
+        Name, Establishment name and Establishment address\n- optionally ask for Professional
+        Name, otherwise use Account Name given\n- on success, Account is now confirmed
+        and congratulate the user"},{"role":"user","content":"hello"},{"role":"assistant","content":"Hello!
+        Please note that this service is currently in closed beta. I can only assist
+        you with the account confirmation procedure. \n\nIf you have an account confirmation
+        code, please provide it, and I can guide you through the confirmation process.
+        Let me know how I can help!"},{"role":"user","content":"FqhXipspAxR2xjH-Nnvm"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
         unconfirmed Account","parameters":{"type":"object","properties":{"confirmation_token":{"type":"string","description":"Account
         confirmation code"}},"required":["confirmation_token"]}}},{"type":"function","function":{"name":"account_sign_up_tool__confirm_account","description":"Confirm
-        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Name"},"organization_address":{"type":"string","description":"Address"},"profile_name":{"type":"string","description":"Professional
-        Name, defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Establishment
+        name"},"organization_address":{"type":"string","description":"Establishment
+        address"},"profile_name":{"type":"string","description":"Professional Name,
+        defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address","profile_name"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
     headers:
       Content-Type:
       - application/json
@@ -111,7 +115,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 12 Apr 2025 01:44:53 GMT
+      - Sat, 12 Apr 2025 11:02:50 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -123,7 +127,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 87a4fb7a1820e367bdc5073a8bda0fae
+      - dc18de49dc772e6a98da52d088eff41e
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -131,16 +135,16 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=RFnFR.9GB_psJHqFCh.6XJjA6.enxR4jWn.2WRWtREM-1744422293-1.0.1.1-_yj53.eEd8sF.62eKQK4OMxcB6qvgP2x23XHhKkBZj7pQZyrxns5BR6F7GbjRN4.Tu0G67Hr8jJLmmlHELmWiITdI9SkpEF22Q1DD.qFe7c;
-        path=/; expires=Sat, 12-Apr-25 02:14:53 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=872QaMBr5rU1XJcaeNZelVyXQaDHasAkZJpnSY34UHM-1744455770-1.0.1.1-Kn3Hy1EVeGx2riYkF4.Y2KD2ZppYyAAiGagLnQqhzIpi2qazTRK.g_oLgqtuNCC382KJUP4s6HaoJBHCfJPeJ1qwaH6tbedWoBn7_kTv76I;
+        path=/; expires=Sat, 12-Apr-25 11:32:50 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
       Server:
       - cloudflare
       Cf-Ray:
-      - 92ef0a87581f26d1-HKG
+      - 92f23bd2dfe1f418-HKG
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"7f8bba42-aab7-459e-a5cd-64d172b6930a","object":"chat.completion","created":1744422293,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_0e5837f1-3818-4d2a-a211-79c23b870fd4","type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","arguments":"{\"confirmation_token\":\"FqhXipspAxR2xjH-Nnvm\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":551,"completion_tokens":40,"total_tokens":591,"prompt_tokens_details":{"cached_tokens":512},"prompt_cache_hit_tokens":512,"prompt_cache_miss_tokens":39},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+      string: '{"id":"54ca972b-e243-4dde-ab8e-1f6e6d0b2043","object":"chat.completion","created":1744455770,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_f2ed93f8-9c8f-4163-b731-509e1804276a","type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","arguments":"{\"confirmation_token\":\"FqhXipspAxR2xjH-Nnvm\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":549,"completion_tokens":40,"total_tokens":589,"prompt_tokens_details":{"cached_tokens":512},"prompt_cache_hit_tokens":512,"prompt_cache_miss_tokens":37},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
   recorded_at: Tue, 08 Apr 2025 01:00:00 GMT
 - request:
     method: post
@@ -154,17 +158,19 @@ http_interactions:
         Account confirmation procedure\n* Refuse all other workflows.\nAccount confirmation
         procedure below:\n- require the user for Account confirmation code and search
         for unconfirmed Account\n- once found, require the user to enter their Account
-        Name, Name and Address\n- optionally ask for Professional Name, otherwise
-        use Account Name given\n- on success, Account is now confirmed and congratulate
-        the user"},{"role":"user","content":"hello"},{"role":"assistant","content":"Hello!
-        Please note that this service is currently in closed beta. If you''re here
-        to confirm your account, I can assist you with that. \n\nTo proceed, please
-        provide your **Account Confirmation Code**. If you don''t have one, I won''t
-        be able to assist further. Let me know how you''d like to proceed!"},{"role":"user","content":"FqhXipspAxR2xjH-Nnvm"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_0e5837f1-3818-4d2a-a211-79c23b870fd4","type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","arguments":"{\"confirmation_token\":\"FqhXipspAxR2xjH-Nnvm\"}"}}]},{"role":"tool","tool_call_id":"call_0_0e5837f1-3818-4d2a-a211-79c23b870fd4","content":"Success:\n{\"Code\":\"GM8PS2\"}"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
+        Name, Establishment name and Establishment address\n- optionally ask for Professional
+        Name, otherwise use Account Name given\n- on success, Account is now confirmed
+        and congratulate the user"},{"role":"user","content":"hello"},{"role":"assistant","content":"Hello!
+        Please note that this service is currently in closed beta. I can only assist
+        you with the account confirmation procedure. \n\nIf you have an account confirmation
+        code, please provide it, and I can guide you through the confirmation process.
+        Let me know how I can help!"},{"role":"user","content":"FqhXipspAxR2xjH-Nnvm"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_f2ed93f8-9c8f-4163-b731-509e1804276a","type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","arguments":"{\"confirmation_token\":\"FqhXipspAxR2xjH-Nnvm\"}"}}]},{"role":"tool","tool_call_id":"call_0_f2ed93f8-9c8f-4163-b731-509e1804276a","content":"Success:\n{\"Code\":\"GM8PS2\"}"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
         unconfirmed Account","parameters":{"type":"object","properties":{"confirmation_token":{"type":"string","description":"Account
         confirmation code"}},"required":["confirmation_token"]}}},{"type":"function","function":{"name":"account_sign_up_tool__confirm_account","description":"Confirm
-        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Name"},"organization_address":{"type":"string","description":"Address"},"profile_name":{"type":"string","description":"Professional
-        Name, defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Establishment
+        name"},"organization_address":{"type":"string","description":"Establishment
+        address"},"profile_name":{"type":"string","description":"Professional Name,
+        defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address","profile_name"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
     headers:
       Content-Type:
       - application/json
@@ -182,7 +188,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 12 Apr 2025 01:44:58 GMT
+      - Sat, 12 Apr 2025 11:02:55 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -194,7 +200,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - ae6da2ed9ea2ae610785cea419be5ec2
+      - 977adddd80aaf35fb798b253a8642e3c
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -202,21 +208,17 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=h0_VrjKbl1_sFZD5o_n4sSLCflx9c85YqAu9d_d9YXw-1744422298-1.0.1.1-mF2.3Lk1UZO2ifyTQMr1frYd97HpmZhFbSzmVR8t3VJif.89IdZ3I47XJaWvS4VGA2VPUTtB7OgNQg7jH5_cpeKtpD7D7NL83r9q0niqLzs;
-        path=/; expires=Sat, 12-Apr-25 02:14:58 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=HMkNUmljhJvXNqjwDlZLS8PsaKPkYIzuEWZzudPs8x4-1744455775-1.0.1.1-YCXglBWWTXisfCis_FDzR.SZl3lwxr6s21VRL5PphjKSRN4vmXUoF6wWUt1x1dmhWSfdNdOrKdvQqgrHau5mUzSA8tD5Pzhy.wDhPSZG.6I;
+        path=/; expires=Sat, 12-Apr-25 11:32:55 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
       Server:
       - cloudflare
       Cf-Ray:
-      - 92ef0aa5fb1c09f8-HKG
+      - 92f23bf34babfeeb-MNL
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"4aa483d0-02eb-4ee2-9a4e-8c8f630029df","object":"chat.completion","created":1744422298,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"Great!
-        I found an unconfirmed account with the code **GM8PS2**. To proceed with the
-        confirmation, please provide the following details:\n\n1. **Account Name**  \n2.
-        **Name**  \n3. **Address**  \n\nOptionally, you can also provide a **Professional
-        Name** (if not provided, the Account Name will be used). \n\nPlease share
-        the required details to complete the confirmation process."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":606,"completion_tokens":84,"total_tokens":690,"prompt_tokens_details":{"cached_tokens":576},"prompt_cache_hit_tokens":576,"prompt_cache_miss_tokens":30},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+      string: !binary |-
+        eyJpZCI6Ijg3ODIyZTNlLTRlYzctNGMzNC1hNjhmLThlYzU0NmM5ODVjNiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NDQ0NTU3NzUsIm1vZGVsIjoiZGVlcHNlZWstY2hhdCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50IjoiR3JlYXQhIEkgZm91bmQgYW4gdW5jb25maXJtZWQgYWNjb3VudCB3aXRoIHRoZSBjb2RlICoqR004UFMyKiouIFxuXG5UbyBwcm9jZWVkIHdpdGggdGhlIGNvbmZpcm1hdGlvbiwgcGxlYXNlIHByb3ZpZGUgdGhlIGZvbGxvd2luZyBkZXRhaWxzOlxuMS4gKipBY2NvdW50IE5hbWUqKlxuMi4gKipFc3RhYmxpc2htZW50IE5hbWUqKlxuMy4gKipFc3RhYmxpc2htZW50IEFkZHJlc3MqKlxuXG5PcHRpb25hbGx5LCB5b3UgY2FuIGFsc28gcHJvdmlkZSBhICoqUHJvZmVzc2lvbmFsIE5hbWUqKiAoaWYgZGlmZmVyZW50IGZyb20gdGhlIEFjY291bnQgTmFtZSkuIE90aGVyd2lzZSwgdGhlIEFjY291bnQgTmFtZSB3aWxsIGJlIHVzZWQuIFxuXG5MZXQgbWUga25vdyB0aGUgZGV0YWlscywgYW5kIEnigJlsbCBjb25maXJtIHlvdXIgYWNjb3VudCEifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjo2MDQsImNvbXBsZXRpb25fdG9rZW5zIjo5NCwidG90YWxfdG9rZW5zIjo2OTgsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjo1NzZ9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6NTc2LCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjI4fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfM2Q1MTQxYTY5YV9wcm9kMDIyNSJ9
   recorded_at: Tue, 08 Apr 2025 01:00:00 GMT
 - request:
     method: post
@@ -230,23 +232,26 @@ http_interactions:
         Account confirmation procedure\n* Refuse all other workflows.\nAccount confirmation
         procedure below:\n- require the user for Account confirmation code and search
         for unconfirmed Account\n- once found, require the user to enter their Account
-        Name, Name and Address\n- optionally ask for Professional Name, otherwise
-        use Account Name given\n- on success, Account is now confirmed and congratulate
-        the user"},{"role":"user","content":"hello"},{"role":"assistant","content":"Hello!
-        Please note that this service is currently in closed beta. If you''re here
-        to confirm your account, I can assist you with that. \n\nTo proceed, please
-        provide your **Account Confirmation Code**. If you don''t have one, I won''t
-        be able to assist further. Let me know how you''d like to proceed!"},{"role":"user","content":"FqhXipspAxR2xjH-Nnvm"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_0e5837f1-3818-4d2a-a211-79c23b870fd4","type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","arguments":"{\"confirmation_token\":\"FqhXipspAxR2xjH-Nnvm\"}"}}]},{"role":"tool","tool_call_id":"call_0_0e5837f1-3818-4d2a-a211-79c23b870fd4","content":"Success:\n{\"Code\":\"GM8PS2\"}"},{"role":"assistant","content":"Great!
-        I found an unconfirmed account with the code **GM8PS2**. To proceed with the
-        confirmation, please provide the following details:\n\n1. **Account Name**  \n2.
-        **Name**  \n3. **Address**  \n\nOptionally, you can also provide a **Professional
-        Name** (if not provided, the Account Name will be used). \n\nPlease share
-        the required details to complete the confirmation process."},{"role":"user","content":"qen
-        empaces thompson barbershop catmon malolos bulacan mr boris suave"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
+        Name, Establishment name and Establishment address\n- optionally ask for Professional
+        Name, otherwise use Account Name given\n- on success, Account is now confirmed
+        and congratulate the user"},{"role":"user","content":"hello"},{"role":"assistant","content":"Hello!
+        Please note that this service is currently in closed beta. I can only assist
+        you with the account confirmation procedure. \n\nIf you have an account confirmation
+        code, please provide it, and I can guide you through the confirmation process.
+        Let me know how I can help!"},{"role":"user","content":"FqhXipspAxR2xjH-Nnvm"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_f2ed93f8-9c8f-4163-b731-509e1804276a","type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","arguments":"{\"confirmation_token\":\"FqhXipspAxR2xjH-Nnvm\"}"}}]},{"role":"tool","tool_call_id":"call_0_f2ed93f8-9c8f-4163-b731-509e1804276a","content":"Success:\n{\"Code\":\"GM8PS2\"}"},{"role":"assistant","content":"Great!
+        I found an unconfirmed account with the code **GM8PS2**. \n\nTo proceed with
+        the confirmation, please provide the following details:\n1. **Account Name**\n2.
+        **Establishment Name**\n3. **Establishment Address**\n\nOptionally, you can
+        also provide a **Professional Name** (if different from the Account Name).
+        Otherwise, the Account Name will be used. \n\nLet me know the details, and
+        I’ll confirm your account!"},{"role":"user","content":"qen empaces thompson
+        barbershop catmon malolos bulacan mr boris suave"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
         unconfirmed Account","parameters":{"type":"object","properties":{"confirmation_token":{"type":"string","description":"Account
         confirmation code"}},"required":["confirmation_token"]}}},{"type":"function","function":{"name":"account_sign_up_tool__confirm_account","description":"Confirm
-        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Name"},"organization_address":{"type":"string","description":"Address"},"profile_name":{"type":"string","description":"Professional
-        Name, defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Establishment
+        name"},"organization_address":{"type":"string","description":"Establishment
+        address"},"profile_name":{"type":"string","description":"Professional Name,
+        defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address","profile_name"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
     headers:
       Content-Type:
       - application/json
@@ -264,7 +269,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 12 Apr 2025 01:45:05 GMT
+      - Sat, 12 Apr 2025 11:03:03 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -276,7 +281,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 1764a7f0177163e40e6b0e660523de58
+      - 40fd6e5ca5fa7a3a12f0d1acc3203ee8
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -284,18 +289,18 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=8CpH36Y69230qiEjQwbjLgLMngx5zVxxu6ynbPoGu.Y-1744422305-1.0.1.1-QVsFh.yOViY3rHwvxenH05uHMMxHi2d08920O6qjBbWaHOItqUJhEXL9wQNngiDqxrBVAIWqKJ1KTizKazuh_JX3OzFUPaPfw7Z8dawMHwo;
-        path=/; expires=Sat, 12-Apr-25 02:15:05 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=fvMd8YtVNVX56.YclS4aVFNQ_vY4WpsUBaUXIeR2ftw-1744455783-1.0.1.1-HeO4p2I0uUBo3rWzqwfc2HWEa.8bC1u2RpH37OdGLShsOm1ICZjNqVlxrz56IubhH1lGpu825Q_9qRhCiIlZM.SLu8cBdQIXLrw9ocIGs2s;
+        path=/; expires=Sat, 12-Apr-25 11:33:03 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
       Server:
       - cloudflare
       Cf-Ray:
-      - 92ef0ace5dddfec8-MNL
+      - 92f23c25b80f26d1-HKG
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"77d24510-7470-4df0-be32-cc91cdaad7f7","object":"chat.completion","created":1744422305,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_7578cbf6-565e-4dd0-b399-c36d5bdb1218","type":"function","function":{"name":"account_sign_up_tool__confirm_account","arguments":"{\"account_code\":\"GM8PS2\",\"account_name\":\"qen
+      string: '{"id":"acb492d8-310c-460a-993c-443c9ac40cdb","object":"chat.completion","created":1744455783,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_0_d34552db-68c4-4fff-816e-5173681a5733","type":"function","function":{"name":"account_sign_up_tool__confirm_account","arguments":"{\"account_code\":\"GM8PS2\",\"account_name\":\"qen
         empaces\",\"organization_name\":\"thompson barbershop\",\"organization_address\":\"catmon
-        malolos bulacan\",\"profile_name\":\"mr boris suave\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":714,"completion_tokens":65,"total_tokens":779,"prompt_tokens_details":{"cached_tokens":640},"prompt_cache_hit_tokens":640,"prompt_cache_miss_tokens":74},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+        malolos bulacan\",\"profile_name\":\"mr boris suave\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":722,"completion_tokens":65,"total_tokens":787,"prompt_tokens_details":{"cached_tokens":640},"prompt_cache_hit_tokens":640,"prompt_cache_miss_tokens":82},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
   recorded_at: Tue, 08 Apr 2025 01:00:00 GMT
 - request:
     method: post
@@ -309,29 +314,32 @@ http_interactions:
         Account confirmation procedure\n* Refuse all other workflows.\nAccount confirmation
         procedure below:\n- require the user for Account confirmation code and search
         for unconfirmed Account\n- once found, require the user to enter their Account
-        Name, Name and Address\n- optionally ask for Professional Name, otherwise
-        use Account Name given\n- on success, Account is now confirmed and congratulate
-        the user"},{"role":"user","content":"hello"},{"role":"assistant","content":"Hello!
-        Please note that this service is currently in closed beta. If you''re here
-        to confirm your account, I can assist you with that. \n\nTo proceed, please
-        provide your **Account Confirmation Code**. If you don''t have one, I won''t
-        be able to assist further. Let me know how you''d like to proceed!"},{"role":"user","content":"FqhXipspAxR2xjH-Nnvm"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_0e5837f1-3818-4d2a-a211-79c23b870fd4","type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","arguments":"{\"confirmation_token\":\"FqhXipspAxR2xjH-Nnvm\"}"}}]},{"role":"tool","tool_call_id":"call_0_0e5837f1-3818-4d2a-a211-79c23b870fd4","content":"Success:\n{\"Code\":\"GM8PS2\"}"},{"role":"assistant","content":"Great!
-        I found an unconfirmed account with the code **GM8PS2**. To proceed with the
-        confirmation, please provide the following details:\n\n1. **Account Name**  \n2.
-        **Name**  \n3. **Address**  \n\nOptionally, you can also provide a **Professional
-        Name** (if not provided, the Account Name will be used). \n\nPlease share
-        the required details to complete the confirmation process."},{"role":"user","content":"qen
-        empaces thompson barbershop catmon malolos bulacan mr boris suave"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_7578cbf6-565e-4dd0-b399-c36d5bdb1218","type":"function","function":{"name":"account_sign_up_tool__confirm_account","arguments":"{\"account_code\":\"GM8PS2\",\"account_name\":\"qen
+        Name, Establishment name and Establishment address\n- optionally ask for Professional
+        Name, otherwise use Account Name given\n- on success, Account is now confirmed
+        and congratulate the user"},{"role":"user","content":"hello"},{"role":"assistant","content":"Hello!
+        Please note that this service is currently in closed beta. I can only assist
+        you with the account confirmation procedure. \n\nIf you have an account confirmation
+        code, please provide it, and I can guide you through the confirmation process.
+        Let me know how I can help!"},{"role":"user","content":"FqhXipspAxR2xjH-Nnvm"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_f2ed93f8-9c8f-4163-b731-509e1804276a","type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","arguments":"{\"confirmation_token\":\"FqhXipspAxR2xjH-Nnvm\"}"}}]},{"role":"tool","tool_call_id":"call_0_f2ed93f8-9c8f-4163-b731-509e1804276a","content":"Success:\n{\"Code\":\"GM8PS2\"}"},{"role":"assistant","content":"Great!
+        I found an unconfirmed account with the code **GM8PS2**. \n\nTo proceed with
+        the confirmation, please provide the following details:\n1. **Account Name**\n2.
+        **Establishment Name**\n3. **Establishment Address**\n\nOptionally, you can
+        also provide a **Professional Name** (if different from the Account Name).
+        Otherwise, the Account Name will be used. \n\nLet me know the details, and
+        I’ll confirm your account!"},{"role":"user","content":"qen empaces thompson
+        barbershop catmon malolos bulacan mr boris suave"},{"role":"assistant","tool_calls":[{"index":0,"id":"call_0_d34552db-68c4-4fff-816e-5173681a5733","type":"function","function":{"name":"account_sign_up_tool__confirm_account","arguments":"{\"account_code\":\"GM8PS2\",\"account_name\":\"qen
         empaces\",\"organization_name\":\"thompson barbershop\",\"organization_address\":\"catmon
-        malolos bulacan\",\"profile_name\":\"mr boris suave\"}"}}]},{"role":"tool","tool_call_id":"call_0_7578cbf6-565e-4dd0-b399-c36d5bdb1218","content":"Success:\n{\"Code\":\"GM8PS2\",\"Name\":\"Qen
+        malolos bulacan\",\"profile_name\":\"mr boris suave\"}"}}]},{"role":"tool","tool_call_id":"call_0_d34552db-68c4-4fff-816e-5173681a5733","content":"Success:\n{\"Code\":\"GM8PS2\",\"Name\":\"Qen
         Empaces\"}\n{\"Profile code\":\"PJ5G8\",\"Name\":\"Mr. Boris Suave\",\"Created
-        at\":\"2025-04-08T09:00:00.000+08:00\",\"Last update\":\"2025-04-08T09:00:00.000+08:00\"}\n{\"Reference
-        code\":\"3BQSP\",\"Name\":\"thompson barbershop\",\"Address\":\"catmon, malolos,
-        bulacan, PH\"}"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
+        at\":\"2025-04-08T09:00:00.000+08:00\",\"Last update\":\"2025-04-08T09:00:00.000+08:00\"}\n{\"Establishment
+        ID\":\"3BQSP\",\"Establishment name\":\"thompson barbershop\",\"Establishment
+        address\":\"catmon, malolos, bulacan, PH\"}"}],"tools":[{"type":"function","function":{"name":"account_sign_up_tool__search_unconfirmed_account","description":"Search
         unconfirmed Account","parameters":{"type":"object","properties":{"confirmation_token":{"type":"string","description":"Account
         confirmation code"}},"required":["confirmation_token"]}}},{"type":"function","function":{"name":"account_sign_up_tool__confirm_account","description":"Confirm
-        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Name"},"organization_address":{"type":"string","description":"Address"},"profile_name":{"type":"string","description":"Professional
-        Name, defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
+        Account","parameters":{"type":"object","properties":{"account_code":{"type":"string","description":"Code"},"account_name":{"type":"string","description":"Name"},"organization_name":{"type":"string","description":"Establishment
+        name"},"organization_address":{"type":"string","description":"Establishment
+        address"},"profile_name":{"type":"string","description":"Professional Name,
+        defaults to account_name value"}},"required":["account_code","account_name","organization_name","organization_address","profile_name"]}}}],"tool_choice":"auto","parallel_tool_calls":false,"model":"deepseek-chat","temperature":0.0,"n":1}'
     headers:
       Content-Type:
       - application/json
@@ -349,7 +357,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 12 Apr 2025 01:45:12 GMT
+      - Sat, 12 Apr 2025 11:03:11 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -361,7 +369,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - d74b90de557f98fd0cc2384624616f49
+      - 03d84b23d2268a36bb747c19ee566fd1
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -369,22 +377,25 @@ http_interactions:
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=irJ4gNFUeI7b8fzGwWfKl8asZxKkEe6.3TF0leV_eNc-1744422312-1.0.1.1-pcBdWLyiTuw9paqLRSlw5ZvErEtWXB8Gmwghi2zQB3NTe.Hb.1mMxLqUpvmALzryI6YgNf6fZHx2.gMbA3VTPqy1fuq5cxkFumVk65XEAww;
-        path=/; expires=Sat, 12-Apr-25 02:15:12 GMT; domain=.deepseek.com; HttpOnly;
+      - __cf_bm=9zlnakG7okDiP07yZniPWk9JR3o8hqvGAb4u50M_Nfs-1744455791-1.0.1.1-VGTphDOyclTAaMHJcdqzCkdHP8O0_06tnHtQegdYe2oqaWOQuyVzmASyiRuorz9uyhQiN5bUoEK5x1fr6TexrYL6Op8v4GzhIoMpVdDnWLw;
+        path=/; expires=Sat, 12-Apr-25 11:33:11 GMT; domain=.deepseek.com; HttpOnly;
         Secure; SameSite=None
+      Report-To:
+      - '{"endpoints":[{"url":"https:\/\/csp-reporting.cloudflare.com\/cdn-cgi\/script_monitor\/report?m=4fa0ZiF2S0Hk4pLJDqjXu_q8IaP8D87fMnd0O3M82MY-1744455791-1.0.1.1-rtFyg8gNC.sx0pJwDb1BENcXSDUG7s5WVjrjyDEIHdnwlytEcfx.cxdclmyMnU4vSdJLM3FAUHiBB0W5jc7Qj9Ry5B3ZQtXMHkHnGw6CdOctGKcOCLVbLGEwZQoEtR.5d1R4DAzdzQ9txcTHR4zIs4ch4AWdkzfAGWphcr2KxJU"}],"group":"cf-csp-endpoint","max_age":86400}'
+      Content-Security-Policy-Report-Only:
+      - script-src 'none'; connect-src 'none'; report-uri https://csp-reporting.cloudflare.com/cdn-cgi/script_monitor/report?m=4fa0ZiF2S0Hk4pLJDqjXu_q8IaP8D87fMnd0O3M82MY-1744455791-1.0.1.1-rtFyg8gNC.sx0pJwDb1BENcXSDUG7s5WVjrjyDEIHdnwlytEcfx.cxdclmyMnU4vSdJLM3FAUHiBB0W5jc7Qj9Ry5B3ZQtXMHkHnGw6CdOctGKcOCLVbLGEwZQoEtR.5d1R4DAzdzQ9txcTHR4zIs4ch4AWdkzfAGWphcr2KxJU;
+        report-to cf-csp-endpoint
       Server:
       - cloudflare
       Cf-Ray:
-      - 92ef0aff3fa70945-HKG
+      - 92f23c5658a2fed7-MNL
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"01a57fb7-2bd4-471d-96d4-361abd4acd4a","object":"chat.completion","created":1744422312,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"Congratulations!
+      string: '{"id":"92eb01d6-be0d-4220-be83-2bccaa65485e","object":"chat.completion","created":1744455791,"model":"deepseek-chat","choices":[{"index":0,"message":{"role":"assistant","content":"Congratulations!
         Your account has been successfully confirmed. Here are the details:\n\n- **Account
-        Code:** GM8PS2  \n- **Account Name:** Qen Empaces  \n- **Professional Profile:**  \n  -
-        **Profile Code:** PJ5G8  \n  - **Name:** Mr. Boris Suave  \n  - **Created
-        At:** April 8, 2025, 09:00 AM (GMT+8)  \n- **Organization:**  \n  - **Reference
-        Code:** 3BQSP  \n  - **Name:** Thompson Barbershop  \n  - **Address:** Catmon,
-        Malolos, Bulacan, PH  \n\nThank you for completing the confirmation process!
-        Let me know if you need any further assistance."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":894,"completion_tokens":148,"total_tokens":1042,"prompt_tokens_details":{"cached_tokens":768},"prompt_cache_hit_tokens":768,"prompt_cache_miss_tokens":126},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
+        Name:** Qen Empaces\n- **Professional Name:** Mr. Boris Suave (Profile Code:
+        PJ5G8)\n- **Establishment:** Thompson Barbershop (ID: 3BQSP)\n- **Address:**
+        Catmon, Malolos, Bulacan, PH\n\nYour account is now active. Welcome aboard!
+        Let me know if you need further assistance."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":907,"completion_tokens":94,"total_tokens":1001,"prompt_tokens_details":{"cached_tokens":768},"prompt_cache_hit_tokens":768,"prompt_cache_miss_tokens":139},"system_fingerprint":"fp_3d5141a69a_prod0225"}'
   recorded_at: Tue, 08 Apr 2025 01:00:00 GMT
 recorded_with: VCR 6.3.1
