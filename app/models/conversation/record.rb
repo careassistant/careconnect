@@ -105,6 +105,7 @@ module Conversation
         channel.reply(last_assistant_message, by: self)
         events.publish("replied_to_channel", channel: channel, message: last_assistant_message)
       end
+      channel_typing_off
     end
 
     def channel_typing_on

@@ -62,14 +62,12 @@ class Account::SignUpTool < ApplicationTool
     pro = Provider::Profile.new(name: profile_name)
     pro.validate!
 
-    conversation.channel_typing_on
     Organization.transaction do
       org.save!(context: :create_tenant)
       channel.owner   = account
       channel.primary = true
       channel.save!(context: :owner)
 
-      conversation.channel_typing_on
       raise ConfirmFailure, account_code unless account.confirm
 
       account.affiliations.create!(organization: org, roles: [:owner])
@@ -79,8 +77,6 @@ class Account::SignUpTool < ApplicationTool
     pro.save!(context: :setup_default_working_hours)
 
     Organization.switch { conversation.status_archived! }
-
-    conversation.channel_typing_off
 
     # NOTE: subsribe to reply.compose_message
     conversation.channel.events.subscribe("reply.compose_message") do |event|
@@ -98,20 +94,15 @@ class Account::SignUpTool < ApplicationTool
       org.to_string_json_signup
     ].join("\n")
   rescue ActiveRecord::RecordInvalid => e
-    conversation.channel_typing_off
     record = e.record
     "Failure: #{record.t(:term)} #{record.errors.full_messages.to_sentence}"
   rescue ConfirmFailure
-    conversation.channel_typing_off
     "Failure: #{Account.t(:term)} #{account.errors.full_messages.to_sentence}"
   rescue ActiveRecord::RecordNotFound
-    conversation.channel_typing_off
     "Failure: #{Account.t(:term)} #{Account.t(:code)} does not exists"
   rescue Apartment::TenantExists
-    conversation.channel_typing_off
     "Failure: #{Organization.t(:term)} #{org.tenant_name} exists"
   rescue => e
-    conversation.channel_typing_off
     "Failure: #{e}"
   end
 end
