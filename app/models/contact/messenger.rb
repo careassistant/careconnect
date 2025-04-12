@@ -11,7 +11,7 @@ module Contact
       def find_or_create_latest(recipient: nil)
         messenger = proxy_association.owner
 
-        # NOTE: conversatoin owner is messenger, it means there is NO account yet
+        # NOTE: conversation owner is messenger, it means there is NO account yet
         # WARN: once messenger record is linked to account,
         # conversation in public tenant will be lost
         # TODO: clean up public conversation cron job
@@ -19,7 +19,7 @@ module Contact
           .where(owner: messenger.owner || messenger)
           .status_active
 
-        latest_conversation.first || latest_conversation.create
+        latest_conversation.first || latest_conversation.create(last_message_at: Time.zone.now)
       end
     end
 

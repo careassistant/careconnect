@@ -13,7 +13,7 @@ module Webhooks
           conversation.update_late_message_at
 
         in { postback: { title: title, payload: payload, mid: _mid } } if title == "Get Started"
-          create_demo_account
+          create_demo_account # TODO: remove this once the app bot by fb is approved
           postback(title, payload)
 
         else

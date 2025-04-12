@@ -61,11 +61,11 @@ class Account::SignUpTool < ApplicationTool
     org.validate!(:create_tenant)
     pro = Provider::Profile.new(name: profile_name)
     pro.validate!
+    binding.pry
 
     conversation.channel_typing_on
     Organization.transaction do
       org.save!(context: :create_tenant)
-
       channel.owner   = account
       channel.primary = true
       channel.save!(context: :owner)

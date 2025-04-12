@@ -92,13 +92,13 @@ class Organization < ApplicationRecord
   end
 
   def suffix_tenant_name_address
-    self.tenant_name = [
-      tenant_name.to_s,
-      [
-        @address&.city,
-        @address&.country_code
-      ].join(" ").underscore.parameterize
-    ].compact.join("-")
+    suffix = [
+      @address&.city,
+      @address&.country_code
+    ].compact.join(" ").underscore.parameterize
+    return if suffix.blank? || tenant_name.include?(suffix)
+
+    self.tenant_name = [tenant_name.to_s, suffix].compact.join("-")
   end
 
   def set_address
@@ -118,12 +118,12 @@ class Organization < ApplicationRecord
       end
     end
 
-    # def public!
-    #   Apartment::Tenant.switch!("public")
-    # end
-    #
-    # def public?
-    #   Apartment::Tenant.current == "public"
-    # end
+    def public!
+      Apartment::Tenant.switch!("public")
+    end
+
+    def public?
+      Apartment::Tenant.current == "public"
+    end
   end
 end
