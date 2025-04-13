@@ -53,7 +53,7 @@ module Contact
           json.message do
             # WARN: important that the block does not return any value
             # so call publish event here first
-            events.publish("reply.compose_message", json: json, text: text)
+            events.publish("messenger.reply.compose_message", json: json, text: text)
             json.text text
           end
         elsif block_given?
