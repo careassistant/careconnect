@@ -12,7 +12,7 @@ module Webhooks
           conversation.chat(text)
           conversation.update_last_message_at
 
-        in { postback: { title: title, payload: payload, mid: _mid } } if title == "Get Started"
+        in { postback: { title: title, payload: payload, mid: _mid } } if get_started?(title)
           create_demo_account # TODO: remove this once the app bot by fb is approved
           get_started(payload)
 
@@ -32,6 +32,10 @@ module Webhooks
 
       def conversation
         @conversation ||= messenger_contact.conversations.find_or_create_latest(recipient: recipient)
+      end
+
+      def get_started?(value)
+        value == "Get Started"
       end
 
       def get_started(payload)
