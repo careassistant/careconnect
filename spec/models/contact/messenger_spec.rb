@@ -8,13 +8,13 @@ RSpec.describe Contact::Messenger, type: :model do
 
   describe "#reply" do
     let!(:graph_facebook_with_quick_replies) do
-      stub_request(:post, "https://graph.facebook.com/859431750835924/messages?access_token=MESSENGER_ASSISTANT_TOKEN")
+      stub_request(:post, "https://graph.facebook.com/v22.0/859431750835924/messages?access_token=MESSENGER_ASSISTANT_TOKEN")
         .with(body: include("quick_replies"))
         .to_return(status: 200, body: "{}", headers: {"Content-Type" => "application/json;charset=utf-8"})
     end
 
     let!(:graph_facebook_typing_off) do
-      stub_request(:post, "https://graph.facebook.com/859431750835924/messages?access_token=MESSENGER_ASSISTANT_TOKEN")
+      stub_request(:post, "https://graph.facebook.com/v22.0/859431750835924/messages?access_token=MESSENGER_ASSISTANT_TOKEN")
         .with(body: include("typing_off"))
         .to_return(status: 200, body: "{}", headers: {"Content-Type" => "application/json;charset=utf-8"})
     end
