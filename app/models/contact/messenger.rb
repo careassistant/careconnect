@@ -80,7 +80,7 @@ module Contact
         json.persistent_menu ["default"] do |locale|
           json.locale locale
           json.composer_input_disabled false
-          json.call_to_actions [:business_operation, :professional_management] do |type|
+          json.call_to_actions Organization.current.available_assistants do |type|
             json.type "postback"
             json.title t(:"persistent_menu.#{type}")
             json.payload type

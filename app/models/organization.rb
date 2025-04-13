@@ -106,6 +106,13 @@ class Organization < ApplicationRecord
     @address ||= contacts.address!
   end
 
+  def available_assistants
+    %w[
+      business_operation
+      professional_management
+    ]
+  end
+
   class << self
     def current
       find_by!(tenant_name: Apartment::Tenant.current)
