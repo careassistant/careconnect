@@ -43,7 +43,9 @@ module Contact
     def reply(text, by:)
       return false if text.blank? && !block_given?
 
-      post("/#{by.recipient.page_id}/messages?access_token=#{by.recipient.page_access_token}") do |json|
+      # INFO: by not having prefix `/` this will concat
+      # to the url GRAPH_FACEBOOK_URL
+      post("#{by.recipient.page_id}/messages?access_token=#{by.recipient.page_access_token}") do |json|
         json.recipient do
           json.id sender_id
         end
@@ -64,11 +66,26 @@ module Contact
     end
 
     def sender_action(type, by:)
-      post("/#{by.recipient.page_id}/messages?access_token=#{by.recipient.page_access_token}") do |json|
+      post("#{by.recipient.page_id}/messages?access_token=#{by.recipient.page_access_token}") do |json|
         json.recipient do
           json.id sender_id
         end
         json.sender_action type
+      end
+    end
+
+    def set_persistent_menu(by:)
+      post("me/custom_user_settings?access_token=#{by.recipient.page_access_token}") do |json|
+        json.psid sender_id
+        json.persistent_menu ["default"] do |locale|
+          json.locale locale
+          json.composer_input_disabled false
+          json.call_to_actions [:business_operation, :professional_management] do |type|
+            json.type "postback"
+            json.title t(:"persistent_menu.#{type}")
+            json.payload type
+          end
+        end
       end
     end
 

@@ -26,6 +26,20 @@ def format_role(role)
   end
 end
 
+Organization.last.switch!
+
+def conversation
+  @conversation ||= Conversation::Record.last
+end
+
+def contact_messenger
+  conversation.channel
+end
+
+def assistant
+  conversation.agent.assistant
+end
+
 # Organization.first.switch!
 #
 # @agent     = Provider::OperationAgent.new
