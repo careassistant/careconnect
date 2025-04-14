@@ -210,3 +210,16 @@ ssh ec2-user@10.0.19.45
 ```sh
 ssh -J careconnect-bastion ec2-user@10.0.19.45 -i ~/.ssh/qen.pem
 ```
+
+or
+```sh
+ssh careconnect-app
+```
+
+### App Server
+```sh
+yum update -y
+yum install docker -y
+service docker start
+usermod -a -G docker ec2-user
+```
