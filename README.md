@@ -24,6 +24,7 @@ brew install pytorch
 
 ### install specific libtorch version 2.6
 
+#### macos x
 ```sh
 cd vendor
 curl -L https://download.pytorch.org/libtorch/cpu/libtorch-macos-arm64-2.6.0.zip > libtorch.zip
@@ -223,3 +224,39 @@ yum install docker -y
 service docker start
 usermod -a -G docker ec2-user
 ```
+
+#### rails assets precompile
+
+```sh
+RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
+```
+
+TODO: upload to s3 and use cdn
+
+# limactl
+
+```sh
+limactl create --name=linux
+```
+
+ensure that you are using `x86_64`
+
+### set LIMA_INSTANCE=default
+
+```sh
+export LIMA_INSTANCE=default
+```
+
+```sh
+nerdctl.lima ls
+```
+
+```sh
+nerdctl.lima build -t care_connect .
+```
+
+```sh
+nerdctl.lima run -ti --rm ruby:3.3.7-slim bash
+```
+
+gem install torch-rb 

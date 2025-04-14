@@ -18,9 +18,10 @@
 - [x] CareConnect Translation
 - [ ] kamal deployment
   - [ ] Dockerfile
-  - [ ] VPC with bastion
-  - [ ] aws script to turn off/on bastion
-  - [ ] ssh jump from bastion
+  - [x] VPC with bastion
+  - [x] aws script to turn off/on bastion
+  - [x] ssh jump from bastion
+  - [ ] Sentry
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin
