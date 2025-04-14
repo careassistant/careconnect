@@ -191,3 +191,22 @@ https://templates.cloudonaut.io/en/stable/vpc/#nat-gateway
 https://templates.cloudonaut.io/en/stable/vpc/#ssh-bastion-hostinstance
 
 - on A zone
+
+### Up/Down Bastion
+
+```sh
+bin/careconnect-bastion.sh up
+```
+
+```sh
+bin/careconnect-bastion.sh down
+```
+
+```sh
+ssh careconnect-bastion
+ssh ec2-user@10.0.19.45
+```
+
+```sh
+ssh -J careconnect-bastion ec2-user@10.0.19.45 -i ~/.ssh/qen.pem
+```
