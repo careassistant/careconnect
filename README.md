@@ -171,3 +171,23 @@ Subscription needed are:
 - messaging_referrals
 - message_deliveries
 - response_feedback
+
+# AWS Cloudformation
+
+## 2 Zone VPC
+https://templates.cloudonaut.io/en/stable/vpc/#vpc-with-private-and-public-subnets-in-two-availability-zones
+
+- A zone - where app server would be hosted
+- B zone - where backend end services like db/redis/elasticsearch should exists
+
+## NAT Gateway
+
+https://templates.cloudonaut.io/en/stable/vpc/#nat-gateway
+
+- on A zone ( where app server would be hosted )
+
+## Bastion
+
+https://templates.cloudonaut.io/en/stable/vpc/#ssh-bastion-hostinstance
+
+- on A zone
