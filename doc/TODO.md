@@ -11,7 +11,7 @@
 - [x] facebook integration
   - [x] Demo Account for Get Started
   - [x] Quick Replies
-  - [ ] Chat Menu Agent Switching
+  - [x] Chat Persistent Menu Agent Switching
 - [x] AI Bot Sign Up
   - [x] Signup Account, Organization and Provider
   - [x] Agent Provider's Administration Agent

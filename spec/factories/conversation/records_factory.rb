@@ -5,6 +5,10 @@ FactoryBot.define do
     status { "active" }
     association :channel, factory: :contact_messenger
 
+    trait :latest do
+      last_message_at { 1.hour.ago }
+    end
+
     trait :with_account do
       association :owner, factory: :account
     end

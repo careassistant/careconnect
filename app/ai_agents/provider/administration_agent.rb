@@ -38,7 +38,6 @@ module Provider
         - Creating a #{Profile.t(:term)} record
         - Searching #{Profile.t(:term)} records
         - Update #{Profile.t(:term).pluralize} #{manage_string_fields}
-        - #{Profile.t(:term)} schedules
         * Refuse all other workflows.
 
         #{instructions_profile_crud}

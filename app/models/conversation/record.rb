@@ -64,11 +64,18 @@ module Conversation
     end
 
     def agent
-      @agent ||= if anonymous?
-                   Account::SignUpAgent.new(conversation: self)
-                 else
-                   Provider::OperationAgent.new(conversation: self)
-                 end
+      @agent ||= agent_by_state
+    end
+
+    def agent_by_state
+      return Account::SignUpAgent.new(conversation: self) if anonymous?
+
+      case state
+      when 'professional_management'
+        Provider::AdministrationAgent.new(conversation: self)
+      else
+        Provider::OperationAgent.new(conversation: self)
+      end
     end
 
     def anonymous?
@@ -172,7 +179,7 @@ module Conversation
       threads.persist_llm_messages
     end
 
-    def update_late_message_at(now: Time.zone.now)
+    def update_last_message_at(now: Time.zone.now)
       update(last_message_at: now)
     end
   end

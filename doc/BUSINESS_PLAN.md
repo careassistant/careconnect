@@ -18,6 +18,7 @@
 - $2 per additional Account
 - invoicing
 - providers absences
+- professional scheduling like absences and leaves
 
 # AWS Cost Estimate
 

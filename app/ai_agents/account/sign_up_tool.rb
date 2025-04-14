@@ -78,7 +78,7 @@ class Account::SignUpTool < ApplicationTool
 
     Organization.switch { conversation.status_archived! }
 
-    # NOTE: subsribe to reply.compose_message
+    # NOTE: add "quick_replies" into the payment
     conversation.channel.events.subscribe("messenger.reply.compose_message") do |event|
       json = event[:json]
       json.quick_replies [:show_available_pros, :queue_customer] do |quick_reply|
@@ -87,6 +87,16 @@ class Account::SignUpTool < ApplicationTool
         json.payload quick_reply
       end
     end
+
+    # NOTE: configure messenger persistent channel
+    conversation.events.subscribe("replied_to_channel") do |event|
+      channel = event[:channel]
+      case channel
+      when Contact::Messenger
+        channel.set_persistent_menu(by: conversation)
+      end
+    end
+
     [
       "Success:",
       account.to_string_json_signup,

@@ -35,10 +35,15 @@ module FaradayConnection
 
     [:get, :post].each do |action|
       define_method(action) do |path, &block|
-        @conn.post(path) do |req|
+        @conn.send(action, path) do |req|
           json_body = Jbuilder.encode(&block)
-          req.body = json_body
+          req.body  = json_body
         end
+      rescue Faraday::Error => e
+        Rails.logger.tagged(error: "Faraday::Error", path: path.split("?").first) do
+          Rails.logger.error(e.response_body)
+        end
+        e
       end
     end
   end

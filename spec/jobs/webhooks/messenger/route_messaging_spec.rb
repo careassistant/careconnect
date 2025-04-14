@@ -1,0 +1,87 @@
+require "rails_helper"
+
+RSpec.describe Webhooks::Messenger::RouteMessaging, type: :model do
+  let(:recipient) { nil }
+  let!(:account) { create(:account) }
+  let!(:conversation) { create(:conversation_record, :latest, owner: account, channel: messenger_contact) }
+  let!(:messenger_contact) { create(:contact_messenger, owner: account) }
+
+  let(:route_messaging) { described_class.new(messenger_contact: messenger_contact, recipient: recipient) }
+
+  let!(:graph_facebook_sender_action) do
+    stub_request(:post, "https://graph.facebook.com/v22.0/#{ENV.fetch("MESSENGER_ASSISTANT_PAGE_ID")}/messages?access_token=MESSENGER_ASSISTANT_TOKEN")
+      .with(body: include("sender_action"))
+      .to_return(status: 200, body: "{}", headers: {"Content-Type" => "application/json;charset=utf-8"})
+  end
+
+  before do
+    conversation.queued_messages.clear
+    conversation.llm_messages.clear
+  end
+
+  describe "#call" do
+    context "when message contains text" do
+      let(:messaging) { {message: {text: "Hello"}} }
+
+      it "chats and updates last message" do
+        expect do
+          route_messaging.call(messaging)
+          conversation.reload
+        end.to change(conversation.queued_messages, :count).by(1)
+          .and change(conversation, :last_message_at)
+      end
+    end
+
+    context "when postback is get started" do
+      let(:messaging) { {postback: {title: "Get Started", payload: "payload", mid: "mid"}} }
+
+      let!(:graph_facebook_demo_account) do
+        stub_request(:post, "https://graph.facebook.com/v22.0/#{ENV.fetch("MESSENGER_ASSISTANT_PAGE_ID")}/messages?access_token=MESSENGER_ASSISTANT_TOKEN")
+          .with(body: include("Your demo account confirmation token"))
+          .to_return(status: 200, body: "{}", headers: {"Content-Type" => "application/json;charset=utf-8"})
+      end
+
+      it "creates demo account and gets started" do
+        expect do
+          route_messaging.call(messaging)
+          conversation.reload
+        end.to change(conversation.queued_messages, :count).by(1)
+          .and change(conversation, :last_message_at)
+          .and change(Account.where.not(confirmation_token: nil), :count).by(1)
+
+        expect(graph_facebook_demo_account).to have_been_requested
+      end
+    end
+
+    context "when postback is available assistant" do
+      let(:messaging) { {postback: {title: "Assistant", payload: "professional_management", mid: "mid"}} }
+
+      it "switches assistant" do
+        expect do
+          route_messaging.call(messaging)
+          conversation.reload
+        end.to change(conversation.queued_messages, :count).by(1)
+          .and change(conversation, :state).to(eq("professional_management"))
+      end
+    end
+
+    context "when message is unrecognized" do
+      let(:messaging) { {unknown: "data"} }
+
+      it "logs the message" do
+        expect do
+          route_messaging.call(messaging)
+        end.not_to change(conversation.queued_messages, :count)
+      end
+    end
+  end
+
+  describe "#done" do
+    it "performs chat response job if there are queued messages" do
+      expect do
+        conversation.chat("introduce yourself")
+        route_messaging.done
+      end.to have_enqueued_job(Conversation::ChatResponseJob).with(conversation.id)
+    end
+  end
+end
