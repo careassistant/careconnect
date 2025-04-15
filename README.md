@@ -244,30 +244,26 @@ RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/r
 
 TODO: upload to s3 and use cdn
 
-# limactl
+# docker
 
 ```sh
-limactl create --name=aarch64
-```
-> make sure you have 8gb of ram
-
-ensure that you are using `aarch64`
-
-### set LIMA_INSTANCE=aarch64
-
-```sh
-export LIMA_INSTANCE=aarch64
+brew install docker
+brew install docker-buildx
 ```
 
+## colima
+
 ```sh
-nerdctl.lima ls
+brew install colima
+colima start
 ```
 
 ```sh
-nerdctl.lima build -t care_connect-base -f Dockerfile.base .
-nerdctl.lima build -t care_connect-libpostal -f Dockerfile.libpostal .
-nerdctl.lima build -t care_connect-libtorch -f Dockerfile.libtorch .
-nerdctl.lima build -t care_connect .
+export ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
+docker build -t ${ECR_URI}/careconnect/base -f Dockerfile.base .
+docker build -t ${ECR_URI}/careconnect/libpostal -f Dockerfile.libpostal .
+docker build -t ${ECR_URI}/careconnect/libtorch -f Dockerfile.libtorch .
+docker build -t ${ECR_URI}/careconnect/app .
 ```
 
 #### manually build care_connect-cached-model
@@ -277,14 +273,14 @@ nerdctl.lima build -t care_connect .
 > is commented out
 
 ```sh
-nerdctl.lima run -ti care_connect bash
+docker run -ti care_connect bash
 $ export XDG_CACHE_HOME=/careconnect/models
 $ ORT_DISABLE_CPUINFO=1 APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails informers:dowload_model
 $ exit
 ```
 
 ```sh
-nerdctl.lima commit <container_id> care_connect-cached-model
+docker commit <container_id> ${ECR_URI}/careconnect/cached-model
 ```
 
 ### Upload to ECR
@@ -292,21 +288,29 @@ nerdctl.lima commit <container_id> care_connect-cached-model
 ```sh
 export AWS_PROFILE=careconnect
 export ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
-aws ecr get-login-password --region us-west-2 | nerdctl.lima login --username AWS --password-stdin ${ECR_URI}
-nerdctl.lima tag care_connect-base ${ECR_URI}/careconnect/base
-nerdctl.lima tag care_connect-libpostal ${ECR_URI}/careconnect/libpostal
-nerdctl.lima tag care_connect-libtorch ${ECR_URI}/careconnect/libtorch
-nerdctl.lima tag care_connect-cached-model ${ECR_URI}/careconnect/cached-model
-nerdctl.lima tag care_connect ${ECR_URI}/careconnect/app
-nerdctl.lima push ${ECR_URI}/careconnect/base
-nerdctl.lima push ${ECR_URI}/careconnect/libpostal
-nerdctl.lima push ${ECR_URI}/careconnect/libtorch
-nerdctl.lima push ${ECR_URI}/careconnect/cached-model
-nerdctl.lima push ${ECR_URI}/careconnect/app
+aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin ${ECR_URI}
+docker tag care_connect-base ${ECR_URI}/careconnect/base
+docker tag care_connect-libpostal ${ECR_URI}/careconnect/libpostal
+docker tag care_connect-libtorch ${ECR_URI}/careconnect/libtorch
+docker tag care_connect-cached-model ${ECR_URI}/careconnect/cached-model
+docker tag care_connect ${ECR_URI}/careconnect/app
+docker push ${ECR_URI}/careconnect/base
+docker push ${ECR_URI}/careconnect/libpostal
+docker push ${ECR_URI}/careconnect/libtorch
+docker push ${ECR_URI}/careconnect/cached-model
+docker push ${ECR_URI}/careconnect/app
 ```
 
 ## bundle package all platform
 
 ```sh
 bundle package --all-platforms
+```
+
+# Kamal
+
+```sh
+alias docker='nerdctl.lima'
+export LIMA_INSTANCE=aarch64
+kamal setup
 ```

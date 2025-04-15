@@ -2,15 +2,15 @@
 service: care_connect
 
 # Name of the container image.
-image: your-user/care_connect
+image: 342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/app
 
 # Deploy to these servers.
 servers:
   web:
-    - 10.0.19.45
+    - careconnect-app
   job:
     hosts:
-      - 10.0.19.45
+      - careconnect-app
     cmd: bundle exec good_job start
 
 # # Enable SSL auto certification via Let's Encrypt and allow for multiple apps on a single web server.
@@ -65,11 +65,12 @@ aliases:
 # Bridge fingerprinted assets, like JS and CSS, between versions to avoid
 # hitting 404 on in-flight requests. Combines all files from new and old
 # version inside the asset_path.
-asset_path: /rails/public/assets
+asset_path: /careconnect/public/assets
 
 # Configure the image builder.
 builder:
-  arch: arm64
+  arch: aarch64
+  # remote: ssh://ec2-user@careconnect-app
 
   # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
   # remote: ssh://docker@docker-builder-server
@@ -82,8 +83,8 @@ builder:
   #   - RAILS_MASTER_KEY
 
 # Use a different ssh user than root
-# ssh:
-#   user: app
+ssh:
+  user: ec2-user
 
 # Use accessory services (secrets come from .kamal/secrets).
 # accessories:
@@ -108,3 +109,5 @@ builder:
 #     port: 6379
 #     directories:
 #       - data:/data
+
+run_directory: /etc/kamal

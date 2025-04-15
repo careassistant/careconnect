@@ -17,12 +17,14 @@
   - [x] Agent Provider's Administration Agent
 - [x] CareConnect Translation
 - [ ] kamal deployment
-  - [ ] Dockerfile
+  - [x] Dockerfile
   - [x] VPC with bastion
   - [x] aws script to turn off/on bastion
   - [x] ssh jump from bastion
-  - [ ] Sentry
+  - [x] Sentry
   - [ ] use rails credentials
+  - [ ] kamal setup
+- [ ] Conversation cron job to archive expired conversation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin

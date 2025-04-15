@@ -1,6 +1,7 @@
 # WARN: build phase
 # -----------------------
-FROM care_connect-base AS build
+ARG ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
+FROM ${ECR_URI}/careconnect/base AS build
 
 COPY --from=care_connect-libpostal /usr/local /usr/local
 COPY --from=care_connect-libpostal /usr/share/libpostal /usr/share/libpostal
@@ -38,15 +39,16 @@ RUN APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:preco
 
 # WARN: Final stage for app image
 # -------------------------------
+ARG ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
 FROM care_connect-base
 
 ENV XDG_CACHE_HOME=/careconnect/models
 
-COPY --from=care_connect-libpostal /usr/local /usr/local
-COPY --from=care_connect-libpostal /usr/share/libpostal /usr/share/libpostal
-COPY --from=care_connect-libpostal /opt/libpostal /opt/libpostal
-COPY --from=care_connect-libtorch /opt/libtorch /opt/libtorch
-COPY --from=care_connect-cached-model /careconnect/models /careconnect/models
+COPY --from=${ECR_URI}/careconnect/libpostal /usr/local /usr/local
+COPY --from=${ECR_URI}/careconnect/libpostal /usr/share/libpostal /usr/share/libpostal
+COPY --from=${ECR_URI}/careconnect/libpostal /opt/libpostal /opt/libpostal
+COPY --from=${ECR_URI}/careconnect/libtorch /opt/libtorch /opt/libtorch
+COPY --from=${ECR_URI}/careconnect/cached-model /careconnect/models /careconnect/models
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /careconnect /careconnect
 
