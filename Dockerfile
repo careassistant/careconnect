@@ -38,6 +38,8 @@ RUN APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:preco
 # -------------------------------
 FROM care_connect-base
 
+ENV XDG_CACHE_HOME=/careconnect/models
+
 COPY --from=care_connect-libpostal /usr/local /usr/local
 COPY --from=care_connect-libpostal /usr/share/libpostal /usr/share/libpostal
 COPY --from=care_connect-libpostal /opt/libpostal /opt/libpostal

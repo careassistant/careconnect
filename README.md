@@ -227,7 +227,7 @@ ssh careconnect-app
 ```
 > where `careconnect-app` configured with `ProxyJump careconnect-bastion`
 
-### App Server
+### Init App Server
 
 ```sh
 yum update -y
@@ -239,7 +239,7 @@ usermod -a -G docker ec2-user
 #### rails assets precompile
 
 ```sh
-RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
+RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 ```
 
 TODO: upload to s3 and use cdn
@@ -272,7 +272,7 @@ nerdctl.lima build -t care_connect .
 
 #### manually build care_connect-cached-model
 
-> considering that on Dockerfile 
+> considering that on Dockerfile
 > `COPY --from=care_connect-cached-model /careconnect/models /careconnect/models`
 > is commented out
 
@@ -285,4 +285,22 @@ $ exit
 
 ```sh
 nerdctl.lima commit <container_id> care_connect-cached-model
+```
+
+### Upload to ECR
+
+```sh
+export AWS_PROFILE=careconnect
+export ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
+aws ecr get-login-password --region us-west-2 | nerdctl.lima login --username AWS --password-stdin ${ECR_URI}
+nerdctl.lima tag care_connect-base ${ECR_URI}/careconnect/base
+nerdctl.lima tag care_connect-libpostal ${ECR_URI}/careconnect/libpostal
+nerdctl.lima tag care_connect-libtorch ${ECR_URI}/careconnect/libtorch
+nerdctl.lima tag care_connect-cached-model ${ECR_URI}/careconnect/cached-model
+nerdctl.lima tag care_connect ${ECR_URI}/careconnect/app
+nerdctl.lima push ${ECR_URI}/careconnect/base
+nerdctl.lima push ${ECR_URI}/careconnect/libpostal
+nerdctl.lima push ${ECR_URI}/careconnect/libtorch
+nerdctl.lima push ${ECR_URI}/careconnect/cached-model
+nerdctl.lima push ${ECR_URI}/careconnect/app
 ```
