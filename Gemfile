@@ -54,7 +54,6 @@ gem "ruby_postal", require: "ruby_postal/parser"
 gem "slim-rails"
 gem "solid_cable"
 gem "solid_cache"
-gem "solid_queue"
 gem "thruster", require: false
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
 gem "tzinfo-data", platforms: %i[windows jruby]

@@ -22,6 +22,7 @@
   - [x] aws script to turn off/on bastion
   - [x] ssh jump from bastion
   - [ ] Sentry
+  - [ ] use rails credentials
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin

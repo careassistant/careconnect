@@ -31,6 +31,14 @@ curl -L https://download.pytorch.org/libtorch/cpu/libtorch-macos-arm64-2.6.0.zip
 unzip -q libtorch.zip
 ```
 
+#### linux
+
+```sh
+cd vendor
+curl -L https://download.pytorch.org/libtorch/cpu/libtorch-cxx11-abi-shared-with-deps-2.6.0%2Bcpu.zip > libtorch-docker.zip
+unzip -q libtorch-docker.zip
+```
+
 ```sh
 bundle config build.torch-rb --with-torch-dir=$(pwd)/vendor/libtorch
 ```
@@ -213,11 +221,14 @@ ssh -J careconnect-bastion ec2-user@10.0.19.45 -i ~/.ssh/qen.pem
 ```
 
 or
+
 ```sh
 ssh careconnect-app
 ```
+> where `careconnect-app` configured with `ProxyJump careconnect-bastion`
 
 ### App Server
+
 ```sh
 yum update -y
 yum install docker -y
@@ -236,15 +247,16 @@ TODO: upload to s3 and use cdn
 # limactl
 
 ```sh
-limactl create --name=linux
+limactl create --name=aarch64
 ```
+> make sure you have 8gb of ram
 
-ensure that you are using `x86_64`
+ensure that you are using `aarch64`
 
-### set LIMA_INSTANCE=default
+### set LIMA_INSTANCE=aarch64
 
 ```sh
-export LIMA_INSTANCE=default
+export LIMA_INSTANCE=aarch64
 ```
 
 ```sh
@@ -252,11 +264,25 @@ nerdctl.lima ls
 ```
 
 ```sh
+nerdctl.lima build -t care_connect-base -f Dockerfile.base .
+nerdctl.lima build -t care_connect-libpostal -f Dockerfile.libpostal .
+nerdctl.lima build -t care_connect-libtorch -f Dockerfile.libtorch .
 nerdctl.lima build -t care_connect .
 ```
 
+#### manually build care_connect-cached-model
+
+> considering that on Dockerfile 
+> `COPY --from=care_connect-cached-model /careconnect/models /careconnect/models`
+> is commented out
+
 ```sh
-nerdctl.lima run -ti --rm ruby:3.3.7-slim bash
+nerdctl.lima run -ti care_connect bash
+$ export XDG_CACHE_HOME=/careconnect/models
+$ ORT_DISABLE_CPUINFO=1 APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails informers:dowload_model
+$ exit
 ```
 
-gem install torch-rb 
+```sh
+nerdctl.lima commit <container_id> care_connect-cached-model
+```
