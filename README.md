@@ -304,3 +304,9 @@ nerdctl.lima push ${ECR_URI}/careconnect/libtorch
 nerdctl.lima push ${ECR_URI}/careconnect/cached-model
 nerdctl.lima push ${ECR_URI}/careconnect/app
 ```
+
+## bundle package all platform
+
+```sh
+bundle package --all-platforms
+```
