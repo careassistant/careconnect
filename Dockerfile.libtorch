@@ -1,0 +1,26 @@
+FROM care_connect-base
+
+RUN apt-get update && apt-get install -y \
+  git cmake build-essential libopenblas-dev libomp-dev \
+  libtool libprotobuf-dev protobuf-compiler \
+  python3 python3-pip python3.11-venv
+
+RUN git clone --recursive https://github.com/pytorch/pytorch /opt/pytorch && \
+  cd /opt/pytorch && \
+  git checkout v2.6.0 && \
+  git submodule sync && \
+  git submodule update --init --recursive
+
+WORKDIR /opt/pytorch
+
+RUN python3 -m venv /pytorch && . /pytorch/bin/activate && \
+  pip3 install pyyaml typing_extensions && \
+  mkdir build && cd build && \
+  cmake .. -DCMAKE_BUILD_TYPE=Release \
+           -DBUILD_SHARED_LIBS=ON \
+           -DCMAKE_INSTALL_PREFIX=/opt/libtorch \
+           -DBUILD_PYTHON=OFF \
+           -DBUILD_TEST=OFF \
+           -DUSE_CUDA=OFF && \
+  make -j2 && \
+  make install
