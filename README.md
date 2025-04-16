@@ -343,3 +343,10 @@ bundle package --all-platforms
 ```sh
 kamal setup
 ```
+
+[!NOTE] need to use master tags to do automatic increment
+see `bin/build_and_deploy.sh` for more details
+
+```sh
+bin/build_and_deploy.sh v1.0.0
+```
