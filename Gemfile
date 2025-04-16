@@ -7,6 +7,7 @@ gem "acts_as_list"
 gem "active_flag"
 gem "apartment-activejob"
 gem "anthropic"
+gem "awesome_print"
 gem "aws-sdk-bedrock"
 gem "aws-sdk-bedrockruntime"
 gem "bootsnap", require: false
@@ -63,7 +64,6 @@ gem "working_hours"
 gem "mistral-ai"
 
 group :development, :test do
-  gem "awesome_print"
   gem "brakeman", require: false
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   # gem "debug", require: false, group: :development, platforms: :mri
