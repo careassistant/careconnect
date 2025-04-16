@@ -1,0 +1,16 @@
+name: PR
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    branches: [ master ]
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: check labels hotfix/release
+        if: "!contains( github.event.pull_request.labels.*.name, 'hotfix') && !contains( github.event.pull_request.labels.*.name, 'release')"
+        run: |
+          echo 'pull request must be labeled either hotfix or release'
+          exit 1

@@ -1,19 +1,19 @@
 name: "Publish release"
 
 on:
-  # pull_request:
-  #   branches:
-  #     - master
-  #   types:
-  #     - closed
+  pull_request:
+    branches:
+      - master
+    types:
+      - closed
   push:
     branches: [ master ]
 
 jobs:
-  release:
-    name: Publish new release
+  pr_release:
+    name: Publish PR release
     runs-on: ubuntu-latest
-    # if: github.event.pull_request.merged == true # only merged pull requests must trigger this job
+    if: github.event.pull_request.merged == true # only merged pull requests must trigger this job
     steps:
       - uses: actions/checkout@v2
         with:
@@ -43,6 +43,32 @@ jobs:
           VERSION="v${major:-0}.${minor_i}"
 
           echo "RELEASE_VERSION=$VERSION" >> $GITHUB_ENV
+
+      - name: Create Release
+        uses: thomaseizinger/create-release@1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.QEN_CARECONNECT_GITHUB_WORKFLOW_TOKEN }}
+        with:
+          target_commitish: ${{ github.event.pull_request.merge_commit_sha }}
+          tag_name: ${{ env.RELEASE_VERSION }}
+          name: ${{ env.RELEASE_VERSION }}
+          draft: false
+          prerelease: false
+  commit_release:
+    name: Publish master release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' # only merged pull requests must trigger this job
+    steps:
+      - uses: actions/checkout@v2
+        with:
+          ref: master
+          persist-credentials: false # otherwise, the token used is the GITHUB_TOKEN, instead of your personal access token.
+          fetch-depth: 0 # otherwise, there would be errors pushing refs to the destination repository.
+
+      - name: Get tag version of master head commit
+        run: |
+          CURRENT_RELEASE_VERSION=$(git describe --tags --abbrev=0 | awk 'BEGIN { FS = "v" } {print $2}')
+          echo "RELEASE_VERSION=v$VERSION" >> $GITHUB_ENV
 
       - name: Create Release
         uses: thomaseizinger/create-release@1.0.0
