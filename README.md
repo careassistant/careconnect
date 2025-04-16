@@ -255,7 +255,17 @@ brew install docker-buildx
 
 ```sh
 brew install colima
-colima start
+```
+
+```sh
+colima start --edit
+```
+> edit memory set to `8`
+
+```sh
+export AWS_PROFILE=careconnect
+export ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
+aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin ${ECR_URI}
 ```
 
 ```sh
@@ -310,7 +320,5 @@ bundle package --all-platforms
 # Kamal
 
 ```sh
-alias docker='nerdctl.lima'
-export LIMA_INSTANCE=aarch64
 kamal setup
 ```

@@ -1,12 +1,14 @@
+# syntax=docker/dockerfile:1
+# check=error=true
 # WARN: build phase
 # -----------------------
 ARG ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
-FROM ${ECR_URI}/careconnect/base AS build
+FROM $ECR_URI/careconnect/base AS build
 
-COPY --from=care_connect-libpostal /usr/local /usr/local
-COPY --from=care_connect-libpostal /usr/share/libpostal /usr/share/libpostal
-COPY --from=care_connect-libpostal /opt/libpostal /opt/libpostal
-COPY --from=care_connect-libtorch /opt/libtorch /opt/libtorch
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /usr/local /usr/local
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /usr/share/libpostal /usr/share/libpostal
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /opt/libpostal /opt/libpostal
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libtorch /opt/libtorch /opt/libtorch
 
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
@@ -23,10 +25,8 @@ WORKDIR /careconnect
 # INFO: Install application gems
 COPY Gemfile Gemfile.lock ./
 COPY vendor/cache vendor/cache
-RUN bundle install --local --jobs 4 --retry 3 && \
-    rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
-    rm -rf vendor/cache && \
-    bundle exec bootsnap precompile --gemfile
+RUN bundle install --local --jobs 2 --retry 3
+RUN bundle exec bootsnap precompile --gemfile
 
 # INFO: Copy application code
 COPY . .
@@ -37,18 +37,22 @@ RUN bundle exec bootsnap precompile app/ lib/
 # INFO: Precompiling assets for production without requiring secret RAILS_MASTER_KEY
 RUN APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
+RUN rm -rf \
+  ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache \
+  "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git \
+  vendor/cache
+
 # WARN: Final stage for app image
 # -------------------------------
-ARG ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
-FROM care_connect-base
+FROM $ECR_URI/careconnect/base
 
 ENV XDG_CACHE_HOME=/careconnect/models
 
-COPY --from=${ECR_URI}/careconnect/libpostal /usr/local /usr/local
-COPY --from=${ECR_URI}/careconnect/libpostal /usr/share/libpostal /usr/share/libpostal
-COPY --from=${ECR_URI}/careconnect/libpostal /opt/libpostal /opt/libpostal
-COPY --from=${ECR_URI}/careconnect/libtorch /opt/libtorch /opt/libtorch
-COPY --from=${ECR_URI}/careconnect/cached-model /careconnect/models /careconnect/models
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /usr/local /usr/local
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /usr/share/libpostal /usr/share/libpostal
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /opt/libpostal /opt/libpostal
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libtorch /opt/libtorch /opt/libtorch
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/cached-model /careconnect/models /careconnect/models
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /careconnect /careconnect
 
