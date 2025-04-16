@@ -8,6 +8,4 @@ set -e
 
 VERSION=$1
 export AWS_PROFILE=careconnect
-kamal build --version $VERSION
-kamal push --version $VERSION
 kamal deploy --version $VERSION
