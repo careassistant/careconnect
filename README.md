@@ -341,7 +341,7 @@ bundle package --all-platforms
 # Kamal
 
 ```sh
-kamal setup
+kamal deploy
 ```
 
 [!NOTE] need to use master tags to do automatic increment

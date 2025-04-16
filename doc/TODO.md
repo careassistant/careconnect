@@ -27,6 +27,8 @@
   - [x] kamal accessories redis
   - [x] docker logs to cloudwatch
   - [x] loadbalancer / target group working
+  - [ ] dns to load balancer
+  - [ ] link facebook app webhook to aws load balancer
 - [ ] Account Sign Up linked to an existing organization
 - [ ] deployment image tag semantic versioning see `bin/build_and_deploy.sh`
 - [ ] Conversation cron job to archive expired conversation
