@@ -27,6 +27,7 @@
   - [x] kamal accessories redis
   - [ ] kamal image tag semantic versioning
   - [x] docker logs to cloudwatch
+  - [x] loadbalancer / target group working
 - [ ] Conversation cron job to archive expired conversation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
