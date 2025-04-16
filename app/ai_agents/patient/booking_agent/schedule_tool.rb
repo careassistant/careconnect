@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Patient
-  class BookingAgent::ScheduleTool < BaseTool
+  class BookingAgent::ScheduleTool < ApplicationTool
 
     define_function :opening_hours, description: "Shows the opening hours" do
       property :practitioner_id, type: "string", description: "uuid identifier for the practitioner", required: true
