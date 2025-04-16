@@ -106,7 +106,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_02_214608) do
     t.integer "position"
     t.date "list_date"
     t.index ["customer_type", "customer_id"], name: "index_calendar_events_on_customer"
-    t.index ["embedding"], name: "index_calendar_events_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["embedding"], name: "index_calendar_events_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
     t.index ["list_date"], name: "index_calendar_events_on_list_date"
     t.index ["owner_type", "owner_id"], name: "index_calendar_events_on_owner"
     t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
@@ -254,7 +254,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_02_214608) do
     t.index ["code"], name: "index_customer_records_on_code", unique: true
     t.index ["created_at"], name: "index_customer_records_on_created_at"
     t.index ["email"], name: "index_customer_records_on_email"
-    t.index ["embedding"], name: "index_customer_records_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["embedding"], name: "index_customer_records_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
     t.index ["msisdn"], name: "index_customer_records_on_msisdn"
     t.index ["tsv_name"], name: "index_customer_records_on_tsv_name", using: :gin
     t.index ["updated_at"], name: "index_customer_records_on_updated_at"
@@ -497,7 +497,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_02_214608) do
     t.index ["code"], name: "index_patient_records_on_code", unique: true
     t.index ["created_at"], name: "index_patient_records_on_created_at"
     t.index ["email"], name: "index_patient_records_on_email"
-    t.index ["embedding"], name: "index_patient_records_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["embedding"], name: "index_patient_records_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
     t.index ["msisdn"], name: "index_patient_records_on_msisdn"
     t.index ["tsv_name"], name: "index_patient_records_on_tsv_name", using: :gin
     t.index ["updated_at"], name: "index_patient_records_on_updated_at"
@@ -596,7 +596,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_02_214608) do
     t.tsvector "tsv_name"
     t.index ["account_id"], name: "index_provider_profiles_on_account_id"
     t.index ["code"], name: "index_provider_profiles_on_code", unique: true
-    t.index ["embedding"], name: "index_provider_profiles_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["embedding"], name: "index_provider_profiles_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
     t.index ["roles"], name: "index_provider_profiles_on_roles"
     t.index ["status"], name: "index_provider_profiles_on_status"
     t.index ["tsv_name"], name: "index_provider_profiles_on_tsv_name", using: :gin

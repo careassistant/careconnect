@@ -37,7 +37,7 @@ class CreatePatientRecords < ActiveRecord::Migration[8.0]
       t.vector :embedding, limit: 1024 # dimensions
 
       t.index :code, unique: true
-      t.index :embedding, using: :hnsw, opclass: :vector_cosine_ops
+      t.index :embedding, using: :ivfflat, opclass: :vector_cosine_ops
       t.index :created_at
       t.index :updated_at
       t.index :birth_date
