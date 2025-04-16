@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 Sentry.init do |config|
-  config.dsn = ENV.fetch("SENTRY_DSN") { Rails.application.credentials.sentry_dsn! }
+  config.dsn = ENV.fetch("SENTRY_DSN") { Rails.application.credentials.sentry.dsn! }
   config.breadcrumbs_logger = [:active_support_logger, :http_logger]
 
   config.enabled_environments = %W[#{ENV.fetch('SENTRY_CURRENT_ENV', 'production')}]
