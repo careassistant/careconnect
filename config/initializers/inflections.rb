@@ -18,7 +18,9 @@
 # end
 
 ActiveSupport::Inflector.inflections(:en) do |inflect|
-  inflect.acronym "ID"
+  # WARN: has some issues https://github.com/rails/rails/issues/40068#issuecomment-681077785
+  # inflect.acronym "ID"
+  #
   inflect.acronym "MSISDN"
   inflect.acronym "URL"
   inflect.acronym "GQL"
@@ -28,5 +30,4 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym "AI"
   inflect.acronym "LLM"
   inflect.uncountable %w[home]
-  inflect('message_id' => 'MessageId')
 end
