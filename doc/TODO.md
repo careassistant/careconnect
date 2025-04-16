@@ -23,7 +23,10 @@
   - [x] ssh jump from bastion
   - [x] Sentry
   - [x] use rails credentials
-  - [ ] kamal setup
+  - [x] kamal setup
+  - [ ] kamal accessories redis
+  - [ ] kamal image tag semantic versioning
+  - [ ] docker logs to cloudwatch
 - [ ] Conversation cron job to archive expired conversation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration

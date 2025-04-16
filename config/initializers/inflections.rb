@@ -20,7 +20,7 @@
 ActiveSupport::Inflector.inflections(:en) do |inflect|
   # WARN: has some issues https://github.com/rails/rails/issues/40068#issuecomment-681077785
   # inflect.acronym "ID"
-  #
+
   inflect.acronym "MSISDN"
   inflect.acronym "URL"
   inflect.acronym "GQL"
