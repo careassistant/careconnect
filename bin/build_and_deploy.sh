@@ -7,7 +7,7 @@ major=${versions[0]:-0}
 major_i=$((major+1))
 VERSION="v${major_i}.0"
 
-git tag -a v1.0.1 -m 'Release version v1.0.1'
+git tag -a v1.0.2 -m 'Release version v1.0.2'
 
 CURRENT_RELEASE_VERSION=$(git describe --tags --abbrev=0 | awk 'BEGIN { FS = "v" } {print $2}')
 versions=(${CURRENT_RELEASE_VERSION//./ })
