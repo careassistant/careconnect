@@ -10,6 +10,8 @@ servers:
     hosts:
       - careapp-apr25
     cmd: bin/rails server
+    options:
+      cpus: 1
     logging:
       driver: awslogs
       options:
@@ -20,6 +22,8 @@ servers:
     hosts:
       - careapp-apr25
     cmd: bundle exec good_job start
+    options:
+      cpus: 1
     logging:
       driver: awslogs
       options:
@@ -118,3 +122,7 @@ accessories:
       cpus: 1
 
 run_directory: /etc/kamal
+
+traefik:
+  options:
+    cpus: 1
