@@ -70,5 +70,6 @@ WORKDIR /careconnect
 ENTRYPOINT ["/careconnect/bin/docker-entrypoint"]
 
 # INFO: Start server via Thruster by default, this can be overwritten at runtime
-EXPOSE 3000
-CMD ["./bin/thrust", "./bin/rails", "server"]
+EXPOSE 80
+# CMD ["./bin/thrust", "./bin/rails", "server"]
+CMD ["./bin/rails", "server", "-p", "80"]
