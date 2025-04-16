@@ -16,7 +16,7 @@
   - [x] Signup Account, Organization and Provider
   - [x] Agent Provider's Administration Agent
 - [x] CareConnect Translation
-- [ ] kamal deployment
+- [x] kamal deployment
   - [x] Dockerfile
   - [x] VPC with bastion
   - [x] aws script to turn off/on bastion
@@ -25,9 +25,10 @@
   - [x] use rails credentials
   - [x] kamal setup
   - [x] kamal accessories redis
-  - [ ] kamal image tag semantic versioning
   - [x] docker logs to cloudwatch
   - [x] loadbalancer / target group working
+- [ ] Account Sign Up linked to an existing organization
+- [ ] deployment image tag semantic versioning see `bin/build_and_deploy.sh`
 - [ ] Conversation cron job to archive expired conversation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
