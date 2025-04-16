@@ -24,9 +24,9 @@
   - [x] Sentry
   - [x] use rails credentials
   - [x] kamal setup
-  - [ ] kamal accessories redis
+  - [x] kamal accessories redis
   - [ ] kamal image tag semantic versioning
-  - [ ] docker logs to cloudwatch
+  - [x] docker logs to cloudwatch
 - [ ] Conversation cron job to archive expired conversation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
