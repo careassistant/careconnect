@@ -21,6 +21,13 @@ servers:
 #   ssl: true
 #   host: app.example.com
 
+logging:
+  driver: awslogs
+  options:
+    awslogs-region: us-west-2
+    awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
+    awslogs-stream: i-0f395d031f0cdd850/careapp-apr25
+
 # Credentials for your image host.
 registry:
   server: 342459433666.dkr.ecr.us-west-2.amazonaws.com
@@ -70,7 +77,8 @@ asset_path: /careconnect/public/assets
 # Configure the image builder.
 builder:
   arch: arm64
-  # remote: ssh://careapp-apr25
+  secrets:
+    - RAILS_MASTER_KEY
 
   # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
   # remote: ssh://docker@docker-builder-server
@@ -78,35 +86,21 @@ builder:
   # # Pass arguments and secrets to the Docker build process
   # args:
   #   RUBY_VERSION: ruby-3.3.7
-  secrets:
-    - RAILS_MASTER_KEY
 
 # Use a different ssh user than root
 ssh:
   user: ec2-user
 
 # Use accessory services (secrets come from .kamal/secrets).
-# accessories:
-#   db:
-#     image: mysql:8.0
-#     host: 192.168.0.2
-#     # Change to 3306 to expose port to the world instead of just local network.
-#     port: "127.0.0.1:3306:3306"
-#     env:
-#       clear:
-#         MYSQL_ROOT_HOST: '%'
-#       secret:
-#         - MYSQL_ROOT_PASSWORD
-#     files:
-#       - config/mysql/production.cnf:/etc/mysql/my.cnf
-#       - db/production.sql:/docker-entrypoint-initdb.d/setup.sql
-#     directories:
-#       - data:/var/lib/mysql
-#   redis:
-#     image: redis:7.0
-#     host: 192.168.0.2
-#     port: 6379
-#     directories:
-#       - data:/data
+accessories:
+  redis:
+    image: redis:7.0
+    host: careapp-apr25
+    port: 6379
+    directories:
+      - data:/data
+    options:
+      restart: always
+      cpus: 1
 
 run_directory: /etc/kamal
