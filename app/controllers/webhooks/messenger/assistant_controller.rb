@@ -36,7 +36,7 @@ module Webhooks
       end
 
       def verification_token
-        ENV.fetch("MESSENGER_ASSISTANT_VERIFICATION_TOKEN")
+        ENV.fetch("MESSENGER_ASSISTANT_VERIFICATION_TOKEN") { Rails.application.credentials.messenger_assistant.verification_token! }
       end
     end
   end

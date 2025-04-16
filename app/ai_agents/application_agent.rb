@@ -25,7 +25,7 @@ class ApplicationAgent < ApplicationBase
 
   def llm_deepseek
     Langchain::LLM::OpenAI.new(
-      api_key: ENV.fetch("DEEPSEEK_API_KEY"),
+      api_key: ENV.fetch("DEEPSEEK_API_KEY") { Rails.application.credentials.deepseek.api_key! },
       default_options: {chat_model: "deepseek-chat"},
       llm_options: {
         uri_base: 'https://api.deepseek.com'
