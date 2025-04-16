@@ -82,18 +82,18 @@ production:
   primary: &primary_production
     <<: *default
     database: careconnect_app
-  # cache:
-  #   <<: *primary_production
-  #   database: care_connect_production_cache
-  #   migrations_paths: db/cache_migrate
-  # queue:
-  #   <<: *primary_production
-  #   database: care_connect_production_queue
-  #   migrations_paths: db/queue_migrate
-  # cable:
-  #   <<: *primary_production
-  #   database: care_connect_production_cable
-  #   migrations_paths: db/cable_migrate
+  cache:
+    <<: *primary_production
+    database: careconnect_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    database: careconnect_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_production
+    database: careconnect_cable
+    migrations_paths: db/cable_migrate
 
 staging:
   primary: &primary_staging
