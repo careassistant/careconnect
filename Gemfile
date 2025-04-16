@@ -7,6 +7,7 @@ gem "acts_as_list"
 gem "active_flag"
 gem "apartment-activejob"
 gem "anthropic"
+gem "awesome_print"
 gem "aws-sdk-bedrock"
 gem "aws-sdk-bedrockruntime"
 gem "bootsnap", require: false
@@ -51,10 +52,11 @@ gem "ros-apartment", require: "apartment"
 gem "rrule"
 gem "ruby-openai"
 gem "ruby_postal", require: "ruby_postal/parser"
+gem "sentry-ruby"
+gem "sentry-rails"
 gem "slim-rails"
 gem "solid_cable"
 gem "solid_cache"
-gem "solid_queue"
 gem "thruster", require: false
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
 gem "tzinfo-data", platforms: %i[windows jruby]
@@ -62,7 +64,6 @@ gem "working_hours"
 gem "mistral-ai"
 
 group :development, :test do
-  gem "awesome_print"
   gem "brakeman", require: false
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   # gem "debug", require: false, group: :development, platforms: :mri

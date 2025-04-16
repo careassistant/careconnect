@@ -1,72 +1,75 @@
 # syntax=docker/dockerfile:1
 # check=error=true
+# WARN: build phase
+# -----------------------
+ARG ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
+FROM $ECR_URI/careconnect/base AS build
 
-# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
-# docker build -t care_connect .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name care_connect care_connect
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /usr/local /usr/local
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /usr/share/libpostal /usr/share/libpostal
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /opt/libpostal /opt/libpostal
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libtorch /opt/libtorch /opt/libtorch
 
-# For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
-
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
-ARG RUBY_VERSION=3.3.7
-FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
-
-# Rails app lives here
-WORKDIR /rails
-
-# Install base packages
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client && \
-    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+    apt-get install --no-install-recommends -y \
+      build-essential git unzip curl \
+      pkg-config autoconf automake \
+      libyaml-dev \
+      libpq-dev \
+      libtool && \
+    bundle config build.torch-rb --with-torch-dir=/opt/libtorch
 
-# Set production environment
-ENV RAILS_ENV="production" \
-    BUNDLE_DEPLOYMENT="1" \
-    BUNDLE_PATH="/usr/local/bundle" \
-    BUNDLE_WITHOUT="development"
+# INFO: Rails app lives here
+WORKDIR /careconnect
 
-# Throw-away build stage to reduce size of final image
-FROM base AS build
-
-# Install packages needed to build gems
-RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential git libpq-dev pkg-config && \
-    rm -rf /var/lib/apt/lists /var/cache/apt/archives
-
-# Install application gems
+# INFO: Install application gems
 COPY Gemfile Gemfile.lock ./
-RUN bundle install && \
-    rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
-    bundle exec bootsnap precompile --gemfile
+COPY vendor/cache vendor/cache
+RUN bundle install --local --jobs 2 --retry 3
+RUN bundle exec bootsnap precompile --gemfile
 
-# Copy application code
+# INFO: Copy application code
 COPY . .
 
-# Precompile bootsnap code for faster boot times
+# INFO: Precompile bootsnap code for faster boot times
 RUN bundle exec bootsnap precompile app/ lib/
 
-# Precompiling assets for production without requiring secret RAILS_MASTER_KEY
-RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
+# INFO: Precompiling assets for production without requiring secret RAILS_MASTER_KEY
+RUN --mount=type=secret,id=RAILS_MASTER_KEY \
+  RAILS_MASTER_KEY=$(cat /run/secrets/RAILS_MASTER_KEY) \
+  APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
+RUN rm -rf \
+  ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache \
+  "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git \
+  vendor/cache
 
+# WARN: Final stage for app image
+# -------------------------------
+FROM $ECR_URI/careconnect/base
 
+ENV XDG_CACHE_HOME=/careconnect/models
 
-# Final stage for app image
-FROM base
-
-# Copy built artifacts: gems, application
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /usr/local /usr/local
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /usr/share/libpostal /usr/share/libpostal
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libpostal /opt/libpostal /opt/libpostal
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/libtorch /opt/libtorch /opt/libtorch
+COPY --from=342459433666.dkr.ecr.us-west-2.amazonaws.com/careconnect/cached-model /careconnect/models /careconnect/models
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
-COPY --from=build /rails /rails
+COPY --from=build /careconnect /careconnect
 
-# Run and own only the runtime files as a non-root user for security
-RUN groupadd --system --gid 1000 rails && \
-    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
-    chown -R rails:rails db log storage tmp
+WORKDIR /careconnect
+
+# INFO: Run and own only the runtime files as a non-root user for security
+RUN groupadd --system --gid 1000 careconnect && \
+    useradd careconnect --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
+    chown -R careconnect:careconnect db log storage tmp
 USER 1000:1000
 
-# Entrypoint prepares the database.
-ENTRYPOINT ["/rails/bin/docker-entrypoint"]
+# INFO: Entrypoint prepares the database.
+ENTRYPOINT ["/careconnect/bin/docker-entrypoint"]
 
-# Start server via Thruster by default, this can be overwritten at runtime
+# INFO: Start server via Thruster by default, this can be overwritten at runtime
 EXPOSE 80
-CMD ["./bin/thrust", "./bin/rails", "server"]
+# CMD ["./bin/thrust", "./bin/rails", "server"]
+CMD ["./bin/rails", "server", "-p", "80"]

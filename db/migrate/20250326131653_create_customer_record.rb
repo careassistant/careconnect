@@ -35,7 +35,7 @@ class CreateCustomerRecord < ActiveRecord::Migration[8.0]
 
       t.index :code, unique: true
 
-      t.index :embedding, using: :hnsw, opclass: :vector_cosine_ops
+      t.index :embedding, using: :ivfflat, opclass: :vector_cosine_ops
       t.index :tsv_name, using: :gin
 
       t.index :created_at

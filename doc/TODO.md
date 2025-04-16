@@ -16,11 +16,23 @@
   - [x] Signup Account, Organization and Provider
   - [x] Agent Provider's Administration Agent
 - [x] CareConnect Translation
-- [ ] kamal deployment
-  - [ ] Dockerfile
-  - [ ] VPC with bastion
-  - [ ] aws script to turn off/on bastion
-  - [ ] ssh jump from bastion
+- [x] kamal deployment
+  - [x] Dockerfile
+  - [x] VPC with bastion
+  - [x] aws script to turn off/on bastion
+  - [x] ssh jump from bastion
+  - [x] Sentry
+  - [x] use rails credentials
+  - [x] kamal setup
+  - [x] kamal accessories redis
+  - [x] docker logs to cloudwatch
+  - [x] loadbalancer / target group working
+  - [ ] dns to load balancer
+  - [ ] link facebook app webhook to aws load balancer
+- [ ] Account Sign Up linked to an existing organization
+- [ ] github private repository
+- [ ] deployment image tag semantic versioning see `bin/build_and_deploy.sh`
+- [ ] Conversation cron job to archive expired conversation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin

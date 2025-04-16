@@ -13,7 +13,7 @@
 # gem "pg"
 #
 default: &default
-  url: <%= ENV['DATABASE_URL']  %>
+  url: <%= ENV.fetch('DATABASE_URL') { Rails.application.credentials.database_url! }  %>
   adapter: postgresql
   schema_search_path: "public,shared_extensions"
   encoding: unicode
@@ -81,18 +81,18 @@ test:
 production:
   primary: &primary_production
     <<: *default
-    database: care_connect_production
+    database: careconnect_app
   cache:
     <<: *primary_production
-    database: care_connect_production_cache
+    database: careconnect_cache
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production
-    database: care_connect_production_queue
+    database: careconnect_queue
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_production
-    database: care_connect_production_cable
+    database: careconnect_cable
     migrations_paths: db/cable_migrate
 
 staging:

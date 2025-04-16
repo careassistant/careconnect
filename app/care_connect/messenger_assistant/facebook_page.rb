@@ -8,10 +8,10 @@ module MessengerAssistant
 
     connection_to(GRAPH_FACEBOOK_URL)
 
-    option :app_id, default: -> { ENV.fetch("MESSENGER_ASSISTANT_APP_ID") }
-    option :app_secret, default: -> { ENV.fetch("MESSENGER_ASSISTANT_APP_SECRET") }
-    option :page_access_token, default: -> { ENV.fetch("MESSENGER_ASSISTANT_TOKEN") }
-    option :page_id, default: -> { ENV.fetch("MESSENGER_ASSISTANT_PAGE_ID") }
+    option :app_id, default: -> { ENV.fetch("MESSENGER_ASSISTANT_APP_ID") { Rails.application.credentials.messenger_assistant.app_id! } }
+    option :app_secret, default: -> { ENV.fetch("MESSENGER_ASSISTANT_APP_SECRET") { Rails.application.credentials.messenger_assistant.app_secret! } }
+    option :page_access_token, default: -> { ENV.fetch("MESSENGER_ASSISTANT_TOKEN") { Rails.application.credentials.messenger_assistant.token! } }
+    option :page_id, default: -> { ENV.fetch("MESSENGER_ASSISTANT_PAGE_ID") { Rails.application.credentials.messenger_assistant.page_id! } }
     option :conversation, default: -> {}
 
     def setup_get_started

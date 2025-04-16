@@ -20,7 +20,7 @@ class CreateCalendarEvents < ActiveRecord::Migration[8.0]
       t.timestamps
 
       t.index [:starts_at, :ends_at]
-      t.index :embedding, using: :hnsw, opclass: :vector_cosine_ops
+      t.index :embedding, using: :ivfflat, opclass: :vector_cosine_ops
     end
   end
 end
