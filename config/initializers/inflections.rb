@@ -28,4 +28,5 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym "AI"
   inflect.acronym "LLM"
   inflect.uncountable %w[home]
+  inflect('message_id' => 'MessageId')
 end
