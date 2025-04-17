@@ -2,6 +2,8 @@
 set -e
 
 if [ $# -ne 0 ]; then
+  echo "Checkout master branch"
+  git checkout master
   release_message=$@
 
   CURRENT_RELEASE_VERSION=$(git describe --tags --abbrev=0 | awk 'BEGIN { FS = "v" } {print $2}')
@@ -11,7 +13,7 @@ if [ $# -ne 0 ]; then
   minor_i=$((minor+1))
   VERSION="v${major:-0}.${minor_i}"
 
-  echo "* creating tag ${VERSION} with  ${release_message}"
+  echo "* creating tag ${VERSION} with ${release_message} on head master branch commit"
 
   git tag -a $VERSION -m "${release_message} ${VERSION}"
   git push --tags
@@ -29,5 +31,5 @@ export AWS_PROFILE=careconnect
 echo "Deploying ${TAGGED_RELEASE}"
 kamal deploy --version $TAGGED_RELEASE
 
-echoo "Checkout ${current_branch}"
+echo "Checkout ${current_branch}"
 git checkout $current_branch
