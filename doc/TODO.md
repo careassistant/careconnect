@@ -32,7 +32,7 @@
 - [x] github private repository
 - [x] deployment image tag semantic versioning see `bin/deploy.sh`
 - [x] Account Sign Up linked to an existing organization
-- [ ] Public activities gem
+- [x] Public activities gem
 - [ ] Audited gem
 - [ ] Authorization Policies
 - [ ] Conversation cron job to archive expired conversation

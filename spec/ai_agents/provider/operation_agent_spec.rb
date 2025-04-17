@@ -47,12 +47,7 @@ RSpec.describe Provider::OperationAgent, type: :agent do
             llm_chat("save")
           end.to change(Customer::Record, :count).by(1)
 
-          expect(
-            created_customer.activities.where(
-              key: 'customer_record.create',
-              owner: conversation.owner
-            )
-          ).to be_any
+          expect(conversation.owner.my_activities.where(key: 'customer_record.create')).to be_any
         end
       end
 
