@@ -27,11 +27,11 @@
   - [x] kamal accessories redis
   - [x] docker logs to cloudwatch
   - [x] loadbalancer / target group working
-  - [ ] dns to load balancer
+  - [x] dns to load balancer
   - [ ] link facebook app webhook to aws load balancer
+- [x] github private repository
+- [x] deployment image tag semantic versioning see `bin/build_and_deploy.sh`
 - [ ] Account Sign Up linked to an existing organization
-- [ ] github private repository
-- [ ] deployment image tag semantic versioning see `bin/build_and_deploy.sh`
 - [ ] Conversation cron job to archive expired conversation
 - [ ] Devise web ui signup
 - [ ] AWS SES integration

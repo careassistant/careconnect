@@ -343,10 +343,12 @@ bundle package --all-platforms
 ```sh
 kamal deploy
 ```
-
-[!NOTE] need to use master tags to do automatic increment
-see `bin/build_and_deploy.sh` for more details
-
+[!NOTE] will deploy the latested tag
 ```sh
-bin/build_and_deploy.sh v1.0.0
+bin/deploy.sh
+```
+
+[!NOTE] will create a new tag
+```sh
+bin/deploy.sh 'tag message'
 ```
