@@ -354,3 +354,8 @@ bin/deploy.sh
 ```sh
 bin/deploy.sh 'tag message'
 ```
+
+[!TIP] tail web logs
+```sh
+kamal app logs -r web -f
+```
