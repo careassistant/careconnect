@@ -23,7 +23,8 @@ Sentry.init do |config|
       'cache_',
       'render_',
       'instantiation.',
-      'service_url.'
+      'service_url.',
+      'start_processing.'
     ].any? { |category| breadcrumb.category.starts_with?(category) }
 
     breadcrumb
