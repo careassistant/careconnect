@@ -72,6 +72,8 @@ RSpec.describe Provider::OperationAgent, type: :agent do
               owner: conversation.owner
             )
           ).to be_any
+
+          expect(conversation.owner.my_activities).to be_any
         end
       end
 

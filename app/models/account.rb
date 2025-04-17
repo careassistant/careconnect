@@ -14,6 +14,8 @@ class Account < ApplicationRecord
   has_many :affiliations, dependent: :destroy
   has_many :organizations, through: :affiliations
 
+  has_many :my_activities, as: :owner, class_name: 'PublicActivity::Activity'
+
   to_string :signup,
     attributes: [:code, :full_name]
 
