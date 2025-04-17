@@ -39,7 +39,7 @@ module Customer
       )
 
       event.owner = to_owner
-      activity = event.new_record? ? :queue : :re_assigne 
+      activity = event.new_record? ? :queue : :re_assigned
       if event.valid?(:queue) && event.save(context: :queue)
         event.create_activity(activity, owner: conversation.owner, recipient: to_owner)
         "Success: #{customer.full_name} queued \n#{event.to_string_json_queue}"
