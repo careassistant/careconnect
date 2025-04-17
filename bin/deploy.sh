@@ -20,16 +20,16 @@ if [ $# -ne 0 ]; then
 fi
 
 git pull --tags
-TAGGED_RELEASE=$(git describe --tags --abbrev=0)
+export RELEASE_VERSION=$(git describe --tags --abbrev=0)
 current_branch=$(git rev-parse --abbrev-ref HEAD)
 echo "You are on branch: $current_branch"
 
-echo "Checkout ${TAGGED_RELEASE}"
-git checkout $TAGGED_RELEASE
+echo "Checkout ${RELEASE_VERSION}"
+git checkout $RELEASE_VERSION
 
 export AWS_PROFILE=careconnect
-echo "Deploying ${TAGGED_RELEASE}"
-kamal deploy --version $TAGGED_RELEASE
+echo "Deploying ${RELEASE_VERSION}"
+kamal deploy --version $RELEASE_VERSION
 
 echo "Checkout ${current_branch}"
 git checkout $current_branch
