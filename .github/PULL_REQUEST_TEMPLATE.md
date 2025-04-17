@@ -1,18 +1,18 @@
-# ✨ What’s this PR?
+### ✨ What’s this PR?
 
 <!-- TL;DR of what this does -->
 > Example: ✨ Adds reusable button component with hover animation
 
 ---
 
-# 🔍 Why it matters
+### 🔍 Why it matters
 
 <!-- Why this PR is needed — bug fix, feature, cleanup, etc -->
 > Example: ♻️ Refactors duplicated button styles across 3 views
 
 ---
 
-# ✅ Checklist
+### ✅ Checklist
 
 - [ ] 🧪 Tests added/updated
 - [ ] 🧼 No console.logs, dead code, or TODOs
@@ -21,13 +21,13 @@
 
 ---
 
-# 📎 Related
+### 📎 Related
 
 Closes #123
 Fixes #456
 
 ---
 
-# 💬 Extra notes
+### 💬 Extra notes
 
 <!-- Anything reviewers should know? Tricky parts? -->
