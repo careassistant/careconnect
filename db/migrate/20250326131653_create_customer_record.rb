@@ -2,7 +2,7 @@
 
 class CreateCustomerRecord < ActiveRecord::Migration[8.0]
   def change
-    create_table :customer_records, id: :uuid do |t|
+    create_table :customer_records do |t|
       t.string :code
       t.string :name
       t.string :first_name
