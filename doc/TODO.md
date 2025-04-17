@@ -28,9 +28,9 @@
   - [x] docker logs to cloudwatch
   - [x] loadbalancer / target group working
   - [x] dns to load balancer
-  - [ ] link facebook app webhook to aws load balancer
+  - [x] link facebook app webhook to aws load balancer
 - [x] github private repository
-- [x] deployment image tag semantic versioning see `bin/build_and_deploy.sh`
+- [x] deployment image tag semantic versioning see `bin/deploy.sh`
 - [ ] Account Sign Up linked to an existing organization
 - [ ] Conversation cron job to archive expired conversation
 - [ ] Devise web ui signup
