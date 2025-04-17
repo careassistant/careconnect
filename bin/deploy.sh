@@ -19,12 +19,12 @@ if [ $# -ne 0 ]; then
   git push --tags
 fi
 
+git pull --tags
 TAGGED_RELEASE=$(git describe --tags --abbrev=0)
 current_branch=$(git rev-parse --abbrev-ref HEAD)
 echo "You are on branch: $current_branch"
 
 echo "Checkout ${TAGGED_RELEASE}"
-git pull --tags
 git checkout $TAGGED_RELEASE
 
 export AWS_PROFILE=careconnect
