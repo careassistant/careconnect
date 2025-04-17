@@ -340,10 +340,7 @@ bundle package --all-platforms
 
 # Kamal
 
-```sh
-kamal deploy
-```
-[!NOTE] will deploy the latested tag
+[!NOTE] will deploy the latest tag
 ```sh
 bin/deploy.sh
 ```
