@@ -11,7 +11,7 @@ Sentry.init do |config|
     ActiveRecord::RecordNotFound
     Apartment::TenantNotFound
   ]
-R
+
   config.release = ['careconnect', ENV.fetch('RELEASE_VERSION', 'devel')].join('@')
 
   # Add data like request headers and IP for users,
