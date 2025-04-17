@@ -5,6 +5,8 @@ class Organization < ApplicationRecord
   include WorkingHourSchedule
   include HasManyContacts
   include Hashid::Rails
+  include PublicActivity::Common
+
   hashid_config alphabet: "ABCDEFGHIJKLMNPQRSTUVWXYZ1234567890", min_hash_length: 5
 
   enum :plan, {free: 0, paid: 1, enterprise: 2}, prefix: true

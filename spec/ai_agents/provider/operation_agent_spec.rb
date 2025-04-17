@@ -39,24 +39,39 @@ RSpec.describe Provider::OperationAgent, type: :agent do
 
       context "when adding a new customer" do
         let(:customer) { build(:customer_record) }
+        let(:created_customer) { Customer::Record.last }
 
-        it "creates a new customer record" do
+        it "creates a new customer record", :public_activity do
           expect do
             llm_chat("add new customer #{customer.full_name}, 43, +639471398988")
             llm_chat("save")
           end.to change(Customer::Record, :count).by(1)
+
+          expect(
+            created_customer.activities.where(
+              key: 'customer_record.create',
+              owner: conversation.owner
+            )
+          ).to be_any
         end
       end
 
       context "when updating a customer" do
         let!(:customer) { create(:customer_record, :fixed_code) }
 
-        it "updates customer birthday and email" do
+        it "updates customer birthday and email", :public_activity do
           expect do
             llm_chat("update customer #{customer.full_name} birthday to jan 1 1980 and email to hello@world.com")
             customer.reload
           end.to change(customer, :birth_date).to(Date.parse("jan 1 1980"))
             .and change(customer, :email).to("hello@world.com")
+
+          expect(
+            customer.activities.where(
+              key: 'customer_record.update',
+              owner: conversation.owner
+            )
+          ).to be_any
         end
       end
 
