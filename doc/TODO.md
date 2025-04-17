@@ -33,7 +33,7 @@
 - [x] deployment image tag semantic versioning see `bin/deploy.sh`
 - [x] Account Sign Up linked to an existing organization
 - [x] Public activities gem
-- [ ] Audited gem
+- [x] Audited gem
 - [ ] Authorization Policies
 - [ ] Conversation cron job to archive expired conversation
 - [ ] [Good Job health check probes](https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes)

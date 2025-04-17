@@ -2,6 +2,8 @@
 
 module Calendar
   class Schedule < ApplicationRecord
+    audited
+
     # TODO: needs a cron to update the schedule status from upcoming to occured
     enum :status,
       {upcoming: 0, active: 1, cancelled: 2, occured: 3},

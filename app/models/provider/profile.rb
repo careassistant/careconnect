@@ -9,6 +9,7 @@ module Provider
     include Hashid::Rails
     include HasManyContacts
     include CodeHashids
+    audited
 
     code_hashids_fields(
       :full_name,

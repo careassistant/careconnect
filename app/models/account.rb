@@ -7,6 +7,7 @@ class Account < ApplicationRecord
   include Hashid::Rails
   include HasManyContacts
   include PublicActivity::Common
+  audited
 
   hashid_config alphabet: "BCDEFGHIJKLMNOPQRSTUVWXYZ1234567890", min_hash_length: 6
 
