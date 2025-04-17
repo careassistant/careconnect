@@ -54,27 +54,30 @@ class Account::SignUpTool < ApplicationTool
 
   def confirm_account(account_code:, account_name:, organization_name:, organization_address:, profile_name: nil)
     account = Account.find(account_code)
-
     account.name = account_name
 
-    org = Organization.new(name: organization_name, address: organization_address)
-    org.validate!(:create_tenant)
-    pro = Provider::Profile.new(name: profile_name)
-    pro.validate!
+    # INFO: if account is linked to an existing organization
+    # skip creating a new organization
+    # TODO: maybe check if organization name is the same??
+    organization_user_account(account) do
+      org = Organization.new(name: organization_name, address: organization_address)
+      org.validate!(:create_tenant)
+      pro = Provider::Profile.new(name: profile_name)
+      pro.validate!
 
-    Organization.transaction do
-      org.save!(context: :create_tenant)
-      channel.owner   = account
-      channel.primary = true
-      channel.save!(context: :owner)
+      Organization.transaction do
+        org.save!(context: :create_tenant)
 
-      raise ConfirmFailure, account_code unless account.confirm
+        associate_channel_to(account)
 
-      account.affiliations.create!(organization: org, roles: [:owner])
+        raise ConfirmFailure, account_code unless account.confirm
+
+        account.affiliations.create!(organization: org, roles: [:owner])
+      end
+
+      org.switch!
+      pro.save!(context: :setup_default_working_hours)
     end
-
-    org.switch!
-    pro.save!(context: :setup_default_working_hours)
 
     Organization.switch { conversation.status_archived! }
 
@@ -114,5 +117,22 @@ class Account::SignUpTool < ApplicationTool
     "Failure: #{Organization.t(:term)} #{org.tenant_name} exists"
   rescue => e
     "Failure: #{e}"
+  end
+
+  def organization_user_account(account)
+    return yield unless account.organizations.any?
+
+    associate_channel_to(account)
+
+    raise ConfirmFailure, account_code unless account.confirm
+
+    org = account.organizations.first
+    org.switch!
+  end
+
+  def associate_channel_to(account)
+    channel.owner   = account
+    channel.primary = true
+    channel.save!(context: :owner)
   end
 end
