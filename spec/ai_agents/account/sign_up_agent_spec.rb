@@ -53,6 +53,30 @@ RSpec.describe Account::SignUpAgent, type: :agent do
           end
         end
       end
+
+      context "when account is currently linked to organization" do
+        let!(:account) { create(:account, skip_confirmation: false, id: 1, name: "", confirmation_token: "FqhXipspAxR2xjH-Nnvm") }
+        let!(:org) { Organization.first }
+
+        it "confirms an account", :public_tenant do
+          org.affiliations.where_roles(:user).register(account: account)
+          expect do
+            llm_chat("hello")
+            llm_chat(account.confirmation_token)
+            llm_chat(
+              "qen empaces " \
+              "thompson barbershop " \
+              "catmon malolos bulacan "
+            )
+            account.reload
+            messenger_contact.reload
+          end.to change(account, :confirmed?).to(be_truthy)
+            .and change(messenger_contact, :owner).to(eq(account))
+            .and change(account.contacts, :messenger).to(eq(messenger_contact))
+
+          expect(Organization.count).to eq(1)
+        end
+      end
     end
   end
 end

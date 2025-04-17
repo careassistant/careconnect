@@ -6,5 +6,5 @@ class Affiliation < ApplicationRecord
   belongs_to :account
   belongs_to :organization
 
-  flag :roles, %i[owner admin]
+  flag :roles, %i[owner admin user]
 end

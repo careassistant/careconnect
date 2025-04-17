@@ -12,7 +12,14 @@ class Organization < ApplicationRecord
   flag :addons, %i[]
   attr_readonly :tenant_name
 
-  has_many :affiliations, dependent: :destroy
+  # INFO: org.affiliations.where_roles(:user).register(email: 'hellofoo@example.com')
+  has_many :affiliations, dependent: :destroy do
+    def register(account: nil, email: nil)
+      account ||= Account.create!(email: email)
+      create(account: account)
+    end
+  end
+
   has_many :accounts, through: :affiliations
 
   validates :name, presence: true
