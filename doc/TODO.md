@@ -33,6 +33,7 @@
 - [x] deployment image tag semantic versioning see `bin/deploy.sh`
 - [ ] Account Sign Up linked to an existing organization
 - [ ] Conversation cron job to archive expired conversation
+- [ ] [Good Job health check probes](https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes)
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin
