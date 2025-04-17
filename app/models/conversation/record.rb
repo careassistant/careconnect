@@ -132,7 +132,7 @@ module Conversation
       channel&.mark_seen(by: self) if channel.respond_to?(:mark_seen)
 
       messages_with_scores = queued_messages.redis.zpopmin(key, count)
-      return false if messages_with_scores.empty?
+      return false if messages_with_scores.nil?
 
       messages_with_scores = [messages_with_scores] if count == 1
 

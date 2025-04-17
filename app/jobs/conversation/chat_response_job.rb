@@ -12,9 +12,10 @@ module Conversation
 
       enqueue_messages.or(retry_last_user_message)
     rescue => e
-      enqueued_messages.each do |json, _score|
-        conversation.failed_messages[json] = Time.now.utc.to_f
-      end
+      # TODO: fix enqueued_messages here
+      # enqueued_messages.each do |json, _score|
+      #   conversation.failed_messages[json] = Time.now.utc.to_f
+      # end
 
       logger.tagged(job: self.class.name) do
         logger.error(e.to_s)
