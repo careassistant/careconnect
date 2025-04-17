@@ -14,6 +14,9 @@ require "factory_bot"
 # Include FactoryBot methods
 include FactoryBot::Syntax::Methods
 
+# on public tenant setup facebook page
+MessengerAssistant::FacebookPage.new.setup_get_started if Organization.public?
+
 # NOTE: run rails db:seed:replant # to clear tables
 
 org = Organization.find_or_initialize_by(name: "Acme", tenant_name: "acme-dev-01")

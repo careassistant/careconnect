@@ -122,7 +122,7 @@ module Webhooks
         recipients = Contact::FacebookPage.where(identity: recipient_ids).index_by(&:identity)
 
         # NOTE: nil recipient for MESSENGER_ASSISTANT_PAGE_ID
-        recipients[MessengerAssistant::FacebookPage.new.page_id] = nil
+        recipients[MessengerAssistant::FacebookPage.new.page_id.to_s] = nil
 
         for_each_messenger_messages(messaging_entries) do |key, messages|
           sender_id, recipient_id = key

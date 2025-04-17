@@ -155,11 +155,15 @@ ngrok http 3000
 
 # Facebook Messenger
 
-https://www.messenger.com/t/571071729431174
+> [Care Connect](https://www.messenger.com/t/571071729431174)
 
-https://developers.facebook.com/docs/messenger-platform/discovery/welcome-screen
+> [Care Connect Staging](https://www.messenger.com/t/662974030223561)
 
-https://developers.facebook.com/docs/messenger-platform/reference/send-api/
+## References
+
+[Messenger Plantform Welcome Screen](https://developers.facebook.com/docs/messenger-platform/discovery/welcome-screen)
+
+[Reference Send API](https://developers.facebook.com/docs/messenger-platform/reference/send-api/)
 
 ## endpoints
 
@@ -174,11 +178,11 @@ https://developers.facebook.com/docs/messenger-platform/reference/send-api/
 Subscription needed are:
 
 - messages
-- message_reactions
-- message_reads
 - messaging_postbacks
-- messaging_referrals
 - message_deliveries
+- message_reads
+- messaging_referrals
+- message_reactions
 - response_feedback
 
 # AWS Cloudformation
@@ -234,6 +238,7 @@ ssh careconnect-app
 https://templates.cloudonaut.io/en/stable/ec2/#amazon-linux-2-mutable-private
 
 > [!IMPORTANT] Parameters
+>
 > Name: careapp-apr25 (suffix month-year)
 > ParentVPCStack: vpc
 > ParentSSHBastionStack: ssh-bastion

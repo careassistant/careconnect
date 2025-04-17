@@ -46,6 +46,22 @@ module Webhooks
       def switch_assistant(assistant)
         conversation.update(state: assistant)
         conversation.chat("introduce yourself")
+        conversation.channel.events.subscribe("messenger.reply.compose_message") do |event|
+          json = event[:json]
+          json.quick_replies quick_replies_for(conversation) do |quick_reply|
+            json.content_type "text"
+            json.title conversation.channel.t(:"quick_replies.#{quick_reply}")
+            json.payload quick_reply
+          end
+        end
+      end
+
+      def quick_replies_for(conversation)
+        if conversation.state == 'professional_management'
+          [:show_pros, :add_pro]
+        else
+          [:show_available_pros, :queue_customer]
+        end
       end
 
       def create_demo_account
