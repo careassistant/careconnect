@@ -44,6 +44,7 @@ module Customer
       )
 
       if customer.valid? && customer.save
+        customer.create_activity(:create, owner: conversation.owner)
         "Success: Customer record created #{customer.to_string_json_ai}"
       else
         "Failure: Invalid #{customer.errors.full_messages.to_sentence} "
@@ -209,20 +210,23 @@ module Customer
     def update(code:, name: nil, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
       customer = Record.browse.find_by!(code: code)
 
-      {
+      params = {
         name: name,
         age: age,
         full_address: address,
         email: email,
         msisdn: phone,
         birth_date: birth_date
-      }.each do |attr, value|
+      }
+
+      params.each do |attr, value|
         next if value.blank?
 
         customer.send(:"#{attr}=", value)
       end
 
       if customer.valid? && customer.save
+        customer.create_activity(:update, owner: conversation.owner, params: params.compact)
         "Success: Customer updated #{customer.to_string_json_ai}"
       else
         "Failure: #{customer.errors.full_messages.to_sentence}"

@@ -7,6 +7,7 @@ module Customer
     include FullAddress
     include PgSearch
     include CodeHashids
+    include PublicActivity::Common
 
     code_hashids_fields(
       :full_name,

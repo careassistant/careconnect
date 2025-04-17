@@ -5,6 +5,7 @@ module Calendar
   class Event < ApplicationRecord
     include VectorEmbedding
     include Hashid::Rails
+    include PublicActivity::Common
 
     hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 
@@ -41,7 +42,13 @@ module Calendar
     )
 
     enum :status,
-      {upcoming: 0, cancelled: 1, occured: 2, in_session: 3},
+      {
+        upcoming: 0, # NOTE:queued, checked in
+        cancelled: 1,
+        occured: 2,
+        in_session: 3,
+        tentative: 4 # NOTE: scheduled not yet checked in
+      },
       prefix: true
 
     attribute :duration, type: :integer # seconds

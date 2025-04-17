@@ -39,7 +39,9 @@ module Customer
       )
 
       event.owner = to_owner
+      activity = event.new_record? ? :queue : :re_assigned
       if event.valid?(:queue) && event.save(context: :queue)
+        event.create_activity(activity, owner: conversation.owner, recipient: to_owner)
         "Success: #{customer.full_name} queued \n#{event.to_string_json_queue}"
       else
         "Failure: Invalid queue: #{event.errors.full_messages.to_sentence}"
@@ -211,6 +213,8 @@ module Customer
 
       event.save!(context: :queue)
 
+      event.create_activity(:session_started, owner: conversation.owner, recipient: event.owner)
+
       in_session_list
     rescue ActiveRecord::RecordNotFound => e
       "Failure: #{e}"
@@ -235,6 +239,8 @@ module Customer
       return "Failure: #{event.errors.full_messages.to_sentence}" unless event.valid?(:queue)
 
       event.save!(context: :queue)
+
+      event.create_activity(:session_ended, owner: conversation.owner, recipient: event.owner)
 
       [
         in_session_list,

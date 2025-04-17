@@ -6,8 +6,8 @@ RSpec.describe Account::SignUpAgent, type: :agent do
   let(:agent) { described_class.new(conversation: conversation) }
   let(:assistant) { agent.assistant }
 
-  around(:each, :april_8_2025) do |example|
-    travel_to(Time.zone.parse("April 8 2025 9am")) do
+  around(:each, :april_22_2025) do |example|
+    travel_to(Time.zone.parse("April 22 2025 9am")) do
       example.run
     end
   end
