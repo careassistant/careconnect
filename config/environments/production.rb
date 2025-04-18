@@ -91,7 +91,7 @@ Rails.application.configure do
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 
   config.active_job.queue_adapter = :good_job
-  config.good_job.execution_mode  = :external
+  config.good_job.execution_mode  = :async # :external
 
   # NOTE: semantic logging config
   config.semantic_logger.backtrace_level         = :error

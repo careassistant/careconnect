@@ -22,7 +22,7 @@ servers:
       - careapp-apr25
     options:
       <<: *web-healthcheck
-      cpus: 1
+      cpus: 2
     logging:
       driver: awslogs
       options:
@@ -32,25 +32,25 @@ servers:
     labels:
       careapp: web
 
-  job:
-    hosts:
-      - careapp-apr25
-    cmd: bundle exec good_job start
-    options:
-      <<: *job-healthcheck
-      cpus: 1
-    logging:
-      driver: awslogs
-      options:
-        awslogs-region: us-west-2
-        awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
-        awslogs-stream: i-0f395d031f0cdd850/careapp-apr25/good_job
-    env:
-      clear:
-        GOOD_JOB_MAX_THREADS: 5 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
-        GOOD_JOB_PROBE_PORT: 7001 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes
-    labels:
-      careapp: job
+  # job:
+  #   hosts:
+  #     - careapp-apr25
+  #   cmd: bundle exec good_job start
+  #   options:
+  #     <<: *job-healthcheck
+  #     cpus: 1
+  #   logging:
+  #     driver: awslogs
+  #     options:
+  #       awslogs-region: us-west-2
+  #       awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
+  #       awslogs-stream: i-0f395d031f0cdd850/careapp-apr25/good_job
+  #   env:
+  #     clear:
+  #       GOOD_JOB_MAX_THREADS: 5 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
+  #       GOOD_JOB_PROBE_PORT: 7001 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes
+  #   labels:
+  #     careapp: job
 
 # traefik:
 #   image: traefik:v2.9
@@ -101,7 +101,9 @@ env:
     # Log everything from Rails
     RAILS_LOG_LEVEL: debug
 
-    RAILS_MAX_THREADS: 10 # INFO: used in database pool
+    RAILS_MAX_THREADS: 5 # INFO: used in database pool
+    GOOD_JOB_MAX_THREADS: 2 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
+    GOOD_JOB_PROBE_PORT: 7001 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes
 
 # Aliases are triggered with "bin/kamal <alias>". You can overwrite arguments on invocation:
 # "bin/kamal logs -r job" will tail logs from the first server in the job section.
