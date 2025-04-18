@@ -1,0 +1,1 @@
+Langchain.logger = Rails.logger

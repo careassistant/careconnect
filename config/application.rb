@@ -51,6 +51,8 @@ module CareConnect
     # NOTE: semantic logging config
     config.rails_semantic_logger.quiet_assets      = true
     config.rails_semantic_logger.add_file_appender = false
+    config.rails_semantic_logger.console_logger    = false
+    config.rails_semantic_logger.semantic          = true
 
     config.log_level = :debug
     config.log_tags  = {

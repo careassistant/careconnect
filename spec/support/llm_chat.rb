@@ -5,9 +5,14 @@ module LLMChat
     assistant.add_message_and_run!(content: message)
     response = assistant.messages.last
     if echo
-      puts "-------------------------".yellow
-      puts response.content.to_s.blue
-      puts "-------------------------".yellow
+      Rails.logger.info do
+        [
+          "",
+          "-------------------------".yellow,
+          response.content.to_s.blue,
+          "-------------------------".yellow
+        ].join("\n")
+      end
     end
   end
 
