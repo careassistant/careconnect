@@ -1,7 +1,7 @@
-if defined?(Rails::Server).nil? && Rails.env.production?
-  PublicActivity.enabled = false
-else
-  PublicActivity::Activity.class_eval do
-    attribute :parameters, :jsonb, default: {}
-  end
-end
+# # NOTE: APARTMENT_DISABLE_INIT=true during assets:precompile
+# unless ENV.fetch('APARTMENT_DISABLE_INIT', nil).present?
+#   binding.pry
+#   PublicActivity::Activity.class_eval do
+#     attribute :parameters, :jsonb, default: {}
+#   end
+# end
