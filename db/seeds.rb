@@ -28,7 +28,7 @@ if org.new_record?
     Apartment::Tenant.drop(org.tenant_name)
     Apartment::Tenant.create(org.tenant_name)
   end
-  email, password, = Admin.register("admin@example.com")
+  email, password, = Admin.register("su@helloassistant.care")
   ap "--------------------------------------"
   ap "Admin User"
   ap "--------------------------------------"

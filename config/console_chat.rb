@@ -26,7 +26,7 @@ def format_role(role)
   end
 end
 
-Organization.last.switch!
+Organization.last.switch! if Rails.env.development?
 
 def conversation
   @conversation ||= Conversation::Record.last
