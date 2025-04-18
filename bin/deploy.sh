@@ -3,9 +3,7 @@ set -e
 
 git co master
 
-if git describe --exact-match --tags HEAD > /dev/null 2>&1; then
-  echo "HEAD is tagged"
-else
+if ! git describe --exact-match --tags HEAD > /dev/null 2>&1; then
   echo "HEAD is not tagged"
   release_message=$(git log -1 --pretty=%B)
 
@@ -20,6 +18,7 @@ else
 
   git tag -a $VERSION -m "${release_message} ${VERSION}"
   git push --tags
+  git push
 fi
 
 git pull --tags

@@ -16,6 +16,7 @@ Rails.application.configure do
   config.good_job.cron_graceful_restart_period = 5.minutes
   config.good_job.dashboard_default_locale     = :en
   config.good_job.queue_select_limit           = 1000 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#queue-performance-with-queue-select-limit
+  config.good_job.logger                       = Rails.logger
 
   # config.good_job.cron = {
   #   example: { cron: '0 * * * *', class: 'ExampleJob'  }

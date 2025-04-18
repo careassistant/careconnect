@@ -59,7 +59,7 @@ class Account::SignUpTool < ApplicationTool
     # INFO: if account is linked to an existing organization
     # skip creating a new organization
     # TODO: maybe check if organization name is the same??
-    created_pro = organization_user_account(account) do
+    created_org, created_pro = organization_user_account(account) do
       org = Organization.new(name: organization_name, address: organization_address)
       org.validate!(:create_tenant)
       pro = Provider::Profile.new(name: profile_name)
@@ -77,7 +77,7 @@ class Account::SignUpTool < ApplicationTool
 
       org.switch!
       pro.save!(context: :setup_default_working_hours)
-      pro
+      [org, pro]
     end
 
     Organization.switch { conversation.status_archived! }
@@ -105,7 +105,7 @@ class Account::SignUpTool < ApplicationTool
       "Success:",
       account.to_string_json_signup,
       created_pro&.to_string_json_ai,
-      org.to_string_json_signup
+      created_org.to_string_json_signup
     ].compact.join("\n")
   rescue ActiveRecord::RecordInvalid => e
     record = e.record
@@ -130,7 +130,7 @@ class Account::SignUpTool < ApplicationTool
 
     org = account.organizations.first
     org.switch!
-    nil
+    [org, nil]
   end
 
   def associate_channel_to(account)

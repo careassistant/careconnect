@@ -59,7 +59,7 @@ module CareConnect
       request_id: :request_id,
       remote_ip: :remote_ip,
       tenant: ->(_request) { Apartment::Tenant.current },
-      release_version: -> { ENV.fetch("RELEASE_VERSION", "devel") }
+      release_version: ->(_request) { ENV.fetch("RELEASE_VERSION", "devel") }
     }
 
     # NOTE: SKIP_PENDING_MIGRATIONS_CHECK=true
