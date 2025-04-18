@@ -1,10 +1,13 @@
 #!/usr/bin/env sh
 set -e
 
-if [ $# -ne 0 ]; then
-  echo "Checkout master branch"
-  git checkout master
-  release_message=$@
+git co master
+
+if git describe --exact-match --tags HEAD > /dev/null 2>&1; then
+  echo "HEAD is tagged"
+else
+  echo "HEAD is not tagged"
+  release_message=$(git log -1 --pretty=%B)
 
   CURRENT_RELEASE_VERSION=$(git describe --tags --abbrev=0 | awk 'BEGIN { FS = "v" } {print $2}')
   versions=(${CURRENT_RELEASE_VERSION//./ })
