@@ -10,6 +10,7 @@ servers:
     hosts:
       - careapp-apr25
     options:
+      <<: *web-healthcheck
       cpus: 1
     logging:
       driver: awslogs
@@ -17,11 +18,6 @@ servers:
         awslogs-region: us-west-2
         awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
         awslogs-stream: i-0f395d031f0cdd850/careapp-apr25/web
-    healthcheck:
-      # cmd: "curl -f http://localhost"
-      interval: 15s
-      port: 80
-      path: up
     labels:
       careapp: web
 
@@ -30,6 +26,7 @@ servers:
       - careapp-apr25
     cmd: bundle exec good_job start
     options:
+      <<: *job-healthcheck
       cpus: 1
     logging:
       driver: awslogs
@@ -41,11 +38,6 @@ servers:
       clear:
         GOOD_JOB_MAX_THREADS: 5 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
         GOOD_JOB_PROBE_PORT: 7001 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes
-    healthcheck:
-      # cmd: "curl -f http://localhost"
-      interval: 15s
-      port: 7001
-      path: status
     labels:
       careapp: job
 
@@ -152,3 +144,14 @@ accessories:
       cpus: 1
 
 run_directory: /etc/kamal
+
+x-web-healthcheck: &web-healthcheck
+  health-cmd: "curl -f http://localhost/up"
+  health-start-period: 10s
+  health-retries: 3
+  health-interval: 10s
+x-jobb-healthcheck: &job-healthcheck
+  health-cmd: "curl -f http://localhost:7001/status"
+  health-start-period: 10s
+  health-retries: 3
+  health-interval: 10s
