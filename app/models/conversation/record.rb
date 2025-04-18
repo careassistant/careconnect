@@ -34,6 +34,7 @@ module Conversation
     after_initialize :llm_message_rehydrate, if: :persisted?
     after_commit :commit_llm_messages, if: :status_archived?
     after_commit :switch_agent_state, if: :saved_change_to_state?
+    after_commit :archive_converstion, if: :status_active?
 
     scope :latest, -> { where(last_message_at: 1.day.ago..) }
 
@@ -190,6 +191,10 @@ module Conversation
       @agent     = nil
       @assistant = nil
       llm_message_rehydrate
+    end
+
+    def archive_conversation
+      RecordArchiveJob.reschedule_or_perform_tomorrow(id)
     end
   end
 end
