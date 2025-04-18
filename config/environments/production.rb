@@ -40,7 +40,7 @@ Rails.application.configure do
   # config.logger   = ActiveSupport::TaggedLogging.logger($stdout)
 
   # Change to "debug" to log everything (including potentially personally-identifiable information!)
-  config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
+  config.log_level = :debug # ENV.fetch("RAILS_LOG_LEVEL", "info")
 
   # Prevent health checks from clogging up the logs.
   config.silence_healthcheck_path = "/up"
@@ -100,7 +100,7 @@ Rails.application.configure do
 
   $stdout.sync = true
   config.semantic_logger.add_appender(
-    io: $stdout, 
+    io: $stdout,
     formatter: config.rails_semantic_logger.format
   )
 end
