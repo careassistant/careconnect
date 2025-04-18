@@ -53,7 +53,7 @@ class Account::SignUpTool < ApplicationTool
   end
 
   def confirm_account(account_code:, account_name:, organization_name:, organization_address:, profile_name: nil)
-    account = Account.find(account_code)
+    account      = Account.find(account_code)
     account.name = account_name
 
     # INFO: if account is linked to an existing organization
@@ -116,6 +116,7 @@ class Account::SignUpTool < ApplicationTool
   rescue Apartment::TenantExists
     "Failure: #{Organization.t(:term)} #{org.tenant_name} exists"
   rescue => e
+    Sentry.capture_exception(e)
     "Failure: #{e}"
   end
 
