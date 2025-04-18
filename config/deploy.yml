@@ -20,7 +20,7 @@ servers:
   job:
     hosts:
       - careapp-apr25
-    cmd: bundle exec good_job start --max-threads=5
+    cmd: bundle exec good_job start
     options:
       cpus: 1
     logging:
@@ -77,7 +77,10 @@ env:
     # DB_HOST: 192.168.0.2
 
     # Log everything from Rails
-    RAILS_LOG_LEVEL: debug
+    RAILS_LOG_LEVEL: info
+
+    RAILS_MAX_THREADS: 5 # INFO: used in database pool
+    GOOD_JOB_MAX_THREADS: 5 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
 
 # Aliases are triggered with "bin/kamal <alias>". You can overwrite arguments on invocation:
 # "bin/kamal logs -r job" will tail logs from the first server in the job section.

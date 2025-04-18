@@ -9,6 +9,8 @@ module Customer
     include CodeHashids
     include PublicActivity::Common
 
+    audited except: %i[embedding]
+
     code_hashids_fields(
       :full_name,
       :email,

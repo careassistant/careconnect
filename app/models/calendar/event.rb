@@ -7,6 +7,8 @@ module Calendar
     include Hashid::Rails
     include PublicActivity::Common
 
+    audited except: %i[embedding]
+
     hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 
     acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]

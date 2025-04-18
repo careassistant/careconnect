@@ -6,6 +6,8 @@ class CreateActivities < ActiveRecord::Migration[6.1]
     create_table :activities do |t|
       t.belongs_to :trackable, polymorphic: true
       t.belongs_to :owner, polymorphic: true
+      # NOTE: use for model with uuid
+      t.belongs_to :subject, type: :uuid, polymorphic: true
       t.string :key
       t.jsonb :parameters
       t.belongs_to :recipient, polymorphic: true

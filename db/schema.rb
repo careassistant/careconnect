@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_04_17_114112) do
+ActiveRecord::Schema[8.0].define(version: 2025_04_17_142617) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "shared_extensions.hstore"
@@ -61,6 +61,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_17_114112) do
     t.bigint "trackable_id"
     t.string "owner_type"
     t.bigint "owner_id"
+    t.string "subject_type"
+    t.uuid "subject_id"
     t.string "key"
     t.jsonb "parameters"
     t.string "recipient_type"
@@ -71,6 +73,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_17_114112) do
     t.index ["owner_type", "owner_id"], name: "index_activities_on_owner"
     t.index ["recipient_id", "recipient_type"], name: "index_activities_on_recipient_id_and_recipient_type"
     t.index ["recipient_type", "recipient_id"], name: "index_activities_on_recipient"
+    t.index ["subject_type", "subject_id"], name: "index_activities_on_subject"
     t.index ["trackable_id", "trackable_type"], name: "index_activities_on_trackable_id_and_trackable_type"
     t.index ["trackable_type", "trackable_id"], name: "index_activities_on_trackable"
   end
@@ -96,6 +99,28 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_17_114112) do
     t.index ["unlock_token"], name: "index_admins_on_unlock_token", unique: true
   end
 
+  create_table "audits", force: :cascade do |t|
+    t.integer "auditable_id"
+    t.string "auditable_type"
+    t.integer "associated_id"
+    t.string "associated_type"
+    t.integer "user_id"
+    t.string "user_type"
+    t.string "username"
+    t.string "action"
+    t.jsonb "audited_changes"
+    t.integer "version", default: 0
+    t.string "comment"
+    t.string "remote_address"
+    t.string "request_uuid"
+    t.datetime "created_at"
+    t.index ["associated_type", "associated_id"], name: "associated_index"
+    t.index ["auditable_type", "auditable_id", "version"], name: "auditable_index"
+    t.index ["created_at"], name: "index_audits_on_created_at"
+    t.index ["request_uuid"], name: "index_audits_on_request_uuid"
+    t.index ["user_id", "user_type"], name: "user_index"
+  end
+
   create_table "calendar_attendees", force: :cascade do |t|
     t.bigint "event_id"
     t.string "participant_type"
@@ -111,7 +136,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_17_114112) do
     t.string "owner_type"
     t.bigint "owner_id"
     t.string "customer_type"
-    t.uuid "customer_id"
+    t.bigint "customer_id"
     t.bigint "working_hour_id"
     t.integer "status"
     t.string "title"
@@ -243,7 +268,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_17_114112) do
     t.index ["status"], name: "index_conversation_threads_on_status"
   end
 
-  create_table "customer_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "customer_records", force: :cascade do |t|
     t.string "code"
     t.string "name"
     t.string "first_name"

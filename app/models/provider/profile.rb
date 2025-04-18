@@ -10,6 +10,8 @@ module Provider
     include HasManyContacts
     include CodeHashids
 
+    audited except: %i[embedding]
+
     code_hashids_fields(
       :full_name,
       :birth_date,

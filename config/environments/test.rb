@@ -58,4 +58,11 @@ Rails.application.configure do
   config.active_job.queue_adapter = :test
   config.good_job.execution_mode  = :inline
   config.cache_classes            = true
+
+  # NOTE: semantic logging config
+  config.semantic_logger.backtrace_level = :debug
+  config.colorize_logging                = true
+  config.rails_semantic_logger.format    = :color
+
+  config.log_level = :info
 end

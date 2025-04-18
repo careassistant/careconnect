@@ -48,6 +48,7 @@ RSpec.describe Provider::OperationAgent, type: :agent do
           end.to change(Customer::Record, :count).by(1)
 
           expect(conversation.owner.my_activities.where(key: 'customer_record.create')).to be_any
+          expect(created_customer.activities.where(key: 'customer_record.create')).to be_any
         end
       end
 

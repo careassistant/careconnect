@@ -165,7 +165,7 @@ ngrok http 3000
 
 [Reference Send API](https://developers.facebook.com/docs/messenger-platform/reference/send-api/)
 
-## endpoints
+## Webhook Endpoints
 
 ### /webhooks/messenger/assistant
 
@@ -240,16 +240,27 @@ https://templates.cloudonaut.io/en/stable/ec2/#amazon-linux-2-mutable-private
 > [!IMPORTANT] Parameters
 >
 > Name: careapp-apr25 (suffix month-year)
+>
 > ParentVPCStack: vpc
+>
 > ParentSSHBastionStack: ssh-bastion
+>
 > SubnetName: A Private
+>
 > KeyName: app
+>
 > IAMUserSSHAccess: true
+>
 > AmazonLinux2Version: 20241014.0
+>
 > RestoreImageId: ami-0bcaacde1147f42f7
+>
 > InstanceType: c8g.large
+>
 > IAMUserSSHAccess: true
+>
 > RootVolumeSize: 124 (GiB)
+>
 > Log / Backup Rentention: 5
 
 ### Init App Server
@@ -286,7 +297,8 @@ brew install colima
 ```sh
 colima start --edit
 ```
-> edit memory set to `8`
+
+> [!TIP] edit memory set to `8`
 
 ```sh
 export AWS_PROFILE=careconnect
@@ -304,7 +316,7 @@ docker build -t ${ECR_URI}/careconnect/app .
 
 #### manually build care_connect-cached-model
 
-> considering that on Dockerfile
+> [!INFO] considering that on Dockerfile
 > `COPY --from=care_connect-cached-model /careconnect/models /careconnect/models`
 > is commented out
 
@@ -345,17 +357,25 @@ bundle package --all-platforms
 
 # Kamal
 
-[!NOTE] will deploy the latest tag
-```sh
-bin/deploy.sh
-```
+> [!NOTE] will deploy the latest tag
+> ```sh
+> bin/deploy.sh
+> ```
 
-[!NOTE] will create a new tag
-```sh
-bin/deploy.sh 'tag message'
-```
+> [!NOTE] will create a new tag
+> ```sh
+> bin/deploy.sh tag message
+> ```
 
-[!TIP] tail web logs
-```sh
-kamal app logs -r web -f
-```
+> [!TIP] tail web logs
+> ```sh
+> kamal app logs -r web -f
+> ```
+
+# Public Activity and Audited
+
+> [!WARNING]
+> the polymorphic model uses id as integer, so model that uses `uuid`
+> will not work with public `activities` and `audits`
+>
+> see `doc/architecture.md` for more details

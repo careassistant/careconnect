@@ -7,6 +7,8 @@ class Organization < ApplicationRecord
   include Hashid::Rails
   include PublicActivity::Common
 
+  audited
+
   hashid_config alphabet: "ABCDEFGHIJKLMNPQRSTUVWXYZ1234567890", min_hash_length: 5
 
   enum :plan, {free: 0, paid: 1, enterprise: 2}, prefix: true
@@ -28,7 +30,11 @@ class Organization < ApplicationRecord
   # NOTE: subdomain. It can only contain lowercase letters,
   # the 26 letters of the English alphabet, numbers (0-9),
   # or hyphen/minus signs (-). It must start and end with a letter or number, not a hyphen.
-  validates :tenant_name, presence: true, uniqueness: true, format: {with: /\A[a-z0-9][a-z0-9\-]+[a-z0-9]\z/}
+  validates :tenant_name,
+    presence: true,
+    uniqueness: true,
+    length: {minimum: 10},
+    format: {with: /\A[a-z0-9][a-z0-9\-]+[a-z0-9]\z/}
 
   after_initialize :set_address
   before_validation :set_tenant_name, unless: :tenant_name?

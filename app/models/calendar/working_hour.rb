@@ -3,6 +3,7 @@
 module Calendar
   class WorkingHour < ApplicationRecord
     include ToStringAttributes
+    audited
 
     belongs_to :owner, polymorphic: true
 
