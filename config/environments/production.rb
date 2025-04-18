@@ -67,7 +67,7 @@ Rails.application.configure do
   config.action_mailer.raise_delivery_errors = true
   config.action_mailer.delivery_method = :smtp
   config.action_mailer.smtp_settings = {
-    address: "localhost",
+    address: "care_connect-mailpit",
     port: 1025,
     user_name: "zYSglBfHzzxKEMcB",
     password: "eMnSekF3l7fJJEKuybyILIB6X5ps51oA",
