@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.pull_request.merged == true # only merged pull requests must trigger this job
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           ref: master
           persist-credentials: false # otherwise, the token used is the GITHUB_TOKEN, instead of your personal access token.
@@ -46,7 +46,7 @@ jobs:
           echo "RELEASE_VERSION=$VERSION" >> $GITHUB_ENV
 
       - name: Create Release
-        uses: thomaseizinger/create-release@1.0.0
+        uses: thomaseizinger/create-release@2.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.QEN_CARECONNECT_GITHUB_WORKFLOW_TOKEN }}
         with:
@@ -60,7 +60,7 @@ jobs:
   #   runs-on: ubuntu-latest
   #   if: github.event_name == 'push' # only merged pull requests must trigger this job
   #   steps:
-  #     - uses: actions/checkout@v2
+  #     - uses: actions/checkout@v4
   #       with:
   #         ref: master
   #         persist-credentials: false # otherwise, the token used is the GITHUB_TOKEN, instead of your personal access token.
@@ -72,7 +72,7 @@ jobs:
   #         echo "RELEASE_VERSION=$CURRENT_RELEASE_VERSION" >> $GITHUB_ENV
   #
   #     - name: Create Release
-  #       uses: thomaseizinger/create-release@1.0.0
+  #       uses: thomaseizinger/create-release@2.0.0
   #       env:
   #         GITHUB_TOKEN: ${{ secrets.QEN_CARECONNECT_GITHUB_WORKFLOW_TOKEN }}
   #       with:
