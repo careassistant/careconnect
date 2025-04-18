@@ -37,7 +37,7 @@ RUN bundle exec bootsnap precompile app/ lib/
 # INFO: Precompiling assets for production without requiring secret RAILS_MASTER_KEY
 RUN --mount=type=secret,id=RAILS_MASTER_KEY \
   RAILS_MASTER_KEY=$(cat /run/secrets/RAILS_MASTER_KEY) \
-  APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
+  APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=5 ./bin/rails assets:precompile
 
 RUN rm -rf \
   ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache \
