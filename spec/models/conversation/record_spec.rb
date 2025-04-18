@@ -109,4 +109,31 @@ RSpec.describe Conversation::Record, type: :model do
       end
     end
   end
+
+  describe "#state_change" do
+    let(:fixture_file_path) { "spec/fixtures/models/conversation/llm_message_histories.txt" }
+
+    let(:historical_entries) do
+      File.readlines(
+        Rails.root.join(fixture_file_path)
+      )
+    end
+
+    let!(:seed_llm_messages) do
+      historical_entries.each do |message|
+        conversation.llm_messages[message] = Time.now.utc.to_f
+      end
+      conversation.llm_message_rehydrate
+    end
+
+    it "persist llm messages to threads and clear llm messages" do
+      expect do
+        conversation.state = "professional_management"
+        conversation.save
+        conversation.reload
+      end.to change(conversation, :threads).to(be_any)
+        .and change(conversation, :llm_messages).to(be_empty)
+        .and change { conversation.assistant.messages.count }.to(eq(1))
+    end
+  end
 end
