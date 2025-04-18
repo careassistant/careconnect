@@ -35,8 +35,10 @@
 - [x] Public activities gem
 - [x] Audited gem
 - [x] Conversation State changed needs to clear and commit llm_messages
-- [ ] Authorization Policies
 - [ ] Conversation cron job to archive expired conversation
+  - [ ] conversation `llm_message_histories` needs to filter `at` `1.hour.ago`
+- [ ] Authorization Policies
+- [ ] Account with multiple tenant update latest `current_tenant_name` on switch
 - [x] [Good Job health check probes](https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes)
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
