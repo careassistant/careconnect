@@ -6,7 +6,8 @@ module Calendar
     include VectorEmbedding
     include Hashid::Rails
     include PublicActivity::Common
-    audited
+
+    audited except: %i[embedding]
 
     hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
 

@@ -7,6 +7,7 @@ class Account < ApplicationRecord
   include Hashid::Rails
   include HasManyContacts
   include PublicActivity::Common
+
   audited
 
   hashid_config alphabet: "BCDEFGHIJKLMNOPQRSTUVWXYZ1234567890", min_hash_length: 6
@@ -15,7 +16,7 @@ class Account < ApplicationRecord
   has_many :affiliations, dependent: :destroy
   has_many :organizations, through: :affiliations
 
-  has_many :my_activities, as: :owner, class_name: 'PublicActivity::Activity'
+  has_many :my_activities, as: :owner, class_name: "PublicActivity::Activity"
 
   to_string :signup,
     attributes: [:code, :full_name]

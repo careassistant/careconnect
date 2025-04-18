@@ -8,7 +8,8 @@ module Customer
     include PgSearch
     include CodeHashids
     include PublicActivity::Common
-    audited
+
+    audited except: %i[embedding]
 
     code_hashids_fields(
       :full_name,

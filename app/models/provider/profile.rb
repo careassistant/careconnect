@@ -9,7 +9,8 @@ module Provider
     include Hashid::Rails
     include HasManyContacts
     include CodeHashids
-    audited
+
+    audited except: %i[embedding]
 
     code_hashids_fields(
       :full_name,
