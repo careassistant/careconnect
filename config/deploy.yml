@@ -4,6 +4,17 @@ service: care_connect
 # Name of the container image.
 image: careconnect/app
 
+x-web-healthcheck: &web-healthcheck
+  health-cmd: "curl -f http://localhost/up"
+  health-start-period: 10s
+  health-retries: 3
+  health-interval: 10s
+x-jobb-healthcheck: &job-healthcheck
+  health-cmd: "curl -f http://localhost:7001/status"
+  health-start-period: 10s
+  health-retries: 3
+  health-interval: 10s
+
 # Deploy to these servers.
 servers:
   web:
@@ -144,14 +155,3 @@ accessories:
       cpus: 1
 
 run_directory: /etc/kamal
-
-x-web-healthcheck: &web-healthcheck
-  health-cmd: "curl -f http://localhost/up"
-  health-start-period: 10s
-  health-retries: 3
-  health-interval: 10s
-x-jobb-healthcheck: &job-healthcheck
-  health-cmd: "curl -f http://localhost:7001/status"
-  health-start-period: 10s
-  health-retries: 3
-  health-interval: 10s
