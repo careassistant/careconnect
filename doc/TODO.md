@@ -34,6 +34,7 @@
 - [x] Account Sign Up linked to an existing organization
 - [x] Public activities gem
 - [x] Audited gem
+- [x] Conversation State changed needs to clear and commit llm_messages
 - [ ] Authorization Policies
 - [ ] Conversation cron job to archive expired conversation
 - [x] [Good Job health check probes](https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes)

@@ -33,6 +33,7 @@ module Conversation
 
     after_initialize :llm_message_rehydrate, if: :persisted?
     after_commit :commit_llm_messages, if: :status_archived?
+    after_commit :switch_agent_state, if: :saved_change_to_state?
 
     scope :latest, -> { where(last_message_at: 1.day.ago..) }
 
@@ -71,7 +72,7 @@ module Conversation
       return Account::SignUpAgent.new(conversation: self) if anonymous?
 
       case state
-      when 'professional_management'
+      when "professional_management"
         Provider::AdministrationAgent.new(conversation: self)
       else
         Provider::OperationAgent.new(conversation: self)
@@ -181,6 +182,14 @@ module Conversation
 
     def update_last_message_at(now: Time.zone.now)
       update(last_message_at: now)
+    end
+
+    def switch_agent_state
+      commit_llm_messages
+      llm_messages.clear
+      @agent     = nil
+      @assistant = nil
+      llm_message_rehydrate
     end
   end
 end
