@@ -13,7 +13,8 @@ module Webhooks
           conversation.update_last_message_at
 
         in { postback: { title: title, payload: payload, mid: _mid } } if get_started?(title)
-          create_demo_account # TODO: remove this once the app bot by fb is approved
+          # TODO: remove this once the app bot by fb is approved
+          create_demo_account if Organization.public?
           get_started(payload)
 
         in { postback: { title: _title, payload: assistant, mid: _mid } } if available_assistant?(assistant)
@@ -57,7 +58,7 @@ module Webhooks
       end
 
       def quick_replies_for(conversation)
-        if conversation.state == 'professional_management'
+        if conversation.state == "professional_management"
           [:show_pros, :add_pro]
         else
           [:show_available_pros, :queue_customer]
