@@ -36,7 +36,7 @@
 - [x] Audited gem
 - [ ] Authorization Policies
 - [ ] Conversation cron job to archive expired conversation
-- [ ] [Good Job health check probes](https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes)
+- [x] [Good Job health check probes](https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes)
 - [ ] Devise web ui signup
 - [ ] AWS SES integration
 - [ ] Scheduler checkin
