@@ -42,10 +42,10 @@ Rails.application.configure do
 
   # Don't care if the mailer can't send.
   config.action_mailer.raise_delivery_errors = true
-  config.action_mailer.delivery_method = :smtp # :letter_opener
-  config.action_mailer.smtp_settings = {
+  config.action_mailer.delivery_method       = :smtp # :letter_opener
+  config.action_mailer.smtp_settings         = {
     address: "localhost",
-    port: 1025,
+    port: 1025
   }
 
   # Make template changes take effect immediately.
@@ -92,4 +92,10 @@ Rails.application.configure do
   config.semantic_logger.backtrace_level = :debug
   config.colorize_logging                = true
   config.rails_semantic_logger.format    = :color
+
+  $stdout.sync = true
+  config.semantic_logger.add_appender(
+    io: $stdout,
+    formatter: config.rails_semantic_logger.format
+  )
 end
