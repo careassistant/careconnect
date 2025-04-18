@@ -385,3 +385,16 @@ bundle package --all-platforms
 ```sh
 docker run -d --restart unless-stopped --name=mailpit -p 8025:8025 -p 1025:1025 axllent/mailpit
 ```
+
+# cfn-hup Service disabled temporarily
+
+```sh
+sudo systemctl stop cfn-hup.service
+sudo systemctl disable cfn-hup.service
+```
+
+found in the logs i-0f395d031f0cdd850/var/log/cfn-hup.log
+that is believed to be the cause of server downtime
+```
+cfnbootstrap.packages.requests.exceptions.ConnectionError: HTTPConnectionPool(host='169.254.169.254', port=80): Max retries exceeded with url: /latest/api/token (Caused by NewConnectionError('<cfnbootstrap.packages.requests.packages.urllib3.connection.HTTPConnection object at 0xffffa6ad3370>: Failed to establish a new connection: [Errno 101] Network is unreachable'))
+```
