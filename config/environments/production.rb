@@ -63,13 +63,13 @@ Rails.application.configure do
   # config.solid_queue.connects_to = {database: {writing: :queue}}
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = {host: "helloassistant.care"}
-  config.action_mailer.raise_delivery_errors = true
-  config.action_mailer.delivery_method = :smtp
-  config.action_mailer.smtp_settings = {
-    address: "care_connect-mailpit",
-    port: 1025
-  }
+  config.action_mailer.default_url_options   = {host: "helloassistant.care"}
+  config.action_mailer.raise_delivery_errors = false # WARN: we don't deliver email on production
+  config.action_mailer.delivery_method       = :smtp
+  # config.action_mailer.smtp_settings = {
+  #   address: "care_connect-mailpit",
+  #   port: 1025
+  # }
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).
