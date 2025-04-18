@@ -40,14 +40,14 @@ if org.new_record?
   return
 end
 
-# # NOTE: unconfirmed account
-# account = create(:account, skip_confirmation: false, name: "", email: "account@example.com")
-# ap "--------------------------------------"
-# ap "Unconfirmed Account"
-# ap "--------------------------------------"
-# puts account.email.yellow
-# puts account.confirmation_token.purple
-# ap "--------------------------------------"
+# NOTE: unconfirmed account
+account = create(:account, skip_confirmation: false, name: "", email: "account@example.com")
+ap "--------------------------------------"
+ap "Unconfirmed Account"
+ap "--------------------------------------"
+puts account.email.yellow
+puts account.confirmation_token.purple
+ap "--------------------------------------"
 
 org.switch!
 
