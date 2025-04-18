@@ -17,6 +17,14 @@ servers:
         awslogs-region: us-west-2
         awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
         awslogs-stream: i-0f395d031f0cdd850/careapp-apr25/web
+    healthcheck:
+      # cmd: "curl -f http://localhost"
+      interval: 15s
+      port: 80
+      path: up
+    labels:
+      careapp: web
+
   job:
     hosts:
       - careapp-apr25
@@ -29,6 +37,17 @@ servers:
         awslogs-region: us-west-2
         awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
         awslogs-stream: i-0f395d031f0cdd850/careapp-apr25/good_job
+    env:
+      clear:
+        GOOD_JOB_MAX_THREADS: 5 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
+        GOOD_JOB_PROBE_PORT: 7001 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes
+    healthcheck:
+      # cmd: "curl -f http://localhost"
+      interval: 15s
+      port: 7001
+      path: status
+    labels:
+      careapp: job
 
 # traefik:
 #   image: traefik:v2.9
@@ -80,7 +99,6 @@ env:
     RAILS_LOG_LEVEL: info
 
     RAILS_MAX_THREADS: 5 # INFO: used in database pool
-    GOOD_JOB_MAX_THREADS: 5 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
 
 # Aliases are triggered with "bin/kamal <alias>". You can overwrite arguments on invocation:
 # "bin/kamal logs -r job" will tail logs from the first server in the job section.
