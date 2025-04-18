@@ -68,5 +68,10 @@ module CareConnect
     console do
       require_relative "console_chat"
     end
+
+    config.after_initialize do
+      Rails.logger.level           = :debug # NOTE: always debug on any environemtn
+      SemanticLogger.default_level = :info # NOTE: this seems to silence good job
+    end
   end
 end
