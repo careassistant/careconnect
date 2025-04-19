@@ -35,7 +35,7 @@
 - [x] Public activities gem
 - [x] Audited gem
 - [x] Conversation State changed needs to clear and commit llm_messages
-- [ ] Conversation cron job to archive expired conversation
+- [x] Conversation cron job to archive expired conversation
   - [ ] conversation `llm_message_histories` needs to filter `at` `1.hour.ago`
 - [ ] Authorization Policies
 - [ ] Account with multiple tenant update latest `current_tenant_name` on switch
