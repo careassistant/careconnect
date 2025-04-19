@@ -4,12 +4,6 @@ require "rails_helper"
 
 module Conversation
   RSpec.describe RecordArchiveJob, type: :job do
-    describe ".reschedule_or_perform_tomorrow" do
-      context "when there is a queued job" do
-      end
-
-      context "when there is no queued job" do
-      end
-    end
+    pending "add some examples to (or delete) #{__FILE__}"
   end
 end
