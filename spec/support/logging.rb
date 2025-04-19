@@ -3,6 +3,7 @@
 if ARGV.any?
   SemanticLogger.add_appender(
     io: $stdout,
+    level: :info,
     formatter: Rails.application.config.rails_semantic_logger.format
   )
 end

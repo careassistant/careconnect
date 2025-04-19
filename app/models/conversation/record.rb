@@ -34,7 +34,7 @@ module Conversation
     after_initialize :llm_message_rehydrate, if: :persisted?
     after_commit :commit_llm_messages, if: :status_archived?
     after_commit :switch_agent_state, if: :saved_change_to_state?
-    after_commit :archive_converstion, if: :status_active?
+    after_commit :archive_conversation, if: :status_active?
 
     scope :latest, -> { where(last_message_at: 1.day.ago..) }
 
@@ -194,7 +194,8 @@ module Conversation
     end
 
     def archive_conversation
-      RecordArchiveJob.reschedule_or_perform_tomorrow(id)
+      # INFO: this kinda basically works like a debounce
+      RecordArchiveJob.set(wait_until: 1.day.from_now).reschedule_or_perform_later(id)
     end
   end
 end

@@ -4,6 +4,7 @@ class ApplicationJob < ActiveJob::Base
   include Apartment::ActiveJob
   include SemanticLogger::Loggable
   include GoodJob::ActiveJobExtensions::Concurrency
+
   # Automatically retry jobs that encountered a deadlock
   # retry_on ActiveRecord::Deadlocked
 
@@ -19,6 +20,37 @@ class ApplicationJob < ActiveJob::Base
     # Timeout jobs after 10 minutes
     Timeout.timeout(10.minutes, JobTimeoutError) do
       block.call
+    end
+  end
+
+  class << self
+    def concurrency_key(*args)
+      [
+        Apartment::Tenant.current,
+        name,
+        args
+      ].flatten.join("-")
+    end
+  end
+
+  module GoodJobHelper
+    extend ActiveSupport::Concern
+
+    def reschedule_or_perform_later(...)
+      scheduled_job = scheduled_good_job(...)
+      if scheduled_job
+        scheduled_job.update_columns(scheduled_at: @options[:wait_until])
+      else
+        perform_later(...)
+      end
+    end
+
+    def scheduled_good_job(...)
+      unfinished_scheduled_good_job.find_by(concurrency_key: @job_class.concurrency_key(...))
+    end
+
+    def unfinished_scheduled_good_job
+      GoodJob::Job.where(finished_at: nil).where(scheduled_at: Time.zone.now..)
     end
   end
 end

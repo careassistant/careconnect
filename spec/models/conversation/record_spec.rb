@@ -136,4 +136,24 @@ RSpec.describe Conversation::Record, type: :model do
         .and change { conversation.assistant.messages.count }.to(eq(1))
     end
   end
+
+  describe "#archive_conversation" do
+    it "schedules record achive job for tomorrow" do
+      expect do
+        conversation.archive_conversation
+      end.to have_enqueued_job(Conversation::RecordArchiveJob)
+    end
+
+    context "with existing scheduled job", queue_adapter: :good_job do
+      let(:scheduled_job) { Conversation::RecordArchiveJob.set.scheduled_good_job(conversation.id) }
+      before { travel_to 1.hour.ago { conversation.archive_conversation } }
+
+      it "updates the queued scheduled job" do
+        expect do
+          conversation.archive_conversation
+          scheduled_job.reload
+        end.to change(scheduled_job, :scheduled_at)
+      end
+    end
+  end
 end
