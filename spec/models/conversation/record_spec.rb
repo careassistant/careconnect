@@ -54,8 +54,10 @@ RSpec.describe Conversation::Record, type: :model do
     end
 
     let!(:seed_llm_messages) do
-      historical_entries.each do |message|
-        conversation.llm_messages[message] = Time.now.utc.to_f
+      historical_entries.each_with_index do |json, index|
+        message = JSON.parse(json)
+        message['at'] = (Time.zone.now - index.minute).iso8601
+        conversation.llm_messages[message.to_json] = Time.now.utc.to_f
       end
       conversation.llm_message_rehydrate
     end
@@ -96,7 +98,7 @@ RSpec.describe Conversation::Record, type: :model do
     end
   end
 
-  xdescribe "#complete!" do
+  describe "#complete!" do
     context "when status is not failure" do
       it "runs the assistant and waits for completion" do
         # Add test logic here
@@ -120,8 +122,10 @@ RSpec.describe Conversation::Record, type: :model do
     end
 
     let!(:seed_llm_messages) do
-      historical_entries.each do |message|
-        conversation.llm_messages[message] = Time.now.utc.to_f
+      historical_entries.each_with_index do |json, index|
+        message = JSON.parse(json)
+        message['at'] = (Time.zone.now - index.minute).iso8601
+        conversation.llm_messages[message.to_json] = Time.now.utc.to_f
       end
       conversation.llm_message_rehydrate
     end
@@ -134,6 +138,49 @@ RSpec.describe Conversation::Record, type: :model do
       end.to change(conversation, :threads).to(be_any)
         .and change(conversation, :llm_messages).to(be_empty)
         .and change { conversation.assistant.messages.count }.to(eq(1))
+    end
+  end
+
+  describe "#archive_conversation" do
+    it "schedules record achive job for tomorrow" do
+      expect do
+        conversation.archive_conversation
+      end.to have_enqueued_job(Conversation::RecordArchiveJob)
+    end
+
+    context "with existing scheduled job", queue_adapter: :good_job do
+      let(:scheduled_job) { Conversation::RecordArchiveJob.set.scheduled_good_job(conversation.id) }
+      before { travel_to 1.hour.ago { conversation.archive_conversation } }
+
+      it "updates the queued scheduled job" do
+        expect do
+          conversation.archive_conversation
+          scheduled_job.reload
+        end.to change(scheduled_job, :scheduled_at)
+      end
+    end
+  end
+
+  describe '#llm_message_histories' do
+    let(:fixture_file_path) { "spec/fixtures/models/conversation/llm_message_histories.txt" }
+
+    let(:historical_entries) do
+      File.readlines(
+        Rails.root.join(fixture_file_path)
+      )
+    end
+
+    let!(:seed_llm_messages) do
+      historical_entries.each_with_index do |json, index|
+        message = JSON.parse(json)
+        message['at'] = (Time.zone.now - index.hour).iso8601
+        conversation.llm_messages[message.to_json] = Time.zone.now.to_f
+      end
+      conversation.llm_message_rehydrate
+    end
+
+    it "expire messages older than 1 hour" do
+      expect(conversation.llm_message_histories.count).to eq(1)
     end
   end
 end

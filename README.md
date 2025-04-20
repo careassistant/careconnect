@@ -109,7 +109,8 @@ bundle exec good_job start
 
 # Testing
 
-> [!TIP] VCR testing
+> [!TIP]
+> VCR testing
 > example with `vcr: { tag: :rerecord }` resets and rerecord cassettes
 > remove the tag once test is satified
 > source: [vcr tag rerecord](https://github.com/vcr/vcr/discussions/864#discussioncomment-3609844)
@@ -155,9 +156,15 @@ ngrok http 3000
 
 # Facebook Messenger
 
+> [!INFO]
+>
 > [Care Connect](https://www.messenger.com/t/571071729431174)
+> 
 
+> [!INFO]
+> 
 > [Care Connect Staging](https://www.messenger.com/t/662974030223561)
+>
 
 ## References
 
@@ -237,8 +244,8 @@ ssh careconnect-app
 
 https://templates.cloudonaut.io/en/stable/ec2/#amazon-linux-2-mutable-private
 
-> [!IMPORTANT] Parameters
->
+> [!IMPORTANT]
+> Parameters
 > Name: careapp-apr25 (suffix month-year)
 >
 > ParentVPCStack: vpc
@@ -298,7 +305,8 @@ brew install colima
 colima start --edit
 ```
 
-> [!TIP] edit memory set to `8`
+> [!TIP]
+> Edit memory set to `8`
 
 ```sh
 export AWS_PROFILE=careconnect
@@ -316,7 +324,8 @@ docker build -t ${ECR_URI}/careconnect/app .
 
 #### manually build care_connect-cached-model
 
-> [!INFO] considering that on Dockerfile
+> [!INFO]
+> considering that on Dockerfile
 > `COPY --from=care_connect-cached-model /careconnect/models /careconnect/models`
 > is commented out
 
@@ -357,17 +366,20 @@ bundle package --all-platforms
 
 # Kamal
 
-> [!NOTE] will deploy the latest tag
+> [!NOTE]
+> will deploy the latest tag
 > ```sh
 > bin/deploy.sh
 > ```
 
-> [!NOTE] will create a new tag
+> [!NOTE]
+> will create a new tag
 > ```sh
 > bin/deploy.sh tag message
 > ```
 
-> [!TIP] tail web logs
+> [!TIP]
+> tail web logs
 > ```sh
 > kamal app logs -r web -f
 > ```

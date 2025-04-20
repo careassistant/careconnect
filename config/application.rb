@@ -66,6 +66,7 @@ module CareConnect
     # config.active_record.migration_error = false
 
     console do
+      Rails.logger.level = :error
       require_relative "console_chat"
     end
 
