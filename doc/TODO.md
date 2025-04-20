@@ -38,6 +38,7 @@
 - [x] [Good Job health check probes](https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes)
 - [x] Conversation cron job to archive expired conversation
   - [x] conversation `llm_message_histories` needs to filter `at` `1.hour.ago`
+- [ ] Organization searchable
 - [ ] Devise web ui signup
   - [ ] email layout
   - [ ] use aws ses for sending email
