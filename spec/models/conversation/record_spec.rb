@@ -54,8 +54,10 @@ RSpec.describe Conversation::Record, type: :model do
     end
 
     let!(:seed_llm_messages) do
-      historical_entries.each do |message|
-        conversation.llm_messages[message] = Time.now.utc.to_f
+      historical_entries.each_with_index do |json, index|
+        message = JSON.parse(json)
+        message['at'] = (Time.zone.now - index.minute).iso8601
+        conversation.llm_messages[message.to_json] = Time.now.utc.to_f
       end
       conversation.llm_message_rehydrate
     end
@@ -120,8 +122,10 @@ RSpec.describe Conversation::Record, type: :model do
     end
 
     let!(:seed_llm_messages) do
-      historical_entries.each do |message|
-        conversation.llm_messages[message] = Time.now.utc.to_f
+      historical_entries.each_with_index do |json, index|
+        message = JSON.parse(json)
+        message['at'] = (Time.zone.now - index.minute).iso8601
+        conversation.llm_messages[message.to_json] = Time.now.utc.to_f
       end
       conversation.llm_message_rehydrate
     end

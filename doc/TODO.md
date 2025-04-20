@@ -37,7 +37,7 @@
 - [x] Conversation State changed needs to clear and commit llm_messages
 - [x] [Good Job health check probes](https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes)
 - [x] Conversation cron job to archive expired conversation
-  - [ ] conversation `llm_message_histories` needs to filter `at` `1.hour.ago`
+  - [x] conversation `llm_message_histories` needs to filter `at` `1.hour.ago`
 - [ ] Devise web ui signup
   - [ ] email layout
   - [ ] use aws ses for sending email

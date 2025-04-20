@@ -41,7 +41,7 @@ RSpec.describe Webhooks::Messenger::RouteMessaging, type: :model do
           .to_return(status: 200, body: "{}", headers: {"Content-Type" => "application/json;charset=utf-8"})
       end
 
-      it "creates demo account and gets started" do
+      it "creates demo account and gets started", :public_tenant do
         expect do
           route_messaging.call(messaging)
           conversation.reload
