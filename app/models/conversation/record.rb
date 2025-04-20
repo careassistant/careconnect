@@ -166,11 +166,30 @@ module Conversation
     def llm_message_histories
       return [] unless llm_messages.any?
 
-      message_class = assistant.messages.first.class
-      llm_messages.max(LLM_MESSAGE_LIMIT).reverse.map do |json|
-        hash = JSON.parse(json)
-        YAML.load(hash.fetch("yaml"), permitted_classes: [message_class])
+      message_class     = assistant.messages.first.class
+      expire_tool_calls = []
+      llm_messages.max(LLM_MESSAGE_LIMIT).reverse.filter_map do |json|
+        hash = JSON.parse(json).with_indifferent_access
+
+        next unless (at = hash[:at]) && (yaml = hash[:yaml])
+
+        timestamp     = Time.zone.parse(at)
+        message       = YAML.load(yaml, permitted_classes: [message_class])
+        tool_call_ids = message.tool_calls.map { |h| h["id"] }
+
+        if message.role == "assistant" && tool_call_ids.any? && timestamp <= 1.hour.ago
+          expire_tool_calls.concat(tool_call_ids)
+          nil
+        elsif expire_tool_call_result?(message, expire_tool_calls: expire_tool_calls)
+          nil
+        elsif timestamp >= 1.hour.ago
+          message
+        end
       end
+    end
+
+    def expire_tool_call_result?(message, expire_tool_calls: [])
+      message.role == "tool" && message.tool_call_id.present? && expire_tool_calls.include?(message.tool_call_id)
     end
 
     def llm_message_rehydrate

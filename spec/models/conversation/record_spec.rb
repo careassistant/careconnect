@@ -96,7 +96,7 @@ RSpec.describe Conversation::Record, type: :model do
     end
   end
 
-  xdescribe "#complete!" do
+  describe "#complete!" do
     context "when status is not failure" do
       it "runs the assistant and waits for completion" do
         # Add test logic here
@@ -154,6 +154,29 @@ RSpec.describe Conversation::Record, type: :model do
           scheduled_job.reload
         end.to change(scheduled_job, :scheduled_at)
       end
+    end
+  end
+
+  describe '#llm_message_histories' do
+    let(:fixture_file_path) { "spec/fixtures/models/conversation/llm_message_histories.txt" }
+
+    let(:historical_entries) do
+      File.readlines(
+        Rails.root.join(fixture_file_path)
+      )
+    end
+
+    let!(:seed_llm_messages) do
+      historical_entries.each_with_index do |json, index|
+        message = JSON.parse(json)
+        message['at'] = (Time.zone.now - index.hour).iso8601
+        conversation.llm_messages[message.to_json] = Time.zone.now.to_f
+      end
+      conversation.llm_message_rehydrate
+    end
+
+    it "expire messages older than 1 hour" do
+      expect(conversation.llm_message_histories.count).to eq(1)
     end
   end
 end
