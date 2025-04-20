@@ -237,30 +237,19 @@ ssh careconnect-app
 
 https://templates.cloudonaut.io/en/stable/ec2/#amazon-linux-2-mutable-private
 
-> [!IMPORTANT] Parameters
->
+> [!IMPORTANT]
+> Parameters
 > Name: careapp-apr25 (suffix month-year)
->
 > ParentVPCStack: vpc
->
 > ParentSSHBastionStack: ssh-bastion
->
 > SubnetName: A Private
->
 > KeyName: app
->
 > IAMUserSSHAccess: true
->
 > AmazonLinux2Version: 20241014.0
->
 > RestoreImageId: ami-0bcaacde1147f42f7
->
 > InstanceType: c8g.large
->
 > IAMUserSSHAccess: true
->
 > RootVolumeSize: 124 (GiB)
->
 > Log / Backup Rentention: 5
 
 ### Init App Server
@@ -298,7 +287,8 @@ brew install colima
 colima start --edit
 ```
 
-> [!TIP] edit memory set to `8`
+> [!TIP]
+> Edit memory set to `8`
 
 ```sh
 export AWS_PROFILE=careconnect
@@ -316,7 +306,8 @@ docker build -t ${ECR_URI}/careconnect/app .
 
 #### manually build care_connect-cached-model
 
-> [!INFO] considering that on Dockerfile
+> [!INFO]
+> considering that on Dockerfile
 > `COPY --from=care_connect-cached-model /careconnect/models /careconnect/models`
 > is commented out
 
@@ -357,17 +348,20 @@ bundle package --all-platforms
 
 # Kamal
 
-> [!NOTE] will deploy the latest tag
+> [!NOTE]
+> will deploy the latest tag
 > ```sh
 > bin/deploy.sh
 > ```
 
-> [!NOTE] will create a new tag
+> [!NOTE]
+> will create a new tag
 > ```sh
 > bin/deploy.sh tag message
 > ```
 
-> [!TIP] tail web logs
+> [!TIP]
+> tail web logs
 > ```sh
 > kamal app logs -r web -f
 > ```
