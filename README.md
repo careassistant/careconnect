@@ -109,7 +109,8 @@ bundle exec good_job start
 
 # Testing
 
-> [!TIP] VCR testing
+> [!TIP]
+> VCR testing
 > example with `vcr: { tag: :rerecord }` resets and rerecord cassettes
 > remove the tag once test is satified
 > source: [vcr tag rerecord](https://github.com/vcr/vcr/discussions/864#discussioncomment-3609844)
@@ -155,8 +156,10 @@ ngrok http 3000
 
 # Facebook Messenger
 
+> [!INFO]
 > [Care Connect](https://www.messenger.com/t/571071729431174)
 
+> [!INFO]
 > [Care Connect Staging](https://www.messenger.com/t/662974030223561)
 
 ## References
@@ -240,16 +243,27 @@ https://templates.cloudonaut.io/en/stable/ec2/#amazon-linux-2-mutable-private
 > [!IMPORTANT]
 > Parameters
 > Name: careapp-apr25 (suffix month-year)
+>
 > ParentVPCStack: vpc
+>
 > ParentSSHBastionStack: ssh-bastion
+>
 > SubnetName: A Private
+>
 > KeyName: app
+>
 > IAMUserSSHAccess: true
+>
 > AmazonLinux2Version: 20241014.0
+>
 > RestoreImageId: ami-0bcaacde1147f42f7
+>
 > InstanceType: c8g.large
+>
 > IAMUserSSHAccess: true
+>
 > RootVolumeSize: 124 (GiB)
+>
 > Log / Backup Rentention: 5
 
 ### Init App Server
