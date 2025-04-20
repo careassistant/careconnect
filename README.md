@@ -156,15 +156,11 @@ ngrok http 3000
 
 # Facebook Messenger
 
-> [!INFO]
->
+> [!NOTE]
 > [Care Connect](https://www.messenger.com/t/571071729431174)
-> 
 
-> [!INFO]
-> 
+> [!NOTE]
 > [Care Connect Staging](https://www.messenger.com/t/662974030223561)
->
 
 ## References
 
@@ -324,7 +320,7 @@ docker build -t ${ECR_URI}/careconnect/app .
 
 #### manually build care_connect-cached-model
 
-> [!INFO]
+> [!NOTE]
 > considering that on Dockerfile
 > `COPY --from=care_connect-cached-model /careconnect/models /careconnect/models`
 > is commented out
