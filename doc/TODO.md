@@ -39,6 +39,8 @@
 - [x] Conversation cron job to archive expired conversation
   - [x] conversation `llm_message_histories` needs to filter `at` `1.hour.ago`
 - [ ] Organization searchable
+- [ ] Basic Home WIP
+  - [ ] Privacy Policy
 - [ ] Devise web ui signup
   - [ ] email layout
   - [ ] use aws ses for sending email
