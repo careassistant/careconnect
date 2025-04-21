@@ -6,8 +6,20 @@ class Organization < ApplicationRecord
   include HasManyContacts
   include Hashid::Rails
   include PublicActivity::Common
+  include PgSearch
 
   audited
+
+  pg_search_scope(
+    :search_name,
+    against: [:name],
+    using: {
+      tsearch: {
+        dictionary: "english",
+        tsvector_column: "tsv_name"
+      }
+    }
+  )
 
   hashid_config alphabet: "ABCDEFGHIJKLMNPQRSTUVWXYZ1234567890", min_hash_length: 5
 

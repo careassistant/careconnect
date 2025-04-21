@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_04_17_142617) do
+ActiveRecord::Schema[8.0].define(version: 2025_04_21_121425) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "shared_extensions.hstore"
@@ -430,10 +430,12 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_17_142617) do
     t.jsonb "features"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.tsvector "tsv_name"
     t.index ["addons"], name: "index_organizations_on_addons"
     t.index ["plan"], name: "index_organizations_on_plan"
     t.index ["status"], name: "index_organizations_on_status"
     t.index ["tenant_name"], name: "index_organizations_on_tenant_name"
+    t.index ["tsv_name"], name: "index_organizations_on_tsv_name", using: :gin
   end
 
   create_table "patient_accounts", force: :cascade do |t|
