@@ -42,6 +42,7 @@
 - [ ] Devise web ui signup
   - [ ] email layout
   - [ ] use aws ses for sending email
+- [ ] Messenger invite using [ref parameter](https://developers.facebook.com/docs/messenger-platform/discovery/m-me-links)
 - [ ] Authorization Policies
 - [ ] Account with multiple tenant update latest `current_tenant_name` on switch
 - [ ] Scheduler checkin
