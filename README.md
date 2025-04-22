@@ -406,3 +406,13 @@ that is believed to be the cause of server downtime
 ```
 cfnbootstrap.packages.requests.exceptions.ConnectionError: HTTPConnectionPool(host='169.254.169.254', port=80): Max retries exceeded with url: /latest/api/token (Caused by NewConnectionError('<cfnbootstrap.packages.requests.packages.urllib3.connection.HTTPConnection object at 0xffffa6ad3370>: Failed to establish a new connection: [Errno 101] Network is unreachable'))
 ```
+
+# Tailwind and bin/importmapt
+
+```sh
+bin/importmap pin react
+bin/importmap pin react-dom
+bin/importmap pin react-use-measure
+bin/importmap pin @headlessui/react
+bin/importmap pin @heroicons/react
+```
