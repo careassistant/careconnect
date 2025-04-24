@@ -47,6 +47,7 @@ gem "phonelib"
 gem "propshaft"
 gem "puma", ">= 5.0"
 gem "public_activity"
+gem "pry-rails" # Enable pry in console automatically
 gem "rails", "~> 8.0.1" # gem "rack-attack" gem "rails-healthcheck"
 gem "rails_semantic_logger"
 gem "redis-objects"
@@ -76,7 +77,6 @@ group :development, :test do
   gem "i18n-debug"
   gem "pgcli-rails"
   gem "pry-doc"
-  gem "pry-rails" # Enable pry in console automatically
   gem "pry-stack_explorer" # Enable pry in console automatically
   gem "rspec-rails"
   gem "shoulda-matchers"
