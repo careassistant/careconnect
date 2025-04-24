@@ -23,7 +23,8 @@ fi
 
 export AWS_PROFILE=careconnect
 RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
-aws s3 sync --acl 'public-read' public/assets s3://cdn.helloassistant.care/assets
+# aws s3 sync --acl 'public-read' public/assets s3://cdn.helloassistant.care/assets
+aws s3 sync public/assets s3://cdn.helloassistant.care/assets
 
 git pull --tags
 export RELEASE_VERSION=$(git describe --tags --abbrev=0)
