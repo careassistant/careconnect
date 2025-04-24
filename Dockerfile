@@ -65,7 +65,7 @@ WORKDIR /careconnect
 # INFO: Run and own only the runtime files as a non-root user for security
 RUN groupadd --system --gid 1000 careconnect && \
     useradd careconnect --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
-    chown -R careconnect:careconnect db log storage tmp
+    chown -R careconnect:careconnect db log storage tmp app/javascript 
 USER 1000:1000
 
 # INFO: Entrypoint prepares the database.
