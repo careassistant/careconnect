@@ -30,9 +30,10 @@ echo "Checkout ${RELEASE_VERSION}"
 git checkout $RELEASE_VERSION
 
 echo "Precompile assets"
+rm -Rf public/assets
 RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
-# aws s3 sync --acl 'public-read' public/assets s3://cdn.helloassistant.care/assets
 export AWS_PROFILE=careconnect
+# aws s3 sync --acl 'public-read' public/assets s3://cdn.helloassistant.care/assets
 aws s3 sync public/assets s3://cdn.helloassistant.care/assets
 
 export AWS_PROFILE=careconnect
