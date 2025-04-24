@@ -39,6 +39,8 @@ RUN --mount=type=secret,id=RAILS_MASTER_KEY \
   RAILS_MASTER_KEY=$(cat /run/secrets/RAILS_MASTER_KEY) \
   APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
 
+# aws s3 sync --acl 'public-read' --quiet public/assets s3://${CDN_S3_BUCKET}/assets
+
 RUN rm -rf \
   ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache \
   "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git \
