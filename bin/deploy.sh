@@ -21,11 +21,6 @@ if ! git describe --exact-match --tags HEAD > /dev/null 2>&1; then
   git push
 fi
 
-export AWS_PROFILE=careconnect
-RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
-# aws s3 sync --acl 'public-read' public/assets s3://cdn.helloassistant.care/assets
-aws s3 sync public/assets s3://cdn.helloassistant.care/assets
-
 git pull --tags
 export RELEASE_VERSION=$(git describe --tags --abbrev=0)
 current_branch=$(git rev-parse --abbrev-ref HEAD)
@@ -33,6 +28,12 @@ echo "You are on branch: $current_branch"
 
 echo "Checkout ${RELEASE_VERSION}"
 git checkout $RELEASE_VERSION
+
+echo "Precompile assets"
+RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
+# aws s3 sync --acl 'public-read' public/assets s3://cdn.helloassistant.care/assets
+export AWS_PROFILE=careconnect
+aws s3 sync public/assets s3://cdn.helloassistant.care/assets
 
 export AWS_PROFILE=careconnect
 echo "Deploying ${RELEASE_VERSION}"

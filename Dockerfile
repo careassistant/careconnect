@@ -34,10 +34,11 @@ COPY . .
 # INFO: Precompile bootsnap code for faster boot times
 RUN bundle exec bootsnap precompile app/ lib/
 
-# INFO: Precompiling assets for production without requiring secret RAILS_MASTER_KEY
-RUN --mount=type=secret,id=RAILS_MASTER_KEY \
-  RAILS_MASTER_KEY=$(cat /run/secrets/RAILS_MASTER_KEY) \
-  APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
+# WARN: assets:precompile happens in bin/deploy.sh
+# # INFO: Precompiling assets for production without requiring secret RAILS_MASTER_KEY
+# RUN --mount=type=secret,id=RAILS_MASTER_KEY \
+#   RAILS_MASTER_KEY=$(cat /run/secrets/RAILS_MASTER_KEY) \
+#   APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
 
 # aws s3 sync --acl 'public-read' --quiet public/assets s3://${CDN_S3_BUCKET}/assets
 
