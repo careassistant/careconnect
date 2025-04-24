@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+  <head>
+    <%= capybara_lockstep if defined?(Capybara::Lockstep) %>
+    <title><%= content_for?(:title) ? strip_tags(yield(:title)) : t(:company_name) %></title>
+    <meta name="apple-mobile-web-app-title" content="Care Connect" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
+    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
+    <link rel="icon" href="<%= asset_path('icon.png') %>" type="image/png">
+    <link rel="apple-touch-icon" href="<%= asset_path('icon.png') %>">
+    <link rel="icon" href="<%= asset_path('icon.svg') %>" type="image/svg+xml">
+
+    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    <%= stylesheet_link_tag :app %>
+    <%= javascript_importmap_tags %>
+    <%= Sentry.get_trace_propagation_meta.html_safe %>
+    <%= yield :import_module_tag %>
+  </head>
+
+  <%= yield %>
+</html>

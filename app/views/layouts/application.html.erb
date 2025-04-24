@@ -1,31 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <%= capybara_lockstep if defined?(Capybara::Lockstep) %>
-    <title><%= content_for?(:title) ? strip_tags(yield(:title)) : "Care Connect" %></title>
-    <meta name="apple-mobile-web-app-title" content="Care Connect">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <%= csrf_meta_tags %>
-    <%= csp_meta_tag %>
-
-    <%= yield :head %>
-
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
-    <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
-
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
-    <%= stylesheet_link_tag :app %>
-    <%= javascript_importmap_tags %>
-    <%= Sentry.get_trace_propagation_meta.html_safe %>
-  </head>
-
-  <body>
-    <%= yield %>
-  </body>
-</html>
+<%= render 'layouts/base' do %>
+<body class="flex flex-col min-h-screen text-gray-950 antialiased">
+  <main class="flex-grow">
+    <div class="relative mx-auto max-w-7xl">
+      <div
+        class="absolute -top-44 -right-60 h-60 w-[36rem] transform-gpu md:right-0 bg-linear-115 from-[#fff1be] from-28% via-[#ee87cb] via-70% to-[#b060ff] rotate-[-10deg] rounded-full blur-3xl"
+      ></div>
+    </div>
+    <div class="px-6 lg:px-8">
+      <div class="mx-auto max-w-2xl lg:max-w-7xl">
+        <%= render "layouts/header" %>
+        <%= yield %>
+      </div>
+    </div>
+  </main>
+  <%= render "layouts/footer" %>
+</body>
+<% end %>
