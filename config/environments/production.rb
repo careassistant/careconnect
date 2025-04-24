@@ -108,4 +108,7 @@ Rails.application.configure do
     io: $stdout,
     formatter: config.rails_semantic_logger.format
   )
+
+  # NOTE: disable Link header
+  config.action_view.preload_links_header = false
 end
