@@ -21,6 +21,10 @@ if ! git describe --exact-match --tags HEAD > /dev/null 2>&1; then
   git push
 fi
 
+export AWS_PROFILE=careconnect
+RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
+aws s3 sync --acl 'public-read' public/assets s3://cdn.helloassistant.care/assets
+
 git pull --tags
 export RELEASE_VERSION=$(git describe --tags --abbrev=0)
 current_branch=$(git rev-parse --abbrev-ref HEAD)
