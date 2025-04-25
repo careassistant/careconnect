@@ -52,6 +52,8 @@
 - [ ] rubocop fixes
 - [ ] install vLLM
   - [ ] setup vLLM using gemma3
+- [ ] Active Storage secure uploaded files, presigned url in cdn
+  - NOTE: current bucket policy only allows `/assets/*` get object access, for security
 
 ## Research vLLM vs ollama
 
