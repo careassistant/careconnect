@@ -21,13 +21,11 @@ MessengerAssistant::FacebookPage.new.setup_get_started if Organization.public?
 
 org = Organization.find_or_initialize_by(name: "Acme", tenant_name: "acme-dev-01")
 if org.new_record?
-  org.save!
   begin
-    Apartment::Tenant.create(org.tenant_name)
-  rescue Apartment::TenantExists
     Apartment::Tenant.drop(org.tenant_name)
-    Apartment::Tenant.create(org.tenant_name)
+  rescue Apartment::TenantNotFound
   end
+  org.save!(context: :create_tenant)
   email, password, = Admin.register("su@helloassistant.care")
   ap "--------------------------------------"
   ap "Admin User"
