@@ -51,6 +51,7 @@ ap "--------------------------------------"
 
 org.switch!
 
+Rails.logger.level = :info
 create(:conversation_record, owner: create(:account))
 create_list(:provider_profile, 3)
 create_list(:customer_record, 10)

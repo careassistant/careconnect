@@ -14,6 +14,8 @@ module VectorEmbedding
 
     scope :browse, -> { select(columns.map(&:name) - %w[embedding tsv_name]) }
 
+    self.attributes_for_inspect = columns.map(&:name) - %w[embedding tsv_name]
+
     # def llm
     #   @llm ||= Langchain::LLM::OpenAI.new(
     #     api_key: ENV["OPENAI_API_KEY"],

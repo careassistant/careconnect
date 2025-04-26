@@ -19,27 +19,55 @@ RSpec.describe Customer::QueueTool, type: :tool do
   let(:timezone) { org.timezone }
   let(:holidays) { org.schedules.on(Time.zone.now.beginning_of_day).map(&:upcoming_date) }
 
-  around(:example) do |example|
+  let(:current_working_hour) { '9am' }
+
+  around(:example, :within_working_hours) do |example|
     WorkingHourSchedule::AvailableSchedule.new(
       working_hours: working_hours,
       timezone: timezone,
       holidays: holidays
     ).eval do
-      travel_to WorkingHours.advance_to_working_time(Chronic.parse("9am", now: Time.zone.now)) do
+      travel_to WorkingHours.advance_to_working_time(Chronic.parse(current_working_hour, now: Time.zone.now)) do
         example.run
       end
     end
   end
 
+  around(:example, :outside_working_hours) do |example|
+    travel_to Chronic.parse(current_working_hour, now: Time.zone.now) do
+      example.run
+    end
+  end
+
   describe "#queue_to_any_pros" do
-    it "queues a customer to any available pros" do
+    it "queues a customer to any available pros", :within_working_hours do
       expect do
         queue_tool.queue_to_any_pros(customer_code: customer.code)
       end.to change { org.events.list(customer: customer).any? }.to(be_truthy)
     end
+
+    context "when outside working hour", :outside_working_hours do
+      let(:current_working_hour) { '6am' }
+
+      it "queues a customer to any available pros" do
+        expect do
+          queue_tool.queue_to_any_pros(customer_code: customer.code)
+          customer.reload
+        end.to change { org.events.list(customer: customer).any? }.to(be_truthy)
+          .and change(customer, :booked_events).to(be_any)
+      end
+    end
+
+    context "when there is no working hours available" do
+      before { org.working_hours.delete_all }
+
+      it "fails for invalid booking time" do
+        expect(queue_tool.queue_to_any_pros(customer_code: customer.code)).to include('Failure')
+      end
+    end
   end
 
-  describe "#queue_to_pro" do
+  describe "#queue_to_pro", :within_working_hours do
     it "queues a customer to a specific pro" do
       expect do
         queue_tool.queue_to_pro(customer_code: customer.code, profile_code: pro.code)
@@ -47,7 +75,7 @@ RSpec.describe Customer::QueueTool, type: :tool do
     end
   end
 
-  describe "#waiting_list" do
+  describe "#waiting_list", :within_working_hours do
     let!(:booked_customer_any_pro) do
       create(
         :calendar_event,
@@ -77,7 +105,7 @@ RSpec.describe Customer::QueueTool, type: :tool do
     end
   end
 
-  describe "#in_session_list" do
+  describe "#in_session_list", :within_working_hours do
     let!(:booked_customer_any_pro) do
       create(
         :calendar_event,
@@ -103,7 +131,7 @@ RSpec.describe Customer::QueueTool, type: :tool do
     end
   end
 
-  describe "#available_idle_pros" do
+  describe "#available_idle_pros", :within_working_hours do
     let!(:booked_customer_to_pro) do
       create(
         :calendar_event,
@@ -121,7 +149,7 @@ RSpec.describe Customer::QueueTool, type: :tool do
     end
   end
 
-  describe "#all_pros" do
+  describe "#all_pros", :within_working_hours do
     let!(:booked_customer_to_pro) do
       create(
         :calendar_event,
@@ -139,7 +167,7 @@ RSpec.describe Customer::QueueTool, type: :tool do
     end
   end
 
-  describe "#serve_customer" do
+  describe "#serve_customer", :within_working_hours do
     let!(:booked_customer_any_pro) do
       create(
         :calendar_event,
@@ -161,7 +189,7 @@ RSpec.describe Customer::QueueTool, type: :tool do
     end
   end
 
-  describe "#end_session" do
+  describe "#end_session", :within_working_hours do
     let!(:booked_customer_to_pro) do
       create(
         :calendar_event,

@@ -182,7 +182,14 @@ module Calendar
       in Failure(*)
         errors.add(:starts_at, :blocked)
 
-      in Success[:scheduled_slot_available, _datetime, working_hour]
+      in Success[:scheduled_slot_available, datetime, working_hour]
+        if working_hour.blank?
+          errors.add(
+            :working_hour,
+            :unavailable,
+            datetime: datetime,
+          )
+        end
         self.working_hour = working_hour
       end
     end

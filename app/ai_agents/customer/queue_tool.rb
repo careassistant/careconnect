@@ -91,7 +91,7 @@ module Customer
       customer = Record.browse.find_by!(code: customer_code) if customer_code.present?
 
       queue_list(
-        Organization.current.events.list(customer: customer).status_upcoming.to_a.concat(
+        Organization.current.events.browse.list(customer: customer).status_upcoming.to_a.concat(
           available_profiles.filter_map do |profile|
             profile.events.list(customer: customer).status_upcoming
           end.flatten
