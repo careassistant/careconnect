@@ -57,6 +57,7 @@ class Organization < ApplicationRecord
   end
 
   after_commit :create_tenant!, if: :create_tenant?
+  after_commit :setup_default_working_hours, on: :create
 
   to_string :signup,
     attributes: [:code, :name, :address]
@@ -138,6 +139,10 @@ class Organization < ApplicationRecord
       business_operation
       professional_management
     ]
+  end
+
+  def setup_default_working_hours
+    switch { working_hours.setup_default_working_hours }
   end
 
   class << self

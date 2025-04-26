@@ -45,11 +45,15 @@ RSpec.describe Account::SignUpAgent, type: :agent do
 
           Organization.switch do
             expect(Conversation::Record.status_archived).to be_any
+            expect(Conversation::Record.status_archived).to be_any
+            expect(Provider::Profile.all).to be_empty
+            expect(Calendar::WorkingHour.all).to be_empty
           end
 
-          Organization.switch("thompson-barbershop-malolos-ph") do
+          Organization.switch("thompson-barbershop-malolos-ph") do |org|
             expect(Provider::Profile.count).to be(1)
             expect(Provider::Profile.first.working_hours).to be_any
+            expect(org.working_hours).to be_any
           end
         end
       end

@@ -57,7 +57,7 @@ module WorkingHourSchedule
           WorkingHours.advance_to_working_time(Time.zone.now)
         end
 
-        book(datetime)
+        book(datetime || now)
       end
 
       def list(datetime: Time.zone.now, customer: nil)

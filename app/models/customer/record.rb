@@ -72,5 +72,7 @@ module Customer
     validates :email,
       length: {in: 6..256, allow_blank: true},
       format: {with: URI::MailTo::EMAIL_REGEXP, allow_blank: true}
+
+    has_many :booked_events, class_name: "Calendar::Event", as: :customer, dependent: :destroy
   end
 end

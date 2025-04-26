@@ -171,6 +171,21 @@ RSpec.describe Provider::OperationAgent, type: :agent do
             end.to change(booked_customer_to_pro, :owner).to(org)
           end
         end
+
+        context "when organization has no working hours specified" do
+          let(:customer) { build(:customer_record) }
+
+          before { org.working_hours.delete_all }
+
+          it "fails to queue customer to org" do
+            expect do
+              llm_chat("queue customer #{customer.full_name}")
+              llm_chat("born on april 1 1980, address catmon malolos bulacan, 09471398999")
+              llm_chat("yes")
+            end.to change(Customer::Record, :count).by(1)
+            expect(org.events.list).to be_empty
+          end
+        end
       end
 
       context "when serving queued customer to any pro" do
