@@ -35,21 +35,12 @@ RSpec.describe Webhooks::Messenger::RouteMessaging, type: :model do
     context "when postback is get started" do
       let(:messaging) { {postback: {title: "Get Started", payload: "payload", mid: "mid"}} }
 
-      let!(:graph_facebook_demo_account) do
-        stub_request(:post, "https://graph.facebook.com/v22.0/#{ENV.fetch("MESSENGER_ASSISTANT_PAGE_ID")}/messages?access_token=MESSENGER_ASSISTANT_TOKEN")
-          .with(body: include("Your demo account confirmation token"))
-          .to_return(status: 200, body: "{}", headers: {"Content-Type" => "application/json;charset=utf-8"})
-      end
-
       it "creates demo account and gets started", :public_tenant do
         expect do
           route_messaging.call(messaging)
           conversation.reload
         end.to change(conversation.queued_messages, :count).by(1)
           .and change(conversation, :last_message_at)
-          .and change(Account.where.not(confirmation_token: nil), :count).by(1)
-
-        expect(graph_facebook_demo_account).to have_been_requested
       end
     end
 
@@ -72,6 +63,25 @@ RSpec.describe Webhooks::Messenger::RouteMessaging, type: :model do
         expect do
           route_messaging.call(messaging)
         end.not_to change(conversation.queued_messages, :count)
+      end
+    end
+
+    context "when pulic tenant text is signed messenger_demo gid", :public_tenant do
+      let(:org) { Organization.last }
+      let(:messaging) do
+        {
+          message: {
+            text: org.to_signed_global_id(for: 'messenger_demo').to_s
+          }
+        }
+      end
+
+      it "confirms and link demo account to demo organization" do
+        expect do
+          route_messaging.call(messaging)
+          org.reload
+        end.to change(Account.all, :count).by(1)
+          .and change(org.accounts, :count).by(1)
       end
     end
   end
