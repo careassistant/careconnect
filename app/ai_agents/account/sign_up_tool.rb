@@ -117,6 +117,7 @@ class Account::SignUpTool < ApplicationTool
   rescue Apartment::TenantExists
     "Failure: #{Organization.t(:term)} #{org.tenant_name} exists"
   rescue => e
+    raise if Rails.env.test?
     Sentry.capture_exception(e)
     "Failure: #{e}"
   end

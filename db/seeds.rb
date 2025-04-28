@@ -14,10 +14,11 @@ require "factory_bot"
 # Include FactoryBot methods
 include FactoryBot::Syntax::Methods
 
+# NOTE: run rails db:seed:replant # to clear tables
+Rails.logger.level = :info
+
 # on public tenant setup facebook page
 MessengerAssistant::FacebookPage.new.setup_get_started if Organization.public?
-
-# NOTE: run rails db:seed:replant # to clear tables
 
 org = Organization.find_or_initialize_by(name: "Acme", tenant_name: "acme-dev-01")
 if org.new_record?
@@ -49,13 +50,18 @@ ap "--------------------------------------"
 
 org.switch!
 
-Rails.logger.level = :info
 create(:conversation_record, owner: create(:account))
 create_list(:provider_profile, 3)
 create_list(:customer_record, 10)
 
+ap "--------------------------------------"
+ap "Organization messenger_demo string"
+ap "--------------------------------------"
+puts Organization.current.to_signed_global_id(expires_in: 12.months, for: 'messenger_demo').to_s.purple
+ap "--------------------------------------"
+
 # INFO: practitioner/patient seeds below
-# --------------------------
+# --------------------------------------
 #
 # practitioner = create(:practitioner_account, :with_organizations, :setup_default_working_hours)
 #

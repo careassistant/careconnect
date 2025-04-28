@@ -8,13 +8,16 @@ module Webhooks
 
       def call(messaging)
         case messaging.with_indifferent_access
+        in { message: { text: text } } if text.strip.present? && Organization.public? && demo_account?(text)
+          create_and_confirm_demo_account
+          conversation.chat("demo account confirmed, congratulate the user")
+          conversation.chat("introduce yourself")
+
         in { message: { text: text } } if text.strip.present?
           conversation.chat(text)
           conversation.update_last_message_at
 
         in { postback: { title: title, payload: payload, mid: _mid } } if get_started?(title)
-          # TODO: remove this once the app bot by fb is approved
-          create_demo_account if Organization.public?
           get_started(payload)
 
         in { postback: { title: _title, payload: assistant, mid: _mid } } if available_assistant?(assistant)
@@ -65,14 +68,33 @@ module Webhooks
         end
       end
 
-      def create_demo_account
+      def create_and_confirm_demo_account
         email   = ["messenger-", messenger_contact.sender_id, "@example.com"].join
         account = Account.find_or_create_by!(email: email)
 
-        messenger_contact.reply(
-          "Your demo account confirmation token *#{account.confirmation_token}*",
-          by: conversation
+        Organization.current.affiliations.create!(account: account, roles:[:owner])
+
+        signup_tool = Account::SignUpTool.new(conversation: conversation)
+        signup_tool.confirm_account(
+          account_code: account.id,
+          account_name: ["demo user", messenger_contact.sender_id].join(' '),
+          organization_name: '_',
+          organization_address: '_',
+          profile_name: '_'
         )
+        @conversation = nil
+        signup_tool.associate_channel_to(account)
+      end
+
+      def demo_account?(gid)
+        # NOTE: to tag org as demo account
+        # Organization.current.to_signed_global_id(for: 'messenger_demo').to_s
+        org = GlobalID::Locator.locate_signed(gid, for: 'messenger_demo')
+        return false if org.blank?
+
+        org.switch! && true
+      rescue
+        false
       end
 
       def done

@@ -416,3 +416,6 @@ bin/importmap pin react-use-measure
 bin/importmap pin @headlessui/react
 bin/importmap pin @heroicons/react
 ```
+
+> [!TIP]
+> https://discuss.rubyonrails.org/t/importmap-or-jsbundling-i-use-both/87647
