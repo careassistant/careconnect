@@ -37,10 +37,10 @@ module Provider
         birth_date: birth_date
       )
 
-      profile.contacts.number!(identity: phone) if phone.present?
-      profile.contacts.address!(identity: address) if address.present?
-
       if profile.valid? && profile.save
+        profile.contacts.number!(identity: phone) if phone.present?
+        profile.contacts.address!(identity: address) if address.present?
+
         "Success: #{Profile.t(:term)} record created #{profile.to_string_json_ai}"
       else
         "Failure: Invalid #{profile.errors.full_messages.to_sentence} "
