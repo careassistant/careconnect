@@ -9,7 +9,6 @@ module Webhooks
       def call(messaging)
         case messaging.with_indifferent_access
         in { message: { text: text } } if text.strip.present? && Organization.public? && demo_account?(text)
-          # TODO: remove this once the app bot by fb is approved
           create_and_confirm_demo_account
           conversation.chat("demo account confirmed, congratulate the user")
           conversation.chat("introduce yourself")
