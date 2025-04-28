@@ -397,8 +397,26 @@ docker run -d --restart unless-stopped --name=mailpit -p 8025:8025 -p 1025:1025 
 # cfn-hup Service disabled temporarily
 
 ```sh
+systemctl list-units --type=service
+
 sudo systemctl stop cfn-hup.service
 sudo systemctl disable cfn-hup.service
+
+sudo systemctl stop acpid.service
+sudo systemctl stop atd.service
+sudo systemctl disable acpid.service
+sudo systemctl disable atd.service
+
+sudo systemctl stop amazon-ssm-agent.service
+sudo systemctl stop amazon-cloudwatch-agent.service
+sudo systemctl disable amazon-ssm-agent.service
+sudo systemctl disable amazon-cloudwatch-agent.service
+
+sudo systemctl stop getty@tty1.service
+sudo systemctl stop serial-getty@ttyS0.service
+sudo systemctl disable getty@tty1.service
+sudo systemctl disable serial-getty@ttyS0.service
+
 ```
 
 found in the logs i-0f395d031f0cdd850/var/log/cfn-hup.log
