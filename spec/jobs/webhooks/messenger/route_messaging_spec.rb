@@ -66,8 +66,10 @@ RSpec.describe Webhooks::Messenger::RouteMessaging, type: :model do
       end
     end
 
-    context "when pulic tenant text is signed messenger_demo gid", :public_tenant do
+    context "when public tenant text is signed messenger_demo gid", :public_tenant do
       let(:org) { Organization.last }
+      let!(:conversation) { create(:conversation_record, :latest, owner: messenger_contact, channel: messenger_contact) }
+      let!(:messenger_contact) { create(:contact_messenger) }
       let(:messaging) do
         {
           message: {
@@ -80,8 +82,11 @@ RSpec.describe Webhooks::Messenger::RouteMessaging, type: :model do
         expect do
           route_messaging.call(messaging)
           org.reload
+          messenger_contact.reload
         end.to change(Account.all, :count).by(1)
           .and change(org.accounts, :count).by(1)
+          .and change(messenger_contact, :owner).to(be_a(Account))
+          .and change { org.accounts.select(&:confirmed?).count }.by(1)
       end
     end
   end

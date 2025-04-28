@@ -57,7 +57,7 @@ create_list(:customer_record, 10)
 ap "--------------------------------------"
 ap "Organization messenger_demo string"
 ap "--------------------------------------"
-puts Organization.current.to_signed_global_id(for: 'messenger_demo').to_s.purple
+puts Organization.current.to_signed_global_id(expires_in: 12.months, for: 'messenger_demo').to_s.purple
 ap "--------------------------------------"
 
 # INFO: practitioner/patient seeds below

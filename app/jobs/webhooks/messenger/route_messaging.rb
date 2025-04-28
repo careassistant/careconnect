@@ -11,6 +11,8 @@ module Webhooks
         in { message: { text: text } } if text.strip.present? && Organization.public? && demo_account?(text)
           # TODO: remove this once the app bot by fb is approved
           create_and_confirm_demo_account
+          conversation.chat("demo account confirmed, congratulate the user")
+          conversation.chat("introduce yourself")
 
         in { message: { text: text } } if text.strip.present?
           conversation.chat(text)
@@ -76,11 +78,13 @@ module Webhooks
         signup_tool = Account::SignUpTool.new(conversation: conversation)
         signup_tool.confirm_account(
           account_code: account.id,
-          account_name: '_',
+          account_name: ["demo user", messenger_contact.sender_id].join(' '),
           organization_name: '_',
           organization_address: '_',
           profile_name: '_'
         )
+        @conversation = nil
+        signup_tool.associate_channel_to(account)
       end
 
       def demo_account?(gid)
