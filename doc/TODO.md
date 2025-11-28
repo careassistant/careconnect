@@ -55,6 +55,8 @@
 - [ ] Active Storage secure uploaded files, presigned url in cdn
   - NOTE: current bucket policy only allows `/assets/*` get object access, for security
 
+
+
 ## Research vLLM vs ollama
 
 https://aws.amazon.com/blogs/machine-learning/serving-llms-using-vllm-and-amazon-ec2-instances-with-aws-ai-chips/
