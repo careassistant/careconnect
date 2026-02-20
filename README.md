@@ -437,3 +437,11 @@ bin/importmap pin @heroicons/react
 
 > [!TIP]
 > https://discuss.rubyonrails.org/t/importmap-or-jsbundling-i-use-both/87647
+
+# LLAMA CPP
+
+```sh
+llama-server -hf ggml-org/gemma-3-1b-it-GGUF
+```
+
+# LICENSE
