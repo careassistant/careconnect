@@ -1,5 +1,66 @@
 # Model Associations
 
+## Entity Relationship Diagram
+
+> `::` replaced with `_` in entity names (Mermaid limitation).
+> Polymorphic associations are annotated with `(poly)`.
+
+```mermaid
+erDiagram
+
+    %% ── PUBLIC SCHEMA ──────────────────────────────────────────────────────
+
+    Account         ||--o{ Affiliation        : "has_many"
+    Organization    ||--o{ Affiliation        : "has_many"
+
+    Account         ||--o{ Identity           : "has_many (as :user)"
+    Admin           ||--o{ Identity           : "has_many (as :user)"
+
+    Account         ||--o{ Contact_Record     : "has_many (poly :owner)"
+    Organization    ||--o{ Contact_Record     : "has_many (poly :owner)"
+
+    Contact_Record  ||--o| Contact_Messenger  : "STI subtype"
+    Contact_Record  ||--o| Contact_FacebookPage : "STI subtype"
+
+    %% ── PATIENT — PUBLIC ───────────────────────────────────────────────────
+
+    Patient_Account ||--o{ Patient_Record     : "has_many"
+    Patient_Account ||--o{ Patient_Permission : "has_many"
+    Patient_Permission }o--|| Practitioner_Organization : "belongs_to :provider"
+
+    Patient_Record  ||--o{ Patient_Journal       : "has_many"
+    Patient_Record  ||--o{ Patient_ClinicalTest  : "has_many"
+
+    %% ── TENANT SCHEMA ───────────────────────────────────────────────────────
+
+    Provider_Profile ||--o{ Calendar_Schedule    : "has_many (poly :owner)"
+    Provider_Profile ||--o{ Calendar_WorkingHour : "has_many (poly :owner)"
+    Provider_Profile ||--o{ Calendar_Event       : "has_many (poly :owner)"
+
+    Calendar_WorkingHour ||--o{ Calendar_Event   : "has_many"
+    Calendar_Event       }o--o| Calendar_WorkingHour : "belongs_to (optional)"
+
+    Customer_Record  ||--o{ Calendar_Event       : "has_many :booked_events (poly :customer)"
+
+    Calendar_Event   ||--o{ Calendar_Attendee    : "has_many"
+
+    %% ── CONVERSATION ────────────────────────────────────────────────────────
+
+    Account              ||--o{ Conversation_Record : "has_many (poly :owner)"
+    Contact_Messenger    ||--o{ Conversation_Record : "has_many (poly :channel)"
+    Contact_FacebookPage }o--o{ Conversation_Record : "used as :recipient (poly)"
+
+    Conversation_Record  ||--o{ Conversation_Thread : "has_many"
+
+    %% ── PRACTITIONER ────────────────────────────────────────────────────────
+
+    Practitioner_Account      ||--o{ Practitioner_Record : "has_many"
+    Practitioner_Organization ||--o{ Practitioner_Record : "has_many :associates"
+    Account                   ||--o{ Practitioner_Record : "has_many (belongs_to)"
+```
+
+---
+
 ## Notation
 
 ```
