@@ -1,5 +1,3 @@
-import { Guides } from "@/components/Guides";
-import { Resources } from "@/components/Resources";
 import { HeroPattern } from "@/components/HeroPattern";
 import { Chat } from "@/features/Chat";
 
@@ -14,9 +12,6 @@ export function HomePage() {
             <Chat />
           </div>
         </div>
-
-        <Guides />
-        <Resources />
       </article>
     </>
   );

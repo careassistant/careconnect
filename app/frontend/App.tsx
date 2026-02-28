@@ -1,6 +1,7 @@
 import { Outlet, Route, Routes } from "react-router-dom";
 
-import { Layout } from "@/components/Layout";
+import { DefaultLayout } from "@/layouts/DefaultLayout";
+import { ChatLayout } from "@/layouts/ChatLayout";
 import { type Section } from "@/components/SectionProvider";
 import { Providers } from "@/providers";
 
@@ -166,13 +167,25 @@ const allSections: Record<string, Array<Section>> = {
   ],
 };
 
-function AppLayout() {
+function AppDefaultLayout() {
   return (
     <Providers>
       <div className="w-full">
-        <Layout allSections={allSections}>
+        <DefaultLayout allSections={allSections}>
           <Outlet />
-        </Layout>
+        </DefaultLayout>
+      </div>
+    </Providers>
+  );
+}
+
+function AppChatLayout() {
+  return (
+    <Providers>
+      <div className="w-full">
+        <ChatLayout allSections={allSections}>
+          <Outlet />
+        </ChatLayout>
       </div>
     </Providers>
   );
@@ -181,8 +194,10 @@ function AppLayout() {
 export default function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route element={<AppChatLayout />}>
         <Route path="/" element={<HomePage />} />
+      </Route>
+      <Route element={<AppDefaultLayout />}>
         <Route path="/quickstart" element={<QuickstartPage />} />
         <Route path="/sdks" element={<SdksPage />} />
         <Route path="/authentication" element={<AuthenticationPage />} />

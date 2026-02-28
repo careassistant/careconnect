@@ -3,6 +3,8 @@ import { Note } from "@/components/mdx";
 import { Feedback } from "@/components/Feedback";
 import { Prose } from "@/components/Prose";
 import { Heading } from "@/components/Heading";
+import { Guides } from "@/components/Guides";
+import { Resources } from "@/components/Resources";
 
 function CodeBlock({ title, children }: { title?: string; children: string }) {
   return (
@@ -100,6 +102,8 @@ npm install @example/protocol-api --save`}
           </li>
         </ul>
       </Prose>
+      <Guides />
+      <Resources />
       <footer className="mx-auto mt-16 w-full max-w-2xl lg:max-w-5xl">
         <Feedback />
       </footer>

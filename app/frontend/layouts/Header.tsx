@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { forwardRef } from "react";
 
 import { Button } from "@/components/Button";
-import { Logo } from "@/components/Logo";
+import { Logo } from "@/layouts/Logo";
 import {
   MobileNavigation,
   useIsInsideMobileNavigation,

@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 
 import { Button } from "@/components/Button";
-import { navigation } from "@/components/Navigation";
+import { navigation } from "@/layouts/Navigation";
 
 function PageLink({
   label,

@@ -1,13 +1,12 @@
 import { motion } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
-import { Logo } from "@/components/Logo";
-import { Navigation } from "@/components/Navigation";
+import { Header } from "@/layouts/Header";
+import { Logo } from "@/layouts/Logo";
+import { Navigation } from "@/layouts/Navigation";
 import { SectionProvider, type Section } from "@/components/SectionProvider";
 
-export function Layout({
+export function ChatLayout({
   children,
   allSections,
 }: {
@@ -35,7 +34,6 @@ export function Layout({
         </motion.header>
         <div className="relative flex h-full flex-col px-4 pt-14 sm:px-6 lg:px-8">
           <main className="flex-auto">{children}</main>
-          <Footer />
         </div>
       </div>
     </SectionProvider>
