@@ -5,7 +5,8 @@ import { ChatLayout } from "@/layouts/ChatLayout";
 import { type Section } from "@/components/SectionProvider";
 import { Providers } from "@/providers";
 
-import { HomePage } from "@/pages/HomePage";
+// import { HomePage } from "@/pages/HomePage";
+import { ChatPage } from "@/pages/ChatPage";
 import { QuickstartPage } from "@/pages/QuickstartPage";
 import { SdksPage } from "@/pages/SdksPage";
 import { AuthenticationPage } from "@/pages/AuthenticationPage";
@@ -195,7 +196,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppChatLayout />}>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<ChatPage />} />
       </Route>
       <Route element={<AppDefaultLayout />}>
         <Route path="/quickstart" element={<QuickstartPage />} />

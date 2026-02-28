@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 const messages = [
   {
     id: 1,
@@ -124,16 +126,24 @@ function UserMessage({ text, time }) {
 }
 
 export function Conversation() {
-  {/* Messages */}
+  const bottomRef = useRef(null)
+
+  useEffect(() => {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })
+  }, [messages])
+
   return (
-    <div className="h-[80vh] space-y-4 overflow-y-auto px-4 py-6">
-      {messages.map((msg) =>
-        msg.role === "ai" ? (
-          <AIMessage key={msg.id} text={msg.text} time={msg.time} />
-        ) : (
-          <UserMessage key={msg.id} text={msg.text} time={msg.time} />
-        ),
-      )}
+    <div className="px-4 py-6">
+      <div className="space-y-4">
+        {messages.map((msg) =>
+          msg.role === "ai" ? (
+            <AIMessage key={msg.id} text={msg.text} time={msg.time} />
+          ) : (
+            <UserMessage key={msg.id} text={msg.text} time={msg.time} />
+          ),
+        )}
+        <div ref={bottomRef} />
+      </div>
     </div>
   )
 }
