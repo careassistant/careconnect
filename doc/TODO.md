@@ -55,7 +55,11 @@
 - [ ] Active Storage secure uploaded files, presigned url in cdn
   - NOTE: current bucket policy only allows `/assets/*` get object access, for security
 
+- [ ] postgresql `pg_search` and `timescaledb`
+- [ ] redpanda for message stream processing,
+  - [ ] store aggregated analytics in timescaledb
 
+- [ ] app spa [tailwindcss template](https://github.com/daemon-bixia/Avian-Template)
 
 ## Research vLLM vs ollama
 

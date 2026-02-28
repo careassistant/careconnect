@@ -73,6 +73,64 @@ bin/dev
 
 The app will be located at <http://localhost:3000/>.
 
+## Frontend (React + Vite)
+
+The app has a React SPA served at `/app` alongside the traditional Rails views. It uses [Vite](https://vite.dev) via the `vite_rails` gem for bundling, with [React Router](https://reactrouter.com) for client-side navigation and [Tailwind CSS v4](https://tailwindcss.com) for styling.
+
+### Directory layout
+
+```
+app/frontend/
+├── entrypoints/
+│   └── app.tsx          # Vite entry point — mounts React root
+├── pages/
+│   └── Home.tsx         # Landing page component
+├── App.tsx              # React Router route definitions
+└── index.css            # @import "tailwindcss"
+```
+
+### Rails integration
+
+| Concern | File |
+|---|---|
+| SPA shell layout | `app/views/layouts/spa.html.slim` |
+| Controller | `app/controllers/spa_controller.rb` |
+| Routes | `GET /app` and `GET /app/*path` → `spa#index` |
+| Vite config | `config/vite.json` (port 3036, source dir `app/frontend`) |
+
+### Development
+
+The Vite dev server is included in `bin/dev` (via `Procfile.dev`). It starts automatically alongside Rails and Tailwind:
+
+```sh
+bin/dev
+```
+
+To run Vite separately:
+
+```sh
+bin/vite dev
+```
+
+Hot module replacement (HMR) is active at `http://localhost:3036`. The Rails app proxies Vite assets automatically — no manual configuration needed.
+
+### Adding new pages
+
+1. Create `app/frontend/pages/MyPage.tsx`
+2. Add a `<Route>` in `app/frontend/App.tsx`
+3. The route is immediately available at `/app/my-page` — no Rails route changes needed
+
+### Production build
+
+Assets are compiled as part of `assets:precompile`:
+
+```sh
+RAILS_ENV=production bundle exec rails assets:precompile
+# Vite assets are output to public/vite/
+```
+
+---
+
 ## Development
 
 Use this command to run the full suite of automated tests and lint checks:
@@ -425,23 +483,27 @@ that is believed to be the cause of server downtime
 cfnbootstrap.packages.requests.exceptions.ConnectionError: HTTPConnectionPool(host='169.254.169.254', port=80): Max retries exceeded with url: /latest/api/token (Caused by NewConnectionError('<cfnbootstrap.packages.requests.packages.urllib3.connection.HTTPConnection object at 0xffffa6ad3370>: Failed to establish a new connection: [Errno 101] Network is unreachable'))
 ```
 
-# Tailwind and bin/importmapt
+# Tailwind
 
-```sh
-bin/importmap pin react
-bin/importmap pin react-dom
-bin/importmap pin react-use-measure
-bin/importmap pin @headlessui/react
-bin/importmap pin @heroicons/react
-```
+Tailwind CSS is used in two places:
 
-> [!TIP]
-> https://discuss.rubyonrails.org/t/importmap-or-jsbundling-i-use-both/87647
+- **Rails views** (`.html.slim`) — managed by the `tailwindcss-rails` gem, compiled via `bin/rails tailwindcss:watch` (included in `bin/dev`)
+- **React components** (`app/frontend/**`) — managed by `@tailwindcss/vite` plugin, compiled by Vite automatically
+
+> [!NOTE]
+> The `importmap-rails` gem is still present for `@rails/ujs`. React dependencies are bundled by Vite and do **not** go through importmap.
 
 # LLAMA CPP
 
 ```sh
 llama-server -hf ggml-org/gemma-3-1b-it-GGUF
+```
+
+# Ruby LLM
+
+## Seed AI model data
+```ruby
+bundle exec rails ruby_llm:update_models
 ```
 
 # LICENSE

@@ -1,14 +1,10 @@
 RubyLLM.configure do |config|
-  # Enable debug logging via environment variable
-  config.log_level = :debug if ENV['RUBYLLM_DEBUG'] == 'true'
+  config.openai_api_key = ENV['OPENAI_API_KEY'] || Rails.application.credentials.dig(:openai_api_key)
+  # config.default_model = "gpt-4.1-nano"
 
-  # Or use Rails logger
-  config.logger = Rails.logger  # Overrides log_file and log_level
+  # Use the new association-based acts_as API (recommended)
+  config.use_new_acts_as = true
 
-  # Your custom endpoint
-  # config.openai_api_key = ENV['OPENAI_API_KEY']
-  # config.openai_api_base = "http://localhost:8080/v1"  # vLLM, LiteLLM, etc.
+  # Custom model registry class name
+  config.model_registry_class = "Assistant::AIModel"
 end
-
-# chat = RubyLLM.chat(model: 'ggml-org/gemma-3-1b-it-GGUF', provider: :openai, assume_model_exists: true)
-# response = chat.ask "Explain the concept of 'Convention over Configuration' in Rails."

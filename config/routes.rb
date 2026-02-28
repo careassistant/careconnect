@@ -15,6 +15,8 @@ Rails.application.routes.draw do
   # get 'auth/:provider/callback', to: 'sessions#create'
   # get '/login', to: 'sessions#new'
   get '/privacy_policy', to: "home#privacy_policy"
+  get '/app', to: 'spa#index'
+  get '/app/*path', to: 'spa#index'
   root "home#index"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

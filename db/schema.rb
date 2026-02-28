@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_04_21_121425) do
+ActiveRecord::Schema[8.0].define(version: 2026_02_23_082056) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "shared_extensions.hstore"
@@ -56,6 +56,34 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_21_121425) do
     t.index ["unlock_token"], name: "index_accounts_on_unlock_token", unique: true
   end
 
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "record_type", null: false
+    t.bigint "record_id", null: false
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "filename", null: false
+    t.string "content_type"
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.datetime "created_at", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
   create_table "activities", force: :cascade do |t|
     t.string "trackable_type"
     t.bigint "trackable_id"
@@ -97,6 +125,71 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_21_121425) do
     t.index ["email"], name: "index_admins_on_email", unique: true
     t.index ["reset_password_token"], name: "index_admins_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_admins_on_unlock_token", unique: true
+  end
+
+  create_table "assistant_ai_models", force: :cascade do |t|
+    t.string "model_id", null: false
+    t.string "name", null: false
+    t.string "provider", null: false
+    t.string "family"
+    t.datetime "model_created_at"
+    t.integer "context_window"
+    t.integer "max_output_tokens"
+    t.date "knowledge_cutoff"
+    t.jsonb "modalities", default: {}
+    t.jsonb "capabilities", default: []
+    t.jsonb "pricing", default: {}
+    t.jsonb "metadata", default: {}
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["capabilities"], name: "index_assistant_ai_models_on_capabilities", using: :gin
+    t.index ["family"], name: "index_assistant_ai_models_on_family"
+    t.index ["modalities"], name: "index_assistant_ai_models_on_modalities", using: :gin
+    t.index ["provider", "model_id"], name: "index_assistant_ai_models_on_provider_and_model_id", unique: true
+    t.index ["provider"], name: "index_assistant_ai_models_on_provider"
+  end
+
+  create_table "assistant_chats", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "assistant_ai_model_id"
+    t.index ["assistant_ai_model_id"], name: "index_assistant_chats_on_assistant_ai_model_id"
+  end
+
+  create_table "assistant_messages", force: :cascade do |t|
+    t.string "role", null: false
+    t.text "content"
+    t.json "content_raw"
+    t.text "thinking_text"
+    t.text "thinking_signature"
+    t.integer "thinking_tokens"
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.integer "cached_tokens"
+    t.integer "cache_creation_tokens"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "assistant_chat_id", null: false
+    t.bigint "assistant_ai_model_id"
+    t.bigint "assistant_tool_call_id"
+    t.index ["assistant_ai_model_id"], name: "index_assistant_messages_on_assistant_ai_model_id"
+    t.index ["assistant_chat_id"], name: "index_assistant_messages_on_assistant_chat_id"
+    t.index ["assistant_tool_call_id"], name: "index_assistant_messages_on_assistant_tool_call_id"
+    t.index ["created_at"], name: "index_assistant_messages_on_created_at"
+    t.index ["role"], name: "index_assistant_messages_on_role"
+  end
+
+  create_table "assistant_tool_calls", force: :cascade do |t|
+    t.string "tool_call_id", null: false
+    t.string "name", null: false
+    t.string "thought_signature"
+    t.jsonb "arguments", default: {}
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "assistant_message_id", null: false
+    t.index ["assistant_message_id"], name: "index_assistant_tool_calls_on_assistant_message_id"
+    t.index ["name"], name: "index_assistant_tool_calls_on_name"
+    t.index ["tool_call_id"], name: "index_assistant_tool_calls_on_tool_call_id", unique: true
   end
 
   create_table "audits", force: :cascade do |t|
@@ -647,4 +740,12 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_21_121425) do
     t.index ["status"], name: "index_provider_profiles_on_status"
     t.index ["tsv_name"], name: "index_provider_profiles_on_tsv_name", using: :gin
   end
+
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "assistant_chats", "assistant_ai_models"
+  add_foreign_key "assistant_messages", "assistant_ai_models"
+  add_foreign_key "assistant_messages", "assistant_chats"
+  add_foreign_key "assistant_messages", "assistant_tool_calls"
+  add_foreign_key "assistant_tool_calls", "assistant_messages"
 end
