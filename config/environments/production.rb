@@ -53,15 +53,16 @@ Rails.application.configure do
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Replace the default in-process memory cache store with a durable alternative.
-  config.cache_store =
-    :redis_cache_store,
-    {
-      url: ENV.fetch("REDIS_URL") do
-        Rails.application.credentials.redis.cache_url!
-      end,
-      expires_in: 90.minutes
-    }
+  # WARN: NO REDIS
+  # # Replace the default in-process memory cache store with a durable alternative.
+  # config.cache_store =
+  #   :redis_cache_store,
+  #   {
+  #     url: ENV.fetch("REDIS_URL") do
+  #       Rails.application.credentials.redis.cache_url!
+  #     end,
+  #     expires_in: 90.minutes
+  #   }
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
   # config.active_job.queue_adapter = :solid_queue

@@ -133,6 +133,13 @@ RAILS_ENV=production bundle exec rails assets:precompile
 
 ## Development
 
+```sh
+bundle exec rails db:create
+bundle exec rails db:migrate
+bundle exec rails db:seed
+bundle exec rails ruby_llm:update_models
+```
+
 Use this command to run the full suite of automated tests and lint checks:
 
 ```sh

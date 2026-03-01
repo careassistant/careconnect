@@ -25,8 +25,21 @@ default: &default
   connect_timeout: <%= ENV.fetch("CONNECT_TIMEOUT", 150) %>
 
 development:
-  <<: *default
-  database: careconnect_app_development
+  primary:
+    <<: *default
+    database: careconnect_app_development
+  cache:
+    <<: *default
+    database: careconnect_cache_development
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *default
+    database: careconnect_queue_development
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    database: careconnect_cable_development
+    migrations_paths: db/cable_migrate
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.

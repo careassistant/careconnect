@@ -77,7 +77,7 @@ group :development, :test do
   gem "dotenv", ">= 3.0"
   gem "factory_bot_rails"
   gem "faker"
-  gem "i18n-debug"
+  # gem "i18n-debug"
   gem "pgcli-rails"
   gem "pry-doc"
   gem "pry-stack_explorer" # Enable pry in console automatically
@@ -108,3 +108,5 @@ group :test do
   gem "vcr"
   gem "webmock"
 end
+
+gem "cable", path: "engines/cable"
