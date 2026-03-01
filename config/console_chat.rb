@@ -80,16 +80,22 @@ end
 # end
 # ----------------------------
 
-@last_message_object_id = 0
+# @last_message_object_id = 0
+# def chat(message)
+#   return "set @assistant" if @assistant.blank?
+#
+#   @assistant.add_message_and_run! content: message
+#   @assistant.messages.each do |message|
+#     next if message.object_id < @last_message_object_id
+#
+#     ap format_message(message)
+#     puts format_content(message)
+#   end
+#   @last_message_object_id = @assistant.messages.last.object_id
+# end
+
 def chat(message)
-  return "set @assistant" if @assistant.blank?
-
-  @assistant.add_message_and_run! content: message
-  @assistant.messages.each do |message|
-    next if message.object_id < @last_message_object_id
-
-    ap format_message(message)
-    puts format_content(message)
-  end
-  @last_message_object_id = @assistant.messages.last.object_id
+  @chat ||= Customer::ChatAgent.create!
+  response = @chat.ask(message)
+  puts response.content
 end

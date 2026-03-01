@@ -20,6 +20,10 @@ require "action_cable/engine"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+# Must be set before railties initialize so ruby_llm.active_record initializer
+# picks up the new API (ActsAs) instead of ActsAsLegacy.
+RubyLLM.configure { |c| c.use_new_acts_as = true }
+
 module CareConnect
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.

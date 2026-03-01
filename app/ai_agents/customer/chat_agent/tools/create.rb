@@ -1,0 +1,36 @@
+# frozen_string_literal: true
+
+module Customer
+  module ChatAgent::Tools
+    class Create < Base
+      description "Create a new customer record"
+
+      param :name, desc: "#{Customer.t(:full_name)}", required: true
+      param :address, desc: "#{Customer.t(:full_address)}"
+      param :email, desc: "#{Customer.t(:email)}"
+      param :phone, desc: "#{Customer.t(:msisdn)}"
+      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}"
+
+      def execute(name:, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
+        customer = Record.new(
+          name: name,
+          age: age,
+          email: email,
+          msisdn: phone,
+          full_address: address,
+          birth_date: birth_date
+        )
+
+        if customer.valid? && customer.save
+          customer.create_activity(:create, owner: conversation.owner)
+          "Success: Customer record created #{customer.to_string_json_ai}"
+        else
+          "Failure: Invalid #{customer.errors.full_messages.to_sentence} "
+        end
+
+      rescue => e
+        { error: e.message }
+      end
+    end
+  end
+end

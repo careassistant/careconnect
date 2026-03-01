@@ -1,0 +1,44 @@
+# frozen_string_literal: true
+
+module Customer
+  module ChatAgent::Tools
+    class Update < Base
+      description "Create a new customer record"
+
+      param :code, desc: "#{Customer.t(:code)}", required: true
+      param :name, desc: "#{Customer.t(:full_name)}"
+      param :address, desc: "#{Customer.t(:full_address)}"
+      param :email, desc: "#{Customer.t(:email)}"
+      param :phone, desc: "#{Customer.t(:msisdn)}"
+      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}"
+
+      def execute(code:, name: nil, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
+        customer = Record.browse.find_by!(code: code)
+
+        params = {
+          name: name,
+          age: age,
+          full_address: address,
+          email: email,
+          msisdn: phone,
+          birth_date: birth_date
+        }
+
+        params.each do |attr, value|
+          next if value.blank?
+
+          customer.send(:"#{attr}=", value)
+        end
+
+        if customer.valid? && customer.save
+          customer.create_activity(:update, owner: conversation.owner, params: params.compact)
+          "Success: Customer updated #{customer.to_string_json_ai}"
+        else
+          "Failure: #{customer.errors.full_messages.to_sentence}"
+        end
+      rescue ActiveRecord::RecordNotFound
+        "Failure: Customer's #{Customer.t(:code)} #{code} does not exists"
+      end
+    end
+  end
+end
