@@ -1,3 +1,5 @@
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Button } from "@/components/Button";
 import { Feedback } from "@/components/Feedback";
 import { Prose } from "@/components/Prose";
@@ -49,6 +51,18 @@ export function WebhooksPage() {
         <Heading level={2} id="event-types">
           Event types
         </Heading>
+
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          {`| Field | Value |
+|-------|-------|
+| Customer Code | CJKRM |
+| Name | Quinn Macejkovic Sr. |
+| Mobile Number | +19495031502 |
+| Email | macejkovic_sr_quinn@king.example |
+| Birthday | July 20, 1997 |
+| Creation Date | March 1, 2026 at 9:05 AM |
+| Last Update | March 1, 2026 at 9:05 AM |`}
+        </ReactMarkdown>
 
         <Properties>
           <Property name="contact.created">A new contact was created.</Property>
