@@ -2,6 +2,10 @@
 
 module Customer
   class Record < ApplicationRecord
+    SEARCH_LIMIT = 20
+    RRF_K = 60
+    NEIGHBOR_DISTANCE_TOLERENACE = 0.20
+
     include VectorEmbedding
     include PersonalDetails
     include FullAddress
@@ -74,5 +78,6 @@ module Customer
       format: {with: URI::MailTo::EMAIL_REGEXP, allow_blank: true}
 
     has_many :booked_events, class_name: "Calendar::Event", as: :customer, dependent: :destroy
+
   end
 end

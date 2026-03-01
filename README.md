@@ -513,4 +513,45 @@ llama-server -hf ggml-org/gemma-3-1b-it-GGUF
 bundle exec rails ruby_llm:update_models
 ```
 
+# Postgresql pg_search
+
+```sh
+brew tap paradedb/paradedb
+brew install pg_search@17
+```
+
+>  There are prebuilt .pkg installers for macOS Apple Silicon. First check your macOS
+>  version:
+>
+>  sw_vers -productName && sw_vers -productVersion
+>
+>  Then download and install the matching package. For v0.21.10:
+>
+>  # macOS Sequoia (15.x)
+>  curl -L -o pg_search.pkg "https://github.com/paradedb/paradedb/releases/download/v0.21.10/pg_search@17--0.21.10.arm64_sequoia.pkg"
+>
+>  # macOS Sonoma (14.x)
+>  curl -L -o pg_search.pkg \
+>    "https://github.com/paradedb/paradedb/releases/download/v0.21.10/pg_search@17--0.21.10.arm64_sonoma.pkg"
+>
+>  Install it:
+>  sudo installer -pkg pg_search.pkg -target /
+>
+>  Then restart PostgreSQL:
+>  brew services restart postgresql@17
+>
+>  Verify it's now available:
+>  psql -d careconnect_app_development -c "SELECT * FROM pg_available_extensions WHERE name = 'pg_search';"
+>
+>  Note: Double-check the exact filenames on the releases page before downloading —
+>  visit https://github.com/paradedb/paradedb/releases/latest to confirm the asset
+>  names match your macOS version.
+
+## check postgresql extensions
+
+```sh
+psql -d careconnect_app_development -c "\dx"
+psql -d careconnect_app_development -c "SELECT * FROM pg_available_extensions WHERE name = 'pg_search';"
+```
+
 # LICENSE

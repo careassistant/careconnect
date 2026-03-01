@@ -10,8 +10,9 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_02_23_082056) do
+ActiveRecord::Schema[8.0].define(version: 2026_03_01_214250) do
   # These are extensions that must be enabled in order to support this database
+  enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
   enable_extension "shared_extensions.hstore"
   enable_extension "shared_extensions.uuid-ossp"
@@ -392,6 +393,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_02_23_082056) do
     t.index ["created_at"], name: "index_customer_records_on_created_at"
     t.index ["email"], name: "index_customer_records_on_email"
     t.index ["embedding"], name: "index_customer_records_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["id", "name", "email", "msisdn", "age", "birth_date"], name: "customer_records_search_idx", using: :bm25
     t.index ["msisdn"], name: "index_customer_records_on_msisdn"
     t.index ["tsv_name"], name: "index_customer_records_on_tsv_name", using: :gin
     t.index ["updated_at"], name: "index_customer_records_on_updated_at"
