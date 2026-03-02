@@ -52,19 +52,21 @@ module VectorEmbedding
     end
 
     def hybrid_search(query, match: "name", tolerance: 0.20, limit: 20)
-      embedding_str = "[#{VectorEmbedding::Model.embed(query).join(",")}]"
+      query_vector  = Model.embed(query)
+      embedding_str = "[#{query_vector.join(",")}]"
       quoted_embed  = connection.quote(embedding_str)
       quoted_query  = connection.quote(query)
-      quoted_match  = connection.quote(match)
       rrf           = Arel::Table.new(:rrf)
+
       join_rrf_tables = arel_table.join(rrf).on(arel_table[:id].eq(rrf[:id]))
+      bm25_condition = bm25_match_condition(Array(match), quoted_query)
 
       with(
         query_vec: Arel.sql("SELECT #{quoted_embed}::vector AS vec"),
         bm25: Arel.sql(<<~SQL.squish),
           SELECT id, ROW_NUMBER() OVER () AS rank
           FROM #{table_name}
-          WHERE id @@@ paradedb.match(#{quoted_match}, #{quoted_query})
+          WHERE id @@@ #{bm25_condition}
           ORDER BY paradedb.score(id) DESC
           LIMIT #{limit}
         SQL
@@ -86,6 +88,17 @@ module VectorEmbedding
       .joins(join_rrf_tables.join_sources)
       .reorder(rrf[:rrf_score].desc, arel_table[:id].desc)
       .limit(limit)
+    end
+
+    private
+
+    def bm25_match_condition(columns, quoted_query)
+      if columns.one?
+        "paradedb.match(#{connection.quote(columns.first)}, #{quoted_query})"
+      else
+        matches = columns.map { |col| "paradedb.match(#{connection.quote(col)}, #{quoted_query})" }.join(", ")
+        "paradedb.boolean(should => ARRAY[#{matches}])"
+      end
     end
   end
 

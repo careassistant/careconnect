@@ -116,6 +116,8 @@ Apartment.configure do |config|
   # Uncomment the line below if you want to enable this behavior.
   #
   # config.active_record_log = true
+
+  config.db_migrate_tenants = true
 end
 
 # Setup a custom Tenant switching middleware. The Proc should return the name of the Tenant that

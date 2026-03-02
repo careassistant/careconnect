@@ -530,10 +530,6 @@ brew install pg_search@17
 >  # macOS Sequoia (15.x)
 >  curl -L -o pg_search.pkg "https://github.com/paradedb/paradedb/releases/download/v0.21.10/pg_search@17--0.21.10.arm64_sequoia.pkg"
 >
->  # macOS Sonoma (14.x)
->  curl -L -o pg_search.pkg \
->    "https://github.com/paradedb/paradedb/releases/download/v0.21.10/pg_search@17--0.21.10.arm64_sonoma.pkg"
->
 >  Install it:
 >  sudo installer -pkg pg_search.pkg -target /
 >

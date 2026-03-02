@@ -393,7 +393,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_01_214250) do
     t.index ["created_at"], name: "index_customer_records_on_created_at"
     t.index ["email"], name: "index_customer_records_on_email"
     t.index ["embedding"], name: "index_customer_records_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
-    t.index ["id", "name", "email", "msisdn", "age", "birth_date"], name: "customer_records_search_idx", using: :bm25
+    t.index ["id", "name", "email", "msisdn", "address_line_1", "address_line_2", "state", "city", "country_code"], name: "customer_records_search_idx", using: :bm25
     t.index ["msisdn"], name: "index_customer_records_on_msisdn"
     t.index ["tsv_name"], name: "index_customer_records_on_tsv_name", using: :gin
     t.index ["updated_at"], name: "index_customer_records_on_updated_at"

@@ -44,8 +44,7 @@ module Customer
         query = [name, address, email, phone].join(" ").strip
 
         customers = customers.where(code: code) if code.present?
-        customers = customers.search_name(name) if name.present? && Record.browse.search_name(name).any?
-        customers = customers.search_vector(query, limit: RESULT_LIMIT) if query.present?
+        customers = customers.hybrid_search(query, match: %w[name email msisdn address_line_1 address_line_2 state city country_code]) if query.present?
 
         customers_output(customers.limit(RESULT_LIMIT), query)
 

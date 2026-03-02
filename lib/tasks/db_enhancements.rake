@@ -21,6 +21,8 @@ namespace :db do
     ActiveRecord::Base.connection.execute 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp" SCHEMA shared_extensions;'
     # Enable vector
     ActiveRecord::Base.connection.execute 'CREATE EXTENSION IF NOT EXISTS "vector" SCHEMA shared_extensions;'
+    # Enable vector
+    ActiveRecord::Base.connection.execute 'CREATE EXTENSION IF NOT EXISTS "pg_search" SCHEMA shared_extensions;'
     # Grant usage to public
     ActiveRecord::Base.connection.execute 'GRANT usage ON SCHEMA shared_extensions to public;'
   end
