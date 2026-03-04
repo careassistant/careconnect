@@ -109,4 +109,3 @@ group :test do
   gem "webmock"
 end
 
-gem "cable", path: "engines/cable"

@@ -27,7 +27,7 @@ import { createConsumer } from "@rails/actioncable"
 //     consumerRef.current = consumer
 //
 //     subscriptionRef.current = consumer.subscriptions.create(
-//       { channel: "Cable::ChatChannel", conversation_id: conversationId },
+//       { channel: "ChatChannel", conversation_id: conversationId },
 //       {
 //         received(data) {
 //           console.log("received", data)
