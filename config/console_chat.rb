@@ -94,8 +94,14 @@ end
 #   @last_message_object_id = @assistant.messages.last.object_id
 # end
 
+def response
+  @response
+end
+
 def chat(message)
   @chat ||= Customer::ChatAgent.create!
-  response = @chat.ask(message)
-  puts response.content
+  start_at = Time.current
+  @response = @chat.ask(message)
+  seconds = Time.current - start_at
+  puts "#{response.content}\n#{seconds}"
 end

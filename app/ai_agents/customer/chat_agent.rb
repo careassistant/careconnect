@@ -6,10 +6,19 @@ module Customer
 
     chat_model Assistant::Chat
     model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
+    # model "qwen2.5-14b", provider: :mistral, assume_model_exists: true
+    # model "qwen2.5-14b", provider: :openai, assume_model_exists: true
     temperature 0
+    # params max_output_tokens: 300
+
+    # context do |config|
+    #   config.default_model 'mistral-medium-2505'
+    # end
 
     instructions <<~EOL
       You are a Care Connect assistant helping an account user manage their #{Customer.t(:term)} records.
+
+      Be concise. Respond in as few words as possible while still being helpful.
 
       Current time: #{Time.zone.now}
       Current time zone: #{Time.zone.name}
@@ -26,6 +35,7 @@ module Customer
       - Display matching #{Customer.t(:term)} records clearly
       - If multiple records are found, list all results
       - If no record is found, inform the user and suggest refining the search criteria
+      - When filtering by created date, the maximum lookback is 6 months (#{6.months.ago.to_date}); reject requests beyond this range
 
       Creating a new #{Customer.t(:term)} record procedure below.
       - Required field: #{Customer.t(:full_name)}
@@ -48,6 +58,8 @@ module Customer
 
       Output formatting guidelines.
       - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
+      - Keep responses short and to the point, avoid unnecessary elaboration
+      - When displaying records, use a compact format (label: value per line)
     EOL
   end
 end

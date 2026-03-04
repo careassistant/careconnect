@@ -13,7 +13,7 @@ module Customer
         string :phone, description: "#{Customer.t(:msisdn)}", required: false
         string :birth_date, description: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}", required: false
 
-        object :created_at, description: "An object of date range criteria for #{Customer.t(:term)} #{Customer.t(:created_at)}" do
+        object :created_at, description: "An object of date range criteria for #{Customer.t(:term)} #{Customer.t(:created_at)}", required: false do
           string :date_start, description: "string starting date time in ISO8601 format"
           string :date_end, description: "string ending date time in ISO8601 format", required: false
         end
@@ -44,7 +44,11 @@ module Customer
         query = [name, address, email, phone].join(" ").strip
 
         customers = customers.where(code: code) if code.present?
-        customers = customers.hybrid_search(query, match: %w[name email msisdn address_line_1 address_line_2 state city country_code]) if query.present?
+        if query.present?
+          customers = customers.hybrid_search( query,
+            match: %w[name email msisdn address_line_1 address_line_2 state city country_code]
+          )
+        end
 
         customers_output(customers.limit(RESULT_LIMIT), query)
 
@@ -87,11 +91,11 @@ module Customer
         end
 
         if created_at.present?
-          date_start = created_at.fetch(:date_start)
-          date_end   = created_at.fetch(:date_end, nil)
+          date_start = created_at.fetch('date_start')
+          date_end   = created_at.fetch('date_end', nil)
 
           date_range = if date_end.blank?
-                         Time.zone.parse(date_start).all_day
+                         Time.zone.parse(date_start).all_day..
                        else
                          Time.zone.parse(date_start).beginning_of_day..Time.zone.parse(date_end).end_of_day
                        end
