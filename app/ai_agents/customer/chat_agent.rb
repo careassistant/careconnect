@@ -15,7 +15,7 @@ module Customer
     #   config.default_model 'mistral-medium-2505'
     # end
 
-    instructions <<~EOL
+    instructions <<~PROMPT.squish
       You are a Care Connect assistant helping an account user manage their #{Customer.t(:term)} records.
 
       Be concise. Respond in as few words as possible while still being helpful.
@@ -60,6 +60,6 @@ module Customer
       - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
       - Keep responses short and to the point, avoid unnecessary elaboration
       - When displaying records, use a compact format (label: value per line)
-    EOL
+    PROMPT
   end
 end

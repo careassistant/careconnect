@@ -51,8 +51,6 @@
   - You want to deploy cable to different servers
   - Isolation for fault tolerance
 
-  For care connect, combined is perfectly fine. The separation adds operational complexity without much benefit at your scale.
-
   The main reason to keep them separate is if you're using Kamal and want to scale cable independently — but even then, you can add it back to the main app and simplify your deployment.
 
 # ❯ can you show me the code in action cable where the I/O multiplexing is implemented ?
@@ -160,7 +158,6 @@
 
   At your current scale — 1 cable process handles thousands of connections. You won't need to scale until you have tens of thousands of concurrent users.
 
-
 # ❯ what happens to puma process holding websocket connections and the puma process gets terminated because the cluster needs to scale down due to low traffic ?
 
 ⏺ The WebSocket connections get dropped — clients receive a disconnect event.
@@ -206,3 +203,86 @@
   1. Drain connections before terminating — tell load balancer to stop routing to the instance first, wait for clients to naturally reconnect elsewhere
   2. Short reconnect timeout — clients notice the drop and reconnect quickly
   3. Stateless channels — don't store state in the channel instance; re-fetch from DB on reconnect so clients resume cleanly
+
+# ❯ in action cable can i broadcast data from the browser/client side ?
+
+⏺ Yes — that's what the speak action in your ChatChannel does:
+
+  def speak(data)
+    ActionCable.server.broadcast(
+      "cable:chat:#{params[:conversation_id]}",
+      message: data["message"],
+      ...
+    )
+  end
+
+  From the client, you call perform to trigger server-side actions:
+
+  // Client sends data to server
+  subscription.perform("speak", { message: "Hello!" })
+
+  Flow:
+  Browser → perform("speak", data) → ChatChannel#speak → broadcast to all subscribers
+
+  The client never broadcasts directly — it always goes through the server. This is intentional:
+  - Server validates/sanitizes the data
+  - Server controls who can broadcast what
+  - Prevents clients from spoofing sender info (e.g. sender_id, sender_email come from current_account on the server, not from the client payload)
+
+# ❯ client only receives message? it can't send message ?
+
+⏺ It can send — that's exactly what perform does. Let me clarify the terminology:
+
+  Client → perform("speak", { message: "hi" }) → Server#speak → broadcast → all clients receive
+
+  - perform = client sends to server
+  - received = client receives from server
+
+  const subscription = consumer.subscriptions.create(
+    { channel: "ChatChannel", conversation_id: "42" },
+    {
+      // Receiving — called when server broadcasts
+      received(data) {
+        console.log("Got:", data.message)
+      }
+    }
+  )
+
+  // Sending — client sends to server
+  subscription.perform("speak", { message: "Hello!" })
+
+  So clients can both send and receive — they just can't broadcast directly to other clients, it always routes through the server first.
+
+# ❯ what is the maximum number of websocket connection thus a 1 puma worker and 1 thread can maintain at the same time?
+
+⏺ There's no hard limit from Puma's 1 worker/1 thread — the limit comes from the OS and available memory.
+
+  Practical limits:
+
+  ┌──────────────────────────────┬─────────────────────────────────────────────────────────┐
+  │           Resource           │                          Limit                          │
+  ├──────────────────────────────┼─────────────────────────────────────────────────────────┤
+  │ OS file descriptors          │  65,535 per process (default), configurable to millions │
+  ├──────────────────────────────┼─────────────────────────────────────────────────────────┤
+  │ RAM per idle WS connection   │  2–5KB                                                  │
+  ├──────────────────────────────┼─────────────────────────────────────────────────────────┤
+  │ RAM per active WS connection │  10–50KB                                                │
+  └──────────────────────────────┴─────────────────────────────────────────────────────────┘
+
+  With 1GB RAM available to the process:
+  - Idle connections: ~200,000–500,000
+  - Active connections: ~20,000–100,000
+
+  Real-world practical limit: ~10,000–50,000 concurrent connections on a modest server before latency degrades.
+
+  The actual bottleneck isn't Puma threads — it's:
+  1. File descriptors — each WS connection = 1 open file descriptor
+  2. RAM — each connection holds buffers in memory
+  3. CPU — processing incoming messages
+
+  To raise the file descriptor limit:
+  # Check current limit
+  ulimit -n
+
+  # Raise it (in your puma config or system)
+  ulimit -n 100000

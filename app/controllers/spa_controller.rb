@@ -2,6 +2,7 @@
 
 class SPAController < ApplicationController
   layout "spa"
+  before_action :authenticate_account!
 
   def index; end
 end

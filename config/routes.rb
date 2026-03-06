@@ -5,12 +5,18 @@ Rails.application.routes.draw do
     instance_eval(File.read(Rails.root.join("config/routes/#{routes_name}.rb")))
   end
 
-  draw :administration
+  draw :admins
   draw :webhooks
 
   # devise_for :accounts, class_name: "Practitioner::Account"
   # devise_for :patients, class_name: "Patient::Account"
-  devise_for :account, class_name: "Account"
+  devise_for :account,
+    class_name: "Account",
+    path: "account",
+    only: %i[sessions],
+    controllers: {
+      sessions: "accounts/sessions"
+    }
 
   # get 'auth/:provider/callback', to: 'sessions#create'
   # get '/login', to: 'sessions#new'

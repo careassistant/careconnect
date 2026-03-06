@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Administration::UnlocksController < Devise::UnlocksController
+class Accounts::UnlocksController < Devise::UnlocksController
   # GET /resource/unlock/new
   # def new
   #   super

@@ -7,7 +7,7 @@ devise_for :admin,
   path: "admin",
   only: %i[sessions],
   controllers: {
-    sessions: "administration/sessions"
+    sessions: "admins/sessions"
     # omniauth_callbacks: "admin/omniauth_callbacks"
   }
 

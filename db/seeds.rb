@@ -39,8 +39,17 @@ if org.new_record?
   return
 end
 
+# NOTE: confirmed account
+account = create(:account, skip_confirmation: true, name: "", email: "account@example.com", password: "c@r3C0nnect")
+ap "--------------------------------------"
+ap "Confirmed Account"
+ap "--------------------------------------"
+puts account.email.yellow
+puts account.password.purple
+ap "--------------------------------------"
+
 # NOTE: unconfirmed account
-account = create(:account, skip_confirmation: false, name: "", email: "account@example.com")
+account = create(:account, skip_confirmation: false, name: "", email: "unconfirmed@example.com")
 ap "--------------------------------------"
 ap "Unconfirmed Account"
 ap "--------------------------------------"

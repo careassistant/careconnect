@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Administration
+module Admins
   class BaseController < ApplicationController
     before_action :authenticate_admin!
   end
