@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_03_01_214250) do
+ActiveRecord::Schema[8.0].define(version: 2026_03_07_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -741,6 +741,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_01_214250) do
     t.index ["roles"], name: "index_provider_profiles_on_roles"
     t.index ["status"], name: "index_provider_profiles_on_status"
     t.index ["tsv_name"], name: "index_provider_profiles_on_tsv_name", using: :gin
+  end
+
+  create_table "solid_cable_messages", force: :cascade do |t|
+    t.binary "channel", null: false
+    t.binary "payload", null: false
+    t.bigint "channel_hash", null: false
+    t.datetime "created_at", null: false
+    t.index ["channel"], name: "index_solid_cable_messages_on_channel"
+    t.index ["channel_hash"], name: "index_solid_cable_messages_on_channel_hash"
+    t.index ["created_at"], name: "index_solid_cable_messages_on_created_at"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
