@@ -2,6 +2,7 @@
 
 class CreateConversationRecords < ActiveRecord::Migration[8.0]
   def change
+    enable_extension "vector"
     create_table :conversation_records do |t|
       t.belongs_to :owner, polymorphic: true
       t.belongs_to :channel, polymorphic: true

@@ -12,8 +12,6 @@ class Accounts::SessionsController < Devise::SessionsController
 
   # POST /resource/sign_in
   # def create
-  #   $pry=1
-  #   binding.pry if $pry
   #   super
   # end
 

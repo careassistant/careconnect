@@ -2,7 +2,8 @@
 
 class ChatChannel < ApplicationCable::Channel
   def subscribed
-    stream_from "cable:chat:#{params[:conversation_id]}"
+    # stream_from "cable:chat:#{params[:conversation_id]}"
+    stream_for current_account
   end
 
   def unsubscribed
