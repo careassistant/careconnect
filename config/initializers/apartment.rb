@@ -74,7 +74,7 @@ Apartment.configure do |config|
   #
   # The default behaviour is true.
   #
-  config.use_schemas = false
+  config.use_schemas = true
 
   #
   # ==> PostgreSQL only options
@@ -84,7 +84,7 @@ Apartment.configure do |config|
   # schema.rb, like materialized views etc. (only applies with use_schemas set to true).
   # (Note: this option doesn't use db/structure.sql, it creates SQL dump by executing pg_dump)
 
-  config.use_sql = true
+  config.use_sql = false
 
   # There are cases where you might want some schemas to always be in your search_path
   # e.g when using a PostgreSQL extension like hstore.

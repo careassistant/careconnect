@@ -49,9 +49,6 @@ module CareConnect
 
     config.active_job.queue_adapter = :good_job
 
-    # force db/structure.sql
-    config.active_record.schema_format = :sql
-
     # NOTE: tenant we need to clear host
     config.hosts.clear
 
