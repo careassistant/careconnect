@@ -5,4 +5,6 @@ class Assistant::Chat < ApplicationRecord
     model: :assistant_ai_model,
     model_class: 'Assistant::AIModel',
     model_foreign_key: :assistant_ai_model_id
+
+  belongs_to :account, inverse_of: :chats, optional: true
 end
