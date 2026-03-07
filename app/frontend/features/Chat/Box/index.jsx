@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useRef } from "react"
 import { $getRoot, $createParagraphNode, COMMAND_PRIORITY_HIGH, KEY_ENTER_COMMAND } from "lexical"
 import { LexicalComposer } from "@lexical/react/LexicalComposer"
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin"
@@ -41,11 +41,22 @@ const initialConfig = {
   onError: (error) => { throw error },
 }
 
+function FocusPlugin({ focusRef }) {
+  const [editor] = useLexicalComposerContext()
+  focusRef.current = () => editor.focus()
+  return null
+}
+
 export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
+  const focusRef = useRef(null)
+
   return (
     <div className={`sticky bottom-0 bg-white dark:bg-[#121212] px-4 pb-3 ${className}`}>
       <LexicalComposer initialConfig={initialConfig}>
-        <div className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-zinc-700">
+        <div
+          className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-zinc-700"
+          onClick={() => focusRef.current?.()}
+        >
           <div className="relative flex-1 overflow-y-auto text-sm text-zinc-900 dark:text-white" style={{ maxHeight: "240px", minHeight }}>
             <PlainTextPlugin
               contentEditable={
@@ -63,6 +74,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
             />
           </div>
           <HistoryPlugin />
+          <FocusPlugin focusRef={focusRef} />
           <SubmitPlugin onSubmit={onSubmit} />
           <SendButton />
         </div>
