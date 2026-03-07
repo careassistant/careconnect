@@ -99,7 +99,8 @@ def response
 end
 
 def chat(message)
-  @chat ||= Customer::ChatAgent.create!
+  # @chat ||= Customer::ChatAgent.create!(account: Account.first)
+  @chat ||= Provider::ChatAgent.create!(account: Account.first)
   start_at = Time.current
   @response = @chat.ask(message)
   seconds = Time.current - start_at

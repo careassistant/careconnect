@@ -1,14 +1,11 @@
 # frozen_string_literal: true
 
 module Customer
-  class ChatAgent < RubyLLM::Agent
+  class ChatAgent < Assistant::BaseAgent
     include Tools
 
-    chat_model Assistant::Chat
-    model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
     # model "qwen2.5-14b", provider: :mistral, assume_model_exists: true
     # model "qwen2.5-14b", provider: :openai, assume_model_exists: true
-    temperature 0
     # params max_output_tokens: 300
 
     # context do |config|

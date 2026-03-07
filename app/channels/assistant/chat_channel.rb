@@ -3,6 +3,8 @@
 module Assistant
   class ChatChannel < ApplicationCable::Channel
     def subscribed
+      # @chat = ChatAgent.find_or_create_by(account: current_account) # supervisor agent
+      @chat = Customer::ChatAgent.find_or_create_by(account: current_account)
       # stream_from "cable:chat:#{params[:conversation_id]}"
       Rails.logger.info("chat_channel subscribed #{current_account.id}")
       stream_for current_account

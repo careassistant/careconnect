@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_03_07_051441) do
+ActiveRecord::Schema[8.0].define(version: 2026_03_07_081039) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -154,7 +154,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_07_051441) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "assistant_ai_model_id"
-    t.bigint "account_id", null: false
+    t.bigint "account_id"
     t.index ["account_id"], name: "index_assistant_chats_on_account_id"
     t.index ["assistant_ai_model_id"], name: "index_assistant_chats_on_assistant_ai_model_id"
   end
@@ -740,6 +740,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_07_051441) do
     t.index ["account_id"], name: "index_provider_profiles_on_account_id"
     t.index ["code"], name: "index_provider_profiles_on_code", unique: true
     t.index ["embedding"], name: "index_provider_profiles_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["id", "name"], name: "provider_profiles_search_idx", using: :bm25, with: { key_field: "id" }
     t.index ["roles"], name: "index_provider_profiles_on_roles"
     t.index ["status"], name: "index_provider_profiles_on_status"
     t.index ["tsv_name"], name: "index_provider_profiles_on_tsv_name", using: :gin
@@ -747,7 +748,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_07_051441) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "assistant_chats", "accounts"
   add_foreign_key "assistant_chats", "assistant_ai_models"
   add_foreign_key "assistant_messages", "assistant_ai_models"
   add_foreign_key "assistant_messages", "assistant_chats"

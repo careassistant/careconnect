@@ -2,7 +2,7 @@
 
 module Customer
   module ChatAgent::Tools
-    class Create < Base
+    class Create < Assistant::BaseTool
       description "Create a new customer record"
 
       param :name, desc: "#{Customer.t(:full_name)}", required: true
@@ -22,7 +22,7 @@ module Customer
         )
 
         if customer.valid? && customer.save
-          customer.create_activity(:create, owner: conversation.owner)
+          customer.create_activity(:create, owner: chat.account)
           "Success: Customer record created #{customer.to_string_json_ai}"
         else
           "Failure: Invalid #{customer.errors.full_messages.to_sentence} "

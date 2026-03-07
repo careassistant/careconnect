@@ -2,7 +2,7 @@
 
 module Customer
   module ChatAgent::Tools
-    class Find < Base
+    class Find < Assistant::BaseTool
       description "Finds existing customer information"
 
       params do  # the params DSL is only available in v1.9+. older versions should use the param helper instead

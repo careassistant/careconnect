@@ -2,7 +2,7 @@
 
 module Customer
   module ChatAgent::Tools
-    class Update < Base
+    class Update < Assistant::BaseTool
       description "Create a new customer record"
 
       param :code, desc: "#{Customer.t(:code)}", required: true
@@ -31,7 +31,7 @@ module Customer
         end
 
         if customer.valid? && customer.save
-          customer.create_activity(:update, owner: conversation.owner, params: params.compact)
+          customer.create_activity(:update, owner: chat.owner, params: params.compact)
           "Success: Customer updated #{customer.to_string_json_ai}"
         else
           "Failure: #{customer.errors.full_messages.to_sentence}"
