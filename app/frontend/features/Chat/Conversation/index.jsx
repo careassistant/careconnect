@@ -27,7 +27,7 @@ const VirtualRowRef = forwardRef(function VirtualRow({ item, msg, scrollMargin }
   );
 });
 
-export function Conversation({ messages }) {
+export function Conversation({ messages, thinking }) {
   const listRef = useRef(null);
   const scrollMarginRef = useRef(0);
 
@@ -46,27 +46,39 @@ export function Conversation({ messages }) {
     if (messages.length > 0) {
       virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "smooth" });
     }
-  }, [messages.length]);
+  }, [messages.length, thinking]);
 
   return (
-    <div ref={listRef}>
-      <div
-        style={{
-          height: `${virtualizer.getTotalSize()}px`,
-          width: "100%",
-          position: "relative",
-        }}
-      >
-        {virtualizer.getVirtualItems().map((item) => (
-          <VirtualRowRef
-            key={item.key}
-            ref={virtualizer.measureElement}
-            item={item}
-            msg={messages[item.index]}
-            scrollMargin={virtualizer.options.scrollMargin}
-          />
-        ))}
+    <>
+      <div ref={listRef}>
+        <div
+          style={{
+            height: `${virtualizer.getTotalSize()}px`,
+            width: "100%",
+            position: "relative",
+          }}
+        >
+          {virtualizer.getVirtualItems().map((item) => (
+            <VirtualRowRef
+              key={item.key}
+              ref={virtualizer.measureElement}
+              item={item}
+              msg={messages[item.index]}
+              scrollMargin={virtualizer.options.scrollMargin}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+
+      {thinking && (
+        <div className="sticky bottom-20 px-4 py-2">
+          <div className="flex items-center gap-1 w-fit rounded-2xl rounded-bl-sm bg-white px-4 py-3 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700">
+            <span className="size-2 rounded-full bg-zinc-400 animate-bounce [animation-delay:-0.3s]" />
+            <span className="size-2 rounded-full bg-zinc-400 animate-bounce [animation-delay:-0.15s]" />
+            <span className="size-2 rounded-full bg-zinc-400 animate-bounce" />
+          </div>
+        </div>
+      )}
+    </>
   );
 }

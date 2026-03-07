@@ -1,6 +1,6 @@
 import { ChatBox } from "./Box"
 import { Conversation } from "./Conversation"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 // import { Header } from "./Header"
 import consumer from "@/channels/consumer"
 
@@ -87,11 +87,13 @@ const messages = [
 
 export function Chat() {
   const subscriptionRef = useRef(null)
+  const [thinking, setThinking] = useState(false)
 
   useEffect(() => {
     subscriptionRef.current = consumer.subscriptions.create({ channel: "ChatChannel" },
       {
         received(data) {
+          if ('thinking' in data) setThinking(!!data.thinking);
           console.log("received", data)
         },
         connected() {
@@ -111,7 +113,7 @@ export function Chat() {
   return (
     <div className="flex flex-col">
       {/* <Header /> */}
-      <Conversation messages={messages} />
+      <Conversation messages={messages} thinking={thinking} />
       <ChatBox />
     </div>
   )
