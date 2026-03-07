@@ -62,7 +62,6 @@ gem "sentry-ruby"
 gem "sentry-rails"
 gem "slim-rails"
 gem "vite_rails"
-gem "solid_cache"
 gem "tailwindcss-rails"
 gem "thruster", require: false
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6

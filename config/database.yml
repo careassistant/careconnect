@@ -91,19 +91,9 @@ test:
 # for a full overview on how database connection configuration can be specified.
 #
 production:
-  primary: &primary_production
-    <<: *default
-    database: careconnect_app
-  cache:
-    <<: *primary_production
-    database: careconnect_cache
-    migrations_paths: db/cache_migrate
+  <<: *default
+  database: careconnect_app
 
 staging:
-  primary: &primary_staging
-    <<: *default
-    database: care_connect_staging
-  cache:
-    <<: *primary_staging
-    database: care_connect_staging_cache
-    migrations_paths: db/cache_migrate
+  <<: *default
+  database: care_connect_staging

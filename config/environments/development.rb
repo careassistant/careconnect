@@ -27,16 +27,7 @@ Rails.application.configure do
     config.action_controller.perform_caching = false
   end
 
-  # WARN: NO REDIS
-  # # Change to :null_store to avoid any caching.
-  # config.cache_store =
-  #   :redis_cache_store,
-  #   {
-  #     url: ENV.fetch("REDIS_URL") do
-  #       Rails.application.credentials.redis.cache_url!
-  #     end,
-  #     expires_in: 90.minutes
-  #   }
+  config.cache_store = :redis_cache_store, { url: ENV.fetch("REDIS_URL", "redis://localhost:6379/1"), expires_in: 90.minutes }
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
