@@ -109,9 +109,11 @@ export function Chat() {
   }, [])
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col h-screen">
       {/* <Header /> */}
-      <Conversation messages={messages} />
+      <div className="flex-1 min-h-0">
+        <Conversation messages={messages} />
+      </div>
       <ChatBox />
     </div>
   )
