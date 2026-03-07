@@ -28,6 +28,7 @@ gem "good_job"
 gem "good_migrations"
 gem "hashid-rails"
 gem "hiredis"
+gem "redis"
 gem "icalendar" # https://stackoverflow.com/a/40407600
 gem "ice_cube"
 gem "importmap-rails"
