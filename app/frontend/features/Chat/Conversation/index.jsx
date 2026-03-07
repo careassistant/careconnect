@@ -1,24 +1,22 @@
-import { useEffect, useRef, useMemo, memo, useState } from "react";
-import { List, useDynamicRowHeight, useListRef } from "react-window";
+import { useEffect, useLayoutEffect, useRef, forwardRef } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { AIMessage } from "./AIMessage"
 import { UserMessage } from "./UserMessage"
 
-const Row = memo(function Row({ index, style, messages, dynamicHeight }) {
-  const msg = messages[index];
-  const rowRef = useRef(null);
-
-  useEffect(() => {
-    if (!rowRef.current) return;
-    const observer = new ResizeObserver(([entry]) => {
-      dynamicHeight.setRowHeight(index, entry.contentRect.height);
-    });
-    observer.observe(rowRef.current);
-    return () => observer.disconnect();
-  }, [index, dynamicHeight]);
-
+const VirtualRowRef = forwardRef(function VirtualRow({ item, msg, scrollMargin }, ref) {
   return (
-    <div style={style}>
-      <div ref={rowRef} className="px-4 py-2">
+    <div
+      ref={ref}
+      data-index={item.index}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: "100%",
+        transform: `translateY(${item.start - scrollMargin}px)`,
+      }}
+    >
+      <div className="px-4 py-2">
         {msg.role === "ai" ? (
           <AIMessage text={msg.text} time={msg.time} />
         ) : (
@@ -30,40 +28,45 @@ const Row = memo(function Row({ index, style, messages, dynamicHeight }) {
 });
 
 export function Conversation({ messages }) {
-  const containerRef = useRef(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const listRef = useListRef();
-  const dynamicHeight = useDynamicRowHeight({ defaultRowHeight: 80 });
+  const listRef = useRef(null);
+  const scrollMarginRef = useRef(0);
 
-  const rowProps = useMemo(() => ({ messages, dynamicHeight }), [messages, dynamicHeight]);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const observer = new ResizeObserver(([entry]) => {
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
-    });
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
+  useLayoutEffect(() => {
+    scrollMarginRef.current = listRef.current?.offsetTop ?? 0;
   }, []);
+
+  const virtualizer = useWindowVirtualizer({
+    count: messages.length,
+    estimateSize: () => 80,
+    overscan: 5,
+    scrollMargin: scrollMarginRef.current,
+  });
 
   useEffect(() => {
     if (messages.length > 0) {
-      listRef.current?.scrollToRow({ index: messages.length - 1, align: "end", behavior: "smooth" });
+      virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "smooth" });
     }
   }, [messages.length]);
 
   return (
-    <div ref={containerRef} style={{ width: "100%", height: "100%" }}>
-      {size.height > 0 && (
-        <List
-          listRef={listRef}
-          rowComponent={Row}
-          rowCount={messages.length}
-          rowHeight={dynamicHeight}
-          rowProps={rowProps}
-          style={{ height: size.height, width: size.width }}
-        />
-      )}
+    <div ref={listRef}>
+      <div
+        style={{
+          height: `${virtualizer.getTotalSize()}px`,
+          width: "100%",
+          position: "relative",
+        }}
+      >
+        {virtualizer.getVirtualItems().map((item) => (
+          <VirtualRowRef
+            key={item.key}
+            ref={virtualizer.measureElement}
+            item={item}
+            msg={messages[item.index]}
+            scrollMargin={virtualizer.options.scrollMargin}
+          />
+        ))}
+      </div>
     </div>
   );
 }
