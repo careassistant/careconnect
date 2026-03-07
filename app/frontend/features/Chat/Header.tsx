@@ -1,6 +1,6 @@
 export function Header() {
   return (
-    <div className="hidden flex items-center gap-3 border-b border-zinc-200 px-4 py-3 shadow-xs bg-white dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="flex items-center gap-3 px-4 py-3 shadow-xs bg-transparent">
       {/* <AIAvatar /> */}
       <div>
         <p className="text-sm font-semibold text-zinc-900 dark:text-white">

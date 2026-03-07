@@ -1,7 +1,7 @@
 import { ChatBox } from "./Box"
 import { Conversation } from "./Conversation"
 import { useEffect, useRef, useState } from "react"
-// import { Header } from "./Header"
+import { Header } from "./Header"
 import consumer from "@/channels/consumer"
 
 const messages = [
@@ -111,10 +111,10 @@ export function Chat() {
   }, [])
 
   return (
-    <div className="flex flex-col">
-      {/* <Header /> */}
+    <div className="flex flex-col justify-center min-h-[400px]">
+      { messages.size == 0 && <Header /> }
       <Conversation messages={messages} thinking={thinking} />
-      <ChatBox />
+      <ChatBox className="pb-[40px]" minHeight={100} />
     </div>
   )
 }

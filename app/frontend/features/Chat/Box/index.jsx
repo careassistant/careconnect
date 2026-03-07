@@ -41,12 +41,12 @@ const initialConfig = {
   onError: (error) => { throw error },
 }
 
-export function ChatBox({ onSubmit = () => {} }) {
+export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   return (
-    <div className="sticky bottom-0 bg-transparent px-4 py-3">
+    <div className={`sticky bottom-0 bg-white dark:bg-[#121212] px-4 pb-3 ${className}`}>
       <LexicalComposer initialConfig={initialConfig}>
-        <div className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-sinc-700">
-          <div className="relative flex-1 overflow-y-auto text-sm text-zinc-900 dark:text-white" style={{ maxHeight: "240px" }}>
+        <div className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-zinc-700">
+          <div className="relative flex-1 overflow-y-auto text-sm text-zinc-900 dark:text-white" style={{ maxHeight: "240px", minHeight }}>
             <PlainTextPlugin
               contentEditable={
                 <ContentEditable

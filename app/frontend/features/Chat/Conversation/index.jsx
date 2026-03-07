@@ -52,11 +52,8 @@ export function Conversation({ messages, thinking }) {
     <>
       <div ref={listRef}>
         <div
-          style={{
-            height: `${virtualizer.getTotalSize()}px`,
-            width: "100%",
-            position: "relative",
-          }}
+          className="relative w-[95%] mx-auto"
+          style={{ height: `${virtualizer.getTotalSize()}px` }}
         >
           {virtualizer.getVirtualItems().map((item) => (
             <VirtualRowRef
