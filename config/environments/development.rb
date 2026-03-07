@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require "active_support/core_ext/integer/time"
+require "middleware/vite_devtools_proxy"
 
 Rails.application.configure do
+  config.middleware.insert_before 0, ViteDevtoolsProxy
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Make code changes take effect immediately without server restart.
