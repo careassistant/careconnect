@@ -12,12 +12,12 @@ class ChatChannel < ApplicationCable::Channel
   end
 
   def speak(data)
-    ActionCable.server.broadcast(
-      "cable:chat:#{params[:conversation_id]}",
-      message: data["message"],
-      sender_id: current_account.id,
-      sender_email: current_account.email,
-      sent_at: Time.current.iso8601
-    )
+    # ActionCable.server.broadcast(
+    #   "cable:chat:#{params[:conversation_id]}",
+    #   message: data["message"],
+    #   sender_id: current_account.id,
+    #   sender_email: current_account.email,
+    #   sent_at: Time.current.iso8601
+    # )
   end
 end
