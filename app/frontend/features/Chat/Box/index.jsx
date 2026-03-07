@@ -43,9 +43,9 @@ const initialConfig = {
 
 export function ChatBox({ onSubmit = () => {} }) {
   return (
-    <div className="sticky bottom-0 border-t border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="sticky bottom-0 bg-transparent px-4 py-3">
       <LexicalComposer initialConfig={initialConfig}>
-        <div className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800">
+        <div className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-sinc-700">
           <div className="relative flex-1 overflow-y-auto text-sm text-zinc-900 dark:text-white" style={{ maxHeight: "240px" }}>
             <PlainTextPlugin
               contentEditable={
