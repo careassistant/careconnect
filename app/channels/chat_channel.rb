@@ -3,6 +3,7 @@
 class ChatChannel < ApplicationCable::Channel
   def subscribed
     # stream_from "cable:chat:#{params[:conversation_id]}"
+    Rails.logger.info("chat_channel subscribed #{current_account.id}")
     stream_for current_account
   end
 
