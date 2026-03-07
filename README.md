@@ -71,6 +71,11 @@ Start the Rails server with this command:
 bin/dev
 ```
 
+> run assets only [Procfile.assets]
+```sh
+bin/dev assets
+```
+
 The app will be located at <http://localhost:3000/>.
 
 ## Frontend (React + Vite)
