@@ -38,6 +38,8 @@ module Provider
         end
       rescue ActiveRecord::RecordNotFound
         "Failure: #{Provider.t(:term)}'s #{Provider.t(:code)} #{code} does not exists"
+      rescue => e
+        { tool: self.name, error: e.message }
       end
     end
   end

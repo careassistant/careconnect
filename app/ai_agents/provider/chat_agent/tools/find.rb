@@ -42,7 +42,7 @@ module Provider
         profiles_output(profiles.limit(RESULT_LIMIT), query)
 
       rescue => e
-        { error: e.message }
+        { tool: self.name, error: e.message }
       end
 
       def profiles_output(profiles, query)

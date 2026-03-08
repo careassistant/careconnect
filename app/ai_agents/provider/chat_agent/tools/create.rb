@@ -12,23 +12,22 @@ module Provider
       param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Provider.t(:term)} #{Provider.t(:birth_date)}", required: true
 
       def execute(name:, address: nil, email: nil, phone: nil, birth_date: nil)
-        pro = Profile.new(
-          name: name,
-          email: email,
-          msisdn: phone,
-          full_address: address,
-          birth_date: birth_date
-        )
+        pro = Profile.new(name: name, birth_date: birth_date)
 
-        if pro.valid? && pro.save
-          pro.create_activity(:create, owner: chat.account)
+        if pro.valid?
+          pro.contacts.number!(identity: phone) if phone.present?
+          pro.contacts.address!(identity: address) if address.present?
+          pro.contacts.email!(identity: email) if email.present?
+          pro.save
+
+          pro.create_activity(:create, owner: @chat.account)
           "Success: pro record created #{pro.to_string_json_ai}"
         else
           "Failure: Invalid #{pro.errors.full_messages.to_sentence} "
         end
 
       rescue => e
-        { error: e.message }
+        { tool: self.name, error: e.message }
       end
     end
   end

@@ -98,11 +98,33 @@ def response
   @response
 end
 
+def reset_chat
+  @chat = Assistant::ChatAI.create!(account: Account.first)
+end
+
+def assistant_messages
+  @chat.all_assistant_messages.pluck(:role, :content, :content_raw).map(&:compact)
+end
+
 def chat(message)
-  # @chat ||= Customer::ChatAgent.create!(account: Account.first)
-  @chat ||= Provider::ChatAgent.create!(account: Account.first)
+  # @chat = Customer::ChatAgent.create!(account: Account.first)
+  # @chat = Provider::ChatAgent.create!(account: Account.first)
+  # @chat = Provider::SubAgentTool::Agent.create!(account: Account.first)
+  # @chat = Assistant::ChatAI.create!(account: Account.first)
+  # @chat = Assistant::ChatAI.find(account: Account.first)
+  @chat ||= Assistant::ChatAI.recent.find_or_create_by!(account: Account.first)
   start_at = Time.current
   @response = @chat.ask(message)
   seconds = Time.current - start_at
-  puts "#{response.content}\n#{seconds}"
+  if response.content['message'].present?
+    puts "\n#{response.content['message']}\n"
+    puts "> #{response.content['status'].purple} #{seconds}"
+  else
+    puts "\n#{response.content}\n#{seconds}"
+  end
+rescue RubyLLM::Error => e
+  e.message
+  binding.pry
+rescue => e
+  e.message
 end

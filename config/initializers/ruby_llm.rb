@@ -10,7 +10,8 @@ RubyLLM.configure do |config|
   config.openai_api_key = 'dummy-key'
   config.openai_use_system_role = true
 
-  config.default_model = 'qwen2.5-14b' # For RubyLLM.chat
+  # config.default_model = 'qwen2.5-14b' # For RubyLLM.chat
   # config.default_embedding_model = 'text-embedding-3-large' # For RubyLLM.embed
   # config.default_image_model = 'dall-e-3' # For RubyLLM.paint
+  config.logger = Rails.logger  # Overrides log_file and log_level
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_03_07_081039) do
+ActiveRecord::Schema[8.0].define(version: 2026_03_07_084659) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -155,8 +155,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_07_081039) do
     t.datetime "updated_at", null: false
     t.bigint "assistant_ai_model_id"
     t.bigint "account_id"
+    t.text "agent"
+    t.bigint "parent_id"
     t.index ["account_id"], name: "index_assistant_chats_on_account_id"
+    t.index ["agent"], name: "index_assistant_chats_on_agent"
     t.index ["assistant_ai_model_id"], name: "index_assistant_chats_on_assistant_ai_model_id"
+    t.index ["parent_id"], name: "index_assistant_chats_on_parent_id"
   end
 
   create_table "assistant_messages", force: :cascade do |t|
@@ -749,6 +753,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_07_081039) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "assistant_chats", "assistant_ai_models"
+  add_foreign_key "assistant_chats", "assistant_chats", column: "parent_id"
   add_foreign_key "assistant_messages", "assistant_ai_models"
   add_foreign_key "assistant_messages", "assistant_chats"
   add_foreign_key "assistant_messages", "assistant_tool_calls"

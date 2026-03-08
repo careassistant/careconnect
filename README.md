@@ -142,6 +142,7 @@ RAILS_ENV=production bundle exec rails assets:precompile
 bundle exec rails db:create
 bundle exec rails db:migrate
 bundle exec rails db:seed
+bundle exec rails ruby_llm:load_models
 bundle exec rails ruby_llm:update_models
 ```
 

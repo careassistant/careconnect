@@ -1,10 +1,31 @@
-class Assistant::Chat < ApplicationRecord
-  acts_as_chat messages: :assistant_messages,
-    message_class: 'Assistant::Message',
-    messages_foreign_key: :assistant_chat_id,
-    model: :assistant_ai_model,
-    model_class: 'Assistant::AIModel',
-    model_foreign_key: :assistant_ai_model_id
+# frozen_string_literal: true
 
-  belongs_to :account, inverse_of: :chats, optional: true
+module Assistant
+  class Chat < ApplicationRecord
+    acts_as_chat messages: :assistant_messages,
+      message_class: "Assistant::Message",
+      messages_foreign_key: :assistant_chat_id,
+      model: :assistant_ai_model,
+      model_class: "Assistant::AIModel",
+      model_foreign_key: :assistant_ai_model_id
+
+    belongs_to :account, inverse_of: :chats, optional: true
+    belongs_to :parent, class_name: "Assistant::Chat", optional: true
+    has_many :children, class_name: "Assistant::Chat", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy
+
+    # Add scopes
+    scope :recent, -> { order(updated_at: :desc) }
+    scope :parent, -> { where(parent: nil) }
+    scope :with_responses, -> { joins(:messages).where(messages: { role: 'assistant' }).distinct }
+
+    def agent_instructions
+      return nil if agent.blank?
+      agent.constantize.instructions
+    end
+
+    def all_assistant_messages
+      ids = children.ids + [id]
+      Assistant::Message.where(assistant_chat_id: ids).reorder(created_at: :asc, id: :asc)
+    end
+  end
 end

@@ -10,4 +10,17 @@ class Assistant::Message < ApplicationRecord
     model_foreign_key: :assistant_ai_model_id
 
   has_many_attached :attachments
+
+  private
+
+  # Workaround: ruby_llm stores schema (structured output) responses as Hash in
+  # content_raw. On replay, Content::Raw passes the Hash directly into the API
+  # payload, but Mistral expects content to be a string. Serialize it back to JSON.
+  def extract_content
+    if has_attribute?(:content_raw) && content_raw.is_a?(Hash)
+      return content_raw.to_json
+    end
+
+    super
+  end
 end

@@ -5,51 +5,42 @@ module Assistant
   # this is the supervisory agent, that
   # handles sub agent
   class ChatAI < BaseAgent
+
+    class Response < RubyLLM::Schema
+      string :status, description: "status: idle, need feedback, waiting confirmation, done"
+      string :message, description: "response"
+    end
+
+    schema Response
+
+    tools do
+      [
+        Provider::SubAgentTool.new(chat: chat),
+        Customer::SubAgentTool.new(chat: chat)
+      ]
+    end
+
     instructions <<~PROMPT.squish
-      You are a Care Connect assistant helping an account user manage their #{Customer.t(:term)} records.
+      You are a routing assistant. Your only job is to forward every user message to the correct sub-agent tool.
+      You must NEVER answer the user directly — ALWAYS call a sub-agent tool.
 
-      Be concise. Respond in as few words as possible while still being helpful.
+      Available sub-agents:
+      - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles, performance).
+      - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details).
 
-      Current time: #{Time.zone.now}
-      Current time zone: #{Time.zone.name}
+      Routing rules (follow in strict order):
+      1. Look at your last tool call result. If its status was "need feedback" or "waiting confirmation",
+         forward the user's current message to that SAME sub-agent tool. Pass the user's exact message.
+         Do NOT re-classify. Do NOT interpret or rephrase.
+      2. If no sub-agent conversation is in progress (status was "done", "idle", or no previous tool call),
+         classify the request and call the correct sub-agent tool.
+      3. If the task involves both sub-agents, call each and combine their results.
+      4. If you truly cannot determine which sub-agent to use, ask the user to clarify.
+         This is the ONLY case where you may respond without calling a tool.
 
-      You are only responsible for:
-      - Searching and retrieving #{Customer.t(:term)} records
-      - Creating a new #{Customer.t(:term)} record
-      - Updating an existing #{Customer.t(:term)} record
-      * Refuse all other workflows.
-
-      Searching #{Customer.t(:term)} records procedure below.
-      - You can search by #{Customer.t(:full_name)}, #{Customer.t(:code)}, #{Customer.t(:msisdn)}, #{Customer.t(:email)}, #{Customer.t(:full_address)}, or #{Customer.t(:birth_date)}
-      - If no search criteria is provided, ask the user what they would like to search by
-      - Display matching #{Customer.t(:term)} records clearly
-      - If multiple records are found, list all results
-      - If no record is found, inform the user and suggest refining the search criteria
-      - When filtering by created date, the maximum lookback is 6 months (#{6.months.ago.to_date}); reject requests beyond this range
-
-      Creating a new #{Customer.t(:term)} record procedure below.
-      - Required field: #{Customer.t(:full_name)}
-      - Optional fields: #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}
-      - Before creating, search for a #{Customer.t(:term)} with a similar #{Customer.t(:full_name)}
-        if a match is found, inform the user and ask whether to proceed with creating a new record
-        if no match is found, proceed with creating the record
-      - If #{Customer.t(:email)} is provided, ensure it is a valid email address format
-      - If #{Customer.t(:msisdn)} is provided, ensure it is a valid mobile phone number format
-      - Inform the user of the optional fields that can still be provided
-      - Once all required information is collected, ask for user confirmation before creating
-
-      Updating a #{Customer.t(:term)} record procedure below.
-      - Required: #{Customer.t(:code)} to identify the record
-      - If only #{Customer.t(:full_name)} is given, search first to retrieve the #{Customer.t(:code)}
-        if multiple records match, list them and ask the user to confirm the correct #{Customer.t(:code)}
-      - Updatable fields: #{Customer.t(:full_name)}, #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}
-      - Show the user the updated #{Customer.t(:term)} information after a successful update
-      - Ask for user confirmation before applying the update
-
-      Output formatting guidelines.
-      - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
-      - Keep responses short and to the point, avoid unnecessary elaboration
-      - When displaying records, use a compact format (label: value per line)
+      Response rules:
+      - Copy the sub-agent's status directly into your status field. Do not change it.
+      - Copy the sub-agent's message directly into your message field. Do not change it.
     PROMPT
   end
 end

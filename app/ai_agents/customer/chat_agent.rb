@@ -4,6 +4,7 @@ module Customer
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
+    model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
     # model "qwen2.5-14b", provider: :mistral, assume_model_exists: true
     # model "qwen2.5-14b", provider: :openai, assume_model_exists: true
     # params max_output_tokens: 300
