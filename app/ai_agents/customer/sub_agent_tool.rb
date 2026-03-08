@@ -5,7 +5,10 @@ module Customer
     description "Sub Agent #{Customer.t(:term)} record"
 
     param :query, desc: "instruction for sub agent #{Customer.t(:term)}", required: true
-    def execute(query:)
+    param :query_state, desc: "query state: initialise, instruction, reply"
+
+    def execute(query:, query_state:)
+      reset_sub_agent! if query_state == 'initialise'
       response = sub_agent.ask(query)
       response.content.to_json
     rescue => e

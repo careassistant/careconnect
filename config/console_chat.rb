@@ -99,11 +99,17 @@ def response
 end
 
 def reset_chat
-  @chat = Assistant::ChatAI.create!(account: Account.first)
+  @chat = Assistant::ChatAI.create_agent(account: Account.first)
 end
 
-def assistant_messages
-  @chat.all_assistant_messages.pluck(:role, :content, :content_raw).map(&:compact)
+def resume_chat
+  @chat = Assistant::ChatAI.find_or_create_by!(account: Account.first)
+end
+
+def chat_messages_tool_calls
+  messages = @chat.all_messages.pluck(:created_at, :role, :content, :content_raw).map(&:compact)
+  tool_calls = @chat.all_tool_calls.pluck(:created_at, :name, :arguments)
+  (messages + tool_calls).sort_by(&:first)
 end
 
 def chat(message)
@@ -112,7 +118,7 @@ def chat(message)
   # @chat = Provider::SubAgentTool::Agent.create!(account: Account.first)
   # @chat = Assistant::ChatAI.create!(account: Account.first)
   # @chat = Assistant::ChatAI.find(account: Account.first)
-  @chat ||= Assistant::ChatAI.recent.find_or_create_by!(account: Account.first)
+  @chat ||= Assistant::ChatAI.find_or_create_by!(account: Account.first)
   start_at = Time.current
   @response = @chat.ask(message)
   seconds = Time.current - start_at

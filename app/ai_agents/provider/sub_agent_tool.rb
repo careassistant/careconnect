@@ -5,8 +5,10 @@ module Provider
     description "Sub Agent #{Provider.t(:term)} record"
 
     param :query, desc: "instruction for sub agent #{Provider.t(:term)}", required: true
+    param :query_state, desc: "query state: initialise, instruction, reply"
 
-    def execute(query:)
+    def execute(query:, query_state:)
+      reset_sub_agent! if query_state == 'initialise'
       response = sub_agent.ask(query)
       response.content.to_json
     rescue => e

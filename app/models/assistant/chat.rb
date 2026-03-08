@@ -14,18 +14,24 @@ module Assistant
     has_many :children, class_name: "Assistant::Chat", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy
 
     # Add scopes
-    scope :recent, -> { order(updated_at: :desc) }
+    scope :recent, -> { order(updated_at: :desc, id: :desc) }
     scope :parent, -> { where(parent: nil) }
     scope :with_responses, -> { joins(:messages).where(messages: { role: 'assistant' }).distinct }
+
+    enum :status, {open: 0, active: 1, closed: 2}, prefix: true
 
     def agent_instructions
       return nil if agent.blank?
       agent.constantize.instructions
     end
 
-    def all_assistant_messages
+    def all_messages
       ids = children.ids + [id]
-      Assistant::Message.where(assistant_chat_id: ids).reorder(created_at: :asc, id: :asc)
+      Message.where(assistant_chat_id: ids).reorder(created_at: :asc, id: :asc)
+    end
+
+    def all_tool_calls
+      ToolCall.where(assistant_message: all_messages).reorder(created_at: :asc, id: :asc)
     end
   end
 end

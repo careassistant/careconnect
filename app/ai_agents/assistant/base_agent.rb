@@ -10,17 +10,20 @@ module Assistant
 
       def find_or_create_by!(account: nil, parent: nil, **kwargs)
         resolve_chat_record(account:, parent:) do |record|
-          # input_values, = partition_inputs(kwargs)
-          # apply_configuration(record, input_values:, persist_instructions: false)
-          # record
-          find(record.id)
+          input_values, = partition_inputs(kwargs)
+          apply_configuration(record, input_values:, persist_instructions: false)
+          record # find(record.id)
         end
       end
 
       def resolve_chat_record(account:, parent:)
-        record = Chat.recent.find_by(agent: name, account:, parent:)
-        return create(agent: name, account:, parent:) if record.blank?
+        record = Chat.status_open.recent.find_by(agent: name, account:, parent:)
+        return create_agent(account:, parent:) if record.blank?
         yield(record)
+      end
+
+      def create_agent(account:, parent: nil)
+        create(agent: name, account:, parent:)
       end
     end
   end
