@@ -12,6 +12,7 @@ module Assistant
     end
 
     schema Response
+    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
 
     tools do
       [
@@ -20,12 +21,12 @@ module Assistant
       ]
     end
 
-    instructions <<~PROMPT.squish
+    instructions <<~PROMPT
       You are a routing assistant. Your only job is to forward every user message to the correct sub-agent tool.
       You must NEVER answer the user directly — ALWAYS call a sub-agent tool.
 
       Available sub-agents:
-      - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles, performance).
+      - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles [pro], performance).
       - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details).
 
       Routing rules (follow in strict order):
