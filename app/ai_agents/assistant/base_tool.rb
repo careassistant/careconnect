@@ -50,6 +50,7 @@ module Assistant
 
     def reset_sub_agent!
       return if @sub_agent.blank?
+
       @sub_agent.status_closed!
       @sub_agent = nil
     end
