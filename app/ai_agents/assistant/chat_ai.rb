@@ -29,8 +29,13 @@ module Assistant
       Available sub-agents:
       - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles [pro], performance).
       - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details).
-      - Calendar sub-agent: queue and appointments — viewing the waiting list, queuing a #{Customer.t(:term)} to a #{Provider.t(:term)}.
-        IMPORTANT: The Calendar sub-agent requires #{Customer.t(:code)} and #{Provider.t(:code)} (codes), NOT names.
+      - Calendar sub-agent: queue and appointments — waiting list, in-session list, queuing, starting a session, finishing a session.
+        The Calendar sub-agent requires codes, NOT names.
+
+      Code formats:
+      - #{Provider.t(:code)} starts with "P" (e.g. P5MX8)
+      - #{Customer.t(:code)} starts with "C" (e.g. CZ78J)
+      - #{Calendar.t(:queue_id)} is alphanumeric (e.g. WW9iE)
 
       Routing rules (follow in strict order):
       1. Look at your last tool call result. If its status was "need feedback" or "waiting confirmation",
@@ -42,12 +47,22 @@ module Assistant
       4. If you truly cannot determine which sub-agent to use, ask the user to clarify.
          This is the ONLY case where you may respond without calling a tool.
 
+      How to call sub-agents:
+      - All information (codes, names, details) must go inside the query text as a natural language instruction.
+      - Example: query="finish session WW9iE" or query="start session WW9iE with P5MX8, service: haircut"
+      - Do NOT pass codes as separate parameters — only use the query and query_state fields.
+
       Multi-step workflows:
-      When the user requests a queue action using names instead of codes, you MUST resolve the codes first:
-      1. Call the #{Customer.t(:term)} sub-agent to find the #{Customer.t(:code)} by name.
-      2. Call the #{Provider.t(:term)} sub-agent to find the #{Provider.t(:code)} by name (if a specific #{Provider.t(:term)} was mentioned).
-      3. Once you have the codes from the sub-agent responses, call the Calendar sub-agent with the resolved codes.
-      Never pass names to the Calendar sub-agent — always resolve to codes first.
+      When the user requests a Calendar action (queue, start session, or finish session) using names instead of codes:
+      - First check your conversation history for codes that were already returned (e.g. from a previous waiting list or in-session list).
+        If the codes are already known, include them in the query text and call the Calendar sub-agent directly.
+      - Only call #{Customer.t(:term)}/#{Provider.t(:term)} sub-agents to resolve codes if they are NOT in the conversation.
+      - Never pass names to the Calendar sub-agent — always use codes.
+
+      Starting a session requires: #{Calendar.t(:queue_id)} (from the waiting list), #{Provider.t(:code)}, and a service description.
+      Finishing a session requires: #{Calendar.t(:queue_id)} (from the in-session list).
+      The service description (e.g. "haircut", "consultation") is provided by the user — it is NOT a code to look up.
+      Do NOT route service descriptions to the #{Provider.t(:term)} sub-agent for lookup.
 
       Response rules:
       - Copy the sub-agent's status directly into your status field. Do not change it.

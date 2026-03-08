@@ -12,6 +12,7 @@ module Calendar
       response = sub_agent.ask(query)
       response.content.to_json
     rescue => e
+      binding.pry if $pry
       { tool: self.name, error: e.message }
     end
 

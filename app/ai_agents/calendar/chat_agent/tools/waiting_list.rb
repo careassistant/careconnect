@@ -10,7 +10,6 @@ module Calendar
       param :customer_name, desc: "Filter by #{Customer.t(:full_name)} to search queued #{Customer.t(:term)} records", required: false
 
       def execute(customer_name: nil, customer_code: nil)
-        # INFO: sometimes tsvecor search by name returns empty, so list all customer instead
         customer = Customer::Record.browse.search_name(customer_name).first if customer_name.present?
         customer = Customer::Record.browse.find_by!(code: customer_code) if customer_code.present?
 
