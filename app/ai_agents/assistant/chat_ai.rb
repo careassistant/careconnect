@@ -9,6 +9,17 @@ module Assistant
     class Response < RubyLLM::Schema
       string :status, description: "status: idle, need feedback, waiting confirmation, done"
       string :message, description: "response"
+      object :data, description: "Structured data returned by tools", required: false do
+        string :type, description: "record type e.g. customer, provider, event, queue"
+        array :collection, description: "Each element is one record — an array of {label, value} pairs" do
+          array do
+            object do
+              string :label, description: "field name e.g. Name, Code, Status"
+              string :value, description: "field value"
+            end
+          end
+        end
+      end
     end
 
     schema Response
