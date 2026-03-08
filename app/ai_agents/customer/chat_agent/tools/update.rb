@@ -31,13 +31,15 @@ module Customer
         end
 
         if customer.valid? && customer.save
-          customer.create_activity(:update, owner: chat.owner, params: params.compact)
+          customer.create_activity(:update, owner: @chat.owner, params: params.compact)
           "Success: Customer updated #{customer.to_string_json_ai}"
         else
           "Failure: #{customer.errors.full_messages.to_sentence}"
         end
       rescue ActiveRecord::RecordNotFound
         "Failure: Customer's #{Customer.t(:code)} #{code} does not exists"
+      rescue => e
+        { tool: self.name, error: e.message }
       end
     end
   end

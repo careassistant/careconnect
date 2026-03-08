@@ -53,7 +53,7 @@ module Customer
         customers_output(customers.limit(RESULT_LIMIT), query)
 
       rescue => e
-        { error: e.message }
+        { tool: self.name, error: e.message }
       end
 
       def customers_output(customers, query)

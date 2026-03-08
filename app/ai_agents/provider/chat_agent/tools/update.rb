@@ -31,7 +31,7 @@ module Provider
         end
 
         if pro.valid? && pro.save
-          pro.create_activity(:update, owner: conversation.owner, params: params.compact)
+          pro.create_activity(:update, owner: @chat.owner, params: params.compact)
           "Success: #{Provider.t(:term)} updated #{pro.to_string_json_ai}"
         else
           "Failure: #{pro.errors.full_messages.to_sentence}"

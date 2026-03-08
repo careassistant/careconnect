@@ -22,14 +22,14 @@ module Customer
         )
 
         if customer.valid? && customer.save
-          customer.create_activity(:create, owner: chat.account)
+          customer.create_activity(:create, owner: @chat.account)
           "Success: Customer record created #{customer.to_string_json_ai}"
         else
           "Failure: Invalid #{customer.errors.full_messages.to_sentence} "
         end
 
       rescue => e
-        { error: e.message }
+        { tool: self.name, error: e.message }
       end
     end
   end

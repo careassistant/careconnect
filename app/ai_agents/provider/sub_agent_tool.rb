@@ -7,12 +7,9 @@ module Provider
     param :query, desc: "instruction for sub agent #{Provider.t(:term)}", required: true
 
     def execute(query:)
-      binding.pry if $pry
       response = sub_agent.ask(query)
-      binding.pry if $pry
       response.content.to_json
     rescue => e
-      binding.pry if $pry
       { tool: self.name, error: e.message }
     end
 

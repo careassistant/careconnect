@@ -7,10 +7,8 @@ module Customer
     param :query, desc: "instruction for sub agent #{Customer.t(:term)}", required: true
     def execute(query:)
       response = sub_agent.ask(query)
-      binding.pry if $pry
       response.content.to_json
     rescue => e
-      binding.pry if $pry
       { tool: self.name, error: e.message }
     end
 
