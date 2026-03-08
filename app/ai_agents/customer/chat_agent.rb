@@ -5,13 +5,6 @@ module Customer
     include Tools
 
     model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
-    # model "qwen2.5-14b", provider: :mistral, assume_model_exists: true
-    # model "qwen2.5-14b", provider: :openai, assume_model_exists: true
-    # params max_output_tokens: 300
-
-    # context do |config|
-    #   config.default_model 'mistral-medium-2505'
-    # end
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Customer.t(:term)} records.

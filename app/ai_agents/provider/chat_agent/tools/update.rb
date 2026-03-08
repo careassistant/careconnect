@@ -6,32 +6,28 @@ module Provider
       description "Create a new #{Profile.t(:term)} record"
 
       param :code, desc: "#{Profile.t(:code)}", required: true
-      param :name, desc: "#{Profile.t(:full_name)}"
-      param :address, desc: "#{Profile.t(:full_address)}"
-      param :email, desc: "#{Profile.t(:email)}"
-      param :phone, desc: "#{Profile.t(:msisdn)}"
-      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Profile.t(:term)} #{Profile.t(:birth_date)}"
+      param :name, desc: "#{Profile.t(:full_name)}", required: false
+      param :address, desc: "#{Profile.t(:full_address)}", required: false
+      param :email, desc: "#{Profile.t(:email)}", required: false
+      param :phone, desc: "#{Profile.t(:msisdn)}", required: false
+      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Profile.t(:term)} #{Profile.t(:birth_date)}", required: false
 
       def execute(code:, name: nil, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
         pro = Profile.browse.find_by!(code: code)
 
-        params = {
-          name: name,
-          age: age,
-          full_address: address,
-          email: email,
-          msisdn: phone,
-          birth_date: birth_date
-        }
+        params = { name: name, age: age, birth_date: birth_date }
 
         params.each do |attr, value|
           next if value.blank?
-
           pro.send(:"#{attr}=", value)
         end
 
+        pro.contacts.number.update(identity: phone) if phone.present?
+        pro.contacts.address.update(identity: address) if address.present?
+        pro.contacts.email.update(identity: email) if email.present?
+
         if pro.valid? && pro.save
-          pro.create_activity(:update, owner: @chat.owner, params: params.compact)
+          pro.create_activity(:update, owner: @chat.account, params: params.compact)
           "Success: #{Provider.t(:term)} updated #{pro.to_string_json_ai}"
         else
           "Failure: #{pro.errors.full_messages.to_sentence}"
