@@ -197,6 +197,19 @@ Webhook at `POST /webhooks/messenger/assistant`. Routes to different agents base
 - Use `:public_activity` metadata tag for tests that assert on `PublicActivity::Activity` records
 - Use `queue_adapter: :good_job` metadata to test with real GoodJob adapter
 
+```bash
+# Single spec file
+bundle exec rspec [spec_file]
+
+# All specs
+bundle exec rspec
+
+# Reset test DB
+RAILS_ENV=test bundle exec rails db:drop
+RAILS_ENV=test bundle exec rails db:create
+RAILS_ENV=test bundle exec rails db:schema:load
+```
+
 ### Important Constraints
 - Models with `uuid` primary keys (like `Customer::Record`) **cannot use** `public_activity` or `audited` directly — those gems require integer IDs. Use `Customer::Record` as the `subject` in associated audits/activities instead.
 - `public_activity` and `audited` are safe to use on tenant models with integer PKs.

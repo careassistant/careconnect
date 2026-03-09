@@ -25,12 +25,7 @@ module Provider
           birth_date
         ].compact.blank?
 
-        if [created_at, birth_date].compact.present?
-          profiles = search_customers_by_date(
-            created_at: created_at,
-            birth_date: birth_date
-          )
-        end
+        profiles = search_profiles_by_date(created_at:, birth_date:) if [created_at, birth_date].compact.present?
 
         query = [name].join(" ").strip
 

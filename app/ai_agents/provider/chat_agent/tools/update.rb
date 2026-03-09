@@ -23,7 +23,7 @@ module Provider
         end
 
         pro.contacts.number.update(identity: phone) if phone.present?
-        pro.contacts.address.update(identity: address) if address.present?
+        pro.contacts.address.update(full_address: address) if address.present?
         pro.contacts.email.update(identity: email) if email.present?
 
         if pro.valid? && pro.save
