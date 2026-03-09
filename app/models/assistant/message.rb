@@ -15,6 +15,11 @@ class Assistant::Message < ApplicationRecord
 
   before_create :inherit_account_from_chat
 
+  # Add scopes
+  scope :recent, -> { order(created_at: :desc, id: :desc) }
+  scope :after, -> (date) { where(created_at: date..) }
+  scope :assistant_user_conversations, -> { where(role: %[user assistant]) }
+
   private
 
   def inherit_account_from_chat

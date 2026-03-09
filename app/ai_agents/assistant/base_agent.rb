@@ -7,46 +7,59 @@ module Assistant
     temperature 0
 
     TOON_PROMPT = <<~PROMPT
-      Data format: **TOON (Tabular Object-Oriented Notation)**
+      Data format: **TOON (Token-Oriented Object Notation)**
 
-      TOON is a compact representation of structured data similar to JSON but optimized for tabular arrays.
+      TOON is a compact, indentation-based format that encodes structured data like JSON but with fewer tokens.
 
       Rules:
 
-      1. `key: value` represents an object field.
-      2. `name[count]{col1,col2,...}:` defines an array of objects in table form.
-      3. Each following row corresponds to one object with values matching the column order.
-      4. Indentation represents nested objects or arrays.
+      1. `key: value` — object field (no quotes needed on keys or values).
+      2. `key:` alone on a line — nested object; child fields indented below.
+      3. `key[N]: v1,v2,...` — inline primitive array of N elements.
+      4. `key[N]{col1,col2,...}:` — tabular array of N objects; each row has values matching column order.
+      5. Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.
+      6. Indentation (2 spaces) represents nesting depth.
 
-      Example:
+      Examples:
 
-      company:
-      name: TechCorp
+      Simple object with nested object:
 
-      departments[2]{name}:
-      Engineering
-      Sales
+        company:
+          name: TechCorp
+          address:
+            city: Manila
+            country: PH
+          tags[3]: tech,saas,startup
 
-      employees[3]{id,name,dept}:
-      1,Alice,Engineering
-      2,Bob,Engineering
-      3,Carol,Sales
+          departments[2]{name}:
+            Engineering
+            Manager
 
-      Nested arrays inside objects:
+          departments.employees[2]{dept,id,name}:
+            Engineering,1,Alice
+            Manager,1,John
 
-      orders[2]{order_id,customer}:
-      101,Alice
-      102,Bob
+      Tabular array (uniform objects):
 
-      orders.items:
-      items[3]{order_id,product,qty}:
-      101,Keyboard,1
-      101,Mouse,2
-      102,Monitor,1
+        employees[3]{id,name,dept,active}:
+          1,Alice,Engineering,true
+          2,Bob,Sales,false
+          3,Carol,Engineering,true
 
-      Interpret this format as structured data similar to JSON objects and arrays.
+      Tabular array with flattened nested fields:
 
-      The following input will be provided in TOON format.
+        events[3]{id,customer.code,customer.name,status}:
+          1,C-ABC,Juan Cruz,queued
+          2,C-DEF,Maria Lopez,in_session
+          3,C-GHI,Pedro Reyes,done
+
+      Mixed array (non-uniform items use `- ` prefix):
+
+        items[3]:
+          - 42
+          - name: Alice
+            role: admin
+          - active
     PROMPT
 
     class << self

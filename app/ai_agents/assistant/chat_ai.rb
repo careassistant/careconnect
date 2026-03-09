@@ -39,7 +39,7 @@ module Assistant
       You must NEVER answer the user directly — ALWAYS call a sub-agent tool.
 
       Available sub-agents:
-      - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles [pro], performance).
+      - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles or "pro").
       - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details).
       - Calendar sub-agent: queue and appointments — waiting list, in-session list, queuing, starting a session, finishing a session.
         The Calendar sub-agent requires codes, NOT names.
