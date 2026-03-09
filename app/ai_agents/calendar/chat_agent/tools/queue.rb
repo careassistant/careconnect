@@ -25,7 +25,7 @@ module Calendar
 
         if event.valid?(:queue) && event.save(context: :queue)
           event.create_activity(activity, owner: @chat.account, recipient: to_owner)
-          "Success: #{customer.full_name} queued \n#{event.to_string_json_queue}"
+          "Success: #{customer.full_name} queued \n#{event.to_string_toon_queue}"
         else
           "Failure: Invalid queue: #{event.errors.full_messages.to_sentence}"
         end

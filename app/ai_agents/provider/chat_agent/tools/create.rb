@@ -21,7 +21,7 @@ module Provider
           pro.save
 
           pro.create_activity(:create, owner: @chat.account)
-          "Success: #{Provider.t(:term)} created #{pro.to_string_json_ai}"
+          "Success: #{Provider.t(:term)} created #{pro.to_string_toon_ai}"
         else
           "Failure: Invalid #{pro.errors.full_messages.to_sentence} "
         end

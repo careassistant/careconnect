@@ -45,7 +45,7 @@ module Calendar
         output = events.filter_map do |event|
           next if event.respond_to?(:neighbor_distance) && event.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-          event.to_string_json_queue
+          event.to_string_toon_queue
         end.join("\n")
 
         return if output.blank?

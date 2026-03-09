@@ -19,7 +19,7 @@ module Calendar
 
         event.save!(context: :queue)
         event.create_activity(:session_ended, owner: @chat.account, recipient: event.owner)
-        "Session ended: #{event.customer.full_name} in session \n#{event.to_string_json_queue}"
+        "Session ended: #{event.customer.full_name} in session \n#{event.to_string_toon_queue}"
       rescue ActiveRecord::RecordNotFound => e
         "Failure: #{e}"
       rescue => e

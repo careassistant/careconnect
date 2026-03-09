@@ -62,7 +62,7 @@ module Customer
         output = customers.filter_map do |customer|
           next if customer.respond_to?(:neighbor_distance) && customer.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-          customer.to_string_json_ai
+          customer.to_string_toon_ai
         end.join("\n\n")
 
         return "Failure: Improve #{query} to refine better matching results" if customers.any? && output.blank?

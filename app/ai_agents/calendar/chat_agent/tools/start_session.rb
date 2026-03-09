@@ -14,7 +14,7 @@ module Calendar
         event = Calendar::Event.find(queue_id)
 
         profile = available_profiles.find_by!(code: pro_code)
-        return "Failure: Currently in session #{profile.to_string_json_queue} " if profile.events.status_in_session.any?
+        return "Failure: Currently in session #{profile.to_string_toon_queue} " if profile.events.status_in_session.any?
 
         event.title     = professional_service
         event.owner     = profile
@@ -25,7 +25,7 @@ module Calendar
 
         event.save!(context: :queue)
         event.create_activity(:session_started, owner: @chat.account, recipient: event.owner)
-        "Session started: #{event.customer.full_name} in session \n#{event.to_string_json_queue}"
+        "Session started: #{event.customer.full_name} in session \n#{event.to_string_toon_queue}"
       rescue ActiveRecord::RecordNotFound => e
         "Failure: #{e}"
       rescue => e

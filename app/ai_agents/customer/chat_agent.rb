@@ -9,11 +9,6 @@ module Customer
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Customer.t(:term)} records.
 
-      Be concise. Respond in as few words as possible while still being helpful.
-
-      Current time: #{Time.zone.now}
-      Current time zone: #{Time.zone.name}
-
       You are only responsible for:
       - Searching and retrieving #{Customer.t(:term)} records
       - Creating a new #{Customer.t(:term)} record
@@ -53,6 +48,15 @@ module Customer
       - Display records as markdown tables. Use \\n between each row.
       - Single record example: "| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | P-ABC |"
       - Multiple records example: "| **Name** | **Code** |\\n|---|---|\\n| Juan | P-ABC |\\n| Maria | P-DEF |"
+
+      ---
+
+      Be concise. Respond in as few words as possible while still being helpful.
+
+      Current time: #{Time.zone.now}
+      Current time zone: #{Time.zone.name}
+
+      #{TOON_PROMPT}
     PROMPT
   end
 end

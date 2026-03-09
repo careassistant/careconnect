@@ -32,7 +32,7 @@ module Customer
 
         if customer.valid? && customer.save
           customer.create_activity(:update, owner: @chat.account, params: params.compact)
-          "Success: Customer updated #{customer.to_string_json_ai}"
+          "Success: Customer updated #{customer.to_string_toon_ai}"
         else
           "Failure: #{customer.errors.full_messages.to_sentence}"
         end

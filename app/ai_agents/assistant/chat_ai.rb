@@ -11,14 +11,15 @@ module Assistant
       string :message, description: "response"
       object :data, description: "Structured data returned by tools", required: false do
         string :type, description: "record type e.g. customer, provider, event, queue"
-        array :collection, description: "Each element is one record — an array of {label, value} pairs" do
-          array do
-            object do
-              string :label, description: "field name e.g. Name, Code, Status"
-              string :value, description: "field value"
-            end
-          end
-        end
+        string :toon, description: "TOON (Tabular Object-Oriented Notation) string data format"
+        # array :collection, description: "Each element is one record — an array of {label, value} pairs" do
+        #   array do
+        #     object do
+        #       string :label, description: "field name e.g. Name, Code, Status"
+        #       string :value, description: "field value"
+        #     end
+        #   end
+        # end
       end
     end
 
@@ -78,6 +79,10 @@ module Assistant
       Response rules:
       - Copy the sub-agent's status directly into your status field. Do not change it.
       - Copy the sub-agent's message directly into your message field. Do not change it.
+
+      ---
+
+      #{TOON_PROMPT}
     PROMPT
   end
 end

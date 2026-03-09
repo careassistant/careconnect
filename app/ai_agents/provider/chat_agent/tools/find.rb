@@ -46,7 +46,7 @@ module Provider
         output = profiles.filter_map do |pro|
           next if pro.respond_to?(:neighbor_distance) && pro.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-          pro.to_string_json_ai
+          pro.to_string_toon_ai
         end.join("\n\n")
 
         return "Failure: Improve #{query} to refine better matching results" if profiles.any? && output.blank?

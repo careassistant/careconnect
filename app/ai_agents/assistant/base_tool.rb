@@ -4,29 +4,13 @@ module Assistant
   class BaseTool < RubyLLM::Tool
     RESULT_LIMIT = 20
 
-    class Response < RubyLLM::Schema
-      string :status, description: "Sub Agent task status: idle, need feedback, waiting confirmation, done"
-      string :message, description: "Sub Agent Response"
-      object :data, description: "Structured data returned by tools", required: false do
-        string :type, description: "record type e.g. customer, provider, event, queue"
-        array :collection, description: "Each element is one record — an array of {label, value} pairs" do
-          array do
-            object do
-              string :label, description: "field name e.g. Name, Code, Status"
-              string :value, description: "field value"
-            end
-          end
-        end
-      end
-    end
-
     def initialize(chat:)
       @chat = chat
     end
 
     def sub_agent
       @sub_agent ||= find_sub_agent do |agent|
-        agent.with_schema(Response)
+        agent.with_schema(ChatAI::Response)
         agent.with_instructions(<<~PROMPT, replace: true)
           #{agent.agent_instructions}
           When a tool returns data, pass the result directly in your message without rephrasing.

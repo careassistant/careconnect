@@ -33,10 +33,6 @@ module ToStringAttributes
 
     private
 
-    def to_string_json(...)
-      to_string_hash(...).to_json
-    end
-
     def to_string_hash(*attrs, locale_prefix: nil)
       Jbuilder.new do |json|
         attrs.each do |attribute|
@@ -57,12 +53,16 @@ module ToStringAttributes
         to_s(*Array(attributes))
       end
 
-      define_method :"to_string_json_#{name}" do
-        to_string_json(*Array(attributes), locale_prefix: name)
-      end
-
       define_method :"to_string_hash_#{name}" do
         to_string_hash(*Array(attributes), locale_prefix: name)
+      end
+
+      define_method :"to_string_json_#{name}" do
+        to_string_hash(*Array(attributes), locale_prefix: name).to_json
+      end
+
+      define_method :"to_string_toon_#{name}" do
+        to_string_hash(*Array(attributes), locale_prefix: name).to_toon
       end
     end
   end
