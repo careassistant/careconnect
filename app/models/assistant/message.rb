@@ -9,9 +9,17 @@ class Assistant::Message < ApplicationRecord
     model_class: 'Assistant::AIModel',
     model_foreign_key: :assistant_ai_model_id
 
+  belongs_to :account, optional: true
+
   has_many_attached :attachments
 
+  before_create :inherit_account_from_chat
+
   private
+
+  def inherit_account_from_chat
+    self.account_id ||= assistant_chat&.account_id
+  end
 
   # Workaround: ruby_llm stores schema (structured output) responses as Hash in
   # content_raw. On replay, Content::Raw passes the Hash directly into the API

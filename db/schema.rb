@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_03_08_010500) do
+ActiveRecord::Schema[8.0].define(version: 2026_03_09_073858) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -181,6 +181,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_08_010500) do
     t.bigint "assistant_chat_id", null: false
     t.bigint "assistant_ai_model_id"
     t.bigint "assistant_tool_call_id"
+    t.bigint "account_id"
+    t.index ["account_id"], name: "index_assistant_messages_on_account_id"
     t.index ["assistant_ai_model_id"], name: "index_assistant_messages_on_assistant_ai_model_id"
     t.index ["assistant_chat_id"], name: "index_assistant_messages_on_assistant_chat_id"
     t.index ["assistant_tool_call_id"], name: "index_assistant_messages_on_assistant_tool_call_id"
