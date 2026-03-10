@@ -4,8 +4,13 @@ require "rails_helper"
 
 RSpec.describe Assistant::ChatAI, type: :model do
   let!(:account) { create(:account) }
-  let(:ai_model) { Assistant::AIModel.create!(model_id: "mistral-small-latest", provider: "mistral", name: "Mistral Small") }
-  let(:chat) { Assistant::Chat.create!(assistant_ai_model: ai_model, account: account, agent: described_class.name) }
+  let!(:ai_models) do
+    [
+      Assistant::AIModel.create!(model_id: "mistral-small-latest", provider: "mistral", name: "Mistral Small"),
+      Assistant::AIModel.create!(model_id: "mistral-medium-2505", provider: "mistral", name: "Mistral Medium")
+    ]
+  end
+  let(:chat) { Assistant::ChatAI.create!(assistant_ai_model: ai_models.first, account: account, agent: described_class.name) }
 
   describe ".chat_kwargs" do
     it "uses mistral-small-latest model" do
@@ -141,6 +146,20 @@ RSpec.describe Assistant::ChatAI, type: :model do
     it "associates the chat with the account" do
       agent_chat = described_class.find_or_create_by!(account: account)
       expect(agent_chat.account).to eq(account)
+    end
+  end
+
+  describe 'mistral_ai', :mistral_ai, type: :llm_chat do
+    context "when conversing with ai", vcr: {tag: :xrerecord, match_requests_on: %i[method uri]} do
+      context "creating pro" do
+        it "creates the provider/pro" do
+          expect do
+            ask('create new pro')
+            ask('juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01')
+            ask('yes')
+          end.to change(Provider::Profile, :count).by(1)
+        end
+      end
     end
   end
 end

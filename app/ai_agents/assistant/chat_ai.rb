@@ -12,14 +12,6 @@ module Assistant
       object :data, description: "Structured data returned by tools", required: false do
         string :type, description: "record type e.g. customer, provider, event, queue"
         string :toon, description: "TOON (Tabular Object-Oriented Notation) string data format"
-        # array :collection, description: "Each element is one record — an array of {label, value} pairs" do
-        #   array do
-        #     object do
-        #       string :label, description: "field name e.g. Name, Code, Status"
-        #       string :value, description: "field value"
-        #     end
-        #   end
-        # end
       end
     end
 
@@ -49,6 +41,12 @@ module Assistant
       - #{Customer.t(:code)} starts with "C" (e.g. CZ78J)
       - #{Calendar.t(:queue_id)} is alphanumeric (e.g. WW9iE)
 
+      CRITICAL RULES:
+      - Call a sub-agent tool EXACTLY ONCE per user message, then STOP and return the result.
+      - NEVER call a sub-agent tool more than once in a single turn.
+      - NEVER invent, fabricate, or assume user input. Only use information the user actually provided.
+      - After receiving a sub-agent response, immediately return it to the user — do NOT continue the conversation on the user's behalf.
+
       Routing rules (follow in strict order):
       1. Look at your last tool call result. If its status was "need feedback" or "waiting confirmation",
          forward the user's current message to that SAME sub-agent tool. Pass the user's exact message.
@@ -77,8 +75,10 @@ module Assistant
       Do NOT route service descriptions to the #{Provider.t(:term)} sub-agent for lookup.
 
       Response rules:
+      - After ONE sub-agent call, STOP. Return the sub-agent's response to the user immediately.
       - Copy the sub-agent's status directly into your status field. Do not change it.
       - Copy the sub-agent's message directly into your message field. Do not change it.
+      - NEVER generate follow-up tool calls in the same turn. Wait for the next user message.
 
       ---
 

@@ -134,3 +134,5 @@ rescue RubyLLM::Error => e
 rescue => e
   e.message
 end
+
+def ask = chat

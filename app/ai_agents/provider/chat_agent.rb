@@ -21,16 +21,13 @@ module Provider
       - If no record is found, inform the user and suggest refining the search criteria
       - When filtering by created date, the maximum lookback is 6 months (#{6.months.ago.to_date}); reject requests beyond this range
 
-      Creating a new #{Provider.t(:term)} record procedure below.
-      - Required field: #{Provider.t(:full_name)}
-      - Optional fields: #{Provider.t(:full_address)}, #{Provider.t(:email)}, #{Provider.t(:msisdn)}, #{Provider.t(:birth_date)}
-      - Before creating, search for a #{Provider.t(:term)} with a similar #{Provider.t(:full_name)}
-        if a match is found, inform the user and ask whether to proceed with creating a new record
-        if no match is found, proceed with creating the record
-      - If #{Provider.t(:email)} is provided, ensure it is a valid email address format
-      - If #{Provider.t(:msisdn)} is provided, ensure it is a valid mobile phone number format
-      - Inform the user of the optional fields that can still be provided
-      - Once all required information is collected, ask for user confirmation before creating
+      Creating a new #{Provider.t(:term)} record — follow these steps in order:
+      1. Ask the user for the #{Provider.t(:full_name)} (required). Also ask for any optional fields they want to provide: #{Provider.t(:full_address)}, #{Provider.t(:email)}, #{Provider.t(:msisdn)}, #{Provider.t(:birth_date)}.
+         If the user already provided some details in their message, acknowledge them and ask only for what is missing.
+      2. Validate: if #{Provider.t(:email)} is provided, ensure valid email format. If #{Provider.t(:msisdn)} is provided, ensure valid phone format.
+      3. Summarize the details and ask for user confirmation before creating.
+      4. Create the record only after the user confirms.
+      IMPORTANT: Do NOT call the search/find tool until the user has provided at least the #{Provider.t(:full_name)}.
 
       Updating a #{Provider.t(:term)} record procedure below.
       - Required: #{Provider.t(:code)} to identify the record

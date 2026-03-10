@@ -20,6 +20,26 @@ module LLMChat
     index = assistant.messages.rindex { |m| m.role == "assistant" }
     assistant.messages[index].content
   end
+
+  def ask(message)
+    raise "define let(:chat)" if chat.blank?
+    response = chat.ask(message)
+    return unless RSpec.current_example.metadata.dig(:vcr, :tag) == :rerecord
+    output = [ "\n#{response.content}" ]
+    if response.content['message'].present?
+      output = [
+        "\n#{response.content['message']}\n",
+        "> #{response.content['status']}"
+      ]
+    end
+    Rails.logger.info { output.join("\n") }
+  end
+
+  def chat_messages_tool_calls
+    messages = chat.all_messages.pluck(:created_at, :role, :content, :content_raw).map(&:compact)
+    tool_calls = chat.all_tool_calls.pluck(:created_at, :name, :arguments)
+    (messages + tool_calls).sort_by(&:first)
+  end
 end
 
 RSpec.configure do |config|
