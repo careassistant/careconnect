@@ -23,11 +23,11 @@ module LLMChat
 
   def ask(message)
     raise "define let(:chat)" if chat.blank?
-    @response = chat.ask(message)
+    @reply = chat.ask(message)
     return unless RSpec.current_example.metadata.dig(:vcr, :tag) == :rerecord
-    output = [ "\n#{@response.content}" ]
-    if @response.content['message'].present?
-      content = JSON.parse(@response.content)
+    output = [ "\n#{@reply.content}" ]
+    if @reply.content['message'].present?
+      content = @reply.content #JSON.parse(@response.content)
       output = [
         "\n#{content['message']}\n",
         "> #{content['status']}"

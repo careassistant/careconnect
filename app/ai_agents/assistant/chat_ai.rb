@@ -16,7 +16,8 @@ module Assistant
     end
 
     schema Response
-    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
 
     tools do
       [
@@ -25,6 +26,8 @@ module Assistant
         Calendar::SubAgentTool.new(chat: chat)
       ]
     end
+
+    # with_params cache_control: { type: 'ephemeral' }
 
     instructions <<~PROMPT
       You are a routing assistant. Your only job is to forward every user message to the correct sub-agent tool.
@@ -42,18 +45,20 @@ module Assistant
       - #{Calendar.t(:queue_id)} is alphanumeric (e.g. WW9iE)
 
       CRITICAL RULES:
-      - Call a sub-agent tool EXACTLY ONCE per user message, then STOP and return the result.
-      - NEVER call a sub-agent tool more than once in a single turn.
+      - For simple requests, call a sub-agent tool ONCE per user message, then STOP and return the result.
+      - You may call a SECOND sub-agent in the same turn ONLY when a multi-step workflow requires it (see below).
       - NEVER invent, fabricate, or assume user input. Only use information the user actually provided.
-      - After receiving a sub-agent response, immediately return it to the user — do NOT continue the conversation on the user's behalf.
+      - When a sub-agent returns "need feedback" or "waiting confirmation", return that response to the user immediately — do NOT make another call.
 
       Routing rules (follow in strict order):
       1. Look at your last tool call result. If its status was "need feedback" or "waiting confirmation",
          forward the user's current message to that SAME sub-agent tool. Pass the user's exact message.
          Do NOT re-classify. Do NOT interpret or rephrase.
-      2. If no sub-agent conversation is in progress (status was "done", "idle", or no previous tool call),
+      2. If a multi-step workflow is in progress and the sub-agent returns "done" with a code,
+         check if there is a pending Calendar action. If yes, call the Calendar sub-agent immediately
+         with the resolved code (see Multi-step workflows below).
+      3. If no sub-agent conversation is in progress (status was "done", "idle", or no previous tool call),
          classify the request and call the correct sub-agent tool.
-      3. If the task involves multiple sub-agents, call each and combine their results.
       4. If you truly cannot determine which sub-agent to use, ask the user to clarify.
          This is the ONLY case where you may respond without calling a tool.
 
@@ -69,16 +74,26 @@ module Assistant
       - Only call #{Customer.t(:term)}/#{Provider.t(:term)} sub-agents to resolve codes if they are NOT in the conversation.
       - Never pass names to the Calendar sub-agent — always use codes.
 
+      Queue-by-name workflow (#{Customer.t(:term)} not found → create → queue):
+      When the user says "queue [name]" and no #{Customer.t(:code)} is known:
+      1. Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found, create a new #{Customer.t(:term)} with the name [name]."
+         Use query_state "initialise".
+      2. The sub-agent may return:
+         - "done" with a #{Customer.t(:code)} → immediately call the Calendar sub-agent to queue using that code. Do NOT return to the user first.
+         - "need feedback" or "waiting confirmation" → return the response to the user. The pending queue action is implicit from the conversation history.
+      3. On subsequent user replies, forward to the #{Customer.t(:term)} sub-agent (routing rule 1).
+         When the sub-agent finally returns "done" with a #{Customer.t(:code)}, immediately call the Calendar sub-agent to queue that code.
+
       Starting a session requires: #{Calendar.t(:queue_id)} (from the waiting list), #{Provider.t(:code)}, and a service description.
       Finishing a session requires: #{Calendar.t(:queue_id)} (from the in-session list).
       The service description (e.g. "haircut", "consultation") is provided by the user — it is NOT a code to look up.
       Do NOT route service descriptions to the #{Provider.t(:term)} sub-agent for lookup.
 
       Response rules:
-      - After ONE sub-agent call, STOP. Return the sub-agent's response to the user immediately.
+      - After a sub-agent call, STOP and return the response — UNLESS a multi-step workflow requires a follow-up call (see above).
       - Copy the sub-agent's status directly into your status field. Do not change it.
       - Copy the sub-agent's message directly into your message field. Do not change it.
-      - NEVER generate follow-up tool calls in the same turn. Wait for the next user message.
+      - When two sub-agents are called in one turn (multi-step workflow), return the LAST sub-agent's response.
 
       ---
 

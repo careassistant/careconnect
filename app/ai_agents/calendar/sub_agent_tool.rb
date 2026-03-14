@@ -10,9 +10,9 @@ module Calendar
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      halt(response.content.to_json)
+      (response.content.to_json)
     rescue => e
-      halt({tool: name, error: e.message}.to_json)
+      ({tool: name, error: e.message}.to_json)
     end
 
     def find_sub_agent(&)

@@ -196,6 +196,15 @@ RSpec.describe Assistant::ChatAI, type: :model do
           end.to change(customer, :email).to(eq('customer@example.com'))
         end
       end
+
+      context "queue customer", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+        it "queue customer in the waiting list" do
+          expect do
+            ask("queue customer juan dela cruz")
+          end.to change(Customer::Record.anonymous, :count).by(1)
+            .and change(Calendar::Event.status_upcoming, :count).by(1)
+        end
+      end
     end
   end
 end
