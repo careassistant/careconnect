@@ -174,6 +174,17 @@ RSpec.describe Assistant::ChatAI, type: :model do
             .and change(pro, :first_name).to(eq("Quinney"))
         end
       end
+
+      context "creating new customer", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+        it "creates a new customer" do
+          expect do
+            ask('add customer')
+            ask('juan dela cruz')
+            ask('no')
+            ask('yes')
+          end.to change(Customer::Record.anonymous, :count).by(1)
+        end
+      end
     end
   end
 end

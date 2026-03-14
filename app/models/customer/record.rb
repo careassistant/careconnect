@@ -79,5 +79,6 @@ module Customer
 
     has_many :booked_events, class_name: "Calendar::Event", as: :customer, dependent: :destroy
 
+    scope :anonymous, -> { where(email: nil, msisdn: nil, created_at: Date.today.all_day) }
   end
 end

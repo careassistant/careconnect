@@ -6,10 +6,10 @@ module Customer
       description "Create a new customer record"
 
       param :name, desc: "#{Customer.t(:full_name)}", required: true
-      param :address, desc: "#{Customer.t(:full_address)}"
-      param :email, desc: "#{Customer.t(:email)}"
-      param :phone, desc: "#{Customer.t(:msisdn)}"
-      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}"
+      param :address, desc: "#{Customer.t(:full_address)}", required: false
+      param :email, desc: "#{Customer.t(:email)}", required: false
+      param :phone, desc: "#{Customer.t(:msisdn)}", required: false
+      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}", required: false
 
       def execute(name:, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
         customer = Record.new(

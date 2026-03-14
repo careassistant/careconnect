@@ -23,7 +23,7 @@ module Customer
         code: nil, name: nil, address: nil, email: nil, phone: nil,
         created_at: nil, birth_date: nil
       )
-        customers = Record.browse
+        customers = Record.browse.order(created_at: :desc)
         return "Please select the search criteria for seaching #{Customer.t(:term)} record" if [
           code,
           name,
