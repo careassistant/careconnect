@@ -150,7 +150,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
   end
 
   describe 'mistral_ai', :mistral_ai, type: :llm_chat do
-    context "when conversing with ai", vcr: {tag: :xrerecord, match_requests_on: %i[method uri]} do
+    context "when conversing with ai", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
       context "creating pro" do
         it "creates the provider/pro" do
           expect do
@@ -158,6 +158,20 @@ RSpec.describe Assistant::ChatAI, type: :model do
             ask('juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01')
             ask('yes')
           end.to change(Provider::Profile, :count).by(1)
+        end
+      end
+
+      context "updating pro", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+        let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
+
+        it "updates the pro" do
+          expect do
+            ask("search profile #{pro.full_name}")
+            ask("update #{pro.full_name} birthday to nov 29 1980")
+            ask("update first name to quinney")
+            pro.reload
+          end.to change(pro, :birth_date).to(eq(Chronic.parse("nov 29 1980").to_date))
+            .and change(pro, :first_name).to(eq("Quinney"))
         end
       end
     end

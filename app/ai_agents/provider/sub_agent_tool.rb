@@ -2,21 +2,21 @@
 
 module Provider
   class SubAgentTool < Assistant::BaseTool
-    description "Sub Agent #{Provider.t(:term)} record"
+    description "#{Provider.t(:term)} records: #{ChatAgent::CAPABILITIES.join("; ")}"
 
     param :query, desc: "instruction for sub agent #{Provider.t(:term)}", required: true
     param :query_state, desc: "query state: initialise, instruction, reply"
 
     def execute(query:, query_state:)
-      reset_sub_agent! if query_state == 'initialise'
+      reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      response.content.to_json
+      halt(response.content.to_json)
     rescue => e
-      { tool: self.name, error: e.message }
+      halt({tool: name, error: e.message}.to_json)
     end
 
-    def find_sub_agent(&block)
-      ChatAgent.find_or_create_by!(parent: @chat, account: @chat.account).tap(&block)
+    def find_sub_agent(&)
+      ChatAgent.find_or_create_by!(parent: @chat, account: @chat.account).tap(&)
     end
   end
 end

@@ -4,6 +4,12 @@ module Provider
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
+    CAPABILITIES = [
+      "search/retrieve by name, code, phone, email, address, or birthday",
+      "create a new record",
+      "update an existing record"
+    ].freeze
+
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Provider.t(:term)} records.
 
@@ -12,6 +18,12 @@ module Provider
       - Creating a new #{Provider.t(:term)} record
       - Updating an existing #{Provider.t(:term)} record
       * Refuse all other workflows.
+
+      IMPORTANT — Parameter mapping for the find tool:
+      - #{Provider.t(:code)} is a system-generated alphanumeric code that starts with "P" (e.g. P-ABC, P5MX8). Use the `code` parameter ONLY for these codes.
+      - #{Provider.t(:full_name)} is a person's name (e.g. "Juan Dela Cruz"). Use the `name` parameter for name searches.
+      - #{Provider.t(:birth_date)} is a date. Use the `birth_date` parameter.
+      - NEVER pass a person's name as the `code` parameter. If the user provides a name, always use the `name` parameter.
 
       Searching #{Provider.t(:term)} records procedure below.
       - You can search by #{Provider.t(:full_name)}, #{Provider.t(:code)}, #{Provider.t(:msisdn)}, #{Provider.t(:email)}, #{Provider.t(:full_address)}, or #{Provider.t(:birth_date)}
@@ -31,7 +43,7 @@ module Provider
 
       Updating a #{Provider.t(:term)} record procedure below.
       - Required: #{Provider.t(:code)} to identify the record
-      - If only #{Provider.t(:full_name)} is given, search first to retrieve the #{Provider.t(:code)}
+      - If only #{Provider.t(:full_name)} is given, search first by name to retrieve the #{Provider.t(:code)}
         if multiple records match, list them and ask the user to confirm the correct #{Provider.t(:code)}
       - Updatable fields: #{Provider.t(:full_name)}, #{Provider.t(:full_address)}, #{Provider.t(:email)}, #{Provider.t(:msisdn)}, #{Provider.t(:birth_date)}
       - Show the user the updated #{Provider.t(:term)} information after a successful update

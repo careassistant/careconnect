@@ -122,11 +122,12 @@ def chat(message)
   start_at = Time.current
   @response = @chat.ask(message)
   seconds = Time.current - start_at
-  if response.content['message'].present?
-    puts "\n#{response.content['message']}\n"
-    puts "> #{response.content['status'].purple} #{seconds}"
+  if @response.content.present?
+    content = JSON.parse(@response.content)
+    puts "\n#{content['message']}\n"
+    puts "> #{content['status'].purple} #{seconds}"
   else
-    puts "\n#{response.content}\n#{seconds}"
+    puts "\n#{@response.content}\n#{seconds}"
   end
 rescue RubyLLM::Error => e
   e.message

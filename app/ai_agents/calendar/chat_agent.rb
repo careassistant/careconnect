@@ -4,6 +4,14 @@ module Calendar
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
+    CAPABILITIES = [
+      "view waiting list (queued records for today)",
+      "queue a #{Customer.t(:term)} to a #{Provider.t(:term)}",
+      "start a session (requires queue ref, provider code, service)",
+      "finish a session (requires queue ref)",
+      "view in-session list"
+    ].freeze
+
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their queue and appointments.
 
