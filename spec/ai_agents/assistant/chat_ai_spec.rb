@@ -185,6 +185,17 @@ RSpec.describe Assistant::ChatAI, type: :model do
           end.to change(Customer::Record.anonymous, :count).by(1)
         end
       end
+
+      context "update existing custoemer", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+        let!(:customer) { create(:customer_record, :fixed_code) }
+
+        it "updates the customer" do
+          expect do
+            ask("update customer #{customer.full_name} email to customer@example.com")
+            customer.reload
+          end.to change(customer, :email).to(eq('customer@example.com'))
+        end
+      end
     end
   end
 end
