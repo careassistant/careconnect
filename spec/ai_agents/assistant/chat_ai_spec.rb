@@ -14,7 +14,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
 
   describe ".chat_kwargs" do
     it "uses mistral-small-latest model" do
-      expect(described_class.chat_kwargs[:model]).to eq("mistral-small-latest")
+      expect(described_class.chat_kwargs[:model]).to eq("mistral-large-latest")
     end
 
     it "uses mistral provider" do
@@ -149,8 +149,8 @@ RSpec.describe Assistant::ChatAI, type: :model do
     end
   end
 
-  describe 'mistral_ai', :mistral_ai, type: :llm_chat do
-    context "when conversing with ai", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+  describe 'mistral_ai', :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+    context "when conversing with ai" do
       context "creating pro" do
         it "creates the provider/pro" do
           expect do
@@ -161,7 +161,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
         end
       end
 
-      context "updating pro", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+      context "updating pro" do
         let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
 
         it "updates the pro" do
@@ -175,7 +175,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
         end
       end
 
-      context "creating new customer", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+      context "creating new customer" do
         it "creates a new customer" do
           expect do
             ask('add customer')
@@ -186,7 +186,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
         end
       end
 
-      context "update existing custoemer", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+      context "update existing custoemer" do
         let!(:customer) { create(:customer_record, :fixed_code) }
 
         it "updates the customer" do
@@ -197,7 +197,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
         end
       end
 
-      context "queue customer", vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+      context "queue customer" do
         it "queue customer in the waiting list" do
           expect do
             ask("queue customer juan dela cruz")

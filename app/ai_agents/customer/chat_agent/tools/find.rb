@@ -41,7 +41,7 @@ module Customer
           )
         end
 
-        customers = customers.anonymous if [email, phone].compact.none?
+        # customers = customers.anonymous if [email, phone].compact.none?
 
         query = [name, address, email, phone].join(" ").strip
 
