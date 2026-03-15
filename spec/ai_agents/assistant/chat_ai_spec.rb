@@ -208,21 +208,14 @@ RSpec.describe Assistant::ChatAI, type: :model do
 
       context "start haircut session" do
         let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
-        let!(:customer) { create(:customer_record, :fixed_code) }
+        let!(:customer) { waiting_customer_queue.customer }
         let(:to_owner) { Organization.current }
         let!(:waiting_customer_queue) do
-          to_owner.events.queue.for(customer).queue_with_details(
-            title: Customer.t(:appointment, name: customer.full_name)
-          ).tap { |event| event.save(context: :queue) }
-        end
-        let(:queue_id_stored) { "KVPiM4" }
-
-        before do
-          allow(Calendar::Event).to(
-            receive(:find)
-              .with(queue_id_stored)
-              .and_return(waiting_customer_queue)
-          )
+          # NOTE: manually create the queued customer here
+          # to_owner.events.queue.for(customer).queue_with_details(
+          #   title: Customer.t(:appointment, name: customer.full_name)
+          # ).tap { |event| event.save(context: :queue) }
+          create(:calendar_event, :queued_customer, :fixed_queue_id)
         end
 
         it "starts the session for the waiting customer" do
