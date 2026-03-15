@@ -73,6 +73,7 @@ RSpec.describe Provider::ChatAgent::Tools::Create, type: :model do
         tool.execute(**params)
         profile = Provider::Profile.last
         expect(profile.contacts.email).to be_present
+        expect(profile.working_hours).not_to be_none
       end
     end
 

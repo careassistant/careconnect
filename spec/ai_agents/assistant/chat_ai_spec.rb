@@ -199,12 +199,15 @@ RSpec.describe Assistant::ChatAI, type: :model do
 
       context "queue customer" do
         it "queue customer in the waiting list" do
-          # binding.pry && next
           expect do
             ask("queue customer juan dela cruz")
           end.to change(Customer::Record.anonymous, :count).by(1)
             .and change(Calendar::Event.status_upcoming, :count).by(1)
         end
+      end
+
+      context "start session" do
+
       end
     end
   end
