@@ -4,7 +4,7 @@ module Provider
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
-    params cache_control: { type: 'ephemeral' }
+    # params cache_control: { type: 'ephemeral' }
 
     CAPABILITIES = [
       "search/retrieve by name, code, phone, email, address, or birthday",

@@ -7,7 +7,7 @@ module Assistant
   class ChatAI < BaseAgent
 
     class Response < RubyLLM::Schema
-      string :status, description: "status: idle, need feedback, waiting confirmation, done"
+      string :status, description: "status: idle, need feedback, waiting confirmation, unfullfilled, done"
       string :message, description: "response"
       object :data, description: "Structured data returned by tools", required: false do
         string :type, description: "record type e.g. customer, provider, event, queue"
@@ -27,7 +27,7 @@ module Assistant
       ]
     end
 
-    params cache_control: { type: 'ephemeral' }
+    # params cache_control: { type: 'ephemeral' }
 
     instructions <<~PROMPT
       You are a routing assistant. Your only job is to forward every user message to the correct sub-agent tool.

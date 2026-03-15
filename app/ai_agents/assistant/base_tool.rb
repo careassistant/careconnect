@@ -4,8 +4,10 @@ module Assistant
   class BaseTool < RubyLLM::Tool
     RESULT_LIMIT = 20
 
+    with_params cache_control: { type: 'ephemeral' }
+
     class SubAgentResponse < RubyLLM::Schema
-      string :status, description: "Sub agent task status: idle, need feedback, waiting confirmation, done"
+      string :status, description: "Sub agent task status: idle, need feedback, waiting confirmation, unfullfilled, done"
       string :message, description: "Sub agent Response"
       object :data, description: "Sub agent Structured data returned by tools", required: false do
         string :type, description: "record type e.g. customer, provider, event, queue"

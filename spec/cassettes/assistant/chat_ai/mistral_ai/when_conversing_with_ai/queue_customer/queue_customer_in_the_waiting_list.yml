@@ -84,20 +84,20 @@ http_interactions:
         records: search/retrieve by name, code, phone, email, address, or birthday;
         create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent Professional"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
         records: search/retrieve by name, code, phone, email, address, or birthday;
         create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent Customer"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
         and appointments: view waiting list (queued records for today); queue a Customer
         to a Professional; start a session (requires queue ref, provider code, service);
         finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent appointments"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
         idle, need feedback, waiting confirmation, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
         type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
         (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
-        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}},"cache_control":{"type":"ephemeral"}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -111,1184 +111,250 @@ http_interactions:
       - "*/*"
   response:
     status:
-      code: 200
-      message: OK
+      code: 422
+      message: Unprocessable Entity
     headers:
       Date:
-      - Sat, 14 Mar 2026 23:38:46 GMT
+      - Sun, 15 Mar 2026 01:47:42 GMT
       Content-Type:
       - application/json
-      Transfer-Encoding:
-      - chunked
+      Content-Length:
+      - '33741'
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019ceeb7-707f-75c3-888a-dfef5c5234ff'
+      - '019cef2d-80ae-735e-beb1-92996a24e010'
       X-Kong-Request-Id:
-      - '019ceeb7-707f-75c3-888a-dfef5c5234ff'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '50000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '49969218'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '1880'
-      X-Ratelimit-Limit-Req-Minute:
-      - '2160'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '2146'
+      - '019cef2d-80ae-735e-beb1-92996a24e010'
       X-Envoy-Upstream-Service-Time:
-      - '914'
+      - '12'
+      Server:
+      - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '915'
+      - '12'
       X-Kong-Proxy-Latency:
-      - '9'
+      - '7'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=vkd_QPRE8QsliJhTMjgJ8Mi97HoCzIaC.LUsU5AvCtI-1773531526-1.0.1.1-rhrz7zkVyNv3hmL7XjjUCR3JTDVxSmU5eVHNI2r.rPTq_9Rv5K7zhC0SzO4QR_RyzjjT9reFmigPdxIq4b.D89FJyqaaz1a4nI0XqzoTceI;
-        path=/; expires=Sun, 15-Mar-26 00:08:46 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=Ph08jJe5g2VYN_HDSeM.0gBACpL2oGl467xJwEdkGSQ-1773531526261-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
+      - __cf_bm=YHs1xDSV7dvvZWrqCPFDMgy3IqwWDrWLIQt3jjOjKY4-1773539262.0173337-1.0.1.1-Mvlfm1lCAqm9y_LWkv1zIz8l5a8fY9md7Zud07BFkAMo2L_dBhN2cAAenVCnltFxkjPibJkqaJ0sBF_.YvJCReeb3sqnauyd0FPnnu3lhNY6VUbsY9PAxYmddFyM_Okm;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 15 Mar 2026 02:17:42
+        GMT
+      - _cfuvid=py_UjnWx4ih0MyJjtlZvgFHqkv29tQCM7Clo.pBtovw-1773539262.0173337-1.0.1.1-xdiAIPhkNQs_eUUQypvQecBY9IAPFICS4FcimP1H4Ik;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
-      Server:
-      - cloudflare
       Cf-Ray:
-      - 9dc71d20083625d4-HKG
+      - 9dc7da039c9609f8-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
-      encoding: ASCII-8BIT
-      string: '{"id":"d7d2faca5ffc40519fe5952b4983cb70","created":1773531525,"model":"mistral-large-latest","usage":{"prompt_tokens":1838,"total_tokens":1880,"completion_tokens":42,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"PkX0buEk4","function":{"name":"customer--sub_agent","arguments":"{\"query\":
-        \"Find Customer Juan Dela Cruz. If not found, create a new Customer with the
-        name Juan Dela Cruz.\", \"query_state\": \"initialise\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 14 Mar 2026 23:38:46 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
       encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
-        are a Care Connect assistant helping an account user manage their Customer
-        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
-        records\n- Creating a new Customer record\n- Updating an existing Customer
-        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
-        the find tool:\n- Customer code is a system-generated alphanumeric code that
-        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
-        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
-        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
-        NEVER pass a person''s name as the `code` parameter. If the user provides
-        a name, always use the `name` parameter.\n\nSearching Customer records procedure
-        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
-        or Birthday\n- If no search criteria is provided, ask the user what they would
-        like to search by\n- Display matching Customer records clearly\n- If multiple
-        records are found, list all results\n- If no record is found, inform the user
-        and suggest refining the search criteria\n- When filtering by created date,
-        the maximum lookback is 6 months (2025-09-15); reject requests beyond this
-        range\n\nCreating a new Customer record — follow these steps in order:\n1.
-        Ask the user for the Name (required). Also ask for any optional fields they
-        want to provide: Address, Email, Mobile number, Birthday.\n   If the user
-        already provided some details in their message, acknowledge them and ask only
-        for what is missing.\n2. Validate: if Email is provided, ensure valid email
-        format. If Mobile number is provided, ensure valid phone format.\n3. Summarize
-        the details and ask for user confirmation before creating.\n4. Create the
-        record only after the user confirms.\nIMPORTANT: Do NOT call the search/find
-        tool until the user has provided at least the Name.\n\nUpdating a Customer
-        record procedure below.\n- Required: Customer code to identify the record\n-
-        If only Name is given, search first by name to retrieve the Customer code\n  if
-        multiple records match, list them and ask the user to confirm the correct
-        Customer code\n- Updatable fields: Name, Address, Email, Mobile number, Birthday\n-
-        Show the user the updated Customer information after a successful update\n-
-        Ask for user confirmation before applying the update\n\nOutput formatting
-        guidelines.\n- Always display ISO 8601 dates in human readable format e.g.
-        \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n-
-        Keep responses short and to the point, avoid unnecessary elaboration\n- Display
-        records as markdown tables. Use \\n between each row.\n- Single record example:
-        \"| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | C-ABC
-        |\"\n- Multiple records example: \"| **Name** | **Code** |\\n|---|---|\\n|
-        Juan | C-ABC |\\n| Maria | C-DEF |\"\n\n---\n\nBe concise. Respond in as few
-        words as possible while still being helpful.\n\nCurrent time: 2026-03-15 07:38:08
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
-        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
-        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
-        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
-        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
-        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
-        array of N objects; each row has values matching column order.\n5. Mixed arrays
-        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
-        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
-        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Find
-        Customer Juan Dela Cruz. If not found, create a new Customer with the name
-        Juan Dela Cruz."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
-        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
-        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
-        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
-        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
-        agent task status: idle, need feedback, waiting confirmation, done"},"message":{"type":"string","description":"Sub
-        agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"value":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string"}},"required":["type","value"],"additionalProperties":false,"description":"Sub
-        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sat, 14 Mar 2026 23:38:49 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019ceeb7-75e3-7c92-b1ff-baab894ac01b'
-      X-Kong-Request-Id:
-      - '019ceeb7-75e3-7c92-b1ff-baab894ac01b'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '2973866'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '1773'
-      X-Ratelimit-Limit-Req-Minute:
-      - '1000'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '987'
-      X-Envoy-Upstream-Service-Time:
-      - '2673'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '2674'
-      X-Kong-Proxy-Latency:
-      - '11'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=FDZb3bFvxtO1rGhiA8SMONpnG0t9s9ztF1w4sxHMaIM-1773531529-1.0.1.1-hx98_p1Piyd6bTyKxcduRVHxF5GVO74ywdFxsyVB_JIxBCQRFtjL505SNI5EgLLJaLTuC7GmtSNHvdQRH_yyRfTJT3MRE.Uz.qAdYYLKiqo;
-        path=/; expires=Sun, 15-Mar-26 00:08:49 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=kyPRPfjq1bVFW4y5GSscngxzQFiVQ_tnOX1OIz6CfIs-1773531529417-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dc71d28bfeca6a8-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"65d6bdd55f6b401c80a1323aa6e04a2e","created":1773531526,"model":"mistral-medium-2505","usage":{"prompt_tokens":1754,"total_tokens":1773,"completion_tokens":19,"prompt_tokens_details":{"cached_tokens":1672}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"O6ESbmn8Z","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Juan
-        Dela Cruz\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 14 Mar 2026 23:38:49 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
-        are a Care Connect assistant helping an account user manage their Customer
-        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
-        records\n- Creating a new Customer record\n- Updating an existing Customer
-        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
-        the find tool:\n- Customer code is a system-generated alphanumeric code that
-        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
-        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
-        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
-        NEVER pass a person''s name as the `code` parameter. If the user provides
-        a name, always use the `name` parameter.\n\nSearching Customer records procedure
-        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
-        or Birthday\n- If no search criteria is provided, ask the user what they would
-        like to search by\n- Display matching Customer records clearly\n- If multiple
-        records are found, list all results\n- If no record is found, inform the user
-        and suggest refining the search criteria\n- When filtering by created date,
-        the maximum lookback is 6 months (2025-09-15); reject requests beyond this
-        range\n\nCreating a new Customer record — follow these steps in order:\n1.
-        Ask the user for the Name (required). Also ask for any optional fields they
-        want to provide: Address, Email, Mobile number, Birthday.\n   If the user
-        already provided some details in their message, acknowledge them and ask only
-        for what is missing.\n2. Validate: if Email is provided, ensure valid email
-        format. If Mobile number is provided, ensure valid phone format.\n3. Summarize
-        the details and ask for user confirmation before creating.\n4. Create the
-        record only after the user confirms.\nIMPORTANT: Do NOT call the search/find
-        tool until the user has provided at least the Name.\n\nUpdating a Customer
-        record procedure below.\n- Required: Customer code to identify the record\n-
-        If only Name is given, search first by name to retrieve the Customer code\n  if
-        multiple records match, list them and ask the user to confirm the correct
-        Customer code\n- Updatable fields: Name, Address, Email, Mobile number, Birthday\n-
-        Show the user the updated Customer information after a successful update\n-
-        Ask for user confirmation before applying the update\n\nOutput formatting
-        guidelines.\n- Always display ISO 8601 dates in human readable format e.g.
-        \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n-
-        Keep responses short and to the point, avoid unnecessary elaboration\n- Display
-        records as markdown tables. Use \\n between each row.\n- Single record example:
-        \"| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | C-ABC
-        |\"\n- Multiple records example: \"| **Name** | **Code** |\\n|---|---|\\n|
-        Juan | C-ABC |\\n| Maria | C-DEF |\"\n\n---\n\nBe concise. Respond in as few
-        words as possible while still being helpful.\n\nCurrent time: 2026-03-15 07:38:08
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
-        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
-        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
-        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
-        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
-        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
-        array of N objects; each row has values matching column order.\n5. Mixed arrays
-        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
-        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
-        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Find
-        Customer Juan Dela Cruz. If not found, create a new Customer with the name
-        Juan Dela Cruz."},{"role":"assistant","content":"","tool_calls":[{"id":"O6ESbmn8Z","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Juan
-        Dela Cruz\"}"}}]},{"role":"tool","content":"Failure: No matching Customer
-        record found","tool_call_id":"O6ESbmn8Z"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
-        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
-        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
-        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
-        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
-        agent task status: idle, need feedback, waiting confirmation, done"},"message":{"type":"string","description":"Sub
-        agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"value":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string"}},"required":["type","value"],"additionalProperties":false,"description":"Sub
-        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sat, 14 Mar 2026 23:38:50 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019ceeb7-8217-7d35-9769-485f6d98485f'
-      X-Kong-Request-Id:
-      - '019ceeb7-8217-7d35-9769-485f6d98485f'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '2972407'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '1819'
-      X-Ratelimit-Limit-Req-Minute:
-      - '1000'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '986'
-      X-Envoy-Upstream-Service-Time:
-      - '426'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '427'
-      X-Kong-Proxy-Latency:
-      - '6'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=LG7Eyfwp53S7E7Ua6fF8NcXrvmReiUqO3UohVzbmes0-1773531530-1.0.1.1-Nq_qM.9YTnurmoZduwfCTNYJJO9byIhcn2g9n6dQvKe294Yrm12H9HfjaLg4MdrTUNSaze7GPUYaNJwjJJSyTu70AHNpAhjche7SZVQe.5I;
-        path=/; expires=Sun, 15-Mar-26 00:08:50 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=ZB_VO4dRuXL9zNAI8nxn4qzHucrYX.NdD5xkBmru9ic-1773531530276-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dc71d3c3d1a71a8-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"2c15d6b22a4544f1bd7cdcf279e5322f","created":1773531529,"model":"mistral-medium-2505","usage":{"prompt_tokens":1799,"total_tokens":1819,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":1672}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"loVGJBkGY","function":{"name":"customer--chat_agent--tools--create","arguments":"{\"name\":
-        \"Juan Dela Cruz\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 14 Mar 2026 23:38:50 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
-        are a Care Connect assistant helping an account user manage their Customer
-        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
-        records\n- Creating a new Customer record\n- Updating an existing Customer
-        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
-        the find tool:\n- Customer code is a system-generated alphanumeric code that
-        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
-        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
-        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
-        NEVER pass a person''s name as the `code` parameter. If the user provides
-        a name, always use the `name` parameter.\n\nSearching Customer records procedure
-        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
-        or Birthday\n- If no search criteria is provided, ask the user what they would
-        like to search by\n- Display matching Customer records clearly\n- If multiple
-        records are found, list all results\n- If no record is found, inform the user
-        and suggest refining the search criteria\n- When filtering by created date,
-        the maximum lookback is 6 months (2025-09-15); reject requests beyond this
-        range\n\nCreating a new Customer record — follow these steps in order:\n1.
-        Ask the user for the Name (required). Also ask for any optional fields they
-        want to provide: Address, Email, Mobile number, Birthday.\n   If the user
-        already provided some details in their message, acknowledge them and ask only
-        for what is missing.\n2. Validate: if Email is provided, ensure valid email
-        format. If Mobile number is provided, ensure valid phone format.\n3. Summarize
-        the details and ask for user confirmation before creating.\n4. Create the
-        record only after the user confirms.\nIMPORTANT: Do NOT call the search/find
-        tool until the user has provided at least the Name.\n\nUpdating a Customer
-        record procedure below.\n- Required: Customer code to identify the record\n-
-        If only Name is given, search first by name to retrieve the Customer code\n  if
-        multiple records match, list them and ask the user to confirm the correct
-        Customer code\n- Updatable fields: Name, Address, Email, Mobile number, Birthday\n-
-        Show the user the updated Customer information after a successful update\n-
-        Ask for user confirmation before applying the update\n\nOutput formatting
-        guidelines.\n- Always display ISO 8601 dates in human readable format e.g.
-        \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n-
-        Keep responses short and to the point, avoid unnecessary elaboration\n- Display
-        records as markdown tables. Use \\n between each row.\n- Single record example:
-        \"| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | C-ABC
-        |\"\n- Multiple records example: \"| **Name** | **Code** |\\n|---|---|\\n|
-        Juan | C-ABC |\\n| Maria | C-DEF |\"\n\n---\n\nBe concise. Respond in as few
-        words as possible while still being helpful.\n\nCurrent time: 2026-03-15 07:38:08
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
-        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
-        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
-        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
-        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
-        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
-        array of N objects; each row has values matching column order.\n5. Mixed arrays
-        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
-        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
-        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Find
-        Customer Juan Dela Cruz. If not found, create a new Customer with the name
-        Juan Dela Cruz."},{"role":"assistant","content":"","tool_calls":[{"id":"O6ESbmn8Z","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Juan
-        Dela Cruz\"}"}}]},{"role":"tool","content":"Failure: No matching Customer
-        record found","tool_call_id":"O6ESbmn8Z"},{"role":"assistant","content":"","tool_calls":[{"id":"loVGJBkGY","type":"function","function":{"name":"customer--chat_agent--tools--create","arguments":"{\"name\":\"Juan
-        Dela Cruz\"}"}}]},{"role":"tool","content":"Success: Customer record created
-        Customer code:C5MX8\nName:Juan Dela Cruz\nCreation date:\n  2026-03-15 07:38:50
-        +0800\nLast update:\n  2026-03-15 07:38:50 +0800\n","tool_call_id":"loVGJBkGY"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
-        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
-        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
-        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
-        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
-        agent task status: idle, need feedback, waiting confirmation, done"},"message":{"type":"string","description":"Sub
-        agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"value":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string"}},"required":["type","value"],"additionalProperties":false,"description":"Sub
-        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sat, 14 Mar 2026 23:38:53 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019ceeb7-85d7-76c2-8131-321c0a912591'
-      X-Kong-Request-Id:
-      - '019ceeb7-85d7-76c2-8131-321c0a912591'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '2971645'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2040'
-      X-Ratelimit-Limit-Req-Minute:
-      - '1000'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '986'
-      X-Envoy-Upstream-Service-Time:
-      - '2568'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '2569'
-      X-Kong-Proxy-Latency:
-      - '9'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=7M1SsZxcu1N3XR6aNVX5Q.BDnBK4azXaC3YJxKR_qkU-1773531533-1.0.1.1-HNljD1sJDjEhduwqwqJ.ZMEjTBbnBcb7yX5ifJ1q6S4s1Mz5C9clqlit8IOu.jxOMyRO0IvkZA9_JZz.PR1RZqWv3.3RjDTOgtvFMrawhj8;
-        path=/; expires=Sun, 15-Mar-26 00:08:53 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=BsvZ8VBZvyCuM_8SmhQeKDYc0N8QxLGfMywZWwf8O2Q-1773531533378-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dc71d4208fd715b-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"15aa4243f16c4121872607577f87a0e3","created":1773531530,"model":"mistral-medium-2505","usage":{"prompt_tokens":1914,"total_tokens":2040,"completion_tokens":126,"prompt_tokens_details":{"cached_tokens":1096}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
-        \"done\", \"message\": \"| Field | Value |\\n|---|---|\\n| **Name** | Juan
-        Dela Cruz |\\n| **Code** | C5MX8 |\", \"data\": {\"type\": \"customer\", \"value\":
-        \"code:C5MX8\\nname:Juan Dela Cruz\\ncreated_at:2026-03-15 07:38:50 +0800\\nupdated_at:2026-03-15
-        07:38:50 +0800\"}}"}}]}'
-  recorded_at: Sat, 14 Mar 2026 23:38:53 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Professional sub-agent:
-        anything about Professional records (profiles or \"pro\").\n- Customer sub-agent:
-        anything about Customer records (information, personal details).\n- Calendar
-        sub-agent: queue and appointments — waiting list, in-session list, queuing,
-        starting a session, finishing a session.\n  The Calendar sub-agent requires
-        codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\" (e.g.
-        P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Event Ref is alphanumeric
-        (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call a sub-agent tool
-        ONCE per user message, then STOP and return the result.\n- You may call a
-        SECOND sub-agent in the same turn ONLY when a multi-step workflow requires
-        it (see below).\n- NEVER invent, fabricate, or assume user input. Only use
-        information the user actually provided.\n- When a sub-agent returns \"need
-        feedback\" or \"waiting confirmation\", return that response to the user immediately
-        — do NOT make another call.\n\nRouting rules (follow in strict order):\n1.
-        Look at your last tool call result. If its status was \"need feedback\" or
-        \"waiting confirmation\",\n   forward the user''s current message to that
-        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
-        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
-        and the sub-agent returns \"done\" with a code,\n   check if there is a pending
-        Calendar action. If yes, call the Calendar sub-agent immediately\n   with
-        the resolved code (see Multi-step workflows below).\n3. If no sub-agent conversation
-        is in progress (status was \"done\", \"idle\", or no previous tool call),\n   classify
-        the request and call the correct sub-agent tool.\n4. If you truly cannot determine
-        which sub-agent to use, ask the user to clarify.\n   This is the ONLY case
-        where you may respond without calling a tool.\n\nHow to call sub-agents:\n-
-        All information (codes, names, details) must go inside the query text as a
-        natural language instruction.\n- Example: query=\"finish session WW9iE\" or
-        query=\"start session WW9iE with P5MX8, service: haircut\"\n- Do NOT pass
-        codes as separate parameters — only use the query and query_state fields.\n\nMulti-step
-        workflows:\nWhen the user requests a Calendar action (queue, start session,
-        or finish session) using names instead of codes:\n- First check your conversation
-        history for codes that were already returned (e.g. from a previous waiting
-        list or in-session list).\n  If the codes are already known, include them
-        in the query text and call the Calendar sub-agent directly.\n- Only call Customer/Professional
-        sub-agents to resolve codes if they are NOT in the conversation.\n- Never
-        pass names to the Calendar sub-agent — always use codes.\n\nQueue-by-name
-        workflow (Customer not found → create → queue):\nWhen the user says \"queue
-        [name]\" and no Customer code is known:\n1. Call the Customer sub-agent: \"Find
-        Customer [name]. If not found, create a new Customer with the name [name].\"\n   Use
-        query_state \"initialise\".\n2. The sub-agent may return:\n   - \"done\" with
-        a Customer code → immediately call the Calendar sub-agent to queue using that
-        code. Do NOT return to the user first.\n   - \"need feedback\" or \"waiting
-        confirmation\" → return the response to the user. The pending queue action
-        is implicit from the conversation history.\n3. On subsequent user replies,
-        forward to the Customer sub-agent (routing rule 1).\n   When the sub-agent
-        finally returns \"done\" with a Customer code, immediately call the Calendar
-        sub-agent to queue that code.\n\nStarting a session requires: Event Ref (from
-        the waiting list), Profile code, and a service description.\nFinishing a session
-        requires: Event Ref (from the in-session list).\nThe service description (e.g.
-        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
-        to look up.\nDo NOT route service descriptions to the Professional sub-agent
-        for lookup.\n\nResponse rules:\n- After a sub-agent call, STOP and return
-        the response — UNLESS a multi-step workflow requires a follow-up call (see
-        above).\n- Copy the sub-agent''s status directly into your status field. Do
-        not change it.\n- Copy the sub-agent''s message directly into your message
-        field. Do not change it.\n- When two sub-agents are called in one turn (multi-step
-        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
-        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
-        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
-        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
-        alone on a line — nested object; child fields indented below.\n3. `key[N]:
-        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
-        — tabular array of N objects; each row has values matching column order.\n5.
-        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
-        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
-        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"queue
-        customer juan dela cruz"},{"role":"assistant","content":"","tool_calls":[{"id":"PkX0buEk4","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"Find
-        Customer Juan Dela Cruz. If not found, create a new Customer with the name
-        Juan Dela Cruz.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"|
-        Field | Value |\\n|---|---|\\n| **Name** | Juan Dela Cruz |\\n| **Code** |
-        C5MX8 |\",\"data\":{\"type\":\"customer\",\"value\":\"code:C5MX8\\nname:Juan
-        Dela Cruz\\ncreated_at:2026-03-15 07:38:50 +0800\\nupdated_at:2026-03-15 07:38:50
-        +0800\"}}","tool_call_id":"PkX0buEk4"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+      string: '{"detail":[{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"WebSearchTool","type"],"msg":"Input
+        should be <ConversationToolTypes.Websearch: ''web_search''>","input":"function","ctx":{"expected":"<ConversationToolTypes.Websearch:
+        ''web_search''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"WebSearchTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"provider--sub_agent","description":"Professional
         records: search/retrieve by name, code, phone, email, address, or birthday;
         create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent Professional"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
-        records: search/retrieve by name, code, phone, email, address, or birthday;
-        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
-        for sub agent Customer"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
-        and appointments: view waiting list (queued records for today); queue a Customer
-        to a Professional; start a session (requires queue ref, provider code, service);
-        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
-        for sub agent appointments"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
-        idle, need feedback, waiting confirmation, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
-        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sat, 14 Mar 2026 23:38:54 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019ceeb7-9166-793f-96bc-4473636c149b'
-      X-Kong-Request-Id:
-      - '019ceeb7-9166-793f-96bc-4473636c149b'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '50000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '49971002'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2026'
-      X-Ratelimit-Limit-Req-Minute:
-      - '2160'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '2147'
-      X-Envoy-Upstream-Service-Time:
-      - '613'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '614'
-      X-Kong-Proxy-Latency:
-      - '10'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=L3HR0EeYzwjmLjcGRd0lA5aee.O4ojAdfV09cSTwRWY-1773531534-1.0.1.1-wLJOMgYnkFq_KAfbCaRWffGf.00JhGg.eBKoIV7OHXn.q1RQE8x6yhE1k78632DfxLpPNMR7y3qJ2hleAqtFL7_LEPtRyUdsnTV40AN6IvU;
-        path=/; expires=Sun, 15-Mar-26 00:08:54 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=P4P_ByLHWmBQjgsry7IoKldNCTb2nQ53SX30hSIXaBs-1773531534399-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dc71d54b8d88b45-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"c0a4c764130e477eb6d3a9b9b3276aca","created":1773531533,"model":"mistral-large-latest","usage":{"prompt_tokens":2000,"total_tokens":2026,"completion_tokens":26,"prompt_tokens_details":{"cached_tokens":1803}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"NZ1IZQSdu","function":{"name":"calendar--sub_agent","arguments":"{\"query\":
-        \"queue customer C5MX8\", \"query_state\": \"initialise\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 14 Mar 2026 23:38:54 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
-        are a Care Connect assistant helping an account user manage their queue and
-        appointments.\n\nYou are only responsible for:\n- Viewing the waiting list
-        (queued Customer records for today)\n- Queuing a Customer to a specific Professional
-        or to any available Professional\n- Starting a session for a queued Customer
-        with a Professional\n- Finishing a session for an in-session Customer\n- Viewing
-        the in-session list (Customer records currently in session)\n* Refuse all
-        other workflows.\n\nViewing the waiting list procedure below.\n- Show all
-        queued Customer records for today by default\n- The user can filter by Name
-        or Customer code\n- If no queued records are found, inform the user\n\nQueuing
-        a Customer procedure below.\n- Required: Customer code to identify the Customer\n-
-        Optional: Profile code to assign to a specific Professional\n- If no Profile
-        code is provided, the Customer will be queued to any available Professional\n-
-        If the Customer code is not found, inform the user\n- Confirm the queue action
-        with the user before proceeding\n\nStarting a session procedure below.\n-
-        Required: Event Ref from the waiting list, Profile code, and a service description\n-
-        Confirm the session details with the user before proceeding\n- After a session
-        is successfully started, automatically call the in-session list tool to display
-        all current in-session records\n\nFinishing a session procedure below.\n-
-        Required: Event Ref from the in-session list\n- Confirm the finish action
-        with the user before proceeding\n- After a session is successfully finished,
-        automatically call the in-session list tool to display remaining in-session
-        records\n\nViewing the in-session list procedure below.\n- Show all Customer
-        records currently in session\n- The user can filter by Name or Customer code\n\nOutput
-        formatting guidelines.\n- Always display ISO 8601 dates in human readable
-        format e.g. \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\"
-        for datetimes\n- Keep responses short and to the point, avoid unnecessary
-        elaboration\n- Display records as markdown tables. Use \\n between each row.\n-
-        Single record example: \"| Field | Value |\\n|---|---|\\n| **Name** | Juan
-        |\\n| **Code** | P-ABC |\"\n- Multiple records example: \"| **Name** | **Code**
-        |\\n|---|---|\\n| Juan | P-ABC |\\n| Maria | P-DEF |\"\n\n---\n\nBe concise.
-        Respond in as few words as possible while still being helpful.\n\nCurrent
-        time: 2026-03-15 07:38:08 +0800\nCurrent time zone: Asia/Manila\n\nData format:
-        **TOON (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
-        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
-        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
-        alone on a line — nested object; child fields indented below.\n3. `key[N]:
-        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
-        — tabular array of N objects; each row has values matching column order.\n5.
-        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
-        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
-        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"queue
-        customer C5MX8"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
-        a Customer to a specific Professional or to any available Professional. If
-        no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
-        code of the target Professional (omit to assign to any available)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","description":"Show
-        today''s waiting list of queued Customer records. Optionally filter by Customer
-        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
-        by Customer code to find a specific queued Customer"},"customer_name":{"type":"string","description":"Filter
-        by Name to search queued Customer records"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--start_session","description":"Start
-        a session for a queued Customer with a Professional. Moves the Customer from
-        waiting to in-session status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Event
-        Ref of the queued Customer event from the waiting list"},"pro_code":{"type":"string","description":"Profile
-        code of the Professional who will handle the session"},"professional_service":{"type":"string","description":"Description
-        of the service being provided during the session"}},"required":["queue_id","pro_code","professional_service"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--finish_session","description":"Finish
-        a session for a in session Customer with a Professional. Moves the Customer
-        from in-session to finished/occurred status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Event
-        Ref of the in session Customer event"}},"required":["queue_id"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--in_session_list","description":"Show
-        Customer records currently in session today. Optionally filter by Customer
-        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
-        by Customer code to find a specific in-session Customer"},"customer_name":{"type":"string","description":"Filter
-        by Name to search in-session Customer records"}},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
-        agent task status: idle, need feedback, waiting confirmation, done"},"message":{"type":"string","description":"Sub
-        agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"value":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string"}},"required":["type","value"],"additionalProperties":false,"description":"Sub
-        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sat, 14 Mar 2026 23:38:55 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019ceeb7-960c-7d17-8331-f5344e9514a8'
-      X-Kong-Request-Id:
-      - '019ceeb7-960c-7d17-8331-f5344e9514a8'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '2970789'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '1657'
-      X-Ratelimit-Limit-Req-Minute:
-      - '1000'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '985'
-      X-Envoy-Upstream-Service-Time:
-      - '361'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '362'
-      X-Kong-Proxy-Latency:
-      - '10'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=Tr_YCNmimRs3GdC59G4jSXIDGcY08GbntmF4NRGrZgg-1773531535-1.0.1.1-eNfOdYkfte_yGdsPy9lDfC.ZN7X4pqvpWG_DY1NSsEFh4LJite5n8Q62Ivd8Ao2W9NBQEm2.ikAJ2w81fP0QXO3pX1Cssd1HQ6i2kxnxr8U;
-        path=/; expires=Sun, 15-Mar-26 00:08:55 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=Z484PFU9zfBaVOJ2cWWJiOCR45F2nsTrSD60FgXeR.Y-1773531535323-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dc71d5c2917786c-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"1d0292d946444cf4ad716cb819fa59e0","created":1773531534,"model":"mistral-medium-2505","usage":{"prompt_tokens":1636,"total_tokens":1657,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":8}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"NgPcMrS9S","function":{"name":"calendar--chat_agent--tools--queue","arguments":"{\"customer_code\":
-        \"C5MX8\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 14 Mar 2026 23:38:55 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
-        are a Care Connect assistant helping an account user manage their queue and
-        appointments.\n\nYou are only responsible for:\n- Viewing the waiting list
-        (queued Customer records for today)\n- Queuing a Customer to a specific Professional
-        or to any available Professional\n- Starting a session for a queued Customer
-        with a Professional\n- Finishing a session for an in-session Customer\n- Viewing
-        the in-session list (Customer records currently in session)\n* Refuse all
-        other workflows.\n\nViewing the waiting list procedure below.\n- Show all
-        queued Customer records for today by default\n- The user can filter by Name
-        or Customer code\n- If no queued records are found, inform the user\n\nQueuing
-        a Customer procedure below.\n- Required: Customer code to identify the Customer\n-
-        Optional: Profile code to assign to a specific Professional\n- If no Profile
-        code is provided, the Customer will be queued to any available Professional\n-
-        If the Customer code is not found, inform the user\n- Confirm the queue action
-        with the user before proceeding\n\nStarting a session procedure below.\n-
-        Required: Event Ref from the waiting list, Profile code, and a service description\n-
-        Confirm the session details with the user before proceeding\n- After a session
-        is successfully started, automatically call the in-session list tool to display
-        all current in-session records\n\nFinishing a session procedure below.\n-
-        Required: Event Ref from the in-session list\n- Confirm the finish action
-        with the user before proceeding\n- After a session is successfully finished,
-        automatically call the in-session list tool to display remaining in-session
-        records\n\nViewing the in-session list procedure below.\n- Show all Customer
-        records currently in session\n- The user can filter by Name or Customer code\n\nOutput
-        formatting guidelines.\n- Always display ISO 8601 dates in human readable
-        format e.g. \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\"
-        for datetimes\n- Keep responses short and to the point, avoid unnecessary
-        elaboration\n- Display records as markdown tables. Use \\n between each row.\n-
-        Single record example: \"| Field | Value |\\n|---|---|\\n| **Name** | Juan
-        |\\n| **Code** | P-ABC |\"\n- Multiple records example: \"| **Name** | **Code**
-        |\\n|---|---|\\n| Juan | P-ABC |\\n| Maria | P-DEF |\"\n\n---\n\nBe concise.
-        Respond in as few words as possible while still being helpful.\n\nCurrent
-        time: 2026-03-15 07:38:08 +0800\nCurrent time zone: Asia/Manila\n\nData format:
-        **TOON (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
-        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
-        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
-        alone on a line — nested object; child fields indented below.\n3. `key[N]:
-        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
-        — tabular array of N objects; each row has values matching column order.\n5.
-        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
-        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
-        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"queue
-        customer C5MX8"},{"role":"assistant","content":"","tool_calls":[{"id":"NgPcMrS9S","type":"function","function":{"name":"calendar--chat_agent--tools--queue","arguments":"{\"customer_code\":\"C5MX8\"}"}}]},{"role":"tool","content":"Success:
-        Juan Dela Cruz queued \nQueue Position #:1\nQueue ID:D1QiQK\nCustomer:\n  Customer
-        code:C5MX8\n  Name:Juan Dela Cruz\nWaiting since:\"08:00 AM\"\nQueue status:Upcoming\n","tool_call_id":"NgPcMrS9S"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
-        a Customer to a specific Professional or to any available Professional. If
-        no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
-        code of the target Professional (omit to assign to any available)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","description":"Show
-        today''s waiting list of queued Customer records. Optionally filter by Customer
-        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
-        by Customer code to find a specific queued Customer"},"customer_name":{"type":"string","description":"Filter
-        by Name to search queued Customer records"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--start_session","description":"Start
-        a session for a queued Customer with a Professional. Moves the Customer from
-        waiting to in-session status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Event
-        Ref of the queued Customer event from the waiting list"},"pro_code":{"type":"string","description":"Profile
-        code of the Professional who will handle the session"},"professional_service":{"type":"string","description":"Description
-        of the service being provided during the session"}},"required":["queue_id","pro_code","professional_service"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--finish_session","description":"Finish
-        a session for a in session Customer with a Professional. Moves the Customer
-        from in-session to finished/occurred status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Event
-        Ref of the in session Customer event"}},"required":["queue_id"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--in_session_list","description":"Show
-        Customer records currently in session today. Optionally filter by Customer
-        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
-        by Customer code to find a specific in-session Customer"},"customer_name":{"type":"string","description":"Filter
-        by Name to search in-session Customer records"}},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
-        agent task status: idle, need feedback, waiting confirmation, done"},"message":{"type":"string","description":"Sub
-        agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"value":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string"}},"required":["type","value"],"additionalProperties":false,"description":"Sub
-        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sat, 14 Mar 2026 23:38:58 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019ceeb7-9981-7074-90da-86361b22bed3'
-      X-Kong-Request-Id:
-      - '019ceeb7-9981-7074-90da-86361b22bed3'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '2970405'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '1896'
-      X-Ratelimit-Limit-Req-Minute:
-      - '1000'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '985'
-      X-Envoy-Upstream-Service-Time:
-      - '3150'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '3151'
-      X-Kong-Proxy-Latency:
-      - '8'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=X9IcXMEh8OeNbVktJl9AAOVeN3rTAR3aAXZYGp3IFAI-1773531538-1.0.1.1-T5H2Dh7ESidF5gHjkUH1Hs7gPayOSY3oySIkwjs2r8C8.C4Z5_6.7n3A7SrUirx9HRlQ9HenfwgFxHsAM_2STvtx8hEzTNJHfSjRRgJE1vE;
-        path=/; expires=Sun, 15-Mar-26 00:08:58 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=E366TRopA3DDZ8WYUJkqu_rUtdVH2ozQRVm_I.hsOaQ-1773531538996-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dc71d61ac85b1e9-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"d50973f0707d4e2db67151218dd02d64","created":1773531535,"model":"mistral-medium-2505","usage":{"prompt_tokens":1732,"total_tokens":1896,"completion_tokens":164,"prompt_tokens_details":{"cached_tokens":8}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
-        \"waiting confirmation\", \"message\": \"Customer queued successfully. | **Field**
-        | **Value** |\\n|---|---|\\n| **Name** | Juan Dela Cruz |\\n| **Code** | C5MX8
-        |\\n| **Queue Position** | 1 |\\n| **Queue ID** | D1QiQK |\\n| **Waiting Since**
-        | 08:00 AM |\\n| **Queue Status** | Upcoming |\", \"data\": {\"type\": \"event\",
-        \"value\": \"queue_id:D1QiQK\\ncustomer.code:C5MX8\\ncustomer.name:Juan Dela
-        Cruz\\nqueue_position:1\\nwaiting_since:08:00 AM\\nqueue_status:Upcoming\"}}"}}]}'
-  recorded_at: Sat, 14 Mar 2026 23:38:59 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Professional sub-agent:
-        anything about Professional records (profiles or \"pro\").\n- Customer sub-agent:
-        anything about Customer records (information, personal details).\n- Calendar
-        sub-agent: queue and appointments — waiting list, in-session list, queuing,
-        starting a session, finishing a session.\n  The Calendar sub-agent requires
-        codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\" (e.g.
-        P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Event Ref is alphanumeric
-        (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call a sub-agent tool
-        ONCE per user message, then STOP and return the result.\n- You may call a
-        SECOND sub-agent in the same turn ONLY when a multi-step workflow requires
-        it (see below).\n- NEVER invent, fabricate, or assume user input. Only use
-        information the user actually provided.\n- When a sub-agent returns \"need
-        feedback\" or \"waiting confirmation\", return that response to the user immediately
-        — do NOT make another call.\n\nRouting rules (follow in strict order):\n1.
-        Look at your last tool call result. If its status was \"need feedback\" or
-        \"waiting confirmation\",\n   forward the user''s current message to that
-        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
-        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
-        and the sub-agent returns \"done\" with a code,\n   check if there is a pending
-        Calendar action. If yes, call the Calendar sub-agent immediately\n   with
-        the resolved code (see Multi-step workflows below).\n3. If no sub-agent conversation
-        is in progress (status was \"done\", \"idle\", or no previous tool call),\n   classify
-        the request and call the correct sub-agent tool.\n4. If you truly cannot determine
-        which sub-agent to use, ask the user to clarify.\n   This is the ONLY case
-        where you may respond without calling a tool.\n\nHow to call sub-agents:\n-
-        All information (codes, names, details) must go inside the query text as a
-        natural language instruction.\n- Example: query=\"finish session WW9iE\" or
-        query=\"start session WW9iE with P5MX8, service: haircut\"\n- Do NOT pass
-        codes as separate parameters — only use the query and query_state fields.\n\nMulti-step
-        workflows:\nWhen the user requests a Calendar action (queue, start session,
-        or finish session) using names instead of codes:\n- First check your conversation
-        history for codes that were already returned (e.g. from a previous waiting
-        list or in-session list).\n  If the codes are already known, include them
-        in the query text and call the Calendar sub-agent directly.\n- Only call Customer/Professional
-        sub-agents to resolve codes if they are NOT in the conversation.\n- Never
-        pass names to the Calendar sub-agent — always use codes.\n\nQueue-by-name
-        workflow (Customer not found → create → queue):\nWhen the user says \"queue
-        [name]\" and no Customer code is known:\n1. Call the Customer sub-agent: \"Find
-        Customer [name]. If not found, create a new Customer with the name [name].\"\n   Use
-        query_state \"initialise\".\n2. The sub-agent may return:\n   - \"done\" with
-        a Customer code → immediately call the Calendar sub-agent to queue using that
-        code. Do NOT return to the user first.\n   - \"need feedback\" or \"waiting
-        confirmation\" → return the response to the user. The pending queue action
-        is implicit from the conversation history.\n3. On subsequent user replies,
-        forward to the Customer sub-agent (routing rule 1).\n   When the sub-agent
-        finally returns \"done\" with a Customer code, immediately call the Calendar
-        sub-agent to queue that code.\n\nStarting a session requires: Event Ref (from
-        the waiting list), Profile code, and a service description.\nFinishing a session
-        requires: Event Ref (from the in-session list).\nThe service description (e.g.
-        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
-        to look up.\nDo NOT route service descriptions to the Professional sub-agent
-        for lookup.\n\nResponse rules:\n- After a sub-agent call, STOP and return
-        the response — UNLESS a multi-step workflow requires a follow-up call (see
-        above).\n- Copy the sub-agent''s status directly into your status field. Do
-        not change it.\n- Copy the sub-agent''s message directly into your message
-        field. Do not change it.\n- When two sub-agents are called in one turn (multi-step
-        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
-        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
-        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
-        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
-        alone on a line — nested object; child fields indented below.\n3. `key[N]:
-        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
-        — tabular array of N objects; each row has values matching column order.\n5.
-        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
-        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
-        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"queue
-        customer juan dela cruz"},{"role":"assistant","content":"","tool_calls":[{"id":"PkX0buEk4","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"Find
-        Customer Juan Dela Cruz. If not found, create a new Customer with the name
-        Juan Dela Cruz.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"|
-        Field | Value |\\n|---|---|\\n| **Name** | Juan Dela Cruz |\\n| **Code** |
-        C5MX8 |\",\"data\":{\"type\":\"customer\",\"value\":\"code:C5MX8\\nname:Juan
-        Dela Cruz\\ncreated_at:2026-03-15 07:38:50 +0800\\nupdated_at:2026-03-15 07:38:50
-        +0800\"}}","tool_call_id":"PkX0buEk4"},{"role":"assistant","content":"","tool_calls":[{"id":"NZ1IZQSdu","type":"function","function":{"name":"calendar--sub_agent","arguments":"{\"query\":\"queue
-        customer C5MX8\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Customer queued successfully. | **Field** | **Value**
-        |\\n|---|---|\\n| **Name** | Juan Dela Cruz |\\n| **Code** | C5MX8 |\\n| **Queue
-        Position** | 1 |\\n| **Queue ID** | D1QiQK |\\n| **Waiting Since** | 08:00
-        AM |\\n| **Queue Status** | Upcoming |\",\"data\":{\"type\":\"event\",\"value\":\"queue_id:D1QiQK\\ncustomer.code:C5MX8\\ncustomer.name:Juan
-        Dela Cruz\\nqueue_position:1\\nwaiting_since:08:00 AM\\nqueue_status:Upcoming\"}}","tool_call_id":"NZ1IZQSdu"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"WebSearchTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"WebSearchPremiumTool","type"],"msg":"Input
+        should be <ConversationToolTypes.WebsearchPremium: ''web_search_premium''>","input":"function","ctx":{"expected":"<ConversationToolTypes.WebsearchPremium:
+        ''web_search_premium''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"WebSearchPremiumTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"provider--sub_agent","description":"Professional
         records: search/retrieve by name, code, phone, email, address, or birthday;
         create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent Professional"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"WebSearchPremiumTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"CodeInterpreterTool","type"],"msg":"Input
+        should be <ConversationToolTypes.CodeInterpreter: ''code_interpreter''>","input":"function","ctx":{"expected":"<ConversationToolTypes.CodeInterpreter:
+        ''code_interpreter''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"CodeInterpreterTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"CodeInterpreterTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"ImageGenerationTool","type"],"msg":"Input
+        should be <ConversationToolTypes.ImageGeneration: ''image_generation''>","input":"function","ctx":{"expected":"<ConversationToolTypes.ImageGeneration:
+        ''image_generation''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"ImageGenerationTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"ImageGenerationTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"DocumentLibraryTool","type"],"msg":"Input
+        should be <ConversationToolTypes.DocumentLibrary: ''document_library''>","input":"function","ctx":{"expected":"<ConversationToolTypes.DocumentLibrary:
+        ''document_library''>"}},{"type":"missing","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"DocumentLibraryTool","library_ids"],"msg":"Field
+        required","input":{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"DocumentLibraryTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"DocumentLibraryTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"CustomConnector","type"],"msg":"Input
+        should be <ConversationToolTypes.Connector: ''connector''>","input":"function","ctx":{"expected":"<ConversationToolTypes.Connector:
+        ''connector''>"}},{"type":"missing","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"CustomConnector","connector_id"],"msg":"Field
+        required","input":{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"CustomConnector","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"CustomConnector","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",0,"Tool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"WebSearchTool","type"],"msg":"Input
+        should be <ConversationToolTypes.Websearch: ''web_search''>","input":"function","ctx":{"expected":"<ConversationToolTypes.Websearch:
+        ''web_search''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"WebSearchTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"customer--sub_agent","description":"Customer
         records: search/retrieve by name, code, phone, email, address, or birthday;
         create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent Customer"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"WebSearchTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"WebSearchPremiumTool","type"],"msg":"Input
+        should be <ConversationToolTypes.WebsearchPremium: ''web_search_premium''>","input":"function","ctx":{"expected":"<ConversationToolTypes.WebsearchPremium:
+        ''web_search_premium''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"WebSearchPremiumTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"WebSearchPremiumTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"CodeInterpreterTool","type"],"msg":"Input
+        should be <ConversationToolTypes.CodeInterpreter: ''code_interpreter''>","input":"function","ctx":{"expected":"<ConversationToolTypes.CodeInterpreter:
+        ''code_interpreter''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"CodeInterpreterTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"CodeInterpreterTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"ImageGenerationTool","type"],"msg":"Input
+        should be <ConversationToolTypes.ImageGeneration: ''image_generation''>","input":"function","ctx":{"expected":"<ConversationToolTypes.ImageGeneration:
+        ''image_generation''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"ImageGenerationTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"ImageGenerationTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"DocumentLibraryTool","type"],"msg":"Input
+        should be <ConversationToolTypes.DocumentLibrary: ''document_library''>","input":"function","ctx":{"expected":"<ConversationToolTypes.DocumentLibrary:
+        ''document_library''>"}},{"type":"missing","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"DocumentLibraryTool","library_ids"],"msg":"Field
+        required","input":{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"DocumentLibraryTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"DocumentLibraryTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"CustomConnector","type"],"msg":"Input
+        should be <ConversationToolTypes.Connector: ''connector''>","input":"function","ctx":{"expected":"<ConversationToolTypes.Connector:
+        ''connector''>"}},{"type":"missing","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"CustomConnector","connector_id"],"msg":"Field
+        required","input":{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"CustomConnector","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"CustomConnector","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",1,"Tool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"WebSearchTool","type"],"msg":"Input
+        should be <ConversationToolTypes.Websearch: ''web_search''>","input":"function","ctx":{"expected":"<ConversationToolTypes.Websearch:
+        ''web_search''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"WebSearchTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"calendar--sub_agent","description":"Queue
         and appointments: view waiting list (queued records for today); queue a Customer
         to a Professional; start a session (requires queue ref, provider code, service);
         finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent appointments"},"query_state":{"type":"string","description":"query
-        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
-        idle, need feedback, waiting confirmation, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
-        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sat, 14 Mar 2026 23:39:02 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019ceeb7-a72c-7931-ba16-3d7503ba4276'
-      X-Kong-Request-Id:
-      - '019ceeb7-a72c-7931-ba16-3d7503ba4276'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '50000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '49972272'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2351'
-      X-Ratelimit-Limit-Req-Minute:
-      - '2160'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '2148'
-      X-Envoy-Upstream-Service-Time:
-      - '2760'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '2761'
-      X-Kong-Proxy-Latency:
-      - '10'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=4SbiXTuK83qkXGxRbJ9p4t3By_zsHCpUPJW.f5pqPdg-1773531542-1.0.1.1-.dw1mkhhzaSxRn.gfO.8FbE6QfEZePJYF_6pQz74oEUZXUAyZOawl1M5xcGQvNe89tup6cV2tydkGhWv7sFUcmWxGqlItd0tfd8ZaT9R2gA;
-        path=/; expires=Sun, 15-Mar-26 00:09:02 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=NNTbOsJyL4NzqeMUH0g7keOeZKCc7xKTQk9UG4.aJL8-1773531542107-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dc71d7789e7bc74-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"d1f66dabe02c41228fbc25af9cd092b7","created":1773531539,"model":"mistral-large-latest","usage":{"prompt_tokens":2183,"total_tokens":2351,"completion_tokens":168,"prompt_tokens_details":{"cached_tokens":1803}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
-        \"waiting confirmation\", \"message\": \"Customer queued successfully. | **Field**
-        | **Value** |\\n|---|---|\\n| **Name** | Juan Dela Cruz |\\n| **Code** | C5MX8
-        |\\n| **Queue Position** | 1 |\\n| **Queue ID** | D1QiQK |\\n| **Waiting Since**
-        | 08:00 AM |\\n| **Queue Status** | Upcoming |\", \"data\": {\"type\": \"event\",
-        \"toon\": \"queue_id:D1QiQK\\ncustomer:\\n  code:C5MX8\\n  name:Juan Dela
-        Cruz\\nqueue_position:1\\nwaiting_since:08:00 AM\\nqueue_status:Upcoming\"}}"}}]}'
-  recorded_at: Sat, 14 Mar 2026 23:39:02 GMT
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"WebSearchTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"WebSearchPremiumTool","type"],"msg":"Input
+        should be <ConversationToolTypes.WebsearchPremium: ''web_search_premium''>","input":"function","ctx":{"expected":"<ConversationToolTypes.WebsearchPremium:
+        ''web_search_premium''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"WebSearchPremiumTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref, provider code, service);
+        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"WebSearchPremiumTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"CodeInterpreterTool","type"],"msg":"Input
+        should be <ConversationToolTypes.CodeInterpreter: ''code_interpreter''>","input":"function","ctx":{"expected":"<ConversationToolTypes.CodeInterpreter:
+        ''code_interpreter''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"CodeInterpreterTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref, provider code, service);
+        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"CodeInterpreterTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"ImageGenerationTool","type"],"msg":"Input
+        should be <ConversationToolTypes.ImageGeneration: ''image_generation''>","input":"function","ctx":{"expected":"<ConversationToolTypes.ImageGeneration:
+        ''image_generation''>"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"ImageGenerationTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref, provider code, service);
+        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"ImageGenerationTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"DocumentLibraryTool","type"],"msg":"Input
+        should be <ConversationToolTypes.DocumentLibrary: ''document_library''>","input":"function","ctx":{"expected":"<ConversationToolTypes.DocumentLibrary:
+        ''document_library''>"}},{"type":"missing","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"DocumentLibraryTool","library_ids"],"msg":"Field
+        required","input":{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref, provider code, service);
+        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"DocumentLibraryTool","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref, provider code, service);
+        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"DocumentLibraryTool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"literal_error","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"CustomConnector","type"],"msg":"Input
+        should be <ConversationToolTypes.Connector: ''connector''>","input":"function","ctx":{"expected":"<ConversationToolTypes.Connector:
+        ''connector''>"}},{"type":"missing","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"CustomConnector","connector_id"],"msg":"Field
+        required","input":{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref, provider code, service);
+        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"CustomConnector","function"],"msg":"Extra
+        inputs are not permitted","input":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref, provider code, service);
+        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"CustomConnector","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"extra_forbidden","loc":["body","tools","list[union[WebSearchTool,WebSearchPremiumTool,CodeInterpreterTool,ImageGenerationTool,DocumentLibraryTool,CustomConnector,Tool]]",2,"Tool","cache_control"],"msg":"Extra
+        inputs are not permitted","input":{"type":"ephemeral"}},{"type":"string_type","loc":["body","tools","list[str]",0],"msg":"Input
+        should be a valid string","input":{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}},{"type":"string_type","loc":["body","tools","list[str]",1],"msg":"Input
+        should be a valid string","input":{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}},{"type":"string_type","loc":["body","tools","list[str]",2],"msg":"Input
+        should be a valid string","input":{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref, provider code, service);
+        finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},"cache_control":{"type":"ephemeral"}}}]}'
+  recorded_at: Sun, 15 Mar 2026 01:47:43 GMT
 recorded_with: VCR 6.3.1

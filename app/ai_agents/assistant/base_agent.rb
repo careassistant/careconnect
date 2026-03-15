@@ -6,7 +6,8 @@ module Assistant
     model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
     temperature 0
 
-    params cache_control: { type: 'ephemeral' }
+    # params cache_control: { type: 'ephemeral' }
+    # with_params cache_control: { type: 'ephemeral' }
 
     TOON_PROMPT = <<~PROMPT
       Data format: **TOON (Token-Oriented Object Notation)**
