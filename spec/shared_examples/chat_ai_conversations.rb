@@ -85,17 +85,20 @@ RSpec.shared_examples "chat ai conversations" do
 
   context "finish session" do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
-    let!(:customer) { in_session.customer }
+    let(:customer) { in_session.customer }
     let(:to_owner) { Organization.current }
-    let!(:in_session) do
+    let(:in_session) do
       create(:calendar_event, :in_session_customer, :fixed_queue_id, starts_at: 30.minutes.ago)
     end
 
     it "finishes the session for the in-session customer" do
-      expect(in_session).to be_status_in_session
-      ask("finish session #{customer.full_name}")
-      in_session.reload
-      expect(in_session).to be_status_occured
+      travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
+        expect(in_session).to be_status_in_session
+        ask("finish session #{customer.full_name}")
+        binding.pry
+        in_session.reload
+        expect(in_session).to be_status_occured
+      end
     end
   end
 end

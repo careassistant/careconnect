@@ -1,0 +1,180 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.anthropic.com/v1/messages
+    body:
+      encoding: UTF-8
+      string: '{"model":"claude-sonnet-4-6","messages":[{"role":"user","content":[{"type":"text","text":"queue
+        customer john to Veronika Weber"}]}],"stream":false,"max_tokens":4096,"tools":[{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","input_schema":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","input_schema":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}},{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref and service; provider
+        code optional); finish a session (requires queue ref); view in-session list","input_schema":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}],"system":[{"type":"text","text":"You
+        are a routing assistant. Your only job is to forward every user message to
+        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Professional sub-agent:
+        anything about Professional records (profiles or \"pro\").\n- Customer sub-agent:
+        anything about Customer records (information, personal details).\n- Calendar
+        sub-agent: queue and appointments — waiting list, in-session list, queuing,
+        starting a session, finishing a session.\n  The Calendar sub-agent requires
+        codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\" (e.g.
+        P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Event Ref is alphanumeric
+        (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call a sub-agent tool
+        ONCE per user message, then STOP and return the result.\n- You may call a
+        SECOND sub-agent in the same turn ONLY when a multi-step workflow requires
+        it (see below).\n- NEVER invent, fabricate, or assume user input. Only use
+        information the user actually provided.\n- When a sub-agent returns \"need
+        feedback\" or \"waiting confirmation\", return that response to the user immediately
+        — do NOT make another call.\n\nRouting rules (follow in strict order):\n1.
+        Look at your last tool call result. If its status was \"need feedback\" or
+        \"waiting confirmation\",\n   forward the user''s current message to that
+        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
+        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
+        and the sub-agent returns \"done\" with a code,\n   check if there is a pending
+        Calendar action. If yes, call the Calendar sub-agent immediately\n   with
+        the resolved code (see Multi-step workflows below).\n3. If no sub-agent conversation
+        is in progress (status was \"done\", \"idle\", or no previous tool call),\n   classify
+        the request and call the correct sub-agent tool.\n4. If you truly cannot determine
+        which sub-agent to use, ask the user to clarify.\n   This is the ONLY case
+        where you may respond without calling a tool.\n\nHow to call sub-agents:\n-
+        All information (codes, names, details) must go inside the query text as a
+        natural language instruction.\n- Example: query=\"finish session WW9iE\" or
+        query=\"start session WW9iE with P5MX8, service: haircut\"\n- Do NOT pass
+        codes as separate parameters — only use the query and query_state fields.\n\nMulti-step
+        workflows:\nWhen the user requests a Calendar action (queue, start session,
+        or finish session) using names instead of codes:\n- First check your conversation
+        history for codes that were already returned (e.g. from a previous waiting
+        list or in-session list).\n  If the codes are already known, include them
+        in the query text and call the Calendar sub-agent directly.\n- Only call Customer/Professional
+        sub-agents to resolve codes if they are NOT in the conversation.\n- Never
+        pass names to the Calendar sub-agent — always use codes.\n\nQueue-by-name
+        workflow (Customer not found → create → queue):\nWhen the user says \"queue
+        [name]\" and no Customer code is known:\n1. Call the Customer sub-agent: \"Find
+        Customer [name]. If not found, create a new Customer with the name [name].\"\n   Use
+        query_state \"initialise\".\n2. The sub-agent may return:\n   - \"done\" with
+        a Customer code → immediately call the Calendar sub-agent to queue using that
+        code. Do NOT return to the user first.\n   - \"need feedback\" or \"waiting
+        confirmation\" → return the response to the user. The pending queue action
+        is implicit from the conversation history.\n3. On subsequent user replies,
+        forward to the Customer sub-agent (routing rule 1).\n   When the sub-agent
+        finally returns \"done\" with a Customer code, immediately call the Calendar
+        sub-agent to queue that code.\n\nStart-session workflow:\n- When the user
+        says \"start session [name]\", the name refers to the Customer in the waiting
+        list — NOT a Professional.\n- Do NOT route the name to the Professional sub-agent.
+        Route directly to the Calendar sub-agent.\n- The Calendar sub-agent will look
+        up the waiting list by Customer name to find the Event Ref.\n- Profile code
+        is optional — if not provided, any available Professional will be assigned
+        automatically.\n- The service description (e.g. \"haircut\", \"consultation\")
+        is provided by the user — it is NOT a code to look up.\n- Do NOT route service
+        descriptions to the Professional sub-agent for lookup.\n\nFinish-session workflow:\n-
+        When the user says \"finish session [name]\", the name refers to the Customer
+        currently in session — NOT a Professional.\n- Do NOT route the name to the
+        Professional or Customer sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the in-session list by Customer name to
+        find the Event Ref.\n\nResponse rules:\n- After a sub-agent call, STOP and
+        return the response — UNLESS a multi-step workflow requires a follow-up call
+        (see above).\n- Copy the sub-agent''s status directly into your status field.
+        Do not change it.\n- Copy the sub-agent''s message directly into your message
+        field. Do not change it.\n- When two sub-agents are called in one turn (multi-step
+        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
+        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"}],"temperature":0}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      X-Api-Key:
+      - "[X-API-KEY]"
+      Anthropic-Version:
+      - '2023-06-01'
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 429
+      message: Too Many Requests
+    headers:
+      Date:
+      - Sun, 15 Mar 2026 10:17:09 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      X-Should-Retry:
+      - 'true'
+      Anthropic-Ratelimit-Input-Tokens-Limit:
+      - '30000'
+      Anthropic-Ratelimit-Input-Tokens-Remaining:
+      - '0'
+      Anthropic-Ratelimit-Input-Tokens-Reset:
+      - '2026-03-15T10:18:11Z'
+      Anthropic-Ratelimit-Requests-Limit:
+      - '50'
+      Anthropic-Ratelimit-Requests-Remaining:
+      - '50'
+      Anthropic-Ratelimit-Requests-Reset:
+      - '2026-03-15T10:17:09Z'
+      Retry-After:
+      - '5'
+      Request-Id:
+      - req_011CZ4hAbHUpQbqCe76hJERg
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      Anthropic-Organization-Id:
+      - 5e05d821-d70b-435e-a63f-c34bc1c9c07c
+      Server:
+      - cloudflare
+      X-Envoy-Upstream-Service-Time:
+      - '50'
+      Vary:
+      - Accept-Encoding
+      Server-Timing:
+      - proxy;dur=50
+      Cf-Cache-Status:
+      - DYNAMIC
+      X-Robots-Tag:
+      - none
+      Content-Security-Policy:
+      - default-src 'none'; frame-ancestors 'none'
+      Cf-Ray:
+      - 9dcac4497b80ce8a-SIN
+    body:
+      encoding: ASCII-8BIT
+      string: '{"type":"error","error":{"type":"rate_limit_error","message":"This
+        request would exceed your organization''s rate limit of 30,000 input tokens
+        per minute (org: 5e05d821-d70b-435e-a63f-c34bc1c9c07c, model: claude-sonnet-4-6).
+        For details, refer to: https://docs.claude.com/en/api/rate-limits. You can
+        see the response headers for current usage. Please reduce the prompt length
+        or the maximum tokens requested, or try again later. You may also contact
+        sales at https://claude.com/contact-sales to discuss your options for a rate
+        limit increase."},"request_id":"req_011CZ4hAbHUpQbqCe76hJERg"}'
+  recorded_at: Sun, 15 Mar 2026 10:17:09 GMT
+recorded_with: VCR 6.3.1

@@ -149,7 +149,11 @@ RSpec.describe Assistant::ChatAI, type: :model do
     end
   end
 
-  context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+  xcontext "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+    it_behaves_like "chat ai conversations"
+  end
+
+  context "when conversing with anthropic ai", :anthropic_ai, type: :llm_chat, vcr: { tag: :rerecord, match_requests_on: %i[method uri] } do
     it_behaves_like "chat ai conversations"
   end
 end

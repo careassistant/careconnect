@@ -38,10 +38,12 @@ module LLMChat
     Rails.logger.info { output.join("\n") }
   end
 
+  def reply = @reply
+
   def chat_messages_tool_calls
-    messages = chat.all_messages.pluck(:created_at, :role, :content, :content_raw).map(&:compact)
-    tool_calls = chat.all_tool_calls.pluck(:created_at, :name, :arguments)
-    (messages + tool_calls).sort_by(&:first)
+    messages = chat.all_messages.pluck(:id, :created_at, :role, :content, :content_raw).map(&:compact)
+    tool_calls = chat.all_tool_calls.pluck(:id, :created_at, :name, :arguments)
+    (messages + tool_calls).sort_by { |r| [ r.first, r.second ] }
   end
 end
 

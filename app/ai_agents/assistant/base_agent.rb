@@ -3,10 +3,11 @@
 module Assistant
   class BaseAgent < RubyLLM::Agent
     chat_model Chat
-    model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
     temperature 0
 
-    # params cache_control: { type: 'ephemeral' }
+    # model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
+    model "claude-sonnet-4-6", provider: :anthropic, assume_model_exists: true
+    params cache_control: { type: 'ephemeral' }
     # with_params cache_control: { type: 'ephemeral' }
 
     TOON_PROMPT = <<~PROMPT
