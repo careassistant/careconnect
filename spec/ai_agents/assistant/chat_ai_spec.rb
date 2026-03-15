@@ -186,7 +186,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
         end
       end
 
-      context "update existing custoemer" do
+      context "update existing customer" do
         let!(:customer) { create(:customer_record, :fixed_code) }
 
         it "updates the customer" do
@@ -201,6 +201,17 @@ RSpec.describe Assistant::ChatAI, type: :model do
         it "queue customer in the waiting list" do
           expect do
             ask("queue customer juan dela cruz")
+          end.to change(Customer::Record.anonymous, :count).by(1)
+            .and change(Calendar::Event.status_upcoming, :count).by(1)
+        end
+      end
+
+      context "queue customer to a pro" do
+        let!(:pro) { create(:provider_profile, :fixed_code) }
+
+        it "queue customer in the waiting list" do
+          expect do
+            ask("queue customer john to #{pro.full_name}")
           end.to change(Customer::Record.anonymous, :count).by(1)
             .and change(Calendar::Event.status_upcoming, :count).by(1)
         end
