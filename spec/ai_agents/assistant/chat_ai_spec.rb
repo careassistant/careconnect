@@ -225,6 +225,26 @@ RSpec.describe Assistant::ChatAI, type: :model do
           expect(waiting_customer_queue).to be_status_in_session
         end
       end
+
+      context "finish session" do
+        let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
+        let!(:customer) { in_session.customer }
+        let(:to_owner) { Organization.current }
+        let!(:in_session) do
+          # NOTE: manually create the queued customer here
+          # to_owner.events.queue.for(customer).queue_with_details(
+          #   title: Customer.t(:appointment, name: customer.full_name)
+          # ).tap { |event| event.save(context: :queue) }
+          create(:calendar_event, :in_session_customer, :fixed_queue_id, starts_at: 30.minutes.ago)
+        end
+
+        it "starts the session for the waiting customer" do
+          expect(in_session).to be_status_in_session
+          ask("finish session #{customer.full_name}")
+          in_session.reload
+          expect(in_session).to be_status_occured
+        end
+      end
     end
   end
 end

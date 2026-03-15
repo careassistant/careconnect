@@ -92,7 +92,10 @@ module Assistant
       - The service description (e.g. "haircut", "consultation") is provided by the user — it is NOT a code to look up.
       - Do NOT route service descriptions to the #{Provider.t(:term)} sub-agent for lookup.
 
-      Finishing a session requires: #{Calendar.t(:queue_id)} (from the in-session list).
+      Finish-session workflow:
+      - When the user says "finish session [name]", the name refers to the #{Customer.t(:term)} currently in session — NOT a #{Provider.t(:term)}.
+      - Do NOT route the name to the #{Provider.t(:term)} or #{Customer.t(:term)} sub-agent. Route directly to the Calendar sub-agent.
+      - The Calendar sub-agent will look up the in-session list by #{Customer.t(:term)} name to find the #{Calendar.t(:queue_id)}.
 
       Response rules:
       - After a sub-agent call, STOP and return the response — UNLESS a multi-step workflow requires a follow-up call (see above).

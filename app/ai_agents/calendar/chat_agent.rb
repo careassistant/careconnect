@@ -53,6 +53,8 @@ module Calendar
 
       Finishing a session procedure below.
       - Required: #{Calendar.t(:queue_id)} from the in-session list
+      - If you only have a #{Customer.t(:code)} or name but no #{Calendar.t(:queue_id)}, you MUST call the in-session list tool first to find the #{Calendar.t(:queue_id)}
+      - NEVER pass a #{Customer.t(:code)} as the #{Calendar.t(:queue_id)} — they are different identifiers
       - Confirm the finish action with the user before proceeding
       - After a session is successfully finished, automatically call the in-session list tool to display remaining in-session records
 

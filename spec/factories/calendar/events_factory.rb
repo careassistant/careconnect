@@ -23,5 +23,15 @@ FactoryBot.define do
         e.save!(context: :queue)
       end
     end
+
+    trait :in_session_customer do
+      association :customer, factory: :customer_record
+
+      to_create do |e|
+        e.queue_with_details(title: Customer.t(:appointment, name: e.customer.full_name))
+        e.save!(context: :queue)
+        e.status_in_session!
+      end
+    end
   end
 end

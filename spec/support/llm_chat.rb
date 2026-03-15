@@ -25,6 +25,8 @@ module LLMChat
     raise "define let(:chat)" if chat.blank?
     @reply = chat.ask(message)
     return unless RSpec.current_example.metadata.dig(:vcr, :tag) == :rerecord
+    Rails.logger.info { ['', message, ''].join("\n") }
+
     output = [ "\n#{@reply.content}" ]
     if @reply.content['message'].present?
       content = @reply.content #JSON.parse(@response.content)
