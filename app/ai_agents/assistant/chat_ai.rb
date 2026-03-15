@@ -27,7 +27,7 @@ module Assistant
       ]
     end
 
-    # with_params cache_control: { type: 'ephemeral' }
+    params cache_control: { type: 'ephemeral' }
 
     instructions <<~PROMPT
       You are a routing assistant. Your only job is to forward every user message to the correct sub-agent tool.

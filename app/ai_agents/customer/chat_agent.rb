@@ -6,6 +6,8 @@ module Customer
 
     model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
 
+    params cache_control: { type: 'ephemeral' }
+
     CAPABILITIES = [
       "search/retrieve by name, code, phone, email, address, or birthday",
       "create a new record",
