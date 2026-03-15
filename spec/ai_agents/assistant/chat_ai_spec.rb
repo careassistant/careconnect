@@ -149,112 +149,110 @@ RSpec.describe Assistant::ChatAI, type: :model do
     end
   end
 
-  describe 'mistral_ai', :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
-    context "when conversing with ai" do
-      context "creating pro" do
-        it "creates the provider/pro" do
-          expect do
-            ask('create new pro')
-            ask('juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01')
-            ask('yes')
-          end.to change(Provider::Profile, :count).by(1)
-        end
+  context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+    context "creating pro" do
+      it "creates the provider/pro" do
+        expect do
+          ask('create new pro')
+          ask('juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01')
+          ask('yes')
+        end.to change(Provider::Profile, :count).by(1)
+      end
+    end
+
+    context "updating pro" do
+      let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
+
+      it "updates the pro" do
+        expect do
+          ask("search profile #{pro.full_name}")
+          ask("update #{pro.full_name} birthday to nov 29 1980")
+          ask("update first name to quinney")
+          pro.reload
+        end.to change(pro, :birth_date).to(eq(Chronic.parse("nov 29 1980").to_date))
+          .and change(pro, :first_name).to(eq("Quinney"))
+      end
+    end
+
+    context "creating new customer" do
+      it "creates a new customer" do
+        expect do
+          ask('add customer')
+          ask('juan dela cruz')
+          ask('no')
+          ask('yes')
+        end.to change(Customer::Record.anonymous, :count).by(1)
+      end
+    end
+
+    context "update existing customer" do
+      let!(:customer) { create(:customer_record, :fixed_code) }
+
+      it "updates the customer" do
+        expect do
+          ask("update customer #{customer.full_name} email to customer@example.com")
+          customer.reload
+        end.to change(customer, :email).to(eq('customer@example.com'))
+      end
+    end
+
+    context "queue customer" do
+      it "queue customer in the waiting list" do
+        expect do
+          ask("queue customer juan dela cruz")
+        end.to change(Customer::Record.anonymous, :count).by(1)
+          .and change(Calendar::Event.status_upcoming, :count).by(1)
+      end
+    end
+
+    context "queue customer to a pro" do
+      let!(:pro) { create(:provider_profile, :fixed_code) }
+
+      it "queue customer in the waiting list" do
+        expect do
+          ask("queue customer john to #{pro.full_name}")
+        end.to change(Customer::Record.anonymous, :count).by(1)
+          .and change(Calendar::Event.status_upcoming, :count).by(1)
+      end
+    end
+
+    context "start haircut session" do
+      let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
+      let!(:customer) { waiting_customer_queue.customer }
+      let(:to_owner) { Organization.current }
+      let!(:waiting_customer_queue) do
+        # NOTE: manually create the queued customer here
+        # to_owner.events.queue.for(customer).queue_with_details(
+        #   title: Customer.t(:appointment, name: customer.full_name)
+        # ).tap { |event| event.save(context: :queue) }
+        create(:calendar_event, :queued_customer, :fixed_queue_id)
       end
 
-      context "updating pro" do
-        let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
+      it "starts the session for the waiting customer" do
+        expect(waiting_customer_queue).to be_status_upcoming
+        ask("start haircut session #{customer.full_name}")
+        waiting_customer_queue.reload
+        expect(waiting_customer_queue).to be_status_in_session
+      end
+    end
 
-        it "updates the pro" do
-          expect do
-            ask("search profile #{pro.full_name}")
-            ask("update #{pro.full_name} birthday to nov 29 1980")
-            ask("update first name to quinney")
-            pro.reload
-          end.to change(pro, :birth_date).to(eq(Chronic.parse("nov 29 1980").to_date))
-            .and change(pro, :first_name).to(eq("Quinney"))
-        end
+    context "finish session" do
+      let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
+      let!(:customer) { in_session.customer }
+      let(:to_owner) { Organization.current }
+      let!(:in_session) do
+        # NOTE: manually create the queued customer here
+        # to_owner.events.queue.for(customer).queue_with_details(
+        #   title: Customer.t(:appointment, name: customer.full_name)
+        # ).tap { |event| event.save(context: :queue) }
+        create(:calendar_event, :in_session_customer, :fixed_queue_id, starts_at: 30.minutes.ago)
       end
 
-      context "creating new customer" do
-        it "creates a new customer" do
-          expect do
-            ask('add customer')
-            ask('juan dela cruz')
-            ask('no')
-            ask('yes')
-          end.to change(Customer::Record.anonymous, :count).by(1)
-        end
-      end
-
-      context "update existing customer" do
-        let!(:customer) { create(:customer_record, :fixed_code) }
-
-        it "updates the customer" do
-          expect do
-            ask("update customer #{customer.full_name} email to customer@example.com")
-            customer.reload
-          end.to change(customer, :email).to(eq('customer@example.com'))
-        end
-      end
-
-      context "queue customer" do
-        it "queue customer in the waiting list" do
-          expect do
-            ask("queue customer juan dela cruz")
-          end.to change(Customer::Record.anonymous, :count).by(1)
-            .and change(Calendar::Event.status_upcoming, :count).by(1)
-        end
-      end
-
-      context "queue customer to a pro" do
-        let!(:pro) { create(:provider_profile, :fixed_code) }
-
-        it "queue customer in the waiting list" do
-          expect do
-            ask("queue customer john to #{pro.full_name}")
-          end.to change(Customer::Record.anonymous, :count).by(1)
-            .and change(Calendar::Event.status_upcoming, :count).by(1)
-        end
-      end
-
-      context "start haircut session" do
-        let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
-        let!(:customer) { waiting_customer_queue.customer }
-        let(:to_owner) { Organization.current }
-        let!(:waiting_customer_queue) do
-          # NOTE: manually create the queued customer here
-          # to_owner.events.queue.for(customer).queue_with_details(
-          #   title: Customer.t(:appointment, name: customer.full_name)
-          # ).tap { |event| event.save(context: :queue) }
-          create(:calendar_event, :queued_customer, :fixed_queue_id)
-        end
-
-        it "starts the session for the waiting customer" do
-          expect(waiting_customer_queue).to be_status_upcoming
-          ask("start haircut session #{customer.full_name}")
-          waiting_customer_queue.reload
-          expect(waiting_customer_queue).to be_status_in_session
-        end
-      end
-
-      context "finish session" do
-        let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
-        let!(:customer) { in_session.customer }
-        let(:to_owner) { Organization.current }
-        let!(:in_session) do
-          # NOTE: manually create the queued customer here
-          # to_owner.events.queue.for(customer).queue_with_details(
-          #   title: Customer.t(:appointment, name: customer.full_name)
-          # ).tap { |event| event.save(context: :queue) }
-          create(:calendar_event, :in_session_customer, :fixed_queue_id, starts_at: 30.minutes.ago)
-        end
-
-        it "starts the session for the waiting customer" do
-          expect(in_session).to be_status_in_session
-          ask("finish session #{customer.full_name}")
-          in_session.reload
-          expect(in_session).to be_status_occured
-        end
+      it "starts the session for the waiting customer" do
+        expect(in_session).to be_status_in_session
+        ask("finish session #{customer.full_name}")
+        in_session.reload
+        expect(in_session).to be_status_occured
       end
     end
   end
