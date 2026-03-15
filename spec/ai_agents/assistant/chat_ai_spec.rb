@@ -215,6 +215,15 @@ RSpec.describe Assistant::ChatAI, type: :model do
             title: Customer.t(:appointment, name: customer.full_name)
           ).tap { |event| event.save(context: :queue) }
         end
+        let(:queue_id_stored) { "KVPiM4" }
+
+        before do
+          allow(Calendar::Event).to(
+            receive(:find)
+              .with(queue_id_stored)
+              .and_return(waiting_customer_queue)
+          )
+        end
 
         it "starts the session for the waiting customer" do
           expect(waiting_customer_queue).to be_status_upcoming

@@ -27,10 +27,8 @@ module Calendar
         event.create_activity(:session_started, owner: @chat.account, recipient: event.owner)
         "Session started: #{event.customer.full_name} in session \n#{event.to_string_toon_queue}"
       rescue ActiveRecord::RecordNotFound => e
-        binding.pry if $pry
         "Failure: #{e}"
       rescue => e
-        binding.pry if $pry
         { tool: self.name, error: e.message }
       end
 
