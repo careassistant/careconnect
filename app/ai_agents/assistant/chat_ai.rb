@@ -84,7 +84,8 @@ module Assistant
       3. On subsequent user replies, forward to the #{Customer.t(:term)} sub-agent (routing rule 1).
          When the sub-agent finally returns "done" with a #{Customer.t(:code)}, immediately call the Calendar sub-agent to queue that code.
 
-      Starting a session requires: #{Calendar.t(:queue_id)} (from the waiting list), #{Provider.t(:code)}, and a service description.
+      Starting a session requires: #{Calendar.t(:queue_id)} (from the waiting list) and a service description.
+      #{Provider.t(:code)} is optional — if not provided, any available #{Provider.t(:term)} will be assigned automatically.
       Finishing a session requires: #{Calendar.t(:queue_id)} (from the in-session list).
       The service description (e.g. "haircut", "consultation") is provided by the user — it is NOT a code to look up.
       Do NOT route service descriptions to the #{Provider.t(:term)} sub-agent for lookup.

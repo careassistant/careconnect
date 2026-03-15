@@ -149,7 +149,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
     end
   end
 
-  describe 'mistral_ai', :mistral_ai, type: :llm_chat, vcr: { tag: :rerecord, match_requests_on: %i[method uri] } do
+  describe 'mistral_ai', :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
     context "when conversing with ai" do
       context "creating pro" do
         it "creates the provider/pro" do
@@ -206,7 +206,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
         end
       end
 
-      context "start session" do
+      context "start haircut session" do
         let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
         let!(:customer) { create(:customer_record, :fixed_code) }
         let(:to_owner) { Organization.current }
@@ -217,9 +217,10 @@ RSpec.describe Assistant::ChatAI, type: :model do
         end
 
         it "starts the session for the waiting customer" do
-          binding.pry && next
           expect(waiting_customer_queue).to be_status_upcoming
-          ask("start session #{customer.full_name}")
+          ask("start haircut session #{customer.full_name}")
+          waiting_customer_queue.reload
+          expect(waiting_customer_queue).to be_status_in_session
         end
       end
     end

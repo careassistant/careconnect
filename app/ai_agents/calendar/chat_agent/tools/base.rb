@@ -12,7 +12,7 @@ module Calendar
       end
 
       def available_profiles(customer: nil)
-        events = Provider::Profile.available_on(datetime: Time.zone.now).includes(:events)
+        events = Provider::Profile.available_on(datetime: Time.zone.now.all_day).includes(:events)
         return events if customer.blank?
         events.filter_map { |profile| profile.events.list(customer: customer) }.flatten
       end
