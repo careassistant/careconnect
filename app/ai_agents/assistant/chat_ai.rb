@@ -79,7 +79,11 @@ module Assistant
 
       Queue-by-name workflow (#{Customer.t(:term)} not found → create → queue):
       When the user says "queue [name]" and no #{Customer.t(:code)} is known:
-      1. Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found, create a new #{Customer.t(:term)} with the name [name]."
+      1. If the user says "new" (e.g. "queue new customer [name]"), skip the search and create directly:
+         Call the #{Customer.t(:term)} sub-agent: "Create a new #{Customer.t(:term)} with the name [name]. Do not search for existing records."
+         Use query_state "initialise".
+         Otherwise, search first then create if not found:
+         Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found, create a new #{Customer.t(:term)} with the name [name]."
          Use query_state "initialise".
       2. The sub-agent may return:
          - "done" with a #{Customer.t(:code)} → immediately call the Calendar sub-agent to queue using that code. Do NOT return to the user first.

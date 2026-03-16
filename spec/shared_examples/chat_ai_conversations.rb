@@ -60,11 +60,25 @@ RSpec.shared_examples "chat ai conversations" do
 
   context "queue customer to a pro" do
     let!(:pro) { create(:provider_profile, :fixed_code) }
+    let(:customer) { create(:customer_record, :fixed_code, name: 'juan dela cruz') }
+    let(:to_owner) { Organization.current }
+    let(:waiting_customer) do
+      create(:calendar_event, :queued_customer, :fixed_queue_id, customer: customer)
+    end
 
     it "queue customer in the waiting list" do
       travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
         expect do
           ask("queue customer john to #{pro.full_name}")
+        end.to change(Customer::Record.anonymous, :count).by(1)
+          .and change(Calendar::Event.status_upcoming, :count).by(1)
+      end
+    end
+
+    it "queue customer with similar name" do
+      travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
+        expect do
+          ask("queue new customer juan dela cruz to #{pro.full_name}")
         end.to change(Customer::Record.anonymous, :count).by(1)
           .and change(Calendar::Event.status_upcoming, :count).by(1)
       end
