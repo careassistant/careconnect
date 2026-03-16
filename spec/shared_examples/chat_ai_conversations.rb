@@ -49,10 +49,12 @@ RSpec.shared_examples "chat ai conversations" do
 
   context "queue customer" do
     it "queue customer in the waiting list" do
-      expect do
-        ask("queue customer juan dela cruz")
-      end.to change(Customer::Record.anonymous, :count).by(1)
-        .and change(Calendar::Event.status_upcoming, :count).by(1)
+      travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
+        expect do
+          ask("queue customer juan dela cruz")
+        end.to change(Customer::Record.anonymous, :count).by(1)
+          .and change(Calendar::Event.status_upcoming, :count).by(1)
+      end
     end
   end
 
@@ -60,26 +62,30 @@ RSpec.shared_examples "chat ai conversations" do
     let!(:pro) { create(:provider_profile, :fixed_code) }
 
     it "queue customer in the waiting list" do
-      expect do
-        ask("queue customer john to #{pro.full_name}")
-      end.to change(Customer::Record.anonymous, :count).by(1)
-        .and change(Calendar::Event.status_upcoming, :count).by(1)
+      travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
+        expect do
+          ask("queue customer john to #{pro.full_name}")
+        end.to change(Customer::Record.anonymous, :count).by(1)
+          .and change(Calendar::Event.status_upcoming, :count).by(1)
+      end
     end
   end
 
   context "start haircut session" do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
-    let!(:customer) { waiting_customer_queue.customer }
+    let(:customer) { waiting_customer_queue.customer }
     let(:to_owner) { Organization.current }
-    let!(:waiting_customer_queue) do
+    let(:waiting_customer_queue) do
       create(:calendar_event, :queued_customer, :fixed_queue_id)
     end
 
     it "starts the session for the waiting customer" do
-      expect(waiting_customer_queue).to be_status_upcoming
-      ask("start haircut session #{customer.full_name}")
-      waiting_customer_queue.reload
-      expect(waiting_customer_queue).to be_status_in_session
+      travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
+        expect(waiting_customer_queue).to be_status_upcoming
+        ask("start haircut session #{customer.full_name}")
+        waiting_customer_queue.reload
+        expect(waiting_customer_queue).to be_status_in_session
+      end
     end
   end
 
@@ -95,7 +101,6 @@ RSpec.shared_examples "chat ai conversations" do
       travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
         expect(in_session).to be_status_in_session
         ask("finish session #{customer.full_name}")
-        binding.pry
         in_session.reload
         expect(in_session).to be_status_occured
       end

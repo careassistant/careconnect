@@ -48,14 +48,14 @@ module Calendar
       - NEVER fabricate, guess, or invent a #{Provider.t(:code)}. If the user did not provide one, omit it.
       - If you only have a #{Customer.t(:code)} or name but no #{Calendar.t(:queue_id)}, you MUST call the waiting list tool first to find the #{Calendar.t(:queue_id)}
       - NEVER pass a #{Customer.t(:code)} as the #{Calendar.t(:queue_id)} — they are different identifiers
-      - Confirm the session details with the user before proceeding
+      - Do NOT ask for confirmation — start the session immediately once you have the #{Calendar.t(:queue_id)} and #{Provider.t(:service)} description
       - After a session is successfully started, automatically call the in-session list tool to display all current in-session records
 
       Finishing a session procedure below.
       - Required: #{Calendar.t(:queue_id)} from the in-session list
       - If you only have a #{Customer.t(:code)} or name but no #{Calendar.t(:queue_id)}, you MUST call the in-session list tool first to find the #{Calendar.t(:queue_id)}
       - NEVER pass a #{Customer.t(:code)} as the #{Calendar.t(:queue_id)} — they are different identifiers
-      - Confirm the finish action with the user before proceeding
+      - Do NOT ask for confirmation — finish the session immediately once you have the #{Calendar.t(:queue_id)}
       - After a session is successfully finished, automatically call the in-session list tool to display remaining in-session records
 
       Viewing the in-session list procedure below.

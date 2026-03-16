@@ -17,8 +17,8 @@ module Assistant
 
     schema Response
 
-    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
-    model "claude-sonnet-4-6", provider: :anthropic, assume_model_exists: true
+    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "claude-sonnet-4-6", provider: :anthropic, assume_model_exists: true
 
     # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
 

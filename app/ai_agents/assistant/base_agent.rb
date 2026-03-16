@@ -5,9 +5,9 @@ module Assistant
     chat_model Chat
     temperature 0
 
-    # model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
-    model "claude-sonnet-4-6", provider: :anthropic, assume_model_exists: true
-    params cache_control: { type: 'ephemeral' }
+    model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
+    # model "claude-sonnet-4-6", provider: :anthropic, assume_model_exists: true
+    # params cache_control: { type: 'ephemeral' }
     # with_params cache_control: { type: 'ephemeral' }
 
     TOON_PROMPT = <<~PROMPT

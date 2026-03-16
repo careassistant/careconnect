@@ -149,11 +149,14 @@ RSpec.describe Assistant::ChatAI, type: :model do
     end
   end
 
-  xcontext "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+  # INFO: rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1]'
+  context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
     it_behaves_like "chat ai conversations"
   end
 
-  context "when conversing with anthropic ai", :anthropic_ai, type: :llm_chat, vcr: { tag: :rerecord, match_requests_on: %i[method uri] } do
+  # WARNING: as of when this was tested, ruby llm doesn't seem to automatically return
+  # the content as defined in the schema
+  xcontext "when conversing with anthropic ai", :anthropic_ai, type: :llm_chat, vcr: { tag: :rerecord, match_requests_on: %i[method uri] } do
     it_behaves_like "chat ai conversations"
   end
 end
