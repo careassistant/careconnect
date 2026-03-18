@@ -18,7 +18,7 @@ include FactoryBot::Syntax::Methods
 Rails.logger.level = :info
 
 # on public tenant setup facebook page
-MessengerAssistant::FacebookPage.new.setup_get_started if Organization.public?
+# MessengerAssistant::FacebookPage.new.setup_get_started if Organization.public?
 
 org = Organization.find_or_initialize_by(name: "Acme", tenant_name: "acme-dev-01")
 if org.new_record?
@@ -39,14 +39,25 @@ if org.new_record?
   return
 end
 
-# NOTE: unconfirmed account
-account = create(:account, skip_confirmation: false, name: "", email: "account@example.com")
+# NOTE: confirmed account
+account = create(:account, skip_confirmation: true, name: "foo bar", email: "account@example.com", password: "c@r3C0nnect")
 ap "--------------------------------------"
-ap "Unconfirmed Account"
+ap "Confirmed Account"
 ap "--------------------------------------"
+account.skip_confirmation!
+account.save!
 puts account.email.yellow
-puts account.confirmation_token.purple
+puts account.password.purple
 ap "--------------------------------------"
+
+# # NOTE: unconfirmed account
+# account = create(:account, skip_confirmation: true, name: "", email: "unconfirmed@example.com")
+# ap "--------------------------------------"
+# ap "Unconfirmed Account"
+# ap "--------------------------------------"
+# puts account.email.yellow
+# puts account.confirmation_token.purple
+# ap "--------------------------------------"
 
 org.switch!
 

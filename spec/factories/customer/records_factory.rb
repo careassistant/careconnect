@@ -9,8 +9,8 @@ FactoryBot.define do
     msisdn { Faker::PhoneNumber.cell_phone_in_e164 }
 
     trait :fixed_code do
-      id {'6bc4ca0d-7058-4281-bf99-96dd17c64900' }
-      code { 'C23NQ' }
+      sequence(:id) { |n| n }
+      sequence(:code) { |n| "C23NQ#{n}" }
     end
   end
 end

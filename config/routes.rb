@@ -5,21 +5,31 @@ Rails.application.routes.draw do
     instance_eval(File.read(Rails.root.join("config/routes/#{routes_name}.rb")))
   end
 
-  draw :administration
+  draw :admins
   draw :webhooks
 
   # devise_for :accounts, class_name: "Practitioner::Account"
   # devise_for :patients, class_name: "Patient::Account"
-  devise_for :account, class_name: "Account"
+  devise_for :account,
+    class_name: "Account",
+    path: "account",
+    only: %i[sessions],
+    controllers: {
+      sessions: "accounts/sessions"
+    }
 
   # get 'auth/:provider/callback', to: 'sessions#create'
   # get '/login', to: 'sessions#new'
   get '/privacy_policy', to: "home#privacy_policy"
+  get '/app', to: 'spa#index'
+  get '/app/*path', to: 'spa#index'
   root "home#index"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
+  mount ActionCable.server => "/ws"
+
   get "up" => "rails/health#show", as: :rails_health_check
 
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)

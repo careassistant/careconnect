@@ -28,6 +28,7 @@ gem "good_job"
 gem "good_migrations"
 gem "hashid-rails"
 gem "hiredis"
+gem "redis"
 gem "icalendar" # https://stackoverflow.com/a/40407600
 gem "ice_cube"
 gem "importmap-rails"
@@ -53,13 +54,14 @@ gem "rails_semantic_logger"
 gem "redis-objects"
 gem "ros-apartment", require: "apartment"
 gem "rrule"
+gem "ruby_llm"
+gem "ruby_llm-schema"
 gem "ruby-openai"
 gem "ruby_postal", require: "ruby_postal/parser"
 gem "sentry-ruby"
 gem "sentry-rails"
 gem "slim-rails"
-gem "solid_cable"
-gem "solid_cache"
+gem "vite_rails"
 gem "tailwindcss-rails"
 gem "thruster", require: false
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
@@ -74,7 +76,7 @@ group :development, :test do
   gem "dotenv", ">= 3.0"
   gem "factory_bot_rails"
   gem "faker"
-  gem "i18n-debug"
+  # gem "i18n-debug"
   gem "pgcli-rails"
   gem "pry-doc"
   gem "pry-stack_explorer" # Enable pry in console automatically
@@ -105,3 +107,6 @@ group :test do
   gem "vcr"
   gem "webmock"
 end
+
+
+gem "ruby-toon", git: "https://github.com/anilyanduri/toon", branch: "main", require: 'toon'

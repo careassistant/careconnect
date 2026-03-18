@@ -9,6 +9,7 @@ module Provider
     include Hashid::Rails
     include HasManyContacts
     include CodeHashids
+    include PublicActivity::Common
 
     audited except: %i[embedding]
 

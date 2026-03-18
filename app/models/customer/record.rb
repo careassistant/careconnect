@@ -2,6 +2,10 @@
 
 module Customer
   class Record < ApplicationRecord
+    # VEARCH_LIMIT = 20
+    # RRF_K = 60
+    # NEIGHBOR_DISTANCE_TOLERENACE = 0.20
+
     include VectorEmbedding
     include PersonalDetails
     include FullAddress
@@ -73,6 +77,24 @@ module Customer
       length: {in: 6..256, allow_blank: true},
       format: {with: URI::MailTo::EMAIL_REGEXP, allow_blank: true}
 
+    validate :require_last_name_for_duplicate_anonymous, if: :duplicate_anonymous?, unless: :last_name?
+
     has_many :booked_events, class_name: "Calendar::Event", as: :customer, dependent: :destroy
+
+    scope :anonymous, -> { where(email: nil, msisdn: nil, created_at: Date.today.all_day) }
+
+    def last_name_required?
+      false
+    end
+
+    def duplicate_anonymous?
+      email.blank? && msisdn.blank? && scope.anonymous.exists?(name: name)
+    end
+
+    private
+
+    def require_last_name_for_duplicate_anonymous
+      errors.add(:last_name, :duplicate_anonymous)
+    end
   end
 end

@@ -71,9 +71,79 @@ Start the Rails server with this command:
 bin/dev
 ```
 
+> run assets only [Procfile.assets]
+```sh
+bin/dev assets
+```
+
 The app will be located at <http://localhost:3000/>.
 
+## Frontend (React + Vite)
+
+The app has a React SPA served at `/app` alongside the traditional Rails views. It uses [Vite](https://vite.dev) via the `vite_rails` gem for bundling, with [React Router](https://reactrouter.com) for client-side navigation and [Tailwind CSS v4](https://tailwindcss.com) for styling.
+
+### Directory layout
+
+```
+app/frontend/
+├── entrypoints/
+│   └── app.tsx          # Vite entry point — mounts React root
+├── pages/
+│   └── Home.tsx         # Landing page component
+├── App.tsx              # React Router route definitions
+└── index.css            # @import "tailwindcss"
+```
+
+### Rails integration
+
+| Concern | File |
+|---|---|
+| SPA shell layout | `app/views/layouts/spa.html.slim` |
+| Controller | `app/controllers/spa_controller.rb` |
+| Routes | `GET /app` and `GET /app/*path` → `spa#index` |
+| Vite config | `config/vite.json` (port 3036, source dir `app/frontend`) |
+
+### Development
+
+The Vite dev server is included in `bin/dev` (via `Procfile.dev`). It starts automatically alongside Rails and Tailwind:
+
+```sh
+bin/dev
+```
+
+To run Vite separately:
+
+```sh
+bin/vite dev
+```
+
+Hot module replacement (HMR) is active at `http://localhost:3036`. The Rails app proxies Vite assets automatically — no manual configuration needed.
+
+### Adding new pages
+
+1. Create `app/frontend/pages/MyPage.tsx`
+2. Add a `<Route>` in `app/frontend/App.tsx`
+3. The route is immediately available at `/app/my-page` — no Rails route changes needed
+
+### Production build
+
+Assets are compiled as part of `assets:precompile`:
+
+```sh
+RAILS_ENV=production bundle exec rails assets:precompile
+# Vite assets are output to public/vite/
+```
+
+---
+
 ## Development
+
+```sh
+bundle exec rails db:create
+bundle exec rails db:migrate
+bundle exec rails db:seed
+bundle exec rails ruby_llm:load_models
+```
 
 Use this command to run the full suite of automated tests and lint checks:
 
@@ -425,15 +495,168 @@ that is believed to be the cause of server downtime
 cfnbootstrap.packages.requests.exceptions.ConnectionError: HTTPConnectionPool(host='169.254.169.254', port=80): Max retries exceeded with url: /latest/api/token (Caused by NewConnectionError('<cfnbootstrap.packages.requests.packages.urllib3.connection.HTTPConnection object at 0xffffa6ad3370>: Failed to establish a new connection: [Errno 101] Network is unreachable'))
 ```
 
-# Tailwind and bin/importmapt
+# Tailwind
+
+Tailwind CSS is used in two places:
+
+- **Rails views** (`.html.slim`) — managed by the `tailwindcss-rails` gem, compiled via `bin/rails tailwindcss:watch` (included in `bin/dev`)
+- **React components** (`app/frontend/**`) — managed by `@tailwindcss/vite` plugin, compiled by Vite automatically
+
+> [!NOTE]
+> The `importmap-rails` gem is still present for `@rails/ujs`. React dependencies are bundled by Vite and do **not** go through importmap.
+
+---
+
+# LLAMA CPP
 
 ```sh
-bin/importmap pin react
-bin/importmap pin react-dom
-bin/importmap pin react-use-measure
-bin/importmap pin @headlessui/react
-bin/importmap pin @heroicons/react
+llama-server -hf ggml-org/gemma-3-1b-it-GGUF
 ```
 
-> [!TIP]
-> https://discuss.rubyonrails.org/t/importmap-or-jsbundling-i-use-both/87647
+## Download Qwen/Qwen2.5-14B-Instruct-GGUF q8_0
+
+```sh
+mkdir -p ~/.cache/models/qwen2.5-14b && cd ~/.cache/models/qwen2.5-14b
+curl -L -O "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/main/qwen2.5-14b-instruct-q8_0-00001-of-00004.gguf"
+curl -L -O "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/main/qwen2.5-14b-instruct-q8_0-00002-of-00004.gguf"
+curl -L -O "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/main/qwen2.5-14b-instruct-q8_0-00003-of-00004.gguf"
+curl -L -O "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/main/qwen2.5-14b-instruct-q8_0-00004-of-00004.gguf"
+```
+
+> with 64k context size q8_0
+```sh
+llama-server \
+  --model ~/.cache/models/qwen2.5-14b/qwen2.5-14b-instruct-q8_0-00001-of-00004.gguf \
+  --alias qwen2.5-14b \
+  --port 8080 \
+  --ctx-size 65536 \
+  --n-gpu-layers 99 \
+  --flash-attn on \
+  --threads 8
+```
+
+> with 8k context size q8_0
+```sh
+llama-server \
+  --model ~/.cache/models/qwen2.5-14b/qwen2.5-14b-instruct-q8_0-00001-of-00004.gguf \
+  --alias qwen2.5-14b \
+  --port 8080 \
+  --ctx-size 8192 \
+  --n-gpu-layers 99 \
+  --flash-attn on \
+  --threads 8 \
+  --cache-type-k q8_0 \
+  --cache-type-v q8_0 \
+  --batch-size 4096 \
+  --ubatch-size 512 \
+  --jinja
+```
+
+### LLAMA CPP vs Mistral AI
+
+### Mistrail AI throughput
+
+> ⏺ Mistral API (mistral-medium-2505) is a cloud API, so speed depends on their infrastructure:
+>
+>   ┌────────────────────────────┬───────────────┐
+>   │                            │     Speed     │
+>   ├────────────────────────────┼───────────────┤
+>   │ Typical throughput         │  80–150 tok/s │
+>   ├────────────────────────────┼───────────────┤
+>   │ Time to first token (TTFT) │  300–800ms    │
+>   └────────────────────────────┴───────────────┘
+>
+>   For your 439 output tokens:
+>   - ~3–5s total vs ~17s local
+>
+>   Much faster than your local q8_0 (~25 tok/s), and no GPU required on your end.
+>
+>   The tradeoff is network latency and per-token cost — but for a care connect assistant handling customer records, the Mistral API is the practical production choice.
+
+### Conclusion
+
+> ⏺ For Qwen2.5-14B q8_0 (~15GB weights) the bottleneck shifts to GPU memory bandwidth + VRAM must fit the model:                                                                                       07:22:11 [58/960]
+>
+>   ┌──────────────┬──────┬────────────┬────────────┬─────────────┐
+>   │     GPU      │ VRAM │ Memory BW  │ Est. tok/s │ Fits model? │
+>   ├──────────────┼──────┼────────────┼────────────┼─────────────┤
+>   │ RTX 4000 Ada │ 20GB │ 192 GB/s   │  12 tok/s  │ ✅ barely   │
+>   ├──────────────┼──────┼────────────┼────────────┼─────────────┤
+>   │ RTX 3090     │ 24GB │ 936 GB/s   │  62 tok/s  │ ✅          │
+>   ├──────────────┼──────┼────────────┼────────────┼─────────────┤
+>   │ RTX 4090     │ 24GB │ 1,008 GB/s │  67 tok/s  │ ✅          │
+>   ├──────────────┼──────┼────────────┼────────────┼─────────────┤
+>   │ A100 80GB    │ 80GB │ 2,000 GB/s │  133 tok/s │ ✅          │
+>   ├──────────────┼──────┼────────────┼────────────┼─────────────┤
+>   │ H100 PCIe    │ 80GB │ 2,000 GB/s │  133 tok/s │ ✅          │
+>   ├──────────────┼──────┼────────────┼────────────┼─────────────┤
+>   │ H100 SXM     │ 80GB │ 3,350 GB/s │  220 tok/s │ ✅          │
+>   └──────────────┴──────┴────────────┴────────────┴─────────────┘
+>
+>   To hit 80–150 tok/s → you need an A100 or H100
+>
+>   Cloud rental cost (RunPod/Lambda Labs):
+>
+>   ┌───────────┬───────┬───────────┬────────────────┐
+>   │    GPU    │ tok/s │  Hourly   │ Monthly (24/7) │
+>   ├───────────┼───────┼───────────┼────────────────┤
+>   │ RTX 4090  │  67   │  $0.50/hr │  $360          │
+>   ├───────────┼───────┼───────────┼────────────────┤
+>   │ A100 80GB │  133  │  $1.50/hr │  $1,080        │
+>   ├───────────┼───────┼───────────┼────────────────┤
+>   │ H100      │  220  │  $2.50/hr │  $1,800        │
+>   └───────────┴───────┴───────────┴────────────────┘
+>
+>   Summary:
+>
+>   - RTX 4090 gets you close (~67 tok/s) at reasonable cost
+>   - A100/H100 hits the target but expensive
+>   - Mistral API at ~$18/mo still wins by a massive margin
+
+---
+
+# Ruby LLM
+
+## Seed AI model data
+```ruby
+bundle exec rails ruby_llm:update_models
+```
+
+# Postgresql pg_search
+
+```sh
+brew tap paradedb/paradedb
+brew install pg_search@17
+```
+
+>  There are prebuilt .pkg installers for macOS Apple Silicon. First check your macOS
+>  version:
+>
+>  sw_vers -productName && sw_vers -productVersion
+>
+>  Then download and install the matching package. For v0.21.10:
+>
+>  # macOS Sequoia (15.x)
+>  curl -L -o pg_search.pkg "https://github.com/paradedb/paradedb/releases/download/v0.21.10/pg_search@17--0.21.10.arm64_sequoia.pkg"
+>
+>  Install it:
+>  sudo installer -pkg pg_search.pkg -target /
+>
+>  Then restart PostgreSQL:
+>  brew services restart postgresql@17
+>
+>  Verify it's now available:
+>  psql -d careconnect_app_development -c "SELECT * FROM pg_available_extensions WHERE name = 'pg_search';"
+>
+>  Note: Double-check the exact filenames on the releases page before downloading —
+>  visit https://github.com/paradedb/paradedb/releases/latest to confirm the asset
+>  names match your macOS version.
+
+## check postgresql extensions
+
+```sh
+psql -d careconnect_app_development -c "\dx"
+psql -d careconnect_app_development -c "SELECT * FROM pg_available_extensions WHERE name = 'pg_search';"
+```
+
+# LICENSE

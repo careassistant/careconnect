@@ -1,0 +1,1 @@
+# rails importmap js folder

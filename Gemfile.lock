@@ -1,3 +1,11 @@
+GIT
+  remote: https://github.com/anilyanduri/toon
+  revision: 42cbb61efb1c340f20ab734d229cf1a2c4b223a5
+  branch: main
+  specs:
+    ruby-toon (1.0.2)
+      activesupport (>= 6.0)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -117,7 +125,7 @@ GEM
     aws-sigv4 (1.11.0)
       aws-eventstream (~> 1, >= 1.0.2)
     baran (0.1.12)
-    base64 (0.2.0)
+    base64 (0.3.0)
     bcrypt (3.1.20)
     bcrypt_pbkdf (1.1.1)
     bcrypt_pbkdf (1.1.1-arm64-darwin)
@@ -186,6 +194,7 @@ GEM
     diff-lcs (1.6.0)
     dotenv (3.1.8)
     drb (2.2.1)
+    dry-cli (1.4.1)
     dry-container (0.11.0)
       concurrent-ruby (~> 1.0)
     dry-core (1.1.0)
@@ -246,17 +255,19 @@ GEM
       railties (>= 5.0.0)
     faker (3.5.1)
       i18n (>= 1.8.11, < 2)
-    faraday (2.13.0)
+    faraday (2.14.1)
       faraday-net_http (>= 2.0, < 3.5)
       json
       logger
-    faraday-multipart (1.1.0)
+    faraday-multipart (1.2.0)
       multipart-post (~> 2.0)
-    faraday-net_http (3.4.0)
-      net-http (>= 0.5.0)
+    faraday-net_http (3.4.2)
+      net-http (~> 0.5)
     faraday-net_http_persistent (2.3.0)
       faraday (~> 2.5)
       net-http-persistent (>= 4.0.4, < 5)
+    faraday-retry (2.4.0)
+      faraday (~> 2.0)
     faraday-typhoeus (1.1.0)
       faraday (~> 2.0)
       typhoeus (~> 1.4)
@@ -291,8 +302,6 @@ GEM
     hiredis (0.6.3)
     i18n (1.14.7)
       concurrent-ruby (~> 1.0)
-    i18n-debug (1.2.0)
-      i18n (< 2)
     icalendar (2.11.0)
       base64
       ice_cube (~> 0.16)
@@ -316,7 +325,7 @@ GEM
       actionview (>= 5.0.0)
       activesupport (>= 5.0.0)
     jmespath (1.6.2)
-    json (2.10.2)
+    json (2.18.1)
     json-schema (4.3.1)
       addressable (>= 2.8)
     kamal (2.5.3)
@@ -354,7 +363,7 @@ GEM
       net-imap
       net-pop
       net-smtp
-    marcel (1.0.4)
+    marcel (1.1.0)
     matrix (0.4.2)
     method_source (1.1.0)
     mini_mime (1.1.5)
@@ -373,8 +382,8 @@ GEM
     nanoid (2.0.0)
     neighbor (0.5.2)
       activerecord (>= 7)
-    net-http (0.6.0)
-      uri
+    net-http (0.9.1)
+      uri (>= 0.11.1)
     net-http-persistent (4.0.5)
       connection_pool (~> 2.2)
     net-imap (0.5.6)
@@ -425,7 +434,11 @@ GEM
     parser (3.3.8.0)
       ast (~> 2.4.1)
       racc
-    pg (1.5.9)
+    pg (1.6.3)
+    pg (1.6.3-aarch64-linux)
+    pg (1.6.3-aarch64-linux-musl)
+    pg (1.6.3-arm64-darwin)
+    pg (1.6.3-x86_64-linux)
     pg_search (2.3.7)
       activerecord (>= 6.1)
       activesupport (>= 6.1)
@@ -471,6 +484,8 @@ GEM
       base64 (>= 0.1.0)
       logger (>= 1.6.0)
       rack (>= 3.0.0, < 4)
+    rack-proxy (0.7.7)
+      rack
     rack-session (2.1.0)
       base64 (>= 0.1.0)
       rack (>= 3.0.0)
@@ -597,6 +612,17 @@ GEM
       faraday-multipart (>= 1)
     ruby-progressbar (1.13.0)
     ruby2_keywords (0.0.5)
+    ruby_llm (1.12.1)
+      base64
+      event_stream_parser (~> 1)
+      faraday (>= 2.0)
+      faraday-multipart (>= 1)
+      faraday-net_http (>= 1)
+      faraday-retry (>= 2.0)
+      marcel (~> 1)
+      ruby_llm-schema (~> 0)
+      zeitwerk (~> 2)
+    ruby_llm-schema (0.3.0)
     ruby_postal (1.0.1)
     rubyzip (2.4.1)
     securerandom (0.4.1)
@@ -624,15 +650,6 @@ GEM
       railties (>= 3.1)
       slim (>= 3.0, < 6.0, != 5.0.0)
     smart_properties (1.17.0)
-    solid_cable (3.0.7)
-      actioncable (>= 7.2)
-      activejob (>= 7.2)
-      activerecord (>= 7.2)
-      railties (>= 7.2)
-    solid_cache (1.0.7)
-      activejob (>= 7.2)
-      activerecord (>= 7.2)
-      railties (>= 7.2)
     sshkit (1.24.0)
       base64
       logger
@@ -673,10 +690,19 @@ GEM
     unicode-display_width (3.1.4)
       unicode-emoji (~> 4.0, >= 4.0.4)
     unicode-emoji (4.0.4)
-    uri (1.0.3)
+    uri (1.1.1)
     useragent (0.16.11)
     vcr (6.3.1)
       base64
+    vite_rails (3.0.20)
+      railties (>= 5.1, < 9)
+      vite_ruby (~> 3.0, >= 3.2.2)
+    vite_ruby (3.9.2)
+      dry-cli (>= 0.7, < 2)
+      logger (~> 1.6)
+      mutex_m
+      rack-proxy (~> 0.6, >= 0.6.1)
+      zeitwerk (~> 2.2)
     warden (1.2.9)
       rack (>= 2.0.9)
     web-console (4.2.1)
@@ -701,7 +727,7 @@ GEM
     xpath (3.2.0)
       nokogiri (~> 1.8)
     yard (0.9.37)
-    zeitwerk (2.7.2)
+    zeitwerk (2.7.5)
 
 PLATFORMS
   aarch64-linux
@@ -749,7 +775,6 @@ DEPENDENCIES
   good_migrations
   hashid-rails
   hiredis
-  i18n-debug
   icalendar
   ice_cube
   importmap-rails
@@ -777,6 +802,7 @@ DEPENDENCIES
   puma (>= 5.0)
   rails (~> 8.0.1)
   rails_semantic_logger
+  redis
   redis-objects
   ros-apartment
   rrule
@@ -788,19 +814,21 @@ DEPENDENCIES
   rubocop-performance
   rubocop-rails
   ruby-openai
+  ruby-toon!
+  ruby_llm
+  ruby_llm-schema
   ruby_postal
   selenium-webdriver
   sentry-rails
   sentry-ruby
   shoulda-matchers
   slim-rails
-  solid_cable
-  solid_cache
   tailwindcss-rails
   thruster
   torch-rb (~> 0.19.1)
   tzinfo-data
   vcr
+  vite_rails
   web-console
   webmock
   with_model
