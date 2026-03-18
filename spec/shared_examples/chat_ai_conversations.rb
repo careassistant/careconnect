@@ -101,6 +101,9 @@ RSpec.shared_examples "chat ai conversations" do
         expect(waiting_customer_queue).to be_status_in_session
       end
     end
+
+    it "starts the session for two similar customer name"
+
   end
 
   context "finish session" do
