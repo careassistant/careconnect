@@ -41,9 +41,9 @@ A cron job triggers `Conversation::RecordArchiveJob` (debounced via GoodJob's
 conversations automatically.
 
 **Message rehydration**
-On the next request to an existing conversation, `llm_message_rehydrate` re-loads
-the last 50 messages from Redis into the in-memory LangchainRb assistant, filtering
-out tool calls older than 1 hour (to avoid stale tool result errors).
+On the next request to an existing conversation, messages are re-loaded
+from Redis into the in-memory assistant, filtering out tool calls older
+than 1 hour (to avoid stale tool result errors).
 
 ## Consequences
 
@@ -58,7 +58,7 @@ out tool calls older than 1 hour (to avoid stale tool result errors).
 - Redis is a required infrastructure dependency; losing Redis before archiving means
   losing recent conversation history.
 - YAML serialization of LLM message objects couples the storage format to the
-  LangchainRb message class — a gem upgrade that changes the message structure
-  requires a migration of stored YAML.
+  message class structure — changes to the message structure require a migration
+  of stored YAML.
 - The 1-hour tool-call expiry is a heuristic; very long conversations with slow tool
   calls could still hit stale-reference errors.

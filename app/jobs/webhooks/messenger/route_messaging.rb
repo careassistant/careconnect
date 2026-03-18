@@ -72,18 +72,10 @@ module Webhooks
         email   = ["messenger-", messenger_contact.sender_id, "@example.com"].join
         account = Account.find_or_create_by!(email: email)
 
-        Organization.current.affiliations.create!(account: account, roles:[:owner])
+        Organization.current.affiliations.create!(account: account, roles: [:owner])
 
-        signup_tool = Account::SignUpTool.new(conversation: conversation)
-        signup_tool.confirm_account(
-          account_code: account.id,
-          account_name: ["demo user", messenger_contact.sender_id].join(' '),
-          organization_name: '_',
-          organization_address: '_',
-          profile_name: '_'
-        )
+        # TODO: replace with new ruby_llm-based sign up flow
         @conversation = nil
-        signup_tool.associate_channel_to(account)
       end
 
       def demo_account?(gid)
@@ -98,8 +90,7 @@ module Webhooks
       end
 
       def done
-        # NOTE: individual failure happens per conversation
-        Conversation::ChatResponseJob.perform_later(conversation.id) if conversation.queued_messages.any?
+        # TODO: replace with new ruby_llm-based chat response flow
       end
     end
   end

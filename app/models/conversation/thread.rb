@@ -35,9 +35,6 @@ module Conversation
     end
 
     def llm_message=(yaml_dump)
-      message_class = record.assistant.messages.first.class
-      message = YAML.load(yaml_dump, permitted_classes: [message_class])
-
       self.message_identifier = 'CT-' + Hashids.new(
         [
           record.hashid,
@@ -47,12 +44,14 @@ module Conversation
         CODE_CHARSET
       ).encode(received_at.to_f)
 
-      if message.tool_calls.any?
-        self.role = 'tool_call'
-        self.body = message.tool_calls.map {|t| t.dig('function').to_json }.join("\n")
+      message = YAML.safe_load(yaml_dump)
+
+      if message.is_a?(Hash)
+        self.role = message["role"] || "assistant"
+        self.body = message["content"].presence
       else
-        self.role = message.role
-        self.body = message.content.presence
+        self.role = "assistant"
+        self.body = yaml_dump
       end
     end
   end

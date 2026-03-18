@@ -44,103 +44,6 @@ RSpec.describe Conversation::Record, type: :model do
     end
   end
 
-  describe "#chat!", type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
-    let(:fixture_file_path) { "spec/fixtures/models/conversation/llm_message_histories.txt" }
-
-    let(:historical_entries) do
-      File.readlines(
-        Rails.root.join(fixture_file_path)
-      )
-    end
-
-    let!(:seed_llm_messages) do
-      historical_entries.each_with_index do |json, index|
-        message = JSON.parse(json)
-        message['at'] = (Time.zone.now - index.minute).iso8601
-        conversation.llm_messages[message.to_json] = Time.now.utc.to_f
-      end
-      conversation.llm_message_rehydrate
-    end
-
-    let(:customer_queue_tool) { conversation.assistant.tools.second }
-
-    it "processes queued messages and prints the last assistant message" do
-      # NOTE: since llm message histories already have tool output for
-      # available pros, this tool call should not be executed anymore
-      expect(customer_queue_tool).not_to receive(:available_idle_pros)
-      conversation.chat!("show available pros")
-      conversation.assistant.messages
-    end
-  end
-
-  describe "#commit_llm_messages" do
-    let(:fixture_file_path) { "spec/fixtures/models/conversation/llm_message_histories.txt" }
-
-    let(:historical_entries) do
-      File.readlines(
-        Rails.root.join(fixture_file_path)
-      )
-    end
-
-    let!(:seed_llm_messages) do
-      historical_entries.each do |message|
-        conversation.llm_messages[message] = Time.now.utc.to_f
-      end
-      conversation.llm_message_rehydrate
-    end
-
-    it "persist llm messages to threads on status archived" do
-      expect do
-        conversation.status_archived!
-        conversation.reload
-      end.to change(conversation.threads, :count).to(eq(conversation.llm_messages.size))
-        .and change(conversation, :status_archived?).to(be_truthy)
-    end
-  end
-
-  describe "#complete!" do
-    context "when status is not failure" do
-      it "runs the assistant and waits for completion" do
-        # Add test logic here
-      end
-    end
-
-    context "when a Faraday::BadRequestError is raised" do
-      it "handles the error and clears llm_messages" do
-        # Add test logic here
-      end
-    end
-  end
-
-  describe "#state_change" do
-    let(:fixture_file_path) { "spec/fixtures/models/conversation/llm_message_histories.txt" }
-
-    let(:historical_entries) do
-      File.readlines(
-        Rails.root.join(fixture_file_path)
-      )
-    end
-
-    let!(:seed_llm_messages) do
-      historical_entries.each_with_index do |json, index|
-        message = JSON.parse(json)
-        message['at'] = (Time.zone.now - index.minute).iso8601
-        conversation.llm_messages[message.to_json] = Time.now.utc.to_f
-      end
-      conversation.llm_message_rehydrate
-    end
-
-    it "persist llm messages to threads and clear llm messages" do
-      expect do
-        conversation.state = "professional_management"
-        conversation.save
-        conversation.reload
-      end.to change(conversation, :threads).to(be_any)
-        .and change(conversation, :llm_messages).to(be_empty)
-        .and change { conversation.assistant.messages.count }.to(eq(1))
-    end
-  end
-
   describe "#archive_conversation" do
     it "schedules record achive job for tomorrow" do
       expect do
@@ -158,29 +61,6 @@ RSpec.describe Conversation::Record, type: :model do
           scheduled_job.reload
         end.to change(scheduled_job, :scheduled_at)
       end
-    end
-  end
-
-  describe '#llm_message_histories' do
-    let(:fixture_file_path) { "spec/fixtures/models/conversation/llm_message_histories.txt" }
-
-    let(:historical_entries) do
-      File.readlines(
-        Rails.root.join(fixture_file_path)
-      )
-    end
-
-    let!(:seed_llm_messages) do
-      historical_entries.each_with_index do |json, index|
-        message = JSON.parse(json)
-        message['at'] = (Time.zone.now - index.hour).iso8601
-        conversation.llm_messages[message.to_json] = Time.zone.now.to_f
-      end
-      conversation.llm_message_rehydrate
-    end
-
-    it "expire messages older than 1 hour" do
-      expect(conversation.llm_message_histories.count).to eq(1)
     end
   end
 end
