@@ -13,10 +13,9 @@ criteria were:
 - Reliable tool-call support (function calling API)
 - Cost — the app serves small-to-medium clinics where per-token cost matters
 - Latency — acceptable for a chat interface over Facebook Messenger
-- OpenAI-compatible API — to minimize integration effort given LangchainRb already
-  supports `Langchain::LLM::OpenAI`
+- OpenAI-compatible API — to minimize integration effort
 
-Providers evaluated (all wired up in `ApplicationAgent`):
+Providers evaluated:
 
 | Provider  | Model                    | Notes                                    |
 |-----------|--------------------------|------------------------------------------|
@@ -28,15 +27,11 @@ Providers evaluated (all wired up in `ApplicationAgent`):
 ## Decision
 
 Use **DeepSeek** (`deepseek-chat`) as the default LLM via its OpenAI-compatible API
-endpoint (`https://api.deepseek.com`). The integration reuses `Langchain::LLM::OpenAI`
-with a custom `uri_base`, requiring no additional adapter code.
+endpoint (`https://api.deepseek.com`).
 
-The active provider is controlled by the `llm` method in `ApplicationAgent` — a
-one-line change switches the entire application to a different provider. Credentials
-are read from `ENV['DEEPSEEK_API_KEY']` with a fallback to Rails encrypted credentials.
-
-`ruby_llm` gem is also present as a secondary integration path for scenarios
-requiring direct model access outside of LangchainRb.
+The active provider is configured via `ruby_llm` — switching providers requires
+only a model/provider change in the agent class. Credentials are read from
+`ENV['DEEPSEEK_API_KEY']` with a fallback to Rails encrypted credentials.
 
 ## Consequences
 
@@ -46,8 +41,7 @@ requiring direct model access outside of LangchainRb.
 - Provider is swappable per-agent or globally without touching tool or instruction logic.
 
 **Negative / Trade-offs**
-- DeepSeek's API can be slower than OpenAI under load — noted in code comments as
-  "each conversation seems to be slow."
+- DeepSeek's API can be slower than OpenAI under load.
 - Dependency on a third-party API introduces availability risk; Ollama local models
   are documented as a fallback but require separate infrastructure (vLLM/Ollama server).
 - VCR cassettes are tagged per-provider (`:deepseek`); switching the default provider

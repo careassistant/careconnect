@@ -160,13 +160,14 @@ Conversation::Record — chat sessions with AI assistant
 ```
 
 ### AI Agents (`app/ai_agents/`)
-Built on `langchainrb`. Each agent extends `ApplicationAgent` (which extends `ApplicationBase` with `Dry::Initializer`).
+Built on `ruby_llm`. Each agent extends `Assistant::BaseAgent` (which extends `RubyLLM::Agent`).
 
-- `Provider::OperationAgent` — business operation assistant via Facebook Messenger; manages customer records and queue
-- `Provider::AdministrationAgent` — management/admin assistant for providers
-- `Customer::*` agents — customer-facing scheduling agents
+- `Assistant::ChatAI` — supervisory routing agent that delegates to domain-specific sub-agents
+- `Provider::ChatAgent` — manages provider/professional records
+- `Customer::ChatAgent` — manages customer records
+- `Calendar::ChatAgent` — manages queue and appointments
 
-The default LLM is DeepSeek (`deepseek-chat`) via OpenAI-compatible API. See `ApplicationAgent#llm` for alternative configurations.
+Tools extend `Assistant::BaseTool` (which extends `RubyLLM::Tool`).
 
 **AI prompts use the `Translation` module** — attribute names in instructions come from `Customer.t(:full_name)`, `Provider.t(:term)`, etc., which look up locale keys under `care_connect.*` in YAML files. This makes prompts locale-aware.
 
@@ -186,9 +187,7 @@ Async jobs via `good_job` gem with PostgreSQL backend. Cron jobs configured in `
 - `Messenger::*` jobs — handles Facebook Messenger webhook processing asynchronously
 
 ### Facebook Messenger Integration
-Webhook at `POST /webhooks/messenger/assistant`. Routes to different agents based on which Facebook Page received the message:
-- Care Connect's own page → `Provider::OperationAgent`
-- Organization's Facebook page → customer-facing scheduling agent
+Webhook at `POST /webhooks/messenger/assistant`. Routes to different agents based on which Facebook Page received the message.
 
 ### Testing
 - **RSpec** with FactoryBot, VCR (cassettes in `spec/cassettes/`), DatabaseCleaner

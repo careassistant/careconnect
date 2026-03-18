@@ -16,17 +16,6 @@ module VectorEmbedding
 
     self.attributes_for_inspect = columns.map(&:name) - %w[embedding tsv_name]
 
-    # def llm
-    #   @llm ||= Langchain::LLM::OpenAI.new(
-    #     api_key: ENV["OPENAI_API_KEY"],
-    #     default_options: {chat_model: "gpt-4o-mini"}
-    #   )
-    # end
-    #
-    # def set_embedding
-    #   self.embedding ||= llm.embed(text: embedding_text).embedding[0..1023]
-    # end
-
     def embedding_text
       to_s(*self.class.embedding_attributes, values_only: true)
     end

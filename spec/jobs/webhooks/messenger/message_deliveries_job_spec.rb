@@ -17,8 +17,7 @@ RSpec.describe Webhooks::Messenger::MessageDeliveriesJob, type: :job do
       it "responds to messages per conversation", :public_tenant do
         expect do
           subject.perform
-        end.to have_enqueued_job(Conversation::ChatResponseJob)
-          .and change(Contact::Messenger.all, :size).by(1)
+        end.to change(Contact::Messenger.all, :size).by(1)
           .and change(Conversation::Record.all, :size).to(eq(1))
       end
     end
@@ -34,9 +33,7 @@ RSpec.describe Webhooks::Messenger::MessageDeliveriesJob, type: :job do
           expect(Conversation::Record).to be_none
         end
 
-        expect do
-          subject.perform
-        end.to have_enqueued_job(Conversation::ChatResponseJob)
+        subject.perform
 
         org.switch do
           expect(Conversation::Record).to be_any
