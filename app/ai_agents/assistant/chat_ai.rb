@@ -57,9 +57,11 @@ module Assistant
       1. Look at your last tool call result. If its status was "need feedback" or "waiting confirmation",
          forward the user's current message to that SAME sub-agent tool. Pass the user's exact message.
          Do NOT re-classify. Do NOT interpret or rephrase.
-      2. If a multi-step workflow is in progress and the sub-agent returns "done" with a code,
+      2. If a multi-step workflow is in progress and a #{Customer.t(:term)} or #{Provider.t(:term)} sub-agent returns "done" with a code,
          check if there is a pending Calendar action. If yes, call the Calendar sub-agent immediately
          with the resolved code (see Multi-step workflows below).
+         IMPORTANT: When the Calendar sub-agent itself returns "done", the workflow is FINISHED.
+         Do NOT make any further sub-agent calls — STOP and return the Calendar sub-agent's response.
       3. If no sub-agent conversation is in progress (status was "done", "idle", or no previous tool call),
          classify the request and call the correct sub-agent tool.
       4. If you truly cannot determine which sub-agent to use, ask the user to clarify.

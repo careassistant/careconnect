@@ -12,6 +12,7 @@ module Calendar
       "view in-session list"
     ].freeze
 
+    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their queue and appointments.
 

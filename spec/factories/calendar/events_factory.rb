@@ -12,7 +12,7 @@ FactoryBot.define do
     owner { |e| e.to_owner }
 
     trait :fixed_queue_id do
-      id { 122 }
+      sequence(:id) { |n| n + 122 }
     end
 
     trait :queued_customer do

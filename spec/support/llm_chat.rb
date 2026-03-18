@@ -24,7 +24,7 @@ module LLMChat
   def ask(message)
     raise "define let(:chat)" if chat.blank?
     @reply = chat.ask(message)
-    return unless RSpec.current_example.metadata.dig(:vcr, :tag) == :rerecord || ENV.fetch('RERECORD_CASSETTES', '0') == '1'
+    return unless output_replies?
     Rails.logger.info { ['', message, ''].join("\n") }
 
     output = [ "\n#{@reply.content}" ]
@@ -44,6 +44,13 @@ module LLMChat
     messages = chat.all_messages.pluck(:id, :created_at, :role, :content, :content_raw).map(&:compact)
     tool_calls = chat.all_tool_calls.pluck(:id, :created_at, :name, :arguments)
     (messages + tool_calls).sort_by { |r| [ r.second.to_f, r.first ] }
+  end
+
+  def output_replies?
+    @output_replies ||= begin
+                          RSpec.current_example.metadata.dig(:vcr, :tag) == :rerecord \
+                            || ENV.fetch('RERECORD_CASSETTES', '0') == '1'
+                        end
   end
 end
 
