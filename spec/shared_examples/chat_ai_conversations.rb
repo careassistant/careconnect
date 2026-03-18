@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.shared_examples "chat ai conversations" do
+  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
   context "creating pro" do
     it "creates the provider/pro" do
       expect do
@@ -11,6 +12,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
+  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:2]'
   context "updating pro" do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
 
@@ -25,6 +27,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
+  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:3]'
   context "creating new customer" do
     it "creates a new customer" do
       expect do
@@ -36,6 +39,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
+  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:4]'
   context "update existing customer" do
     let!(:customer) { create(:customer_record, :fixed_code) }
 
@@ -47,6 +51,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
+  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:5]'
   context "queue customer" do
     it "queue customer in the waiting list" do
       travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
@@ -58,9 +63,10 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
+  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:6]'
   context "queue customer to a pro" do
     let!(:pro) { create(:provider_profile, :fixed_code) }
-    let(:customer) { create(:customer_record, :fixed_code, name: 'juan dela cruz') }
+    let(:customer) { create(:customer_record, :fixed_code, name: 'juan', email: nil, msisdn: nil) }
     let(:to_owner) { Organization.current }
     let(:waiting_customer) do
       create(:calendar_event, :queued_customer, :fixed_queue_id, customer: customer)
@@ -77,14 +83,17 @@ RSpec.shared_examples "chat ai conversations" do
 
     it "queue customer with similar name" do
       travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
+        expect(waiting_customer).to be_status_upcoming
         expect do
-          ask("queue new customer juan dela cruz to #{pro.full_name}")
+          ask("queue new customer juan to #{pro.full_name}")
+          ask("D.")
         end.to change(Customer::Record.anonymous, :count).by(1)
           .and change(Calendar::Event.status_upcoming, :count).by(1)
       end
     end
   end
 
+  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7]'
   context "start haircut session" do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
     let(:customer) { waiting_customer_queue.customer }
@@ -106,6 +115,7 @@ RSpec.shared_examples "chat ai conversations" do
 
   end
 
+  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:8]'
   context "finish session" do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
     let(:customer) { in_session.customer }

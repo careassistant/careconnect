@@ -24,7 +24,7 @@ module LLMChat
   def ask(message)
     raise "define let(:chat)" if chat.blank?
     @reply = chat.ask(message)
-    return unless RSpec.current_example.metadata.dig(:vcr, :tag) == :rerecord
+    return unless RSpec.current_example.metadata.dig(:vcr, :tag) == :rerecord || ENV.fetch('RERECORD_CASSETTES', '0') == '1'
     Rails.logger.info { ['', message, ''].join("\n") }
 
     output = [ "\n#{@reply.content}" ]

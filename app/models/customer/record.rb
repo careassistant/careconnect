@@ -2,9 +2,9 @@
 
 module Customer
   class Record < ApplicationRecord
-    SEARCH_LIMIT = 20
-    RRF_K = 60
-    NEIGHBOR_DISTANCE_TOLERENACE = 0.20
+    # VEARCH_LIMIT = 20
+    # RRF_K = 60
+    # NEIGHBOR_DISTANCE_TOLERENACE = 0.20
 
     include VectorEmbedding
     include PersonalDetails
@@ -88,7 +88,7 @@ module Customer
     end
 
     def duplicate_anonymous?
-      email.blank? && msisdn.blank? && self.class.anonymous.exists?(name: name)
+      email.blank? && msisdn.blank? && scope.anonymous.exists?(name: name)
     end
 
     private
