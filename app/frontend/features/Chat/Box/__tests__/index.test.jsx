@@ -59,9 +59,9 @@ describe('ChatBox', () => {
   describe('Toolbar', () => {
     it('does not show toolbar when editor is not focused', () => {
       render(<ChatBox />)
-      expect(screen.queryByTitle('Attach file')).not.toBeInTheDocument()
-      expect(screen.queryByTitle('Insert emoji')).not.toBeInTheDocument()
-      expect(screen.queryByTitle('Voice input')).not.toBeInTheDocument()
+      expect(screen.queryByTitle('Customer queue')).not.toBeInTheDocument()
+      expect(screen.queryByTitle('Cash register')).not.toBeInTheDocument()
+      expect(screen.queryByTitle('Service professional')).not.toBeInTheDocument()
     })
 
     it('shows toolbar with 3 buttons when editor receives focus', () => {
@@ -70,9 +70,9 @@ describe('ChatBox', () => {
       const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
       act(() => { focusHandler() })
 
-      expect(screen.getByTitle('Attach file')).toBeInTheDocument()
-      expect(screen.getByTitle('Insert emoji')).toBeInTheDocument()
-      expect(screen.getByTitle('Voice input')).toBeInTheDocument()
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+      expect(screen.getByTitle('Cash register')).toBeInTheDocument()
+      expect(screen.getByTitle('Service professional')).toBeInTheDocument()
     })
 
     it('hides toolbar when editor loses focus', () => {
@@ -80,11 +80,11 @@ describe('ChatBox', () => {
 
       const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
       act(() => { focusHandler() })
-      expect(screen.getByTitle('Attach file')).toBeInTheDocument()
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
 
       const blurHandler = mockEditor.registeredCommands.get('BLUR_COMMAND')
       act(() => { blurHandler() })
-      expect(screen.queryByTitle('Attach file')).not.toBeInTheDocument()
+      expect(screen.queryByTitle('Customer queue')).not.toBeInTheDocument()
     })
   })
 })
