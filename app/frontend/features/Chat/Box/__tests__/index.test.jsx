@@ -1,4 +1,4 @@
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChatBox } from '../index'
 import { mockEditor } from '@lexical/react/LexicalComposerContext'
@@ -75,7 +75,7 @@ describe('ChatBox', () => {
       expect(screen.getByTitle('Service professional')).toBeInTheDocument()
     })
 
-    it('hides toolbar when editor loses focus', () => {
+    it('keeps toolbar visible when editor loses focus but mouse stays inside', () => {
       render(<ChatBox />)
 
       const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
@@ -84,7 +84,29 @@ describe('ChatBox', () => {
 
       const blurHandler = mockEditor.registeredCommands.get('BLUR_COMMAND')
       act(() => { blurHandler() })
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+    })
+
+    it('hides toolbar when clicking outside the chatbox', () => {
+      render(<ChatBox />)
+
+      const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
+      act(() => { focusHandler() })
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+
+      fireEvent.mouseDown(document.body)
       expect(screen.queryByTitle('Customer queue')).not.toBeInTheDocument()
+    })
+
+    it('keeps toolbar when clicking inside the chatbox', () => {
+      render(<ChatBox />)
+
+      const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
+      act(() => { focusHandler() })
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+
+      fireEvent.mouseDown(screen.getByTitle('Customer queue'))
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
     })
   })
 })

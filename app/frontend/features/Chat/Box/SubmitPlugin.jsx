@@ -10,10 +10,10 @@ export function SubmitPlugin({ onSubmit }) {
       const text = $getRoot().getTextContent().trim()
       if (!text) return
 
-      onSubmit(text)
-
       $getRoot().clear()
       $getRoot().append($createParagraphNode())
+
+      onSubmit(text)
     })
   }, [editor, onSubmit])
 

@@ -89,7 +89,7 @@ const dumpmessages = [
 export function Chat() {
   const subscriptionRef = useRef(null)
   const [thinking, setThinking] = useState(false)
-  // const [messages, setMessages] = useState(new List(dumpmessages))
+  // const [messages, setMessages] = useState(new List([]))
   const messages = dumpmessages
 
   useEffect(() => {
@@ -113,11 +113,15 @@ export function Chat() {
     }
   }, [])
 
+  function onSubmit(text) {
+    console.log('submitted', text);
+  }
+
   return (
     <div className="flex flex-col justify-center min-h-[400px]">
       { messages.size == 0 && <Header /> }
       <Conversation messages={messages} thinking={thinking} />
-      <ChatBox className="pb-[40px]" minHeight={100} />
+      <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
     </div>
   )
 }

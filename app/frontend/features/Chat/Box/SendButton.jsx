@@ -1,15 +1,18 @@
 import { $getRoot, $createParagraphNode } from "lexical"
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
 
-export function SendButton() {
+export function SendButton({ onSubmit = () => {} }) {
   const [editor] = useLexicalComposerContext()
 
   const handleClick = () => {
     editor.update(() => {
       const text = $getRoot().getTextContent().trim()
       if (!text) return
+
       $getRoot().clear()
       $getRoot().append($createParagraphNode())
+
+      onSubmit(text)
     })
   }
 

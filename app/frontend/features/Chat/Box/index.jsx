@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { LexicalComposer } from "@lexical/react/LexicalComposer"
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin"
 import { ContentEditable } from "@lexical/react/LexicalContentEditable"
@@ -17,17 +17,43 @@ const initialConfig = {
 
 export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   const focusRef = useRef(null)
-  const [focused, setFocused] = useState(false)
+  const blurRef = useRef(null)
+  const containerRef = useRef(null)
+  const justSubmittedRef = useRef(false)
+  const [showToolbar, setShowToolbar] = useState(false)
 
   const handleFocusChange = useCallback((isFocused) => {
-    setFocused(isFocused)
+    if (isFocused && !justSubmittedRef.current) setShowToolbar(true)
   }, [])
 
+  const handleSubmit = useCallback((text) => {
+    justSubmittedRef.current = true
+    setShowToolbar(false)
+    onSubmit(text)
+    requestAnimationFrame(() => {
+      blurRef.current?.()
+      justSubmittedRef.current = false
+    })
+  }, [onSubmit])
+
+  useEffect(() => {
+    if (!showToolbar) return
+
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setShowToolbar(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showToolbar])
+
   return (
-    <div className={`sticky bottom-0 px-4 pb-3 bg-white dark:bg-[#121212] ${className}`}>
+    <div ref={containerRef} className={`sticky bottom-0 px-4 pb-3 bg-white dark:bg-[#121212] ${className}`}>
       <LexicalComposer initialConfig={initialConfig}>
         <div className="relative">
-          {focused && <Toolbar />}
+          {showToolbar && <Toolbar />}
           <div
             className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-zinc-700"
             onClick={() => focusRef.current?.()}
@@ -49,10 +75,10 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
               />
             </div>
             <HistoryPlugin />
-            <FocusPlugin focusRef={focusRef} />
+            <FocusPlugin focusRef={focusRef} blurRef={blurRef} />
             <FocusTrackerPlugin onFocusChange={handleFocusChange} />
-            <SubmitPlugin onSubmit={onSubmit} />
-            <SendButton />
+            <SubmitPlugin onSubmit={handleSubmit} />
+            <SendButton onSubmit={handleSubmit} />
           </div>
         </div>
       </LexicalComposer>
