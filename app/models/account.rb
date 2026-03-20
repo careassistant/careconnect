@@ -47,6 +47,10 @@ class Account < ApplicationRecord
   end
 
   def current_tenant_name
-    super || affiliations.first&.organization&.tenant_name
+    super || current_tenant&.tenant_name
+  end
+
+  def current_tenant
+    affiliations.first&.organization
   end
 end

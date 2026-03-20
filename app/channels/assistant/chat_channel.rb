@@ -2,9 +2,11 @@
 
 module Assistant
   class ChatChannel < ApplicationCable::Channel
+    delegate :broadcast_to, to: :class
+
     def subscribed
       # @chat = ChatAgent.find_or_create_by(account: current_account) # supervisor agent
-      @chat = Customer::ChatAgent.find_or_create_by(account: current_account)
+      # @chat = Customer::ChatAgent.find_or_create_by(account: current_account)
       # stream_from "cable:chat:#{params[:conversation_id]}"
       Rails.logger.info("chat_channel subscribed #{current_account.id}")
       stream_for current_account
@@ -15,7 +17,7 @@ module Assistant
     end
 
     def speak(data)
-      self.class.broadcast_to(current_account, { thinking: true })
+      broadcast_to(current_account, { thinking: true })
       # ActionCable.server.broadcast(
       #   "cable:chat:#{params[:conversation_id]}",
       #   message: data["message"],

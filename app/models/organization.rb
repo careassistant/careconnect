@@ -147,7 +147,7 @@ class Organization < ApplicationRecord
 
   class << self
     def current
-      find_by!(tenant_name: Apartment::Tenant.current)
+      find_by!(tenant_name: Apartment::Tenant.current) unless public?
     end
 
     def switch(tenant_name = "public", &)
