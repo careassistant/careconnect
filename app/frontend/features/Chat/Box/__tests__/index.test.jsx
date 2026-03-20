@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChatBox } from '../index'
 import { mockEditor } from '@lexical/react/LexicalComposerContext'
@@ -54,5 +54,37 @@ describe('ChatBox', () => {
     const editorWrapper = document.querySelector('[style*="min-height"]') ||
       document.querySelector('[style]')
     expect(editorWrapper).toBeTruthy()
+  })
+
+  describe('Toolbar', () => {
+    it('does not show toolbar when editor is not focused', () => {
+      render(<ChatBox />)
+      expect(screen.queryByTitle('Attach file')).not.toBeInTheDocument()
+      expect(screen.queryByTitle('Insert emoji')).not.toBeInTheDocument()
+      expect(screen.queryByTitle('Voice input')).not.toBeInTheDocument()
+    })
+
+    it('shows toolbar with 3 buttons when editor receives focus', () => {
+      render(<ChatBox />)
+
+      const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
+      act(() => { focusHandler() })
+
+      expect(screen.getByTitle('Attach file')).toBeInTheDocument()
+      expect(screen.getByTitle('Insert emoji')).toBeInTheDocument()
+      expect(screen.getByTitle('Voice input')).toBeInTheDocument()
+    })
+
+    it('hides toolbar when editor loses focus', () => {
+      render(<ChatBox />)
+
+      const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
+      act(() => { focusHandler() })
+      expect(screen.getByTitle('Attach file')).toBeInTheDocument()
+
+      const blurHandler = mockEditor.registeredCommands.get('BLUR_COMMAND')
+      act(() => { blurHandler() })
+      expect(screen.queryByTitle('Attach file')).not.toBeInTheDocument()
+    })
   })
 })
