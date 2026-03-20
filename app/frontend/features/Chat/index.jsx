@@ -120,7 +120,7 @@ export function Chat() {
   return (
     <div className="flex flex-col justify-center min-h-[400px]">
       { messages.size == 0 && <Header /> }
-      <Conversation messages={messages} thinking={thinking} />
+      <Conversation messages={messages} thinking={true} sending={'text'} />
       <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
     </div>
   )

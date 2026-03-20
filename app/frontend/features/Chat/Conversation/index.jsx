@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, forwardRef } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { AIMessage } from "./AIMessage"
 import { UserMessage } from "./UserMessage"
+import { SendingMessage } from "./SendingMessage"
+import { ThinkingIndicator } from "./ThinkingIndicator"
 
 const VirtualRowRef = forwardRef(function VirtualRow({ item, msg, scrollMargin }, ref) {
   return (
@@ -27,7 +29,7 @@ const VirtualRowRef = forwardRef(function VirtualRow({ item, msg, scrollMargin }
   );
 });
 
-export function Conversation({ messages, thinking }) {
+export function Conversation({ messages, thinking, sending }) {
   const listRef = useRef(null);
   const scrollMarginRef = useRef(0);
 
@@ -67,15 +69,10 @@ export function Conversation({ messages, thinking }) {
         </div>
       </div>
 
-      {thinking && (
-        <div className="sticky bottom-20 px-4 py-2">
-          <div className="flex items-center gap-1 w-fit rounded-2xl rounded-bl-sm bg-white px-4 py-3 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700">
-            <span className="size-2 rounded-full bg-zinc-400 animate-bounce [animation-delay:-0.3s]" />
-            <span className="size-2 rounded-full bg-zinc-400 animate-bounce [animation-delay:-0.15s]" />
-            <span className="size-2 rounded-full bg-zinc-400 animate-bounce" />
-          </div>
-        </div>
-      )}
+      <div className="px-4 py-2 relative w-[95%] mx-auto">
+        {sending && <SendingMessage text={sending} />}
+        {thinking && <ThinkingIndicator />}
+      </div>
     </>
   );
 }

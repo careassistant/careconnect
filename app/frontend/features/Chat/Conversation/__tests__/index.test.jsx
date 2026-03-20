@@ -57,4 +57,16 @@ describe('Conversation', () => {
     render(<Conversation messages={[messages[1]]} thinking={false} />)
     expect(screen.getByText('Hi AI!')).toBeInTheDocument()
   })
+
+  it('shows a sending indicator with the message text', () => {
+    render(<Conversation messages={[]} thinking={false} sending="Booking appointment..." />)
+    expect(screen.getByText('Booking appointment...')).toBeInTheDocument()
+    const dots = document.querySelectorAll('.animate-bounce')
+    expect(dots).toHaveLength(3)
+  })
+
+  it('does not show sending indicator when sending is falsy', () => {
+    render(<Conversation messages={[]} thinking={false} />)
+    expect(screen.queryByText('Booking appointment...')).not.toBeInTheDocument()
+  })
 })
