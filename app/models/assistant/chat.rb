@@ -14,7 +14,7 @@ module Assistant
     COMPACT_MODEL     = "mistral-small-latest"
     COMPACT_PROVIDER  = :mistral
 
-    enum :status, {open: 0, active: 1, closed: 2}, prefix: true
+    enum :status, {open: 0, active: 1, closed: 2, error: 3}, prefix: true
 
     belongs_to :account, inverse_of: :chats, optional: true
     belongs_to :parent, class_name: "Assistant::Chat", optional: true

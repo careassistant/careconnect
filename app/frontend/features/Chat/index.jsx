@@ -8,7 +8,7 @@ import { List } from 'immutable'
 const dumpmessages = [
   {
     id: 1,
-    role: "ai",
+    role: "assistant",
     text: "Hello! I'm your Care Connect assistant. How can I help you today?",
     time: "9:00 AM",
   },
@@ -20,7 +20,7 @@ const dumpmessages = [
   },
   {
     id: 3,
-    role: "ai",
+    role: "assistant",
     text: "Sure! Dr. Santos has availability this week. Do you prefer a morning or afternoon slot?",
     time: "9:01 AM",
   },
@@ -32,7 +32,7 @@ const dumpmessages = [
   },
   {
     id: 5,
-    role: "ai",
+    role: "assistant",
     text: "I found a slot on Wednesday, March 4th at 8:30 AM. Does that work for you?",
     time: "9:02 AM",
   },
@@ -44,7 +44,7 @@ const dumpmessages = [
   },
   {
     id: 7,
-    role: "ai",
+    role: "assistant",
     text: "Done! Your appointment with Dr. Santos is confirmed for Wednesday, March 4th at 8:30 AM. You'll receive a reminder the day before.",
     time: "9:03 AM",
   },
@@ -56,7 +56,7 @@ const dumpmessages = [
   },
   {
     id: 9,
-    role: "ai",
+    role: "assistant",
     text: "Your CBC results from February 24th are available. All values are within normal range. Would you like me to send a detailed summary to your email?",
     time: "9:04 AM",
   },
@@ -68,7 +68,7 @@ const dumpmessages = [
   },
   {
     id: 11,
-    role: "ai",
+    role: "assistant",
     text: "Done! The summary has been sent to juan@example.com. Is there anything else I can help you with?",
     time: "9:05 AM",
   },
@@ -80,7 +80,7 @@ const dumpmessages = [
   },
   {
     id: 13,
-    role: "ai",
+    role: "assistant",
     text: "You're welcome! Take care and see you on Wednesday. Have a great day!",
     time: "9:06 AM",
   },
@@ -89,14 +89,19 @@ const dumpmessages = [
 export function Chat() {
   const subscriptionRef = useRef(null)
   const [thinking, setThinking] = useState(false)
-  // const [messages, setMessages] = useState(new List([]))
-  const messages = dumpmessages
+  const [sending, setSending] = useState(null)
+  const [messages, setMessages] = useState(new List(dumpmessages))
+  // const messages = dumpmessages
 
   useEffect(() => {
-    subscriptionRef.current = consumer.subscriptions.create({ channel: "Assistant::ChatChannel" },
+    subscriptionRef.current = consumer.subscriptions.create("Assistant::ChatChannel",
       {
         received(data) {
-          if ('thinking' in data) setThinking(!!data.thinking);
+          if ('thinking' in data) setThinking(!!data.thinking)
+          if ('reply' in data) {
+            if (data.reply.role == 'user') setSending(null)
+            setMessages(messages.concat(data.reply))
+          }
           console.log("received", data)
         },
         connected() {
@@ -114,13 +119,16 @@ export function Chat() {
   }, [])
 
   function onSubmit(text) {
-    console.log('submitted', text);
+    setSending(text)
+    requestAnimationFrame(() => {
+      subscriptionRef.current?.perform("ask", { message: text })
+    })
   }
 
   return (
     <div className="flex flex-col justify-center min-h-[400px]">
       { messages.size == 0 && <Header /> }
-      <Conversation messages={messages} thinking={true} sending={'text'} />
+      <Conversation messages={messages} thinking={thinking} sending={sending} />
       <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
     </div>
   )

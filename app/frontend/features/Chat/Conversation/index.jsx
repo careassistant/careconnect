@@ -19,7 +19,7 @@ const VirtualRowRef = forwardRef(function VirtualRow({ item, msg, scrollMargin }
       }}
     >
       <div className="px-4 py-2">
-        {msg.role === "ai" ? (
+        {msg.role === "assistant" ? (
           <AIMessage text={msg.text} time={msg.time} />
         ) : (
           <UserMessage text={msg.text} time={msg.time} />
@@ -38,17 +38,17 @@ export function Conversation({ messages, thinking, sending }) {
   }, []);
 
   const virtualizer = useWindowVirtualizer({
-    count: messages.length,
+    count: messages.size,
     estimateSize: () => 80,
     overscan: 5,
     scrollMargin: scrollMarginRef.current,
   });
 
   useEffect(() => {
-    if (messages.length > 0) {
-      virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "smooth" });
+    if (messages.size > 0) {
+      virtualizer.scrollToIndex(messages.size - 1, { align: "end", behavior: "smooth" });
     }
-  }, [messages.length, thinking]);
+  }, [messages.size, thinking, sending]);
 
   return (
     <>
@@ -62,7 +62,7 @@ export function Conversation({ messages, thinking, sending }) {
               key={item.key}
               ref={virtualizer.measureElement}
               item={item}
-              msg={messages[item.index]}
+              msg={messages.get(item.index)}
               scrollMargin={virtualizer.options.scrollMargin}
             />
           ))}
