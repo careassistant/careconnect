@@ -19,11 +19,13 @@ module Assistant
     before_create :inherit_account_from_chat
 
     # Add scopes
-    scope :recent, -> { order(created_at: :desc, id: :desc) }
-    scope :after, -> (date) { where(created_at: date..) }
+    scope :chronological, -> { order(created_at: :asc, id: :asc) }
+    scope :created, -> (date) { where(created_at: date) }
     scope :assistant_user_conversations, -> { where(role: %w[user assistant]) }
+    scope :parent_chat, -> { joins(:assistant_chat).where(assistant_chat: { parent_id: nil }) }
 
-    after_create_commit :broadcast_to_account, if: [:user_or_assistant?, :text_present?]
+    after_commit :broadcast_to_account, if: [:assistant?, :text_present?, :parent_chat?]
+    after_create :broadcast_to_account, if: [:user?, :text_present?, :parent_chat?]
 
     def broadcast_to_account
       ChatChannel.broadcast_to(account, message_record)
@@ -35,7 +37,7 @@ module Assistant
         json.reply do
           json.extract!(self, :id, :role, :created_at, :content, :content_raw)
           json.text resolve_text
-          json.time created_at.iso8601
+          json.time (created_at.to_f * 1000).to_i
         end
       end.attributes!.with_indifferent_access
     end
@@ -54,6 +56,14 @@ module Assistant
 
     def assistant?
       role == 'assistant'
+    end
+
+    def user?
+      role == 'user'
+    end
+
+    def parent_chat?
+      assistant_chat.parent?
     end
 
     private

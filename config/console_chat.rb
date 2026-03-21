@@ -30,7 +30,7 @@ def chat(message)
   @response = @chat.ask(message)
   seconds = Time.current - start_at
   if @response.content.present?
-    content = JSON.parse(@response.content)
+    content = JSON.parse(@response.content) rescue @response.content
     puts "\n#{content['message']}\n"
     puts "> #{content['status'].purple} #{seconds}"
   else

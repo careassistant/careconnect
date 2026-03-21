@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+module Api
+  module Assistant
+    class MessagesController < Api::BaseController
+      def index
+        chat = current_account.chats.parent.recent.first
+        return render json: [] unless chat
+
+        render json: account_messages
+      end
+
+      private
+
+      def account_messages
+        current_account
+          .messages
+          .parent_chat
+          .assistant_user_conversations
+          .created(created_at)
+          .limit(page_size)
+          .chronological
+          .filter_map do |message|
+            message.message_record['reply'] if message.text_present?
+          end
+      end
+
+      def created_at
+        if earlier_time > 0
+          ..Time.at(earlier_time)
+        else
+          24.hours.ago..
+        end
+      end
+
+      def earlier_time
+        params.fetch('earlier_time', 0).to_i
+      end
+
+      def page_size
+        return nil if earlier_time == 0
+        [(params[:limit] || 20).to_i, 100].min
+      end
+    end
+  end
+end

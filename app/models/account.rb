@@ -16,6 +16,7 @@ class Account < ApplicationRecord
   has_many :affiliations, dependent: :destroy
   has_many :organizations, through: :affiliations
   has_many :chats, class_name: 'Assistant::Chat', dependent: :destroy
+  has_many :messages, class_name: 'Assistant::Message', dependent: :destroy
 
   has_many :my_activities, as: :owner, class_name: "PublicActivity::Activity"
 

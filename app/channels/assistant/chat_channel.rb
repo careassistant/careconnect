@@ -18,7 +18,7 @@ module Assistant
 
     def ask(data)
       broadcast_to(current_account, { thinking: true })
-      ChatJob.perform_later(current_account.id, data)
+      ChatAskJob.perform_later(current_account.id, data)
     end
   end
 end

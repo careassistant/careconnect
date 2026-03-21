@@ -57,6 +57,10 @@ module Assistant
       assistant_messages.create!(role: :summary, content: summary)
     end
 
+    def parent?
+      parent.blank?
+    end
+
     private
 
     # NOTE: Override ruby_llm's method to apply a sliding window.

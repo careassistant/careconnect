@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   end
 
   draw :admins
+  draw :api
   draw :webhooks
 
   # devise_for :accounts, class_name: "Practitioner::Account"

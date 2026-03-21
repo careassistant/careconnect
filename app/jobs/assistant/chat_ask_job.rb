@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Assistant
-  class ChatJob < ApplicationJob
+  class ChatAskJob < ApplicationJob
     queue_as :assistant
     retry_on RubyLLM::BadRequestError, wait: :polynomially_longer, attempts: 3
 
