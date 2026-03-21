@@ -61,6 +61,11 @@ module Assistant
       parent.blank?
     end
 
+    def idle_chat?(since: 24.hours.ago)
+      last_at = assistant_messages.by('assistant').maximum(:created_at)
+      last_at.nil? || last_at < since
+    end
+
     private
 
     # NOTE: Override ruby_llm's method to apply a sliding window.

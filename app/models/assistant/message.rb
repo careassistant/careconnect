@@ -23,6 +23,7 @@ module Assistant
     scope :created, -> (date) { where(created_at: date) }
     scope :assistant_user_conversations, -> { where(role: %w[user assistant]) }
     scope :parent_chat, -> { joins(:assistant_chat).where(assistant_chat: { parent_id: nil }) }
+    scope :by, -> (role) { where(role:) }
 
     after_commit :broadcast_to_account, if: [:assistant?, :text_present?, :parent_chat?]
     after_create :broadcast_to_account, if: [:user?, :text_present?, :parent_chat?]

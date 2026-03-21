@@ -9,6 +9,7 @@ module Assistant
 
     def perform(account_id, data)
       @account = Account.find(account_id)
+      open_new_chatai if chatai.idle_chat?(since: 1.hour.ago)
       ask(data["message"])
     rescue RubyLLM::BadRequestError => e
       @chatai&.status_error!
@@ -21,6 +22,12 @@ module Assistant
 
     def chatai
       @chatai ||= Assistant::ChatAI.find_or_create_by!(account: account)
+    end
+
+    def open_new_chatai
+      chatai.status_closed!
+      @chatai = nil
+      chatai
     end
 
     def last_message

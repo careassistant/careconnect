@@ -29,7 +29,7 @@ module Api
         if earlier_time > 0
           ..Time.at(earlier_time)
         else
-          24.hours.ago..
+          Time.current.beginning_of_day..
         end
       end
 
