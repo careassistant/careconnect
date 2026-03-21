@@ -42,7 +42,7 @@ const FORMATS = [
   fullDateFormat
 ]
 
-export function MessageTime({ time, align = "left", className = "" }) {
+export function MessageTime({ time, align = "left", className = "", children }) {
   const [format, setFormat] = useState(0)
   const date = dayjs(time)
 
@@ -52,6 +52,7 @@ export function MessageTime({ time, align = "left", className = "" }) {
       onClick={() => setFormat((format + 1) % FORMATS.length)}
       onMouseLeave={() => setFormat(0)}
     >
+      {children}
       {FORMATS[format](date)}
     </p>
   )

@@ -2,9 +2,24 @@ import { useMemo, useState } from "react"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { decode } from '@toon-format/toon'
+import {
+  ChatBubbleOvalLeftIcon,
+  QuestionMarkCircleIcon,
+  ClockIcon,
+  ExclamationCircleIcon,
+  CheckCircleIcon,
+} from "@heroicons/react/24/outline"
 import { AIAvatar } from "./AIAvatar"
 import { DataTable } from "./DataTable"
 import { MessageTime } from "./MessageTime"
+
+const STATUS_CONFIG = {
+  idle:                   { icon: ChatBubbleOvalLeftIcon, color: 'text-zinc-400 dark:text-zinc-500' },
+  'need feedback':        { icon: QuestionMarkCircleIcon, color: 'text-amber-500 dark:text-amber-400' },
+  'waiting confirmation': { icon: ClockIcon,              color: 'text-sky-500 dark:text-sky-400' },
+  unfulfilled:            { icon: ExclamationCircleIcon,  color: 'text-red-500 dark:text-red-400' },
+  done:                   { icon: CheckCircleIcon,        color: 'text-emerald-500 dark:text-emerald-400' },
+}
 
 export function AIMessage({ message, isLast, avatar = false }) {
   const data = useMemo(() => {
@@ -18,6 +33,9 @@ export function AIMessage({ message, isLast, avatar = false }) {
   }, [message.content?.data?.toon])
 
   const [expanded, setExpanded] = useState(data && isLast)
+
+  const status = message.content?.status || 'idle'
+  const statusConfig = STATUS_CONFIG[status]
 
   const bubbleClass = [
     'overflow-hidden rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-sm text-zinc-800 shadow-sm ring-1 ring-zinc-200',
@@ -39,7 +57,12 @@ export function AIMessage({ message, isLast, avatar = false }) {
           {data && <DataTable data={data} />}
         </div>
       </div>
-      <MessageTime time={message.time} className={avatar ? 'pl-10' : ''} />
+      <MessageTime time={message.time} className={avatar ? 'pl-10' : ''}>
+        {statusConfig && (<>
+          <statusConfig.icon className={`inline size-3.5 ${statusConfig.color}`} />
+          <span className="mx-2 text-zinc-300 dark:text-zinc-600">|</span>
+        </>)}
+      </MessageTime>
     </div>
   )
 }
