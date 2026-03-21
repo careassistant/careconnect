@@ -1,26 +1,4 @@
 module LLMChat
-  def llm_chat(message, echo: true)
-    raise "define let(:assistant)" if assistant.blank?
-
-    assistant.add_message_and_run!(content: message)
-    response = assistant.messages.last
-    if echo
-      Rails.logger.info do
-        [
-          "",
-          "-------------------------".yellow,
-          response.content.to_s.blue,
-          "-------------------------".yellow
-        ].join("\n")
-      end
-    end
-  end
-
-  def llm_assistant_response
-    index = assistant.messages.rindex { |m| m.role == "assistant" }
-    assistant.messages[index].content
-  end
-
   def ask(message)
     raise "define let(:chat)" if chat.blank?
     @reply = chat.ask(message)

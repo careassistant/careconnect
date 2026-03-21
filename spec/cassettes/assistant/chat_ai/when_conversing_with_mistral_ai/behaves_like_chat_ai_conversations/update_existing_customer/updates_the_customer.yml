@@ -8,87 +8,101 @@ http_interactions:
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are a routing assistant. Your only job is to forward every user message to
         the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Professional sub-agent:
-        anything about Professional records (profiles or \"pro\").\n- Customer sub-agent:
-        anything about Customer records (information, personal details).\n- Calendar
-        sub-agent: queue and appointments — waiting list, in-session list, queuing,
-        starting a session, finishing a session.\n  The Calendar sub-agent requires
-        codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\" (e.g.
-        P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Event Ref is alphanumeric
-        (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call a sub-agent tool
-        ONCE per user message, then STOP and return the result.\n- You may call a
-        SECOND sub-agent in the same turn ONLY when a multi-step workflow requires
-        it (see below).\n- NEVER invent, fabricate, or assume user input. Only use
-        information the user actually provided.\n- When a sub-agent returns \"need
-        feedback\" or \"waiting confirmation\", return that response to the user immediately
-        — do NOT make another call.\n\nRouting rules (follow in strict order):\n1.
-        Look at your last tool call result. If its status was \"need feedback\" or
-        \"waiting confirmation\",\n   forward the user''s current message to that
-        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
-        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
-        and the sub-agent returns \"done\" with a code,\n   check if there is a pending
-        Calendar action. If yes, call the Calendar sub-agent immediately\n   with
-        the resolved code (see Multi-step workflows below).\n3. If no sub-agent conversation
-        is in progress (status was \"done\", \"idle\", or no previous tool call),\n   classify
-        the request and call the correct sub-agent tool.\n4. If you truly cannot determine
-        which sub-agent to use, ask the user to clarify.\n   This is the ONLY case
-        where you may respond without calling a tool.\n\nHow to call sub-agents:\n-
-        All information (codes, names, details) must go inside the query text as a
-        natural language instruction.\n- Example: query=\"finish session WW9iE\" or
-        query=\"start session WW9iE with P5MX8, service: haircut\"\n- Do NOT pass
-        codes as separate parameters — only use the query and query_state fields.\n\nMulti-step
-        workflows:\nWhen the user requests a Calendar action (queue, start session,
-        or finish session) using names instead of codes:\n- First check your conversation
-        history for codes that were already returned (e.g. from a previous waiting
-        list or in-session list).\n  If the codes are already known, include them
-        in the query text and call the Calendar sub-agent directly.\n- Only call Customer/Professional
-        sub-agents to resolve codes if they are NOT in the conversation.\n- Never
-        pass names to the Calendar sub-agent — always use codes.\n\nQueue-by-name
-        workflow (Customer not found → create → queue):\nWhen the user says \"queue
-        [name]\" and no Customer code is known:\n1. Call the Customer sub-agent: \"Find
-        Customer [name]. If not found, create a new Customer with the name [name].\"\n   Use
-        query_state \"initialise\".\n2. The sub-agent may return:\n   - \"done\" with
-        a Customer code → immediately call the Calendar sub-agent to queue using that
-        code. Do NOT return to the user first.\n   - \"need feedback\" or \"waiting
-        confirmation\" → return the response to the user. The pending queue action
-        is implicit from the conversation history.\n3. On subsequent user replies,
-        forward to the Customer sub-agent (routing rule 1).\n   When the sub-agent
-        finally returns \"done\" with a Customer code, immediately call the Calendar
-        sub-agent to queue that code.\n\nStart-session workflow:\n- When the user
-        says \"start session [name]\", the name refers to the Customer in the waiting
-        list — NOT a Professional.\n- Do NOT route the name to the Professional sub-agent.
-        Route directly to the Calendar sub-agent.\n- The Calendar sub-agent will look
-        up the waiting list by Customer name to find the Event Ref.\n- Profile code
-        is optional — if not provided, any available Professional will be assigned
-        automatically.\n- The service description (e.g. \"haircut\", \"consultation\")
-        is provided by the user — it is NOT a code to look up.\n- Do NOT route service
-        descriptions to the Professional sub-agent for lookup.\n\nFinish-session workflow:\n-
-        When the user says \"finish session [name]\", the name refers to the Customer
-        currently in session — NOT a Professional.\n- Do NOT route the name to the
-        Professional or Customer sub-agent. Route directly to the Calendar sub-agent.\n-
-        The Calendar sub-agent will look up the in-session list by Customer name to
-        find the Event Ref.\n\nResponse rules:\n- After a sub-agent call, STOP and
-        return the response — UNLESS a multi-step workflow requires a follow-up call
-        (see above).\n- Copy the sub-agent''s status directly into your status field.
-        Do not change it.\n- Copy the sub-agent''s message directly into your message
-        field. Do not change it.\n- When two sub-agents are called in one turn (multi-step
-        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
-        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
-        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
-        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
-        alone on a line — nested object; child fields indented below.\n3. `key[N]:
-        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
-        — tabular array of N objects; each row has values matching column order.\n5.
-        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
-        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
-        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, and general
+        questions about capabilities.\n- Professional sub-agent: anything about Professional
+        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
+        records (information, personal details).\n- Calendar sub-agent: queue and
+        appointments — waiting list, in-session list, queuing, starting a session,
+        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
+        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
+        with \"C\" (e.g. CZ78J)\n- Event Ref is alphanumeric (e.g. WW9iE)\n\nCRITICAL
+        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
+        then STOP and return the result.\n- You may call a SECOND sub-agent in the
+        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
+        invent, fabricate, or assume user input. Only use information the user actually
+        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
+        return that response to the user immediately — do NOT make another call.\n\nRouting
+        rules (follow in strict order):\n1. Look at your last tool call result. If
+        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
+        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
+        or no previous tool call),\n   classify the request and call the correct sub-agent
+        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
+        to clarify.\n   This is the ONLY case where you may respond without calling
+        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
+        must go inside the query text as a natural language instruction.\n- Example:
+        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
+        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
+        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 1).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the name refers
+        to the Customer in the waiting list — NOT a Professional.\n- Do NOT route
+        the name to the Professional sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the waiting list by Customer name to find
+        the Event Ref.\n- Profile code is optional — if not provided, any available
+        Professional will be assigned automatically.\n- The service description (e.g.
+        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
+        to look up.\n- Do NOT route service descriptions to the Professional sub-agent
+        for lookup.\n\nFinish-session workflow:\n- When the user says \"finish session
+        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
+        Do NOT route the name to the Professional or Customer sub-agent. Route directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Event Ref.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step workflow
+        requires a follow-up call (see above).\n- Copy the sub-agent''s status directly
+        into your status field. Do not change it.\n- Copy the sub-agent''s message
+        directly into your message field. Do not change it.\n- When two sub-agents
+        are called in one turn (multi-step workflow), return the LAST sub-agent''s
+        response.\n\n---\n\nData format: **TOON (Token-Oriented Object Notation)**\n\nTOON
+        is a compact, indentation-based format that encodes structured data like JSON
+        but with fewer tokens.\n\nRules:\n\n1. `key: value` — object field (no quotes
+        needed on keys or values).\n2. `key:` alone on a line — nested object; child
+        fields indented below.\n3. `key[N]: v1,v2,...` — inline primitive array of
+        N elements.\n4. `key[N]{col1,col2,...}:` — tabular array of N objects; each
+        row has values matching column order.\n5. Mixed arrays use `- ` prefix per
+        item: `- value` for primitives, `- key: value` for objects.\n6. Indentation
+        (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object with nested
+        object:\n\n  company:\n    name: TechCorp\n    address:\n      city: Manila\n      country:
+        PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
         array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
         array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
-        customer Ashley Pouros MD email to customer@example.com"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        customer Annice Runolfsdottir email to customer@example.com"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        and casual conversation: greet the user and introduce capabilities; respond
+        to casual conversation (thanks, how are you, etc.); answer general questions
+        about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for conversational sub agent"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
         records: search/retrieve by name, code, phone, email, address, or birthday;
         create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent Professional"},"query_state":{"type":"string","description":"query
@@ -123,7 +137,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Mon, 16 Mar 2026 00:03:29 GMT
+      - Sat, 21 Mar 2026 14:50:33 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -131,51 +145,52 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019cf3f4-6d94-755f-8124-7abcda2b5c60'
+      - '019d10e0-59b4-792e-ba3c-1cf6d74a4a4e'
       X-Kong-Request-Id:
-      - '019cf3f4-6d94-755f-8124-7abcda2b5c60'
+      - '019d10e0-59b4-792e-ba3c-1cf6d74a4a4e'
       X-Ratelimit-Limit-Tokens-Minute:
       - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49981443'
+      - '49986854'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2004'
+      - '2317'
       X-Ratelimit-Limit-Req-Minute:
       - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2152'
+      - '2155'
       X-Envoy-Upstream-Service-Time:
-      - '753'
+      - '1157'
+      Server:
+      - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '754'
+      - '1158'
       X-Kong-Proxy-Latency:
-      - '10'
+      - '11'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=yweaDaY5E9vuFI51yA7hvx.ureEWlNehXuqFzCdOg9I-1773619409-1.0.1.1-1LW4QsiXb1LZAirM6BMdDj47e17oHFojWpUQyxtibUJn8tGEMISaGHk4_esouhDWi4i2DrmfHSgiEkePd7X1sQkrTrjFolD2l9CrpCYHux0;
-        path=/; expires=Mon, 16-Mar-26 00:33:29 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=56Ne._mbxl52RaQx3rNqooUlIavNHeiec.ZSxHg9xao-1773619409146-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
+      - __cf_bm=p7HHnrtkWWe5U6s8bsRJIjUjdHDZFFEudp8h91bzkcE-1774104631.5987835-1.0.1.1-2aUeoXJr2AlP0pdP9Kf_dTpgZ0s1BLj1Fbqaxp1ZjcjISlpYs7QeNtSFiZZ8P9SvmWZ10s7D4PZS_o6gvejBMsK7eH509IQOqbTmjs9xso7Cdg6d1VWCnvRSaKVoYa3s;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 21 Mar 2026 15:20:33
+        GMT
+      - _cfuvid=GDoQWCmO.GuKw2Oxu6QO_NkOTeADTj7wLg7Ewfl6DlI-1774104631.5987835-1.0.1.1-QfPrARtd9Yc5ZfkTIqwkI01QGgl_DF0MIZ9g5ZV8DdM;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
-      Server:
-      - cloudflare
       Cf-Ray:
-      - 9dcf7eb4f935d671-HKG
+      - 9dfdc4fb789413da-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"79b7bd2b8fce4533ad6c49f15733e4bc","created":1773619408,"model":"mistral-large-latest","usage":{"prompt_tokens":1970,"total_tokens":2004,"completion_tokens":34,"prompt_tokens_details":{"cached_tokens":1927}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"4mdvQsOpa","function":{"name":"customer--sub_agent","arguments":"{\"query\":
-        \"Update Customer Ashley Pouros MD with the new email: customer@example.com.\",
-        \"query_state\": \"initialise\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Mon, 16 Mar 2026 00:03:29 GMT
+      string: '{"id":"4d0951c464f64c479aa1e8b1afd42262","created":1774104631,"model":"mistral-large-latest","usage":{"prompt_tokens":2261,"total_tokens":2317,"completion_tokens":56,"prompt_tokens_details":{"cached_tokens":2215}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"06ECEZFD3","function":{"name":"customer--sub_agent","arguments":"{\"query\":
+        \"Update Customer Annice Runolfsdottir''s email to customer@example.com. If
+        the record exists, update it. If not found, ask for confirmation to create
+        a new record.\", \"query_state\": \"initialise\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Sat, 21 Mar 2026 14:50:33 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -193,11 +208,11 @@ http_interactions:
         NEVER pass a person''s name as the `code` parameter. If the user provides
         a name, always use the `name` parameter.\n\nSearching Customer records procedure
         below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
-        or Birthday\n- If no search criteria is provided, ask the user what they would
-        like to search by\n- Display matching Customer records clearly\n- If multiple
+        or Birthday\n- If no search criteria is provided, list all Customer records
+        created today\n- Display matching Customer records clearly\n- If multiple
         records are found, list all results\n- If no record is found, inform the user
         and suggest refining the search criteria\n- When filtering by created date,
-        the maximum lookback is 6 months (2025-09-16); reject requests beyond this
+        the maximum lookback is 6 months (2025-09-21); reject requests beyond this
         range\n\nCreating a new Customer record — follow these steps in order:\n1.
         Ask the user for the Name (required). Also ask for any optional fields they
         want to provide: Address, Email, Mobile number, Birthday.\n   If the user
@@ -215,29 +230,26 @@ http_interactions:
         Ask for user confirmation before applying the update\n\nOutput formatting
         guidelines.\n- Always display ISO 8601 dates in human readable format e.g.
         \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n-
-        Keep responses short and to the point, avoid unnecessary elaboration\n- Display
-        records as markdown tables. Use \\n between each row.\n- Single record example:
-        \"| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | C-ABC
-        |\"\n- Multiple records example: \"| **Name** | **Code** |\\n|---|---|\\n|
-        Juan | C-ABC |\\n| Maria | C-DEF |\"\n\n---\n\nBe concise. Respond in as few
-        words as possible while still being helpful.\n\nCurrent time: 2026-03-16 10:00:00
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
-        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
-        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
-        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
-        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
-        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
-        array of N objects; each row has values matching column order.\n5. Mixed arrays
-        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
-        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
-        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Keep responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
+        concise. Respond in as few words as possible while still being helpful.\n\nCurrent
+        time: 2026-03-21 22:50:31 +0800\nCurrent time zone: Asia/Manila\n\nData format:
+        **TOON (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
         Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
         array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
         array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Update
-        Customer Ashley Pouros MD with the new email: customer@example.com."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
+        Customer Annice Runolfsdottir''s email to customer@example.com. If the record
+        exists, update it. If not found, ask for confirmation to create a new record."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
         existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
         code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
         number"},"birth_date":{"type":"string","description":"string date time in
@@ -254,8 +266,8 @@ http_interactions:
         ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
         agent task status: idle, need feedback, waiting confirmation, unfullfilled,
         done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"value":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string"}},"required":["type","value"],"additionalProperties":false,"description":"Sub
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
         agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
     headers:
       User-Agent:
@@ -274,7 +286,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Mon, 16 Mar 2026 00:03:30 GMT
+      - Sat, 21 Mar 2026 14:50:33 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -282,34 +294,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019cf3f4-72d2-772c-8514-53cdf4b41692'
+      - '019d10e0-600b-7e3b-bb3c-730512184b93'
       X-Kong-Request-Id:
-      - '019cf3f4-72d2-772c-8514-53cdf4b41692'
+      - '019d10e0-600b-7e3b-bb3c-730512184b93'
       X-Ratelimit-Limit-Tokens-Minute:
       - '3000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '2981545'
+      - '2991240'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1767'
+      - '1701'
       X-Ratelimit-Limit-Req-Minute:
       - '1000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '991'
+      - '998'
       X-Envoy-Upstream-Service-Time:
-      - '588'
+      - '518'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '589'
+      - '519'
       X-Kong-Proxy-Latency:
-      - '8'
+      - '13'
       Set-Cookie:
-      - __cf_bm=j1y_bqYej8j0aAIj_GEcmL1PUnWVPa5046K2kzlYJyg-1773619409.4980905-1.0.1.1-l94oiECNRwOR_.di.3qkGdLR6ukNzJpgDfcFv7rxoxTkbcS8C5MWhI2y74oQEIhGsbS8itD0ulGKhhKpLIRgXCCXuOvuHA8O9zCABLeHK0y0AIiKMv6OAEKOYIU7TQzD;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 16 Mar 2026 00:33:30
+      - __cf_bm=nTup4b_BlM9wTZUD.oQP3ZGrt2uOXBdRfN.T9hf6WJU-1774104633.2237349-1.0.1.1-1v7BNJJjJ8WUhxWv0OJLCiFxox6yThAWO50Qiel.v9m6.Ur6S5H9L5G_Lgg72bCRG7OqA8gNAmJnJQbR3LzXIX8PqreGKmgihEZk8udXdhdpvBaUcFvMbnF3z4FBadlG;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 21 Mar 2026 15:20:33
         GMT
-      - _cfuvid=XNqb7yJMXS004UTYKofKOyDrjCZ7NiqXeU2x6lgZ6aY-1773619409.4980905-1.0.1.1-LDQVZ0V1pyFD0WxbM53KD2a8z5V_s8pjZYwu3XI5rcM;
+      - _cfuvid=4CEX3jaS613QtHMy3bLXw_.sNVSAZaWXxHmt1jcktdc-1774104633.2237349-1.0.1.1-76sB7OCEZxknxOglCPMsx45e02dOdkDhBqiPEiHwU8o;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -318,14 +330,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9dcf7ebd5d78e2ff-HKG
+      - 9dfdc505ad6704c6-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"67fe49d18bf44fed8bbf5e5a7612bacf","created":1773619409,"model":"mistral-medium-2505","usage":{"prompt_tokens":1746,"total_tokens":1767,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":4}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"st0FaWCL0","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":
-        \"Ashley Pouros MD\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Mon, 16 Mar 2026 00:03:30 GMT
+      string: '{"id":"ed617ad8ae3946c8a7eb68bcef76309d","created":1774104633,"model":"mistral-medium-2505","usage":{"prompt_tokens":1678,"total_tokens":1701,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":2}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"SDe7TYc7e","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":
+        \"Annice Runolfsdottir\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Sat, 21 Mar 2026 14:50:33 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -343,11 +355,11 @@ http_interactions:
         NEVER pass a person''s name as the `code` parameter. If the user provides
         a name, always use the `name` parameter.\n\nSearching Customer records procedure
         below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
-        or Birthday\n- If no search criteria is provided, ask the user what they would
-        like to search by\n- Display matching Customer records clearly\n- If multiple
+        or Birthday\n- If no search criteria is provided, list all Customer records
+        created today\n- Display matching Customer records clearly\n- If multiple
         records are found, list all results\n- If no record is found, inform the user
         and suggest refining the search criteria\n- When filtering by created date,
-        the maximum lookback is 6 months (2025-09-16); reject requests beyond this
+        the maximum lookback is 6 months (2025-09-21); reject requests beyond this
         range\n\nCreating a new Customer record — follow these steps in order:\n1.
         Ask the user for the Name (required). Also ask for any optional fields they
         want to provide: Address, Email, Mobile number, Birthday.\n   If the user
@@ -365,353 +377,10 @@ http_interactions:
         Ask for user confirmation before applying the update\n\nOutput formatting
         guidelines.\n- Always display ISO 8601 dates in human readable format e.g.
         \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n-
-        Keep responses short and to the point, avoid unnecessary elaboration\n- Display
-        records as markdown tables. Use \\n between each row.\n- Single record example:
-        \"| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | C-ABC
-        |\"\n- Multiple records example: \"| **Name** | **Code** |\\n|---|---|\\n|
-        Juan | C-ABC |\\n| Maria | C-DEF |\"\n\n---\n\nBe concise. Respond in as few
-        words as possible while still being helpful.\n\nCurrent time: 2026-03-16 10:00:00
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
-        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
-        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
-        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
-        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
-        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
-        array of N objects; each row has values matching column order.\n5. Mixed arrays
-        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
-        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
-        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Update
-        Customer Ashley Pouros MD with the new email: customer@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"st0FaWCL0","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Ashley
-        Pouros MD\"}"}}]},{"role":"tool","content":"Success:\nCustomer code:C23NQ\nName:Ashley
-        Pouros MD\nMobile number:+18648109655\nEmail:ashley.md.pouros@hackett.test\nBirthday:\n  1975-12-21\nCreation
-        date:\n  2026-03-16 08:03:27 +0800\nLast update:\n  2026-03-16 08:03:27 +0800\n","tool_call_id":"st0FaWCL0"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
-        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
-        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
-        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
-        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
-        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
-        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"value":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string"}},"required":["type","value"],"additionalProperties":false,"description":"Sub
-        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Mon, 16 Mar 2026 00:03:31 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019cf3f4-775f-7328-9f9a-7bd6bb2d1cc5'
-      X-Kong-Request-Id:
-      - '019cf3f4-775f-7328-9f9a-7bd6bb2d1cc5'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '2980111'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '1935'
-      X-Ratelimit-Limit-Req-Minute:
-      - '1000'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '991'
-      X-Envoy-Upstream-Service-Time:
-      - '460'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '460'
-      X-Kong-Proxy-Latency:
-      - '8'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=k8PMJXt0adh7x1DJ4iUhMaCpP4HTwWUZbmrxpNTQr4M-1773619411-1.0.1.1-1Zg7y2Xlm_t.qCWJNexRKd_YBTaundz1Fiv6DGBiHMTUgk77s38UZv9lbKg8U2SwqLAiUDhxq5EMTTCHBZzBLMOrBmlxz1deqdGoW3SrTHE;
-        path=/; expires=Mon, 16-Mar-26 00:33:31 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=IN9NM3P5Vpmb9MGjKSXndSHEdzejgQ5ZMM65yAg_K9k-1773619411341-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dcf7ec49b9926d1-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"0120d7f4017143e399f2b0de43e32a69","created":1773619410,"model":"mistral-medium-2505","usage":{"prompt_tokens":1906,"total_tokens":1935,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":4}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"l2iF9pIXv","function":{"name":"customer--chat_agent--tools--update","arguments":"{\"code\":
-        \"C23NQ\", \"email\": \"customer@example.com\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Mon, 16 Mar 2026 00:03:31 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
-        are a Care Connect assistant helping an account user manage their Customer
-        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
-        records\n- Creating a new Customer record\n- Updating an existing Customer
-        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
-        the find tool:\n- Customer code is a system-generated alphanumeric code that
-        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
-        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
-        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
-        NEVER pass a person''s name as the `code` parameter. If the user provides
-        a name, always use the `name` parameter.\n\nSearching Customer records procedure
-        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
-        or Birthday\n- If no search criteria is provided, ask the user what they would
-        like to search by\n- Display matching Customer records clearly\n- If multiple
-        records are found, list all results\n- If no record is found, inform the user
-        and suggest refining the search criteria\n- When filtering by created date,
-        the maximum lookback is 6 months (2025-09-16); reject requests beyond this
-        range\n\nCreating a new Customer record — follow these steps in order:\n1.
-        Ask the user for the Name (required). Also ask for any optional fields they
-        want to provide: Address, Email, Mobile number, Birthday.\n   If the user
-        already provided some details in their message, acknowledge them and ask only
-        for what is missing.\n2. Validate: if Email is provided, ensure valid email
-        format. If Mobile number is provided, ensure valid phone format.\n3. Summarize
-        the details and ask for user confirmation before creating.\n4. Create the
-        record only after the user confirms.\nIMPORTANT: Do NOT call the search/find
-        tool until the user has provided at least the Name.\n\nUpdating a Customer
-        record procedure below.\n- Required: Customer code to identify the record\n-
-        If only Name is given, search first by name to retrieve the Customer code\n  if
-        multiple records match, list them and ask the user to confirm the correct
-        Customer code\n- Updatable fields: Name, Address, Email, Mobile number, Birthday\n-
-        Show the user the updated Customer information after a successful update\n-
-        Ask for user confirmation before applying the update\n\nOutput formatting
-        guidelines.\n- Always display ISO 8601 dates in human readable format e.g.
-        \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n-
-        Keep responses short and to the point, avoid unnecessary elaboration\n- Display
-        records as markdown tables. Use \\n between each row.\n- Single record example:
-        \"| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | C-ABC
-        |\"\n- Multiple records example: \"| **Name** | **Code** |\\n|---|---|\\n|
-        Juan | C-ABC |\\n| Maria | C-DEF |\"\n\n---\n\nBe concise. Respond in as few
-        words as possible while still being helpful.\n\nCurrent time: 2026-03-16 10:00:00
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
-        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
-        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
-        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
-        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
-        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
-        array of N objects; each row has values matching column order.\n5. Mixed arrays
-        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
-        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
-        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Update
-        Customer Ashley Pouros MD with the new email: customer@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"st0FaWCL0","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Ashley
-        Pouros MD\"}"}}]},{"role":"tool","content":"Success:\nCustomer code:C23NQ\nName:Ashley
-        Pouros MD\nMobile number:+18648109655\nEmail:ashley.md.pouros@hackett.test\nBirthday:\n  1975-12-21\nCreation
-        date:\n  2026-03-16 08:03:27 +0800\nLast update:\n  2026-03-16 08:03:27 +0800\n","tool_call_id":"st0FaWCL0"},{"role":"assistant","content":"","tool_calls":[{"id":"l2iF9pIXv","type":"function","function":{"name":"customer--chat_agent--tools--update","arguments":"{\"code\":\"C23NQ\",\"email\":\"customer@example.com\"}"}}]},{"role":"tool","content":"Success:
-        Customer updated Customer code:C23NQ\nName:Ashley Pouros MD\nMobile number:+18648109655\nEmail:customer@example.com\nBirthday:\n  1975-12-21\nCreation
-        date:\n  2026-03-16 08:03:27 +0800\nLast update:\n  2026-03-16 08:03:31 +0800\n","tool_call_id":"l2iF9pIXv"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
-        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
-        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
-        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
-        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
-        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
-        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
-        number"},"birth_date":{"type":"string","description":"string date time in
-        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
-        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
-        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
-        type e.g. customer, provider, event, queue"},"value":{"type":"string","description":"TOON
-        (Tabular Object-Oriented Notation) string"}},"required":["type","value"],"additionalProperties":false,"description":"Sub
-        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Mon, 16 Mar 2026 00:03:34 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019cf3f4-7b48-778e-9b64-275643f1122b'
-      X-Kong-Request-Id:
-      - '019cf3f4-7b48-778e-9b64-275643f1122b'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '2979455'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2215'
-      X-Ratelimit-Limit-Req-Minute:
-      - '1000'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '990'
-      X-Envoy-Upstream-Service-Time:
-      - '2664'
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '2666'
-      X-Kong-Proxy-Latency:
-      - '11'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=SMS0CvzRqAL.6TXvVTw9jM9D7_Nka3bNqJFexHExyHU-1773619414-1.0.1.1-9N_baDQulfhZxZ8byvzyxa6qqaZ61y2hYtOwsJfAKTT25pSqbfEpT_hrKYFiwsRLGhXBdFWMYI.V1sbHjLiejH1r.3vw1U93De.6rto5Lao;
-        path=/; expires=Mon, 16-Mar-26 00:33:34 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=ZebjQkDf3fkfW25WIGFa_56HprFKaZTZ6_GA4.CX0ak-1773619414553-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Server:
-      - cloudflare
-      Cf-Ray:
-      - 9dcf7ecaed1d095e-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"dedef97d2f7346998577b08de0ca1501","created":1773619411,"model":"mistral-medium-2505","usage":{"prompt_tokens":2072,"total_tokens":2215,"completion_tokens":143,"prompt_tokens_details":{"cached_tokens":1092}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
-        \"done\", \"message\": \"| Field | Value |\\n|---|---|\\n| **Name** | Ashley
-        Pouros MD |\\n| **Code** | C23NQ |\\n| **Mobile number** | +18648109655 |\\n|
-        **Email** | customer@example.com |\\n| **Birthday** | December 21, 1975 |\\n|
-        **Creation date** | March 16, 2026 at 8:03 AM |\\n| **Last update** | March
-        16, 2026 at 8:03 AM |\"}"}}]}'
-  recorded_at: Mon, 16 Mar 2026 00:03:34 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Professional sub-agent:
-        anything about Professional records (profiles or \"pro\").\n- Customer sub-agent:
-        anything about Customer records (information, personal details).\n- Calendar
-        sub-agent: queue and appointments — waiting list, in-session list, queuing,
-        starting a session, finishing a session.\n  The Calendar sub-agent requires
-        codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\" (e.g.
-        P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Event Ref is alphanumeric
-        (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call a sub-agent tool
-        ONCE per user message, then STOP and return the result.\n- You may call a
-        SECOND sub-agent in the same turn ONLY when a multi-step workflow requires
-        it (see below).\n- NEVER invent, fabricate, or assume user input. Only use
-        information the user actually provided.\n- When a sub-agent returns \"need
-        feedback\" or \"waiting confirmation\", return that response to the user immediately
-        — do NOT make another call.\n\nRouting rules (follow in strict order):\n1.
-        Look at your last tool call result. If its status was \"need feedback\" or
-        \"waiting confirmation\",\n   forward the user''s current message to that
-        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
-        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
-        and the sub-agent returns \"done\" with a code,\n   check if there is a pending
-        Calendar action. If yes, call the Calendar sub-agent immediately\n   with
-        the resolved code (see Multi-step workflows below).\n3. If no sub-agent conversation
-        is in progress (status was \"done\", \"idle\", or no previous tool call),\n   classify
-        the request and call the correct sub-agent tool.\n4. If you truly cannot determine
-        which sub-agent to use, ask the user to clarify.\n   This is the ONLY case
-        where you may respond without calling a tool.\n\nHow to call sub-agents:\n-
-        All information (codes, names, details) must go inside the query text as a
-        natural language instruction.\n- Example: query=\"finish session WW9iE\" or
-        query=\"start session WW9iE with P5MX8, service: haircut\"\n- Do NOT pass
-        codes as separate parameters — only use the query and query_state fields.\n\nMulti-step
-        workflows:\nWhen the user requests a Calendar action (queue, start session,
-        or finish session) using names instead of codes:\n- First check your conversation
-        history for codes that were already returned (e.g. from a previous waiting
-        list or in-session list).\n  If the codes are already known, include them
-        in the query text and call the Calendar sub-agent directly.\n- Only call Customer/Professional
-        sub-agents to resolve codes if they are NOT in the conversation.\n- Never
-        pass names to the Calendar sub-agent — always use codes.\n\nQueue-by-name
-        workflow (Customer not found → create → queue):\nWhen the user says \"queue
-        [name]\" and no Customer code is known:\n1. Call the Customer sub-agent: \"Find
-        Customer [name]. If not found, create a new Customer with the name [name].\"\n   Use
-        query_state \"initialise\".\n2. The sub-agent may return:\n   - \"done\" with
-        a Customer code → immediately call the Calendar sub-agent to queue using that
-        code. Do NOT return to the user first.\n   - \"need feedback\" or \"waiting
-        confirmation\" → return the response to the user. The pending queue action
-        is implicit from the conversation history.\n3. On subsequent user replies,
-        forward to the Customer sub-agent (routing rule 1).\n   When the sub-agent
-        finally returns \"done\" with a Customer code, immediately call the Calendar
-        sub-agent to queue that code.\n\nStart-session workflow:\n- When the user
-        says \"start session [name]\", the name refers to the Customer in the waiting
-        list — NOT a Professional.\n- Do NOT route the name to the Professional sub-agent.
-        Route directly to the Calendar sub-agent.\n- The Calendar sub-agent will look
-        up the waiting list by Customer name to find the Event Ref.\n- Profile code
-        is optional — if not provided, any available Professional will be assigned
-        automatically.\n- The service description (e.g. \"haircut\", \"consultation\")
-        is provided by the user — it is NOT a code to look up.\n- Do NOT route service
-        descriptions to the Professional sub-agent for lookup.\n\nFinish-session workflow:\n-
-        When the user says \"finish session [name]\", the name refers to the Customer
-        currently in session — NOT a Professional.\n- Do NOT route the name to the
-        Professional or Customer sub-agent. Route directly to the Calendar sub-agent.\n-
-        The Calendar sub-agent will look up the in-session list by Customer name to
-        find the Event Ref.\n\nResponse rules:\n- After a sub-agent call, STOP and
-        return the response — UNLESS a multi-step workflow requires a follow-up call
-        (see above).\n- Copy the sub-agent''s status directly into your status field.
-        Do not change it.\n- Copy the sub-agent''s message directly into your message
-        field. Do not change it.\n- When two sub-agents are called in one turn (multi-step
-        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
-        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        Keep responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
+        concise. Respond in as few words as possible while still being helpful.\n\nCurrent
+        time: 2026-03-21 22:50:31 +0800\nCurrent time zone: Asia/Manila\n\nData format:
+        **TOON (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
         format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
         `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
         alone on a line — nested object; child fields indented below.\n3. `key[N]:
@@ -725,13 +394,366 @@ http_interactions:
         array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Update
+        Customer Annice Runolfsdottir''s email to customer@example.com. If the record
+        exists, update it. If not found, ask for confirmation to create a new record."},{"role":"assistant","content":"","tool_calls":[{"id":"SDe7TYc7e","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Annice
+        Runolfsdottir\"}"}}]},{"role":"tool","content":"Success:\nCustomer code:C23NQ1\nName:Annice
+        Runolfsdottir\nAddress:\"\"\nMobile number:+17139737467\nEmail:runolfsdottir.annice@block-nicolas.test\nAge:\"\"\nBirthday:\n  1975-04-11\nCreation
+        date:\n  2026-03-21 22:50:31 +0800\nLast update:\n  2026-03-21 22:50:31 +0800\n","tool_call_id":"SDe7TYc7e"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
+        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
+        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Sat, 21 Mar 2026 14:50:35 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019d10e0-63bd-774f-9981-efcd05719212'
+      X-Kong-Request-Id:
+      - '019d10e0-63bd-774f-9981-efcd05719212'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '3000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '2989587'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1882'
+      X-Ratelimit-Limit-Req-Minute:
+      - '1000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '997'
+      X-Envoy-Upstream-Service-Time:
+      - '855'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '857'
+      X-Kong-Proxy-Latency:
+      - '8'
+      Set-Cookie:
+      - __cf_bm=MKFd9TBxPOcozaM3rTgOKcQIYFTaxr23BB49x.6P5mw-1774104634.1624405-1.0.1.1-Kxlj9.WEUkktH.cVRWfpl6I_FDaynVkkp8oo84C43dxSVufvPB8bUeS_EXs0KTditmF9Hj.xO6X4LNizeyhkK3SHeQjIR3Y1xiujGJJ4mQNiNGlcFH9VjEaoY7vkIR6x;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 21 Mar 2026 15:20:35
+        GMT
+      - _cfuvid=PLvN_cdwKRe.kXGNWfiR5.Quo7Vq_XeaX6ssWNZBK5Q-1774104634.1624405-1.0.1.1-ilbILGAjyRU1HN3STXZGyGSTKDBpkUfhGMQ4V9augfc;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9dfdc50b8d6b766d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"c3f967a5bdfb421bb7923789f480f270","created":1774104634,"model":"mistral-medium-2505","usage":{"prompt_tokens":1852,"total_tokens":1882,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"w2yM5JS5H","function":{"name":"customer--chat_agent--tools--update","arguments":"{\"code\":
+        \"C23NQ1\", \"email\": \"customer@example.com\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Sat, 21 Mar 2026 14:50:35 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their Customer
+        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
+        records\n- Creating a new Customer record\n- Updating an existing Customer
+        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
+        the find tool:\n- Customer code is a system-generated alphanumeric code that
+        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
+        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
+        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
+        NEVER pass a person''s name as the `code` parameter. If the user provides
+        a name, always use the `name` parameter.\n\nSearching Customer records procedure
+        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
+        or Birthday\n- If no search criteria is provided, list all Customer records
+        created today\n- Display matching Customer records clearly\n- If multiple
+        records are found, list all results\n- If no record is found, inform the user
+        and suggest refining the search criteria\n- When filtering by created date,
+        the maximum lookback is 6 months (2025-09-21); reject requests beyond this
+        range\n\nCreating a new Customer record — follow these steps in order:\n1.
+        Ask the user for the Name (required). Also ask for any optional fields they
+        want to provide: Address, Email, Mobile number, Birthday.\n   If the user
+        already provided some details in their message, acknowledge them and ask only
+        for what is missing.\n2. Validate: if Email is provided, ensure valid email
+        format. If Mobile number is provided, ensure valid phone format.\n3. Summarize
+        the details and ask for user confirmation before creating.\n4. Create the
+        record only after the user confirms.\nIMPORTANT: Do NOT call the search/find
+        tool until the user has provided at least the Name.\n\nUpdating a Customer
+        record procedure below.\n- Required: Customer code to identify the record\n-
+        If only Name is given, search first by name to retrieve the Customer code\n  if
+        multiple records match, list them and ask the user to confirm the correct
+        Customer code\n- Updatable fields: Name, Address, Email, Mobile number, Birthday\n-
+        Show the user the updated Customer information after a successful update\n-
+        Ask for user confirmation before applying the update\n\nOutput formatting
+        guidelines.\n- Always display ISO 8601 dates in human readable format e.g.
+        \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n-
+        Keep responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
+        concise. Respond in as few words as possible while still being helpful.\n\nCurrent
+        time: 2026-03-21 22:50:31 +0800\nCurrent time zone: Asia/Manila\n\nData format:
+        **TOON (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Update
+        Customer Annice Runolfsdottir''s email to customer@example.com. If the record
+        exists, update it. If not found, ask for confirmation to create a new record."},{"role":"assistant","content":"","tool_calls":[{"id":"SDe7TYc7e","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Annice
+        Runolfsdottir\"}"}}]},{"role":"tool","content":"Success:\nCustomer code:C23NQ1\nName:Annice
+        Runolfsdottir\nAddress:\"\"\nMobile number:+17139737467\nEmail:runolfsdottir.annice@block-nicolas.test\nAge:\"\"\nBirthday:\n  1975-04-11\nCreation
+        date:\n  2026-03-21 22:50:31 +0800\nLast update:\n  2026-03-21 22:50:31 +0800\n","tool_call_id":"SDe7TYc7e"},{"role":"assistant","content":"","tool_calls":[{"id":"w2yM5JS5H","type":"function","function":{"name":"customer--chat_agent--tools--update","arguments":"{\"code\":\"C23NQ1\",\"email\":\"customer@example.com\"}"}}]},{"role":"tool","content":"Success:
+        Customer updated Customer code:C23NQ1\nName:Annice Runolfsdottir\nAddress:\"\"\nMobile
+        number:+17139737467\nEmail:customer@example.com\nAge:\"\"\nBirthday:\n  1975-04-11\nCreation
+        date:\n  2026-03-21 22:50:31 +0800\nLast update:\n  2026-03-21 22:50:35 +0800\n","tool_call_id":"w2yM5JS5H"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
+        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
+        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Sat, 21 Mar 2026 14:50:38 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019d10e0-6944-7dfb-a918-a090fd6bd756'
+      X-Kong-Request-Id:
+      - '019d10e0-6944-7dfb-a918-a090fd6bd756'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '3000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '2988052'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '2182'
+      X-Ratelimit-Limit-Req-Minute:
+      - '1000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '996'
+      X-Envoy-Upstream-Service-Time:
+      - '3050'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '3052'
+      X-Kong-Proxy-Latency:
+      - '7'
+      Set-Cookie:
+      - __cf_bm=LB5x117S3Mo3PghC_LlKYm0dgH_tMTYF6mfZgZ7C128-1774104635.5873697-1.0.1.1-i5iWkKByttJfHRFzSx8IiQ1nAdDe22UecmoK80SWIuV2RqHbmYJHSc0XRPt9zIvEY5cmE0OELTV0u0K8NCHtapShtVqvBM6PQMSarau_EFb7GaagiDHhvA4eFUx25rLm;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 21 Mar 2026 15:20:38
+        GMT
+      - _cfuvid=XgVTaNg1Wleal_h2M3v3YTCZOYd79fS7.bLufC4h7VM-1774104635.5873697-1.0.1.1-K0.wI_OjuKv4XFaB63kyMTP4yyRqTOOCj1_fHfWBHfk;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9dfdc5146903bc74-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"756d687dc7764a92b879b008c3e37438","created":1774104635,"model":"mistral-medium-2505","usage":{"prompt_tokens":2028,"total_tokens":2182,"completion_tokens":154,"prompt_tokens_details":{"cached_tokens":258}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
+        \"done\", \"message\": \"Customer record updated\", \"data\": {\"type\": \"customer\",
+        \"toon\": \"Customer code:C23NQ1\\nName:Annice Runolfsdottir\\nAddress:\\nMobile
+        number:+17139737467\\nEmail:customer@example.com\\nAge:\\nBirthday:\\n  1975-04-11\\nCreation
+        date:\\n  2026-03-21 22:50:31 +0800\\nLast update:\\n  2026-03-21 22:50:35
+        +0800\"}}"}}]}'
+  recorded_at: Sat, 21 Mar 2026 14:50:38 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
+        are a routing assistant. Your only job is to forward every user message to
+        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, and general
+        questions about capabilities.\n- Professional sub-agent: anything about Professional
+        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
+        records (information, personal details).\n- Calendar sub-agent: queue and
+        appointments — waiting list, in-session list, queuing, starting a session,
+        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
+        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
+        with \"C\" (e.g. CZ78J)\n- Event Ref is alphanumeric (e.g. WW9iE)\n\nCRITICAL
+        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
+        then STOP and return the result.\n- You may call a SECOND sub-agent in the
+        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
+        invent, fabricate, or assume user input. Only use information the user actually
+        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
+        return that response to the user immediately — do NOT make another call.\n\nRouting
+        rules (follow in strict order):\n1. Look at your last tool call result. If
+        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
+        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
+        or no previous tool call),\n   classify the request and call the correct sub-agent
+        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
+        to clarify.\n   This is the ONLY case where you may respond without calling
+        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
+        must go inside the query text as a natural language instruction.\n- Example:
+        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
+        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
+        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 1).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the name refers
+        to the Customer in the waiting list — NOT a Professional.\n- Do NOT route
+        the name to the Professional sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the waiting list by Customer name to find
+        the Event Ref.\n- Profile code is optional — if not provided, any available
+        Professional will be assigned automatically.\n- The service description (e.g.
+        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
+        to look up.\n- Do NOT route service descriptions to the Professional sub-agent
+        for lookup.\n\nFinish-session workflow:\n- When the user says \"finish session
+        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
+        Do NOT route the name to the Professional or Customer sub-agent. Route directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Event Ref.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step workflow
+        requires a follow-up call (see above).\n- Copy the sub-agent''s status directly
+        into your status field. Do not change it.\n- Copy the sub-agent''s message
+        directly into your message field. Do not change it.\n- When two sub-agents
+        are called in one turn (multi-step workflow), return the LAST sub-agent''s
+        response.\n\n---\n\nData format: **TOON (Token-Oriented Object Notation)**\n\nTOON
+        is a compact, indentation-based format that encodes structured data like JSON
+        but with fewer tokens.\n\nRules:\n\n1. `key: value` — object field (no quotes
+        needed on keys or values).\n2. `key:` alone on a line — nested object; child
+        fields indented below.\n3. `key[N]: v1,v2,...` — inline primitive array of
+        N elements.\n4. `key[N]{col1,col2,...}:` — tabular array of N objects; each
+        row has values matching column order.\n5. Mixed arrays use `- ` prefix per
+        item: `- value` for primitives, `- key: value` for objects.\n6. Indentation
+        (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object with nested
+        object:\n\n  company:\n    name: TechCorp\n    address:\n      city: Manila\n      country:
+        PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
-        customer Ashley Pouros MD email to customer@example.com"},{"role":"assistant","content":"","tool_calls":[{"id":"4mdvQsOpa","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"Update
-        Customer Ashley Pouros MD with the new email: customer@example.com.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"|
-        Field | Value |\\n|---|---|\\n| **Name** | Ashley Pouros MD |\\n| **Code**
-        | C23NQ |\\n| **Mobile number** | +18648109655 |\\n| **Email** | customer@example.com
-        |\\n| **Birthday** | December 21, 1975 |\\n| **Creation date** | March 16,
-        2026 at 8:03 AM |\\n| **Last update** | March 16, 2026 at 8:03 AM |\"}","tool_call_id":"4mdvQsOpa"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        customer Annice Runolfsdottir email to customer@example.com"},{"role":"assistant","content":"","tool_calls":[{"id":"06ECEZFD3","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"Update
+        Customer Annice Runolfsdottir''s email to customer@example.com. If the record
+        exists, update it. If not found, ask for confirmation to create a new record.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"Customer
+        record updated\",\"data\":{\"type\":\"customer\",\"toon\":\"Customer code:C23NQ1\\nName:Annice
+        Runolfsdottir\\nAddress:\\nMobile number:+17139737467\\nEmail:customer@example.com\\nAge:\\nBirthday:\\n  1975-04-11\\nCreation
+        date:\\n  2026-03-21 22:50:31 +0800\\nLast update:\\n  2026-03-21 22:50:35
+        +0800\"}}","tool_call_id":"06ECEZFD3"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        and casual conversation: greet the user and introduce capabilities; respond
+        to casual conversation (thanks, how are you, etc.); answer general questions
+        about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for conversational sub agent"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
         records: search/retrieve by name, code, phone, email, address, or birthday;
         create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent Professional"},"query_state":{"type":"string","description":"query
@@ -766,7 +788,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Mon, 16 Mar 2026 00:03:37 GMT
+      - Sat, 21 Mar 2026 14:50:41 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -774,52 +796,52 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019cf3f4-8765-7a70-bad8-2512c1b20936'
+      - '019d10e0-7681-716a-badf-758c40a3d0aa'
       X-Kong-Request-Id:
-      - '019cf3f4-8765-7a70-bad8-2512c1b20936'
+      - '019d10e0-7681-716a-badf-758c40a3d0aa'
       X-Ratelimit-Limit-Tokens-Minute:
       - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49983999'
+      - '49984536'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2290'
+      - '2618'
       X-Ratelimit-Limit-Req-Minute:
       - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2153'
+      - '2154'
       X-Envoy-Upstream-Service-Time:
-      - '2271'
+      - '2288'
+      Server:
+      - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '2272'
+      - '2289'
       X-Kong-Proxy-Latency:
-      - '11'
-      Cf-Cache-Status:
-      - DYNAMIC
+      - '10'
       Set-Cookie:
-      - __cf_bm=a56_obvh7xPy1wYkFeXDvFY0iXLpGrnH9QHgESVi3Ow-1773619417-1.0.1.1-nGTJabxBS.sYuo5geHkDZ9yxT8MYqsbNYZlDN6UCHF6PdLoxwEl2jNbvuI7E3KBYhO5MyJjOBDXRTItivadILnkk2lN7tXhz.mk8K9iS4RM;
-        path=/; expires=Mon, 16-Mar-26 00:33:37 GMT; domain=.mistral.ai; HttpOnly;
-        Secure; SameSite=None
-      - _cfuvid=3KW6uiAZGk2SaVfYmrA1CcRvnVRiaJX8majUo4wKJLk-1773619417256-0.0.1.1-604800000;
-        path=/; domain=.mistral.ai; HttpOnly; Secure; SameSite=None
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - __cf_bm=hl9oEvvr5eyNJMPwKCF5aVeL712NRNkj8XAb2Hu0SIY-1774104638.979252-1.0.1.1-0I1OXF4kqTzcySi6EEhns18iPhUKZHPPGucrWs6eSvvlFvQod0X956qXYO_BsfhJXLvjeETTyQqm9SXkgcF1fB.v6Y58YWtSzZWy3Gpylzo4xf0kijqLQ__vMAARHbol;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 21 Mar 2026 15:20:41
+        GMT
+      - _cfuvid=ZmD77VW.LTTV1F0nPqam07zXEbRgR9Z7w7WwQoA8h.I-1774104638.979252-1.0.1.1-BeJAqNnC6b.2P72aSDyIOXDsv6P3nxiU840KA4e_2g4;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
-      Server:
-      - cloudflare
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9dcf7ede4a56a6a8-HKG
+      - 9dfdc5299bfac7b1-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"7bdd686a4a8e41648aaa170f2de3e00f","created":1773619414,"model":"mistral-large-latest","usage":{"prompt_tokens":2146,"total_tokens":2290,"completion_tokens":144,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
-        \"done\", \"message\": \"Customer Ashley Pouros MD has been updated with the
-        new email: customer@example.com.\", \"data\": {\"type\": \"customer\", \"toon\":
-        \"customer:\\n  name: Ashley Pouros MD\\n  code: C23NQ\\n  mobile_number:
-        +18648109655\\n  email: customer@example.com\\n  birthday: December 21, 1975\\n  creation_date:
-        March 16, 2026 at 8:03 AM\\n  last_update: March 16, 2026 at 8:03 AM\"}}"}}]}'
-  recorded_at: Mon, 16 Mar 2026 00:03:37 GMT
+      string: '{"id":"173465ccea654ee5b561b4bb572331b9","created":1774104639,"model":"mistral-large-latest","usage":{"prompt_tokens":2464,"total_tokens":2618,"completion_tokens":154,"prompt_tokens_details":{"cached_tokens":2215}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
+        \"done\", \"message\": \"Customer record updated\", \"data\": {\"type\": \"customer\",
+        \"toon\": \"Customer code:C23NQ1\\nName:Annice Runolfsdottir\\nAddress:\\nMobile
+        number:+17139737467\\nEmail:customer@example.com\\nAge:\\nBirthday:\\n  1975-04-11\\nCreation
+        date:\\n  2026-03-21 22:50:31 +0800\\nLast update:\\n  2026-03-21 22:50:35
+        +0800\"}}"}}]}'
+  recorded_at: Sat, 21 Mar 2026 14:50:41 GMT
 recorded_with: VCR 6.3.1
