@@ -35,7 +35,8 @@ module Assistant
       Jbuilder.new do |json|
         json.thinking false if assistant?
         json.reply do
-          json.extract!(self, :id, :role, :created_at, :content, :content_raw)
+          json.extract!(self, :id, :role, :created_at)
+          json.content content.presence || content_raw
           json.text resolve_text
           json.time (created_at.to_f * 1000).to_i
         end

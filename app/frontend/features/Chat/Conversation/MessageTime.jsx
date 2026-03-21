@@ -21,11 +21,25 @@ const CALENDAR_OPTIONS = {
   },
 }
 
+export function relativeDateFormat(date) {
+  return (
+    date.isToday()
+      ? date.fromNow()
+      : date.calendar(null, CALENDAR_OPTIONS)
+  )
+}
+
+export function fullDateFormat(date) {
+  return (
+    date.year() === dayjs().year()
+      ? date.format("MMMM Do [at] h:mm A")
+      : date.format("MMMM D, YYYY [at] h:mm A")
+  )
+}
+
 const FORMATS = [
-  (date) => date.isToday() ? date.fromNow() : date.calendar(null, CALENDAR_OPTIONS),
-  (date) => date.year() === dayjs().year()
-    ? date.format("MMMM Do [at] h:mm A")
-    : date.format("MMMM D, YYYY [at] h:mm A"),
+  relativeDateFormat,
+  fullDateFormat
 ]
 
 export function MessageTime({ time, align = "left", className = "" }) {

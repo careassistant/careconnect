@@ -31,7 +31,7 @@ module Customer
 
       Searching #{Customer.t(:term)} records procedure below.
       - You can search by #{Customer.t(:full_name)}, #{Customer.t(:code)}, #{Customer.t(:msisdn)}, #{Customer.t(:email)}, #{Customer.t(:full_address)}, or #{Customer.t(:birth_date)}
-      - If no search criteria is provided, ask the user what they would like to search by
+      - If no search criteria is provided, list all #{Customer.t(:term)} records created today
       - Display matching #{Customer.t(:term)} records clearly
       - If multiple records are found, list all results
       - If no record is found, inform the user and suggest refining the search criteria
@@ -56,10 +56,6 @@ module Customer
       Output formatting guidelines.
       - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
       - Keep responses short and to the point, avoid unnecessary elaboration
-      - Display records as markdown tables. Use \\n between each row.
-      - Single record example: "| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | C-ABC |"
-      - Multiple records example: "| **Name** | **Code** |\\n|---|---|\\n| Juan | C-ABC |\\n| Maria | C-DEF |"
-
       ---
 
       Be concise. Respond in as few words as possible while still being helpful.

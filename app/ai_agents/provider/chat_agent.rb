@@ -54,10 +54,6 @@ module Provider
       Output formatting guidelines.
       - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
       - Keep responses short and to the point, avoid unnecessary elaboration
-      - Display records as markdown tables. Use \\n between each row.
-      - Single record example: "| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | P-ABC |"
-      - Multiple records example: "| **Name** | **Code** |\\n|---|---|\\n| Juan | P-ABC |\\n| Maria | P-DEF |"
-
       ---
 
       Be concise. Respond in as few words as possible while still being helpful.

@@ -24,9 +24,11 @@ def chat_messages_tool_calls
   (messages + tool_calls).sort_by(&:first)
 end
 
-def chat(message)
+def chat(message = nil)
   @chat ||= Assistant::ChatAI.find_or_create_by!(account: Account.first)
   start_at = Time.current
+  return @chat if message.nil?
+
   @response = @chat.ask(message)
   seconds = Time.current - start_at
   if @response.content.present?

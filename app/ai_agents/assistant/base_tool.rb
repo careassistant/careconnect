@@ -11,7 +11,7 @@ module Assistant
       string :message, description: "Sub agent Response"
       object :data, description: "Sub agent Structured data returned by tools", required: false do
         string :type, description: "record type e.g. customer, provider, event, queue"
-        string :value, description: "TOON (Tabular Object-Oriented Notation) string"
+        string :toon, description: "TOON (Tabular Object-Oriented Notation) string"
       end
     end
 
@@ -31,14 +31,6 @@ module Assistant
           - "need feedback" — you need more information from the user.
           - "waiting confirmation" — all data collected, asking user to confirm (yes/no).
           - "done" — task completed. Include a full table of the record created, updated, or found.
-
-          Data object rules:
-          - Always populate the data object when a tool returns record data.
-          - Set data.type to the record type (e.g. "customer", "provider", "event", "queue", "session").
-          - data.collection is an array of arrays. Each inner array represents one record.
-          - Each record is an array of {label, value} pairs — one pair per field.
-          - Example with 2 records: collection = [[{label:"Name",value:"Juan"},{label:"Code",value:"P-ABC"}],[{label:"Name",value:"Maria"},{label:"Code",value:"P-DEF"}]]
-          - Use the exact field names and values from the tool result — do not rename or omit fields.
         PROMPT
       end
     end

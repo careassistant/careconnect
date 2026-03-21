@@ -112,6 +112,7 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
               ref={virtualizer.measureElement}
               item={item}
               msg={messages[item.index]}
+              isLast={item.index === messages.length - 1}
               scrollMargin={virtualizer.options.scrollMargin}
             />
           ))}
