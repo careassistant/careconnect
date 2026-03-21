@@ -1,0 +1,44 @@
+import { useState } from "react"
+import dayjs from "dayjs"
+import relativeTime from "dayjs/plugin/relativeTime"
+import calendar from "dayjs/plugin/calendar"
+import isToday from "dayjs/plugin/isToday"
+import advancedFormat from "dayjs/plugin/advancedFormat"
+
+dayjs.extend(relativeTime)
+dayjs.extend(calendar)
+dayjs.extend(isToday)
+dayjs.extend(advancedFormat)
+
+const CALENDAR_OPTIONS = {
+  sameDay: '[Today at] h:mm A',
+  lastDay: '[Yesterday at] h:mm A',
+  lastWeek: 'dddd [at] h:mm A',
+  sameElse: function() {
+    return this.year() === dayjs().year()
+      ? this.format('MMMM Do')
+      : this.format('MMMM D, YYYY')
+  },
+}
+
+const FORMATS = [
+  (date) => date.isToday() ? date.fromNow() : date.calendar(null, CALENDAR_OPTIONS),
+  (date) => date.year() === dayjs().year()
+    ? date.format("MMMM Do [at] h:mm A")
+    : date.format("MMMM D, YYYY [at] h:mm A"),
+]
+
+export function MessageTime({ time, align = "left", className = "" }) {
+  const [format, setFormat] = useState(0)
+  const date = dayjs(time)
+
+  return (
+    <p
+      className={`mt-1 text-xs text-zinc-400 select-none ${align === "right" ? "text-right" : ""} ${className}`}
+      onClick={() => setFormat((format + 1) % FORMATS.length)}
+      onMouseLeave={() => setFormat(0)}
+    >
+      {FORMATS[format](date)}
+    </p>
+  )
+}

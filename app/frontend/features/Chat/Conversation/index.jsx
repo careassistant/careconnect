@@ -6,10 +6,12 @@ import { ThinkingIndicator } from "./ThinkingIndicator"
 import { Header } from "../Header"
 import { fetchMessages, PAGE_SIZE } from "./fetchMessages"
 import { VirtualRow } from "./VirtualRow"
+import i18n from "@/i18n"
 
 export const Conversation = forwardRef(function Conversation({ thinking, sending }, ref) {
   const listRef = useRef(null);
   const scrollMarginRef = useRef(0);
+  const lastMessageIdRef = useRef(null);
   const queryClient = useQueryClient();
 
   const {
@@ -62,10 +64,15 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
   });
 
   useEffect(() => {
-    if (messages.length > 0) {
-      virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "smooth" });
+    if (messages.length === 0) return
+    const lastId = messages[messages.length - 1]?.id
+    const isNewMessage = lastId !== lastMessageIdRef.current
+    lastMessageIdRef.current = lastId
+
+    if (isNewMessage) {
+      virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "smooth" })
     }
-  }, [messages.length, thinking, sending]);
+  }, [messages, thinking, sending]);
 
   return (
     <>
@@ -77,7 +84,7 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
             disabled={isFetchingPreviousPage}
             className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           >
-            {isFetchingPreviousPage ? 'Loading...' : 'Load older messages'}
+            {isFetchingPreviousPage ? i18n.t('care_connect.chat.loading') : i18n.t('care_connect.chat.load_older_messages')}
           </button>
         )}
       </div>

@@ -31,6 +31,7 @@ gem "hiredis"
 gem "redis"
 gem "icalendar" # https://stackoverflow.com/a/40407600
 gem "ice_cube"
+gem "i18n-js"
 gem "importmap-rails"
 gem "informers" # "transformers-rb"
 gem "jbuilder"

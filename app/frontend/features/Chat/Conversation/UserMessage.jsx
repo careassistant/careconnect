@@ -1,4 +1,5 @@
 import { UserAvatar } from "./UserAvatar"
+import { MessageTime } from "./MessageTime"
 
 export function UserMessage({ text, time, avatar = false }) {
   return (
@@ -9,7 +10,7 @@ export function UserMessage({ text, time, avatar = false }) {
         </div>
         { avatar && <UserAvatar /> }
       </div>
-      <p className={ `mt-1 ${avatar && 'pr-10'} text-right text-xs text-zinc-400` }>{time}</p>
+      <MessageTime time={time} align="right" className={avatar ? 'pr-10' : ''} />
     </div>
   )
 }

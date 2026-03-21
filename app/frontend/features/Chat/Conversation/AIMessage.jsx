@@ -1,4 +1,5 @@
 import { AIAvatar } from "./AIAvatar"
+import { MessageTime } from "./MessageTime"
 
 export function AIMessage({ text, time, avatar = false }) {
   return (
@@ -9,7 +10,7 @@ export function AIMessage({ text, time, avatar = false }) {
           {text}
         </div>
       </div>
-      <p className={`mt-1 ${avatar && 'pl-10'} text-xs text-zinc-400`}>{time}</p>
+      <MessageTime time={time} className={avatar ? 'pl-10' : ''} />
     </div>
   )
 }
