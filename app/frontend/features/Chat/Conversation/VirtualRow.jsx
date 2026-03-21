@@ -17,9 +17,9 @@ export const VirtualRow = forwardRef(function VirtualRow({ item, msg, scrollMarg
     >
       <div className="px-4 py-2">
         {msg.role === "assistant" ? (
-          <AIMessage text={msg.text} time={msg.time} />
+          <AIMessage message={msg} />
         ) : (
-          <UserMessage text={msg.text} time={msg.time} />
+          <UserMessage message={msg} />
         )}
       </div>
     </div>

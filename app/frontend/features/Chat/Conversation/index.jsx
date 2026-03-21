@@ -6,8 +6,8 @@ import { ThinkingIndicator } from "./ThinkingIndicator"
 import { Header } from "../Header"
 import { fetchMessages, PAGE_SIZE } from "./fetchMessages"
 import { VirtualRow } from "./VirtualRow"
-import i18n from "@/i18n"
-import { ChevronDownIcon } from "@heroicons/react/24/solid"
+import { ScrollToBottom } from "./ScrollToBottom"
+import { LoadOlderMessages } from "./LoadOlderMessages"
 
 export const Conversation = forwardRef(function Conversation({ thinking, sending }, ref) {
   const listRef = useRef(null);
@@ -97,15 +97,10 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
       {status === 'success' && messages.length === 0 && <Header />}
       <div className="px-4 py-2 relative w-[95%] mx-auto text-center">
         {hasPreviousPage && (
-          <button
-            onClick={loadOlder}
-            disabled={isFetchingPreviousPage}
-            className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          >
-            {isFetchingPreviousPage ? i18n.t('care_connect.chat.loading') : i18n.t('care_connect.chat.load_older_messages')}
-          </button>
+          <LoadOlderMessages onClick={loadOlder} loading={isFetchingPreviousPage} />
         )}
       </div>
+
       <div ref={listRef}>
         <div
           className="relative w-[95%] mx-auto"
@@ -122,16 +117,7 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
           ))}
         </div>
 
-
-        {showScrollBottom && (
-          <button
-            onClick={scrollToBottom}
-            className="sticky ml-auto mr-[35px] bottom-[190px] right-6 z-10 flex items-center gap-1.5 rounded-full bg-white/60 backdrop-blur-md px-3 py-1.5 shadow-md ring-1 ring-zinc-200/50 hover:bg-white/80 dark:bg-zinc-800/60 dark:ring-zinc-700/50 dark:hover:bg-zinc-800/80 transition-opacity"
-          >
-            <ChevronDownIcon className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{i18n.t('care_connect.chat.scroll_to_bottom')}</span>
-          </button>
-        )}
+        {showScrollBottom && <ScrollToBottom onClick={scrollToBottom} />}
       </div>
 
       <div className="px-4 py-2 relative w-[95%] mx-auto">
