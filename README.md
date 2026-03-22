@@ -197,6 +197,12 @@ RERECORD_CASSETTES=1 bundle exec rspec --tag=deepseek spec/ai_agents/provider/op
 OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES bundle exec rspec --bisect --seed
 ```
 
+## React / Jest
+
+```sh
+npx jest
+```
+
 # Semantic Logging
 
 https://logger.rocketjob.io/api.html

@@ -143,7 +143,7 @@ describe('ChatBox', () => {
       act(() => { handler({ preventDefault: jest.fn() }) })
 
       const insertedText = $createTextNode.mock.calls.at(-1)[0]
-      expect(insertedText).toBe('queue new customer ')
+      expect(insertedText).toBe('queue new customer')
     })
 
     it('hides autocomplete when no match', () => {
