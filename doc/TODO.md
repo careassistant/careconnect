@@ -69,6 +69,12 @@
     - [ ] models
     - [ ] migrations
 
+- [ ] [Commerce module](https://claude.ai/share/aadb6109-e6c4-46c2-ba28-511196d94a81)
+  - [ ] orders
+    - [ ] belongs to staff
+  - [ ] invoices
+    - [ ] invoice item is order id
+
 ## [!] Research vLLM vs ollama
 
 https://aws.amazon.com/blogs/machine-learning/serving-llms-using-vllm-and-amazon-ec2-instances-with-aws-ai-chips/
