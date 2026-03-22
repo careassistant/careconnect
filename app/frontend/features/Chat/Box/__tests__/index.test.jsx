@@ -1,7 +1,16 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChatBox } from '../index'
+import { AutocompleteProvider } from '../../AutocompleteContext'
 import { mockEditor } from '@lexical/react/LexicalComposerContext'
+
+function renderChatBox(props = {}) {
+  return render(
+    <AutocompleteProvider>
+      <ChatBox {...props} />
+    </AutocompleteProvider>
+  )
+}
 
 describe('ChatBox', () => {
   beforeEach(() => {
@@ -9,17 +18,17 @@ describe('ChatBox', () => {
   })
 
   it('renders the placeholder text', () => {
-    render(<ChatBox />)
+    renderChatBox()
     expect(screen.getByText('Type a message...')).toBeInTheDocument()
   })
 
   it('renders the send button', () => {
-    render(<ChatBox />)
+    renderChatBox()
     expect(screen.getByRole('button')).toBeInTheDocument()
   })
 
   it('focuses the editor when the container is clicked', async () => {
-    render(<ChatBox />)
+    renderChatBox()
     const user = userEvent.setup()
     const container = screen.getByText('Type a message...').closest('div[class*="rounded-2xl"]') ||
       document.querySelector('[class*="rounded-2xl"]')
@@ -36,7 +45,7 @@ describe('ChatBox', () => {
     })
 
     const onSubmit = jest.fn()
-    render(<ChatBox onSubmit={onSubmit} />)
+    renderChatBox({ onSubmit })
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('button'))
@@ -45,14 +54,286 @@ describe('ChatBox', () => {
   })
 
   it('applies custom className', () => {
-    const { container } = render(<ChatBox className="custom-class" />)
+    const { container } = renderChatBox({ className: "custom-class" })
     expect(container.firstChild).toHaveClass('custom-class')
   })
 
   it('applies minHeight style to the editor wrapper', () => {
-    render(<ChatBox minHeight={100} />)
+    renderChatBox({ minHeight: 100 })
     const editorWrapper = document.querySelector('[style*="min-height"]') ||
       document.querySelector('[style]')
     expect(editorWrapper).toBeTruthy()
+  })
+
+  describe('Autocomplete', () => {
+    function simulateTyping(text) {
+      const { $getRoot } = require('lexical')
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => text),
+        clear: jest.fn(),
+        append: jest.fn(),
+      })
+
+      const listener = mockEditor.updateListeners[mockEditor.updateListeners.length - 1]
+      act(() => {
+        listener({ editorState: { read: (fn) => fn() } })
+      })
+    }
+
+    function getAutocomplete() {
+      return screen.queryByLabelText('autocomplete')
+    }
+
+    it('does not show autocomplete when input is empty', () => {
+      renderChatBox()
+      simulateTyping('')
+      expect(getAutocomplete()).not.toBeInTheDocument()
+    })
+
+    it('shows first suggestion on Tab when input is empty', () => {
+      renderChatBox()
+      simulateTyping('')
+
+      const handler = mockEditor.registeredCommands.get('KEY_TAB_COMMAND')
+      act(() => { handler({ preventDefault: jest.fn() }) })
+
+      const autocomplete = getAutocomplete()
+      expect(autocomplete).toBeInTheDocument()
+      expect(autocomplete).toHaveTextContent('list available professionals')
+    })
+
+    it('shows ghost text completion for the first match', () => {
+      renderChatBox()
+      simulateTyping('show')
+
+      const autocomplete = getAutocomplete()
+      expect(autocomplete).toBeInTheDocument()
+      expect(autocomplete).toHaveTextContent('customers')
+    })
+
+    it('shows match count badge when multiple matches exist', () => {
+      renderChatBox()
+      simulateTyping('s')
+
+      expect(screen.getByText('1/2')).toBeInTheDocument()
+    })
+
+    it('does not show count badge for a single match', () => {
+      renderChatBox()
+      simulateTyping('queue')
+
+      expect(getAutocomplete()).toBeInTheDocument()
+      expect(screen.queryByText(/\d+\/\d+/)).not.toBeInTheDocument()
+    })
+
+    it('shows label in ghost text but inserts value on confirm', () => {
+      const { $getRoot, $createTextNode } = require('lexical')
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => 'queue'),
+        clear: jest.fn(),
+        append: jest.fn(),
+      })
+
+      renderChatBox()
+      simulateTyping('queue')
+
+      expect(getAutocomplete()).toHaveTextContent('new customer [name]')
+
+      const handler = mockEditor.registeredCommands.get('KEY_ENTER_COMMAND')
+      act(() => { handler({ preventDefault: jest.fn() }) })
+
+      const insertedText = $createTextNode.mock.calls.at(-1)[0]
+      expect(insertedText).toBe('queue new customer')
+    })
+
+    it('hides autocomplete when no match', () => {
+      renderChatBox()
+      simulateTyping('xyz')
+      expect(getAutocomplete()).not.toBeInTheDocument()
+    })
+
+    it('hides autocomplete when input exactly matches a suggestion label', () => {
+      renderChatBox()
+      simulateTyping('show customers')
+      expect(getAutocomplete()).not.toBeInTheDocument()
+    })
+
+    it('places cursor at end of text after confirming a suggestion', () => {
+      const { $getRoot, $createTextNode } = require('lexical')
+      const mockSelectEnd = jest.fn()
+      $createTextNode.mockReturnValue({ selectEnd: mockSelectEnd })
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => 'queue'),
+        clear: jest.fn(),
+        append: jest.fn(),
+      })
+
+      renderChatBox()
+      simulateTyping('queue')
+
+      const handler = mockEditor.registeredCommands.get('KEY_ENTER_COMMAND')
+      act(() => { handler({ preventDefault: jest.fn() }) })
+
+      expect(mockSelectEnd).toHaveBeenCalled()
+    })
+
+    describe('keyboard navigation', () => {
+      function triggerKey(commandName) {
+        const handler = mockEditor.registeredCommands.get(commandName)
+        const event = { preventDefault: jest.fn() }
+        let result
+        act(() => { result = handler(event) })
+        return result
+      }
+
+      it('shows first suggestion by default', () => {
+        renderChatBox()
+        simulateTyping('s')
+
+        expect(getAutocomplete()).toHaveTextContent('how customers')
+      })
+
+      it('cycles to next suggestion on Tab with multiple matches', () => {
+        renderChatBox()
+        simulateTyping('s')
+
+        triggerKey('KEY_TAB_COMMAND')
+
+        expect(getAutocomplete()).toHaveTextContent('tart haircut session [customer name]')
+        expect(screen.getByText('2/2')).toBeInTheDocument()
+      })
+
+      it('confirms suggestion on Tab with single match', () => {
+        renderChatBox()
+        simulateTyping('show')
+
+        triggerKey('KEY_TAB_COMMAND')
+
+        expect(mockEditor.update).toHaveBeenCalled()
+      })
+
+      it('cycles to next suggestion on ArrowDown', () => {
+        renderChatBox()
+        simulateTyping('s')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+
+        expect(getAutocomplete()).toHaveTextContent('tart haircut session [customer name]')
+      })
+
+      it('wraps around to first suggestion after last', () => {
+        renderChatBox()
+        simulateTyping('s')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+
+        expect(getAutocomplete()).toHaveTextContent('how customers')
+        expect(screen.getByText('1/2')).toBeInTheDocument()
+      })
+
+      it('wraps to last suggestion on ArrowUp from first', () => {
+        renderChatBox()
+        simulateTyping('s')
+
+        triggerKey('KEY_ARROW_UP_COMMAND')
+
+        expect(getAutocomplete()).toHaveTextContent('tart haircut session [customer name]')
+      })
+
+      it('moves up through suggestions with ArrowUp', () => {
+        renderChatBox()
+        simulateTyping('s')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        triggerKey('KEY_ARROW_UP_COMMAND')
+
+        expect(getAutocomplete()).toHaveTextContent('how customers')
+      })
+
+      it('confirms selected suggestion with Enter', () => {
+        renderChatBox()
+        simulateTyping('show')
+
+        triggerKey('KEY_ENTER_COMMAND')
+
+        expect(mockEditor.update).toHaveBeenCalled()
+      })
+
+      it('confirms selected suggestion with ArrowRight', () => {
+        renderChatBox()
+        simulateTyping('show')
+
+        triggerKey('KEY_ARROW_RIGHT_COMMAND')
+
+        expect(mockEditor.update).toHaveBeenCalled()
+      })
+
+      it('resets to first suggestion when query changes', () => {
+        renderChatBox()
+        simulateTyping('s')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        expect(getAutocomplete()).toHaveTextContent('tart haircut session [customer name]')
+
+        simulateTyping('sh')
+
+        expect(getAutocomplete()).toHaveTextContent('ow customers')
+      })
+    })
+  })
+
+  describe('Toolbar', () => {
+    it('does not show toolbar when editor is not focused', () => {
+      renderChatBox()
+      expect(screen.queryByTitle('Customer queue')).not.toBeInTheDocument()
+      expect(screen.queryByTitle('Cash register')).not.toBeInTheDocument()
+      expect(screen.queryByTitle('Service professional')).not.toBeInTheDocument()
+    })
+
+    it('shows toolbar with 3 buttons when editor receives focus', () => {
+      renderChatBox()
+
+      const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
+      act(() => { focusHandler() })
+
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+      expect(screen.getByTitle('Cash register')).toBeInTheDocument()
+      expect(screen.getByTitle('Service professional')).toBeInTheDocument()
+    })
+
+    it('keeps toolbar visible when editor loses focus but mouse stays inside', () => {
+      renderChatBox()
+
+      const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
+      act(() => { focusHandler() })
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+
+      const blurHandler = mockEditor.registeredCommands.get('BLUR_COMMAND')
+      act(() => { blurHandler() })
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+    })
+
+    it('hides toolbar when clicking outside the chatbox', () => {
+      renderChatBox()
+
+      const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
+      act(() => { focusHandler() })
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+
+      fireEvent.mouseDown(document.body)
+      expect(screen.queryByTitle('Customer queue')).not.toBeInTheDocument()
+    })
+
+    it('keeps toolbar when clicking inside the chatbox', () => {
+      renderChatBox()
+
+      const focusHandler = mockEditor.registeredCommands.get('FOCUS_COMMAND')
+      act(() => { focusHandler() })
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+
+      fireEvent.mouseDown(screen.getByTitle('Customer queue'))
+      expect(screen.getByTitle('Customer queue')).toBeInTheDocument()
+    })
   })
 })

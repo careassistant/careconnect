@@ -24,13 +24,15 @@ def chat_messages_tool_calls
   (messages + tool_calls).sort_by(&:first)
 end
 
-def chat(message)
+def chat(message = nil)
   @chat ||= Assistant::ChatAI.find_or_create_by!(account: Account.first)
   start_at = Time.current
+  return @chat if message.nil?
+
   @response = @chat.ask(message)
   seconds = Time.current - start_at
   if @response.content.present?
-    content = JSON.parse(@response.content)
+    content = JSON.parse(@response.content) rescue @response.content
     puts "\n#{content['message']}\n"
     puts "> #{content['status'].purple} #{seconds}"
   else
@@ -44,3 +46,8 @@ rescue => e
 end
 
 def ask = chat
+
+def refresh_all_open_chat
+  @chat = nil
+  Assistant::Chat.status_open.map(&:status_closed!)
+end

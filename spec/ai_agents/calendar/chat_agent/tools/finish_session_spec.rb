@@ -54,7 +54,7 @@ RSpec.describe Calendar::ChatAgent::Tools::FinishSession, type: :model do
 
       it "returns a session ended message" do
         result = tool.execute(queue_id: in_session_event.queue_id)
-        expect(result).to include("Session ended")
+        expect(result).to include("finished session")
         expect(result).to include(in_session_event.customer.full_name)
       end
 

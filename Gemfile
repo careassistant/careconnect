@@ -31,6 +31,7 @@ gem "hiredis"
 gem "redis"
 gem "icalendar" # https://stackoverflow.com/a/40407600
 gem "ice_cube"
+gem "i18n-js"
 gem "importmap-rails"
 gem "informers" # "transformers-rb"
 gem "jbuilder"
@@ -47,6 +48,7 @@ gem "phonelib"
 gem "propshaft"
 gem "puma", ">= 5.0"
 gem "public_activity"
+gem "pry", "~> 0.14.0" # binding.pry
 gem "pry-rails" # Enable pry in console automatically
 gem "rails", "~> 8.0.1" # gem "rack-attack" gem "rails-healthcheck"
 gem "rails_semantic_logger"
@@ -76,6 +78,7 @@ group :development, :test do
   gem "faker"
   # gem "i18n-debug"
   gem "pgcli-rails"
+  gem "pry-byebug"
   gem "pry-doc"
   gem "pry-stack_explorer" # Enable pry in console automatically
   gem "rspec-rails"
@@ -93,6 +96,7 @@ group :development do
   gem "rubocop-performance", require: false
   gem "rubocop-rails", require: false
   gem "web-console"
+  gem "listen"
 end
 
 group :test do

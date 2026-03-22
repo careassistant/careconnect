@@ -1,6 +1,18 @@
 import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Chat } from '../index'
 import { mockConsumer, mockSubscription } from '@rails/actioncable'
+
+function renderChat() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <Chat />
+    </QueryClientProvider>
+  )
+}
 
 describe('Chat', () => {
   beforeEach(() => {
@@ -8,36 +20,31 @@ describe('Chat', () => {
   })
 
   it('renders the conversation area', () => {
-    render(<Chat />)
-    // Conversation container is present
+    renderChat()
     expect(document.querySelector('[class*="flex"]')).toBeInTheDocument()
   })
 
   it('renders the chat box input', () => {
-    render(<Chat />)
+    renderChat()
     expect(screen.getByText('Type a message...')).toBeInTheDocument()
   })
 
   it('creates an ActionCable subscription on mount', () => {
-    render(<Chat />)
+    renderChat()
     expect(mockConsumer.subscriptions.create).toHaveBeenCalledWith(
-      { channel: 'ChatChannel' },
+      'Assistant::ChatChannel',
       expect.any(Object),
     )
   })
 
   it('unsubscribes from ActionCable on unmount', () => {
-    const { unmount } = render(<Chat />)
+    const { unmount } = renderChat()
     unmount()
     expect(mockSubscription.unsubscribe).toHaveBeenCalled()
   })
 
-  it('renders pre-loaded conversation messages', () => {
-    const { mockVirtualizer } = require('@tanstack/react-virtual')
-    mockVirtualizer.getVirtualItems.mockReturnValue([{ key: 1, index: 0, start: 0 }])
-
-    render(<Chat />)
-    // Conversation component is rendered (virtualizer is mocked)
-    expect(mockConsumer.subscriptions.create).toHaveBeenCalled()
+  it('renders the conversation component', () => {
+    renderChat()
+    expect(document.querySelector('[class*="mx-auto"]')).toBeInTheDocument()
   })
 })

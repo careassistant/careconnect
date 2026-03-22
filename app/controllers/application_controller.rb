@@ -5,7 +5,13 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
+  delegate :current_tenant, to: :current_account
+
   protected
+
+  def switch_tenant!
+    current_tenant.switch!
+  end
 
   def not_valid
     head :unprocessable_entity

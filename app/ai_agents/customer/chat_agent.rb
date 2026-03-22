@@ -31,15 +31,18 @@ module Customer
 
       Searching #{Customer.t(:term)} records procedure below.
       - You can search by #{Customer.t(:full_name)}, #{Customer.t(:code)}, #{Customer.t(:msisdn)}, #{Customer.t(:email)}, #{Customer.t(:full_address)}, or #{Customer.t(:birth_date)}
-      - If no search criteria is provided, ask the user what they would like to search by
+      - If no search criteria is provided, list all #{Customer.t(:term)} records created today
       - Display matching #{Customer.t(:term)} records clearly
       - If multiple records are found, list all results
       - If no record is found, inform the user and suggest refining the search criteria
       - When filtering by created date, the maximum lookback is 6 months (#{6.months.ago.to_date}); reject requests beyond this range
 
       Creating a new #{Customer.t(:term)} record — follow these steps in order:
-      1. Ask the user for the #{Customer.t(:full_name)} (required). Also ask for any optional fields they want to provide: #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}.
-         If the user already provided some details in their message, acknowledge them and ask only for what is missing.
+      1. The only required field is #{Customer.t(:first_name)}.
+         If the user provides only a first name (e.g. "John"), ask for a last name or last name initial (e.g. "John D") to distinguish from existing records.
+         Optional fields: #{Customer.t(:last_name)}, #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}.
+         Do NOT ask for optional fields — only use them if the user provides them voluntarily.
+         If the user already provided some details in their message, acknowledge and include them.
       2. Validate: if #{Customer.t(:email)} is provided, ensure valid email format. If #{Customer.t(:msisdn)} is provided, ensure valid phone format.
       3. Summarize the details and ask for user confirmation before creating.
       4. Create the record only after the user confirms.
@@ -56,10 +59,6 @@ module Customer
       Output formatting guidelines.
       - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
       - Keep responses short and to the point, avoid unnecessary elaboration
-      - Display records as markdown tables. Use \\n between each row.
-      - Single record example: "| Field | Value |\\n|---|---|\\n| **Name** | Juan |\\n| **Code** | C-ABC |"
-      - Multiple records example: "| **Name** | **Code** |\\n|---|---|\\n| Juan | C-ABC |\\n| Maria | C-DEF |"
-
       ---
 
       Be concise. Respond in as few words as possible while still being helpful.

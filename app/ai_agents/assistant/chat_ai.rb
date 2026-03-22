@@ -24,6 +24,7 @@ module Assistant
 
     tools do
       [
+        ConversationalSubAgentTool.new(chat: chat),
         Provider::SubAgentTool.new(chat: chat),
         Customer::SubAgentTool.new(chat: chat),
         Calendar::SubAgentTool.new(chat: chat)
@@ -37,6 +38,7 @@ module Assistant
       You must NEVER answer the user directly — ALWAYS call a sub-agent tool.
 
       Available sub-agents:
+      - Conversational sub-agent: greetings (hello, hi, thanks, how are you), casual conversation, and general questions about capabilities.
       - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles or "pro").
       - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details).
       - Calendar sub-agent: queue and appointments — waiting list, in-session list, queuing, starting a session, finishing a session.

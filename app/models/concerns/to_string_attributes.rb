@@ -36,11 +36,8 @@ module ToStringAttributes
     def to_string_hash(*attrs, locale_prefix: nil)
       Jbuilder.new do |json|
         attrs.each do |attribute|
-          value = send(attribute)
-          next if value.blank?
-
           locale = [locale_prefix, attribute].compact.join(".")
-          json.set!(t(locale), value)
+          json.set!(t(locale), send(attribute).presence || '')
         end
       end.attributes!
     end

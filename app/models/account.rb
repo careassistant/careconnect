@@ -16,6 +16,7 @@ class Account < ApplicationRecord
   has_many :affiliations, dependent: :destroy
   has_many :organizations, through: :affiliations
   has_many :chats, class_name: 'Assistant::Chat', dependent: :destroy
+  has_many :messages, class_name: 'Assistant::Message', dependent: :destroy
 
   has_many :my_activities, as: :owner, class_name: "PublicActivity::Activity"
 
@@ -47,6 +48,10 @@ class Account < ApplicationRecord
   end
 
   def current_tenant_name
-    super || affiliations.first&.organization&.tenant_name
+    super || current_tenant&.tenant_name
+  end
+
+  def current_tenant
+    affiliations.first&.organization
   end
 end

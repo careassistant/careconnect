@@ -35,8 +35,8 @@ function TopLevelNavItem({
 
 export const Header = forwardRef<
   React.ComponentRef<"div">,
-  React.ComponentPropsWithoutRef<typeof motion.div>
->(function Header({ className, ...props }, ref) {
+  React.ComponentPropsWithoutRef<typeof motion.div> & { collapsed?: boolean }
+>(function Header({ className, collapsed = false, ...props }, ref) {
   const { isOpen: mobileNavIsOpen } = useMobileNavigationStore();
   const isInsideMobileNavigation = useIsInsideMobileNavigation();
 
@@ -50,12 +50,13 @@ export const Header = forwardRef<
       ref={ref}
       className={clsx(
         className,
-        "fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-12 px-4 transition sm:px-6 lg:left-72 lg:z-30 lg:px-8 xl:left-80",
+        "fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-12 px-4 transition-all duration-200 sm:px-6 lg:z-30 lg:px-8",
+        collapsed ? "lg:left-[calc(4rem+1px)]" : "lg:left-[calc(18rem+1px)] xl:left-[calc(20rem+1px)]",
         !isInsideMobileNavigation &&
-          "backdrop-blur-xs lg:left-72 xl:left-80 dark:backdrop-blur-sm",
+          "backdrop-blur-xs dark:backdrop-blur-sm",
         isInsideMobileNavigation
-          ? "bg-white dark:bg-zinc-900"
-          : "bg-white/(--bg-opacity-light) dark:bg-zinc-900/(--bg-opacity-dark)",
+          ? "bg-zinc-50 dark:bg-zinc-900"
+          : "bg-zinc-50/(--bg-opacity-light) dark:bg-zinc-900/(--bg-opacity-dark)",
       )}
       style={
         {
@@ -69,6 +70,7 @@ export const Header = forwardRef<
           "absolute inset-x-0 top-full h-px transition",
           (isInsideMobileNavigation || !mobileNavIsOpen) &&
             "bg-zinc-900/7.5 dark:bg-white/7.5",
+          "lg:left-0",
         )}
       />
       <Search />

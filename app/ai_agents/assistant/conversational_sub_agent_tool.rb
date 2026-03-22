@@ -1,0 +1,22 @@
+# frozen_string_literal: true
+
+module Assistant
+  class ConversationalSubAgentTool < BaseTool
+    description "Greetings and casual conversation: #{ConversationalAgent::CAPABILITIES.join("; ")}"
+
+    param :query, desc: "instruction for conversational sub agent", required: true
+    param :query_state, desc: "query state: initialise, instruction, reply"
+
+    def execute(query:, query_state:)
+      reset_sub_agent! if query_state == "initialise"
+      response = sub_agent.ask(query)
+      (response.content.to_json)
+    rescue => e
+      ({tool: name, error: e.message}.to_json)
+    end
+
+    def find_sub_agent(&)
+      ConversationalAgent.find_or_create_by!(parent: @chat, account: @chat.account).tap(&)
+    end
+  end
+end

@@ -2,9 +2,11 @@
 
 module Assistant
   class ChatChannel < ApplicationCable::Channel
+    delegate :broadcast_to, to: :class
+
     def subscribed
       # @chat = ChatAgent.find_or_create_by(account: current_account) # supervisor agent
-      @chat = Customer::ChatAgent.find_or_create_by(account: current_account)
+      # @chat = Customer::ChatAgent.find_or_create_by(account: current_account)
       # stream_from "cable:chat:#{params[:conversation_id]}"
       Rails.logger.info("chat_channel subscribed #{current_account.id}")
       stream_for current_account
@@ -14,15 +16,9 @@ module Assistant
       stop_all_streams
     end
 
-    def speak(data)
-      self.class.broadcast_to(current_account, { thinking: true })
-      # ActionCable.server.broadcast(
-      #   "cable:chat:#{params[:conversation_id]}",
-      #   message: data["message"],
-      #   sender_id: current_account.id,
-      #   sender_email: current_account.email,
-      #   sent_at: Time.current.iso8601
-      # )
+    def ask(data)
+      broadcast_to(current_account, { thinking: true })
+      ChatAskJob.perform_later(current_account.id, data)
     end
   end
 end

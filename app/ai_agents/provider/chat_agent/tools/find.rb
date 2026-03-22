@@ -18,12 +18,12 @@ module Provider
 
       def execute(code: nil, name: nil, created_at: nil, birth_date: nil)
         profiles = Profile.browse
-        return "Please select the search criteria for seaching #{Provider.t(:term)} record" if [
-          code,
-          name,
-          created_at,
-          birth_date
-        ].compact.blank?
+        # return "Please select the search criteria for seaching #{Provider.t(:term)} record" if [
+        #   code,
+        #   name,
+        #   created_at,
+        #   birth_date
+        # ].compact.blank?
 
         profiles = search_profiles_by_date(created_at:, birth_date:) if [created_at, birth_date].compact.present?
 

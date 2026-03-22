@@ -6,6 +6,11 @@ RSpec.shared_examples "chat ai conversations" do
       example.run
     end
   end
+
+  after(:each) do |example|
+    Rails.logger.info { chat_messages_tool_calls.join("\n") } if example.exception
+  end
+
   # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
   context "creating pro" do
     it "creates the provider/pro" do

@@ -30,4 +30,10 @@ class Accounts::SessionsController < Devise::SessionsController
   # def after_sign_in_path_for(_resource)
   #   '/app'
   # end
+
+  # def after_sign_in_path_for(resource_or_scope)
+  #   value = super
+  #   binding.pry
+  #   '/app' || value
+  # end
 end

@@ -184,7 +184,7 @@ function AppChatLayout() {
   return (
     <Providers>
       <div className="w-full">
-        <ChatLayout allSections={allSections}>
+        <ChatLayout>
           <Outlet />
         </ChatLayout>
       </div>
@@ -197,6 +197,10 @@ export default function App() {
     <Routes>
       <Route element={<AppChatLayout />}>
         <Route path="/" element={<ChatPage />} />
+        <Route path="/dashboards" element={<div>Dashboard</div>} />
+        <Route path="/staff/*" element={<div>Staff</div>} />
+        <Route path="/customers/*" element={<div>Customers</div>} />
+        <Route path="/catalogs/*" element={<div>Catalogs</div>} />
       </Route>
       <Route element={<AppDefaultLayout />}>
         <Route path="/quickstart" element={<QuickstartPage />} />

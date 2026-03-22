@@ -3,9 +3,18 @@
 module ApplicationCable
   class Connection < ActionCable::Connection::Base
     identified_by :current_account
+    identified_by :current_tenant
 
     def connect
       self.current_account = find_verified_account
+      self.current_tenant = current_account.current_tenant
+      switch_tenant!
+    end
+
+    protected
+
+    def switch_tenant!
+      current_tenant.switch!
     end
 
     private

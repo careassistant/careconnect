@@ -14,7 +14,7 @@ module Assistant
     COMPACT_MODEL     = "mistral-small-latest"
     COMPACT_PROVIDER  = :mistral
 
-    enum :status, {open: 0, active: 1, closed: 2}, prefix: true
+    enum :status, {open: 0, active: 1, closed: 2, error: 3}, prefix: true
 
     belongs_to :account, inverse_of: :chats, optional: true
     belongs_to :parent, class_name: "Assistant::Chat", optional: true
@@ -55,6 +55,15 @@ module Assistant
       prior   = assistant_messages.where(role: :summary).order(:id).last
       summary = generate_summary(old_messages, previous_summary: prior&.content)
       assistant_messages.create!(role: :summary, content: summary)
+    end
+
+    def parent?
+      parent.blank?
+    end
+
+    def idle_chat?(since: 24.hours.ago)
+      last_at = assistant_messages.by('assistant').maximum(:created_at)
+      last_at.nil? || last_at < since
     end
 
     private
