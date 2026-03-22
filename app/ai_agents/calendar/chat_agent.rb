@@ -38,11 +38,12 @@ module Calendar
       - If no queued records are found, inform the user
 
       Queuing a #{Customer.t(:term)} procedure below.
+      - Use the Queue tool to enqueue — do NOT use the WaitingList tool for this
       - Required: #{Customer.t(:code)} to identify the #{Customer.t(:term)}
       - Optional: #{Provider.t(:code)} to assign to a specific #{Provider.t(:term)}
       - If no #{Provider.t(:code)} is provided, the #{Customer.t(:term)} will be queued to any available #{Provider.t(:term)}
       - If the #{Customer.t(:code)} is not found, inform the user
-      - Confirm the queue action with the user before proceeding
+      - Do NOT ask for confirmation — queue the #{Customer.t(:term)} immediately once you have the #{Customer.t(:code)}
 
       Starting a session procedure below.
       - Required: #{Calendar.t(:queue_id)} from the waiting list and a #{Provider.t(:service)} description

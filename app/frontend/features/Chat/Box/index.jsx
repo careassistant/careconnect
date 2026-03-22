@@ -22,6 +22,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   const containerRef = useRef(null)
   const justSubmittedRef = useRef(false)
   const [showToolbar, setShowToolbar] = useState(false)
+  const placeholderRef = useRef(null)
 
   const handleFocusChange = useCallback((isFocused) => {
     if (isFocused && !justSubmittedRef.current) setShowToolbar(true)
@@ -55,19 +56,21 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
       <LexicalComposer initialConfig={initialConfig}>
         <div className="relative">
           {showToolbar && <Toolbar />}
-          <AutocompletePlugin />
           <div
             className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-zinc-700"
             onClick={() => focusRef.current?.()}
           >
             <div className="relative flex-1 overflow-y-auto text-sm text-zinc-900 dark:text-white" style={{ maxHeight: "240px", minHeight }}>
+              <AutocompletePlugin onActiveChange={(active) => {
+                if (placeholderRef.current) placeholderRef.current.style.display = active ? 'none' : ''
+              }} />
               <PlainTextPlugin
                 contentEditable={
                   <ContentEditable
                     className="outline-none [&>p]:m-0"
                     aria-placeholder="Type a message..."
                     placeholder={
-                      <div className="pointer-events-none absolute top-[-1px] left-0 text-zinc-400">
+                      <div ref={placeholderRef} className="pointer-events-none absolute top-[-1px] left-0 text-zinc-400">
                         Type a message...
                       </div>
                     }

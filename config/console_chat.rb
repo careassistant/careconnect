@@ -46,3 +46,8 @@ rescue => e
 end
 
 def ask = chat
+
+def refresh_all_open_chat
+  @chat = nil
+  Assistant::Chat.status_open.map(&:status_closed!)
+end

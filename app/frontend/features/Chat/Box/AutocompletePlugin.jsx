@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   $getRoot,
   $createTextNode,
@@ -7,43 +7,58 @@ import {
   KEY_ARROW_DOWN_COMMAND,
   KEY_ARROW_UP_COMMAND,
   KEY_ENTER_COMMAND,
+  KEY_ARROW_RIGHT_COMMAND,
   COMMAND_PRIORITY_HIGH,
 } from "lexical"
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
+import { useAutocompleteSuggestions } from "../AutocompleteContext"
 
-const SUGGESTIONS = [
-  "show me a list of professionals",
-  "show customers",
-  "queue new customer",
-  "start haircut session",
+const DEFAULT_SUGGESTIONS = [
+  { label: "list available professionals", value: "list available professionals" },
+  { label: "show customers", value: "show customers" },
+  { label: "queue new customer [name]", value: "queue new customer" },
+  { label: "start haircut session [customer name]", value: "start haircut session" },
+  { label: "waiting customers", value: "waiting customers" },
+  { label: "in-session customers", value: "in-session customers" },
 ]
 
-export function AutocompletePlugin() {
+export function AutocompletePlugin({ onActiveChange }) {
   const [editor] = useLexicalComposerContext()
-  const [query, setQuery] = useState("")
+  const onActiveChangeRef = useRef(onActiveChange)
+  onActiveChangeRef.current = onActiveChange
+  const { suggestions: contextSuggestions } = useAutocompleteSuggestions()
+  const [rawText, setRawText] = useState("")
   const [matches, setMatches] = useState([])
   const [selectedIndex, setSelectedIndex] = useState(-1)
+  const selectedIndexRef = useRef(selectedIndex)
+  selectedIndexRef.current = selectedIndex
+
+  const allSuggestions = useMemo(
+    () => [...DEFAULT_SUGGESTIONS, ...contextSuggestions],
+    [contextSuggestions],
+  )
+
+  const query = rawText.trim()
 
   useEffect(() => {
     return editor.registerUpdateListener(({ editorState }) => {
       editorState.read(() => {
-        const text = $getRoot().getTextContent().trim()
-        setQuery(text)
+        setRawText($getRoot().getTextContent())
       })
     })
   }, [editor])
 
   useEffect(() => {
     if (!query) {
-      setMatches([])
+      setMatches(allSuggestions)
       setSelectedIndex(-1)
       return
     }
     const lower = query.toLowerCase()
-    const filtered = SUGGESTIONS.filter((s) => s.startsWith(lower) && s !== lower)
+    const filtered = allSuggestions.filter((s) => s.label.startsWith(lower) && s.label !== lower)
     setMatches(filtered)
-    setSelectedIndex(-1)
-  }, [query])
+    setSelectedIndex(filtered.length > 0 ? 0 : -1)
+  }, [query, allSuggestions])
 
   const selectSuggestion = useCallback(
     (text) => {
@@ -67,7 +82,11 @@ export function AutocompletePlugin() {
       KEY_TAB_COMMAND,
       (event) => {
         event?.preventDefault()
-        setSelectedIndex((prev) => (prev + 1) % matches.length)
+        if (selectedIndex >= 0 && matches.length === 1) {
+          selectSuggestion(matches[0].value)
+        } else {
+          setSelectedIndex((prev) => (prev + 1) % matches.length)
+        }
         return true
       },
       COMMAND_PRIORITY_HIGH,
@@ -96,9 +115,20 @@ export function AutocompletePlugin() {
     const unregisterEnter = editor.registerCommand(
       KEY_ENTER_COMMAND,
       (event) => {
-        if (selectedIndex < 0) return false
+        if (selectedIndexRef.current < 0) return false
         event?.preventDefault()
-        selectSuggestion(matches[selectedIndex])
+        selectSuggestion(matches[selectedIndexRef.current].value)
+        return true
+      },
+      COMMAND_PRIORITY_HIGH,
+    )
+
+    const unregisterRight = editor.registerCommand(
+      KEY_ARROW_RIGHT_COMMAND,
+      (event) => {
+        if (selectedIndexRef.current < 0) return false
+        event?.preventDefault()
+        selectSuggestion(matches[selectedIndexRef.current].value)
         return true
       },
       COMMAND_PRIORITY_HIGH,
@@ -109,35 +139,32 @@ export function AutocompletePlugin() {
       unregisterDown()
       unregisterUp()
       unregisterEnter()
+      unregisterRight()
     }
   }, [editor, matches, selectedIndex, selectSuggestion])
 
-  if (matches.length === 0) return null
+  const isActive = matches.length > 0 && selectedIndex >= 0
+
+  useLayoutEffect(() => {
+    onActiveChangeRef.current?.(isActive)
+  }, [isActive])
+
+  if (!isActive) return null
+
+  const suggestion = matches[selectedIndex]
 
   return (
-    <ul
-      role="listbox"
-      className="absolute bottom-full left-0 right-0 mb-1 rounded-lg border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
+    <div
+      aria-label="autocomplete"
+      className="pointer-events-none absolute top-0 left-0 right-0 flex items-baseline"
     >
-      {matches.map((suggestion, index) => (
-        <li
-          key={suggestion}
-          role="option"
-          aria-selected={index === selectedIndex}
-          className={`cursor-pointer px-4 py-2 text-sm ${
-            index === selectedIndex
-              ? "bg-zinc-200 text-zinc-900 dark:bg-zinc-600 dark:text-white"
-              : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700"
-          }`}
-          onMouseDown={(e) => {
-            e.preventDefault()
-            selectSuggestion(suggestion)
-          }}
-        >
-          <span className="font-medium">{suggestion.slice(0, query.length)}</span>
-          {suggestion.slice(query.length)}
-        </li>
-      ))}
-    </ul>
+      <span className="invisible whitespace-pre">{rawText}</span>
+      <span className="whitespace-pre text-zinc-400">{suggestion.label.slice(query.length)}</span>
+      {matches.length > 1 && (
+        <span className="ml-2 shrink-0 rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] leading-none text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
+          {selectedIndex + 1}/{matches.length}
+        </span>
+      )}
+    </div>
   )
 }

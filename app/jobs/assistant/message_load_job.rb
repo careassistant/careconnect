@@ -19,7 +19,6 @@ module Assistant
     end
 
     def broadcast_messages(load_messages)
-      binding.pry if $pry=1
       ChatChannel.broadcast_to(account, { load_messages: })
     end
   end

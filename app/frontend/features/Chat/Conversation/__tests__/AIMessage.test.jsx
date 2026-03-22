@@ -1,26 +1,34 @@
 import { render, screen } from '@testing-library/react'
 import { AIMessage } from '../AIMessage'
+import { AutocompleteProvider } from '../../AutocompleteContext'
+
+function renderAIMessage(props = {}) {
+  const defaultProps = { message: { text: 'Hello from AI', time: new Date().toISOString() } }
+  return render(
+    <AutocompleteProvider>
+      <AIMessage {...defaultProps} {...props} />
+    </AutocompleteProvider>
+  )
+}
 
 describe('AIMessage', () => {
-  const defaultProps = { text: 'Hello from AI', time: '9:00 AM' }
-
   it('renders the message text', () => {
-    render(<AIMessage {...defaultProps} />)
+    renderAIMessage()
     expect(screen.getByText('Hello from AI')).toBeInTheDocument()
   })
 
   it('renders the timestamp', () => {
-    render(<AIMessage {...defaultProps} />)
-    expect(screen.getByText('9:00 AM')).toBeInTheDocument()
+    renderAIMessage()
+    expect(screen.getByText(/ago|just now|today/i)).toBeInTheDocument()
   })
 
   it('does not render the avatar by default', () => {
-    render(<AIMessage {...defaultProps} />)
+    renderAIMessage()
     expect(screen.queryByText('AI')).not.toBeInTheDocument()
   })
 
   it('renders the avatar when avatar prop is true', () => {
-    render(<AIMessage {...defaultProps} avatar />)
+    renderAIMessage({ avatar: true })
     expect(screen.getByText('AI')).toBeInTheDocument()
   })
 })

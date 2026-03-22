@@ -1,41 +1,43 @@
-import { motion } from "framer-motion";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useState } from "react";
+import clsx from "clsx";
 
 import { Header } from "@/layouts/Header";
 import { Logo } from "@/layouts/Logo";
-import { Navigation } from "@/layouts/Navigation";
-import { SectionProvider, type Section } from "@/components/SectionProvider";
+import { AppNavigation } from "@/layouts/AppNavigation";
 
 export function ChatLayout({
   children,
-  allSections,
 }: {
   children: React.ReactNode;
-  allSections: Record<string, Array<Section>>;
 }) {
-  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <SectionProvider sections={allSections[pathname] ?? []}>
-      <div className="h-full lg:ml-72 xl:ml-80">
-        <motion.header
-          layoutScroll
-          className="contents lg:pointer-events-none lg:fixed lg:inset-0 lg:z-40 lg:flex"
-        >
-          <div className="contents lg:pointer-events-auto lg:block lg:w-72 lg:overflow-y-auto lg:border-r lg:border-zinc-900/10 lg:px-6 lg:pt-4 lg:pb-8 xl:w-80 lg:dark:border-white/10">
-            <div className="hidden lg:flex">
-              <Link to="/" aria-label="Home">
-                <Logo className="h-6" />
-              </Link>
-            </div>
-            <Header />
-            <Navigation className="hidden lg:mt-10 lg:block" />
+    <div className={clsx("h-full transition-[margin] duration-200", collapsed ? "lg:ml-[calc(4rem+1px)]" : "lg:ml-[calc(18rem+1px)] xl:ml-[calc(20rem+1px)]")}>
+      <header className="contents lg:pointer-events-none lg:fixed lg:inset-0 lg:z-40 lg:flex">
+        <div className={clsx(
+          "contents lg:pointer-events-auto lg:flex lg:flex-col lg:overflow-y-auto lg:pt-4 lg:pb-8 lg:dark:border-white/10 transition-[width,padding] duration-200",
+          collapsed ? "lg:w-16 lg:px-3" : "lg:w-72 xl:w-80 lg:px-6",
+        )}>
+          <div className={clsx("hidden lg:flex", collapsed && "justify-center")}>
+            <Link to="/" aria-label="Home">
+              <Logo collapsed={collapsed} className="h-6" />
+            </Link>
           </div>
-        </motion.header>
-        <div className="relative flex h-full flex-col px-4 pt-14 sm:px-6 lg:px-8">
-          <main className="flex-auto">{children}</main>
+          <AppNavigation collapsed={collapsed} onToggle={() => setCollapsed((prev) => !prev)} className="hidden lg:mt-10 lg:block lg:flex-1" />
         </div>
+        <button
+          onClick={() => setCollapsed((prev) => !prev)}
+          className="hidden lg:block lg:pointer-events-auto w-px cursor-col-resize bg-zinc-900/10 transition-colors hover:w-1 hover:bg-emerald-500 dark:bg-white/10 dark:hover:bg-emerald-500"
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        />
+      </header>
+      <div className="relative flex h-full flex-col px-4 pt-14 sm:px-6 lg:px-8">
+        <Header collapsed={collapsed} />
+        <main className="flex-auto">{children}</main>
       </div>
-    </SectionProvider>
+    </div>
   );
 }

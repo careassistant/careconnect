@@ -1,5 +1,6 @@
 import { ChatBox } from "./Box"
 import { Conversation } from "./Conversation"
+import { AutocompleteProvider } from "./AutocompleteContext"
 import { useEffect, useRef, useState } from "react"
 import consumer from "@/channels/consumer"
 
@@ -42,9 +43,11 @@ export function Chat() {
   }
 
   return (
-    <div className="flex flex-col justify-center min-h-[400px]">
-      <Conversation ref={conversationRef} thinking={thinking} sending={sending} />
-      <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
-    </div>
+    <AutocompleteProvider>
+      <div className="flex flex-col justify-center min-h-[400px]">
+        <Conversation ref={conversationRef} thinking={thinking} sending={sending} />
+        <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
+      </div>
+    </AutocompleteProvider>
   )
 }

@@ -38,8 +38,11 @@ module Customer
       - When filtering by created date, the maximum lookback is 6 months (#{6.months.ago.to_date}); reject requests beyond this range
 
       Creating a new #{Customer.t(:term)} record — follow these steps in order:
-      1. Ask the user for the #{Customer.t(:full_name)} (required). Also ask for any optional fields they want to provide: #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}.
-         If the user already provided some details in their message, acknowledge them and ask only for what is missing.
+      1. The only required field is #{Customer.t(:first_name)}.
+         If the user provides only a first name (e.g. "John"), ask for a last name or last name initial (e.g. "John D") to distinguish from existing records.
+         Optional fields: #{Customer.t(:last_name)}, #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}.
+         Do NOT ask for optional fields — only use them if the user provides them voluntarily.
+         If the user already provided some details in their message, acknowledge and include them.
       2. Validate: if #{Customer.t(:email)} is provided, ensure valid email format. If #{Customer.t(:msisdn)} is provided, ensure valid phone format.
       3. Summarize the details and ask for user confirmation before creating.
       4. Create the record only after the user confirms.

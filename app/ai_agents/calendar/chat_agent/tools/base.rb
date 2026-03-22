@@ -17,8 +17,8 @@ module Calendar
         events.filter_map { |profile| profile.events.list(customer: customer) }.flatten
       end
 
-      def queue_list(events)
-        return "Failure: Empty list" if events.blank?
+      def queue_list(events, success_header: 'Success:', blank_failure: "Failure: Empty list")
+        return blank_failure if events.blank?
 
         output = []
 
@@ -36,7 +36,7 @@ module Calendar
         end
 
         [
-          "Success:",
+          success_header,
           output.join("\n")
         ].join("\n")
       end
@@ -51,6 +51,31 @@ module Calendar
         return if output.blank?
 
         output
+      end
+
+      def updated_waiting_list
+        queue_list(
+          Organization.current.events.browse.list.status_upcoming.to_a.concat(
+            available_profiles.filter_map do |profile|
+              profile.events.list.status_upcoming
+            end.flatten
+          ).compact,
+          success_header: 'Updated Waiting List',
+          blank_failure: ''
+        )
+      end
+
+      def updated_in_session_list
+        queue_list(
+          Organization.current.events.browse.list
+            .status_in_session.to_a.concat(
+              available_profiles.filter_map do |profile|
+                profile.events.list.status_in_session
+              end.flatten
+            ).compact,
+          success_header: 'Updated In Session List',
+          blank_failure: ''
+        )
       end
     end
   end
