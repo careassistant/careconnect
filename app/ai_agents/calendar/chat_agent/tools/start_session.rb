@@ -8,7 +8,7 @@ module Calendar
 
       param :queue_id, desc: "#{Calendar.t(:queue_id)} from the waiting list (NOT a #{Customer.t(:code)}). Get this by calling the waiting list tool first.", required: true
       param :pro_code, desc: "#{Provider.t(:code)} of the #{Provider.t(:term)} who will handle the session", required: false
-      param :professional_service, desc: "Description of the #{Provider.t(:service)} being provided during the session", required: false
+      param :professional_service, desc: "Description of the #{Provider.t(:service)} being provided during the session", required: true
 
       def execute(queue_id:, pro_code: nil, professional_service: 'haircut')
         event = Calendar::Event.find(queue_id)
