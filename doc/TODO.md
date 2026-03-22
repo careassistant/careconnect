@@ -41,27 +41,35 @@
 - [x] Organization searchable
 - [x] Basic Home WIP
   - [x] Privacy Policy
-- [ ] Messenger invite using [ref parameter](https://developers.facebook.com/docs/messenger-platform/discovery/m-me-links)
-- [ ] Devise web ui signup
+- [!] Messenger invite using [ref parameter](https://developers.facebook.com/docs/messenger-platform/discovery/m-me-links)
+- [!] Devise web ui signup
   - [ ] email layout
   - [ ] use aws ses for sending email
 - [ ] Authorization Policies
-- [ ] Account with multiple tenant update latest `current_tenant_name` on switch
+- [x] Account with multiple tenant update latest `current_tenant_name` on switch
 - [ ] Scheduler checkin
 - [ ] receiving email AWS SES integration
 - [ ] rubocop fixes
-- [ ] install vLLM
+- [!] install vLLM
   - [ ] setup vLLM using gemma3
 - [ ] Active Storage secure uploaded files, presigned url in cdn
   - NOTE: current bucket policy only allows `/assets/*` get object access, for security
 
-- [ ] postgresql `pg_search` and `timescaledb`
-- [ ] redpanda for message stream processing,
-  - [ ] store aggregated analytics in timescaledb
+- [x] postgresql `pg_search`
+  - [-] `timescaledb`
+- [-] redpanda for message stream processing,
+  - [-] store aggregated analytics in timescaledb
 
-- [ ] app spa [tailwindcss template](https://github.com/daemon-bixia/Avian-Template)
+# ViteJS / Action Cable
 
-## Research vLLM vs ollama
+- [x] app spa [tailwindcss template](https://github.com/daemon-bixia/Avian-Template)
+  - [ ] customer CRUD interface
+  - [ ] staff (providers/profiles) CRUD interface
+  - [ ] catalogs CRUD interface
+    - [ ] models
+    - [ ] migrations
+
+## [!] Research vLLM vs ollama
 
 https://aws.amazon.com/blogs/machine-learning/serving-llms-using-vllm-and-amazon-ec2-instances-with-aws-ai-chips/
 
