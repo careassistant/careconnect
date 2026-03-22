@@ -9,6 +9,7 @@ import { FocusPlugin } from "./FocusPlugin"
 import { FocusTrackerPlugin } from "./FocusTrackerPlugin"
 import { Toolbar } from "./Toolbar"
 import { SendButton } from "./SendButton"
+import { AutocompletePlugin } from "./AutocompletePlugin"
 
 const initialConfig = {
   namespace: "ChatBox",
@@ -54,6 +55,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
       <LexicalComposer initialConfig={initialConfig}>
         <div className="relative">
           {showToolbar && <Toolbar />}
+          <AutocompletePlugin />
           <div
             className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-zinc-700"
             onClick={() => focusRef.current?.()}

@@ -1,4 +1,5 @@
 const registeredCommands = new Map()
+const updateListeners = []
 
 const mockEditor = {
   update: jest.fn((fn) => fn()),
@@ -9,7 +10,15 @@ const mockEditor = {
     registeredCommands.set(name, handler)
     return () => { registeredCommands.delete(name) }
   }),
+  registerUpdateListener: jest.fn((listener) => {
+    updateListeners.push(listener)
+    return () => {
+      const idx = updateListeners.indexOf(listener)
+      if (idx >= 0) updateListeners.splice(idx, 1)
+    }
+  }),
   registeredCommands,
+  updateListeners,
 }
 
 module.exports = {

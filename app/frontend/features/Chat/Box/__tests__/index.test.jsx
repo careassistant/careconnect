@@ -56,6 +56,203 @@ describe('ChatBox', () => {
     expect(editorWrapper).toBeTruthy()
   })
 
+  describe('Autocomplete', () => {
+    function simulateTyping(text) {
+      const { $getRoot } = require('lexical')
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => text),
+        clear: jest.fn(),
+        append: jest.fn(),
+      })
+
+      const listener = mockEditor.updateListeners[mockEditor.updateListeners.length - 1]
+      act(() => {
+        listener({ editorState: { read: (fn) => fn() } })
+      })
+    }
+
+    it('does not show suggestions when input is empty', () => {
+      render(<ChatBox />)
+      simulateTyping('')
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    })
+
+    it('shows matching suggestions when typing', () => {
+      render(<ChatBox />)
+      simulateTyping('show')
+
+      expect(screen.getByRole('listbox')).toBeInTheDocument()
+      expect(screen.getByText((_, el) => el.textContent === 'show me a list of professionals')).toBeInTheDocument()
+      expect(screen.getByText((_, el) => el.textContent === 'show customers')).toBeInTheDocument()
+    })
+
+    it('does not show non-matching suggestions', () => {
+      render(<ChatBox />)
+      simulateTyping('queue')
+
+      const options = screen.getAllByRole('option')
+      expect(options).toHaveLength(1)
+      expect(options[0].textContent).toBe('queue new customer')
+    })
+
+    it('hides suggestions when no match', () => {
+      render(<ChatBox />)
+      simulateTyping('xyz')
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    })
+
+    it('fills input when a suggestion is clicked', () => {
+      const { $getRoot } = require('lexical')
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => 'show'),
+        clear: jest.fn(),
+        append: jest.fn(),
+      })
+
+      render(<ChatBox />)
+      simulateTyping('show')
+
+      const option = screen.getByText((_, el) => el.textContent === 'show customers')
+      fireEvent.mouseDown(option)
+
+      expect(mockEditor.update).toHaveBeenCalled()
+    })
+
+    it('places cursor at end of text after selecting a suggestion', () => {
+      const { $getRoot, $createTextNode } = require('lexical')
+      const mockSelectEnd = jest.fn()
+      $createTextNode.mockReturnValue({ selectEnd: mockSelectEnd })
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => 'show'),
+        clear: jest.fn(),
+        append: jest.fn(),
+      })
+
+      render(<ChatBox />)
+      simulateTyping('show')
+
+      const option = screen.getByText((_, el) => el.textContent === 'show customers')
+      fireEvent.mouseDown(option)
+
+      expect(mockSelectEnd).toHaveBeenCalled()
+    })
+
+    it('hides suggestions when input exactly matches a suggestion', () => {
+      render(<ChatBox />)
+      simulateTyping('show customers')
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    })
+
+    describe('keyboard navigation', () => {
+      function triggerKey(commandName) {
+        const handler = mockEditor.registeredCommands.get(commandName)
+        const event = { preventDefault: jest.fn() }
+        let result
+        act(() => { result = handler(event) })
+        return result
+      }
+
+      it('selects first item on Tab', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        triggerKey('KEY_TAB_COMMAND')
+
+        const options = screen.getAllByRole('option')
+        expect(options[0]).toHaveAttribute('aria-selected', 'true')
+        expect(options[1]).toHaveAttribute('aria-selected', 'false')
+      })
+
+      it('selects first item on ArrowDown', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+
+        const options = screen.getAllByRole('option')
+        expect(options[0]).toHaveAttribute('aria-selected', 'true')
+      })
+
+      it('cycles forward through items with Tab', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        triggerKey('KEY_TAB_COMMAND')
+        triggerKey('KEY_TAB_COMMAND')
+
+        const options = screen.getAllByRole('option')
+        expect(options[0]).toHaveAttribute('aria-selected', 'false')
+        expect(options[1]).toHaveAttribute('aria-selected', 'true')
+      })
+
+      it('wraps around to first item after last', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+
+        const options = screen.getAllByRole('option')
+        expect(options[0]).toHaveAttribute('aria-selected', 'true')
+      })
+
+      it('selects last item on ArrowUp from no selection', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        triggerKey('KEY_ARROW_UP_COMMAND')
+
+        const options = screen.getAllByRole('option')
+        expect(options[options.length - 1]).toHaveAttribute('aria-selected', 'true')
+      })
+
+      it('moves up through items with ArrowUp', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        triggerKey('KEY_ARROW_UP_COMMAND')
+
+        const options = screen.getAllByRole('option')
+        expect(options[0]).toHaveAttribute('aria-selected', 'true')
+      })
+
+      it('confirms selected item with Enter', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        triggerKey('KEY_ENTER_COMMAND')
+
+        expect(mockEditor.update).toHaveBeenCalled()
+      })
+
+      it('does not handle Enter when nothing is selected', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        const result = triggerKey('KEY_ENTER_COMMAND')
+        expect(result).toBe(false)
+      })
+
+      it('resets selection when query changes', () => {
+        render(<ChatBox />)
+        simulateTyping('show')
+
+        triggerKey('KEY_ARROW_DOWN_COMMAND')
+        expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true')
+
+        simulateTyping('show c')
+
+        const options = screen.queryAllByRole('option')
+        expect(options).toHaveLength(1)
+        expect(options[0]).toHaveAttribute('aria-selected', 'false')
+      })
+    })
+  })
+
   describe('Toolbar', () => {
     it('does not show toolbar when editor is not focused', () => {
       render(<ChatBox />)
