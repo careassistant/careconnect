@@ -52,7 +52,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   }, [showToolbar])
 
   return (
-    <div ref={containerRef} className={`sticky bottom-0 px-4 pb-3 bg-white dark:bg-[#121212] ${className}`}>
+    <div ref={containerRef} className={`sticky bottom-0 px-4 pb-3 bg-zinc-50 dark:bg-zinc-900 ${className}`}>
       <LexicalComposer initialConfig={initialConfig}>
         <div className="relative">
           {showToolbar && <Toolbar />}

@@ -55,8 +55,8 @@ export const Header = forwardRef<
         !isInsideMobileNavigation &&
           "backdrop-blur-xs dark:backdrop-blur-sm",
         isInsideMobileNavigation
-          ? "bg-white dark:bg-zinc-900"
-          : "bg-white/(--bg-opacity-light) dark:bg-zinc-900/(--bg-opacity-dark)",
+          ? "bg-zinc-50 dark:bg-zinc-900"
+          : "bg-zinc-50/(--bg-opacity-light) dark:bg-zinc-900/(--bg-opacity-dark)",
       )}
       style={
         {
