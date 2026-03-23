@@ -473,5 +473,95 @@ describe("ChatBox", () => {
       fireEvent.mouseDown(screen.getByTitle("Customer queue"));
       expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
     });
+
+    describe("clear button", () => {
+      function showToolbar() {
+        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
+        act(() => {
+          focusHandler();
+        });
+      }
+
+      afterEach(() => {
+        Object.defineProperty(document.documentElement, "scrollHeight", {
+          value: 0,
+          configurable: true,
+        });
+      });
+
+      function simulateTypingAll(text) {
+        const { $getRoot } = require("lexical");
+        $getRoot.mockReturnValue({
+          getTextContent: jest.fn(() => text),
+          clear: jest.fn(),
+          append: jest.fn(),
+        });
+
+        mockEditor.updateListeners.forEach((listener) => {
+          act(() => {
+            listener({ editorState: { read: (fn) => fn() } });
+          });
+        });
+      }
+
+      it("does not show clear button when editor is empty", () => {
+        renderChatBox();
+        showToolbar();
+        simulateTypingAll("");
+
+        expect(screen.queryByTitle("Clear input")).not.toBeInTheDocument();
+      });
+
+      it("shows clear button when editor has text and near bottom", () => {
+        renderChatBox();
+        showToolbar();
+        simulateTypingAll("hello");
+
+        expect(screen.getByTitle("Clear input")).toBeInTheDocument();
+      });
+
+      it("hides clear button when scrolled away from bottom", () => {
+        renderChatBox();
+        showToolbar();
+        simulateTypingAll("hello");
+
+        expect(screen.getByTitle("Clear input")).toBeInTheDocument();
+
+        Object.defineProperty(document.documentElement, "scrollHeight", {
+          value: 2000,
+          configurable: true,
+        });
+
+        act(() => {
+          window.dispatchEvent(new Event("scroll"));
+        });
+
+        expect(screen.queryByTitle("Clear input")).not.toBeInTheDocument();
+      });
+
+      it("clears editor content on click", () => {
+        renderChatBox();
+        showToolbar();
+        simulateTypingAll("hello");
+
+        fireEvent.mouseDown(screen.getByTitle("Clear input"));
+
+        expect(mockEditor.update).toHaveBeenCalled();
+        expect(mockEditor.focus).toHaveBeenCalled();
+      });
+
+      it("does not hide toolbar after clearing text", () => {
+        renderChatBox();
+        showToolbar();
+        simulateTypingAll("hello");
+
+        expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
+
+        fireEvent.mouseDown(screen.getByTitle("Clear input"));
+        simulateTypingAll("");
+
+        expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
+      });
+    });
   });
 });
