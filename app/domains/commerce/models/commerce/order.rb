@@ -19,7 +19,7 @@ module Commerce
     monetize :subtotal_cents
     monetize :total_cents
 
-    enum status: {
+    enum :status, {
       draft:       "draft",
       pending:     "pending",
       confirmed:   "confirmed",
@@ -67,7 +67,7 @@ module Commerce
     before_save :compute_percentage_adjustments
     before_save :recalculate_totals
 
-    after_update :on_completed, if: [:saved_chage_to_status?, :completed?]
+    after_update :on_completed, if: [:saved_change_to_status?, :completed?]
 
     class << self
       def total

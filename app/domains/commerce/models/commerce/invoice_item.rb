@@ -12,14 +12,14 @@ module Commerce
     # quantity    :integer
     # direction   :string
 
-    enum kind: {
-      core:      "core", # services / products
-      charges:   "charges", # tax, surcharge, fee, penalty
-      gratuity:  "gratuity", # tip
-      deduction: "deduction", # discount, voucher
-    }, default:  "core"
+    enum :kind, {
+      core:      "core",      # services / products
+      charges:   "charges",   # tax, surcharge, fee, penalty
+      gratuity:  "gratuity",  # tip
+      deduction: "deduction"  # discount, voucher
+    }, default: "core"
 
-    enum direction: {
+    enum :direction, {
       debit:  "debit",
       credit: "credit"
     }

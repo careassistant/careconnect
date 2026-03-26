@@ -23,7 +23,7 @@ module Commerce
     # paid_at          :datetime
     # issued_at        :datetime
 
-    enum status: {
+    enum :status, {
       draft:          "draft",
       issued:         "issued",
       partially_paid: "partially_paid",
@@ -33,7 +33,7 @@ module Commerce
       written_off:    "written_off"
     }
 
-    enum direction: {
+    enum :direction, {
       inbound:  "inbound",   # customer → business
       outbound: "outbound"   # business → provider
     }

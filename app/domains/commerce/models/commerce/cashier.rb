@@ -2,9 +2,9 @@
 
 module Commerce
   class Cashier < ApplicationRecord
-    enum state: {
-      open:     "open",
-      closed:   "closed",
+    enum :state, {
+      open:   "open",
+      closed: "closed"
     }, default: "open"
 
     belongs_to :branch, optional: true

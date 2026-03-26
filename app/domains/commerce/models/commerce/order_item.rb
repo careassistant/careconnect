@@ -10,7 +10,7 @@ module Commerce
     monetize :unit_price_cents
     monetize :amount_cents
 
-    enum kind: {
+    enum :kind, {
       service:   "service",
       product:   "product",
       discount:  "discount",
@@ -20,17 +20,17 @@ module Commerce
       fee:       "fee",
       penalty:   "penalty",
       voucher:   "voucher"
-    }, default:  "service"
+    }, default: "service"
 
-    enum direction: {
+    enum :direction, {
       credit:   "credit",
       debit:    "debit"
     }, default: "credit"
 
-    enum amount_type: {
+    enum :amount_type, {
       fixed:      "fixed",
       percentage: "percentage"
-    }, default:   "fixed"
+    }, default: "fixed"
 
     belongs_to :order,        class_name: "Commerce::Order"
     belongs_to :catalog_item, polymorphic: true, optional: true

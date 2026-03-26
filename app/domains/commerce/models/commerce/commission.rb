@@ -14,7 +14,7 @@ module Commerce
     # status            :string   — pending / approved / paid
     # paid_at           :datetime
 
-    enum status: {
+    enum :status, {
       pending:   "pending",
       approved:  "confirmed",
       paid:      "in_progress",
@@ -23,7 +23,7 @@ module Commerce
       refunded:  "refunded"
     }
 
-    enum direction: {
+    enum :direction, {
       debit:  "debit",
       credit: "credit"
     }
