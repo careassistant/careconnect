@@ -16,6 +16,7 @@ module Commerce
       failed:     "failed"
     }, default:   "pending"
 
+    audited
     monetize :amount_cents, allow_nil: false,
                             numericality: {
                               less_than_or_equal_to: :order_unpaid_amount,

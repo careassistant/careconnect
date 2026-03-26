@@ -28,6 +28,7 @@ module Commerce
       credit: "credit"
     }
 
+    audited
     monetize :base_amount_cents
     monetize :commission_amount_cents
 

@@ -67,6 +67,8 @@ module Commerce
     before_save :compute_percentage_adjustments
     before_save :recalculate_totals
 
+    after_update :on_completed, if: [:saved_chage_to_status?, :completed?]
+
     class << self
       def total
         Money.from_cents(pick(arel_table[:total_cents].sum))
@@ -78,6 +80,10 @@ module Commerce
     end
 
     private
+
+    def on_completed
+      generate_invoice
+    end
 
     def status_transition_allowed
       return if status_was.nil?

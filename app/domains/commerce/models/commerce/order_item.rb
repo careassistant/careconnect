@@ -41,6 +41,8 @@ module Commerce
     # base_amount   :decimal  — for percentage: what to compute against
     #                           e.g. order subtotal, or a specific line item
 
+    validates :description, presence: true
+
     def amount
       if fixed?
         unit_price * unit_qty

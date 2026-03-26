@@ -2,6 +2,7 @@
 
 module Commerce
   class InvoiceItem < ApplicationRecord
+    audited
     monetize :amount_cents
 
     # Snapshotted from LineItem at invoice generation time
@@ -25,6 +26,8 @@ module Commerce
 
     belongs_to :invoice, class_name: "Commerce::Invoice"
     belongs_to :reference, polymorphic: true, optional: true # Order / Commission
+
+    validates :description, presence: true
 
     def signed_amount
       debit? ? amount : -amount

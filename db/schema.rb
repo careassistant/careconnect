@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_03_09_073858) do
+ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -295,6 +295,205 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_09_073858) do
     t.index ["opening"], name: "index_calendar_working_hours_on_opening"
     t.index ["owner_type", "owner_id"], name: "index_calendar_working_hours_on_owner"
     t.index ["wday"], name: "index_calendar_working_hours_on_wday"
+  end
+
+  create_table "catalog_products", force: :cascade do |t|
+    t.string "name"
+    t.string "code"
+    t.string "slug"
+    t.text "description"
+    t.integer "status"
+    t.integer "unit_value", default: 1
+    t.string "unit_type", default: "pcs"
+    t.string "sku", null: false
+    t.integer "stock_count", default: 0, null: false
+    t.boolean "track_inventory", default: true, null: false
+    t.integer "low_stock_threshold", default: 5
+    t.decimal "weight_value", precision: 8, scale: 3
+    t.string "weight_unit", default: "kg"
+    t.integer "price_cents", default: 0, null: false
+    t.string "price_currency", default: "PHP", null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_catalog_products_on_code"
+    t.index ["slug"], name: "index_catalog_products_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["status"], name: "index_catalog_products_on_status"
+  end
+
+  create_table "catalog_services", force: :cascade do |t|
+    t.string "name"
+    t.string "code"
+    t.string "slug"
+    t.text "description"
+    t.integer "status"
+    t.integer "price_cents", default: 0, null: false
+    t.string "price_currency", default: "PHP", null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_catalog_services_on_code"
+    t.index ["slug"], name: "index_catalog_services_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["status"], name: "index_catalog_services_on_status"
+  end
+
+  create_table "commerce_cashiers", force: :cascade do |t|
+    t.string "state"
+    t.bigint "branch_id"
+    t.bigint "account_id"
+    t.integer "opening_cash_cents", default: 0, null: false
+    t.string "opening_cash_currency", default: "PHP", null: false
+    t.integer "closing_cash_cents", default: 0, null: false
+    t.string "closing_cash_currency", default: "PHP", null: false
+    t.integer "orders_total_cents", default: 0, null: false
+    t.string "orders_total_currency", default: "PHP", null: false
+    t.integer "invoices_total_cents", default: 0, null: false
+    t.string "invoices_total_currency", default: "PHP", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_commerce_cashiers_on_account_id"
+    t.index ["branch_id"], name: "index_commerce_cashiers_on_branch_id"
+    t.index ["state"], name: "index_commerce_cashiers_on_state"
+  end
+
+  create_table "commerce_commissions", force: :cascade do |t|
+    t.string "recipient_type"
+    t.bigint "recipient_id"
+    t.bigint "invoice_id"
+    t.bigint "order_id"
+    t.string "status"
+    t.string "direction"
+    t.integer "commission_rate"
+    t.integer "base_amount_cents", default: 0, null: false
+    t.string "base_amount_currency", default: "PHP", null: false
+    t.integer "commission_amount_cents", default: 0, null: false
+    t.string "commission_amount_currency", default: "PHP", null: false
+    t.datetime "completed_at"
+    t.datetime "cancelled_at"
+    t.datetime "refunded_at"
+    t.datetime "invoiced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["direction"], name: "index_commerce_commissions_on_direction"
+    t.index ["invoice_id"], name: "index_commerce_commissions_on_invoice_id"
+    t.index ["order_id"], name: "index_commerce_commissions_on_order_id"
+    t.index ["recipient_type", "recipient_id"], name: "index_commerce_commissions_on_recipient", where: "(recipient_id IS NOT NULL)"
+    t.index ["status"], name: "index_commerce_commissions_on_status"
+  end
+
+  create_table "commerce_invoice_items", force: :cascade do |t|
+    t.integer "amount_cents", default: 0, null: false
+    t.string "amount_currency", default: "PHP", null: false
+    t.string "kind"
+    t.string "direction"
+    t.bigint "invoice_id"
+    t.string "reference_type"
+    t.bigint "reference_id"
+    t.string "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["direction"], name: "index_commerce_invoice_items_on_direction"
+    t.index ["invoice_id"], name: "index_commerce_invoice_items_on_invoice_id"
+    t.index ["kind"], name: "index_commerce_invoice_items_on_kind"
+    t.index ["reference_type", "reference_id"], name: "index_commerce_invoice_items_on_reference", where: "(reference_id IS NOT NULL)"
+  end
+
+  create_table "commerce_invoices", force: :cascade do |t|
+    t.integer "subtotal_cents", default: 0, null: false
+    t.string "subtotal_currency", default: "PHP", null: false
+    t.integer "total_cents", default: 0, null: false
+    t.string "total_currency", default: "PHP", null: false
+    t.string "status"
+    t.string "direction"
+    t.string "recipient_type"
+    t.bigint "recipient_id"
+    t.bigint "cashier_id"
+    t.bigint "billing_address_id"
+    t.string "sequence_number"
+    t.string "reference"
+    t.integer "position"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["billing_address_id"], name: "index_commerce_invoices_on_billing_address_id", where: "(billing_address_id IS NOT NULL)"
+    t.index ["cashier_id"], name: "index_commerce_invoices_on_cashier_id", where: "(cashier_id IS NOT NULL)"
+    t.index ["direction"], name: "index_commerce_invoices_on_direction"
+    t.index ["recipient_type", "recipient_id"], name: "index_commerce_invoices_on_recipient", where: "(recipient_id IS NOT NULL)"
+    t.index ["reference"], name: "index_commerce_invoices_on_reference", where: "(reference IS NOT NULL)"
+    t.index ["sequence_number"], name: "index_commerce_invoices_on_sequence_number", where: "(sequence_number IS NOT NULL)"
+    t.index ["status"], name: "index_commerce_invoices_on_status"
+  end
+
+  create_table "commerce_order_items", force: :cascade do |t|
+    t.integer "base_amount_cents", default: 0, null: false
+    t.string "base_amount_currency", default: "PHP", null: false
+    t.integer "unit_price_cents", default: 0, null: false
+    t.string "unit_price_currency", default: "PHP", null: false
+    t.integer "amount_cents", default: 0, null: false
+    t.string "amount_currency", default: "PHP", null: false
+    t.string "kind"
+    t.string "direction"
+    t.string "amount_type"
+    t.bigint "order_id"
+    t.string "catalog_item_type"
+    t.bigint "catalog_item_id"
+    t.string "description"
+    t.integer "unit_qty"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["catalog_item_type", "catalog_item_id"], name: "index_commerce_order_items_on_catalog_item", where: "(catalog_item_id IS NOT NULL)"
+    t.index ["direction"], name: "index_commerce_order_items_on_direction"
+    t.index ["kind"], name: "index_commerce_order_items_on_kind"
+    t.index ["order_id"], name: "index_commerce_order_items_on_order_id"
+  end
+
+  create_table "commerce_orders", force: :cascade do |t|
+    t.integer "subtotal_cents", default: 0, null: false
+    t.string "subtotal_currency", default: "PHP", null: false
+    t.integer "total_cents", default: 0, null: false
+    t.string "total_currency", default: "PHP", null: false
+    t.string "status"
+    t.string "customer_type"
+    t.bigint "customer_id"
+    t.string "created_by_type"
+    t.bigint "created_by_id"
+    t.string "cashier_type"
+    t.bigint "cashier_id"
+    t.string "attendant_type"
+    t.bigint "attendant_id"
+    t.string "station_type"
+    t.bigint "station_id"
+    t.bigint "delivery_address_id"
+    t.datetime "in_progress_at"
+    t.datetime "completed_at"
+    t.datetime "cancelled_at"
+    t.datetime "refunded_at"
+    t.datetime "invoiced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["attendant_type", "attendant_id"], name: "index_commerce_orders_on_attendant", where: "(attendant_id IS NOT NULL)"
+    t.index ["cashier_type", "cashier_id"], name: "index_commerce_orders_on_cashier", where: "(cashier_id IS NOT NULL)"
+    t.index ["created_by_type", "created_by_id"], name: "index_commerce_orders_on_created_by"
+    t.index ["customer_type", "customer_id"], name: "index_commerce_orders_on_customer", where: "(customer_id IS NOT NULL)"
+    t.index ["delivery_address_id"], name: "index_commerce_orders_on_delivery_address_id", where: "(delivery_address_id IS NOT NULL)"
+    t.index ["station_type", "station_id"], name: "index_commerce_orders_on_station", where: "(station_id IS NOT NULL)"
+    t.index ["status"], name: "index_commerce_orders_on_status"
+  end
+
+  create_table "commerce_payments", force: :cascade do |t|
+    t.string "method"
+    t.string "status"
+    t.integer "amount_cents", default: 0, null: false
+    t.string "amount_currency", default: "PHP", null: false
+    t.bigint "invoice_id"
+    t.string "description"
+    t.datetime "completed_at"
+    t.datetime "cancelled_at"
+    t.datetime "failed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invoice_id"], name: "index_commerce_payments_on_invoice_id"
+    t.index ["method"], name: "index_commerce_payments_on_method"
+    t.index ["status"], name: "index_commerce_payments_on_status"
   end
 
   create_table "contact_records", force: :cascade do |t|
