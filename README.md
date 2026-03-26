@@ -558,6 +558,22 @@ llama-server \
   --jinja
 ```
 
+>
+```sh
+hf download bartowski/Qwen2.5-14B-Instruct-GGUF \
+  --include "Qwen2.5-14B-Instruct-Q4_K_M.gguf" \
+  --local-dir ./qwen2.5-14b/
+
+llama-server \
+  --model ./qwen2.5-14b/Qwen2.5-14B-Instruct-Q4_K_M.gguf \
+  --host 0.0.0.0 \
+  --port 8080 \
+  -ngl 99 \
+  --flash-attn \
+  --jinja \
+  --ctx-size 8192
+```
+
 ### LLAMA CPP vs Mistral AI
 
 ### Mistrail AI throughput

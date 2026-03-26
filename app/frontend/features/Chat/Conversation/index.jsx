@@ -48,7 +48,7 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
         return { ...old, pages }
       })
     },
-  }))
+  }), [queryClient])
 
   const loadOlder = useCallback(() => {
     if (hasPreviousPage && !isFetchingPreviousPage) fetchPreviousPage()
