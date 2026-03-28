@@ -13,6 +13,8 @@ module Provider
 
     audited except: %i[embedding]
 
+    validates :commission_modifier, numericality: {in: 0..40}
+
     code_hashids_fields(
       :full_name,
       :birth_date,

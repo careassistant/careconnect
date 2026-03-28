@@ -43,16 +43,21 @@ module Commerce
     enum :direction,
       {
         inbound: "inbound",   # customer → business
-        outbound: "outbound"   # business → provider
+        outbound: "outbound"   # business → provider/customer
       }
 
     belongs_to :recipient, polymorphic: true # Customer / Provider
-    belongs_to :cashier, class_name: "Commerce::Cashier", optional: true
+    belongs_to :cashier, class_name: "Commerce::Cashier", optional: true, inverse_of: :invoices
     belongs_to :billing_address, class_name: "Contact::Address", optional: true
 
     has_many :invoice_items, class_name: "Commerce::InvoiceItem"
+    # inbound: commissions generated from this invoice
     has_many :commissions, class_name: "Commerce::Commission"
-    has_many :payments
+    # outbound: payout allocations on this invoice
+    has_many :commission_payouts, class_name: "Commerce::CommissionPayout"
+    has_many :paid_commissions, through: :commission_payouts, class_name: "Commerce::Commission", source: :commission
+    has_many :payments, class_name: "Commerce::Payment"
+    has_many :orders, class_name: "Commerce::Order"
 
     after_update :on_paid, if: [:saved_change_to_status?, :paid?]
 
@@ -67,25 +72,21 @@ module Commerce
     private
 
     def on_paid
-      # return unless saved_change_to_status? && paid?
-
       if inbound?
-        generate_commissions!   # customer paid → trigger commissions
-      elsif outbound?
-        settle_commissions!     # provider paid → mark commissions as paid
+        generate_commissions!   # customer paid → trigger debit commissions
+      elsif payout_invoice?
+        settle_commissions!     # outbound payout to provider → mark commissions as paid
+      else
+        generate_commissions!   # outbound refund to customer → trigger credit commissions
       end
     end
 
     def generate_commissions!
-      invoice_items.each do |item|
-        Commerce::Commission.generate_from(item)
-      end
+      Commerce::Commission.generate_from(self)
     end
 
     def settle_commissions!
-      invoice_items
-        .flat_map(&:commissions)
-        .each { |c| c.update!(status: :paid, paid_at: Time.current) }
+      paid_commissions.each(&:recalculate_payment_status!)
     end
   end
 end

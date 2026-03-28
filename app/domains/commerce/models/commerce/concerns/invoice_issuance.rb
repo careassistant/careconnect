@@ -15,13 +15,15 @@ module Commerce
         Dispatch.new(
           orders: collection.presence || all,
           recipient: @issue_invoice_to,
-          commission_to: @approve_commission_to
+          commission_to: @approve_commission_to,
+          line_items_via: @invoice_line_items_via
         )
       end
 
-      def issue_invoice_to(recipient, approve_commission_to: nil)
-        @issue_invoice_to      = recipient
-        @approve_commission_to = approve_commission_to
+      def issue_invoice_to(recipient, approve_commission_to: nil, line_items: ->(o) { o.line_items.to_a })
+        @issue_invoice_to       = recipient
+        @approve_commission_to  = approve_commission_to
+        @invoice_line_items_via = line_items
       end
     end
 
@@ -29,13 +31,14 @@ module Commerce
       option :orders
       option :recipient
       option :commission_to
+      option :line_items_via
 
-      # NOTE: customer → business
+      # NOTE: customer/profile → business
       def dispatch_inbound
         to(:inbound)
       end
 
-      # NOTE: business → provider
+      # NOTE: business → customer/profile (refund)
       def dispatch_outbound
         to(:outbound)
       end
@@ -53,7 +56,7 @@ module Commerce
       end
 
       def create_invoice(rcpt, orders)
-        all_line_items = orders.flat_map { |o| o.line_items.to_a }
+        all_line_items = orders.flat_map { |o| line_items_via.call(o) }
 
         rcpt.with_record_lock do
           invoice = Commerce::Invoice.create!(
@@ -72,11 +75,16 @@ module Commerce
         line_items.group_by(&:invoice_kind).each do |invoice_kind, items|
           total_amount = items.sum(&:signed_amount)
 
+          description = [
+            invoice_kind.to_s.titleize,
+            items.filter_map(&:description).uniq
+          ]
+
           invoice.invoice_items.create!(
             kind: invoice_kind,
             direction: total_amount.negative? ? :credit : :debit,
             amount: total_amount.abs,
-            description: invoice_kind.to_s.titleize,
+            description: description.join(" - "),
             reference: reference
           )
         end
@@ -88,7 +96,7 @@ module Commerce
           total: invoice.invoice_items.sum(&:signed_amount)
         )
 
-        orders.each { |o| o.update!(invoiced_at: Time.current) }
+        orders.each { |o| o.update_columns(invoiced_at: Time.current, invoice_id: invoice.id) }
 
         invoice
       end

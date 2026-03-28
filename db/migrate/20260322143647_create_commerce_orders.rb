@@ -15,6 +15,7 @@ class CreateCommerceOrders < ActiveRecord::Migration[8.0]
       t.belongs_to :station, polymorphic: true, index: { where: "station_id IS NOT NULL" } # table/seat/garage port/room
       t.belongs_to :delivery_address, index: { where: "delivery_address_id IS NOT NULL" }
       t.belongs_to :cancelled_by, polymorphic: true # calendar/event recurring order
+      t.belongs_to :invoice, null: true
       t.string :cancellation_reason
       t.text :notes
 
@@ -31,6 +32,6 @@ class CreateCommerceOrders < ActiveRecord::Migration[8.0]
   end
 
   def down
-    drop_table :commerce_orders
+    drop_table :commerce_orders, force: :cascade
   end
 end

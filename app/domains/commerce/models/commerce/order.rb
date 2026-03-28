@@ -40,11 +40,12 @@ module Commerce
 
     belongs_to :customer, polymorphic: true
     belongs_to :created_by, polymorphic: true, optional: true    # calendar/event, recurring model
-    belongs_to :cashier, class_name: "Commerce::Cashier", optional: true
+    belongs_to :cashier, class_name: "Commerce::Cashier", optional: true, inverse_of: :orders
     belongs_to :attendant, polymorphic: true, optional: true     # provider/profile
     belongs_to :station, polymorphic: true, optional: true       # table/seat/garage port/room/cinema
     belongs_to :delivery_address, class_name: "Contact::Address", optional: true
     belongs_to :cancelled_by, polymorphic: true, optional: true
+    belongs_to :invoice, class_name: "Commerce::Invoice", optional: true
 
     validates :cancellation_reason, presence: true, if: :cancelled?
 
@@ -57,6 +58,8 @@ module Commerce
     private
 
     def on_completed
+      return if self.class.where(id:, invoice_id: nil).none?
+
       issue_invoice.dispatch_inbound
     end
   end
