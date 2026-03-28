@@ -7,9 +7,16 @@ module Commerce
     included do # rubocop:disable Metrics/BlockLength
       validate :line_items_present_for_transition, if: :status_changed?
 
+      # NOTE: These before_save hooks run on the Order, not the OrderItem. They recompute percentage-based
+      # adjustments and recalculate order totals whenever the order is saved. Because autosave: true is set
+      # on line_items, saving the order also persists any in-memory line_item changes in one transaction.
       before_save :compute_percentage_adjustments
       before_save :recalculate_totals
 
+      # NOTE: autosave: true is critical — it means building line_items in memory (order.line_items.build)
+      # and then calling order.save! will persist both the order and all new/modified line items atomically.
+      # The collection methods (subtotal, total, etc.) use `select` on the in-memory array, not SQL queries,
+      # so they reflect unsaved items during the save cycle.
       has_many :line_items,
         class_name: "Commerce::OrderItem",
         dependent: :destroy,
@@ -43,6 +50,8 @@ module Commerce
 
     private
 
+    # NOTE: Guard against advancing an order out of draft/cancelled without at least one core item
+    # (service or product). Adjustment-only orders (just tax/tip/discount) are not valid for processing.
     def line_items_present_for_transition
       return if draft? || cancelled?
       return if line_items.any?(&:core_kind?)
@@ -50,6 +59,9 @@ module Commerce
       errors.add(:line_items, :blank)
     end
 
+    # NOTE: For percentage-based adjustments (e.g. 12% tax), the base_amount must be set before
+    # compute_amount runs on each line item. This injects the current subtotal as the base_amount
+    # so the percentage calculation in OrderItem#compute_amount has the correct reference value.
     def compute_percentage_adjustments
       line_items.select(&:percentage_adjustment_kind?).each do |li|
         li.base_amount = resolve_base_amount(li)
@@ -61,6 +73,8 @@ module Commerce
       self.total    = line_items.total
     end
 
+    # NOTE: Currently all percentage adjustments use the order subtotal as base. The unused _line_item
+    # param is a hook for future per-item percentage calculations (e.g. item-specific discount).
     def resolve_base_amount(_line_item)
       line_items.subtotal
     end

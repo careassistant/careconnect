@@ -278,6 +278,135 @@ RSpec.describe Commerce::Order, type: :model do
     end
   end
 
+  describe "#on_completed (integration)" do
+    let(:attendant) { create(:provider_profile) }
+    let(:catalog_service) { create(:catalog_service, price: Money.new(1_000_00), commission_rate: 20, max_commission_rate: 40) }
+    let(:order) { create(:commerce_order, attendant: attendant) }
+
+    before do
+      create(
+        :commerce_order_item,
+        :service,
+        order: order,
+        catalog_item: catalog_service,
+        unit_price: Money.new(1_000_00)
+      )
+      order.reload
+      order.transition_to!(:pending)
+      order.transition_to!(:confirmed)
+      order.transition_to!(:in_progress)
+    end
+
+    it "creates an inbound invoice for the customer" do
+      expect { order.transition_to!(:completed) }.to change(Commerce::Invoice, :count).by(1)
+      expect(Commerce::Invoice.last).to be_inbound
+      expect(Commerce::Invoice.last.recipient).to eq(order.customer)
+    end
+
+    it "sets invoice_id on the order" do
+      order.transition_to!(:completed)
+      expect(order.reload.invoice_id).to be_present
+    end
+
+    it "stamps invoiced_at on the order" do
+      order.transition_to!(:completed)
+      expect(order.reload.invoiced_at).to be_present
+    end
+
+    it "does not create a duplicate invoice if on_completed fires again" do
+      order.transition_to!(:completed)
+      order.reload
+      expect { order.send(:on_completed) }.not_to change(Commerce::Invoice, :count)
+    end
+
+    it "creates commissions when the generated invoice is paid" do
+      order.transition_to!(:completed)
+      invoice = order.reload.invoice
+      invoice.transition_to!(:issued)
+      expect { invoice.transition_to!(:paid) }.to change(Commerce::Commission, :count).by(1)
+      expect(Commerce::Commission.last.recipient).to eq(attendant)
+      expect(Commerce::Commission.last).to be_debit
+    end
+  end
+
+  describe "persisted subtotal and total columns" do
+    before { order.save! }
+
+    let!(:service_item) { create(:commerce_order_item, :service, order: order, unit_price: Money.new(5_000), unit_qty: 2) }
+    let!(:tax_item) { create(:commerce_order_item, :tax, order: order, unit_price: Money.new(500), unit_qty: 1) }
+    let!(:discount_item) { create(:commerce_order_item, :discount, order: order, unit_price: Money.new(1_000), unit_qty: 1) }
+
+    before do
+      order.reload
+      order.save! # triggers recalculate_totals with items loaded
+      order.reload
+    end
+
+    it "persists subtotal matching core items sum" do
+      expect(order.subtotal).to eq(order.line_items.subtotal)
+      expect(order.subtotal).to eq(Money.new(10_000))
+    end
+
+    it "persists total matching all items sum" do
+      expect(order.total).to eq(order.line_items.total)
+      expect(order.total).to eq(Money.new(9_500))
+    end
+  end
+
+  describe ".issue_invoice (multi-order dispatch grouping)" do
+    def build_order_with_item(customer)
+      order = create(:commerce_order, customer: customer)
+      create(:commerce_order_item, :service, order: order, unit_price: Money.new(5_000), unit_qty: 1)
+      order.reload
+    end
+
+    context "two orders for the same customer" do
+      let(:customer) { create(:customer_record) }
+      let!(:order_one) { build_order_with_item(customer) }
+      let!(:order_two) { build_order_with_item(customer) }
+
+      it "creates a single invoice" do
+        expect do
+          Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        end.to change(Commerce::Invoice, :count).by(1)
+      end
+
+      it "assigns the same invoice_id to both orders" do
+        Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        expect(order_one.reload.invoice_id).to eq(order_two.reload.invoice_id)
+      end
+
+      it "sets the customer as recipient" do
+        invoice = Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        expect(invoice.recipient).to eq(customer)
+      end
+    end
+
+    context "two orders for different customers" do
+      let(:customer_a) { create(:customer_record) }
+      let(:customer_b) { create(:customer_record) }
+      let!(:order_a) { build_order_with_item(customer_a) }
+      let!(:order_b) { build_order_with_item(customer_b) }
+
+      it "creates two separate invoices" do
+        expect do
+          Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        end.to change(Commerce::Invoice, :count).by(2)
+      end
+
+      it "assigns different invoice_ids to each order" do
+        Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        expect(order_a.reload.invoice_id).not_to eq(order_b.reload.invoice_id)
+      end
+
+      it "returns an array of invoices" do
+        result = Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        expect(result).to be_an(Array)
+        expect(result.size).to eq(2)
+      end
+    end
+  end
+
   describe "percentage adjustment persistence" do
     before { order.save! }
 

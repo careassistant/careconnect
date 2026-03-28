@@ -5,6 +5,8 @@ module Commerce
     CORE_KINDS       = %w[product service].freeze
     ADJUSTMENT_KINDS = %w[discount surcharge tax tip fee penalty voucher].freeze
 
+    # NOTE: Default debit/credit directions per kind. Core items and most adjustments are debits
+    # (charges to the customer); only discounts and vouchers are credits (reductions).
     DEFAULT_DIRECTIONS = {
       service: :debit,
       product: :debit,
@@ -17,6 +19,9 @@ module Commerce
       voucher: :credit
     }.freeze
 
+    # NOTE: Maps granular order item kinds to coarser invoice item kinds. During invoice generation
+    # (InvoiceIssuance::Dispatch), order items are grouped by this mapping — e.g. all tax/surcharge/fee
+    # items collapse into a single "charges" invoice item.
     INVOICE_KIND_MAP = {
       "service" => :core,
       "product" => :core,
@@ -77,6 +82,9 @@ module Commerce
     before_validation :set_default_direction, on: :create
     before_save :compute_amount
 
+    # NOTE: Convention used throughout Commerce — signed_amount encodes direction into the numeric value.
+    # Debits are positive (charges to customer), credits are negative (reductions).
+    # All totaling logic (subtotal, total, adjustments_total) relies on summing signed_amounts.
     def signed_amount
       debit? ? amount : -amount
     end
@@ -114,12 +122,18 @@ module Commerce
       errors.add(:base, :order_not_modifiable)
     end
 
+    # NOTE: Gotcha — direction_changed? returns true on new records if direction was explicitly set,
+    # so this guard correctly skips default assignment when direction is provided by the caller.
+    # Without this guard, an explicit direction: :debit on a discount would be overwritten to :credit.
     def set_default_direction
       return if direction_changed?
 
       self.direction = DEFAULT_DIRECTIONS.fetch(kind.to_sym)
     end
 
+    # NOTE: For fixed items: amount = unit_price * quantity (e.g. $50 x 2 = $100).
+    # For percentage items: amount = base_amount * rate (e.g. $100 * 0.12 = $12).
+    # base_amount is injected by Order#compute_percentage_adjustments before this runs.
     def compute_amount
       self.amount = if fixed?
                       unit_price * unit_qty

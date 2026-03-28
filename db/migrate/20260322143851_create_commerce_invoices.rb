@@ -17,6 +17,14 @@ class CreateCommerceInvoices < ActiveRecord::Migration[8.0]
       t.string :reference, index: { where: "reference IS NOT NULL" }
 
       t.integer :position # acts_as_list
+
+      t.datetime :issued_at
+      t.datetime :partially_paid_at
+      t.datetime :paid_at
+      t.datetime :void_at
+      t.datetime :disputed_at
+      t.datetime :written_off_at
+
       t.timestamps
     end
   end

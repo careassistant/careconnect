@@ -40,4 +40,23 @@ RSpec.describe Commerce::Cashier, type: :model do
       expect(cashier.invoices_total).to eq(Money.new(0, "PHP"))
     end
   end
+
+  describe "#orders_total" do
+    let(:cashier) { create(:commerce_cashier) }
+
+    it "returns zero when no completed orders" do
+      expect(cashier.orders_total).to eq(Money.new(0, "PHP"))
+    end
+
+    it "sums total_cents of completed orders" do
+      create(:commerce_order, cashier: cashier).update_columns(status: "completed", total_cents: 50_000)
+      create(:commerce_order, cashier: cashier).update_columns(status: "completed", total_cents: 30_000)
+      expect(cashier.orders_total).to eq(Money.new(80_000, "PHP"))
+    end
+
+    it "excludes non-completed orders" do
+      create(:commerce_order, cashier: cashier).update_columns(total_cents: 50_000) # draft
+      expect(cashier.orders_total).to eq(Money.new(0, "PHP"))
+    end
+  end
 end

@@ -10,6 +10,8 @@ module Commerce
 
     TERMINAL_STATUSES = %w[completed cancelled refunded].freeze
 
+    # NOTE: Configures InvoiceIssuance — invoices are grouped by :customer (one invoice per customer),
+    # and commissions will be routed to the :attendant (the provider who serviced the order).
     issue_invoice_to :customer, approve_commission_to: :attendant
     receipt_number_sequence prefix: "ORD"
     transition_status_to(
@@ -49,6 +51,9 @@ module Commerce
 
     validates :cancellation_reason, presence: true, if: :cancelled?
 
+    # NOTE: This is the trigger for the Order → Invoice → Commission chain.
+    # When an order transitions to completed, it automatically issues an inbound invoice.
+    # The invoice's on_paid callback then generates commissions for the attendant.
     after_update :on_completed, if: [:saved_change_to_status?, :completed?]
 
     def modifiable?
@@ -58,6 +63,9 @@ module Commerce
     private
 
     def on_completed
+      # NOTE: Idempotency guard — only issue an invoice if this order hasn't been invoiced yet.
+      # Uses a DB query (not in-memory) to avoid race conditions where invoice_id was set
+      # by a concurrent process between the status change and this callback.
       return if self.class.where(id:, invoice_id: nil).none?
 
       issue_invoice.dispatch_inbound

@@ -67,6 +67,18 @@ RSpec.describe Commerce::InvoiceItem, type: :model do
       expect(item.direction).to eq("debit")
     end
 
+    it "defaults charges to debit" do
+      item = build(:commerce_invoice_item, :charges)
+      item.valid?
+      expect(item.direction).to eq("debit")
+    end
+
+    it "defaults commission to debit" do
+      item = build(:commerce_invoice_item, :commission)
+      item.valid?
+      expect(item.direction).to eq("debit")
+    end
+
     it "does not override an explicitly set direction" do
       item = build(:commerce_invoice_item, :core, direction: :credit)
       item.valid?

@@ -2,6 +2,8 @@
 
 module Commerce
   class InvoiceItem < ApplicationRecord
+    # NOTE: Invoice items use coarser kinds than order items (see OrderItem::INVOICE_KIND_MAP).
+    # Multiple order item kinds collapse into one invoice item kind during invoice generation.
     DEFAULT_DIRECTIONS = {
       core: :debit,
       charges: :debit,
@@ -37,6 +39,8 @@ module Commerce
       }
 
     belongs_to :invoice, class_name: "Commerce::Invoice"
+    # NOTE: Polymorphic reference back to source — Order for standard invoice items,
+    # Commission for payout invoice items. nil when invoice covers multiple orders.
     belongs_to :reference, polymorphic: true, optional: true # Order / Commission
 
     validates :description, presence: true
@@ -48,6 +52,8 @@ module Commerce
 
     private
 
+    # NOTE: Same direction_changed? guard pattern as OrderItem — prevents overwriting
+    # an explicitly-provided direction with the default.
     def set_default_direction
       return if direction_changed?
 

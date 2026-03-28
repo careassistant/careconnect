@@ -144,6 +144,31 @@ RSpec.describe Commerce::Invoice, type: :model do
       end
     end
 
+    context "when inbound invoice is paid (generate_commissions! integration)" do
+      let(:attendant) { create(:provider_profile) }
+      let(:catalog_service) { create(:catalog_service, price: Money.new(1_000_00), commission_rate: 20, max_commission_rate: 40) }
+      let(:customer) { create(:customer_record) }
+      let(:invoice) { create(:commerce_invoice, :inbound, :issued, recipient: customer) }
+      let(:order) { create(:commerce_order, attendant: attendant, invoice: invoice) }
+
+      before do
+        create(
+          :commerce_order_item,
+          :service,
+          order: order,
+          catalog_item: catalog_service,
+          unit_price: Money.new(1_000_00)
+        )
+        order.reload
+      end
+
+      it "creates a debit commission for each order attendant" do
+        expect { invoice.transition_to!(:paid) }.to change(Commerce::Commission, :count).by(1)
+        expect(Commerce::Commission.last).to be_debit
+        expect(Commerce::Commission.last.recipient).to eq(attendant)
+      end
+    end
+
     context "when outbound payout invoice is paid" do
       let(:provider) { create(:provider_profile) }
       let(:invoice) { create(:commerce_invoice, :outbound, :issued, recipient: provider) }

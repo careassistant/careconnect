@@ -164,6 +164,47 @@ RSpec.describe Commerce::OrderItem, type: :model do
     end
   end
 
+  describe "#invoice_kind" do
+    {
+      service: :core,
+      product: :core,
+      tax: :charges,
+      surcharge: :charges,
+      fee: :charges,
+      penalty: :charges,
+      tip: :gratuity,
+      discount: :deduction,
+      voucher: :deduction
+    }.each do |kind, expected|
+      it "maps #{kind} to #{expected}" do
+        item.kind = kind
+        expect(item.invoice_kind).to eq(expected)
+      end
+    end
+  end
+
+  describe "#discount_kind?" do
+    it "returns true for discount" do
+      item.kind = :discount
+      expect(item).to be_discount_kind
+    end
+
+    it "returns true for voucher" do
+      item.kind = :voucher
+      expect(item).to be_discount_kind
+    end
+
+    it "returns false for tax" do
+      item.kind = :tax
+      expect(item).not_to be_discount_kind
+    end
+
+    it "returns false for service" do
+      item.kind = :service
+      expect(item).not_to be_discount_kind
+    end
+  end
+
   describe "#percentage_display" do
     it "returns formatted percentage" do
       item.amount_type = :percentage

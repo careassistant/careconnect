@@ -20,6 +20,9 @@ module Commerce
       default: "pending"
 
     audited
+    # NOTE: monetize validation constrains amount between 0 and the invoice's unpaid balance.
+    # This prevents overpayment and enforces that each payment chips away at (or exactly covers)
+    # the remaining balance. The :other_than 0 prevents zero-amount payments.
     monetize :amount_cents,
       allow_nil: false,
       numericality: {
@@ -30,6 +33,8 @@ module Commerce
 
     belongs_to :invoice, class_name: "Commerce::Invoice"
 
+    # NOTE: after_save (not after_create) so that re-completing a failed payment also triggers sync.
+    # Only fires when completed — pending/cancelled/failed payments don't affect invoice status.
     after_save :sync_invoice_payment_status!, if: :completed?
     scope :completed, -> { where(status: :completed) }
 
@@ -43,6 +48,9 @@ module Commerce
 
     private
 
+    # NOTE: This is the bridge between Payment and the Invoice → Commission chain.
+    # When total payments reach invoice total, it transitions invoice to :paid,
+    # which triggers Invoice#on_paid → Commission.generate_from.
     def sync_invoice_payment_status!
       total_paid_cents = invoice.payments.completed.sum(:amount_cents)
 

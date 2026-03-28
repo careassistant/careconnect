@@ -88,5 +88,29 @@ RSpec.describe Commerce::Payment, type: :model do
       create(:commerce_payment, invoice: invoice, amount_cents: 100_000) # pending
       expect(invoice.reload).to be_issued
     end
+
+    it "progresses invoice issued → partially_paid → paid across two payments" do
+      create(:commerce_payment, :completed, invoice: invoice, amount_cents: 60_000)
+      expect(invoice.reload).to be_partially_paid
+
+      create(:commerce_payment, :completed, invoice: invoice, amount_cents: 40_000)
+      expect(invoice.reload).to be_paid
+    end
+
+    it "transitions invoice to paid when second payment covers remaining balance" do
+      create(:commerce_payment, :completed, invoice: invoice, amount_cents: 60_000)
+      invoice.reload
+
+      second_payment = create(:commerce_payment, :completed, invoice: invoice, amount_cents: 40_000)
+      expect(second_payment.invoice.reload).to be_paid
+    end
+
+    it "transitions invoice to paid when pending payment is updated to completed" do
+      payment = create(:commerce_payment, invoice: invoice, amount_cents: 100_000) # pending
+      expect(invoice.reload).to be_issued
+
+      payment.update!(status: :completed)
+      expect(invoice.reload).to be_paid
+    end
   end
 end

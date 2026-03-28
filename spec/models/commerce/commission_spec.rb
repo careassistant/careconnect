@@ -28,6 +28,30 @@ RSpec.describe Commerce::Commission, type: :model do
     end
   end
 
+  describe "#percentage_display" do
+    it "returns the commission rate formatted as a percentage" do
+      commission = build(:commerce_commission, commission_rate: 25)
+      expect(commission.percentage_display).to eq("25%")
+    end
+
+    it "returns 0% for zero rate" do
+      commission = build(:commerce_commission, commission_rate: 0)
+      expect(commission.percentage_display).to eq("0%")
+    end
+  end
+
+  describe "#commission_percentage" do
+    it "returns commission_rate divided by 100.0" do
+      commission = build(:commerce_commission, commission_rate: 25)
+      expect(commission.commission_percentage).to eq(0.25)
+    end
+
+    it "returns 0.0 for zero rate" do
+      commission = build(:commerce_commission, commission_rate: 0)
+      expect(commission.commission_percentage).to eq(0.0)
+    end
+  end
+
   describe "#signed_amount" do
     it "returns positive for debit commission" do
       commission.direction = :debit
@@ -166,6 +190,57 @@ RSpec.describe Commerce::Commission, type: :model do
       end
     end
 
+    context "with multiple core line items" do
+      let(:catalog_service2) do
+        create(:catalog_service, price: Money.new(500_00), commission_rate: 10, max_commission_rate: 40)
+      end
+
+      before do
+        create(
+          :commerce_order_item,
+          :service,
+          order: order,
+          catalog_item: catalog_service2,
+          unit_price: Money.new(500_00)
+        )
+        order.reload
+      end
+
+      it "creates a single commission for one order" do
+        expect { described_class.generate_from(invoice) }.to change(described_class, :count).by(1)
+      end
+
+      it "accumulates base_amount across all catalog items" do
+        described_class.generate_from(invoice)
+        # PHP 1000 + PHP 500 = PHP 1500
+        expect(described_class.last.base_amount).to eq(Money.new(150_000, "PHP"))
+      end
+
+      it "accumulates commission_amount across all catalog items" do
+        described_class.generate_from(invoice)
+        # item1: PHP 1000 * (20+5)% = PHP 250; item2: PHP 500 * (10+5)% = PHP 75; total = PHP 325
+        expect(described_class.last.commission_amount).to eq(Money.new(32_500, "PHP"))
+      end
+    end
+
+    context "with mixed catalog and non-catalog items" do
+      before do
+        create(:commerce_order_item, :service, order: order, catalog_item: nil, unit_price: Money.new(500_00))
+        order.reload
+      end
+
+      it "only includes catalog-linked items in base_amount" do
+        described_class.generate_from(invoice)
+        expect(described_class.last.base_amount).to eq(Money.new(1_000_00, "PHP"))
+      end
+
+      it "only includes catalog-linked items in commission_amount" do
+        described_class.generate_from(invoice)
+        # only PHP 1000 catalog item contributes: 1000 * 25% = PHP 250
+        expect(described_class.last.commission_amount).to eq(Money.new(25_000, "PHP"))
+      end
+    end
+
     context "with outbound refund invoice" do
       let(:refund_invoice) do
         create(:commerce_invoice, :outbound, recipient: create(:customer_record)).tap do |inv|
@@ -183,6 +258,57 @@ RSpec.describe Commerce::Commission, type: :model do
         described_class.generate_from(refund_invoice)
         expect(described_class.last.recipient).to eq(attendant)
       end
+
+      it "calculates commission_amount using the same rate as inbound" do
+        described_class.generate_from(refund_invoice)
+        # PHP 1000 * (20+5)% = PHP 250 — same computation as inbound, direction differs
+        expect(described_class.last.commission_amount).to eq(Money.new(25_000, "PHP"))
+      end
+
+      it "records base_amount from the original order's core items" do
+        described_class.generate_from(refund_invoice)
+        expect(described_class.last.base_amount).to eq(Money.new(1_000_00, "PHP"))
+      end
+    end
+  end
+
+  describe "#issue_invoice (payout dispatch)" do
+    let(:commission) { create(:commerce_commission) }
+    let(:source_invoice_id) { commission.invoice_id }
+
+    subject(:payout_invoice) { commission.issue_invoice.dispatch_outbound }
+
+    it "creates an outbound invoice" do
+      expect(payout_invoice).to be_a(Commerce::Invoice)
+      expect(payout_invoice).to be_outbound
+    end
+
+    it "sets the recipient to the commission recipient" do
+      expect(payout_invoice.recipient).to eq(commission.recipient)
+    end
+
+    it "creates a commission invoice item" do
+      item = payout_invoice.invoice_items.first
+      expect(item.kind).to eq("commission")
+      expect(item.amount).to eq(commission.commission_amount)
+    end
+
+    it "sets the commission as the invoice item reference" do
+      expect(payout_invoice.invoice_items.first.reference).to eq(commission)
+    end
+
+    it "sets invoice total to commission amount" do
+      expect(payout_invoice.total).to eq(commission.commission_amount)
+    end
+
+    it "stamps invoiced_at on the commission" do
+      payout_invoice
+      expect(commission.reload.invoiced_at).to be_present
+    end
+
+    it "does not overwrite the source invoice reference on the commission" do
+      payout_invoice
+      expect(commission.reload.invoice_id).to eq(source_invoice_id)
     end
   end
 end

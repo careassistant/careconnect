@@ -21,13 +21,6 @@ module Commerce
     monetize :subtotal_cents
     monetize :total_cents
 
-    # period_start     :date     — for outbound payout period
-    # period_end       :date     — for outbound payout period
-    # payment_method   :string   — cash / bank_transfer / gcash
-    # reference_number :string
-    # paid_at          :datetime
-    # issued_at        :datetime
-
     enum :status,
       {
         draft: "draft",
@@ -40,6 +33,9 @@ module Commerce
       },
       default: "draft"
 
+    # NOTE: direction determines the flow of money and drives post-payment behavior (on_paid).
+    # inbound  = customer paying the business (generates debit commissions for the attendant).
+    # outbound = business paying out to provider OR refunding a customer.
     enum :direction,
       {
         inbound: "inbound",   # customer → business
@@ -51,14 +47,16 @@ module Commerce
     belongs_to :billing_address, class_name: "Contact::Address", optional: true
 
     has_many :invoice_items, class_name: "Commerce::InvoiceItem"
-    # inbound: commissions generated from this invoice
+    # NOTE: inbound invoices generate commissions (one commission per order with an attendant)
     has_many :commissions, class_name: "Commerce::Commission"
-    # outbound: payout allocations on this invoice
+    # NOTE: outbound payout invoices reference commission_payouts that allocate payment to commissions
     has_many :commission_payouts, class_name: "Commerce::CommissionPayout"
     has_many :paid_commissions, through: :commission_payouts, class_name: "Commerce::Commission", source: :commission
     has_many :payments, class_name: "Commerce::Payment"
     has_many :orders, class_name: "Commerce::Order"
 
+    # NOTE: Central trigger in the Order → Invoice → Commission chain.
+    # When Payment#sync_invoice_payment_status! transitions the invoice to :paid, this fires.
     after_update :on_paid, if: [:saved_change_to_status?, :paid?]
 
     def customer_invoice?
@@ -71,6 +69,10 @@ module Commerce
 
     private
 
+    # NOTE: Three distinct paths based on direction + recipient type:
+    # 1. inbound (customer paid)           → generate debit commissions for attendants
+    # 2. outbound + provider (payout)      → settle/recalculate commission payment statuses
+    # 3. outbound + customer (refund)      → generate credit commissions to reverse earnings
     def on_paid
       if inbound?
         generate_commissions!   # customer paid → trigger debit commissions
