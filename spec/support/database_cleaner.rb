@@ -6,7 +6,10 @@ RSpec.configure do |config|
     DatabaseCleaner.strategy = :transaction
 
     begin
-      Apartment::Tenant.create(TENANT_NAME)
+      Apartment::Tenant.create(TENANT_NAME) do
+        require Rails.root.join("db/migrate/20260322143646_create_commerce_sequences")
+        CreateCommerceSequences.new.up
+      end
     rescue
       nil
     end

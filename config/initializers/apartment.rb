@@ -9,7 +9,6 @@
 require "apartment/elevators/subdomain"
 # require 'apartment/elevators/first_subdomain'
 # require 'apartment/elevators/host'
-
 #
 # Apartment Configuration
 #

@@ -6,6 +6,7 @@ class CreateCommerceInvoices < ActiveRecord::Migration[8.0]
       t.monetize :subtotal
       t.monetize :total
 
+      t.string :receipt_number, index: { unique: true }
       t.string :status, index: true
       t.string :direction, index: true
 
@@ -13,8 +14,7 @@ class CreateCommerceInvoices < ActiveRecord::Migration[8.0]
       t.belongs_to :cashier, index: { where: "cashier_id IS NOT NULL" } # branch owner of the invoice
       t.belongs_to :billing_address, index: { where: "billing_address_id IS NOT NULL" }
 
-      t.string :sequence_number, index: { where: "sequence_number is NOT NULL" }
-      t.string :reference, index: { where: "reference is NOT NULL" }
+      t.string :reference, index: { where: "reference IS NOT NULL" }
 
       t.integer :position # acts_as_list
       t.timestamps

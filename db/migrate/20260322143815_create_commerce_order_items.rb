@@ -8,15 +8,15 @@ class CreateCommerceOrderItems < ActiveRecord::Migration[8.0]
       t.monetize :unit_price
       t.monetize :amount
 
-      t.string :kind, index: true
-      t.string :direction, index: true
-      t.string :amount_type
+      t.string :kind, null: false, default: "service", index: true
+      t.string :direction, null: false, index: true
+      t.string :amount_type, null: false, default: "fixed"
 
-      t.belongs_to :order
+      t.belongs_to :order, null: false, foreign_key: { to_table: :commerce_orders }
       t.belongs_to :catalog_item, polymorphic: true, index: { where: "catalog_item_id IS NOT NULL" } # catalog/service,product
 
       t.string :description
-      t.integer  :unit_qty
+      t.integer  :unit_qty, null: false, default: 1
 
       t.timestamps
     end

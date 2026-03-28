@@ -100,7 +100,10 @@ class Organization < ApplicationRecord
   end
 
   def create_tenant!
-    Apartment::Tenant.create(tenant_name)
+    Apartment::Tenant.create(tenant_name) do
+      require Rails.root.join("db/migrate/20260322143646_create_commerce_sequences")
+      CreateCommerceSequences.new.up
+    end
   end
 
   def code

@@ -5,28 +5,26 @@ module Commerce
     include InvoiceIssuance
     issue_invoice_to(:recipient)
 
+    enum :status,
+      {
+        pending: "pending",
+        approved: "approved",
+        paid: "paid",
+        cancelled: "cancelled"
+      }
+    enum :direction,
+      {
+        debit: "debit",
+        credit: "credit"
+      }
     belongs_to :recipient, polymorphic: true # Customer / Provider
     belongs_to :invoice, class_name: "Commerce::Invoice"
-    belongs_to :order,   class_name: "Commerce::Order"  # reference back
+    belongs_to :order, class_name: "Commerce::Order"  # reference back
 
     # commission_rate   :decimal  — snapshotted
     # commission_amount :decimal
     # status            :string   — pending / approved / paid
     # paid_at           :datetime
-
-    enum :status, {
-      pending:   "pending",
-      approved:  "confirmed",
-      paid:      "in_progress",
-      completed: "completed",
-      cancelled: "cancelled",
-      refunded:  "refunded"
-    }
-
-    enum :direction, {
-      debit:  "debit",
-      credit: "credit"
-    }
 
     audited
     monetize :base_amount_cents

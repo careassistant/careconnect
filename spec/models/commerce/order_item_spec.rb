@@ -13,6 +13,17 @@ RSpec.describe Commerce::OrderItem, type: :model do
       expect(item).not_to be_valid
       expect(item.errors[:description]).to be_present
     end
+
+    it "requires unit_qty greater than 0" do
+      item.unit_qty = 0
+      expect(item).not_to be_valid
+      expect(item.errors[:unit_qty]).to be_present
+    end
+
+    it "defaults unit_qty to 1" do
+      new_item = described_class.new
+      expect(new_item.unit_qty).to eq(1)
+    end
   end
 
   describe "enums" do
@@ -43,18 +54,20 @@ RSpec.describe Commerce::OrderItem, type: :model do
     end
   end
 
-  describe "#amount" do
-    it "calculates fixed amount as unit_price * unit_qty" do
+  describe "#compute_amount (before_save)" do
+    it "persists fixed amount as unit_price * unit_qty" do
       item.amount_type = :fixed
-      item.unit_price = Money.new(500)
-      item.unit_qty = 3
+      item.unit_price  = Money.new(500)
+      item.unit_qty    = 3
+      item.save!
       expect(item.amount).to eq(Money.new(1500))
     end
 
-    it "calculates percentage amount as base_amount * unit_price rate" do
+    it "persists percentage amount as base_amount * unit_price rate" do
       item.amount_type = :percentage
       item.base_amount = Money.new(10_000)
-      item.unit_price = Money.new(12) # 12%
+      item.unit_price  = Money.new(12) # 12%
+      item.save!
       expect(item.amount).to eq(Money.new(10_000) * 0.12)
     end
   end
@@ -62,7 +75,8 @@ RSpec.describe Commerce::OrderItem, type: :model do
   describe "#signed_amount" do
     before do
       item.unit_price = Money.new(1000)
-      item.unit_qty = 1
+      item.unit_qty   = 1
+      item.save!
     end
 
     it "returns positive for debit" do
@@ -73,6 +87,49 @@ RSpec.describe Commerce::OrderItem, type: :model do
     it "returns negative for credit" do
       item.direction = :credit
       expect(item.signed_amount).to be_negative
+    end
+  end
+
+  describe "#set_default_direction" do
+    {
+      service: :debit,
+      product: :debit,
+      tax: :debit,
+      surcharge: :debit,
+      fee: :debit,
+      penalty: :debit,
+      tip: :debit,
+      discount: :credit,
+      voucher: :credit
+    }.each do |kind, expected_direction|
+      it "defaults #{kind} to #{expected_direction}" do
+        line = build(:commerce_order_item, kind: kind, direction: nil)
+        line.valid?
+        expect(line.direction).to eq(expected_direction.to_s)
+      end
+    end
+
+    it "does not override an explicitly set direction" do
+      line = build(:commerce_order_item, kind: :tax, direction: :credit)
+      line.valid?
+      expect(line.direction).to eq("credit")
+    end
+  end
+
+  describe "order modifiability" do
+    it "allows changes on draft orders" do
+      item.save!
+      item.description = "Updated"
+      expect(item).to be_valid
+    end
+
+    it "rejects changes on completed orders" do
+      item.save!
+      item.order.update_column(:status, "completed")
+      item.order.reload
+      item.description = "Updated"
+      expect(item).not_to be_valid
+      expect(item.errors[:base]).to be_present
     end
   end
 
@@ -110,7 +167,7 @@ RSpec.describe Commerce::OrderItem, type: :model do
   describe "#percentage_display" do
     it "returns formatted percentage" do
       item.amount_type = :percentage
-      item.unit_price = Money.new(12)
+      item.unit_price  = Money.new(12)
       expect(item.percentage_display).to eq("12%")
     end
 

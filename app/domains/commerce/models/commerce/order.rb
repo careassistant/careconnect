@@ -2,118 +2,68 @@
 
 module Commerce
   class Order < ApplicationRecord
-    TRANSITIONS = {
-      draft:       %i[pending cancelled],
-      pending:     %i[confirmed cancelled],
-      confirmed:   %i[in_progress cancelled],
-      in_progress: %i[completed cancelled],
-      completed:   %i[refunded],
-      cancelled:   [],
-      refunded:    []
-    }.freeze
-
+    include OrderLineItems
     include InvoiceIssuance
-    issue_invoice_to(:customer, approve_commission_to: :attendant)
+    include ReceiptNumberSequencing
+    include StampStatusAt
+    include TransitionStatusTo
+
+    TERMINAL_STATUSES = %w[completed cancelled refunded].freeze
+
+    issue_invoice_to :customer, approve_commission_to: :attendant
+    receipt_number_sequence prefix: "ORD"
+    transition_status_to(
+      draft: %i[pending cancelled],
+      pending: %i[confirmed cancelled],
+      confirmed: %i[in_progress cancelled],
+      in_progress: %i[completed cancelled],
+      completed: %i[refunded],
+      cancelled: [],
+      refunded: []
+    )
 
     audited
     monetize :subtotal_cents
     monetize :total_cents
 
-    enum :status, {
-      draft:       "draft",
-      pending:     "pending",
-      confirmed:   "confirmed",
-      in_progress: "in_progress",
-      completed:   "completed",
-      cancelled:   "cancelled",
-      refunded:    "refunded"
-    }
+    enum :status,
+      {
+        draft: "draft", # waiting list
+        pending: "pending", # in queue
+        confirmed: "confirmed",
+        in_progress: "in_progress",
+        completed: "completed",
+        cancelled: "cancelled",
+        refunded: "refunded"
+      },
+      default: "draft"
 
     belongs_to :customer, polymorphic: true
     belongs_to :created_by, polymorphic: true, optional: true    # calendar/event, recurring model
-    belongs_to :cashier, polymorphic: true, optional: true       # cashier
+    belongs_to :cashier, class_name: "Commerce::Cashier", optional: true
     belongs_to :attendant, polymorphic: true, optional: true     # provider/profile
-    belongs_to :station, optional: true                          # table/seat/garage port/room/cinema
+    belongs_to :station, polymorphic: true, optional: true       # table/seat/garage port/room/cinema
     belongs_to :delivery_address, class_name: "Contact::Address", optional: true
+    belongs_to :cancelled_by, polymorphic: true, optional: true
 
-    has_many :line_items, class_name: "Commerce::OrderItem" do
-      def subtotal
-        select(&:core_kind?).sum(&:signed_amount)
-      end
-
-      def adjustments_total
-        select(&:adjustment_kind?).sum(&:signed_amount)
-      end
-
-      def total
-        subtotal + adjustments_total
-      end
-
-      def total_discounts
-        select(&:discount_kind?).sum(&:signed_amount)
-      end
-
-      def total_taxes
-        select(&:tax?).sum(&:signed_amount)
-      end
-
-      def total_tips
-        select(&:tip?).sum(&:signed_amount)
-      end
-    end
-
-    validate :status_transition_allowed, if: :status_changed?
-
-    before_save :compute_percentage_adjustments
-    before_save :recalculate_totals
+    validates :cancellation_reason, presence: true, if: :cancelled?
 
     after_update :on_completed, if: [:saved_change_to_status?, :completed?]
 
-    class << self
-      def total
-        Money.from_cents(pick(arel_table[:total_cents].sum))
-      end
+    delegate :with_advisory_lock, to: :class
+
+    def modifiable?
+      !status.in?(TERMINAL_STATUSES)
     end
 
-    def transition_to!(new_status)
-      update!(status: new_status)
+    def with_order_lock(&)
+      with_advisory_lock("#{Apartment::Tenant.current}/order_#{id}", disable_query_cache: true, &)
     end
 
     private
 
     def on_completed
-      generate_invoice
-    end
-
-    def status_transition_allowed
-      return if status_was.nil?
-
-      allowed = TRANSITIONS.fetch(status_was.to_sym, [])
-      return if allowed.include?(status.to_sym)
-
-      errors.add(:status, :invalid_transition, from: status_was, to: status)
-    end
-
-    def compute_percentage_adjustments
-      line_items.select(&:percentage_adjustment_kind?).each do |li|
-        li.base_amount = resolve_base_amount(li)
-      end
-    end
-
-    def recalculate_totals
-      self.subtotal = line_items.subtotal
-      self.total = line_items.total
-    end
-
-    def resolve_base_amount(line_item)
-      case line_item.kind
-      when "tax", "discount", "surcharge"
-        line_items.subtotal
-      when "tip"
-        line_items.subtotal
-      else
-        line_items.subtotal
-      end
+      issue_invoice.dispatch_inbound
     end
   end
 end

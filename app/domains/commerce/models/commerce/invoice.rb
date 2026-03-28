@@ -2,15 +2,20 @@
 
 module Commerce
   class Invoice < ApplicationRecord
-    TRANSITIONS = {
-      draft:          %i[issued void],
-      issued:         %i[partially_paid paid void disputed],
+    include ReceiptNumberSequencing
+    include StampStatusAt
+    include TransitionStatusTo
+
+    receipt_number_sequence prefix: "INV"
+    transition_status_to(
+      draft: %i[issued void],
+      issued: %i[partially_paid paid void disputed],
       partially_paid: %i[paid void disputed],
-      paid:           %i[void], # edge case: refund scenario
-      void:           [],
-      disputed:       %i[paid void written_off],
-      written_off:    []
-    }.freeze
+      paid: %i[void], # edge case: refund scenario
+      void: [],
+      disputed: %i[paid void written_off],
+      written_off: []
+    )
 
     audited
     monetize :subtotal_cents
@@ -23,32 +28,33 @@ module Commerce
     # paid_at          :datetime
     # issued_at        :datetime
 
-    enum :status, {
-      draft:          "draft",
-      issued:         "issued",
-      partially_paid: "partially_paid",
-      paid:           "paid",
-      void:           "void",
-      disputed:       "disputed",
-      written_off:    "written_off"
-    }
+    enum :status,
+      {
+        draft: "draft",
+        issued: "issued",
+        partially_paid: "partially_paid",
+        paid: "paid",
+        void: "void",
+        disputed: "disputed",
+        written_off: "written_off"
+      },
+      default: "draft"
 
-    enum :direction, {
-      inbound:  "inbound",   # customer → business
-      outbound: "outbound"   # business → provider
-    }
+    enum :direction,
+      {
+        inbound: "inbound",   # customer → business
+        outbound: "outbound"   # business → provider
+      }
 
     belongs_to :recipient, polymorphic: true # Customer / Provider
-    belongs_to :cashier, polymorphic: true, optional: true       # cashier
+    belongs_to :cashier, class_name: "Commerce::Cashier", optional: true
     belongs_to :billing_address, class_name: "Contact::Address", optional: true
 
     has_many :invoice_items, class_name: "Commerce::InvoiceItem"
     has_many :commissions, class_name: "Commerce::Commission"
     has_many :payments
 
-    validate :status_transition_allowed, if: :status_changed?
-
-    after_update :on_paid, if: [:saved_chage_to_status?, :paid?]
+    after_update :on_paid, if: [:saved_change_to_status?, :paid?]
 
     def transition_to!(new_status)
       update!(status: new_status)
@@ -62,20 +68,7 @@ module Commerce
       outbound? && recipient.is_a?(Provider::Profile)
     end
 
-    def total
-      invoice_items.sum(&:signed_amount)
-    end
-
     private
-
-    def status_transition_allowed
-      return if status_was.nil?
-
-      allowed = TRANSITIONS.fetch(status_was.to_sym, [])
-      return if allowed.include?(status.to_sym)
-
-      errors.add(:status, :invalid_transition, from: status_was, to: status)
-    end
 
     def on_paid
       # return unless saved_change_to_status? && paid?

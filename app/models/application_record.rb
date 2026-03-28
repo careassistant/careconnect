@@ -38,5 +38,9 @@ class ApplicationRecord < ActiveRecord::Base
     def events(publisher)
       define_method(:events) { publisher }
     end
+
+    def sum_money(column: :total_cents)
+      Money.from_cents(pick(arel_table[column].sum))
+    end
   end
 end

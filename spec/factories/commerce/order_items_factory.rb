@@ -2,10 +2,9 @@
 
 FactoryBot.define do
   factory :commerce_order_item, class: "Commerce::OrderItem" do
-    association :order, factory: :commerce_order
+    order factory: %i[commerce_order]
     description { "Line item" }
     kind { :service }
-    direction { :credit }
     amount_type { :fixed }
     unit_price { Money.new(1000) }
     unit_qty { 1 }
@@ -23,7 +22,6 @@ FactoryBot.define do
     trait :discount do
       kind { :discount }
       description { "Discount" }
-      direction { :debit }
     end
 
     trait :tax do

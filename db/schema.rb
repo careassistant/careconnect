@@ -403,6 +403,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.string "subtotal_currency", default: "PHP", null: false
     t.integer "total_cents", default: 0, null: false
     t.string "total_currency", default: "PHP", null: false
+    t.string "receipt_number"
     t.string "status"
     t.string "direction"
     t.string "recipient_type"
@@ -417,6 +418,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.index ["billing_address_id"], name: "index_commerce_invoices_on_billing_address_id", where: "(billing_address_id IS NOT NULL)"
     t.index ["cashier_id"], name: "index_commerce_invoices_on_cashier_id", where: "(cashier_id IS NOT NULL)"
     t.index ["direction"], name: "index_commerce_invoices_on_direction"
+    t.index ["receipt_number"], name: "index_commerce_invoices_on_receipt_number"
     t.index ["recipient_type", "recipient_id"], name: "index_commerce_invoices_on_recipient", where: "(recipient_id IS NOT NULL)"
     t.index ["reference"], name: "index_commerce_invoices_on_reference", where: "(reference IS NOT NULL)"
     t.index ["sequence_number"], name: "index_commerce_invoices_on_sequence_number", where: "(sequence_number IS NOT NULL)"
@@ -430,14 +432,14 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.string "unit_price_currency", default: "PHP", null: false
     t.integer "amount_cents", default: 0, null: false
     t.string "amount_currency", default: "PHP", null: false
-    t.string "kind"
-    t.string "direction"
-    t.string "amount_type"
+    t.string "kind", default: "service", null: false
+    t.string "direction", null: false
+    t.string "amount_type", default: "fixed", null: false
     t.bigint "order_id"
     t.string "catalog_item_type"
     t.bigint "catalog_item_id"
     t.string "description"
-    t.integer "unit_qty"
+    t.integer "unit_qty", default: 1, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["catalog_item_type", "catalog_item_id"], name: "index_commerce_order_items_on_catalog_item", where: "(catalog_item_id IS NOT NULL)"
@@ -451,18 +453,24 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.string "subtotal_currency", default: "PHP", null: false
     t.integer "total_cents", default: 0, null: false
     t.string "total_currency", default: "PHP", null: false
-    t.string "status"
+    t.string "status", default: "draft", null: false
+    t.string "receipt_number"
     t.string "customer_type"
     t.bigint "customer_id"
     t.string "created_by_type"
     t.bigint "created_by_id"
-    t.string "cashier_type"
     t.bigint "cashier_id"
     t.string "attendant_type"
     t.bigint "attendant_id"
     t.string "station_type"
     t.bigint "station_id"
     t.bigint "delivery_address_id"
+    t.string "cancelled_by_type"
+    t.bigint "cancelled_by_id"
+    t.string "cancellation_reason"
+    t.text "notes"
+    t.datetime "pending_at"
+    t.datetime "confirmed_at"
     t.datetime "in_progress_at"
     t.datetime "completed_at"
     t.datetime "cancelled_at"
@@ -471,10 +479,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["attendant_type", "attendant_id"], name: "index_commerce_orders_on_attendant", where: "(attendant_id IS NOT NULL)"
-    t.index ["cashier_type", "cashier_id"], name: "index_commerce_orders_on_cashier", where: "(cashier_id IS NOT NULL)"
+    t.index ["cancelled_by_type", "cancelled_by_id"], name: "index_commerce_orders_on_cancelled_by"
+    t.index ["cashier_id"], name: "index_commerce_orders_on_cashier_id", where: "(cashier_id IS NOT NULL)"
     t.index ["created_by_type", "created_by_id"], name: "index_commerce_orders_on_created_by"
     t.index ["customer_type", "customer_id"], name: "index_commerce_orders_on_customer", where: "(customer_id IS NOT NULL)"
     t.index ["delivery_address_id"], name: "index_commerce_orders_on_delivery_address_id", where: "(delivery_address_id IS NOT NULL)"
+    t.index ["receipt_number"], name: "index_commerce_orders_on_receipt_number", unique: true
     t.index ["station_type", "station_id"], name: "index_commerce_orders_on_station", where: "(station_id IS NOT NULL)"
     t.index ["status"], name: "index_commerce_orders_on_status"
   end
