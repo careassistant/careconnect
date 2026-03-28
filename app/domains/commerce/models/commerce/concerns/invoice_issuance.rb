@@ -55,13 +55,15 @@ module Commerce
       def create_invoice(rcpt, orders)
         all_line_items = orders.flat_map { |o| o.line_items.to_a }
 
-        invoice = Commerce::Invoice.create!(
-          direction: @direction,
-          recipient: rcpt
-        )
+        rcpt.with_record_lock do
+          invoice = Commerce::Invoice.create!(
+            direction: @direction,
+            recipient: rcpt
+          )
 
-        build_invoice_items(invoice, all_line_items, orders)
-        finalize_invoice(invoice, orders)
+          build_invoice_items(invoice, all_line_items, orders)
+          finalize_invoice(invoice, orders)
+        end
       end
 
       def build_invoice_items(invoice, line_items, orders)
