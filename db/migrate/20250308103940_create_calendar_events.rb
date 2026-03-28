@@ -15,6 +15,7 @@ class CreateCalendarEvents < ActiveRecord::Migration[8.0]
       t.datetime :ends_at
       t.datetime :checkin_at
 
+      # -- semantic search --
       t.vector :embedding, limit: 1024 # dimensions
 
       t.timestamps

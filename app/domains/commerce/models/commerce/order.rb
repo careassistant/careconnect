@@ -50,14 +50,8 @@ module Commerce
 
     after_update :on_completed, if: [:saved_change_to_status?, :completed?]
 
-    delegate :with_advisory_lock, to: :class
-
     def modifiable?
       !status.in?(TERMINAL_STATUSES)
-    end
-
-    def with_order_lock(&)
-      with_advisory_lock("#{Apartment::Tenant.current}/order_#{id}", disable_query_cache: true, &)
     end
 
     private

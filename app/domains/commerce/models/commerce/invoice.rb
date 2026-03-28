@@ -56,10 +56,6 @@ module Commerce
 
     after_update :on_paid, if: [:saved_change_to_status?, :paid?]
 
-    def transition_to!(new_status)
-      update!(status: new_status)
-    end
-
     def customer_invoice?
       inbound? && recipient.is_a?(Customer::Record)
     end

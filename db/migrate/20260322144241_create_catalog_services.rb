@@ -10,6 +10,10 @@ class CreateCatalogServices < ActiveRecord::Migration[8.0]
 
       t.integer :status, index: true
 
+      # -- semantic search --
+      t.vector :embedding, limit: 1024 # dimensions
+      t.index :embedding, using: :ivfflat, opclass: :vector_cosine_ops
+
       t.monetize :price, default: 0.0 # product/service
       t.datetime :deleted_at
       t.timestamps

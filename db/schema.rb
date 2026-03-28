@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
+ActiveRecord::Schema[8.0].define(version: 2026_03_28_071847) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -311,13 +311,51 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.integer "low_stock_threshold", default: 5
     t.decimal "weight_value", precision: 8, scale: 3
     t.string "weight_unit", default: "kg"
+    t.vector "embedding", limit: 1024
     t.integer "price_cents", default: 0, null: false
     t.string "price_currency", default: "PHP", null: false
     t.datetime "deleted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_catalog_products_on_code"
+    t.index ["code"], name: "index_catalog_products_on_code"
+    t.index ["embedding"], name: "index_catalog_products_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["embedding"], name: "index_catalog_products_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["id", "name", "description"], name: "catalog_products_search_idx", using: :bm25, with: { key_field: "id" }
     t.index ["slug"], name: "index_catalog_products_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["slug"], name: "index_catalog_products_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["status"], name: "index_catalog_products_on_status"
+    t.index ["status"], name: "index_catalog_products_on_status"
+  end
+
+  create_table "catalog_products", force: :cascade do |t|
+    t.string "name"
+    t.string "code"
+    t.string "slug"
+    t.text "description"
+    t.integer "status"
+    t.integer "unit_value", default: 1
+    t.string "unit_type", default: "pcs"
+    t.string "sku", null: false
+    t.integer "stock_count", default: 0, null: false
+    t.boolean "track_inventory", default: true, null: false
+    t.integer "low_stock_threshold", default: 5
+    t.decimal "weight_value", precision: 8, scale: 3
+    t.string "weight_unit", default: "kg"
+    t.vector "embedding", limit: 1024
+    t.integer "price_cents", default: 0, null: false
+    t.string "price_currency", default: "PHP", null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_catalog_products_on_code"
+    t.index ["code"], name: "index_catalog_products_on_code"
+    t.index ["embedding"], name: "index_catalog_products_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["embedding"], name: "index_catalog_products_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["id", "name", "description"], name: "catalog_products_search_idx", using: :bm25, with: { key_field: "id" }
+    t.index ["slug"], name: "index_catalog_products_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["slug"], name: "index_catalog_products_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["status"], name: "index_catalog_products_on_status"
     t.index ["status"], name: "index_catalog_products_on_status"
   end
 
@@ -327,13 +365,43 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.string "slug"
     t.text "description"
     t.integer "status"
+    t.vector "embedding", limit: 1024
     t.integer "price_cents", default: 0, null: false
     t.string "price_currency", default: "PHP", null: false
     t.datetime "deleted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_catalog_services_on_code"
+    t.index ["code"], name: "index_catalog_services_on_code"
+    t.index ["embedding"], name: "index_catalog_services_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["embedding"], name: "index_catalog_services_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["id", "name", "description"], name: "catalog_services_search_idx", using: :bm25, with: { key_field: "id" }
     t.index ["slug"], name: "index_catalog_services_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["slug"], name: "index_catalog_services_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["status"], name: "index_catalog_services_on_status"
+    t.index ["status"], name: "index_catalog_services_on_status"
+  end
+
+  create_table "catalog_services", force: :cascade do |t|
+    t.string "name"
+    t.string "code"
+    t.string "slug"
+    t.text "description"
+    t.integer "status"
+    t.vector "embedding", limit: 1024
+    t.integer "price_cents", default: 0, null: false
+    t.string "price_currency", default: "PHP", null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_catalog_services_on_code"
+    t.index ["code"], name: "index_catalog_services_on_code"
+    t.index ["embedding"], name: "index_catalog_services_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["embedding"], name: "index_catalog_services_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["id", "name", "description"], name: "catalog_services_search_idx", using: :bm25, with: { key_field: "id" }
+    t.index ["slug"], name: "index_catalog_services_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["slug"], name: "index_catalog_services_on_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["status"], name: "index_catalog_services_on_status"
     t.index ["status"], name: "index_catalog_services_on_status"
   end
 
@@ -432,9 +500,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.string "unit_price_currency", default: "PHP", null: false
     t.integer "amount_cents", default: 0, null: false
     t.string "amount_currency", default: "PHP", null: false
-    t.string "kind", default: "service", null: false
-    t.string "direction", null: false
-    t.string "amount_type", default: "fixed", null: false
+    t.string "kind"
+    t.string "direction"
+    t.string "amount_type"
     t.bigint "order_id"
     t.string "catalog_item_type"
     t.bigint "catalog_item_id"
@@ -453,12 +521,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.string "subtotal_currency", default: "PHP", null: false
     t.integer "total_cents", default: 0, null: false
     t.string "total_currency", default: "PHP", null: false
-    t.string "status", default: "draft", null: false
+    t.string "status"
     t.string "receipt_number"
     t.string "customer_type"
     t.bigint "customer_id"
     t.string "created_by_type"
     t.bigint "created_by_id"
+    t.string "cashier_type"
     t.bigint "cashier_id"
     t.string "attendant_type"
     t.bigint "attendant_id"
@@ -468,9 +537,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.string "cancelled_by_type"
     t.bigint "cancelled_by_id"
     t.string "cancellation_reason"
-    t.text "notes"
-    t.datetime "pending_at"
-    t.datetime "confirmed_at"
     t.datetime "in_progress_at"
     t.datetime "completed_at"
     t.datetime "cancelled_at"
@@ -480,11 +546,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_26_142324) do
     t.datetime "updated_at", null: false
     t.index ["attendant_type", "attendant_id"], name: "index_commerce_orders_on_attendant", where: "(attendant_id IS NOT NULL)"
     t.index ["cancelled_by_type", "cancelled_by_id"], name: "index_commerce_orders_on_cancelled_by"
-    t.index ["cashier_id"], name: "index_commerce_orders_on_cashier_id", where: "(cashier_id IS NOT NULL)"
+    t.index ["cashier_type", "cashier_id"], name: "index_commerce_orders_on_cashier", where: "(cashier_id IS NOT NULL)"
     t.index ["created_by_type", "created_by_id"], name: "index_commerce_orders_on_created_by"
     t.index ["customer_type", "customer_id"], name: "index_commerce_orders_on_customer", where: "(customer_id IS NOT NULL)"
     t.index ["delivery_address_id"], name: "index_commerce_orders_on_delivery_address_id", where: "(delivery_address_id IS NOT NULL)"
-    t.index ["receipt_number"], name: "index_commerce_orders_on_receipt_number", unique: true
+    t.index ["receipt_number"], name: "index_commerce_orders_on_receipt_number"
     t.index ["station_type", "station_id"], name: "index_commerce_orders_on_station", where: "(station_id IS NOT NULL)"
     t.index ["status"], name: "index_commerce_orders_on_status"
   end

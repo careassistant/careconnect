@@ -23,6 +23,10 @@ class CreateCatalogProducts < ActiveRecord::Migration[8.0]
       t.decimal :weight_value,      precision: 8, scale: 3
       t.string  :weight_unit,       default: "kg"
 
+      # -- semantic search --
+      t.vector :embedding, limit: 1024 # dimensions
+      t.index :embedding, using: :ivfflat, opclass: :vector_cosine_ops
+
       t.monetize :price, default: 0.0
       t.datetime :deleted_at
       t.timestamps
