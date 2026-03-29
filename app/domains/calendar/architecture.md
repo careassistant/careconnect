@@ -12,9 +12,13 @@ The Calendar domain manages scheduling, queue management, and session tracking f
 
 Care Connect serves organizations (clinics, salons, service offices) where customers walk in, wait in a queue, get served by a provider, and leave. The Calendar domain models this entire lifecycle as a state machine on `Calendar::Event`:
 
-```
-tentative --> upcoming (queued/waiting) --> in_session --> occured (finished)
-                  \--> cancelled
+```mermaid
+stateDiagram-v2
+    [*] --> tentative : scheduled (future)
+    [*] --> upcoming  : Queue Tool
+    upcoming   --> in_session : StartSession Tool
+    upcoming   --> cancelled  : cancel
+    in_session --> occured    : FinishSession Tool
 ```
 
 The domain also supports traditional time-based scheduling through `Calendar::Schedule` (iCal recurrence rules via IceCube) and capacity management through `Calendar::WorkingHour` (slot limits per hour block per weekday).
@@ -80,40 +84,60 @@ It **does** own all `calendar_*` database tables and the `WorkingHourSchedule` c
 
 ### Entity-Relationship Diagram
 
-```
-                       ┌─────────────────────────┐
-                       │     Organization         │
-                       │     (public schema)      │
-                       │  includes                │
-                       │  WorkingHourSchedule     │
-                       └──────────┬───────────────┘
-                                  │ owns (polymorphic)
-            ┌─────────────────────┼─────────────────────┐
-            │                     │                     │
-            v                     v                     v
-┌───────────────────┐ ┌───────────────────┐ ┌───────────────────┐
-│ Calendar::Event   │ │Calendar::WorkingHr│ │Calendar::Schedule │
-│                   │ │                   │ │                   │
-│ owner (poly)    ◄─┤ │ owner (poly)      │ │ owner (poly)      │
-│ customer (poly)   │ │ wday              │ │ rrule (iCal)      │
-│ working_hour_id ──┼─┤ opening / closing │ │ occurrence        │
-│ status (enum)     │ │ slots (default 30)│ │ status (enum)     │
-│ starts_at/ends_at │ │ timezone          │ │ starts_at/ends_at │
-│ position          │ └───────────────────┘ └───────────────────┘
-│ list_date         │
-│ embedding (vector)│         ┌─────────────────────────┐
-│ title/description │         │   Provider::Profile     │
-└───────┬───────────┘         │   (tenant schema)       │
-        │                     │  includes               │
-        │ customer (poly)     │  WorkingHourSchedule    │
-        v                     └──────────┬──────────────┘
-┌───────────────────┐                    │ owns (polymorphic)
-│ Customer::Record  │                    │
-│ (tenant, uuid PK) │        ┌───────────┼───────────┐
-│                   │        │           │           │
-│ has_many          │        v           v           v
-│  :booked_events   │    Event    WorkingHour    Schedule
-└───────────────────┘
+```mermaid
+erDiagram
+    Organization["Organization (public schema)<br/>includes WorkingHourSchedule"] {
+    }
+    Provider_Profile["Provider::Profile (tenant)<br/>includes WorkingHourSchedule"] {
+    }
+    Calendar_Event["Calendar::Event"] {
+        bigint      id             PK
+        string      owner_type
+        bigint      owner_id
+        string      customer_type
+        string      customer_id
+        bigint      working_hour_id FK
+        integer     status
+        string      title
+        datetime    starts_at
+        datetime    ends_at
+        integer     position
+        date        list_date
+        vector_1024 embedding
+    }
+    Calendar_WorkingHour["Calendar::WorkingHour"] {
+        bigint  id         PK
+        string  owner_type
+        bigint  owner_id
+        integer wday
+        integer opening
+        integer closing
+        integer slots
+        string  timezone
+    }
+    Calendar_Schedule["Calendar::Schedule"] {
+        bigint   id         PK
+        string   owner_type
+        bigint   owner_id
+        integer  status
+        integer  occurrence
+        string   title
+        text     rrule
+        datetime starts_at
+        datetime ends_at
+    }
+    Customer_Record["Customer::Record (tenant, uuid PK)"] {
+        uuid id PK
+    }
+
+    Organization         ||--o{ Calendar_Event       : "owns (poly)"
+    Organization         ||--o{ Calendar_WorkingHour  : "owns (poly)"
+    Organization         ||--o{ Calendar_Schedule     : "owns (poly)"
+    Provider_Profile     ||--o{ Calendar_Event        : "owns (poly)"
+    Provider_Profile     ||--o{ Calendar_WorkingHour  : "owns (poly)"
+    Provider_Profile     ||--o{ Calendar_Schedule     : "owns (poly)"
+    Customer_Record      ||--o{ Calendar_Event        : "customer (poly)"
+    Calendar_WorkingHour ||--o{ Calendar_Event        : "working_hour_id"
 ```
 
 ### Table: `calendar_events`
@@ -202,59 +226,51 @@ A polymorphic join between events and participants. **Currently unused** -- the 
 
 ### Queue Management (Primary Flow)
 
-```
-User (chat message)
-  |
-  v
-Assistant::ChatAI (supervisory agent)
-  |  routes via Calendar::SubAgentTool
-  v
-Calendar::ChatAgent (Mistral Large sub-agent)
-  |  selects tool based on intent
-  v
-+---------------------------+
-| Tool Layer                |
-|  Queue                    |  --> creates/reassigns Calendar::Event
-|  WaitingList              |  --> reads upcoming events for today
-|  StartSession             |  --> transitions event to :in_session
-|  FinishSession            |  --> transitions event to :occured
-|  InSessionList            |  --> reads in_session events for today
-+---------------------------+
-  |
-  v
-WorkingHourSchedule concern (on Provider::Profile or Organization)
-  |  .events.queue  --> AvailableSchedule --> WorkingHours gem
-  |  .events.booked --> BlockedSchedule   --> conflict check
-  |  .working_hours.slot_availability     --> capacity check
-  v
-Calendar::Event (persisted in tenant schema)
-  |  acts_as_list ordering
-  |  VectorEmbedding (pgvector, before_save)
-  |  PublicActivity (activity log)
-  |  Audited (audit trail)
-  v
-PostgreSQL (tenant schema: calendar_events table)
+```mermaid
+flowchart TD
+    U([User chat message]) --> A[Assistant::ChatAI\nsupervisory agent]
+    A -- routes via SubAgentTool --> B[Calendar::ChatAgent\nMistral Large]
+    B -- selects tool --> TL
+
+    subgraph TL[Tool Layer]
+        T1[Queue\ncreates / reassigns Event]
+        T2[WaitingList\nupcoming events today]
+        T3[StartSession\n→ in_session]
+        T4[FinishSession\n→ occured]
+        T5[InSessionList\nin_session events today]
+    end
+
+    TL --> C[WorkingHourSchedule concern\nProvider::Profile or Organization]
+    C --> C1[events.queue → AvailableSchedule\n→ WorkingHours gem]
+    C --> C2[events.booked → BlockedSchedule\n→ conflict check]
+    C --> C3[working_hours.slot_availability\n→ capacity check]
+
+    C1 & C2 & C3 --> E[Calendar::Event\ntenant schema]
+    E --> E1([acts_as_list ordering])
+    E --> E2([VectorEmbedding before_save])
+    E --> E3([PublicActivity log])
+    E --> E4([Audited audit trail])
+    E1 & E2 & E3 & E4 --> DB[(PostgreSQL\ntenant schema\ncalendar_events)]
 ```
 
 ### Event Lifecycle -- State Transitions
 
-```
-                  Queue Tool
-                     |
-                     v
-             ┌──────────────┐    StartSession Tool    ┌──────────────┐
-             │   upcoming    │ ----------------------> │  in_session   │
-             │  (waiting)    │                         │  (active)     │
-             └──────┬───────┘                         └──────┬───────┘
-                    │                                         │
-                    │ (cancel)                    FinishSession Tool
-                    v                                         │
-             ┌──────────────┐                         ┌──────v───────┐
-             │  cancelled    │                         │   occured    │
-             │               │                         │  (finished)  │
-             └──────────────┘                         └──────────────┘
+```mermaid
+stateDiagram-v2
+    [*]        --> tentative  : scheduled (not yet checked in)
+    [*]        --> upcoming   : Queue Tool
+    upcoming   --> in_session : StartSession Tool
+    upcoming   --> cancelled  : cancel
+    in_session --> occured    : FinishSession Tool
 
-tentative (scheduled, not yet checked in) -- reserved for future appointment flow
+    note right of tentative
+        Reserved for future
+        appointment flow
+    end note
+    note right of occured
+        ends_at = now
+        duration recomputed
+    end note
 ```
 
 ### Queue Tool -- Step by Step
@@ -293,65 +309,43 @@ tentative (scheduled, not yet checked in) -- reserved for future appointment flo
 
 When `owner.events.queue` is called, the following chain determines the booking time:
 
-```
-owner.events.queue
-  |
-  v
-AvailableSchedule.new(
-  working_hours: owner.working_hours,
-  timezone: owner.timezone,
-  holidays: owner.schedules.on(today).map(&:upcoming_date)
-).eval(wday: now.wday) { WorkingHours.advance_to_working_time(now) }
-  |
-  |  1. Query WorkingHour records for the current weekday
-  |  2. If custom hours exist, build config from them; otherwise use global defaults
-  |  3. Pass holidays as blocked dates to WorkingHours gem
-  |  4. Execute block within WorkingHours::Config.with_config
-  |
-  v
-WorkingHours.advance_to_working_time(now)
-  |  Returns the current time if within working hours,
-  |  or the next available working time otherwise
-  v
-owner.events.book(datetime)
-  |  build(starts_at: datetime, duration: 1.hour)
-  v
-Calendar::Event (new, unsaved)
+```mermaid
+flowchart TD
+    A([owner.events.queue]) --> B["AvailableSchedule.new\nworking_hours, timezone, holidays\n.eval(wday: now.wday)"]
+    B --> C{Custom WorkingHour\nrecords for today?}
+    C -- Yes --> D[Build config from\nCalendar::WorkingHour records]
+    C -- No  --> E[Fallback to global\nWorkingHours::Config defaults]
+    D & E --> F["WorkingHours::Config.with_config\n+ holidays as blocked dates"]
+    F --> G["WorkingHours.advance_to_working_time(now)"]
+    G --> H{Within working\nhours now?}
+    H -- Yes --> I[Return current time]
+    H -- No  --> J[Return next working time]
+    I & J --> K["owner.events.book(datetime)\nbuild starts_at: datetime, duration: 1.hour"]
+    K --> L([Calendar::Event — new, unsaved])
 ```
 
 ### Slot Capacity Check Flow
 
 When `event.valid?(:queue)` triggers `verify_booked_slot_availability`:
 
-```
-owner.events.booked_slot_availability(starts_at)
-  |
-  v
-owner.events.booked(starts_at)
-  |
-  v
-BlockedSchedule.new(
-  calendar_events: all.browse,
-  max_future_date: owner.feature_flags.max_future_date,
-  timezone: owner.timezone
-).call(starts_at)
-  |
-  |  Pattern match on result:
-  |
-  |  Success[:busy_calendar_event, datetime, count, events]
-  |    --> if any event is a slot (<=1hr), check working_hours.slot_availability
-  |
-  |  Success[:max_future_date] --> Failure (beyond booking horizon)
-  |
-  |  Failure[:free_calendar_event] or Failure[:no_calendar_event]
-  |    --> check working_hours.slot_availability(datetime, 0)
-  v
-owner.working_hours.slot_availability(datetime, booked_count)
-  |
-  |  If working_hour.slots <= booked_count --> Failure[:scheduled_slot_limit]
-  |  Otherwise --> Success[:scheduled_slot_available, datetime, working_hour]
-  v
-event.working_hour = working_hour  (assigned on success)
+```mermaid
+flowchart TD
+    A([event.valid? :queue\nverify_booked_slot_availability]) --> B["owner.events.booked_slot_availability(starts_at)"]
+    B --> C["BlockedSchedule.new(...).call(starts_at)"]
+    C --> D{Pattern match\non result}
+
+    D -- "Success[:busy_calendar_event,\ndatetime, count, events]" --> E{Any slot event\n≤ 1 hour?}
+    E -- Yes --> F["working_hours.slot_availability\n(datetime, count)"]
+    E -- No  --> G[Skip capacity check]
+
+    D -- "Success[:max_future_date]" --> H([Failure: beyond\nbooking horizon])
+
+    D -- "Failure[:free_calendar_event]\nor Failure[:no_calendar_event]" --> I["working_hours.slot_availability\n(datetime, 0)"]
+
+    F & I --> J{slots <= booked_count?}
+    J -- Yes  --> K([Failure :scheduled_slot_limit\nadd validation error])
+    J -- No   --> L([Success :scheduled_slot_available\ndatetime, working_hour])
+    L --> M([event.working_hour = working_hour])
 ```
 
 ---
