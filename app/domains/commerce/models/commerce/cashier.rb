@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+module Commerce
+  # NOTE: Cashier represents a cash register session (open → closed). It tracks the opening/closing
+  # cash balances and aggregates totals for all orders and invoices processed during the session.
+  # Orders and invoices are nullified (not destroyed) when a cashier is deleted, preserving financial records.
+  class Cashier < ApplicationRecord
+    enum :state,
+      {
+        open: "open",
+        closed: "closed"
+      },
+      default: "open"
+
+    belongs_to :branch, optional: true
+    belongs_to :account
+
+    has_many :orders, class_name: "Commerce::Order", dependent: :nullify, inverse_of: :cashier
+    has_many :invoices, class_name: "Commerce::Invoice", dependent: :nullify, inverse_of: :cashier
+
+    monetize :opening_cash_cents
+    monetize :closing_cash_cents
+
+    # NOTE: These are computed on-the-fly from associated records, not cached.
+    # The migration has orders_total and invoices_total columns (monetized) which could be used
+    # for snapshotting at close time, but these methods always reflect the live state.
+    def orders_total
+      orders.completed.sum(:total_cents).then { Money.new(_1, "PHP") }
+    end
+
+    def invoices_total
+      invoices.paid.sum(:total_cents).then { Money.new(_1, "PHP") }
+    end
+  end
+end

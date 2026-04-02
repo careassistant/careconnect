@@ -1,0 +1,77 @@
+# frozen_string_literal: true
+
+module Provider
+  class Profile < ApplicationRecord
+    include VectorEmbedding
+    include PersonalDetails
+    include PgSearch
+    include WorkingHourSchedule
+    include Hashid::Rails
+    include HasManyContacts
+    include CodeHashids
+    include PublicActivity::Common
+
+    audited except: %i[embedding]
+
+    validates :commission_modifier, numericality: {in: 0..40}
+
+    code_hashids_fields(
+      :full_name,
+      :birth_date,
+      prefix: "P"
+    )
+
+    pg_search_scope(
+      :search_name,
+      against: [:name],
+      using: {
+        tsearch: {
+          dictionary: "english",
+          tsvector_column: "tsv_name"
+        }
+      }
+    )
+
+    to_string :event,
+      attributes: [:code, :full_name]
+
+    to_string :queue,
+      attributes: [:code, :full_name]
+
+    to_string :ai,
+      attributes: [
+        :code,
+        :full_name,
+        :full_address,
+        :msisdn,
+        :email,
+        :birth_date,
+        :created_at,
+        :updated_at
+      ]
+
+    def features
+      Organization.current.features
+    end
+
+    # NOTE: NOT WORKING scope .with_busy_status
+    def work_state
+      return nil unless respond_to?(:busy_status)
+
+      locale = ["work_state", Calendar::Event.statuses.key(busy_status || 0)].compact.join(".")
+      self.class.human_attribute_name(locale)
+    end
+
+    def full_address
+      contacts.address
+    end
+
+    def msisdn
+      contacts.number
+    end
+
+    def email
+      contacts.email
+    end
+  end
+end

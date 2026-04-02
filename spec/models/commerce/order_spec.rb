@@ -1,0 +1,436 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Commerce::Order, type: :model do
+  subject(:order) { build(:commerce_order) }
+
+  describe "validations" do
+    it { is_expected.to be_valid }
+  end
+
+  describe "#receipt_number" do
+    it "assigns a sequential order number on create" do
+      order.save!
+      expect(order.receipt_number).to match(/\AORD-\d{4}-\d{4,}\z/)
+    end
+
+    it "includes the current year" do
+      order.save!
+      expect(order.receipt_number).to start_with("ORD-#{Time.current.year}-")
+    end
+
+    it "increments sequentially" do
+      order.save!
+      second_order = create(:commerce_order)
+      first_num    = order.receipt_number.split("-").last.to_i
+      second_num   = second_order.receipt_number.split("-").last.to_i
+      expect(second_num).to eq(first_num + 1)
+    end
+  end
+
+  describe "enums" do
+    it do
+      is_expected.to define_enum_for(:status).with_values(
+        draft: "draft",
+        pending: "pending",
+        confirmed: "confirmed",
+        in_progress: "in_progress",
+        completed: "completed",
+        cancelled: "cancelled",
+        refunded: "refunded"
+      ).backed_by_column_of_type(:string)
+    end
+
+    it "defaults to draft" do
+      expect(order).to be_draft
+    end
+  end
+
+  describe "#transition_to!" do
+    before do
+      order.save!
+      create(:commerce_order_item, :service, order: order)
+      order.reload
+    end
+
+    it "transitions through valid states" do
+      order.transition_to!(:pending)
+      expect(order).to be_pending
+
+      order.transition_to!(:confirmed)
+      expect(order).to be_confirmed
+    end
+
+    it "rejects invalid transitions" do
+      expect { order.transition_to!(:completed) }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(order.errors[:status]).to be_present
+    end
+
+    it "allows cancellation from most states" do
+      order.transition_to!(:pending)
+      order.update!(status: :cancelled, cancellation_reason: "Customer request")
+      expect(order).to be_cancelled
+    end
+
+    it "stamps pending_at on transition to pending" do
+      order.transition_to!(:pending)
+      expect(order.pending_at).to be_present
+    end
+
+    it "stamps confirmed_at on transition to confirmed" do
+      order.transition_to!(:pending)
+      order.transition_to!(:confirmed)
+      expect(order.confirmed_at).to be_present
+    end
+
+    it "stamps in_progress_at on transition to in_progress" do
+      order.transition_to!(:pending)
+      order.transition_to!(:confirmed)
+      order.transition_to!(:in_progress)
+      expect(order.in_progress_at).to be_present
+    end
+
+    it "stamps completed_at on transition to completed" do
+      order.transition_to!(:pending)
+      order.transition_to!(:confirmed)
+      order.transition_to!(:in_progress)
+      allow(order).to receive(:on_completed)
+      order.transition_to!(:completed)
+      expect(order.completed_at).to be_present
+    end
+
+    it "stamps cancelled_at on transition to cancelled" do
+      order.transition_to!(:pending)
+      order.update!(status: :cancelled, cancellation_reason: "No longer needed")
+      expect(order.cancelled_at).to be_present
+    end
+  end
+
+  describe "cancellation" do
+    before do
+      order.save!
+      create(:commerce_order_item, :service, order: order)
+      order.reload
+      order.transition_to!(:pending)
+    end
+
+    it "requires cancellation_reason when cancelled" do
+      order.status = :cancelled
+      expect(order).not_to be_valid
+      expect(order.errors[:cancellation_reason]).to be_present
+    end
+
+    it "saves with cancellation_reason and cancelled_by" do
+      order.update!(status: :cancelled, cancellation_reason: "Duplicate order", cancelled_by: order.customer)
+      expect(order.cancellation_reason).to eq("Duplicate order")
+      expect(order.cancelled_by).to eq(order.customer)
+    end
+  end
+
+  describe "#modifiable?" do
+    before { order.save! }
+
+    it "returns true for draft" do
+      expect(order).to be_modifiable
+    end
+
+    it "returns false for completed" do
+      order.update_column(:status, "completed")
+      expect(order).not_to be_modifiable
+    end
+
+    it "returns false for cancelled" do
+      order.update_column(:status, "cancelled")
+      expect(order).not_to be_modifiable
+    end
+
+    it "returns false for refunded" do
+      order.update_column(:status, "refunded")
+      expect(order).not_to be_modifiable
+    end
+  end
+
+  describe "line items presence validation" do
+    before { order.save! }
+
+    it "rejects transition from draft without line items" do
+      expect { order.transition_to!(:pending) }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(order.errors[:line_items]).to be_present
+    end
+
+    it "allows cancellation without line items" do
+      order.update!(status: :cancelled, cancellation_reason: "Changed mind")
+      expect(order).to be_cancelled
+    end
+  end
+
+  describe "#issue_invoice" do
+    before do
+      order.save!
+      create(:commerce_order_item, :service, order: order, unit_price: Money.new(5000), unit_qty: 2)
+      create(:commerce_order_item, :tax, order: order, unit_price: Money.new(500), unit_qty: 1)
+      create(:commerce_order_item, :discount, order: order, unit_price: Money.new(1000), unit_qty: 1)
+      order.reload
+    end
+
+    let(:invoice) { order.issue_invoice.dispatch_inbound }
+
+    it "creates an inbound invoice for the customer" do
+      expect(invoice).to be_a(Commerce::Invoice)
+      expect(invoice).to be_inbound
+      expect(invoice.recipient).to eq(order.customer)
+    end
+
+    it "assigns a receipt number" do
+      expect(invoice.receipt_number).to match(/\AINV-\d{4}-\d{4,}\z/)
+    end
+
+    it "creates invoice items grouped by kind" do
+      kinds = invoice.invoice_items.pluck(:kind)
+      expect(kinds).to contain_exactly("core", "charges", "deduction")
+    end
+
+    it "sets core invoice item as debit with correct amount" do
+      core_item = invoice.invoice_items.find_by(kind: :core)
+      expect(core_item).to be_debit
+      expect(core_item.amount).to eq(Money.new(10_000)) # 5000 * 2
+    end
+
+    it "sets charges invoice item as debit with correct amount" do
+      charges_item = invoice.invoice_items.find_by(kind: :charges)
+      expect(charges_item).to be_debit
+      expect(charges_item.amount).to eq(Money.new(500))
+    end
+
+    it "sets deduction invoice item as credit (discounts reduce total)" do
+      deduction_item = invoice.invoice_items.find_by(kind: :deduction)
+      expect(deduction_item).to be_credit
+      expect(deduction_item.amount).to eq(Money.new(1000))
+    end
+
+    it "sets the order as reference on invoice items" do
+      invoice.invoice_items.each do |item|
+        expect(item.reference).to eq(order)
+      end
+    end
+
+    it "calculates invoice subtotal from core items" do
+      expect(invoice.subtotal).to eq(Money.new(10_000))
+    end
+
+    it "calculates invoice total from all items" do
+      # core(+10000 debit) + charges(+500 debit) + deduction(-1000 credit) = 9500
+      expect(invoice.total).to eq(Money.new(9500))
+    end
+
+    it "stamps invoiced_at on the order" do
+      invoice
+      order.reload
+      expect(order.invoiced_at).to be_present
+    end
+
+    it "wraps everything in a transaction" do
+      allow(Commerce::Invoice).to receive(:create!).and_call_original
+      allow_any_instance_of(Commerce::Invoice).to receive(:update!).and_raise(ActiveRecord::RecordInvalid)
+
+      expect { order.issue_invoice.dispatch_inbound }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(Commerce::Invoice.count).to eq(0)
+    end
+  end
+
+  describe "line_items totals" do
+    before { order.save! }
+
+    let!(:service_item) do
+      create(:commerce_order_item, :service, order: order, unit_price: Money.new(5000), unit_qty: 2)
+    end
+
+    let!(:tax_item) do
+      create(:commerce_order_item, :tax, order: order, unit_price: Money.new(500), unit_qty: 1)
+    end
+
+    let!(:discount_item) do
+      create(:commerce_order_item, :discount, order: order, unit_price: Money.new(1000), unit_qty: 1)
+    end
+
+    before { order.reload }
+
+    it "calculates subtotal from core kinds" do
+      expect(order.line_items.subtotal).to eq(service_item.signed_amount)
+    end
+
+    it "calculates adjustments_total from adjustment kinds" do
+      expected = tax_item.signed_amount + discount_item.signed_amount
+      expect(order.line_items.adjustments_total).to eq(expected)
+    end
+
+    it "calculates total as subtotal + adjustments" do
+      expect(order.line_items.total).to eq(order.line_items.subtotal + order.line_items.adjustments_total)
+    end
+
+    it "calculates total_taxes" do
+      expect(order.line_items.total_taxes).to eq(tax_item.signed_amount)
+    end
+
+    it "calculates total_discounts" do
+      expect(order.line_items.total_discounts).to eq(discount_item.signed_amount)
+    end
+  end
+
+  describe "#on_completed (integration)" do
+    let(:attendant) { create(:provider_profile) }
+    let(:catalog_service) { create(:catalog_service, price: Money.new(1_000_00), commission_rate: 20, max_commission_rate: 40) }
+    let(:order) { create(:commerce_order, attendant: attendant) }
+
+    before do
+      create(
+        :commerce_order_item,
+        :service,
+        order: order,
+        catalog_item: catalog_service,
+        unit_price: Money.new(1_000_00)
+      )
+      order.reload
+      order.transition_to!(:pending)
+      order.transition_to!(:confirmed)
+      order.transition_to!(:in_progress)
+    end
+
+    it "creates an inbound invoice for the customer" do
+      expect { order.transition_to!(:completed) }.to change(Commerce::Invoice, :count).by(1)
+      expect(Commerce::Invoice.last).to be_inbound
+      expect(Commerce::Invoice.last.recipient).to eq(order.customer)
+    end
+
+    it "sets invoice_id on the order" do
+      order.transition_to!(:completed)
+      expect(order.reload.invoice_id).to be_present
+    end
+
+    it "stamps invoiced_at on the order" do
+      order.transition_to!(:completed)
+      expect(order.reload.invoiced_at).to be_present
+    end
+
+    it "does not create a duplicate invoice if on_completed fires again" do
+      order.transition_to!(:completed)
+      order.reload
+      expect { order.send(:on_completed) }.not_to change(Commerce::Invoice, :count)
+    end
+
+    it "creates commissions when the generated invoice is paid" do
+      order.transition_to!(:completed)
+      invoice = order.reload.invoice
+      invoice.transition_to!(:issued)
+      expect { invoice.transition_to!(:paid) }.to change(Commerce::Commission, :count).by(1)
+      expect(Commerce::Commission.last.recipient).to eq(attendant)
+      expect(Commerce::Commission.last).to be_debit
+    end
+  end
+
+  describe "persisted subtotal and total columns" do
+    before { order.save! }
+
+    let!(:service_item) { create(:commerce_order_item, :service, order: order, unit_price: Money.new(5_000), unit_qty: 2) }
+    let!(:tax_item) { create(:commerce_order_item, :tax, order: order, unit_price: Money.new(500), unit_qty: 1) }
+    let!(:discount_item) { create(:commerce_order_item, :discount, order: order, unit_price: Money.new(1_000), unit_qty: 1) }
+
+    before do
+      order.reload
+      order.save! # triggers recalculate_totals with items loaded
+      order.reload
+    end
+
+    it "persists subtotal matching core items sum" do
+      expect(order.subtotal).to eq(order.line_items.subtotal)
+      expect(order.subtotal).to eq(Money.new(10_000))
+    end
+
+    it "persists total matching all items sum" do
+      expect(order.total).to eq(order.line_items.total)
+      expect(order.total).to eq(Money.new(9_500))
+    end
+  end
+
+  describe ".issue_invoice (multi-order dispatch grouping)" do
+    def build_order_with_item(customer)
+      order = create(:commerce_order, customer: customer)
+      create(:commerce_order_item, :service, order: order, unit_price: Money.new(5_000), unit_qty: 1)
+      order.reload
+    end
+
+    context "two orders for the same customer" do
+      let(:customer) { create(:customer_record) }
+      let!(:order_one) { build_order_with_item(customer) }
+      let!(:order_two) { build_order_with_item(customer) }
+
+      it "creates a single invoice" do
+        expect do
+          Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        end.to change(Commerce::Invoice, :count).by(1)
+      end
+
+      it "assigns the same invoice_id to both orders" do
+        Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        expect(order_one.reload.invoice_id).to eq(order_two.reload.invoice_id)
+      end
+
+      it "sets the customer as recipient" do
+        invoice = Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        expect(invoice.recipient).to eq(customer)
+      end
+    end
+
+    context "two orders for different customers" do
+      let(:customer_a) { create(:customer_record) }
+      let(:customer_b) { create(:customer_record) }
+      let!(:order_a) { build_order_with_item(customer_a) }
+      let!(:order_b) { build_order_with_item(customer_b) }
+
+      it "creates two separate invoices" do
+        expect do
+          Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        end.to change(Commerce::Invoice, :count).by(2)
+      end
+
+      it "assigns different invoice_ids to each order" do
+        Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        expect(order_a.reload.invoice_id).not_to eq(order_b.reload.invoice_id)
+      end
+
+      it "returns an array of invoices" do
+        result = Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        expect(result).to be_an(Array)
+        expect(result.size).to eq(2)
+      end
+    end
+  end
+
+  describe "percentage adjustment persistence" do
+    before { order.save! }
+
+    let!(:service_item) do
+      create(:commerce_order_item, :service, order: order, unit_price: Money.new(10_000), unit_qty: 1)
+    end
+
+    let!(:tax_item) do
+      create(
+        :commerce_order_item,
+        :tax,
+        order: order,
+        amount_type: :percentage,
+        unit_price: Money.new(12) # 12%
+      )
+    end
+
+    it "persists base_amount on percentage line items when order is saved" do
+      order.reload
+      order.save!
+      tax_item.reload
+
+      expect(tax_item.base_amount).to eq(Money.new(10_000))
+      expect(tax_item.amount).to eq(Money.new(10_000) * 0.12)
+    end
+  end
+end

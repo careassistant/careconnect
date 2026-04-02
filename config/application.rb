@@ -45,7 +45,12 @@ module CareConnect
     # Don't generate system test files.
     config.generators.system_tests = nil
 
-    config.autoload_paths += %W[#{config.root}/app/ai]
+    # config.autoload_paths += %W[#{config.root}/app/ai]
+    config.autoload_paths += Dir[Rails.root.join("app/domains/*/*/")]
+
+    Rails.autoloaders.each do |autoloader|
+      autoloader.collapse(Rails.root.glob("app/domains/*/models/*/concerns"))
+    end
 
     config.active_job.queue_adapter = :good_job
 

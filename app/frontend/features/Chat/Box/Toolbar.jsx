@@ -1,8 +1,59 @@
-import { IdentificationIcon, ChartBarIcon } from "@heroicons/react/24/solid"
-import { CashRegisterIcon } from "./CashRegisterIcon"
-import { QueueIcon } from "./QueueIcon"
+import { useEffect, useState } from "react";
+import { $getRoot, $createParagraphNode } from "lexical";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { IdentificationIcon, ChartBarIcon } from "@heroicons/react/24/solid";
+import { CashRegisterIcon } from "./CashRegisterIcon";
+import { ClearChatIcon } from "./ClearChatIcon";
+import { QueueIcon } from "./QueueIcon";
+
+function useEditorHasText() {
+  const [editor] = useLexicalComposerContext();
+  const [hasText, setHasText] = useState(false);
+
+  useEffect(() => {
+    return editor.registerUpdateListener(({ editorState }) => {
+      editorState.read(() => {
+        setHasText($getRoot().getTextContent().trim().length > 0);
+      });
+    });
+  }, [editor]);
+
+  return hasText;
+}
+
+function useIsNearBottom(threshold = 400) {
+  const [isNearBottom, setIsNearBottom] = useState(true);
+
+  useEffect(() => {
+    function handleScroll() {
+      const scrollBottom = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      setIsNearBottom(docHeight - scrollBottom <= threshold);
+    }
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [threshold]);
+
+  return isNearBottom;
+}
 
 export function Toolbar() {
+  const [editor] = useLexicalComposerContext();
+  const hasText = useEditorHasText();
+  const isNearBottom = useIsNearBottom();
+  const showClear = hasText && isNearBottom;
+
+  function handleClear(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    editor.update(() => {
+      $getRoot().clear();
+      $getRoot().append($createParagraphNode());
+    });
+    editor.focus();
+  }
+
   return (
     <div className="absolute bottom-full left-0 right-0 mb-2 flex items-center gap-4 rounded-2xl bg-white/20 dark:bg-zinc-800/20 backdrop-blur-xl px-2 py-2 border border-white/15 dark:border-zinc-600/20">
       <button
@@ -40,6 +91,19 @@ export function Toolbar() {
       >
         <ChartBarIcon className="size-12" />
       </button>
+      {showClear && (
+        <>
+          <div className="ml-auto w-px h-6 bg-zinc-400/30 dark:bg-zinc-500/30" />
+          <button
+            type="button"
+            title="Clear input"
+            className="flex size-16 items-center justify-center rounded-xl text-zinc-400 dark:text-zinc-500 hover:text-red-400 dark:hover:text-red-400 hover:bg-white/30 dark:hover:bg-zinc-700/40 transition"
+            onMouseDown={handleClear}
+          >
+            <ClearChatIcon className="size-10" />
+          </button>
+        </>
+      )}
     </div>
-  )
+  );
 }

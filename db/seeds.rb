@@ -11,7 +11,6 @@
 #   end
 require "factory_bot"
 
-# Include FactoryBot methods
 include FactoryBot::Syntax::Methods
 
 # NOTE: run rails db:seed:replant # to clear tables
@@ -50,34 +49,27 @@ puts account.email.yellow
 puts account.password.purple
 ap "--------------------------------------"
 
-# # NOTE: unconfirmed account
-# account = create(:account, skip_confirmation: true, name: "", email: "unconfirmed@example.com")
-# ap "--------------------------------------"
-# ap "Unconfirmed Account"
-# ap "--------------------------------------"
-# puts account.email.yellow
-# puts account.confirmation_token.purple
-# ap "--------------------------------------"
+# NOTE: unconfirmed account
+account = create(:account, email: "unconfirmed@example.com")
+ap "--------------------------------------"
+ap "Unconfirmed Account"
+ap "--------------------------------------"
+puts account.email.yellow
+puts account.confirmation_token.to_s.purple
+ap "--------------------------------------"
 
 org.switch!
 
-create(:conversation_record, owner: create(:account))
 create_list(:provider_profile, 3)
 create_list(:customer_record, 10)
 
-ap "--------------------------------------"
-ap "Organization messenger_demo string"
-ap "--------------------------------------"
-puts Organization.current.to_signed_global_id(expires_in: 12.months, for: 'messenger_demo').to_s.purple
-ap "--------------------------------------"
+# ap "--------------------------------------"
+# ap "Organization messenger_demo string"
+# ap "--------------------------------------"
+# create(:conversation_record, owner: create(:account))
+# puts Organization.current.to_signed_global_id(expires_in: 12.months, for: 'messenger_demo').to_s.purple
+# ap "--------------------------------------"
 
-# INFO: practitioner/patient seeds below
-# --------------------------------------
-#
-# practitioner = create(:practitioner_account, :with_organizations, :setup_default_working_hours)
-#
-# create(:calendar_schedule, owner: practitioner)
-#
-# Patient::Record.transaction do
-#   42.times { create(:patient_record) }
-# end
+create(:catalog_service, name: 'haircut')
+create(:catalog_service, name: 'massage')
+create(:catalog_service, name: 'hair coloring')
