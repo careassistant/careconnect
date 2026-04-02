@@ -670,4 +670,133 @@ psql -d careconnect_app_development -c "\dx"
 psql -d careconnect_app_development -c "SELECT * FROM pg_available_extensions WHERE name = 'pg_search';"
 ```
 
+# Claude Code — Agents & Skills
+
+This project ships with custom Claude Code agents and skills under `.claude/`. They extend Claude's capabilities with project-specific conventions, architectural context, and automated workflows.
+
+## Agents
+
+Agents are autonomous sub-processes launched by Claude to handle specialized tasks. Invoke them by describing what you want — Claude routes automatically.
+
+### `careapp-architect` — Architecture Review & Documentation
+
+Reviews a domain folder for architectural issues, production risks, and tech debt. Produces `docs/architecture/<domain>.md`.
+
+```
+# Review mode (default) — gap analysis, production risk report, refactor plan
+@careapp-architect review app/domains/commerce
+
+# Document mode — ERD, state machines, data flow diagrams, code examples
+@careapp-architect document app/ai_agents
+
+# Standard Rails layout (domain spread across multiple dirs)
+@careapp-architect review app/models/conversation app/controllers/conversations
+```
+
+### `rubocop-agent` — Ruby Style & Linting
+
+Runs RuboCop, interprets results, applies autocorrections, and explains cop violations. Triggered automatically after Ruby file edits.
+
+```
+# Run on changed files
+"Run rubocop on the files I just changed"
+
+# Autocorrect a directory
+"Fix all the linting issues in app/models/"
+
+# Explain a specific cop
+"What does Metrics/MethodLength mean and why is it firing on line 47?"
+```
+
+### `spec-overseer` — Test Writing & Review
+
+Writes, reviews, and improves RSpec and Jest + RTL tests. Never modifies implementation files. Triggered automatically after significant code changes.
+
+```
+# Write specs for a new model
+"Write specs for app/domains/commerce/models/order.rb"
+
+# Review existing tests
+"Review the tests in spec/ai_agents/calendar/chat_agent_spec.rb"
+
+# Improve brittle/over-mocked tests
+"The tests in spec/models/customer/record_spec.rb are too brittle, fix them"
+
+# Fill coverage gaps
+"Find untested paths in app/ai_agents/provider/operation_agent.rb"
+
+# React component tests
+"Write tests for app/frontend/features/Chat/Conversation/AIAvatar.jsx"
+```
+
+### `prompt-engineer` — AI Prompt Engineering
+
+Designs and refines system prompts for the app's AI agents (`Assistant::ChatAI`, `Provider::ChatAgent`, `Customer::ChatAgent`, `Calendar::ChatAgent`). Outputs TOON-spec compliant prompts with locale-aware field names.
+
+```
+# Design a new agent prompt
+"I need a prompt for an agent that handles patient intake and can look up records"
+
+# Refine an underperforming prompt
+"Our Calendar::ChatAgent keeps misunderstanding queue vs appointment requests, here's the current prompt: ..."
+
+# Add tool-use instructions
+"I'm adding a new tool to Provider::ChatAgent for searching practitioners by specialty"
+```
+
+---
+
+## Skills
+
+Skills are loaded as context to guide Claude's behavior for specific tasks. They are invoked via `/skill-name` or triggered automatically based on task context.
+
+### `/careapp-architect` — Domain Architecture Skill
+
+Loaded automatically when the `careapp-architect` agent runs. Provides review and document templates, architectural principles, and CareConnect-specific conventions for the Rails mixed-domain structure.
+
+```
+/careapp-architect review app/domains/commerce
+/careapp-architect document app/ai_agents
+```
+
+### `/rspec-patterns` — RSpec Testing Patterns
+
+Teaches CareConnect-specific RSpec conventions: real data over mocks, `factory_bot` traits for state, `change` matchers for mutations, multi-tenant awareness via `ros-apartment`. Triggered whenever writing or modifying specs.
+
+```
+# Load explicitly when writing tests
+/rspec-patterns
+
+# Triggered automatically when you say:
+"Write specs for app/domains/commerce/models/order.rb"
+"Add test coverage to the Calendar::ChatAgent tools"
+```
+
+Key conventions enforced:
+- Use `create` for persisted records; `build_stubbed` when persistence isn't needed
+- Always assert inside the active `acme-test-01` tenant context
+- Use VCR cassettes with `:deepseek` tag for AI agent tests
+- Use `change` matcher for state mutations, not manual before/after assertions
+
+### `/jest-rtl-patterns` — Jest + React Testing Library Patterns
+
+Teaches project-specific Jest conventions: user-centric queries, inline render helpers, manual CJS mocks, `userEvent` over `fireEvent`. Triggered whenever writing or modifying frontend tests.
+
+```
+# Load explicitly when writing frontend tests
+/jest-rtl-patterns
+
+# Triggered automatically when you say:
+"Write tests for app/frontend/features/Chat/Conversation/AIAvatar.jsx"
+"Add coverage to the useConversation hook"
+```
+
+Key conventions enforced:
+- Query by role/label/text — never by test ID unless unavoidable
+- Use `userEvent.setup()` for all interactions
+- Mock at the module boundary (`jest.mock('./api')`), not inside tests
+- Test what the user sees, not component internal state
+
+---
+
 # LICENSE

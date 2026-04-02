@@ -3,7 +3,7 @@
 FactoryBot.define do
   factory :catalog_service, class: "Catalog::Service" do
     sequence(:name) { |n| "Service #{n}" }
-    price { Money.new(1500) }
+    price { Money.new(150_00) }
     status { :available }
 
     trait :unavailable do

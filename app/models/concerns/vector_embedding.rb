@@ -15,19 +15,9 @@ module VectorEmbedding
     scope :browse, -> { select(columns.map(&:name) - %w[embedding tsv_name]) }
 
     self.attributes_for_inspect = columns.map(&:name) - %w[embedding tsv_name]
-
-    def embedding_text
-      to_s(*self.class.embedding_attributes, values_only: true)
-    end
-
-    private
-
-    def set_embedding
-      self.embedding = Model.embed(embedding_text)
-    end
   end
 
-  module ClassMethods
+  class_methods do
     def search_vector(query, limit: 25)
       browse.nearest_neighbors(:embedding, Model.embed(query), distance: "cosine").limit(limit)
     end
@@ -40,7 +30,7 @@ module VectorEmbedding
       end
     end
 
-    def hybrid_search(query, match: "name", tolerance: 0.20, limit: 20)
+    def hybrid_search(query, match: "name", tolerance: 1, limit: 20)
       query_vector  = Model.embed(query)
       embedding_str = "[#{query_vector.join(",")}]"
       quoted_embed  = connection.quote(embedding_str)
@@ -89,6 +79,16 @@ module VectorEmbedding
         "paradedb.boolean(should => ARRAY[#{matches}])"
       end
     end
+  end
+
+  def embedding_text
+    to_s(*self.class.embedding_attributes, values_only: true)
+  end
+
+  private
+
+  def set_embedding
+    self.embedding = Model.embed(embedding_text)
   end
 
   module Model
