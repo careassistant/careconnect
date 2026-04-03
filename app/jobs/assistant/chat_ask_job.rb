@@ -4,6 +4,8 @@ module Assistant
   class ChatAskJob < BaseJob
     def perform(account_id, data)
       @account = Account.find(account_id)
+      Current.account = @account
+      Current.organization = Organization.current
       open_new_chatai if chatai.idle_chat?(since: 1.hour.ago)
       ask(data["message"])
     rescue RubyLLM::BadRequestError => e

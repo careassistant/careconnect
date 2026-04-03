@@ -30,7 +30,7 @@ module VectorEmbedding
       end
     end
 
-    def hybrid_search(query, match: "name", tolerance: 1, limit: 20)
+    def hybrid_search(query, match: "name", tolerance: 0.15, limit: 20)
       query_vector  = Model.embed(query)
       embedding_str = "[#{query_vector.join(",")}]"
       quoted_embed  = connection.quote(embedding_str)
@@ -43,16 +43,16 @@ module VectorEmbedding
       with(
         query_vec: Arel.sql("SELECT #{quoted_embed}::vector AS vec"),
         bm25: Arel.sql(<<~SQL.squish),
-          SELECT id, ROW_NUMBER() OVER () AS rank
+          SELECT id, ROW_NUMBER() OVER (ORDER BY paradedb.score(id) DESC) AS rank
           FROM #{table_name}
           WHERE id @@@ #{bm25_condition}
-          ORDER BY paradedb.score(id) DESC
           LIMIT #{limit}
         SQL
         vec: Arel.sql(<<~SQL.squish),
           SELECT tbl.id, ROW_NUMBER() OVER (ORDER BY tbl.embedding <=> q.vec) AS rank
           FROM #{table_name} tbl, query_vec q
           WHERE tbl.embedding <=> q.vec <= #{tolerance}
+          ORDER BY tbl.embedding <=> q.vec
           LIMIT #{limit}
         SQL
         rrf: Arel.sql(<<~SQL.squish)

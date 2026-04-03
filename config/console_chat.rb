@@ -5,16 +5,15 @@ include FactoryBot::Syntax::Methods # NOTE: Include FactoryBot methods
 
 Organization.last.switch! if Rails.env.development?
 
+Current.organization = Organization.current
+Current.account      = Account.first
+
 def response
   @response
 end
 
 def reset_chat
   @chat = Assistant::ChatAI.create_agent(account: Account.first)
-end
-
-def resume_chat
-  @chat = Assistant::ChatAI.find_or_create_by!(account: Account.first)
 end
 
 def chat_messages_tool_calls
