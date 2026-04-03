@@ -8,4 +8,8 @@ module Provider
   def table_name_prefix
     "provider_"
   end
+
+  def available_today
+    Profile.all
+  end
 end

@@ -11,7 +11,8 @@ module Assistant
       Rails.logger.info("chat_channel subscribed #{current_account.id}")
       stream_for current_account
       stream_for current_tenant
-      SendAvailableServicesJob.perform_later(current_account.id)
+      SendAvailableServicesJob.perform_later
+      SendAvailableProvidersJob.perform_later
       SendCustomersTodayJob.perform_later
       # SendBookingsTodayJob.perform_later(current_account.id)
     end

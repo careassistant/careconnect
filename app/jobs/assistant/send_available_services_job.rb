@@ -2,10 +2,9 @@
 
 module Assistant
   class SendAvailableServicesJob < BaseJob
-    def perform(account_id)
-      @account = Account.find(account_id)
+    def perform
       broadcast_to(
-        account.current_tenant,
+        current_tenant,
         catalog_services
       )
     end

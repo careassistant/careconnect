@@ -1,7 +1,7 @@
 import { MessageTime } from "./MessageTime"
 import { create_console_log } from '@/console_log'
 
-const console_log = create_console_log(true, 'data-table')
+const console_log = create_console_log(false, 'data-table')
 
 function formatHeader(key) {
   return key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())

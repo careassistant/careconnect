@@ -14,7 +14,7 @@ export function Chat() {
   const conversationRef = useRef(null)
   const [thinking, setThinking] = useState(false)
   const [sending, setSending] = useState(null)
-  const { commandTemplates, setServices, setCustomers } = useCommandTemplates()
+  const { commandTemplates, setServices, setCustomers, setProviders } = useCommandTemplates()
 
   useEffect(() => {
     chatChannelRef.current = consumer.subscriptions.create("Assistant::ChatChannel",
@@ -31,6 +31,10 @@ export function Chat() {
 
           if ('catalog_services' in data) {
             setServices(new List(data.catalog_services))
+          }
+
+          if ('providers' in data) {
+            setProviders(new List(data.providers))
           }
 
           if ('customers' in data) {

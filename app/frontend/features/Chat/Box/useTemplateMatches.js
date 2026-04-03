@@ -86,6 +86,26 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
       }
     }
 
+    // Case 1b — Free-text slot (no predefined options): accept any text up to
+    // the next literal separator. When the separator has been typed, recurse
+    // into the segment after it. When it hasn't, ghost the separator and the
+    // rest of the template so the user knows what to type next.
+    if (seg.options.length === 0) {
+      if (segIdx + 1 < segments.length && segments[segIdx + 1].type === "literal") {
+        const nextSeg = segments[segIdx + 1];
+        const sep = nextSeg.text.toLowerCase();
+        const sepIdx = remaining.toLowerCase().indexOf(sep);
+        if (sepIdx > 0) {
+          return matchTemplateAt(input, segments, segIdx + 2, inputPos + sepIdx + sep.length);
+        }
+        const suffix = buildDisplaySuffix(segments, segIdx + 2);
+        return [{ ghost: nextSeg.text + suffix, insertExtra: remaining.length > 0 ? nextSeg.text : "" }];
+      } else if (segIdx + 1 >= segments.length && remaining.length > 0) {
+        return [];
+      }
+      return null;
+    }
+
     // Partial slot matches: options that start with what the user has typed so
     // far but are not yet complete. These become individual suggestions.
     // Exclude exact matches here — they are handled below as a separate case.
