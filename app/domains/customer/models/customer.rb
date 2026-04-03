@@ -12,4 +12,10 @@ module Customer
   def table_name_prefix
     "customer_"
   end
+
+  def booked_today
+    Record.includes(:booked_events)
+      .joins(:booked_events)
+      .merge(Calendar::Event.where(created_at: Date.today.all_day))
+  end
 end

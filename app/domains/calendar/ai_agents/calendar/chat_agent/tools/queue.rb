@@ -25,6 +25,7 @@ module Calendar
 
         if event.valid?(:queue) && event.save(context: :queue)
           event.create_activity(activity, owner: @chat.account, recipient: to_owner)
+          broadcast_customers_today(customer)
           <<~SUCCESS
           Success:
           #{customer.full_name} queued
@@ -38,6 +39,10 @@ module Calendar
         "Failure: #{Customer.t(:code)} #{customer_code} does not exists"
       rescue => e
         { tool: self.name, error: e.message }
+      end
+
+      def broadcast_customers_today(customer)
+        Assistant::SendCustomersTodayJob.perform_later([customer.id])
       end
     end
   end

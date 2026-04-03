@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 require "factory_bot"
-# Include FactoryBot methods
-include FactoryBot::Syntax::Methods
+include FactoryBot::Syntax::Methods # NOTE: Include FactoryBot methods
 
 Organization.last.switch! if Rails.env.development?
 
@@ -19,17 +18,24 @@ def resume_chat
 end
 
 def chat_messages_tool_calls
-  messages = @chat.all_messages.pluck(:created_at, :role, :content, :content_raw).map(&:compact)
-  tool_calls = @chat.all_tool_calls.pluck(:created_at, :name, :arguments)
+  messages = chat.all_messages.pluck(:created_at, :content, :content_raw).map(&:compact)
+  tool_calls = chat.all_tool_calls.pluck(:created_at, :name, :arguments)
   (messages + tool_calls).sort_by(&:first)
 end
 
-def chat(message = nil)
-  @chat ||= Assistant::ChatAI.find_or_create_by!(account: Account.first)
-  start_at = Time.current
-  return @chat if message.nil?
+def chat!
+  @chat&.status_closed!
+  @chat = nil
+  chat
+end
 
-  @response = @chat.ask(message)
+def chat
+  @chat ||= Assistant::ChatAI.find_or_create_by!(account: Account.first)
+end
+
+def ask(message)
+  start_at = Time.current
+  @response = chat.ask(message)
   seconds = Time.current - start_at
   if @response.content.present?
     content = JSON.parse(@response.content) rescue @response.content
@@ -44,8 +50,6 @@ rescue RubyLLM::Error => e
 rescue => e
   e.message
 end
-
-def ask = chat
 
 def refresh_all_open_chat
   @chat = nil

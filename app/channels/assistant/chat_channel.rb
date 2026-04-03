@@ -10,6 +10,10 @@ module Assistant
       # stream_from "cable:chat:#{params[:conversation_id]}"
       Rails.logger.info("chat_channel subscribed #{current_account.id}")
       stream_for current_account
+      stream_for current_tenant
+      SendAvailableServicesJob.perform_later(current_account.id)
+      SendCustomersTodayJob.perform_later
+      # SendBookingsTodayJob.perform_later(current_account.id)
     end
 
     def unsubscribed

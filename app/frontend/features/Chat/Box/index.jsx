@@ -10,13 +10,14 @@ import { FocusTrackerPlugin } from "./FocusTrackerPlugin"
 import { Toolbar } from "./Toolbar"
 import { SendButton } from "./SendButton"
 import { AutocompletePlugin } from "./AutocompletePlugin"
+import { CyclingPlaceholder } from "./CyclingPlaceholder"
 
 const initialConfig = {
   namespace: "ChatBox",
   onError: (error) => { throw error },
 }
 
-export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
+export function ChatBox({ onSubmit = () => {}, className = "", minHeight, commandTemplates }) {
   const focusRef = useRef(null)
   const blurRef = useRef(null)
   const containerRef = useRef(null)
@@ -61,7 +62,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
             onClick={() => focusRef.current?.()}
           >
             <div className="relative flex-1 overflow-y-auto text-sm text-zinc-900 dark:text-white" style={{ maxHeight: "240px", minHeight }}>
-              <AutocompletePlugin onActiveChange={(active) => {
+              <AutocompletePlugin commandTemplates={commandTemplates} onActiveChange={(active) => {
                 if (placeholderRef.current) placeholderRef.current.style.display = active ? 'none' : ''
               }} />
               <PlainTextPlugin
@@ -69,11 +70,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
                   <ContentEditable
                     className="outline-none [&>p]:m-0"
                     aria-placeholder="Type a message..."
-                    placeholder={
-                      <div ref={placeholderRef} className="pointer-events-none absolute top-[-1px] left-0 text-zinc-400">
-                        Type a message...
-                      </div>
-                    }
+                    placeholder={<CyclingPlaceholder placeholderRef={placeholderRef} />}
                   />
                 }
                 ErrorBoundary={LexicalErrorBoundary}

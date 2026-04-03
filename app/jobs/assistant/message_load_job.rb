@@ -2,10 +2,7 @@
 
 # TODO: remove
 module Assistant
-  class MessageLoadJob < ApplicationJob
-    queue_as :assistant
-    attr_reader :account
-
+  class MessageLoadJob < BaseJob
     def perform(account_id, data)
       @account = Account.find(account_id)
       broadcast_messages(

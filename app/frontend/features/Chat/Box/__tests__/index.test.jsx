@@ -4,6 +4,78 @@ import { ChatBox } from "../index";
 import { AutocompleteProvider } from "../../AutocompleteContext";
 import { mockEditor } from "@lexical/react/LexicalComposerContext";
 
+// Minimal command templates covering real slots, used by tests that
+// need the "start" template to verify multi-slot autocomplete.
+const SERVICE_TEMPLATES = [
+  {
+    segments: [
+      { type: "literal", text: "start " },
+      {
+        type: "slot",
+        name: "service",
+        options: ["haircut", "hair color", "massage"],
+      },
+      { type: "literal", text: " session " },
+      {
+        type: "slot",
+        name: "customer",
+        options: [
+          "John Smith",
+          "Jane Doe",
+          "Maria Garcia",
+          "David Kim",
+          "Sarah Johnson",
+          "Emily Chen",
+          "Michael Brown",
+          "Lisa Wang",
+        ],
+      },
+    ],
+  },
+  {
+    segments: [
+      { type: "literal", text: "queue new customer " },
+      {
+        type: "slot",
+        name: "customer",
+        options: [
+          "John Smith",
+          "Jane Doe",
+          "Maria Garcia",
+          "David Kim",
+          "Sarah Johnson",
+          "Emily Chen",
+          "Michael Brown",
+          "Lisa Wang",
+        ],
+      },
+    ],
+  },
+];
+
+// Templates with no services — mirrors the hook's initial state (empty List).
+const QUEUE_ONLY_TEMPLATES = [
+  {
+    segments: [
+      { type: "literal", text: "queue new customer " },
+      {
+        type: "slot",
+        name: "customer",
+        options: [
+          "John Smith",
+          "Jane Doe",
+          "Maria Garcia",
+          "David Kim",
+          "Sarah Johnson",
+          "Emily Chen",
+          "Michael Brown",
+          "Lisa Wang",
+        ],
+      },
+    ],
+  },
+];
+
 function renderChatBox(props = {}) {
   return render(
     <AutocompleteProvider>
@@ -118,43 +190,6 @@ describe("ChatBox", () => {
       expect(autocomplete).toHaveTextContent("customers");
     });
 
-    it("shows match count badge when multiple matches exist", () => {
-      renderChatBox();
-      simulateTyping("s");
-
-      expect(screen.getByText("1/2")).toBeInTheDocument();
-    });
-
-    it("does not show count badge for a single match", () => {
-      renderChatBox();
-      simulateTyping("queue");
-
-      expect(getAutocomplete()).toBeInTheDocument();
-      expect(screen.queryByText(/\d+\/\d+/)).not.toBeInTheDocument();
-    });
-
-    it("shows label in ghost text but inserts value on confirm", () => {
-      const { $getRoot, $createTextNode } = require("lexical");
-      $getRoot.mockReturnValue({
-        getTextContent: jest.fn(() => "queue"),
-        clear: jest.fn(),
-        append: jest.fn(),
-      });
-
-      renderChatBox();
-      simulateTyping("queue");
-
-      expect(getAutocomplete()).toHaveTextContent("new customer [customer]");
-
-      const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
-      act(() => {
-        handler({ preventDefault: jest.fn() });
-      });
-
-      const insertedText = $createTextNode.mock.calls.at(-1)[0];
-      expect(insertedText).toBe("queue new customer ");
-    });
-
     it("hides autocomplete when no match", () => {
       renderChatBox();
       simulateTyping("xyz");
@@ -167,25 +202,90 @@ describe("ChatBox", () => {
       expect(getAutocomplete()).not.toBeInTheDocument();
     });
 
-    it("places cursor at end of text after confirming a suggestion", () => {
-      const { $getRoot, $createTextNode } = require("lexical");
-      const mockSelectEnd = jest.fn();
-      $createTextNode.mockReturnValue({ selectEnd: mockSelectEnd });
-      $getRoot.mockReturnValue({
-        getTextContent: jest.fn(() => "queue"),
-        clear: jest.fn(),
-        append: jest.fn(),
+    describe("with commandTemplates prop", () => {
+      it("shows match count badge when multiple matches exist", () => {
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
+        simulateTyping("s");
+
+        expect(screen.getByText("1/2")).toBeInTheDocument();
       });
 
-      renderChatBox();
-      simulateTyping("queue");
+      it("shows first match for 's' as 'show customers'", () => {
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
+        simulateTyping("s");
 
-      const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
-      act(() => {
-        handler({ preventDefault: jest.fn() });
+        expect(getAutocomplete()).toHaveTextContent("how customers");
       });
 
-      expect(mockSelectEnd).toHaveBeenCalled();
+      it("does not show count badge for a single match", () => {
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
+        simulateTyping("queue");
+
+        expect(getAutocomplete()).toBeInTheDocument();
+        expect(screen.queryByText(/\d+\/\d+/)).not.toBeInTheDocument();
+      });
+
+      it("shows label in ghost text but inserts value on confirm", () => {
+        const { $getRoot, $createTextNode } = require("lexical");
+        $getRoot.mockReturnValue({
+          getTextContent: jest.fn(() => "queue"),
+          clear: jest.fn(),
+          append: jest.fn(),
+        });
+
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
+        simulateTyping("queue");
+
+        expect(getAutocomplete()).toHaveTextContent("new customer [customer]");
+
+        const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
+        act(() => {
+          handler({ preventDefault: jest.fn() });
+        });
+
+        const insertedText = $createTextNode.mock.calls.at(-1)[0];
+        expect(insertedText).toBe("queue new customer ");
+      });
+
+      it("places cursor at end of text after confirming a suggestion", () => {
+        const { $getRoot, $createTextNode } = require("lexical");
+        const mockSelectEnd = jest.fn();
+        $createTextNode.mockReturnValue({ selectEnd: mockSelectEnd });
+        $getRoot.mockReturnValue({
+          getTextContent: jest.fn(() => "queue"),
+          clear: jest.fn(),
+          append: jest.fn(),
+        });
+
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
+        simulateTyping("queue");
+
+        const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
+        act(() => {
+          handler({ preventDefault: jest.fn() });
+        });
+
+        expect(mockSelectEnd).toHaveBeenCalled();
+      });
+    });
+
+    describe("with no commandTemplates prop (default empty)", () => {
+      it("does not show 'start' template suggestion when typing 's'", () => {
+        renderChatBox();
+        simulateTyping("s");
+
+        // Only "show customers" matches — no "start" template
+        expect(screen.queryByText(/\d+\/\d+/)).not.toBeInTheDocument();
+        expect(getAutocomplete()).toHaveTextContent("how customers");
+      });
+
+      it("still shows simple suggestions like 'queue new customer'", () => {
+        renderChatBox();
+        simulateTyping("queue");
+
+        expect(getAutocomplete()).toBeInTheDocument();
+        expect(getAutocomplete()).toHaveTextContent("new customer");
+      });
     });
 
     describe("keyboard navigation", () => {
@@ -200,14 +300,14 @@ describe("ChatBox", () => {
       }
 
       it("shows first suggestion by default", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("s");
 
         expect(getAutocomplete()).toHaveTextContent("how customers");
       });
 
       it("cycles to next suggestion on Tab with multiple matches", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("s");
 
         triggerKey("KEY_TAB_COMMAND");
@@ -219,7 +319,7 @@ describe("ChatBox", () => {
       });
 
       it("confirms suggestion on Tab with single match", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("show");
 
         triggerKey("KEY_TAB_COMMAND");
@@ -228,7 +328,7 @@ describe("ChatBox", () => {
       });
 
       it("cycles to next suggestion on ArrowDown", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
@@ -239,7 +339,7 @@ describe("ChatBox", () => {
       });
 
       it("wraps around to first suggestion after last", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
@@ -250,7 +350,7 @@ describe("ChatBox", () => {
       });
 
       it("wraps to last suggestion on ArrowUp from first", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_UP_COMMAND");
@@ -261,7 +361,7 @@ describe("ChatBox", () => {
       });
 
       it("moves up through suggestions with ArrowUp", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
@@ -271,7 +371,7 @@ describe("ChatBox", () => {
       });
 
       it("confirms selected suggestion with Enter", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("show");
 
         triggerKey("KEY_ENTER_COMMAND");
@@ -280,7 +380,7 @@ describe("ChatBox", () => {
       });
 
       it("confirms selected suggestion with ArrowRight", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("show");
 
         triggerKey("KEY_ARROW_RIGHT_COMMAND");
@@ -289,7 +389,7 @@ describe("ChatBox", () => {
       });
 
       it("resets to first suggestion when query changes", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
@@ -315,7 +415,7 @@ describe("ChatBox", () => {
       }
 
       it('shows service options after typing "start "', () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start ");
 
         const autocomplete = getAutocomplete();
@@ -325,7 +425,7 @@ describe("ChatBox", () => {
       });
 
       it("cycles through service options with Tab", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start ");
 
         triggerKey("KEY_TAB_COMMAND");
@@ -340,7 +440,7 @@ describe("ChatBox", () => {
       });
 
       it("filters services by partial input", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start h");
 
         expect(getAutocomplete()).toHaveTextContent(
@@ -350,7 +450,7 @@ describe("ChatBox", () => {
       });
 
       it("shows customer options after completing service slot", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start haircut session ");
 
         const autocomplete = getAutocomplete();
@@ -362,7 +462,7 @@ describe("ChatBox", () => {
       it("inserts service value and next literal on confirm", () => {
         const { $createTextNode } = require("lexical");
 
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start ");
 
         triggerKey("KEY_ENTER_COMMAND");
@@ -374,7 +474,7 @@ describe("ChatBox", () => {
       it("inserts full command on customer confirm", () => {
         const { $createTextNode } = require("lexical");
 
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start haircut session ");
 
         triggerKey("KEY_ENTER_COMMAND");
@@ -384,14 +484,14 @@ describe("ChatBox", () => {
       });
 
       it("hides autocomplete when command is fully completed", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start haircut session John Smith");
 
         expect(getAutocomplete()).not.toBeInTheDocument();
       });
 
       it("autocompletes literal between slots", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start haircut s");
 
         const autocomplete = getAutocomplete();
@@ -400,11 +500,24 @@ describe("ChatBox", () => {
       });
 
       it("filters customers by partial input", () => {
-        renderChatBox();
+        renderChatBox({ commandTemplates: SERVICE_TEMPLATES });
         simulateTyping("start haircut session J");
 
         expect(getAutocomplete()).toHaveTextContent("ohn Smith");
         expect(screen.getByText("1/2")).toBeInTheDocument();
+      });
+
+      it('shows "start [service] session [customer]" label when services slot is empty', () => {
+        renderChatBox({ commandTemplates: QUEUE_ONLY_TEMPLATES });
+        simulateTyping("");
+
+        const handler = mockEditor.registeredCommands.get("KEY_TAB_COMMAND");
+        act(() => {
+          handler({ preventDefault: jest.fn() });
+        });
+
+        // With no services template, queue template label should appear
+        expect(getAutocomplete()).toHaveTextContent("queue new customer");
       });
     });
   });

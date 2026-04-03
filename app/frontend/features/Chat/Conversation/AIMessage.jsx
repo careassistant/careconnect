@@ -13,6 +13,9 @@ import { AIAvatar } from "./AIAvatar"
 import { DataTable } from "./DataTable"
 import { MessageTime } from "./MessageTime"
 import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.jsx"
+import { create_console_log } from '@/console_log'
+
+const console_log = create_console_log(false, 'ai-message')
 
 const STATUS_CONFIG = {
   idle:                   { icon: ChatBubbleOvalLeftIcon, color: 'text-zinc-400 dark:text-zinc-500' },
@@ -22,10 +25,10 @@ const STATUS_CONFIG = {
   done:                   { icon: CheckCircleIcon,        color: 'text-emerald-500 dark:text-emerald-400' },
 }
 
-const minutes = (value) => (value * 60 * 1000)
+// const minutes = (value) => (value * 60 * 1000)
 
 export function AIMessage({ message, isLast, avatar = false }) {
-  const { setSuggestions } = useAutocompleteSuggestions()
+  // const { setSuggestions } = useAutocompleteSuggestions()
   const data = useMemo(() => {
     if (!message.content?.data?.toon) return null
 
@@ -36,41 +39,39 @@ export function AIMessage({ message, isLast, avatar = false }) {
     })
   }, [message.content?.data?.toon])
 
-  const isStale = useCallback((ms = minutes(15)) => (Date.now() - message.time) > ms, [message.time])
-
-  const resolveSuggestions = useCallback(() => {
-    const suggests = []
-
-    if (data?.customers && !isStale()) {
-      data.customers.forEach((c) => suggests.push({
-        label: `queue customer ${c.name} ${c.code}`,
-        value: `queue customer ${c.name} ${c.code}`
-      }))
-    }
-
-    if (data?.queue && !isStale()) {
-      data.queue.forEach((q) => suggests.push({
-        label: `start haircut session ${q['customer.name']}`,
-        value: `start haircut session ${q['customer.name']} ${q.event_ref}`
-      }))
-    }
-
-    if (data?.in_session && !isStale(minutes(60))) {
-      data.in_session.forEach((q) => suggests.push({
-        label: `finish session ${q['customer.name']}`,
-        value: `finish session ${q['customer.name']} ${q.event_ref}`
-      }))
-    }
-
-    setSuggestions(suggests)
-  }, [data, isStale, setSuggestions])
-
-  useEffect(resolveSuggestions, [resolveSuggestions])
+  // const isStale = useCallback((ms = minutes(15)) => (Date.now() - message.time) > ms, [message.time])
+  // const resolveSuggestions = useCallback(() => {
+  //   const suggests = []
+  //
+  //   if (data?.customers && !isStale()) {
+  //     data.customers.forEach((c) => suggests.push({
+  //       label: `queue customer ${c.name} ${c.code}`,
+  //       value: `queue customer ${c.name} ${c.code}`
+  //     }))
+  //   }
+  //
+  //   if (data?.queue && !isStale()) {
+  //     data.queue.forEach((q) => suggests.push({
+  //       label: `start haircut session ${q['customer.name']}`,
+  //       value: `start haircut session ${q['customer.name']} ${q.event_ref}`
+  //     }))
+  //   }
+  //
+  //   if (data?.in_session && !isStale(minutes(60))) {
+  //     data.in_session.forEach((q) => suggests.push({
+  //       label: `finish session ${q['customer.name']}`,
+  //       value: `finish session ${q['customer.name']} ${q.event_ref}`
+  //     }))
+  //   }
+  //
+  //   setSuggestions(suggests)
+  // }, [data, isStale, setSuggestions])
+  // useEffect(resolveSuggestions, [resolveSuggestions])
 
   const status = message.content?.status || 'idle'
   const statusConfig = STATUS_CONFIG[status]
 
-  console.log('ai-message', data)
+  console_log(data)
   const bubbleClass = [
     'overflow-hidden rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-sm text-zinc-800 shadow-sm ring-1 ring-zinc-200',
     'dark:bg-zinc-800 dark:text-zinc-100 dark:ring-zinc-700',

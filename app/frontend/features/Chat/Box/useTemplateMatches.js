@@ -1,5 +1,10 @@
 import { useMemo } from "react";
 
+// Builds the human-readable display string for all segments from `fromIndex`
+// onward. Literal segments contribute their text directly; slot segments
+// contribute a bracketed placeholder like "[service]". Used to construct the
+// "ghost" suffix that appears grayed-out after the cursor in the autocomplete
+// dropdown.
 function buildDisplaySuffix(segments, fromIndex) {
   let result = "";
   for (let i = fromIndex; i < segments.length; i++) {
@@ -9,26 +14,50 @@ function buildDisplaySuffix(segments, fromIndex) {
   return result;
 }
 
+// Recursively walks the template's segment list against the user's input,
+// consuming one segment per call. Returns an array of match objects
+// `{ ghost, insertExtra }` on success, or null when the input doesn't fit the
+// template at all.
+//
+//   ghost       — the text appended to rawText for display only (the grayed
+//                 completion preview shown in the dropdown label)
+//   insertExtra — the text actually inserted when the user accepts the
+//                 suggestion (may differ from ghost: ghost shows the full
+//                 remaining template structure, insertExtra only advances
+//                 through the next separator so the user keeps typing slots)
+//
+// Base case: all segments consumed. The match is valid only if input is also
+// fully consumed; a leftover input means it went past the template boundary.
 function matchTemplateAt(input, segments, segIdx, inputPos) {
   if (segIdx >= segments.length) {
     return inputPos >= input.length ? [] : null;
   }
 
   const seg = segments[segIdx];
+  // Everything the user has typed that we haven't matched yet.
   const remaining = input.slice(inputPos);
 
   if (seg.type === "literal") {
     const literal = seg.text.toLowerCase();
 
+    // Case 1 — Partial literal match: the user hasn't finished typing this
+    // literal yet but what they have typed is a valid prefix of it. Offer a
+    // single suggestion that completes the literal and shows the rest of the
+    // template as a ghost. insertExtra only fills in the rest of this literal
+    // (not the full suffix) so the user continues into the next slot.
     if (remaining.length < literal.length) {
       if (literal.startsWith(remaining)) {
         const restOfLiteral = seg.text.slice(remaining.length);
         const suffix = buildDisplaySuffix(segments, segIdx + 1);
         return [{ ghost: restOfLiteral + suffix, insertExtra: restOfLiteral }];
       }
+      // Input doesn't match this literal at all — dead end.
       return null;
     }
 
+    // Case 2 — Full literal match: the user has typed at least as many
+    // characters as the literal. Verify the input actually starts with it,
+    // then recurse into the next segment.
     if (!remaining.startsWith(literal)) return null;
     return matchTemplateAt(
       input,
@@ -39,6 +68,11 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
   }
 
   if (seg.type === "slot") {
+    // Case 1 — Full slot option consumed: one of the slot's options exactly
+    // prefixes the remaining input. Recurse past it to check whether the rest
+    // of the input also fits subsequent segments. This handles the user having
+    // already typed a complete slot value and continuing to type the next
+    // literal separator (e.g. "book haircut " where " " is a literal).
     for (const opt of seg.options) {
       const optLower = opt.toLowerCase();
       if (remaining.startsWith(optLower)) {
@@ -52,6 +86,9 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
       }
     }
 
+    // Partial slot matches: options that start with what the user has typed so
+    // far but are not yet complete. These become individual suggestions.
+    // Exclude exact matches here — they are handled below as a separate case.
     const filtered = seg.options.filter(
       (opt) =>
         opt.toLowerCase().startsWith(remaining) &&
@@ -59,6 +96,11 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
     );
 
     if (filtered.length === 0) {
+      // Case 2 — Exact slot match with no completions left: the user typed a
+      // valid slot value in full but the input ends there. If the next segment
+      // is a literal separator (e.g. a space or colon), ghost it in so the
+      // user knows what to type next. insertExtra inserts that separator,
+      // positioning the cursor ready for the following slot.
       const exact = seg.options.find((opt) => opt.toLowerCase() === remaining);
       if (exact && segIdx + 1 < segments.length) {
         const nextSeg = segments[segIdx + 1];
@@ -70,6 +112,12 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
       return null;
     }
 
+    // Case 3 — Multiple partial slot matches: build one suggestion per
+    // matching option. ghost shows the completion characters plus the full
+    // remaining template structure so the user can see the whole pattern.
+    // insertExtra only appends the completion characters plus the immediately
+    // following literal separator (if any), stopping short of the next slot —
+    // the user must fill subsequent slots themselves.
     const nextLiteral =
       segIdx + 1 < segments.length && segments[segIdx + 1].type === "literal"
         ? segments[segIdx + 1].text
@@ -85,10 +133,24 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
   return null;
 }
 
+// Primary hook. Returns a flat list of suggestion objects `{ label, value }`
+// given the current raw text, a list of simple string suggestions, and a list
+// of structured templates (each with a `segments` array).
+//
+//   label — the full string shown in the dropdown (rawText + ghost), giving
+//           the user a preview of the completed command
+//   value — the string inserted into the input on selection (rawText +
+//           insertExtra), which may be shorter than label when the template
+//           has more slots for the user to fill in afterward
 export function useTemplateMatches(rawText, simpleSuggestions, templates) {
   return useMemo(() => {
     const input = rawText.toLowerCase();
 
+    // Fast path — empty input: show all suggestions unfiltered. Templates are
+    // rendered as their full display form (via buildDisplaySuffix from index 0)
+    // so the dropdown acts as a command palette. value is set to the first
+    // segment's text so accepting a template starts the user at the beginning
+    // of the literal prefix rather than inserting the entire template at once.
     if (!input) {
       const templateLabels = templates.map((t) => ({
         label: buildDisplaySuffix(t.segments, 0),
@@ -99,6 +161,9 @@ export function useTemplateMatches(rawText, simpleSuggestions, templates) {
 
     const results = [];
 
+    // Simple suggestions: plain prefix match. Exact matches are excluded
+    // (nothing to complete) — only partial matches that still have something
+    // to offer are shown.
     const simpleMatches = simpleSuggestions.filter(
       (s) =>
         s.label.toLowerCase().startsWith(input) &&
@@ -106,6 +171,10 @@ export function useTemplateMatches(rawText, simpleSuggestions, templates) {
     );
     results.push(...simpleMatches);
 
+    // Template suggestions: run the recursive matcher against each template
+    // starting at segment 0 and input position 0. Each returned match is
+    // promoted into the result shape by prepending rawText (preserving the
+    // user's original casing) to both ghost and insertExtra.
     for (const template of templates) {
       const templateResults = matchTemplateAt(input, template.segments, 0, 0);
       if (templateResults && templateResults.length > 0) {

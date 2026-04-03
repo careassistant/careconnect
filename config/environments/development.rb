@@ -86,6 +86,8 @@ Rails.application.configure do
   config.semantic_logger.backtrace_level = :debug
   config.colorize_logging                = true
   config.rails_semantic_logger.format    = :color
+  # NOTE: disable semant if on console
+  config.rails_semantic_logger.semantic  = ($0.end_with?("rails") && ARGV.first == "console")
 
   $stdout.sync = true
   config.semantic_logger.add_appender(

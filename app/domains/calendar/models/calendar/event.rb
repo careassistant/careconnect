@@ -31,7 +31,8 @@ module Calendar
         :in_session_since,
         :finished_at,
         :session_duration,
-        :queue_status
+        :queue_status,
+        :updated_at
       ]
 
     embedding_attributes(
@@ -70,9 +71,11 @@ module Calendar
       unless: lambda {
         [:create_overlapping_event, :queue].include?(validation_context)
       }
+
     with_options unless: -> { validation_context == :create_overlapping_event } do
       validate :verify_booked_slot_availability, on: [:queue]
     end
+
     validate :verify_customer_uniqueness, on: [:queue]
 
     after_initialize do
@@ -105,10 +108,12 @@ module Calendar
             .or(arel_table[:ends_at].lteq(datetime))
         )
       }
+
     scope :between,
       lambda { |datetime_range|
         where(starts_at: datetime_range).or(where(ends_at: datetime_range))
       }
+
     scope :ascending_event, -> { order(starts_at: :asc) }
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
     scope :not_done, -> { not_status_cancelled.or(not_status_occured) }
