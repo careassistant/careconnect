@@ -25,7 +25,7 @@ const STATUS_CONFIG = {
   done:                   { icon: CheckCircleIcon,        color: 'text-emerald-500 dark:text-emerald-400' },
 }
 
-// const minutes = (value) => (value * 60 * 1000)
+const minutes = (value) => (value * 60 * 1000)
 
 export function AIMessage({ message, isLast, avatar = false }) {
   // const { setSuggestions } = useAutocompleteSuggestions()
@@ -39,7 +39,8 @@ export function AIMessage({ message, isLast, avatar = false }) {
     })
   }, [message.content?.data?.toon])
 
-  // const isStale = useCallback((ms = minutes(15)) => (Date.now() - message.time) > ms, [message.time])
+  const isStale = useCallback((ms = minutes(60)) => (Date.now() - message.time) > ms, [message.time])
+
   // const resolveSuggestions = useCallback(() => {
   //   const suggests = []
   //
@@ -71,7 +72,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
   const status = message.content?.status || 'idle'
   const statusConfig = STATUS_CONFIG[status]
 
-  console_log(data)
+  console_log({ data, stale: isStale() })
   const bubbleClass = [
     'overflow-hidden rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-sm text-zinc-800 shadow-sm ring-1 ring-zinc-200',
     'dark:bg-zinc-800 dark:text-zinc-100 dark:ring-zinc-700',
@@ -86,7 +87,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
         { avatar && <AIAvatar /> }
         <div className={bubbleClass}>
           <Markdown remarkPlugins={[remarkGfm]}>{message.text}</Markdown>
-          {data && <DataTable data={data} />}
+          {data && !isStale() && <DataTable data={data} />}
         </div>
       </div>
       <MessageTime time={message.time} className={avatar ? 'pl-10' : ''}>

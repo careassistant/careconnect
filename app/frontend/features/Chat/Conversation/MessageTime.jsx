@@ -42,13 +42,13 @@ const FORMATS = [
   fullDateFormat
 ]
 
-export function MessageTime({ time, align = "left", className = "", children }) {
+export function MessageTime({ time, align = "left", className = "", textColor = "text-xs text-zinc-400 ", children }) {
   const [format, setFormat] = useState(0)
   const date = dayjs(time)
 
   return (
     <p
-      className={`mt-1 text-xs text-zinc-400 select-none ${align === "right" ? "text-right" : ""} ${className}`}
+      className={`mt-1 ${textColor} select-none ${align === "right" ? "text-right" : ""} ${className}`}
       onClick={() => setFormat((format + 1) % FORMATS.length)}
       onMouseLeave={() => setFormat(0)}
     >

@@ -112,6 +112,7 @@ module Assistant
       - After a sub-agent call, STOP and return the response — UNLESS a multi-step workflow requires a follow-up call (see above).
       - Copy the sub-agent's status directly into your status field. Do not change it.
       - Copy the sub-agent's message directly into your message field. Do not change it.
+      - Copy the sub-agent's data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite, or transform any value inside it — especially dates. Preserve every character exactly as returned.
       - When two sub-agents are called in one turn (multi-step workflow), return the LAST sub-agent's response.
 
       ---

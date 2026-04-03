@@ -51,7 +51,11 @@ rescue => e
   e.message
 end
 
-def refresh_all_open_chat
+def close_all_open_chat
   @chat = nil
   Assistant::Chat.status_open.map(&:status_closed!)
+end
+
+def last_message
+  chat.assistant_messages.last
 end

@@ -66,7 +66,8 @@ module Calendar
       - The user can filter by #{Customer.t(:full_name)} or #{Customer.t(:code)}
 
       Output formatting guidelines.
-      - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
+      - In TOON data values, preserve ISO 8601 dates verbatim — never reformat them; the frontend renders them as interactive time components
+      - In message text (conversational prose), display dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
       - Keep responses short and to the point, avoid unnecessary elaboration
       ---
 

@@ -20,33 +20,43 @@ module Calendar
       def queue_list(events, success_header: 'Success:', blank_failure: "Failure: Empty list")
         return blank_failure if events.blank?
 
-        output = []
+        [
+          success_header,
+          list_output(events).to_toon
+        ].join("\n")
+      end
+
+      def queue_owners_list(events, success_header: 'Success:', blank_failure: "Failure: Empty list")
+        return blank_failure if events.blank?
+
+        output = Hash.new { |h, k| h[k] = [] }
 
         events.group_by(&:owner).each do |owner, owner_events|
           output_owner = []
           owner_events.group_by(&:working_hour).each do |_working_hour, events|
-            text = list_output(events)
-            next if text.blank?
+            line = list_output(events)
+            next if line.blank?
 
-            output_owner << text
+            output_owner << line
           end
 
-          output << owner.name if owner
-          output << output_owner
+          # output << output_owner
+          output[owner.name] << output_owner
         end
 
         [
           success_header,
-          output.join("\n")
+          output.to_toon
         ].join("\n")
+
       end
 
       def list_output(events)
         output = events.filter_map do |event|
           next if event.respond_to?(:neighbor_distance) && event.neighbor_distance > NEIGHBOR_DISTANCE_TOLERENACE
 
-          event.to_string_toon_queue
-        end.join("\n")
+          event.to_string_hash_queue
+        end
 
         return if output.blank?
 
@@ -76,6 +86,10 @@ module Calendar
           success_header: 'Updated In Session List',
           blank_failure: ''
         )
+      end
+
+      def broadcast_customers_today(customer_ids = [])
+        Assistant::SendCustomersTodayJob.perform_later(customer_ids)
       end
     end
   end

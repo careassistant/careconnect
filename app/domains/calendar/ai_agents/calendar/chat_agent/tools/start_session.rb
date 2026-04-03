@@ -25,6 +25,7 @@ module Calendar
 
         event.save!(context: :queue)
         event.create_activity(:session_started, owner: @chat.account, recipient: event.owner)
+        broadcast_customers_today([event.customer.id])
         <<~SUCCESS
         Session started: #{event.customer.full_name} in session
         #{event.to_string_toon_queue}

@@ -25,11 +25,14 @@ module Calendar
       attributes: [
         :position,
         :queue_id,
-        :customer_record,
-        :pro_record,
+        :customer_full_name,
+        :customer_code,
+        :pro_code,
+        :pro_full_name,
         :waiting_since,
         :in_session_since,
         :finished_at,
+        :service,
         :session_duration,
         :queue_status,
         :updated_at
@@ -256,22 +259,36 @@ module Calendar
       customer.to_string_hash_event
     end
 
+    def customer_full_name
+      return nil unless customer.respond_to?(:to_string_hash_event)
+
+      customer.full_name
+    end
+
+    def customer_code
+      return nil unless customer.respond_to?(:to_string_hash_event)
+
+      customer.code
+    end
+
     def waiting_since
       return nil unless status_upcoming?
 
-      output = []
-      output << I18n.l(starts_at, format: :date) unless starts_at.to_date.today?
-      output << I18n.l(starts_at, format: :time_12hour)
-      output.join(" ")
+      # output = []
+      # output << I18n.l(starts_at, format: :date) unless starts_at.to_date.today?
+      # output << I18n.l(starts_at, format: :time_12hour)
+      # output.join(" ")
+      created_at.iso8601
     end
 
     def in_session_since
       return nil if status_upcoming?
 
-      output = []
-      output << I18n.l(starts_at, format: :date)
-      output << I18n.l(starts_at, format: :time_12hour)
-      output.join(" ")
+      # output = []
+      # output << I18n.l(starts_at, format: :date)
+      # output << I18n.l(starts_at, format: :time_12hour)
+      # output.join(" ")
+      starts_at.iso8601
     end
 
     def finished_at
@@ -293,6 +310,22 @@ module Calendar
       return nil unless owner.respond_to?(:to_string_hash_event)
 
       owner.to_string_hash_event
+    end
+
+    def pro_code
+      return nil unless owner.respond_to?(:to_string_hash_event)
+
+      owner.code
+    end
+
+    def pro_full_name
+      return nil unless owner.respond_to?(:to_string_hash_event)
+
+      owner.full_name
+    end
+
+    def service
+      title
     end
   end
   # rubocop:enable Metrics/ClassLength
