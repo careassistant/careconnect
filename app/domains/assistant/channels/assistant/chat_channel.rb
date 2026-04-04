@@ -13,7 +13,7 @@ module Assistant
       Current.account      = current_account
       Current.organization = current_tenant
 
-      SendAvailableServicesJob.perform_later
+      SendAvailableProductsServicesJob.perform_later
       SendAvailableProvidersJob.perform_later
       SendCustomersTodayJob.perform_later
     end

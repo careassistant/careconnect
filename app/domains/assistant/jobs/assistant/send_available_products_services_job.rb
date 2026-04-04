@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Assistant
-  class SendAvailableServicesJob < BaseJob
+  class SendAvailableProductsServicesJob < BaseJob
     def perform
       broadcast_to(
         current_tenant,
