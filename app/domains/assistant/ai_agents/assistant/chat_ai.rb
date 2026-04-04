@@ -18,12 +18,6 @@ module Assistant
     schema Response
 
     apply_env_llm_provider
-    # case ENV.fetch("LLM_PROVIDER", "MISTRAL")
-    # when "MISTRAL"
-    #   model "mistral-large-latest", provider: :mistral, assume_model_exists: true
-    # when "DEEPSEEK"
-    #   model "deepseek-chat", provider: :deepseek, assume_model_exists: true
-    # end
 
     tools do
       [

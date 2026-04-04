@@ -4,15 +4,8 @@ module Customer
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
-    apply_env_llm_provider
-    # case ENV.fetch("LLM_PROVIDER", "MISTRAL")
-    # when "MISTRAL"
-    #   model "mistral-large-latest", provider: :mistral, assume_model_exists: true
-    # when "DEEPSEEK"
-    #   model "deepseek-chat", provider: :deepseek, assume_model_exists: true
-    # end
-
     # params cache_control: { type: 'ephemeral' }
+    apply_env_llm_provider
 
     CAPABILITIES = [
       "search/retrieve by name, code, phone, email, address, or birthday",
