@@ -4,8 +4,6 @@ import { create_console_log } from '@/console_log'
 
 const console_log = create_console_log(false, 'use-command-templates')
 
-// const DEFAULT_SERVICES = ["haircut", "hair color", "massage"];
-
 function filterCustomersByBookings(customers, queue_status) {
   return customers
     .flatMap(customer =>

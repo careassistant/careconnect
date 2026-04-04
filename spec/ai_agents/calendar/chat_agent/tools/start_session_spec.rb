@@ -81,6 +81,16 @@ RSpec.describe Calendar::ChatAgent::Tools::StartSession, type: :model do
           )
         end.to change(PublicActivity::Activity, :count).by(1)
       end
+
+      it "enqueues Calendar::CreateOrderJob with the booking id" do
+        expect do
+          tool.execute(
+            queue_id: queued_event.queue_id,
+            pro_code: pro.code,
+            professional_service: "Consultation"
+          )
+        end.to have_enqueued_job(Calendar::CreateOrderJob).with(event_booking_id: queued_event.id)
+      end
     end
 
     context "when the provider is already in session" do

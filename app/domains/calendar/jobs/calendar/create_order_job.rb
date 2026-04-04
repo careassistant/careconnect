@@ -1,5 +1,5 @@
 module Calendar
-  class CreateOrderJob < ApplicationJob
+  class CreateOrderJob < BaseJob
 
     attr_reader :booking, :catalog_service
 
@@ -30,6 +30,8 @@ module Calendar
       order.transition_to!(:pending)
       order.transition_to!(:confirmed)
       order.transition_to!(:in_progress)
+
+      broadcast_now_order_today([order.id])
     end
   end
 end

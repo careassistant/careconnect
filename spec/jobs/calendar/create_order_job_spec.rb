@@ -23,6 +23,7 @@ module Calendar
       allow(Catalog::Service).to receive(:hybrid_search)
         .with(booking.title)
         .and_return([catalog_service])
+      allow(Assistant::SendOrdersTodayJob).to receive(:perform_now)
     end
 
     describe "#perform" do
@@ -75,6 +76,12 @@ module Calendar
         it "links the catalog_item on the line item to the matched service" do
           described_class.new.perform(event_booking_id: booking.id)
           expect(Commerce::Order.last.line_items.first.catalog_item).to eq(catalog_service)
+        end
+
+        it "calls broadcast_now_order_today with the new order id" do
+          described_class.new.perform(event_booking_id: booking.id)
+          expect(Assistant::SendOrdersTodayJob).to have_received(:perform_now)
+            .with([Commerce::Order.last.id])
         end
       end
 

@@ -14,6 +14,9 @@ module Assistant
         json.catalog_services Catalog::Service.available do |service|
           json.extract!(service, :id, :name, :description, :price)
         end
+        json.catalog_products Catalog::Service.available do |service|
+          json.extract!(service, :id, :name, :description, :price)
+        end
       end.attributes!.with_indifferent_access
     end
   end

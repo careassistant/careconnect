@@ -16,6 +16,7 @@ module Assistant
       SendAvailableProductsServicesJob.perform_later
       SendAvailableProvidersJob.perform_later
       SendCustomersTodayJob.perform_later
+      SendOrdersTodayJob.perform_later
     end
 
     def unsubscribed

@@ -56,6 +56,8 @@ module Commerce
     # The invoice's on_paid callback then generates commissions for the attendant.
     after_update :on_completed, if: [:saved_change_to_status?, :completed?]
 
+    scope :today, -> { where(created_at: Date.today.all_day) }
+
     def modifiable?
       !status.in?(TERMINAL_STATUSES)
     end

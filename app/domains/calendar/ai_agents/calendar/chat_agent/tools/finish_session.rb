@@ -20,6 +20,7 @@ module Calendar
         event.save!(context: :queue)
         event.create_activity(:session_ended, owner: @chat.account, recipient: event.owner)
         broadcast_customers_today([event.customer.id])
+        complete_order_from(booking: event)
         <<~SUCCESS
         Success: finished session #{event.customer.full_name}
         #{event.to_string_toon_queue}
@@ -30,6 +31,10 @@ module Calendar
         "Failure: #{e}"
       rescue => e
         { tool: self.name, error: e.message }
+      end
+
+      def complete_order_from(booking:)
+        CompleteOrderJob.perform_later(event_booking_id: booking.id)
       end
     end
   end

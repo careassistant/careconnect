@@ -70,6 +70,11 @@ create_list(:customer_record, 10)
 # puts Organization.current.to_signed_global_id(expires_in: 12.months, for: 'messenger_demo').to_s.purple
 # ap "--------------------------------------"
 
-create(:catalog_service, name: 'haircut')
-create(:catalog_service, name: 'massage')
-create(:catalog_service, name: 'hair coloring')
+create(:catalog_service, name: 'Haircut', price: Money.new(200_00))
+create(:catalog_service, name: 'Face massage', price: Money.new(150_00))
+create(:catalog_service, name: 'Hair coloring', price: Money.new(400_00))
+create(:catalog_product, name: 'Gel', price: Money.new(100_00))
+create(:catalog_product, name: 'Pomade', price: Money.new(350_00))
+create(:catalog_product, name: 'Comb', price: Money.new(350_00))
+create(:catalog_product, name: 'Shaving Cream', price: Money.new(150_00))
+create(:catalog_product, name: 'Razer', price: Money.new(1350_00))

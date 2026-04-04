@@ -25,6 +25,7 @@ class CreateCommerceInvoices < ActiveRecord::Migration[8.0]
       t.datetime :disputed_at
       t.datetime :written_off_at
 
+      t.index :created_at
       t.timestamps
     end
   end

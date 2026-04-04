@@ -62,6 +62,11 @@ RSpec.describe Calendar::ChatAgent::Tools::FinishSession, type: :model do
         expect { tool.execute(queue_id: in_session_event.queue_id) }
           .to change(PublicActivity::Activity, :count).by(1)
       end
+
+      it "enqueues Calendar::CompleteOrderJob with the booking id" do
+        expect { tool.execute(queue_id: in_session_event.queue_id) }
+          .to have_enqueued_job(Calendar::CompleteOrderJob).with(event_booking_id: in_session_event.id)
+      end
     end
 
     context "when the event does not exist" do

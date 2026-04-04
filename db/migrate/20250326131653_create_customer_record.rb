@@ -39,7 +39,6 @@ class CreateCustomerRecord < ActiveRecord::Migration[8.0]
       t.index :tsv_name, using: :gin
 
       t.index :created_at
-      t.index :updated_at
       t.index :birth_date
     end
   end
