@@ -73,9 +73,6 @@ module Calendar
 
       Be concise. Respond in as few words as possible while still being helpful.
 
-      Current time: #{Time.zone.now}
-      Current time zone: #{Time.zone.name}
-
       #{TOON_PROMPT}
     PROMPT
   end

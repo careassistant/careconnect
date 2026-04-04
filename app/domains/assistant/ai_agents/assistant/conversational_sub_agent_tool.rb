@@ -10,7 +10,7 @@ module Assistant
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      (response.content.to_json)
+      halt(response.content.to_json)
     rescue => e
       reset_sub_agent!
       ({tool: name, error: e.message}.to_json)

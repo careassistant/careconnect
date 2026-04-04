@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class ApplicationJob < ActiveJob::Base
+  include CurrentAttributesForActiveJob
   include Apartment::ActiveJob
   include SemanticLogger::Loggable
   include GoodJob::ActiveJobExtensions::Concurrency
@@ -31,6 +32,10 @@ class ApplicationJob < ActiveJob::Base
         args
       ].flatten.join("-")
     end
+  end
+
+  def audited_current_account(&)
+    Audited.audit_class.as_user(Current.account, &)
   end
 
   module GoodJobHelper

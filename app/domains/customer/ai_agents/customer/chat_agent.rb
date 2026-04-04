@@ -38,7 +38,6 @@ module Customer
 
       Creating a new #{Customer.t(:term)} record — follow these steps in order:
       1. The only required field is #{Customer.t(:first_name)}.
-         If the user provides only a first name (e.g. "John"), ask for a last name or last name initial (e.g. "John D") to distinguish from existing records.
          Optional fields: #{Customer.t(:last_name)}, #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}.
          Do NOT ask for optional fields — only use them if the user provides them voluntarily.
          If the user already provided some details in their message, acknowledge and include them.
@@ -61,9 +60,6 @@ module Customer
       ---
 
       Be concise. Respond in as few words as possible while still being helpful.
-
-      Current time: #{Time.zone.now}
-      Current time zone: #{Time.zone.name}
 
       #{TOON_PROMPT}
     PROMPT

@@ -6,8 +6,10 @@ module Assistant
       @account = Account.find(account_id)
       Current.account = @account
       Current.organization = Organization.current
-      open_new_chatai if chatai.idle_chat?(since: 1.hour.ago)
-      ask(data["message"])
+      audited_current_account do
+        open_new_chatai if chatai.idle_chat?(since: 1.hour.ago)
+        ask(data["message"])
+      end
     rescue RubyLLM::BadRequestError => e
       @chatai&.status_error!
       raise e

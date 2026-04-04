@@ -5,8 +5,7 @@ include FactoryBot::Syntax::Methods # NOTE: Include FactoryBot methods
 
 Organization.last.switch! if Rails.env.development?
 
-Current.organization = Organization.current
-Current.account      = Account.first
+Current.account = Account.first
 
 def response
   @response

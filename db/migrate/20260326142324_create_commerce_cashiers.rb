@@ -13,6 +13,7 @@ class CreateCommerceCashiers < ActiveRecord::Migration[8.0]
       t.monetize :orders_total
       t.monetize :invoices_total
 
+      t.index [:created_at]
       t.timestamps
     end
   end

@@ -26,6 +26,7 @@ module Calendar
         event.save!(context: :queue)
         event.create_activity(:session_started, owner: @chat.account, recipient: event.owner)
         broadcast_customers_today([event.customer.id])
+        create_order_from(booking: event)
         <<~SUCCESS
         Session started: #{event.customer.full_name} in session
         #{event.to_string_toon_queue}
@@ -47,6 +48,10 @@ module Calendar
         else
           available_profiles.currently_idle.browse.first
         end
+      end
+
+      def create_order_from(booking:)
+        CreateOrderJob.perform_later(event_booking_id: booking.id)
       end
     end
   end
