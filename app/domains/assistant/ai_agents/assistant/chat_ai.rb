@@ -17,10 +17,13 @@ module Assistant
 
     schema Response
 
-    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
-    # model "claude-sonnet-4-6", provider: :anthropic, assume_model_exists: true
-
-    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    apply_env_llm_provider
+    # case ENV.fetch("LLM_PROVIDER", "MISTRAL")
+    # when "MISTRAL"
+    #   model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # when "DEEPSEEK"
+    #   model "deepseek-chat", provider: :deepseek, assume_model_exists: true
+    # end
 
     tools do
       [

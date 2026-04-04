@@ -30,6 +30,10 @@ module LLMChat
                             || ENV.fetch('RERECORD_CASSETTES', '0') == '1'
                         end
   end
+
+  def env_llm_provider(provider)
+    yield if ENV.fetch("LLM_PROVIDER", "MISTRAL") == provider.to_s
+  end
 end
 
 RSpec.configure do |config|

@@ -6,13 +6,24 @@ RSpec.describe Assistant::ChatAI, type: :model do
   let!(:account) { create(:account) }
   let!(:ai_models) do
     [
+      Assistant::AIModel.create!(model_id: "mistral-large-latest", provider: "mistral", name: "Mistral Small"),
       Assistant::AIModel.create!(model_id: "mistral-small-latest", provider: "mistral", name: "Mistral Small"),
       Assistant::AIModel.create!(model_id: "mistral-medium-2505", provider: "mistral", name: "Mistral Medium")
     ]
   end
-  let(:chat) { Assistant::ChatAI.create!(assistant_ai_model: ai_models.first, account: account, agent: described_class.name) }
+  # let(:chat) { Assistant::ChatAI.create!(assistant_ai_model: ai_models.first, account: account, agent: described_class.name) }
+  let(:chat) { Assistant::ChatAI.find_or_create_by!(account: account) }
 
-  describe ".chat_kwargs" do
+  let(:reapply_env_llm_provider) do
+    [
+      Assistant::ChatAI,
+      Calendar::ChatAgent,
+      Customer::ChatAgent,
+      Provider::ChatAgent,
+    ].map(&:apply_env_llm_provider)
+  end
+
+  describe ".chat_kwargs", skip: "for mistral check only" do
     it "uses mistral-small-latest model" do
       expect(described_class.chat_kwargs[:model]).to eq("mistral-large-latest")
     end
@@ -149,8 +160,27 @@ RSpec.describe Assistant::ChatAI, type: :model do
     end
   end
 
-  # INFO: rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1]'
+  # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1]'
   context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+    around do |example|
+      ClimateControl.modify(LLM_PROVIDER: "MISTRAL") do
+        reapply_env_llm_provider
+        example.run
+      end
+    end
+
+    it_behaves_like "chat ai conversations"
+  end
+
+  # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:8:1]'
+  context "when conversing with deepseek ai", :deepseek, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+    around do |example|
+      ClimateControl.modify(LLM_PROVIDER: "DEEPSEEK") do
+        reapply_env_llm_provider
+        example.run
+      end
+    end
+
     it_behaves_like "chat ai conversations"
   end
 

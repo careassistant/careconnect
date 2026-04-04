@@ -5,6 +5,14 @@ module Provider
     include Tools
 
     # params cache_control: { type: 'ephemeral' }
+    apply_env_llm_provider
+    # case ENV.fetch("LLM_PROVIDER", "MISTRAL")
+    # when "MISTRAL"
+    #   model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
+    #   # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # when "DEEPSEEK"
+    #   model "deepseek-chat", provider: :deepseek, assume_model_exists: true
+    # end
 
     CAPABILITIES = [
       "search/retrieve by name, code, phone, email, address, or birthday",

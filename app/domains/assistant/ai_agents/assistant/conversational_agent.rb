@@ -8,7 +8,7 @@ module Assistant
       "answer general questions about what the assistant can do"
     ].freeze
 
-    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
 
     instructions <<~PROMPT
       You are Care Connect, a friendly assistant.

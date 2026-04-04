@@ -4,7 +4,13 @@ module Customer
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
-    model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
+    apply_env_llm_provider
+    # case ENV.fetch("LLM_PROVIDER", "MISTRAL")
+    # when "MISTRAL"
+    #   model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # when "DEEPSEEK"
+    #   model "deepseek-chat", provider: :deepseek, assume_model_exists: true
+    # end
 
     # params cache_control: { type: 'ephemeral' }
 

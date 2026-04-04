@@ -7,7 +7,7 @@ module Commerce
     CAPABILITIES = [
     ].freeze
 
-    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
 
     instructions <<~PROMPT
       #{TOON_PROMPT}

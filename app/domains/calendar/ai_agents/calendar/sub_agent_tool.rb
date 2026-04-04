@@ -14,6 +14,7 @@ module Calendar
       response = sub_agent.ask(query)
       (response.content.to_json)
     rescue => e
+      reset_sub_agent!
       ({tool: name, error: e.message}.to_json)
     end
 
