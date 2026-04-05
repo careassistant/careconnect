@@ -31,9 +31,10 @@ class Accounts::SessionsController < Devise::SessionsController
   #   '/app'
   # end
 
-  # def after_sign_in_path_for(resource_or_scope)
-  #   value = super
-  #   binding.pry
-  #   '/app' || value
-  # end
+  def after_sign_in_path_for(resource_or_scope)
+    redirect_to = super
+    return '/app' if redirect_to == root_path
+
+    redirect_to
+  end
 end

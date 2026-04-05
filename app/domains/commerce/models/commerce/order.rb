@@ -8,6 +8,7 @@ module Commerce
     include StampStatusAt
     include TransitionStatusTo
 
+    CodeHashids::CODE_CHARSET
     TERMINAL_STATUSES = %w[completed cancelled refunded].freeze
 
     # NOTE: Configures InvoiceIssuance — invoices are grouped by :customer (one invoice per customer),
@@ -18,7 +19,8 @@ module Commerce
       draft: %i[pending cancelled],
       pending: %i[confirmed cancelled],
       confirmed: %i[in_progress cancelled],
-      in_progress: %i[completed cancelled],
+      in_progress: %i[checking_out cancelled],
+      checking_out: %i[completed cancelled],
       completed: %i[refunded],
       cancelled: [],
       refunded: []
@@ -34,6 +36,7 @@ module Commerce
         pending: "pending", # in queue
         confirmed: "confirmed",
         in_progress: "in_progress",
+        checking_out: "checking_out",
         completed: "completed",
         cancelled: "cancelled",
         refunded: "refunded"
@@ -56,8 +59,15 @@ module Commerce
     # The invoice's on_paid callback then generates commissions for the attendant.
     after_update :on_completed, if: [:saved_change_to_status?, :completed?]
 
+    scope :today, -> { where(created_at: Date.today.all_day) }
+
     def modifiable?
       !status.in?(TERMINAL_STATUSES)
+    end
+
+    def hashid
+      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
+      ['O', suffix].compact.join
     end
 
     private

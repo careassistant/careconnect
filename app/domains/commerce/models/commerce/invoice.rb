@@ -67,6 +67,11 @@ module Commerce
       outbound? && recipient.is_a?(Provider::Profile)
     end
 
+    def hashid
+      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
+      ['I', suffix].compact.join
+    end
+
     private
 
     # NOTE: Three distinct paths based on direction + recipient type:

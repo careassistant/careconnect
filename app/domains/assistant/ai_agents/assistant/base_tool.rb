@@ -24,13 +24,16 @@ module Assistant
         agent.with_schema(SubAgentResponse)
         agent.with_instructions(<<~PROMPT, replace: true)
           #{agent.agent_instructions}
-          When a tool returns data, pass the result directly in your message without rephrasing.
+          When a tool returns data, include it in your message without rephrasing.
 
           Always report the status of your task in every response:
           - "idle" — no task is in progress.
           - "need feedback" — you need more information from the user.
           - "waiting confirmation" — all data collected, asking user to confirm (yes/no).
-          - "done" — task completed. Include a full table of the record created, updated, or found.
+          - "done" — task completed. Include the data returned by tools.
+
+          CRITICAL: When your status is "done" or "unfullfilled", your response is final.
+          Do NOT make any further tool calls after setting either of these statuses.
         PROMPT
       end
     end

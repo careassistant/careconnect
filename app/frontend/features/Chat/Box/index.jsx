@@ -10,6 +10,7 @@ import { FocusTrackerPlugin } from "./FocusTrackerPlugin"
 import { Toolbar } from "./Toolbar"
 import { SendButton } from "./SendButton"
 import { AutocompletePlugin } from "./AutocompletePlugin"
+import { CyclingPlaceholder } from "./CyclingPlaceholder"
 
 const initialConfig = {
   namespace: "ChatBox",
@@ -69,11 +70,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
                   <ContentEditable
                     className="outline-none [&>p]:m-0"
                     aria-placeholder="Type a message..."
-                    placeholder={
-                      <div ref={placeholderRef} className="pointer-events-none absolute top-[-1px] left-0 text-zinc-400">
-                        Type a message...
-                      </div>
-                    }
+                    placeholder={<CyclingPlaceholder placeholderRef={placeholderRef} />}
                   />
                 }
                 ErrorBoundary={LexicalErrorBoundary}

@@ -4,13 +4,13 @@ module Provider
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
-    # params cache_control: { type: 'ephemeral' }
-
     CAPABILITIES = [
       "search/retrieve by name, code, phone, email, address, or birthday",
       "create a new record",
       "update an existing record"
     ].freeze
+
+    apply_env_llm_provider(mistral: "mistral-small-latest")
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Provider.t(:term)} records.
@@ -19,7 +19,8 @@ module Provider
       - Searching and retrieving #{Provider.t(:term)} records
       - Creating a new #{Provider.t(:term)} record
       - Updating an existing #{Provider.t(:term)} record
-      * Refuse all other workflows.
+
+      If the request does not ask you to search, create, or update a #{Provider.t(:term)} record, respond with status "unfullfilled" IMMEDIATELY — do NOT call any tools.
 
       IMPORTANT — Parameter mapping for the find tool:
       - #{Provider.t(:code)} is a system-generated alphanumeric code that starts with "P" (e.g. P-ABC, P5MX8). Use the `code` parameter ONLY for these codes.
@@ -59,9 +60,6 @@ module Provider
       ---
 
       Be concise. Respond in as few words as possible while still being helpful.
-
-      Current time: #{Time.zone.now}
-      Current time zone: #{Time.zone.name}
 
       #{TOON_PROMPT}
     PROMPT

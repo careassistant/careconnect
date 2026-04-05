@@ -26,7 +26,9 @@ class CreateCommerceOrders < ActiveRecord::Migration[8.0]
       t.datetime :cancelled_at
       t.datetime :refunded_at
       t.datetime :invoiced_at
+      t.datetime :checking_out_at
 
+      t.index :created_at
       t.timestamps
     end
   end

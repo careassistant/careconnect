@@ -18,6 +18,10 @@ class ApplicationRecord < ActiveRecord::Base
     super(**kwargs)
   end
 
+  def to_gid_param(**kwargs)
+    to_gid(**kwargs).to_param
+  end
+
   class << self
     # WARN: technically events publish happens during the lifecycle of the object model
     def events(publisher)

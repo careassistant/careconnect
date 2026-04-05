@@ -18,6 +18,13 @@ FactoryBot.define do
       in_progress_at { Time.current }
     end
 
+    trait :checking_out do
+      to_create do |order|
+        order.save!
+        order.update_columns(status: "checking_out", checking_out_at: Time.current)
+      end
+    end
+
     trait :completed do
       status { :completed }
       completed_at { Time.current }

@@ -20,19 +20,7 @@ import {
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useAutocompleteSuggestions } from "../AutocompleteContext";
 import { useTemplateMatches } from "./useTemplateMatches";
-
-const SERVICES = ["haircut", "hair color", "massage"];
-
-const CUSTOMERS = [
-  "John Smith",
-  "Jane Doe",
-  "Maria Garcia",
-  "David Kim",
-  "Sarah Johnson",
-  "Emily Chen",
-  "Michael Brown",
-  "Lisa Wang",
-];
+import { useCommandTemplates } from "./useCommandTemplates";
 
 const SIMPLE_SUGGESTIONS = [
   {
@@ -44,28 +32,12 @@ const SIMPLE_SUGGESTIONS = [
   { label: "in-session customers", value: "in-session customers" },
 ];
 
-const COMMAND_TEMPLATES = [
-  {
-    segments: [
-      { type: "literal", text: "start " },
-      { type: "slot", name: "service", options: SERVICES },
-      { type: "literal", text: " session " },
-      { type: "slot", name: "customer", options: CUSTOMERS },
-    ],
-  },
-  {
-    segments: [
-      { type: "literal", text: "queue new customer " },
-      { type: "slot", name: "customer", options: CUSTOMERS },
-    ],
-  },
-];
-
 export function AutocompletePlugin({ onActiveChange }) {
   const [editor] = useLexicalComposerContext();
   const onActiveChangeRef = useRef(onActiveChange);
   onActiveChangeRef.current = onActiveChange;
   const { suggestions: contextSuggestions } = useAutocompleteSuggestions();
+  const { commandTemplates } = useCommandTemplates();
   const [rawText, setRawText] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const selectedIndexRef = useRef(selectedIndex);
@@ -79,7 +51,7 @@ export function AutocompletePlugin({ onActiveChange }) {
   const matches = useTemplateMatches(
     rawText,
     allSimpleSuggestions,
-    COMMAND_TEMPLATES,
+    commandTemplates,
   );
 
   useEffect(() => {

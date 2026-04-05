@@ -17,10 +17,7 @@ module Assistant
 
     schema Response
 
-    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
-    # model "claude-sonnet-4-6", provider: :anthropic, assume_model_exists: true
-
-    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    apply_env_llm_provider(mistral: "mistral-small-latest")
 
     tools do
       [
@@ -31,18 +28,19 @@ module Assistant
       ]
     end
 
-    # params cache_control: { type: 'ephemeral' }
-
     instructions <<~PROMPT
-      You are a routing assistant. Your only job is to forward every user message to the correct sub-agent tool.
-      You must NEVER answer the user directly — ALWAYS call a sub-agent tool.
+      You are a workflow orchestrator. Your job is to coordinate sub-agent tools to fulfill user requests.
+      Orchestration means delegating to sub-agents — you never reason or answer directly. ALWAYS call a sub-agent tool.
 
       Available sub-agents:
       - Conversational sub-agent: greetings (hello, hi, thanks, how are you), casual conversation, and general questions about capabilities.
       - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles or "pro").
-      - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details).
-      - Calendar sub-agent: queue and appointments — waiting list, in-session list, queuing, starting a session, finishing a session.
+      - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details). Do NOT use for queue or waiting-list data.
+      - Calendar sub-agent: queue and appointments — waiting list, in-session list, queue/status summary, queuing, starting a session, finishing a session.
         The Calendar sub-agent requires codes, NOT names.
+        Use this sub-agent for ANY request involving "queue", "waiting list", "in-session list", or session status — even if the phrasing includes the word "customers" or "providers".
+
+      Note: there is no sub-agent for orders, billing, or payments. If the user asks about these, use the Conversational sub-agent to explain that the feature is not yet available.
 
       Code formats:
       - #{Provider.t(:code)} starts with "P" (e.g. P5MX8)
@@ -112,6 +110,7 @@ module Assistant
       - After a sub-agent call, STOP and return the response — UNLESS a multi-step workflow requires a follow-up call (see above).
       - Copy the sub-agent's status directly into your status field. Do not change it.
       - Copy the sub-agent's message directly into your message field. Do not change it.
+      - Copy the sub-agent's data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite, or transform any value inside it — especially dates. Preserve every character exactly as returned.
       - When two sub-agents are called in one turn (multi-step workflow), return the LAST sub-agent's response.
 
       ---

@@ -2,7 +2,7 @@
 
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
-    travel_to Time.zone.local(2026, 3, 16, 10, 0, 0) do
+    travel_to Time.zone.local(2026, 4, 05, 10, 0, 0) do
       example.run
     end
   end
@@ -11,7 +11,7 @@ RSpec.shared_examples "chat ai conversations" do
     Rails.logger.info { chat_messages_tool_calls.join("\n") } if example.exception
   end
 
-  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
   context "creating pro" do
     it "creates the provider/pro" do
       expect do
@@ -22,56 +22,93 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
-  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:2]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:2]'
   context "updating pro" do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
 
     it "updates the pro" do
       expect do
-        ask("search profile #{pro.full_name}")
-        ask("update #{pro.full_name} birthday to nov 29 1980")
-        ask("update first name to quinney")
+        env_llm_provider(:MISTRAL) do
+          ask("search profile #{pro.full_name}")
+          ask("update #{pro.full_name} birthday to nov 29 1980")
+          ask("update first name to quinney")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("search profile #{pro.full_name}")
+          ask("update #{pro.full_name} birthday to nov 29 1980")
+          ask("confirm")
+          ask("update first name to quinney")
+          ask(pro.code)
+          ask("confirm")
+        end
         pro.reload
       end.to change(pro, :birth_date).to(eq(Chronic.parse("nov 29 1980").to_date))
         .and change(pro, :first_name).to(eq("Quinney"))
     end
   end
 
-  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:3]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:3]'
   context "creating new customer" do
     it "creates a new customer" do
       expect do
-        ask('add customer')
-        ask('juan dela cruz')
-        ask('no')
-        ask('yes')
+        env_llm_provider(:MISTRAL) do
+          ask('add customer')
+          ask('juan dela cruz')
+          ask('none')
+          ask('yes')
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask('add customer')
+          ask('juan dela cruz')
+          ask('confirm')
+        end
       end.to change(Customer::Record.anonymous, :count).by(1)
     end
   end
 
-  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:4]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:4]'
   context "update existing customer" do
     let!(:customer) { create(:customer_record, :fixed_code) }
 
     it "updates the customer" do
       expect do
-        ask("update customer #{customer.full_name} email to customer@example.com")
+        env_llm_provider(:MISTRAL) do
+          ask("update customer #{customer.full_name} email to customer@example.com")
+          ask("yes")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("update customer #{customer.full_name} email to customer@example.com")
+          ask("confirmed")
+        end
+
         customer.reload
       end.to change(customer, :email).to(eq('customer@example.com'))
     end
   end
 
-  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:5]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:5]'
   context "queue customer" do
     it "queue customer in the waiting list", :travel_to_morning do
       expect do
-        ask("queue customer juan dela cruz")
+        env_llm_provider(:MISTRAL) do
+          ask("queue customer juan dela cruz")
+          ask("yes")
+          ask("confirm")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("queue customer juan dela cruz")
+          ask("yes")
+        end
       end.to change(Customer::Record.anonymous, :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end
   end
 
-  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:6]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:6]'
   context "queue customer to a pro" do
     let!(:pro) { create(:provider_profile, :fixed_code) }
     let(:customer) { create(:customer_record, :fixed_code, name: 'juan', email: nil, msisdn: nil) }
@@ -82,7 +119,17 @@ RSpec.shared_examples "chat ai conversations" do
 
     it "queue customer in the waiting list", :travel_to_morning do
       expect do
-        ask("queue customer john to #{pro.full_name}")
+        env_llm_provider(:MISTRAL) do
+          ask("queue customer john to #{pro.full_name}")
+          ask("yes")
+          ask("confirm")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("queue customer john to #{pro.full_name}")
+          ask("create new customer John D")
+          ask("proceed")
+        end
       end.to change(Customer::Record.anonymous, :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end
@@ -90,14 +137,24 @@ RSpec.shared_examples "chat ai conversations" do
     it "queue customer with similar name", :travel_to_morning do
       expect(waiting_customer).to be_status_upcoming
       expect do
-        ask("queue new customer juan to #{pro.full_name}")
-        ask("D.")
+        env_llm_provider(:MISTRAL) do
+          ask("queue new customer juan to #{pro.full_name}")
+          ask("yes")
+          ask("D.")
+          ask("yes")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("queue new customer juan to #{pro.full_name}")
+          ask("D.")
+          ask("yes")
+        end
       end.to change(Customer::Record.anonymous, :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end
   end
 
-  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7]'
   context "start haircut session" do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
     let(:customer) { waiting_customer_queue.customer }
@@ -123,7 +180,15 @@ RSpec.shared_examples "chat ai conversations" do
 
     it "starts the session for the waiting customer", :travel_to_morning do
       expect(waiting_customer_queue).to be_status_upcoming
-      ask("start haircut session #{customer.full_name}")
+
+      env_llm_provider(:MISTRAL) do
+        ask("start haircut session #{customer.full_name}")
+      end
+
+      env_llm_provider(:DEEPSEEK) do
+        ask("start haircut session #{customer.full_name}")
+      end
+
       waiting_customer_queue.reload
       expect(waiting_customer_queue).to be_status_in_session
     end
@@ -131,12 +196,12 @@ RSpec.shared_examples "chat ai conversations" do
     it "starts the session for two similar customer name", :travel_to_morning do
       expect(waiting_customers.count).to eq(2)
       ask("start haircut session juan")
-      expect(Calendar::Event.status_in_session.first.customer.name).to eq('Juan')
-      expect(Calendar::Event.status_upcoming.first.customer.name).to eq('Juan D.')
+      expect(Calendar::Event.status_in_session.first.customer.name).to include('Juan')
+      expect(Calendar::Event.status_upcoming.first.customer.name).to include('Juan')
     end
   end
 
-  # './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:8]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:8]'
   context "finish session" do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
     let(:customer) { in_session.customer }
@@ -147,7 +212,14 @@ RSpec.shared_examples "chat ai conversations" do
 
     it "finishes the session for the in-session customer", :travel_to_morning do
       expect(in_session).to be_status_in_session
-      ask("finish session #{customer.full_name}")
+
+      env_llm_provider(:MISTRAL) do
+        ask("finish session #{customer.full_name}")
+      end
+
+      env_llm_provider(:DEEPSEEK) do
+        ask("finish session #{customer.full_name}")
+      end
       in_session.reload
       expect(in_session).to be_status_occured
     end

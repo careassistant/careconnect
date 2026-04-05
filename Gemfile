@@ -105,6 +105,7 @@ end
 group :test do
   gem "capybara", require: false
   gem "capybara-lockstep", require: false
+  gem "climate_control"
   gem "database_cleaner-active_record"
   # gem "database_cleaner-redis"
   gem "rspec-its"
@@ -112,6 +113,5 @@ group :test do
   gem "vcr"
   gem "webmock"
 end
-
 
 gem "ruby-toon", git: "https://github.com/anilyanduri/toon", branch: "main", require: 'toon'

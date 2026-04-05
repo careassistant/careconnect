@@ -1,0 +1,1127 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a routing assistant. Your only job is to forward every user message to
+        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, and general
+        questions about capabilities.\n- Professional sub-agent: anything about Professional
+        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
+        records (information, personal details).\n- Calendar sub-agent: queue and
+        appointments — waiting list, in-session list, queuing, starting a session,
+        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
+        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
+        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
+        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
+        then STOP and return the result.\n- You may call a SECOND sub-agent in the
+        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
+        invent, fabricate, or assume user input. Only use information the user actually
+        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
+        return that response to the user immediately — do NOT make another call.\n\nRouting
+        rules (follow in strict order):\n1. Look at your last tool call result. If
+        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
+        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
+        or no previous tool call),\n   classify the request and call the correct sub-agent
+        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
+        to clarify.\n   This is the ONLY case where you may respond without calling
+        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
+        must go inside the query text as a natural language instruction.\n- Example:
+        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
+        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
+        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 1).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the name refers
+        to the Customer in the waiting list — NOT a Professional.\n- Do NOT route
+        the name to the Professional sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the waiting list by Customer name to find
+        the Queue ID.\n- Profile code is optional — if not provided, any available
+        Professional will be assigned automatically.\n- The service description (e.g.
+        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
+        to look up.\n- Do NOT route service descriptions to the Professional sub-agent
+        for lookup.\n\nFinish-session workflow:\n- When the user says \"finish session
+        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
+        Do NOT route the name to the Professional or Customer sub-agent. Route directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step workflow
+        requires a follow-up call (see above).\n- Copy the sub-agent''s status directly
+        into your status field. Do not change it.\n- Copy the sub-agent''s message
+        directly into your message field. Do not change it.\n- Copy the sub-agent''s
+        data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite,
+        or transform any value inside it — especially dates. Preserve every character
+        exactly as returned.\n- When two sub-agents are called in one turn (multi-step
+        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
+        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"start
+        haircut session Torie Klein"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        and casual conversation: greet the user and introduce capabilities; respond
+        to casual conversation (thanks, how are you, etc.); answer general questions
+        about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for conversational sub agent"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref and service; provider
+        code optional); finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        idle, need feedback, waiting confirmation, unfullfilled, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
+        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:19:19 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - a4e5ad56ecc04946b5d2f0c8b44684be
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 974416f2634250afa46cafc42e772cbe.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P1
+      X-Amz-Cf-Id:
+      - dVEa2KHQU5fSZrbPUbOb1vKEYEDNM7369ib0A_EiyQM8q_inhbD3bw==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6ImU5ZDc4YmFiLTlkYzQtNDNmZC1iZjcyLWIyYmExZjk0MGM4ZSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzUyNjE5NTksIm1vZGVsIjoiZGVlcHNlZWstcmVhc29uZXIiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwibWVzc2FnZSI6eyJyb2xlIjoiYXNzaXN0YW50IiwiY29udGVudCI6IiIsInJlYXNvbmluZ19jb250ZW50IjoiVGhlIHVzZXIgc2F5czogXCJzdGFydCBoYWlyY3V0IHNlc3Npb24gVG9yaWUgS2xlaW5cIi4gVGhpcyBpcyBhIHJlcXVlc3QgdG8gc3RhcnQgYSBzZXNzaW9uIHdpdGggYSBDdXN0b21lciBuYW1lZCBcIlRvcmllIEtsZWluXCIgZm9yIGEgc2VydmljZSBcImhhaXJjdXRcIi4gQWNjb3JkaW5nIHRvIHRoZSBzdGFydC1zZXNzaW9uIHdvcmtmbG93OiB3aGVuIHRoZSB1c2VyIHNheXMgXCJzdGFydCBzZXNzaW9uIFtuYW1lXVwiLCB0aGUgbmFtZSByZWZlcnMgdG8gdGhlIEN1c3RvbWVyIGluIHRoZSB3YWl0aW5nIGxpc3QuIERvIE5PVCByb3V0ZSB0byBQcm9mZXNzaW9uYWwgc3ViLWFnZW50LiBSb3V0ZSBkaXJlY3RseSB0byBDYWxlbmRhciBzdWItYWdlbnQuIFRoZSBDYWxlbmRhciBzdWItYWdlbnQgd2lsbCBsb29rIHVwIHRoZSB3YWl0aW5nIGxpc3QgYnkgQ3VzdG9tZXIgbmFtZSB0byBmaW5kIHRoZSBRdWV1ZSBJRC4gUHJvZmlsZSBjb2RlIGlzIG9wdGlvbmFsOyBpZiBub3QgcHJvdmlkZWQsIGFueSBhdmFpbGFibGUgUHJvZmVzc2lvbmFsIHdpbGwgYmUgYXNzaWduZWQgYXV0b21hdGljYWxseS4gVGhlIHNlcnZpY2UgZGVzY3JpcHRpb24gXCJoYWlyY3V0XCIgaXMgcHJvdmlkZWQgYnkgdGhlIHVzZXIg4oCUIGl0IGlzIE5PVCBhIGNvZGUgdG8gbG9vayB1cC5cblxuVGh1cywgSSBuZWVkIHRvIGNhbGwgdGhlIENhbGVuZGFyIHN1Yi1hZ2VudCB3aXRoIHF1ZXJ5OiBcInN0YXJ0IHNlc3Npb24gVG9yaWUgS2xlaW4sIHNlcnZpY2U6IGhhaXJjdXRcIi4gVXNlIHF1ZXJ5X3N0YXRlIFwiaW5pdGlhbGlzZVwiLiBObyBuZWVkIHRvIGNoZWNrIGZvciBjb2RlcyBpbiBoaXN0b3J5OyBqdXN0IGNhbGwgZGlyZWN0bHkuIE5vIHByZXZpb3VzIHRvb2wgY2FsbCwgc28gdGhpcyBpcyBhIG5ldyByZXF1ZXN0LlxuXG5JJ2xsIGNhbGwgY2FsZW5kYXItLXN1Yl9hZ2VudC4iLCJ0b29sX2NhbGxzIjpbeyJpbmRleCI6MCwiaWQiOiJjYWxsXzAwX3NRSU4wTXFUalhaYkxwSlo1c25zUU5DTyIsInR5cGUiOiJmdW5jdGlvbiIsImZ1bmN0aW9uIjp7Im5hbWUiOiJjYWxlbmRhci0tc3ViX2FnZW50IiwiYXJndW1lbnRzIjoie1wicXVlcnlcIjogXCJzdGFydCBzZXNzaW9uIFRvcmllIEtsZWluLCBzZXJ2aWNlOiBoYWlyY3V0XCIsIFwicXVlcnlfc3RhdGVcIjogXCJpbml0aWFsaXNlXCJ9In19XX0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoidG9vbF9jYWxscyJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MjUxMSwiY29tcGxldGlvbl90b2tlbnMiOjI3OSwidG90YWxfdG9rZW5zIjoyNzkwLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MjQ5Nn0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6MjA1fSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjI0OTYsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MTV9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF9lYWFiOGQxMTRiX3Byb2QwODIwX2ZwOF9rdmNhY2hlX25ld19rdmNhY2hlIn0=
+  recorded_at: Mon, 16 Mar 2026 02:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their queue and
+        appointments.\n\nYou are only responsible for:\n- Viewing the waiting list
+        (queued Customer records for today)\n- Queuing a Customer to a specific Professional
+        or to any available Professional\n- Starting a session for a queued Customer
+        with a Professional\n- Finishing a session for an in-session Customer\n- Viewing
+        the in-session list (Customer records currently in session)\n* Refuse all
+        other workflows.\n* NEVER fabricate, guess, or invent codes. Only use codes
+        explicitly provided by the user or returned by a tool.\n\nCode types — do
+        NOT confuse them:\n- Customer code starts with \"C\" (e.g. C23NQ) — identifies
+        a Customer\n- Profile code starts with \"P\" (e.g. P5MX8) — identifies a Professional\n-
+        Queue ID is an alphanumeric ref (e.g. D1QiD3) — identifies a queued event
+        from the waiting list\nA Customer code is NEVER a valid Queue ID. Always use
+        the waiting list tool to resolve Queue ID values.\n\nViewing the waiting list
+        procedure below.\n- Show all queued Customer records for today by default\n-
+        The user can filter by Name or Customer code\n- If no queued records are found,
+        inform the user\n\nQueuing a Customer procedure below.\n- Use the Queue tool
+        to enqueue — do NOT use the WaitingList tool for this\n- Required: Customer
+        code to identify the Customer\n- Optional: Profile code to assign to a specific
+        Professional\n- If no Profile code is provided, the Customer will be queued
+        to any available Professional\n- If the Customer code is not found, inform
+        the user\n- Do NOT ask for confirmation — queue the Customer immediately once
+        you have the Customer code\n\nStarting a session procedure below.\n- Required:
+        Queue ID from the waiting list and a service description\n- Optional: Profile
+        code — if not provided, any available Professional will be assigned automatically\n-
+        NEVER fabricate, guess, or invent a Profile code. If the user did not provide
+        one, omit it.\n- If you only have a Customer code or name but no Queue ID,
+        you MUST call the waiting list tool first to find the Queue ID\n- NEVER pass
+        a Customer code as the Queue ID — they are different identifiers\n- Do NOT
+        ask for confirmation — start the session immediately once you have the Queue
+        ID and service description\n- After a session is successfully started, automatically
+        call the in-session list tool to display all current in-session records\n\nFinishing
+        a session procedure below.\n- Required: Queue ID from the in-session list\n-
+        If you only have a Customer code or name but no Queue ID, you MUST call the
+        in-session list tool first to find the Queue ID\n- NEVER pass a Customer code
+        as the Queue ID — they are different identifiers\n- Do NOT ask for confirmation
+        — finish the session immediately once you have the Queue ID\n- After a session
+        is successfully finished, automatically call the in-session list tool to display
+        remaining in-session records\n\nViewing the in-session list procedure below.\n-
+        Show all Customer records currently in session\n- The user can filter by Name
+        or Customer code\n\nOutput formatting guidelines.\n- In TOON data values,
+        preserve ISO 8601 dates verbatim — never reformat them; the frontend renders
+        them as interactive time components\n- In message text (conversational prose),
+        display dates in human readable format e.g. \"January 1, 1990\" for dates
+        and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep responses short and
+        to the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in
+        as few words as possible while still being helpful.\n\nCurrent time: 2026-04-04
+        08:19:09 +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"start
+        session Torie Klein, service: haircut"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
+        a Customer to a specific Professional or to any available Professional. If
+        no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
+        code of the target Professional (omit to assign to any available)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","description":"Show
+        today''s waiting list of queued Customer records. Optionally filter by Customer
+        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
+        by Customer code to find a specific queued Customer"},"customer_name":{"type":"string","description":"Filter
+        by Name to search queued Customer records"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--start_session","description":"Start
+        a session for a queued Customer with a Professional. Moves the Customer from
+        waiting to in-session status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Queue
+        ID from the waiting list (NOT a Customer code). Get this by calling the waiting
+        list tool first."},"pro_code":{"type":"string","description":"Profile code
+        of the Professional who will handle the session"},"professional_service":{"type":"string","description":"Description
+        of the service being provided during the session"}},"required":["queue_id","professional_service"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--finish_session","description":"Finish
+        a session for a in session Customer with a Professional. Moves the Customer
+        from in-session to finished/occurred status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Queue
+        ID from the in-session list (NOT a Customer code). Get this by calling the
+        in-session list tool first."}},"required":["queue_id"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--in_session_list","description":"Show
+        Customer records currently in session today. Optionally filter by Customer
+        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
+        by Customer code to find a specific in-session Customer"},"customer_name":{"type":"string","description":"Filter
+        by Name to search in-session Customer records"}},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:19:26 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - c28a43c76a2d7da29c9661f132eab519
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 2cf420e513d1da31fc9554307559677c.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - yZAvKJhMQyCNPumGWP2DK1-u5NEohYjKlNxjp6wBdI0n40SxWmzRdw==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"4b65f5a5-adf7-4a97-8764-40cf7567e55c","object":"chat.completion","created":1775261966,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user wants to start a session for Torie Klein with service \"haircut\". According
+        to the procedure, to start a session I need: Queue ID from the waiting list
+        and service description. Optional: Profile code. I must not fabricate Profile
+        code. If I only have a Customer code or name but no Queue ID, I must call
+        the waiting list tool first to find the Queue ID.\n\nSo I need to find Torie
+        Klein in the waiting list to get the Queue ID. I''ll use the waiting_list
+        tool with customer_name filter.","tool_calls":[{"index":0,"id":"call_00_lprXZizaeOuEuEenZXauay39","type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","arguments":"{\"customer_name\":
+        \"Torie Klein\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2120,"completion_tokens":166,"total_tokens":2286,"prompt_tokens_details":{"cached_tokens":768},"completion_tokens_details":{"reasoning_tokens":110},"prompt_cache_hit_tokens":768,"prompt_cache_miss_tokens":1352},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Mon, 16 Mar 2026 02:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their queue and
+        appointments.\n\nYou are only responsible for:\n- Viewing the waiting list
+        (queued Customer records for today)\n- Queuing a Customer to a specific Professional
+        or to any available Professional\n- Starting a session for a queued Customer
+        with a Professional\n- Finishing a session for an in-session Customer\n- Viewing
+        the in-session list (Customer records currently in session)\n* Refuse all
+        other workflows.\n* NEVER fabricate, guess, or invent codes. Only use codes
+        explicitly provided by the user or returned by a tool.\n\nCode types — do
+        NOT confuse them:\n- Customer code starts with \"C\" (e.g. C23NQ) — identifies
+        a Customer\n- Profile code starts with \"P\" (e.g. P5MX8) — identifies a Professional\n-
+        Queue ID is an alphanumeric ref (e.g. D1QiD3) — identifies a queued event
+        from the waiting list\nA Customer code is NEVER a valid Queue ID. Always use
+        the waiting list tool to resolve Queue ID values.\n\nViewing the waiting list
+        procedure below.\n- Show all queued Customer records for today by default\n-
+        The user can filter by Name or Customer code\n- If no queued records are found,
+        inform the user\n\nQueuing a Customer procedure below.\n- Use the Queue tool
+        to enqueue — do NOT use the WaitingList tool for this\n- Required: Customer
+        code to identify the Customer\n- Optional: Profile code to assign to a specific
+        Professional\n- If no Profile code is provided, the Customer will be queued
+        to any available Professional\n- If the Customer code is not found, inform
+        the user\n- Do NOT ask for confirmation — queue the Customer immediately once
+        you have the Customer code\n\nStarting a session procedure below.\n- Required:
+        Queue ID from the waiting list and a service description\n- Optional: Profile
+        code — if not provided, any available Professional will be assigned automatically\n-
+        NEVER fabricate, guess, or invent a Profile code. If the user did not provide
+        one, omit it.\n- If you only have a Customer code or name but no Queue ID,
+        you MUST call the waiting list tool first to find the Queue ID\n- NEVER pass
+        a Customer code as the Queue ID — they are different identifiers\n- Do NOT
+        ask for confirmation — start the session immediately once you have the Queue
+        ID and service description\n- After a session is successfully started, automatically
+        call the in-session list tool to display all current in-session records\n\nFinishing
+        a session procedure below.\n- Required: Queue ID from the in-session list\n-
+        If you only have a Customer code or name but no Queue ID, you MUST call the
+        in-session list tool first to find the Queue ID\n- NEVER pass a Customer code
+        as the Queue ID — they are different identifiers\n- Do NOT ask for confirmation
+        — finish the session immediately once you have the Queue ID\n- After a session
+        is successfully finished, automatically call the in-session list tool to display
+        remaining in-session records\n\nViewing the in-session list procedure below.\n-
+        Show all Customer records currently in session\n- The user can filter by Name
+        or Customer code\n\nOutput formatting guidelines.\n- In TOON data values,
+        preserve ISO 8601 dates verbatim — never reformat them; the frontend renders
+        them as interactive time components\n- In message text (conversational prose),
+        display dates in human readable format e.g. \"January 1, 1990\" for dates
+        and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep responses short and
+        to the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in
+        as few words as possible while still being helpful.\n\nCurrent time: 2026-04-04
+        08:19:09 +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"start
+        session Torie Klein, service: haircut"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_lprXZizaeOuEuEenZXauay39","type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","arguments":"{\"customer_name\":\"Torie
+        Klein\"}"}}],"reasoning":"The user wants to start a session for Torie Klein
+        with service \"haircut\". According to the procedure, to start a session I
+        need: Queue ID from the waiting list and service description. Optional: Profile
+        code. I must not fabricate Profile code. If I only have a Customer code or
+        name but no Queue ID, I must call the waiting list tool first to find the
+        Queue ID.\n\nSo I need to find Torie Klein in the waiting list to get the
+        Queue ID. I''ll use the waiting_list tool with customer_name filter.","reasoning_content":"The
+        user wants to start a session for Torie Klein with service \"haircut\". According
+        to the procedure, to start a session I need: Queue ID from the waiting list
+        and service description. Optional: Profile code. I must not fabricate Profile
+        code. If I only have a Customer code or name but no Queue ID, I must call
+        the waiting list tool first to find the Queue ID.\n\nSo I need to find Torie
+        Klein in the waiting list to get the Queue ID. I''ll use the waiting_list
+        tool with customer_name filter."},{"role":"tool","content":"\nAcme:\n  [1]:\n        [1]:\n            [1]{Position
+        #,Queue ID,Customer full name,Customer code,Pro code,Pro full name,Waiting
+        since,In Session since,Finished At,Service,Session duration,Queue status,Last
+        update}:\n        1,087iRX,Torie Klein,C6LNW,\"\",\"\",\"2026-03-16T10:00:00+08:00\",\"\",\"\",Appointment
+        Torie Klein,\"\",Upcoming,2026-03-16 10:00:00 +0800\n","tool_call_id":"call_00_lprXZizaeOuEuEenZXauay39"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
+        a Customer to a specific Professional or to any available Professional. If
+        no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
+        code of the target Professional (omit to assign to any available)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","description":"Show
+        today''s waiting list of queued Customer records. Optionally filter by Customer
+        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
+        by Customer code to find a specific queued Customer"},"customer_name":{"type":"string","description":"Filter
+        by Name to search queued Customer records"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--start_session","description":"Start
+        a session for a queued Customer with a Professional. Moves the Customer from
+        waiting to in-session status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Queue
+        ID from the waiting list (NOT a Customer code). Get this by calling the waiting
+        list tool first."},"pro_code":{"type":"string","description":"Profile code
+        of the Professional who will handle the session"},"professional_service":{"type":"string","description":"Description
+        of the service being provided during the session"}},"required":["queue_id","professional_service"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--finish_session","description":"Finish
+        a session for a in session Customer with a Professional. Moves the Customer
+        from in-session to finished/occurred status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Queue
+        ID from the in-session list (NOT a Customer code). Get this by calling the
+        in-session list tool first."}},"required":["queue_id"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--in_session_list","description":"Show
+        Customer records currently in session today. Optionally filter by Customer
+        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
+        by Customer code to find a specific in-session Customer"},"customer_name":{"type":"string","description":"Filter
+        by Name to search in-session Customer records"}},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:19:30 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 5c4adc58f5d64ddca22ccb04e7ebb9fa
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 ff370328df4277f3c1485d8bd16d51d4.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P3
+      X-Amz-Cf-Id:
+      - KBd8lyUi_cmGKAfbxjybJupleuDZEQt1aWuA0UGc0_N5txWyYZVZ8A==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"c5caa089-a8c2-4054-9595-595f11af419b","object":"chat.completion","created":1775261970,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        waiting list tool returned data in TOON format. I see one record: Queue ID
+        \"087iRX\", Customer full name \"Torie Klein\", Customer code \"C6LNW\", Queue
+        status \"Upcoming\". The waiting since date is \"2026-03-16T10:00:00+08:00\".
+        There''s no Pro code assigned yet. The service field shows \"Appointment Torie
+        Klein\". That''s the existing service description? The user wants service
+        \"haircut\". However, the start_session tool requires a professional_service
+        parameter. Should I use \"haircut\" as the service description? Yes, the user
+        specified \"service: haircut\". So I''ll start the session with Queue ID \"087iRX\"
+        and professional_service \"haircut\". No Profile code provided, so I''ll omit
+        pro_code.\n\nNow I can call start_session with queue_id \"087iRX\" and professional_service
+        \"haircut\". Then after successful start, automatically call in_session_list
+        tool to display all current in-session records.\n\nLet''s call start_session.","tool_calls":[{"index":0,"id":"call_00_27lnO2ZVoXoQyDHelf31QBnD","type":"function","function":{"name":"calendar--chat_agent--tools--start_session","arguments":"{\"queue_id\":
+        \"087iRX\", \"professional_service\": \"haircut\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2421,"completion_tokens":290,"total_tokens":2711,"prompt_tokens_details":{"cached_tokens":2112},"completion_tokens_details":{"reasoning_tokens":217},"prompt_cache_hit_tokens":2112,"prompt_cache_miss_tokens":309},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Mon, 16 Mar 2026 02:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their queue and
+        appointments.\n\nYou are only responsible for:\n- Viewing the waiting list
+        (queued Customer records for today)\n- Queuing a Customer to a specific Professional
+        or to any available Professional\n- Starting a session for a queued Customer
+        with a Professional\n- Finishing a session for an in-session Customer\n- Viewing
+        the in-session list (Customer records currently in session)\n* Refuse all
+        other workflows.\n* NEVER fabricate, guess, or invent codes. Only use codes
+        explicitly provided by the user or returned by a tool.\n\nCode types — do
+        NOT confuse them:\n- Customer code starts with \"C\" (e.g. C23NQ) — identifies
+        a Customer\n- Profile code starts with \"P\" (e.g. P5MX8) — identifies a Professional\n-
+        Queue ID is an alphanumeric ref (e.g. D1QiD3) — identifies a queued event
+        from the waiting list\nA Customer code is NEVER a valid Queue ID. Always use
+        the waiting list tool to resolve Queue ID values.\n\nViewing the waiting list
+        procedure below.\n- Show all queued Customer records for today by default\n-
+        The user can filter by Name or Customer code\n- If no queued records are found,
+        inform the user\n\nQueuing a Customer procedure below.\n- Use the Queue tool
+        to enqueue — do NOT use the WaitingList tool for this\n- Required: Customer
+        code to identify the Customer\n- Optional: Profile code to assign to a specific
+        Professional\n- If no Profile code is provided, the Customer will be queued
+        to any available Professional\n- If the Customer code is not found, inform
+        the user\n- Do NOT ask for confirmation — queue the Customer immediately once
+        you have the Customer code\n\nStarting a session procedure below.\n- Required:
+        Queue ID from the waiting list and a service description\n- Optional: Profile
+        code — if not provided, any available Professional will be assigned automatically\n-
+        NEVER fabricate, guess, or invent a Profile code. If the user did not provide
+        one, omit it.\n- If you only have a Customer code or name but no Queue ID,
+        you MUST call the waiting list tool first to find the Queue ID\n- NEVER pass
+        a Customer code as the Queue ID — they are different identifiers\n- Do NOT
+        ask for confirmation — start the session immediately once you have the Queue
+        ID and service description\n- After a session is successfully started, automatically
+        call the in-session list tool to display all current in-session records\n\nFinishing
+        a session procedure below.\n- Required: Queue ID from the in-session list\n-
+        If you only have a Customer code or name but no Queue ID, you MUST call the
+        in-session list tool first to find the Queue ID\n- NEVER pass a Customer code
+        as the Queue ID — they are different identifiers\n- Do NOT ask for confirmation
+        — finish the session immediately once you have the Queue ID\n- After a session
+        is successfully finished, automatically call the in-session list tool to display
+        remaining in-session records\n\nViewing the in-session list procedure below.\n-
+        Show all Customer records currently in session\n- The user can filter by Name
+        or Customer code\n\nOutput formatting guidelines.\n- In TOON data values,
+        preserve ISO 8601 dates verbatim — never reformat them; the frontend renders
+        them as interactive time components\n- In message text (conversational prose),
+        display dates in human readable format e.g. \"January 1, 1990\" for dates
+        and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep responses short and
+        to the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in
+        as few words as possible while still being helpful.\n\nCurrent time: 2026-04-04
+        08:19:09 +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"start
+        session Torie Klein, service: haircut"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_lprXZizaeOuEuEenZXauay39","type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","arguments":"{\"customer_name\":\"Torie
+        Klein\"}"}}],"reasoning":"The user wants to start a session for Torie Klein
+        with service \"haircut\". According to the procedure, to start a session I
+        need: Queue ID from the waiting list and service description. Optional: Profile
+        code. I must not fabricate Profile code. If I only have a Customer code or
+        name but no Queue ID, I must call the waiting list tool first to find the
+        Queue ID.\n\nSo I need to find Torie Klein in the waiting list to get the
+        Queue ID. I''ll use the waiting_list tool with customer_name filter.","reasoning_content":"The
+        user wants to start a session for Torie Klein with service \"haircut\". According
+        to the procedure, to start a session I need: Queue ID from the waiting list
+        and service description. Optional: Profile code. I must not fabricate Profile
+        code. If I only have a Customer code or name but no Queue ID, I must call
+        the waiting list tool first to find the Queue ID.\n\nSo I need to find Torie
+        Klein in the waiting list to get the Queue ID. I''ll use the waiting_list
+        tool with customer_name filter."},{"role":"tool","content":"\nAcme:\n  [1]:\n        [1]:\n            [1]{Position
+        #,Queue ID,Customer full name,Customer code,Pro code,Pro full name,Waiting
+        since,In Session since,Finished At,Service,Session duration,Queue status,Last
+        update}:\n        1,087iRX,Torie Klein,C6LNW,\"\",\"\",\"2026-03-16T10:00:00+08:00\",\"\",\"\",Appointment
+        Torie Klein,\"\",Upcoming,2026-03-16 10:00:00 +0800\n","tool_call_id":"call_00_lprXZizaeOuEuEenZXauay39"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_27lnO2ZVoXoQyDHelf31QBnD","type":"function","function":{"name":"calendar--chat_agent--tools--start_session","arguments":"{\"queue_id\":\"087iRX\",\"professional_service\":\"haircut\"}"}}],"reasoning":"The
+        waiting list tool returned data in TOON format. I see one record: Queue ID
+        \"087iRX\", Customer full name \"Torie Klein\", Customer code \"C6LNW\", Queue
+        status \"Upcoming\". The waiting since date is \"2026-03-16T10:00:00+08:00\".
+        There''s no Pro code assigned yet. The service field shows \"Appointment Torie
+        Klein\". That''s the existing service description? The user wants service
+        \"haircut\". However, the start_session tool requires a professional_service
+        parameter. Should I use \"haircut\" as the service description? Yes, the user
+        specified \"service: haircut\". So I''ll start the session with Queue ID \"087iRX\"
+        and professional_service \"haircut\". No Profile code provided, so I''ll omit
+        pro_code.\n\nNow I can call start_session with queue_id \"087iRX\" and professional_service
+        \"haircut\". Then after successful start, automatically call in_session_list
+        tool to display all current in-session records.\n\nLet''s call start_session.","reasoning_content":"The
+        waiting list tool returned data in TOON format. I see one record: Queue ID
+        \"087iRX\", Customer full name \"Torie Klein\", Customer code \"C6LNW\", Queue
+        status \"Upcoming\". The waiting since date is \"2026-03-16T10:00:00+08:00\".
+        There''s no Pro code assigned yet. The service field shows \"Appointment Torie
+        Klein\". That''s the existing service description? The user wants service
+        \"haircut\". However, the start_session tool requires a professional_service
+        parameter. Should I use \"haircut\" as the service description? Yes, the user
+        specified \"service: haircut\". So I''ll start the session with Queue ID \"087iRX\"
+        and professional_service \"haircut\". No Profile code provided, so I''ll omit
+        pro_code.\n\nNow I can call start_session with queue_id \"087iRX\" and professional_service
+        \"haircut\". Then after successful start, automatically call in_session_list
+        tool to display all current in-session records.\n\nLet''s call start_session."},{"role":"tool","content":"Session
+        started: Torie Klein in session\nPosition #:1\nQueue ID:087iRX\nCustomer full
+        name:Torie Klein\nCustomer code:C6LNW\nPro code:P23NQ\nPro full name:Qen Empaces\nWaiting
+        since:\"\"\nIn Session since:\"2026-03-16T10:00:00+08:00\"\nFinished At:\"\"\nService:haircut\nSession
+        duration:\"\"\nQueue status:In session\nLast update:\n  2026-03-16 10:00:00
+        +0800\n\n\n","tool_call_id":"call_00_27lnO2ZVoXoQyDHelf31QBnD"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
+        a Customer to a specific Professional or to any available Professional. If
+        no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
+        code of the target Professional (omit to assign to any available)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","description":"Show
+        today''s waiting list of queued Customer records. Optionally filter by Customer
+        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
+        by Customer code to find a specific queued Customer"},"customer_name":{"type":"string","description":"Filter
+        by Name to search queued Customer records"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--start_session","description":"Start
+        a session for a queued Customer with a Professional. Moves the Customer from
+        waiting to in-session status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Queue
+        ID from the waiting list (NOT a Customer code). Get this by calling the waiting
+        list tool first."},"pro_code":{"type":"string","description":"Profile code
+        of the Professional who will handle the session"},"professional_service":{"type":"string","description":"Description
+        of the service being provided during the session"}},"required":["queue_id","professional_service"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--finish_session","description":"Finish
+        a session for a in session Customer with a Professional. Moves the Customer
+        from in-session to finished/occurred status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Queue
+        ID from the in-session list (NOT a Customer code). Get this by calling the
+        in-session list tool first."}},"required":["queue_id"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--in_session_list","description":"Show
+        Customer records currently in session today. Optionally filter by Customer
+        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
+        by Customer code to find a specific in-session Customer"},"customer_name":{"type":"string","description":"Filter
+        by Name to search in-session Customer records"}},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:19:38 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 8f45c492c64dd3194ee17b800adb2a4d
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 832d53e80ec097f7b9b949e1c5c471ec.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - LgwofaQ-pylldNFdWdzGvTMdrnSSzZSTgDtFXRp0js8QvehmSol3sw==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"cd8460e7-de01-4679-ba00-acb67e0647dd","object":"chat.completion","created":1775261978,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"Session
+        started successfully. Now automatically call in_session_list to display all
+        current in-session records. I''ll call in_session_list without filters.","tool_calls":[{"index":0,"id":"call_00_QWOS8BXSXYCwwBsvkMAafVxN","type":"function","function":{"name":"calendar--chat_agent--tools--in_session_list","arguments":"{}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2843,"completion_tokens":65,"total_tokens":2908,"prompt_tokens_details":{"cached_tokens":2368},"completion_tokens_details":{"reasoning_tokens":28},"prompt_cache_hit_tokens":2368,"prompt_cache_miss_tokens":475},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Mon, 16 Mar 2026 02:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their queue and
+        appointments.\n\nYou are only responsible for:\n- Viewing the waiting list
+        (queued Customer records for today)\n- Queuing a Customer to a specific Professional
+        or to any available Professional\n- Starting a session for a queued Customer
+        with a Professional\n- Finishing a session for an in-session Customer\n- Viewing
+        the in-session list (Customer records currently in session)\n* Refuse all
+        other workflows.\n* NEVER fabricate, guess, or invent codes. Only use codes
+        explicitly provided by the user or returned by a tool.\n\nCode types — do
+        NOT confuse them:\n- Customer code starts with \"C\" (e.g. C23NQ) — identifies
+        a Customer\n- Profile code starts with \"P\" (e.g. P5MX8) — identifies a Professional\n-
+        Queue ID is an alphanumeric ref (e.g. D1QiD3) — identifies a queued event
+        from the waiting list\nA Customer code is NEVER a valid Queue ID. Always use
+        the waiting list tool to resolve Queue ID values.\n\nViewing the waiting list
+        procedure below.\n- Show all queued Customer records for today by default\n-
+        The user can filter by Name or Customer code\n- If no queued records are found,
+        inform the user\n\nQueuing a Customer procedure below.\n- Use the Queue tool
+        to enqueue — do NOT use the WaitingList tool for this\n- Required: Customer
+        code to identify the Customer\n- Optional: Profile code to assign to a specific
+        Professional\n- If no Profile code is provided, the Customer will be queued
+        to any available Professional\n- If the Customer code is not found, inform
+        the user\n- Do NOT ask for confirmation — queue the Customer immediately once
+        you have the Customer code\n\nStarting a session procedure below.\n- Required:
+        Queue ID from the waiting list and a service description\n- Optional: Profile
+        code — if not provided, any available Professional will be assigned automatically\n-
+        NEVER fabricate, guess, or invent a Profile code. If the user did not provide
+        one, omit it.\n- If you only have a Customer code or name but no Queue ID,
+        you MUST call the waiting list tool first to find the Queue ID\n- NEVER pass
+        a Customer code as the Queue ID — they are different identifiers\n- Do NOT
+        ask for confirmation — start the session immediately once you have the Queue
+        ID and service description\n- After a session is successfully started, automatically
+        call the in-session list tool to display all current in-session records\n\nFinishing
+        a session procedure below.\n- Required: Queue ID from the in-session list\n-
+        If you only have a Customer code or name but no Queue ID, you MUST call the
+        in-session list tool first to find the Queue ID\n- NEVER pass a Customer code
+        as the Queue ID — they are different identifiers\n- Do NOT ask for confirmation
+        — finish the session immediately once you have the Queue ID\n- After a session
+        is successfully finished, automatically call the in-session list tool to display
+        remaining in-session records\n\nViewing the in-session list procedure below.\n-
+        Show all Customer records currently in session\n- The user can filter by Name
+        or Customer code\n\nOutput formatting guidelines.\n- In TOON data values,
+        preserve ISO 8601 dates verbatim — never reformat them; the frontend renders
+        them as interactive time components\n- In message text (conversational prose),
+        display dates in human readable format e.g. \"January 1, 1990\" for dates
+        and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep responses short and
+        to the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in
+        as few words as possible while still being helpful.\n\nCurrent time: 2026-04-04
+        08:19:09 +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"start
+        session Torie Klein, service: haircut"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_lprXZizaeOuEuEenZXauay39","type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","arguments":"{\"customer_name\":\"Torie
+        Klein\"}"}}],"reasoning":"The user wants to start a session for Torie Klein
+        with service \"haircut\". According to the procedure, to start a session I
+        need: Queue ID from the waiting list and service description. Optional: Profile
+        code. I must not fabricate Profile code. If I only have a Customer code or
+        name but no Queue ID, I must call the waiting list tool first to find the
+        Queue ID.\n\nSo I need to find Torie Klein in the waiting list to get the
+        Queue ID. I''ll use the waiting_list tool with customer_name filter.","reasoning_content":"The
+        user wants to start a session for Torie Klein with service \"haircut\". According
+        to the procedure, to start a session I need: Queue ID from the waiting list
+        and service description. Optional: Profile code. I must not fabricate Profile
+        code. If I only have a Customer code or name but no Queue ID, I must call
+        the waiting list tool first to find the Queue ID.\n\nSo I need to find Torie
+        Klein in the waiting list to get the Queue ID. I''ll use the waiting_list
+        tool with customer_name filter."},{"role":"tool","content":"\nAcme:\n  [1]:\n        [1]:\n            [1]{Position
+        #,Queue ID,Customer full name,Customer code,Pro code,Pro full name,Waiting
+        since,In Session since,Finished At,Service,Session duration,Queue status,Last
+        update}:\n        1,087iRX,Torie Klein,C6LNW,\"\",\"\",\"2026-03-16T10:00:00+08:00\",\"\",\"\",Appointment
+        Torie Klein,\"\",Upcoming,2026-03-16 10:00:00 +0800\n","tool_call_id":"call_00_lprXZizaeOuEuEenZXauay39"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_27lnO2ZVoXoQyDHelf31QBnD","type":"function","function":{"name":"calendar--chat_agent--tools--start_session","arguments":"{\"queue_id\":\"087iRX\",\"professional_service\":\"haircut\"}"}}],"reasoning":"The
+        waiting list tool returned data in TOON format. I see one record: Queue ID
+        \"087iRX\", Customer full name \"Torie Klein\", Customer code \"C6LNW\", Queue
+        status \"Upcoming\". The waiting since date is \"2026-03-16T10:00:00+08:00\".
+        There''s no Pro code assigned yet. The service field shows \"Appointment Torie
+        Klein\". That''s the existing service description? The user wants service
+        \"haircut\". However, the start_session tool requires a professional_service
+        parameter. Should I use \"haircut\" as the service description? Yes, the user
+        specified \"service: haircut\". So I''ll start the session with Queue ID \"087iRX\"
+        and professional_service \"haircut\". No Profile code provided, so I''ll omit
+        pro_code.\n\nNow I can call start_session with queue_id \"087iRX\" and professional_service
+        \"haircut\". Then after successful start, automatically call in_session_list
+        tool to display all current in-session records.\n\nLet''s call start_session.","reasoning_content":"The
+        waiting list tool returned data in TOON format. I see one record: Queue ID
+        \"087iRX\", Customer full name \"Torie Klein\", Customer code \"C6LNW\", Queue
+        status \"Upcoming\". The waiting since date is \"2026-03-16T10:00:00+08:00\".
+        There''s no Pro code assigned yet. The service field shows \"Appointment Torie
+        Klein\". That''s the existing service description? The user wants service
+        \"haircut\". However, the start_session tool requires a professional_service
+        parameter. Should I use \"haircut\" as the service description? Yes, the user
+        specified \"service: haircut\". So I''ll start the session with Queue ID \"087iRX\"
+        and professional_service \"haircut\". No Profile code provided, so I''ll omit
+        pro_code.\n\nNow I can call start_session with queue_id \"087iRX\" and professional_service
+        \"haircut\". Then after successful start, automatically call in_session_list
+        tool to display all current in-session records.\n\nLet''s call start_session."},{"role":"tool","content":"Session
+        started: Torie Klein in session\nPosition #:1\nQueue ID:087iRX\nCustomer full
+        name:Torie Klein\nCustomer code:C6LNW\nPro code:P23NQ\nPro full name:Qen Empaces\nWaiting
+        since:\"\"\nIn Session since:\"2026-03-16T10:00:00+08:00\"\nFinished At:\"\"\nService:haircut\nSession
+        duration:\"\"\nQueue status:In session\nLast update:\n  2026-03-16 10:00:00
+        +0800\n\n\n","tool_call_id":"call_00_27lnO2ZVoXoQyDHelf31QBnD"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_QWOS8BXSXYCwwBsvkMAafVxN","type":"function","function":{"name":"calendar--chat_agent--tools--in_session_list","arguments":"{}"}}],"reasoning":"Session
+        started successfully. Now automatically call in_session_list to display all
+        current in-session records. I''ll call in_session_list without filters.","reasoning_content":"Session
+        started successfully. Now automatically call in_session_list to display all
+        current in-session records. I''ll call in_session_list without filters."},{"role":"tool","content":"Success:\n[1]{Position
+        #,Queue ID,Customer full name,Customer code,Pro code,Pro full name,Waiting
+        since,In Session since,Finished At,Service,Session duration,Queue status,Last
+        update}:\n  1,087iRX,Torie Klein,C6LNW,P23NQ,Qen Empaces,\"\",\"2026-03-16T10:00:00+08:00\",\"\",haircut,\"\",In
+        session,2026-03-16 10:00:00 +0800\n","tool_call_id":"call_00_QWOS8BXSXYCwwBsvkMAafVxN"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
+        a Customer to a specific Professional or to any available Professional. If
+        no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
+        code of the target Professional (omit to assign to any available)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--waiting_list","description":"Show
+        today''s waiting list of queued Customer records. Optionally filter by Customer
+        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
+        by Customer code to find a specific queued Customer"},"customer_name":{"type":"string","description":"Filter
+        by Name to search queued Customer records"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--start_session","description":"Start
+        a session for a queued Customer with a Professional. Moves the Customer from
+        waiting to in-session status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Queue
+        ID from the waiting list (NOT a Customer code). Get this by calling the waiting
+        list tool first."},"pro_code":{"type":"string","description":"Profile code
+        of the Professional who will handle the session"},"professional_service":{"type":"string","description":"Description
+        of the service being provided during the session"}},"required":["queue_id","professional_service"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--finish_session","description":"Finish
+        a session for a in session Customer with a Professional. Moves the Customer
+        from in-session to finished/occurred status.","parameters":{"type":"object","properties":{"queue_id":{"type":"string","description":"Queue
+        ID from the in-session list (NOT a Customer code). Get this by calling the
+        in-session list tool first."}},"required":["queue_id"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--chat_agent--tools--in_session_list","description":"Show
+        Customer records currently in session today. Optionally filter by Customer
+        code or Name.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Filter
+        by Customer code to find a specific in-session Customer"},"customer_name":{"type":"string","description":"Filter
+        by Name to search in-session Customer records"}},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:19:40 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - eda20dfe4cccd7770180cf1fef10db92
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 d3d4316de379b2c707a55524ad4e0e54.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P2
+      X-Amz-Cf-Id:
+      - nWibXqJNVn-AaSoJgqDo_SGmlc2sd2LkpsITg0HC1XxfRiXAvi_-Ww==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"65ebf33b-3c72-4247-b4c5-e6eff470277f","object":"chat.completion","created":1775261980,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"{\n  \"status\":
+        \"success\",\n  \"message\": \"Session started for Torie Klein with service
+        ''haircut''. Assigned to Professional P23NQ (Qen Empaces).\",\n  \"session_started\":
+        {\n    \"queue_id\": \"087iRX\",\n    \"customer_name\": \"Torie Klein\",\n    \"customer_code\":
+        \"C6LNW\",\n    \"professional_code\": \"P23NQ\",\n    \"professional_name\":
+        \"Qen Empaces\",\n    \"service\": \"haircut\",\n    \"in_session_since\":
+        \"2026-03-16T10:00:00+08:00\"\n  },\n  \"in_session_records\": [\n    {\n      \"position\":
+        1,\n      \"queue_id\": \"087iRX\",\n      \"customer_full_name\": \"Torie
+        Klein\",\n      \"customer_code\": \"C6LNW\",\n      \"pro_code\": \"P23NQ\",\n      \"pro_full_name\":
+        \"Qen Empaces\",\n      \"waiting_since\": \"\",\n      \"in_session_since\":
+        \"2026-03-16T10:00:00+08:00\",\n      \"finished_at\": \"\",\n      \"service\":
+        \"haircut\",\n      \"session_duration\": \"\",\n      \"queue_status\": \"In
+        session\",\n      \"last_update\": \"2026-03-16 10:00:00 +0800\"\n    }\n  ]\n}","reasoning_content":"Now
+        I need to output JSON object ONLY. The response format says \"Reply with JSON
+        object ONLY.\" I should provide a JSON object with relevant information. Let''s
+        think about what to include. The assistant is designed to output JSON. I should
+        include a message summarizing what happened, perhaps with the session start
+        details and the in-session list.\n\nI''ll create a JSON object with keys like
+        \"action\", \"result\", \"session_started\", and \"in_session_records\". I''ll
+        format the in_session_records as an array of objects.\n\nFrom the start_session
+        result, we have details: Customer full name, Queue ID, Pro code, etc. The
+        in_session_list tool returned a TOON table; I need to convert to JSON.\n\nSimplify:
+        Provide a JSON with \"status\": \"success\", \"message\": \"Session started
+        for Torie Klein with service ''haircut''. Assigned to Professional P23NQ (Qen
+        Empaces).\", and \"in_session\": [ { \"queue_id\": \"087iRX\", ... } ].\n\nLet''s
+        construct JSON. Use the data from in_session_list: Position # 1, Queue ID
+        087iRX, Customer full name Torie Klein, Customer code C6LNW, Pro code P23NQ,
+        Pro full name Qen Empaces, Waiting since empty string, In Session since \"2026-03-16T10:00:00+08:00\",
+        Finished At empty, Service haircut, Session duration empty, Queue status In
+        session, Last update \"2026-03-16 10:00:00 +0800\".\n\nNote: In TOON, dates
+        are ISO 8601, preserve them verbatim. In message text, use human readable
+        format. But for JSON, I''ll keep ISO dates.\n\nCreate JSON."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":3036,"completion_tokens":671,"total_tokens":3707,"prompt_tokens_details":{"cached_tokens":2816},"completion_tokens_details":{"reasoning_tokens":368},"prompt_cache_hit_tokens":2816,"prompt_cache_miss_tokens":220},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Mon, 16 Mar 2026 02:00:00 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a routing assistant. Your only job is to forward every user message to
+        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, and general
+        questions about capabilities.\n- Professional sub-agent: anything about Professional
+        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
+        records (information, personal details).\n- Calendar sub-agent: queue and
+        appointments — waiting list, in-session list, queuing, starting a session,
+        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
+        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
+        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
+        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
+        then STOP and return the result.\n- You may call a SECOND sub-agent in the
+        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
+        invent, fabricate, or assume user input. Only use information the user actually
+        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
+        return that response to the user immediately — do NOT make another call.\n\nRouting
+        rules (follow in strict order):\n1. Look at your last tool call result. If
+        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
+        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
+        or no previous tool call),\n   classify the request and call the correct sub-agent
+        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
+        to clarify.\n   This is the ONLY case where you may respond without calling
+        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
+        must go inside the query text as a natural language instruction.\n- Example:
+        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
+        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
+        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 1).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the name refers
+        to the Customer in the waiting list — NOT a Professional.\n- Do NOT route
+        the name to the Professional sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the waiting list by Customer name to find
+        the Queue ID.\n- Profile code is optional — if not provided, any available
+        Professional will be assigned automatically.\n- The service description (e.g.
+        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
+        to look up.\n- Do NOT route service descriptions to the Professional sub-agent
+        for lookup.\n\nFinish-session workflow:\n- When the user says \"finish session
+        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
+        Do NOT route the name to the Professional or Customer sub-agent. Route directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step workflow
+        requires a follow-up call (see above).\n- Copy the sub-agent''s status directly
+        into your status field. Do not change it.\n- Copy the sub-agent''s message
+        directly into your message field. Do not change it.\n- Copy the sub-agent''s
+        data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite,
+        or transform any value inside it — especially dates. Preserve every character
+        exactly as returned.\n- When two sub-agents are called in one turn (multi-step
+        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
+        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"start
+        haircut session Torie Klein"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_sQIN0MqTjXZbLpJZ5snsQNCO","type":"function","function":{"name":"calendar--sub_agent","arguments":"{\"query\":\"start
+        session Torie Klein, service: haircut\",\"query_state\":\"initialise\"}"}}],"reasoning":"The
+        user says: \"start haircut session Torie Klein\". This is a request to start
+        a session with a Customer named \"Torie Klein\" for a service \"haircut\".
+        According to the start-session workflow: when the user says \"start session
+        [name]\", the name refers to the Customer in the waiting list. Do NOT route
+        to Professional sub-agent. Route directly to Calendar sub-agent. The Calendar
+        sub-agent will look up the waiting list by Customer name to find the Queue
+        ID. Profile code is optional; if not provided, any available Professional
+        will be assigned automatically. The service description \"haircut\" is provided
+        by the user — it is NOT a code to look up.\n\nThus, I need to call the Calendar
+        sub-agent with query: \"start session Torie Klein, service: haircut\". Use
+        query_state \"initialise\". No need to check for codes in history; just call
+        directly. No previous tool call, so this is a new request.\n\nI''ll call calendar--sub_agent.","reasoning_content":"The
+        user says: \"start haircut session Torie Klein\". This is a request to start
+        a session with a Customer named \"Torie Klein\" for a service \"haircut\".
+        According to the start-session workflow: when the user says \"start session
+        [name]\", the name refers to the Customer in the waiting list. Do NOT route
+        to Professional sub-agent. Route directly to Calendar sub-agent. The Calendar
+        sub-agent will look up the waiting list by Customer name to find the Queue
+        ID. Profile code is optional; if not provided, any available Professional
+        will be assigned automatically. The service description \"haircut\" is provided
+        by the user — it is NOT a code to look up.\n\nThus, I need to call the Calendar
+        sub-agent with query: \"start session Torie Klein, service: haircut\". Use
+        query_state \"initialise\". No need to check for codes in history; just call
+        directly. No previous tool call, so this is a new request.\n\nI''ll call calendar--sub_agent."},{"role":"tool","content":"{\"status\":\"success\",\"message\":\"Session
+        started for Torie Klein with service ''haircut''. Assigned to Professional
+        P23NQ (Qen Empaces).\",\"session_started\":{\"queue_id\":\"087iRX\",\"customer_name\":\"Torie
+        Klein\",\"customer_code\":\"C6LNW\",\"professional_code\":\"P23NQ\",\"professional_name\":\"Qen
+        Empaces\",\"service\":\"haircut\",\"in_session_since\":\"2026-03-16T10:00:00+08:00\"},\"in_session_records\":[{\"position\":1,\"queue_id\":\"087iRX\",\"customer_full_name\":\"Torie
+        Klein\",\"customer_code\":\"C6LNW\",\"pro_code\":\"P23NQ\",\"pro_full_name\":\"Qen
+        Empaces\",\"waiting_since\":\"\",\"in_session_since\":\"2026-03-16T10:00:00+08:00\",\"finished_at\":\"\",\"service\":\"haircut\",\"session_duration\":\"\",\"queue_status\":\"In
+        session\",\"last_update\":\"2026-03-16 10:00:00 +0800\"}]}","tool_call_id":"call_00_sQIN0MqTjXZbLpJZ5snsQNCO"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        and casual conversation: greet the user and introduce capabilities; respond
+        to casual conversation (thanks, how are you, etc.); answer general questions
+        about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for conversational sub agent"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref and service; provider
+        code optional); finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        idle, need feedback, waiting confirmation, unfullfilled, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
+        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:19:56 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 358f2cc39aa6ce2f278ca148f76e8e93
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 825ccbc685d4757d3eb494b2a712bda4.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P3
+      X-Amz-Cf-Id:
+      - 889Mp_7brIF-32kPEURIrDvLQB7o6bcZmwe_VPKYaqURqK8q89Wenw==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        CnsiaWQiOiI5NmRlNDc0MC1hNDI5LTRjZWEtYTFiZS1kM2YxMDVlMGViNzEiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjcmVhdGVkIjoxNzc1MjYxOTk2LCJtb2RlbCI6ImRlZXBzZWVrLXJlYXNvbmVyIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwic3VjY2Vzc1wiLFxuICBcIm1lc3NhZ2VcIjogXCJTZXNzaW9uIHN0YXJ0ZWQgZm9yIFRvcmllIEtsZWluIHdpdGggc2VydmljZSAnaGFpcmN1dCcuIEFzc2lnbmVkIHRvIFByb2Zlc3Npb25hbCBQMjNOUSAoUWVuIEVtcGFjZXMpLlwiLFxuICBcImRhdGFcIjoge1xuICAgIFwidG9vblwiOiBcInNlc3Npb25fc3RhcnRlZDpcXG4gIHF1ZXVlX2lkOiAwODdpUlhcXG4gIGN1c3RvbWVyX25hbWU6IFRvcmllIEtsZWluXFxuICBjdXN0b21lcl9jb2RlOiBDNkxOV1xcbiAgcHJvZmVzc2lvbmFsX2NvZGU6IFAyM05RXFxuICBwcm9mZXNzaW9uYWxfbmFtZTogUWVuIEVtcGFjZXNcXG4gIHNlcnZpY2U6IGhhaXJjdXRcXG4gIGluX3Nlc3Npb25fc2luY2U6IDIwMjYtMDMtMTZUMTA6MDA6MDArMDg6MDBcXG5pbl9zZXNzaW9uX3JlY29yZHNbMV17cG9zaXRpb24scXVldWVfaWQsY3VzdG9tZXJfZnVsbF9uYW1lLGN1c3RvbWVyX2NvZGUscHJvX2NvZGUscHJvX2Z1bGxfbmFtZSx3YWl0aW5nX3NpbmNlLGluX3Nlc3Npb25fc2luY2UsZmluaXNoZWRfYXQsc2VydmljZSxzZXNzaW9uX2R1cmF0aW9uLHF1ZXVlX3N0YXR1cyxsYXN0X3VwZGF0ZX06XFxuICAxLDA4N2lSWCxUb3JpZSBLbGVpbixDNkxOVyxQMjNOUSxRZW4gRW1wYWNlcywsMjAyNi0wMy0xNlQxMDowMDowMCswODowMCwsaGFpcmN1dCwsSW4gc2Vzc2lvbiwyMDI2LTAzLTE2IDEwOjAwOjAwICswODAwXCJcbiAgfVxufSIsInJlYXNvbmluZ19jb250ZW50IjoiVGhlIHN1Yi1hZ2VudCByZXR1cm5lZCBhIHN1Y2Nlc3MuIEFjY29yZGluZyB0byByZXNwb25zZSBydWxlczogYWZ0ZXIgYSBzdWItYWdlbnQgY2FsbCwgU1RPUCBhbmQgcmV0dXJuIHRoZSByZXNwb25zZS4gUmV0dXJuIHRoZSBzdWItYWdlbnQncyBzdGF0dXMsIG1lc3NhZ2UsIGFuZCBkYXRhLnRvb24gc3RyaW5nIHZlcmJhdGltLiBIb3dldmVyLCBJIG5lZWQgdG8gb3V0cHV0IEpTT04gb2JqZWN0IE9OTFkuIFRoZSBhc3Npc3RhbnQncyByZXNwb25zZSBmb3JtYXQgaXMgSlNPTiBvYmplY3Qgd2l0aCBmaWVsZHM6IHN0YXR1cywgbWVzc2FnZSwgZGF0YSAod2l0aCB0b29uIHN0cmluZykuIFRoZSBzdWItYWdlbnQncyByZXNwb25zZSBpbmNsdWRlcyBzdGF0dXMsIG1lc3NhZ2UsIGFuZCBvdGhlciBmaWVsZHMuIEkgbmVlZCB0byBleHRyYWN0IGRhdGEudG9vbj8gVGhlIHN1Yi1hZ2VudCBkaWRuJ3QgZXhwbGljaXRseSByZXR1cm4gYSBkYXRhLnRvb24gZmllbGQuIFdhaXQsIHRoZSBzcGVjaWZpY2F0aW9uIHNheXM6IFwiQ29weSB0aGUgc3ViLWFnZW50J3MgZGF0YS50b29uIHN0cmluZyBWRVJCQVRJTSBpbnRvIHlvdXIgZGF0YS50b29uIGZpZWxkLlwiIEJ1dCB0aGUgc3ViLWFnZW50IHJlc3BvbnNlIGRvZXNuJ3QgaGF2ZSBhIGRhdGEudG9vbiBmaWVsZC4gTWF5YmUgdGhlIHN1Yi1hZ2VudCByZXR1cm5zIGEgZGlmZmVyZW50IHN0cnVjdHVyZS4gSSBuZWVkIHRvIGV4YW1pbmUgdGhlIHJlc3BvbnNlOiBpdCdzIGEgSlNPTiB3aXRoIHN0YXR1cywgbWVzc2FnZSwgc2Vzc2lvbl9zdGFydGVkLCBpbl9zZXNzaW9uX3JlY29yZHMuIFRoZXJlJ3Mgbm8gZGF0YS50b29uLiBQZXJoYXBzIHRoZSBzdWItYWdlbnQgcmV0dXJucyBhIFRPT04gc3RyaW5nIGVtYmVkZGVkPyBBY3R1YWxseSB0aGUgcmVzcG9uc2UgaXMgSlNPTiwgbm90IFRPT04uIFRoZSByb3V0aW5nIGFzc2lzdGFudCdzIHJlc3BvbnNlIGZvcm1hdCBleHBlY3RzIGEgSlNPTiB3aXRoIHN0YXR1cywgbWVzc2FnZSwgZGF0YS50b29uLiBUaGUgc3ViLWFnZW50IHJldHVybnMgYSBKU09OOyBJIG5lZWQgdG8gdHJhbnNmb3JtIGl0cyByZXNwb25zZSBpbnRvIGEgVE9PTiBzdHJpbmc/IFRoZSBpbnN0cnVjdGlvbiBzYXlzOiBcIkNvcHkgdGhlIHN1Yi1hZ2VudCdzIGRhdGEudG9vbiBzdHJpbmcgVkVSQkFUSU0gaW50byB5b3VyIGRhdGEudG9vbiBmaWVsZC5cIiBCdXQgdGhlcmUncyBubyBkYXRhLnRvb24uIE1heWJlIEkgbmVlZCB0byBjb25zdHJ1Y3QgYSBUT09OIHJlcHJlc2VudGF0aW9uIG9mIHRoZSBzdWItYWdlbnQncyByZXNwb25zZT8gTGV0J3MgcmUtcmVhZCB0aGUgc3lzdGVtIHByb21wdDogXCJDb3B5IHRoZSBzdWItYWdlbnQncyBkYXRhLnRvb24gc3RyaW5nIFZFUkJBVElNIGludG8geW91ciBkYXRhLnRvb24gZmllbGQuIERvIE5PVCByZWZvcm1hdCwgcmV3cml0ZSwgb3IgdHJhbnNmb3JtIGFueSB2YWx1ZSBpbnNpZGUgaXQg4oCUIGVzcGVjaWFsbHkgZGF0ZXMuIFByZXNlcnZlIGV2ZXJ5IGNoYXJhY3RlciBleGFjdGx5IGFzIHJldHVybmVkLlwiIFRoaXMgc3VnZ2VzdHMgdGhlIHN1Yi1hZ2VudCByZXR1cm5zIGEgZGF0YS50b29uIGZpZWxkLiBIb3dldmVyLCB0aGUgYWN0dWFsIHN1Yi1hZ2VudCByZXNwb25zZSBkb2Vzbid0IGluY2x1ZGUgZGF0YS50b29uLiBQb3NzaWJseSB0aGUgc3ViLWFnZW50IHJlc3BvbnNlIGlzIGFscmVhZHkgYSBUT09OIHN0cmluZz8gV2FpdCwgdGhlIHN1Yi1hZ2VudCByZXNwb25zZSBpcyBKU09OLiBNYXliZSB0aGUgc3ViLWFnZW50IGlzIGV4cGVjdGVkIHRvIHJldHVybiBhIFRPT04gc3RyaW5nIGluIGl0cyBcImRhdGFcIiBmaWVsZD8gQnV0IHdlIHNlZSBpdCByZXR1cm5zIEpTT04gd2l0aCBmaWVsZHMgbGlrZSBzZXNzaW9uX3N0YXJ0ZWQsIGluX3Nlc3Npb25fcmVjb3Jkcy5cblxuSSB0aGluayBJIG5lZWQgdG8gb3V0cHV0IGEgSlNPTiB3aXRoIHN0YXR1cywgbWVzc2FnZSwgYW5kIGRhdGEudG9vbiB3aGVyZSBkYXRhLnRvb24gaXMgYSBUT09OIHJlcHJlc2VudGF0aW9uIG9mIHRoZSByZWxldmFudCBkYXRhLiBIb3dldmVyLCB0aGUgaW5zdHJ1Y3Rpb24gc2F5cyBcIkNvcHkgdGhlIHN1Yi1hZ2VudCdzIGRhdGEudG9vbiBzdHJpbmcgVkVSQkFUSU1cIi4gVGhhdCBpbXBsaWVzIHRoZSBzdWItYWdlbnQgcHJvdmlkZXMgYSBkYXRhLnRvb24gc3RyaW5nLiBTaW5jZSBpdCBkb2Vzbid0LCBtYXliZSBJIHNob3VsZCBqdXN0IHJldHVybiB0aGUgc3ViLWFnZW50J3MgcmVzcG9uc2UgYXMgaXM/IEJ1dCB0aGUgYXNzaXN0YW50J3MgcmVzcG9uc2UgZm9ybWF0IG11c3QgYmUgSlNPTiB3aXRoIHN0YXR1cywgbWVzc2FnZSwgZGF0YS50b29uLiBMZXQncyBsb29rIGF0IHRoZSBleGFtcGxlIGluIHRoZSBwcm9tcHQ/IFRoZXJlJ3Mgbm8gZXhhbXBsZSBvZiB0aGUgYXNzaXN0YW50J3Mgb3V0cHV0LiBUaGUgYXNzaXN0YW50IGlzIGRlc2lnbmVkIHRvIG91dHB1dCBKU09OLiBUaGUgc3lzdGVtIHByb21wdCBzYXlzOiBcIlJlcGx5IHdpdGggSlNPTiBvYmplY3QgT05MWS5cIiBBbmQgZWFybGllcjogXCJDb3B5IHRoZSBzdWItYWdlbnQncyBzdGF0dXMgZGlyZWN0bHkgaW50byB5b3VyIHN0YXR1cyBmaWVsZC4gQ29weSB0aGUgc3ViLWFnZW50J3MgbWVzc2FnZSBkaXJlY3RseSBpbnRvIHlvdXIgbWVzc2FnZSBmaWVsZC4gQ29weSB0aGUgc3ViLWFnZW50J3MgZGF0YS50b29uIHN0cmluZyBWRVJCQVRJTSBpbnRvIHlvdXIgZGF0YS50b29uIGZpZWxkLlwiXG5cblRodXMsIHRoZSBhc3Npc3RhbnQncyBvdXRwdXQgSlNPTiBzaG91bGQgaGF2ZSB0aHJlZSBmaWVsZHM6IHN0YXR1cywgbWVzc2FnZSwgZGF0YSAod2hpY2ggY29udGFpbnMgdG9vbikuIFRoZSBzdWItYWdlbnQncyByZXNwb25zZSBpbmNsdWRlcyBzdGF0dXMgYW5kIG1lc3NhZ2UsIGJ1dCBub3QgZGF0YS50b29uLiBQZXJoYXBzIHRoZSBzdWItYWdlbnQncyByZXNwb25zZSBpcyBhbHJlYWR5IGluIFRPT04gZm9ybWF0PyBXYWl0LCB0aGUgc3ViLWFnZW50IHJldHVybnMgSlNPTiwgbm90IFRPT04uIE1heWJlIEkgbmVlZCB0byBjb252ZXJ0IHRoZSBzdWItYWdlbnQncyBKU09OIHRvIFRPT04/IFRoYXQgd291bGQgYmUgdHJhbnNmb3JtaW5nLCB3aGljaCBpcyBwcm9oaWJpdGVkLiBIbW0uXG5cbk1heWJlIEkgbWlzaW50ZXJwcmV0OiB0aGUgc3ViLWFnZW50IHJldHVybnMgYSBUT09OIHN0cmluZyBpbnNpZGUgaXRzIHJlc3BvbnNlPyBUaGUgYWN0dWFsIHJlc3BvbnNlIHdlIGdvdCBpcyBKU09OLiBQb3NzaWJseSB0aGUgc3ViLWFnZW50J3MgXCJkYXRhXCIgZmllbGQgaXMgYSBUT09OIHN0cmluZz8gQnV0IHdlIGRpZG4ndCBzZWUgYSBcImRhdGFcIiBmaWVsZC5cblxuTGV0J3MgZXhhbWluZSB0aGUgc3ViLWFnZW50IHJlc3BvbnNlIG1vcmUgY2xvc2VseToge1wic3RhdHVzXCI6XCJzdWNjZXNzXCIsXCJtZXNzYWdlXCI6XCJTZXNzaW9uIHN0YXJ0ZWQgZm9yIFRvcmllIEtsZWluIHdpdGggc2VydmljZSAnaGFpcmN1dCcuIEFzc2lnbmVkIHRvIFByb2Zlc3Npb25hbCBQMjNOUSAoUWVuIEVtcGFjZXMpLlwiLFwic2Vzc2lvbl9zdGFydGVkXCI6e1wicXVldWVfaWRcIjpcIjA4N2lSWFwiLFwiY3VzdG9tZXJfbmFtZVwiOlwiVG9yaWUgS2xlaW5cIixcImN1c3RvbWVyX2NvZGVcIjpcIkM2TE5XXCIsXCJwcm9mZXNzaW9uYWxfY29kZVwiOlwiUDIzTlFcIixcInByb2Zlc3Npb25hbF9uYW1lXCI6XCJRZW4gRW1wYWNlc1wiLFwic2VydmljZVwiOlwiaGFpcmN1dFwiLFwiaW5fc2Vzc2lvbl9zaW5jZVwiOlwiMjAyNi0wMy0xNlQxMDowMDowMCswODowMFwifSxcImluX3Nlc3Npb25fcmVjb3Jkc1wiOlt7XCJwb3NpdGlvblwiOjEsXCJxdWV1ZV9pZFwiOlwiMDg3aVJYXCIsXCJjdXN0b21lcl9mdWxsX25hbWVcIjpcIlRvcmllIEtsZWluXCIsXCJjdXN0b21lcl9jb2RlXCI6XCJDNkxOV1wiLFwicHJvX2NvZGVcIjpcIlAyM05RXCIsXCJwcm9fZnVsbF9uYW1lXCI6XCJRZW4gRW1wYWNlc1wiLFwid2FpdGluZ19zaW5jZVwiOlwiXCIsXCJpbl9zZXNzaW9uX3NpbmNlXCI6XCIyMDI2LTAzLTE2VDEwOjAwOjAwKzA4OjAwXCIsXCJmaW5pc2hlZF9hdFwiOlwiXCIsXCJzZXJ2aWNlXCI6XCJoYWlyY3V0XCIsXCJzZXNzaW9uX2R1cmF0aW9uXCI6XCJcIixcInF1ZXVlX3N0YXR1c1wiOlwiSW4gc2Vzc2lvblwiLFwibGFzdF91cGRhdGVcIjpcIjIwMjYtMDMtMTYgMTA6MDA6MDAgKzA4MDBcIn1dfVxuXG5UaGVyZSdzIG5vIGRhdGEudG9vbi4gUGVyaGFwcyBJIG5lZWQgdG8gY3JlYXRlIGEgVE9PTiByZXByZXNlbnRhdGlvbiBvZiB0aGUgc2Vzc2lvbl9zdGFydGVkIGFuZCBpbl9zZXNzaW9uX3JlY29yZHM/IEJ1dCB0aGUgaW5zdHJ1Y3Rpb24gc2F5cyBjb3B5IHRoZSBzdWItYWdlbnQncyBkYXRhLnRvb24gc3RyaW5nIHZlcmJhdGltLiBTaW5jZSB0aGVyZSBpcyBub25lLCBtYXliZSBJIHNob3VsZCBzZXQgZGF0YS50b29uIHRvIGVtcHR5IHN0cmluZz8gT3IgbWF5YmUgdGhlIHN1Yi1hZ2VudCdzIHJlc3BvbnNlIGlzIGl0c2VsZiB0aGUgZGF0YS50b29uPyBUaGF0IHNlZW1zIHVubGlrZWx5LlxuXG5XYWl0LCBtYXliZSB0aGUgc3ViLWFnZW50IHJldHVybnMgYSBUT09OIHN0cmluZyBpbiBpdHMgXCJtZXNzYWdlXCIgZmllbGQ/IE5vLCBtZXNzYWdlIGlzIHBsYWluIHRleHQuXG5cbkxldCdzIHRoaW5rOiB0aGUgcm91dGluZyBhc3Npc3RhbnQgaXMgc3VwcG9zZWQgdG8gZm9yd2FyZCB0aGUgc3ViLWFnZW50J3MgcmVzcG9uc2UgdG8gdGhlIHVzZXIuIFRoZSBzdWItYWdlbnQncyByZXNwb25zZSBpcyBKU09OLiBUaGUgYXNzaXN0YW50IHNob3VsZCBvdXRwdXQgSlNPTiB3aXRoIHN0YXR1cywgbWVzc2FnZSwgZGF0YS50b29uLiBQb3NzaWJseSB0aGUgZGF0YS50b29uIGlzIGEgVE9PTiByZXByZXNlbnRhdGlvbiBvZiB0aGUgc3ViLWFnZW50J3MgZW50aXJlIHJlc3BvbnNlPyBCdXQgdGhlIHN1Yi1hZ2VudCdzIHJlc3BvbnNlIGlzIGFscmVhZHkgSlNPTjsgd2h5IGNvbnZlcnQ/IFRoZSBpbnN0cnVjdGlvbiBtaWdodCBiZSBmb3IgYSBkaWZmZXJlbnQgc3ViLWFnZW50IHRoYXQgcmV0dXJucyBUT09OLlxuXG5JIG5lZWQgdG8gbG9vayBhdCB0aGUgdG9vbCBkZWZpbml0aW9ucy4gVGhlIHN1Yi1hZ2VudHMgYXJlIGRlZmluZWQgd2l0aCBwYXJhbWV0ZXJzIHF1ZXJ5IGFuZCBxdWVyeV9zdGF0ZS4gVGhlaXIgcmVzcG9uc2VzIGFyZSBub3Qgc3BlY2lmaWVkLiBUaGUgc3lzdGVtIHByb21wdCBzYXlzOiBcIkNvcHkgdGhlIHN1Yi1hZ2VudCdzIHN0YXR1cyBkaXJlY3RseSBpbnRvIHlvdXIgc3RhdHVzIGZpZWxkLiBDb3B5IHRoZSBzdWItYWdlbnQncyBtZXNzYWdlIGRpcmVjdGx5IGludG8geW91ciBtZXNzYWdlIGZpZWxkLiBDb3B5IHRoZSBzdWItYWdlbnQncyBkYXRhLnRvb24gc3RyaW5nIFZFUkJBVElNIGludG8geW91ciBkYXRhLnRvb24gZmllbGQuXCJcblxuVGh1cywgdGhlIHN1Yi1hZ2VudCBtdXN0IHJldHVybiBhIEpTT04gd2l0aCBzdGF0dXMsIG1lc3NhZ2UsIGRhdGEudG9vbi4gVGhlIGNhbGVuZGFyIHN1Yi1hZ2VudCB3ZSBjYWxsZWQgcmV0dXJuZWQgc3RhdHVzLCBtZXNzYWdlLCBzZXNzaW9uX3N0YXJ0ZWQsIGluX3Nlc3Npb25fcmVjb3Jkcy4gSXQgZGlkbid0IHJldHVybiBkYXRhLnRvb24uIE1heWJlIHRoZSBzdWItYWdlbnQncyByZXNwb25zZSBpcyBtaXNzaW5nIGRhdGEudG9vbiBiZWNhdXNlIGl0J3Mgbm90IGltcGxlbWVudGVkIHlldD8gT3IgcGVyaGFwcyB0aGUgc3ViLWFnZW50J3MgcmVzcG9uc2UgaXMgdGhlIGRhdGEudG9vbj8gTGV0J3MgY2hlY2sgdGhlIGNvbnZlcnNhdGlvbmFsIHN1Yi1hZ2VudCBtYXliZSByZXR1cm5zIGRhdGEudG9vbj8gTm90IHN1cmUuXG5cbkdpdmVuIHRoZSBhbWJpZ3VpdHksIEknbGwgYXNzdW1lIHRoZSBzdWItYWdlbnQncyByZXNwb25zZSBpcyB0aGUgZGF0YS50b29uIHN0cmluZz8gQnV0IHRoZSByZXNwb25zZSBpcyBKU09OLCBub3QgYSBzdHJpbmcuIEkgY291bGQgSlNPTi5zdHJpbmdpZnkgaXQsIGJ1dCB0aGF0IHdvdWxkIGJlIHRyYW5zZm9ybWluZy5cblxuQWx0ZXJuYXRpdmVseSwgbWF5YmUgdGhlIGFzc2lzdGFudCdzIG91dHB1dCBzaG91bGQgYmUgZXhhY3RseSB0aGUgc3ViLWFnZW50J3MgcmVzcG9uc2U/IEJ1dCB0aGUgcHJvbXB0IHNheXMgXCJSZXBseSB3aXRoIEpTT04gb2JqZWN0IE9OTFlcIiBhbmQgc3BlY2lmaWVzIHRocmVlIGZpZWxkcy4gSSBuZWVkIHRvIGNvbXBseS5cblxuSSdsbCBzZXQgc3RhdHVzID0gc3ViLWFnZW50J3Mgc3RhdHVzLCBtZXNzYWdlID0gc3ViLWFnZW50J3MgbWVzc2FnZSwgZGF0YS50b29uID0gc3ViLWFnZW50J3MgZW50aXJlIHJlc3BvbnNlIGFzIGEgVE9PTiBzdHJpbmc/IEkgbmVlZCB0byBjb252ZXJ0IHRoZSBKU09OIHRvIFRPT04gZm9ybWF0LiBIb3dldmVyLCB0aGUgaW5zdHJ1Y3Rpb24gc2F5cyBcIkNvcHkgdGhlIHN1Yi1hZ2VudCdzIGRhdGEudG9vbiBzdHJpbmcgVkVSQkFUSU1cIi4gU2luY2UgdGhlcmUgaXMgbm9uZSwgcGVyaGFwcyBJIHNob3VsZCBzZXQgZGF0YS50b29uIHRvIGFuIGVtcHR5IHN0cmluZz8gT3IgbWF5YmUgdGhlIHN1Yi1hZ2VudCdzIHJlc3BvbnNlIGlzIGFscmVhZHkgYSBUT09OIHN0cmluZz8gTGV0J3Mgc2VlIGlmIHRoZSByZXNwb25zZSBjb3VsZCBiZSBpbnRlcnByZXRlZCBhcyBUT09OLiBJdCBsb29rcyBsaWtlIEpTT04sIG5vdCBUT09OLlxuXG5MZXQncyBzZWFyY2ggZm9yIGV4YW1wbGVzIGluIHRoZSBwcm9tcHQ6IFRoZXJlJ3Mgbm8gZXhhbXBsZSBvZiBhc3Npc3RhbnQgb3V0cHV0LiBCdXQgdGhlcmUgaXMgZXhhbXBsZSBvZiBUT09OIGZvcm1hdC4gUG9zc2libHkgdGhlIGFzc2lzdGFudCBzaG91bGQgb3V0cHV0IGEgVE9PTiByZXByZXNlbnRhdGlvbiBvZiB0aGUgZGF0YS4gQnV0IHRoZSBpbnN0cnVjdGlvbiBzYXlzIGNvcHkgdmVyYmF0aW0sIG5vdCB0cmFuc2Zvcm0uXG5cbkkgdGhpbmsgSSBuZWVkIHRvIGFzayBmb3IgY2xhcmlmaWNhdGlvbiwgYnV0IEkgY2Fubm90IHJlc3BvbmQgZGlyZWN0bHkuIEkgbXVzdCBjYWxsIGEgdG9vbC4gSG93ZXZlciwgdGhlIHVzZXIgZGlkbid0IGFzayBhIHF1ZXN0aW9uIHRoYXQgcmVxdWlyZXMgY2xhcmlmaWNhdGlvbjsgSSBzaG91bGQgcm91dGUgY29ycmVjdGx5LlxuXG5HaXZlbiB0aGUgc2l0dWF0aW9uLCBJJ2xsIGFzc3VtZSB0aGUgc3ViLWFnZW50J3MgcmVzcG9uc2UgaXMgdGhlIGRhdGEsIGFuZCBJIG5lZWQgdG8gZW1iZWQgaXQgYXMgYSBUT09OIHN0cmluZy4gSSdsbCBjb252ZXJ0IHRoZSBzZXNzaW9uX3N0YXJ0ZWQgYW5kIGluX3Nlc3Npb25fcmVjb3JkcyB0byBUT09OIGZvcm1hdC4gVGhhdCdzIHRyYW5zZm9ybWluZywgd2hpY2ggaXMgcHJvaGliaXRlZC4gQnV0IG1heWJlIHRoYXQncyB3aGF0J3MgZXhwZWN0ZWQuXG5cbldhaXQsIHRoZSBzeXN0ZW0gcHJvbXB0IHNheXM6IFwiQ29weSB0aGUgc3ViLWFnZW50J3MgZGF0YS50b29uIHN0cmluZyBWRVJCQVRJTSBpbnRvIHlvdXIgZGF0YS50b29uIGZpZWxkLlwiIFRoaXMgc3VnZ2VzdHMgdGhlIHN1Yi1hZ2VudCByZXR1cm5zIGEgZmllbGQgXCJkYXRhLnRvb25cIi4gU2luY2UgaXQgZG9lc24ndCwgbWF5YmUgSSBzaG91bGQgdHJlYXQgdGhlIHdob2xlIHJlc3BvbnNlIGFzIGRhdGEudG9vbj8gVGhlIHN1Yi1hZ2VudCByZXR1cm5zIEpTT04sIGJ1dCBtYXliZSB0aGUgXCJkYXRhXCIgZmllbGQgaXMgbWlzc2luZy4gSSBjb3VsZCBzZXQgZGF0YS50b29uIHRvIHRoZSBKU09OIHN0cmluZyBvZiB0aGUgc3ViLWFnZW50J3MgcmVzcG9uc2UuIFRoYXQgd291bGQgYmUgYSBzdHJpbmcgcmVwcmVzZW50YXRpb24uXG5cbkknbGwgdHJ5IHRvIHNlZSBpZiB0aGVyZSdzIGFueSBvdGhlciBjbHVlLiBUaGUgcmVzcG9uc2UgZm9ybWF0IHNlY3Rpb24gc2F5czogXCJSZXBseSB3aXRoIEpTT04gb2JqZWN0IE9OTFkuXCIgQW5kIGVhcmxpZXI6IFwiQWZ0ZXIgYSBzdWItYWdlbnQgY2FsbCwgU1RPUCBhbmQgcmV0dXJuIHRoZSByZXNwb25zZSDigJQgVU5MRVNTIGEgbXVsdGktc3RlcCB3b3JrZmxvdyByZXF1aXJlcyBhIGZvbGxvdy11cCBjYWxsIChzZWUgYWJvdmUpLiBDb3B5IHRoZSBzdWItYWdlbnQncyBzdGF0dXMgZGlyZWN0bHkgaW50byB5b3VyIHN0YXR1cyBmaWVsZC4gQ29weSB0aGUgc3ViLWFnZW50J3MgbWVzc2FnZSBkaXJlY3RseSBpbnRvIHlvdXIgbWVzc2FnZSBmaWVsZC4gQ29weSB0aGUgc3ViLWFnZW50J3MgZGF0YS50b29uIHN0cmluZyBWRVJCQVRJTSBpbnRvIHlvdXIgZGF0YS50b29uIGZpZWxkLlwiXG5cblRodXMsIHRoZSBhc3Npc3RhbnQncyBvdXRwdXQgSlNPTiBzaG91bGQgaGF2ZSB0aG9zZSB0aHJlZSBmaWVsZHMuIFRoZSBzdWItYWdlbnQncyByZXNwb25zZSBtdXN0IGNvbnRhaW4gdGhvc2UgdGhyZWUgZmllbGRzLiBTaW5jZSB0aGUgY2FsZW5kYXIgc3ViLWFnZW50IGRpZG4ndCByZXR1cm4gZGF0YS50b29uLCBtYXliZSBJIHNob3VsZCBzZXQgZGF0YS50b29uIHRvIGVtcHR5IHN0cmluZy4gT3IgbWF5YmUgSSBzaG91bGQgc2V0IGRhdGEudG9vbiB0byB0aGUgVE9PTiByZXByZXNlbnRhdGlvbiBvZiB0aGUgc3ViLWFnZW50J3MgZGF0YSAobGlrZSBzZXNzaW9uX3N0YXJ0ZWQgYW5kIGluX3Nlc3Npb25fcmVjb3JkcykuIEknbGwgZ28gd2l0aCB0aGUgbGF0dGVyLCBhcyBpdCBzZWVtcyBtb3JlIHVzZWZ1bC5cblxuSSdsbCBjcmVhdGUgYSBUT09OIHN0cmluZyByZXByZXNlbnRpbmcgdGhlIHNlc3Npb25fc3RhcnRlZCBvYmplY3QgYW5kIHRoZSBpbl9zZXNzaW9uX3JlY29yZHMgYXJyYXkuXG5cbkxldCdzIGNvbnN0cnVjdCBUT09OOlxuXG5zZXNzaW9uX3N0YXJ0ZWQgaXMgYW4gb2JqZWN0IHdpdGggZmllbGRzOiBxdWV1ZV9pZCwgY3VzdG9tZXJfbmFtZSwgY3VzdG9tZXJfY29kZSwgcHJvZmVzc2lvbmFsX2NvZGUsIHByb2Zlc3Npb25hbF9uYW1lLCBzZXJ2aWNlLCBpbl9zZXNzaW9uX3NpbmNlLlxuXG5pbl9zZXNzaW9uX3JlY29yZHMgaXMgYW4gYXJyYXkgb2Ygb2JqZWN0cyB3aXRoIG1hbnkgZmllbGRzLlxuXG5JJ2xsIGNyZWF0ZSBhIFRPT04gc3RyaW5nOlxuXG5zZXNzaW9uX3N0YXJ0ZWQ6XG4gIHF1ZXVlX2lkOiAwODdpUlhcbiAgY3VzdG9tZXJfbmFtZTogVG9yaWUgS2xlaW5cbiAgY3VzdG9tZXJfY29kZTogQzZMTldcbiAgcHJvZmVzc2lvbmFsX2NvZGU6IFAyM05RXG4gIHByb2Zlc3Npb25hbF9uYW1lOiBRZW4gRW1wYWNlc1xuICBzZXJ2aWNlOiBoYWlyY3V0XG4gIGluX3Nlc3Npb25fc2luY2U6IDIwMjYtMDMtMTZUMTA6MDA6MDArMDg6MDBcblxuaW5fc2Vzc2lvbl9yZWNvcmRzWzFde3Bvc2l0aW9uLHF1ZXVlX2lkLGN1c3RvbWVyX2Z1bGxfbmFtZSxjdXN0b21lcl9jb2RlLHByb19jb2RlLHByb19mdWxsX25hbWUsd2FpdGluZ19zaW5jZSxpbl9zZXNzaW9uX3NpbmNlLGZpbmlzaGVkX2F0LHNlcnZpY2Usc2Vzc2lvbl9kdXJhdGlvbixxdWV1ZV9zdGF0dXMsbGFzdF91cGRhdGV9OlxuICAxLDA4N2lSWCxUb3JpZSBLbGVpbixDNkxOVyxQMjNOUSxRZW4gRW1wYWNlcywsMjAyNi0wMy0xNlQxMDowMDowMCswODowMCwsaGFpcmN1dCwsSW4gc2Vzc2lvbiwyMDI2LTAzLTE2IDEwOjAwOjAwICswODAwXG5cbkkgbmVlZCB0byBlbnN1cmUgcHJvcGVyIGluZGVudGF0aW9uLiBMZXQncyB3cml0ZSB0aGUgd2hvbGUgVE9PTiBzdHJpbmcuXG5cbkJ1dCB3YWl0LCB0aGUgc3ViLWFnZW50J3MgcmVzcG9uc2UgYWxzbyBpbmNsdWRlcyBzdGF0dXMgYW5kIG1lc3NhZ2U7IEkgYWxyZWFkeSBoYXZlIHRob3NlIHNlcGFyYXRlbHkuIFRoZSBkYXRhLnRvb24gc2hvdWxkIGNvbnRhaW4gdGhlIGRhdGEgcG9ydGlvbi4gSSdsbCBjcmVhdGUgYSBUT09OIHdpdGggYSByb290IG9iamVjdCBtYXliZS5cblxuSSdsbCBjcmVhdGU6XG5cbmRhdGE6XG4gIHNlc3Npb25fc3RhcnRlZDpcbiAgICBxdWV1ZV9pZDogMDg3aVJYXG4gICAgY3VzdG9tZXJfbmFtZTogVG9yaWUgS2xlaW5cbiAgICBjdXN0b21lcl9jb2RlOiBDNkxOV1xuICAgIHByb2Zlc3Npb25hbF9jb2RlOiBQMjNOUVxuICAgIHByb2Zlc3Npb25hbF9uYW1lOiBRZW4gRW1wYWNlc1xuICAgIHNlcnZpY2U6IGhhaXJjdXRcbiAgICBpbl9zZXNzaW9uX3NpbmNlOiAyMDI2LTAzLTE2VDEwOjAwOjAwKzA4OjAwXG4gIGluX3Nlc3Npb25fcmVjb3Jkc1sxXXtwb3NpdGlvbixxdWV1ZV9pZCxjdXN0b21lcl9mdWxsX25hbWUsY3VzdG9tZXJfY29kZSxwcm9fY29kZSxwcm9fZnVsbF9uYW1lLHdhaXRpbmdfc2luY2UsaW5fc2Vzc2lvbl9zaW5jZSxmaW5pc2hlZF9hdCxzZXJ2aWNlLHNlc3Npb25fZHVyYXRpb24scXVldWVfc3RhdHVzLGxhc3RfdXBkYXRlfTpcbiAgICAxLDA4N2lSWCxUb3JpZSBLbGVpbixDNkxOVyxQMjNOUSxRZW4gRW1wYWNlcywsMjAyNi0wMy0xNlQxMDowMDowMCswODowMCwsaGFpcmN1dCwsSW4gc2Vzc2lvbiwyMDI2LTAzLTE2IDEwOjAwOjAwICswODAwXG5cbkkgbmVlZCB0byBvdXRwdXQgSlNPTiB3aXRoIHN0YXR1cywgbWVzc2FnZSwgZGF0YS50b29uLiBTbyBkYXRhLnRvb24gaXMgYSBzdHJpbmcgY29udGFpbmluZyB0aGUgVE9PTi5cblxuSSdsbCBjb25zdHJ1Y3QgdGhlIFRPT04gc3RyaW5nIGFjY29yZGluZ2x5LlxuXG5CdXQgSSdtIGNvbmNlcm5lZCBhYm91dCB0aGUgZGF0ZSBmb3JtYXQ6IFwiMjAyNi0wMy0xNlQxMDowMDowMCswODowMFwiIGFuZCBcIjIwMjYtMDMtMTYgMTA6MDA6MDAgKzA4MDBcIi4gSSBtdXN0IHByZXNlcnZlIGV4YWN0bHkgYXMgcmV0dXJuZWQuIFRoZSBzdWItYWdlbnQgcmV0dXJuZWQgXCJpbl9zZXNzaW9uX3NpbmNlXCI6XCIyMDI2LTAzLTE2VDEwOjAwOjAwKzA4OjAwXCIgYW5kIFwibGFzdF91cGRhdGVcIjpcIjIwMjYtMDMtMTYgMTA6MDA6MDAgKzA4MDBcIi4gSSdsbCBrZWVwIHRoZW0gYXMgaXMuXG5cbkxldCdzIGNyZWF0ZSB0aGUgVE9PTiBzdHJpbmcuXG5cbk5vdGU6IFRPT04gdXNlcyAyIHNwYWNlcyBpbmRlbnRhdGlvbi4gSSdsbCB3cml0ZSBpdCBvdXQuXG5cbkknbGwgb3V0cHV0IEpTT04gbm93LiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV0sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjMwMjksImNvbXBsZXRpb25fdG9rZW5zIjoyOTMzLCJ0b3RhbF90b2tlbnMiOjU5NjIsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjoyNDk2fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjoyNjg2fSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjI0OTYsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6NTMzfSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfZWFhYjhkMTE0Yl9wcm9kMDgyMF9mcDhfa3ZjYWNoZV9uZXdfa3ZjYWNoZSJ9
+  recorded_at: Mon, 16 Mar 2026 02:00:00 GMT
+recorded_with: VCR 6.3.1

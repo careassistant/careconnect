@@ -50,6 +50,12 @@ module Provider
         :updated_at
       ]
 
+    alias_method :bookings, :events
+
+    def availability
+      bookings.status_in_session.any? ? :busy : :available
+    end
+
     def features
       Organization.current.features
     end

@@ -78,6 +78,7 @@ class Organization < ApplicationRecord
   def switch!
     tap do
       Apartment::Tenant.switch!(tenant_name)
+      Current.organization = Organization.current
       switch_tenant_locale_and_timezone
     end
   end

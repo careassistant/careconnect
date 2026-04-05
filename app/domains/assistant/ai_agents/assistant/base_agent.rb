@@ -5,7 +5,9 @@ module Assistant
     chat_model Chat
     temperature 0
 
-    model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
+    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-medium-2505", provider: :mistral, assume_model_exists: true
+
     # model "claude-sonnet-4-6", provider: :anthropic, assume_model_exists: true
     # params cache_control: { type: 'ephemeral' }
     # with_params cache_control: { type: 'ephemeral' }
@@ -72,18 +74,29 @@ module Assistant
         resolve_chat_record(account:, parent:) do |record|
           input_values, = partition_inputs(kwargs)
           apply_configuration(record, input_values:, persist_instructions: false)
-          record # find(record.id)
+          record
         end
       end
 
       def resolve_chat_record(account:, parent:)
         record = Chat.status_open.recent.find_by(agent: name, account:, parent:)
-        return create_agent(account:, parent:) if record.blank?
-        yield(record)
+        yield(record.presence || create_agent(account:, parent:))
       end
 
       def create_agent(account:, parent: nil)
         create(agent: name, account:, parent:)
+      end
+
+      def apply_env_llm_provider(mistral: "mistral-large-latest", deepseek: "deepseek-reasoner")
+        case ENV.fetch("LLM_PROVIDER", "MISTRAL")
+        when "MISTRAL"
+          # NOTE: https://mistral.ai/pricing#api
+          model mistral, provider: :mistral, assume_model_exists: true
+          # params cache_control: { type: 'ephemeral' }
+        when "DEEPSEEK"
+          model deepseek, provider: :deepseek, assume_model_exists: true
+          params(response_format: { type: 'json_object' })
+        end
       end
     end
   end

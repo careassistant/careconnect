@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Follow a TDD approach leveraging rspec when you write rails code and jest when you write frontend, this way you can have a good feedback loop to check if your code is working.
 Always verify that the spec covering the file that you changed are green, if not fix the failing specs.
 Always use Context7 MCP when you need library/API documentation, code generation, setup or configuration steps without me having to explicitly ask.
+Before recommending any gem constant, module, method, or Rails API, verify it exists — use Grep to search the installed gem source in ~/.rvm/gems or use Context7. Never state that a constant or method exists based on pattern recognition or naming conventions alone. If you cannot verify, say so explicitly before suggesting it.
 Do not commit push automatically
 Prefer symbols to strings for default values of parameters or constants holding hashes structures
 Freeze constants values

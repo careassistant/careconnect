@@ -76,6 +76,7 @@ module CareConnect
 
     console do
       Rails.logger.level = :error
+      SemanticLogger.default_level = :debug
       require_relative "console_chat"
     end
 

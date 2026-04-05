@@ -630,6 +630,7 @@ llama-server \
 
 ## Seed AI model data
 ```ruby
+bundle exec rails ruby_llm:load_models
 bundle exec rails ruby_llm:update_models
 ```
 

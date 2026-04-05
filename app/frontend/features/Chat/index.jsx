@@ -1,46 +1,88 @@
 import { ChatBox } from "./Box"
 import { Conversation } from "./Conversation"
 import { AutocompleteProvider } from "./AutocompleteContext"
-import { useEffect, useRef, useState } from "react"
+import { useCareApp } from "./CareAppContext"
+import { useCallback, useEffect, useRef, useState } from "react"
 import consumer from "@/channels/consumer"
+import { List } from 'immutable'
+import { create_console_log } from '@/console_log'
+
+const console_log = create_console_log(true, 'assistant-chat')
+
+function updateCollection(collection) {
+  return (existing) => {
+    const incomingById = Object.fromEntries(collection.map(c => [c.id, c]))
+    const updated = existing.map(c => incomingById[c.id] ?? c)
+    const existingIds = new Set(existing.map(c => c.id).toArray())
+    const brandNew = collection.filter(c => !existingIds.has(c.id))
+    return updated.concat(brandNew)
+  }
+}
 
 export function Chat() {
-  const subscriptionRef = useRef(null)
+  const chatChannelRef = useRef(null)
   const conversationRef = useRef(null)
   const [thinking, setThinking] = useState(false)
   const [sending, setSending] = useState(null)
+  const { setProducts, setOrders, setInvoices, setServices, setCustomers, setProviders } = useCareApp()
 
   useEffect(() => {
-    subscriptionRef.current = consumer.subscriptions.create("Assistant::ChatChannel",
+    chatChannelRef.current = consumer.subscriptions.create("Assistant::ChatChannel",
       {
         received(data) {
+          console_log(data)
+
           if ('thinking' in data) setThinking(!!data.thinking)
+
           if ('reply' in data) {
             if (data.reply.role == 'user') setSending(null)
             conversationRef.current?.addMessage(data.reply)
           }
-          console.log("assistant-chat-channel-received", data)
+
+          if ('catalog_services' in data) {
+            setServices(new List(data.catalog_services))
+          }
+
+          if ('providers' in data) {
+            setProviders(new List(data.providers))
+          }
+
+          if ('catalog_products' in data) {
+            setProducts(new List(data.catalog_products))
+          }
+
+          if ('orders' in data) {
+            setOrders(updateCollection(data.orders))
+          }
+
+          if ('invoices' in data) {
+            setInvoices(updateCollection(data.invoices))
+          }
+
+          if ('customers' in data) {
+            setCustomers(updateCollection(data.customers))
+          }
         },
         connected() {
-          console.log("assistant-chat-channel-connected")
+          console_log("channel-connected")
         },
         disconnected() {
-          console.log("assistant-chat-channel-disconnected")
+          console_log("channel-disconnected")
         },
       }
     )
 
     return () => {
-      subscriptionRef.current?.unsubscribe()
+      chatChannelRef.current?.unsubscribe()
     }
   }, [])
 
-  function onSubmit(text) {
+  const onSubmit = useCallback((text) => {
     setSending(text)
     requestAnimationFrame(() => {
-      subscriptionRef.current?.perform("ask", { message: text })
+      chatChannelRef.current?.perform("ask", { message: text })
     })
-  }
+  }, [])
 
   return (
     <AutocompleteProvider>

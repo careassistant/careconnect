@@ -87,8 +87,10 @@ stateDiagram-v2
     pending --> cancelled
     confirmed --> in_progress
     confirmed --> cancelled
-    in_progress --> completed
+    in_progress --> checking_out
     in_progress --> cancelled
+    checking_out --> completed
+    checking_out --> cancelled
     completed --> refunded
 ```
 
@@ -97,7 +99,8 @@ stateDiagram-v2
 | `draft` | `pending`, `cancelled` |
 | `pending` | `confirmed`, `cancelled` |
 | `confirmed` | `in_progress`, `cancelled` |
-| `in_progress` | `completed`, `cancelled` |
+| `in_progress` | `checking_out`, `cancelled` |
+| `checking_out` | `completed`, `cancelled` |
 | `completed` | `refunded` |
 | `cancelled` | _(terminal)_ |
 | `refunded` | _(terminal)_ |
@@ -105,7 +108,8 @@ stateDiagram-v2
 **Validation constraints:**
 - Transitioning out of `draft` requires at least one core line item (service or product)
 - `cancelled` requires a `cancellation_reason`
-- `completed` triggers automatic invoice issuance via `on_completed`
+- `checking_out` keeps the order open (modifiable) — the cashier can add retail items before finalizing
+- `completed` triggers automatic invoice issuance via `on_completed` (fires only here, not at `checking_out`)
 
 ### Invoice Statuses
 
@@ -224,7 +228,9 @@ The sequences are created in a dedicated migration (`CreateCommerceSequences`) u
 1. **Order created** — `Commerce::Order.create!(customer: customer, attendant: provider, status: :draft)`
 2. **Line items added** — `order.line_items.build(kind: :service, unit_price: Money.new(5000), unit_qty: 2, description: "Haircut")` plus tax, tip, etc.
 3. **Order saved** — `order.save!` triggers `compute_percentage_adjustments` and `recalculate_totals`, persists order + items atomically via `autosave: true`
-4. **Status advanced** — `order.transition_to!(:pending)` → `:confirmed` → `:in_progress` → `:completed`. Each transition is validated by `TransitionStatusTo` and timestamped by `StampStatusAt`
+4. **Status advanced** — `order.transition_to!(:pending)` → `:confirmed` → `:in_progress`. Each transition is validated by `TransitionStatusTo` and timestamped by `StampStatusAt`
+4a. **Provider finishes session** — `Calendar::CheckoutOrderJob` transitions the order to `checking_out`. The sale stays open; `StampStatusAt` writes `checking_out_at`. No invoice yet. The cashier may add retail items (e.g. products) via `Commerce::ChatAgent::Tools::AddLineItem` before finalizing.
+4b. **Cashier finalizes** — `Commerce::FinalizeOrderJob` (called via `Commerce::ChatAgent::Tools::FinalizeCheckout`) transitions the order to `completed`.
 5. **on_completed fires** — `after_update` callback checks `saved_change_to_status?` and `completed?`, then calls `issue_invoice.dispatch_inbound`
 6. **Idempotency guard** — `on_completed` checks `self.class.where(id:, invoice_id: nil).none?` to prevent duplicate invoicing on retries
 7. **InvoiceIssuance::Dispatch** — Groups by customer, acquires advisory lock, creates `Commerce::Invoice(direction: :inbound, recipient: customer)`
@@ -459,6 +465,7 @@ invoices = Commerce::Order.issue_invoice([o3, o4]).dispatch_inbound
 | `pending_at` | datetime | StampStatusAt |
 | `confirmed_at` | datetime | StampStatusAt |
 | `in_progress_at` | datetime | StampStatusAt |
+| `checking_out_at` | datetime | StampStatusAt |
 | `completed_at` | datetime | StampStatusAt |
 | `cancelled_at` | datetime | StampStatusAt |
 | `refunded_at` | datetime | StampStatusAt |

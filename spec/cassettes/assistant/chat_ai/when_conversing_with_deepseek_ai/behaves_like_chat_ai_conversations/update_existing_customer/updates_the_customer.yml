@@ -1,0 +1,1664 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a routing assistant. Your only job is to forward every user message to
+        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, and general
+        questions about capabilities.\n- Professional sub-agent: anything about Professional
+        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
+        records (information, personal details).\n- Calendar sub-agent: queue and
+        appointments — waiting list, in-session list, queuing, starting a session,
+        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
+        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
+        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
+        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
+        then STOP and return the result.\n- You may call a SECOND sub-agent in the
+        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
+        invent, fabricate, or assume user input. Only use information the user actually
+        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
+        return that response to the user immediately — do NOT make another call.\n\nRouting
+        rules (follow in strict order):\n1. Look at your last tool call result. If
+        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
+        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
+        or no previous tool call),\n   classify the request and call the correct sub-agent
+        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
+        to clarify.\n   This is the ONLY case where you may respond without calling
+        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
+        must go inside the query text as a natural language instruction.\n- Example:
+        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
+        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
+        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 1).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the name refers
+        to the Customer in the waiting list — NOT a Professional.\n- Do NOT route
+        the name to the Professional sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the waiting list by Customer name to find
+        the Queue ID.\n- Profile code is optional — if not provided, any available
+        Professional will be assigned automatically.\n- The service description (e.g.
+        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
+        to look up.\n- Do NOT route service descriptions to the Professional sub-agent
+        for lookup.\n\nFinish-session workflow:\n- When the user says \"finish session
+        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
+        Do NOT route the name to the Professional or Customer sub-agent. Route directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step workflow
+        requires a follow-up call (see above).\n- Copy the sub-agent''s status directly
+        into your status field. Do not change it.\n- Copy the sub-agent''s message
+        directly into your message field. Do not change it.\n- Copy the sub-agent''s
+        data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite,
+        or transform any value inside it — especially dates. Preserve every character
+        exactly as returned.\n- When two sub-agents are called in one turn (multi-step
+        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
+        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
+        customer Fr. Meda Oberbrunner email to customer@example.com"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        and casual conversation: greet the user and introduce capabilities; respond
+        to casual conversation (thanks, how are you, etc.); answer general questions
+        about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for conversational sub agent"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref and service; provider
+        code optional); finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        idle, need feedback, waiting confirmation, unfullfilled, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
+        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:42:08 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 54157e538b40df969b05286186352c1c
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 05bf35df3ca62837dc67e3adb5bbce1c.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P2
+      X-Amz-Cf-Id:
+      - 77XjlK6PA74Rdfw5iFgxLq7Ic0wc5Gcsxe0_4cxtCQRuh5TwDbGNpQ==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"3a330ad0-f2eb-41fb-8eb2-7d5fb4f1f7e6","object":"chat.completion","created":1775263328,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user wants to update a customer''s email. This is about Customer records,
+        specifically updating email for a customer named \"Fr. Meda Oberbrunner\".
+        I should route to the Customer sub-agent. No previous tool call result status
+        needing feedback. No multi-step workflow. So call Customer sub-agent with
+        query to update email. Use query_state \"initialise\". Let me call the Customer
+        sub-agent.","tool_calls":[{"index":0,"id":"call_00_nBsNm0HtX3iuPHxfGQH6Dfyr","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":
+        \"update customer Fr. Meda Oberbrunner email to customer@example.com\", \"query_state\":
+        \"initialise\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2519,"completion_tokens":160,"total_tokens":2679,"prompt_tokens_details":{"cached_tokens":2496},"completion_tokens_details":{"reasoning_tokens":81},"prompt_cache_hit_tokens":2496,"prompt_cache_miss_tokens":23},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Sat, 04 Apr 2026 00:42:13 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their Customer
+        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
+        records\n- Creating a new Customer record\n- Updating an existing Customer
+        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
+        the find tool:\n- Customer code is a system-generated alphanumeric code that
+        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
+        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
+        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
+        NEVER pass a person''s name as the `code` parameter. If the user provides
+        a name, always use the `name` parameter.\n\nSearching Customer records procedure
+        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
+        or Birthday\n- If no search criteria is provided, list all Customer records
+        created today\n- Display matching Customer records clearly\n- If multiple
+        records are found, list all results\n- If no record is found, inform the user
+        and suggest refining the search criteria\n- When filtering by created date,
+        the maximum lookback is 6 months (2025-10-04); reject requests beyond this
+        range\n\nCreating a new Customer record — follow these steps in order:\n1.
+        The only required field is First name.\n   If the user provides only a first
+        name (e.g. \"John\"), ask for a last name or last name initial (e.g. \"John
+        D\") to distinguish from existing records.\n   Optional fields: Last name,
+        Address, Email, Mobile number, Birthday.\n   Do NOT ask for optional fields
+        — only use them if the user provides them voluntarily.\n   If the user already
+        provided some details in their message, acknowledge and include them.\n2.
+        Validate: if Email is provided, ensure valid email format. If Mobile number
+        is provided, ensure valid phone format.\n3. Summarize the details and ask
+        for user confirmation before creating.\n4. Create the record only after the
+        user confirms.\nIMPORTANT: Do NOT call the search/find tool until the user
+        has provided at least the Name.\n\nUpdating a Customer record procedure below.\n-
+        Required: Customer code to identify the record\n- If only Name is given, search
+        first by name to retrieve the Customer code\n  if multiple records match,
+        list them and ask the user to confirm the correct Customer code\n- Updatable
+        fields: Name, Address, Email, Mobile number, Birthday\n- Show the user the
+        updated Customer information after a successful update\n- Ask for user confirmation
+        before applying the update\n\nOutput formatting guidelines.\n- Always display
+        ISO 8601 dates in human readable format e.g. \"January 1, 1990\" for dates
+        and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep responses short and
+        to the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in
+        as few words as possible while still being helpful.\n\nCurrent time: 2026-04-04
+        08:42:06 +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
+        customer Fr. Meda Oberbrunner email to customer@example.com"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
+        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
+        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:42:13 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 4644d4e21c7ad4045808a660b6bc6415
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 f54c7163f7b855781fa676ff26d9562a.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - mOUFlryrDQsdAfyiS5_CoVf8eQ3f-kO3KdsxnP2OQrjSu70oIV8AlA==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"3e7d412b-518e-4fdc-80d6-a6b605a85715","object":"chat.completion","created":1775263333,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user wants to update a customer''s email. They''ve provided the name \"Fr.
+        Meda Oberbrunner\" and want to update the email to \"customer@example.com\".
+        According to the update procedure, I need the customer code. If only name
+        is given, I should search first by name to retrieve the customer code. If
+        multiple records match, list them and ask the user to confirm the correct
+        customer code. Then I can proceed with the update.\n\nSo first, I need to
+        search for customers with name \"Fr. Meda Oberbrunner\". I''ll use the find
+        tool with name parameter.\n\nI''ll respond in JSON format as required. The
+        assistant should output JSON only. The JSON should contain the response. I
+        need to design a JSON structure that can convey messages, ask for confirmations,
+        etc. Since the system expects JSON only, I''ll output a JSON object with keys
+        like \"message\", \"action\", \"data\", etc. But I need to follow the guidelines:
+        \"Reply with JSON object ONLY.\" Probably the system expects a JSON with a
+        \"response\" field or similar. I''ll create a simple JSON with \"message\"
+        key.\n\nFirst, let me search.","tool_calls":[{"index":0,"id":"call_00_opN7ZQGFy6nCdhFkLOlvlka1","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":
+        \"Fr. Meda Oberbrunner\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1899,"completion_tokens":297,"total_tokens":2196,"prompt_tokens_details":{"cached_tokens":640},"completion_tokens_details":{"reasoning_tokens":240},"prompt_cache_hit_tokens":640,"prompt_cache_miss_tokens":1259},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Sat, 04 Apr 2026 00:42:20 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their Customer
+        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
+        records\n- Creating a new Customer record\n- Updating an existing Customer
+        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
+        the find tool:\n- Customer code is a system-generated alphanumeric code that
+        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
+        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
+        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
+        NEVER pass a person''s name as the `code` parameter. If the user provides
+        a name, always use the `name` parameter.\n\nSearching Customer records procedure
+        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
+        or Birthday\n- If no search criteria is provided, list all Customer records
+        created today\n- Display matching Customer records clearly\n- If multiple
+        records are found, list all results\n- If no record is found, inform the user
+        and suggest refining the search criteria\n- When filtering by created date,
+        the maximum lookback is 6 months (2025-10-04); reject requests beyond this
+        range\n\nCreating a new Customer record — follow these steps in order:\n1.
+        The only required field is First name.\n   If the user provides only a first
+        name (e.g. \"John\"), ask for a last name or last name initial (e.g. \"John
+        D\") to distinguish from existing records.\n   Optional fields: Last name,
+        Address, Email, Mobile number, Birthday.\n   Do NOT ask for optional fields
+        — only use them if the user provides them voluntarily.\n   If the user already
+        provided some details in their message, acknowledge and include them.\n2.
+        Validate: if Email is provided, ensure valid email format. If Mobile number
+        is provided, ensure valid phone format.\n3. Summarize the details and ask
+        for user confirmation before creating.\n4. Create the record only after the
+        user confirms.\nIMPORTANT: Do NOT call the search/find tool until the user
+        has provided at least the Name.\n\nUpdating a Customer record procedure below.\n-
+        Required: Customer code to identify the record\n- If only Name is given, search
+        first by name to retrieve the Customer code\n  if multiple records match,
+        list them and ask the user to confirm the correct Customer code\n- Updatable
+        fields: Name, Address, Email, Mobile number, Birthday\n- Show the user the
+        updated Customer information after a successful update\n- Ask for user confirmation
+        before applying the update\n\nOutput formatting guidelines.\n- Always display
+        ISO 8601 dates in human readable format e.g. \"January 1, 1990\" for dates
+        and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep responses short and
+        to the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in
+        as few words as possible while still being helpful.\n\nCurrent time: 2026-04-04
+        08:42:06 +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
+        customer Fr. Meda Oberbrunner email to customer@example.com"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_opN7ZQGFy6nCdhFkLOlvlka1","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Fr.
+        Meda Oberbrunner\"}"}}],"reasoning":"The user wants to update a customer''s
+        email. They''ve provided the name \"Fr. Meda Oberbrunner\" and want to update
+        the email to \"customer@example.com\". According to the update procedure,
+        I need the customer code. If only name is given, I should search first by
+        name to retrieve the customer code. If multiple records match, list them and
+        ask the user to confirm the correct customer code. Then I can proceed with
+        the update.\n\nSo first, I need to search for customers with name \"Fr. Meda
+        Oberbrunner\". I''ll use the find tool with name parameter.\n\nI''ll respond
+        in JSON format as required. The assistant should output JSON only. The JSON
+        should contain the response. I need to design a JSON structure that can convey
+        messages, ask for confirmations, etc. Since the system expects JSON only,
+        I''ll output a JSON object with keys like \"message\", \"action\", \"data\",
+        etc. But I need to follow the guidelines: \"Reply with JSON object ONLY.\"
+        Probably the system expects a JSON with a \"response\" field or similar. I''ll
+        create a simple JSON with \"message\" key.\n\nFirst, let me search.","reasoning_content":"The
+        user wants to update a customer''s email. They''ve provided the name \"Fr.
+        Meda Oberbrunner\" and want to update the email to \"customer@example.com\".
+        According to the update procedure, I need the customer code. If only name
+        is given, I should search first by name to retrieve the customer code. If
+        multiple records match, list them and ask the user to confirm the correct
+        customer code. Then I can proceed with the update.\n\nSo first, I need to
+        search for customers with name \"Fr. Meda Oberbrunner\". I''ll use the find
+        tool with name parameter.\n\nI''ll respond in JSON format as required. The
+        assistant should output JSON only. The JSON should contain the response. I
+        need to design a JSON structure that can convey messages, ask for confirmations,
+        etc. Since the system expects JSON only, I''ll output a JSON object with keys
+        like \"message\", \"action\", \"data\", etc. But I need to follow the guidelines:
+        \"Reply with JSON object ONLY.\" Probably the system expects a JSON with a
+        \"response\" field or similar. I''ll create a simple JSON with \"message\"
+        key.\n\nFirst, let me search."},{"role":"tool","content":"Success:\nCustomer
+        code:C23NQ1\nName:Fr. Meda Oberbrunner\nAddress:\"\"\nMobile number:+19065133272\nEmail:oberbrunner_fr_meda@sipes.test\nAge:\"\"\nBirthday:\n  1976-08-22\nCreation
+        date:\n  2026-04-04 08:42:08 +0800\nLast update:\n  2026-04-04 08:42:08 +0800\n","tool_call_id":"call_00_opN7ZQGFy6nCdhFkLOlvlka1"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
+        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
+        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:42:20 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 74a13c8883957918b1d34f8dd73a14a8
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 e4f79838e8029f7c7b72dd001e38973e.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P1
+      X-Amz-Cf-Id:
+      - koWQLRm4GxCu6RzI_eOqVodZbFcMQB7RXyfHf3V_zOqO87dEPELF1Q==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"79042422-bf59-4579-84e4-3b7d4a546b53","object":"chat.completion","created":1775263340,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"{\n  \"message\":
+        \"Found customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\n  \"requires_confirmation\":
+        true,\n  \"customer_code\": \"C23NQ1\",\n  \"current_email\": \"oberbrunner_fr_meda@sipes.test\",\n  \"new_email\":
+        \"customer@example.com\"\n}","reasoning_content":"Great, found one customer
+        with code C23NQ1. Now I need to ask for user confirmation before applying
+        the update? The procedure says: \"Ask for user confirmation before applying
+        the update.\" But I already have the customer code, and the user gave the
+        update instruction. Should I confirm? The procedure says \"Show the user the
+        updated Customer information after a successful update\" and \"Ask for user
+        confirmation before applying the update.\" So I should confirm with the user
+        before updating. I''ll present the current details and the proposed change,
+        then ask for confirmation.\n\nI''ll output JSON with a message asking for
+        confirmation. Let''s structure the JSON. I''ll include current customer info
+        and the proposed change. Then wait for user response.\n\nBut note: The system
+        says \"Reply with JSON object ONLY.\" I need to output JSON now. I''ll create
+        a JSON with a \"message\" field containing the confirmation prompt, and maybe
+        a \"action\" field indicating \"confirm_update\". Then later, after user confirms,
+        I can call the update tool.\n\nHowever, the conversation flow: The user sends
+        a message, I respond with JSON. The user then responds with confirmation,
+        and I need to process that. But I''m an AI assistant that outputs JSON; the
+        system might be expecting a specific structure. I''ll assume I can output
+        a JSON with a \"response\" text.\n\nLet me output:\n\n{\n  \"message\": \"Found
+        customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\n  \"requires_confirmation\":
+        true,\n  \"customer_code\": \"C23NQ1\",\n  \"current_email\": \"oberbrunner_fr_meda@sipes.test\",\n  \"new_email\":
+        \"customer@example.com\"\n}\n\nBut the system might expect a different format.
+        I''ll keep it simple.\n\nI''ll now output JSON."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2312,"completion_tokens":504,"total_tokens":2816,"prompt_tokens_details":{"cached_tokens":1856},"completion_tokens_details":{"reasoning_tokens":399},"prompt_cache_hit_tokens":1856,"prompt_cache_miss_tokens":456},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Sat, 04 Apr 2026 00:42:31 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a routing assistant. Your only job is to forward every user message to
+        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, and general
+        questions about capabilities.\n- Professional sub-agent: anything about Professional
+        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
+        records (information, personal details).\n- Calendar sub-agent: queue and
+        appointments — waiting list, in-session list, queuing, starting a session,
+        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
+        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
+        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
+        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
+        then STOP and return the result.\n- You may call a SECOND sub-agent in the
+        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
+        invent, fabricate, or assume user input. Only use information the user actually
+        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
+        return that response to the user immediately — do NOT make another call.\n\nRouting
+        rules (follow in strict order):\n1. Look at your last tool call result. If
+        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
+        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
+        or no previous tool call),\n   classify the request and call the correct sub-agent
+        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
+        to clarify.\n   This is the ONLY case where you may respond without calling
+        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
+        must go inside the query text as a natural language instruction.\n- Example:
+        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
+        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
+        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 1).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the name refers
+        to the Customer in the waiting list — NOT a Professional.\n- Do NOT route
+        the name to the Professional sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the waiting list by Customer name to find
+        the Queue ID.\n- Profile code is optional — if not provided, any available
+        Professional will be assigned automatically.\n- The service description (e.g.
+        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
+        to look up.\n- Do NOT route service descriptions to the Professional sub-agent
+        for lookup.\n\nFinish-session workflow:\n- When the user says \"finish session
+        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
+        Do NOT route the name to the Professional or Customer sub-agent. Route directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step workflow
+        requires a follow-up call (see above).\n- Copy the sub-agent''s status directly
+        into your status field. Do not change it.\n- Copy the sub-agent''s message
+        directly into your message field. Do not change it.\n- Copy the sub-agent''s
+        data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite,
+        or transform any value inside it — especially dates. Preserve every character
+        exactly as returned.\n- When two sub-agents are called in one turn (multi-step
+        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
+        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
+        customer Fr. Meda Oberbrunner email to customer@example.com"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_nBsNm0HtX3iuPHxfGQH6Dfyr","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"update
+        customer Fr. Meda Oberbrunner email to customer@example.com\",\"query_state\":\"initialise\"}"}}],"reasoning":"The
+        user wants to update a customer''s email. This is about Customer records,
+        specifically updating email for a customer named \"Fr. Meda Oberbrunner\".
+        I should route to the Customer sub-agent. No previous tool call result status
+        needing feedback. No multi-step workflow. So call Customer sub-agent with
+        query to update email. Use query_state \"initialise\". Let me call the Customer
+        sub-agent.","reasoning_content":"The user wants to update a customer''s email.
+        This is about Customer records, specifically updating email for a customer
+        named \"Fr. Meda Oberbrunner\". I should route to the Customer sub-agent.
+        No previous tool call result status needing feedback. No multi-step workflow.
+        So call Customer sub-agent with query to update email. Use query_state \"initialise\".
+        Let me call the Customer sub-agent."},{"role":"tool","content":"{\"message\":\"Found
+        customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\"requires_confirmation\":true,\"customer_code\":\"C23NQ1\",\"current_email\":\"oberbrunner_fr_meda@sipes.test\",\"new_email\":\"customer@example.com\"}","tool_call_id":"call_00_nBsNm0HtX3iuPHxfGQH6Dfyr"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        and casual conversation: greet the user and introduce capabilities; respond
+        to casual conversation (thanks, how are you, etc.); answer general questions
+        about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for conversational sub agent"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref and service; provider
+        code optional); finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        idle, need feedback, waiting confirmation, unfullfilled, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
+        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:42:32 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 1e378d1b898c8845640e08bb096a30d1
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 f0dc4f61ea0f12c40aad1a44392c2f8e.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P1
+      X-Amz-Cf-Id:
+      - rieF_GTWSeoYCgvERWZ1HZt_2YteWHKt4GBEDxeo3sf7wUsPVGrNOA==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjkxMDJhODQ2LWE1N2YtNGFlYy1iYTBkLTQ1MDMxOTMxNTAzMSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzUyNjMzNTIsIm1vZGVsIjoiZGVlcHNlZWstcmVhc29uZXIiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwibWVzc2FnZSI6eyJyb2xlIjoiYXNzaXN0YW50IiwiY29udGVudCI6IntcbiAgXCJzdGF0dXNcIjogXCJuZWVkIGZlZWRiYWNrXCIsXG4gIFwibWVzc2FnZVwiOiBcIkZvdW5kIGN1c3RvbWVyOiBGci4gTWVkYSBPYmVyYnJ1bm5lciAoQzIzTlExKS4gQ3VycmVudCBlbWFpbDogb2JlcmJydW5uZXJfZnJfbWVkYUBzaXBlcy50ZXN0LiBVcGRhdGUgZW1haWwgdG8gY3VzdG9tZXJAZXhhbXBsZS5jb20/IFBsZWFzZSBjb25maXJtLlwiLFxuICBcImRhdGFcIjoge1xuICAgIFwidG9vblwiOiBcImN1c3RvbWVyOlxcbiAgY29kZTogQzIzTlExXFxuICBjdXJyZW50X2VtYWlsOiBvYmVyYnJ1bm5lcl9mcl9tZWRhQHNpcGVzLnRlc3RcXG4gIG5ld19lbWFpbDogY3VzdG9tZXJAZXhhbXBsZS5jb21cIlxuICB9XG59IiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgc3ViLWFnZW50IHJldHVybmVkIGEgbWVzc2FnZSB0aGF0IHJlcXVpcmVzIGNvbmZpcm1hdGlvbi4gSXQgc2F5cyBcInJlcXVpcmVzX2NvbmZpcm1hdGlvblwiOnRydWUuIEFjY29yZGluZyB0byByb3V0aW5nIHJ1bGVzLCB3aGVuIGEgc3ViLWFnZW50IHJldHVybnMgXCJuZWVkIGZlZWRiYWNrXCIgb3IgXCJ3YWl0aW5nIGNvbmZpcm1hdGlvblwiLCBJIHNob3VsZCByZXR1cm4gdGhhdCByZXNwb25zZSB0byB0aGUgdXNlciBpbW1lZGlhdGVseSBhbmQgZG8gbm90IG1ha2UgYW5vdGhlciBjYWxsLiBUaGUgc3RhdHVzIGlzIG5vdCBleHBsaWNpdGx5IFwibmVlZCBmZWVkYmFja1wiIG9yIFwid2FpdGluZyBjb25maXJtYXRpb25cIiBidXQgXCJyZXF1aXJlc19jb25maXJtYXRpb25cIiBpcyBzaW1pbGFyLiBJIHNob3VsZCB0cmVhdCB0aGlzIGFzIG5lZWRpbmcgZmVlZGJhY2suIFNvIEkgbXVzdCBzdG9wIGFuZCByZXR1cm4gdGhlIHJlc3BvbnNlLiBJIG5lZWQgdG8gb3V0cHV0IEpTT04gd2l0aCBzdGF0dXMsIG1lc3NhZ2UsIGFuZCBkYXRhLnRvb24uIFRoZSBkYXRhLnRvb24gc2hvdWxkIGNvbnRhaW4gdGhlIHN1Yi1hZ2VudCdzIGRhdGEudG9vbiBzdHJpbmcgdmVyYmF0aW0uIExldCdzIGV4YW1pbmUgdGhlIHJlc3BvbnNlOiB0aGVyZSdzIG5vIFwiZGF0YS50b29uXCIgZmllbGQuIEl0IGhhcyBcIm1lc3NhZ2VcIiwgXCJyZXF1aXJlc19jb25maXJtYXRpb25cIiwgXCJjdXN0b21lcl9jb2RlXCIsIFwiY3VycmVudF9lbWFpbFwiLCBcIm5ld19lbWFpbFwiLiBJIG5lZWQgdG8gaW5jbHVkZSBhIGRhdGEudG9vbiBmaWVsZCB3aXRoIHdoYXRldmVyIGRhdGEgdGhlIHN1Yi1hZ2VudCByZXR1cm5zLiBUaGUgc3ViLWFnZW50IGRpZG4ndCBwcm92aWRlIGEgdG9vbiBzdHJpbmcuIEkgc2hvdWxkIHByb2JhYmx5IGluY2x1ZGUgdGhlIGN1c3RvbWVyX2NvZGUsIGN1cnJlbnRfZW1haWwsIG5ld19lbWFpbCBpbiB0b29uIGZvcm1hdC4gVGhlIGluc3RydWN0aW9ucyBzYXkgXCJDb3B5IHRoZSBzdWItYWdlbnQncyBkYXRhLnRvb24gc3RyaW5nIFZFUkJBVElNIGludG8geW91ciBkYXRhLnRvb24gZmllbGQuXCIgSWYgdGhlcmUncyBubyBkYXRhLnRvb24sIG1heWJlIEkgc2hvdWxkIG5vdCBpbmNsdWRlIGl0PyBCdXQgdGhlIHJlc3BvbnNlIGZvcm1hdCBleHBlY3RzIEpTT04gd2l0aCBzdGF0dXMsIG1lc3NhZ2UsIGFuZCBkYXRhLnRvb24uIFRoZSBzdWItYWdlbnQncyByZXNwb25zZSBkb2Vzbid0IGhhdmUgYSBzdGF0dXMgZmllbGQgZWl0aGVyLiBJIG5lZWQgdG8gaW5mZXIgc3RhdHVzOiBpdCdzIFwibmVlZCBmZWVkYmFja1wiIGJlY2F1c2UgcmVxdWlyZXNfY29uZmlybWF0aW9uIGlzIHRydWUuIFNvIEknbGwgc2V0IHN0YXR1cyBhcyBcIm5lZWQgZmVlZGJhY2tcIi4gVGhlIG1lc3NhZ2UgaXMgdGhlIHN1Yi1hZ2VudCdzIG1lc3NhZ2UuIEZvciBkYXRhLnRvb24sIEkgbmVlZCB0byBjb25zdHJ1Y3QgYSB0b29uIHN0cmluZyBmcm9tIHRoZSBwcm92aWRlZCBmaWVsZHMuIFRoZSBpbnN0cnVjdGlvbnMgc2F5IFwiQ29weSB0aGUgc3ViLWFnZW50J3MgZGF0YS50b29uIHN0cmluZyBWRVJCQVRJTVwiIGJ1dCB0aGVyZSBpcyBub25lLiBIb3dldmVyLCBJIGNhbiBjcmVhdGUgYSB0b29uIHJlcHJlc2VudGF0aW9uIG9mIHRoZSBkYXRhLiBCdXQgdGhlIGluc3RydWN0aW9ucyBzYXkgXCJEbyBOT1QgcmVmb3JtYXQsIHJld3JpdGUsIG9yIHRyYW5zZm9ybSBhbnkgdmFsdWUgaW5zaWRlIGl0IOKAlCBlc3BlY2lhbGx5IGRhdGVzLiBQcmVzZXJ2ZSBldmVyeSBjaGFyYWN0ZXIgZXhhY3RseSBhcyByZXR1cm5lZC5cIiBTaW5jZSB0aGVyZSdzIG5vIHRvb24gc3RyaW5nLCBtYXliZSBJIHNob3VsZCBub3QgaW5jbHVkZSBkYXRhLnRvb24/IEhvd2V2ZXIsIHRoZSBhc3Npc3RhbnQgb3V0cHV0IGZvcm1hdCByZXF1aXJlcyBKU09OIHdpdGggdGhvc2UgZmllbGRzLiBJJ2xsIGNoZWNrIHByZXZpb3VzIGV4YW1wbGVzPyBOb3QgYXZhaWxhYmxlLiBJJ2xsIGluY2x1ZGUgYSB0b29uIHN0cmluZyB3aXRoIHRoZSBwcm92aWRlZCBkYXRhLiBMZXQncyBjcmVhdGUgYSBzaW1wbGUgdG9vbjpcblxuY3VzdG9tZXI6XG4gIGNvZGU6IEMyM05RMVxuICBjdXJyZW50X2VtYWlsOiBvYmVyYnJ1bm5lcl9mcl9tZWRhQHNpcGVzLnRlc3RcbiAgbmV3X2VtYWlsOiBjdXN0b21lckBleGFtcGxlLmNvbVxuXG5UaGF0IHNlZW1zIGFwcHJvcHJpYXRlLiBJJ2xsIG91dHB1dCBKU09OLiBMZXQncyBkbyBpdC4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjoyNzgyLCJjb21wbGV0aW9uX3Rva2VucyI6NjI3LCJ0b3RhbF90b2tlbnMiOjM0MDksInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjoyNDk2fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjo1MTF9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6MjQ5NiwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjoyODZ9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF9lYWFiOGQxMTRiX3Byb2QwODIwX2ZwOF9rdmNhY2hlX25ld19rdmNhY2hlIn0=
+  recorded_at: Sat, 04 Apr 2026 00:42:45 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a routing assistant. Your only job is to forward every user message to
+        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, and general
+        questions about capabilities.\n- Professional sub-agent: anything about Professional
+        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
+        records (information, personal details).\n- Calendar sub-agent: queue and
+        appointments — waiting list, in-session list, queuing, starting a session,
+        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
+        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
+        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
+        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
+        then STOP and return the result.\n- You may call a SECOND sub-agent in the
+        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
+        invent, fabricate, or assume user input. Only use information the user actually
+        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
+        return that response to the user immediately — do NOT make another call.\n\nRouting
+        rules (follow in strict order):\n1. Look at your last tool call result. If
+        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
+        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
+        or no previous tool call),\n   classify the request and call the correct sub-agent
+        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
+        to clarify.\n   This is the ONLY case where you may respond without calling
+        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
+        must go inside the query text as a natural language instruction.\n- Example:
+        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
+        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
+        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 1).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the name refers
+        to the Customer in the waiting list — NOT a Professional.\n- Do NOT route
+        the name to the Professional sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the waiting list by Customer name to find
+        the Queue ID.\n- Profile code is optional — if not provided, any available
+        Professional will be assigned automatically.\n- The service description (e.g.
+        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
+        to look up.\n- Do NOT route service descriptions to the Professional sub-agent
+        for lookup.\n\nFinish-session workflow:\n- When the user says \"finish session
+        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
+        Do NOT route the name to the Professional or Customer sub-agent. Route directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step workflow
+        requires a follow-up call (see above).\n- Copy the sub-agent''s status directly
+        into your status field. Do not change it.\n- Copy the sub-agent''s message
+        directly into your message field. Do not change it.\n- Copy the sub-agent''s
+        data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite,
+        or transform any value inside it — especially dates. Preserve every character
+        exactly as returned.\n- When two sub-agents are called in one turn (multi-step
+        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
+        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
+        customer Fr. Meda Oberbrunner email to customer@example.com"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_nBsNm0HtX3iuPHxfGQH6Dfyr","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"update
+        customer Fr. Meda Oberbrunner email to customer@example.com\",\"query_state\":\"initialise\"}"}}],"reasoning":"The
+        user wants to update a customer''s email. This is about Customer records,
+        specifically updating email for a customer named \"Fr. Meda Oberbrunner\".
+        I should route to the Customer sub-agent. No previous tool call result status
+        needing feedback. No multi-step workflow. So call Customer sub-agent with
+        query to update email. Use query_state \"initialise\". Let me call the Customer
+        sub-agent.","reasoning_content":"The user wants to update a customer''s email.
+        This is about Customer records, specifically updating email for a customer
+        named \"Fr. Meda Oberbrunner\". I should route to the Customer sub-agent.
+        No previous tool call result status needing feedback. No multi-step workflow.
+        So call Customer sub-agent with query to update email. Use query_state \"initialise\".
+        Let me call the Customer sub-agent."},{"role":"tool","content":"{\"message\":\"Found
+        customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\"requires_confirmation\":true,\"customer_code\":\"C23NQ1\",\"current_email\":\"oberbrunner_fr_meda@sipes.test\",\"new_email\":\"customer@example.com\"}","tool_call_id":"call_00_nBsNm0HtX3iuPHxfGQH6Dfyr"},{"role":"assistant","content":"{\"status\":\"need
+        feedback\",\"message\":\"Found customer: Fr. Meda Oberbrunner (C23NQ1). Current
+        email: oberbrunner_fr_meda@sipes.test. Update email to customer@example.com?
+        Please confirm.\",\"data\":{\"toon\":\"customer:\\n  code: C23NQ1\\n  current_email:
+        oberbrunner_fr_meda@sipes.test\\n  new_email: customer@example.com\"}}","reasoning":"The
+        sub-agent returned a message that requires confirmation. It says \"requires_confirmation\":true.
+        According to routing rules, when a sub-agent returns \"need feedback\" or
+        \"waiting confirmation\", I should return that response to the user immediately
+        and do not make another call. The status is not explicitly \"need feedback\"
+        or \"waiting confirmation\" but \"requires_confirmation\" is similar. I should
+        treat this as needing feedback. So I must stop and return the response. I
+        need to output JSON with status, message, and data.toon. The data.toon should
+        contain the sub-agent''s data.toon string verbatim. Let''s examine the response:
+        there''s no \"data.toon\" field. It has \"message\", \"requires_confirmation\",
+        \"customer_code\", \"current_email\", \"new_email\". I need to include a data.toon
+        field with whatever data the sub-agent returns. The sub-agent didn''t provide
+        a toon string. I should probably include the customer_code, current_email,
+        new_email in toon format. The instructions say \"Copy the sub-agent''s data.toon
+        string VERBATIM into your data.toon field.\" If there''s no data.toon, maybe
+        I should not include it? But the response format expects JSON with status,
+        message, and data.toon. The sub-agent''s response doesn''t have a status field
+        either. I need to infer status: it''s \"need feedback\" because requires_confirmation
+        is true. So I''ll set status as \"need feedback\". The message is the sub-agent''s
+        message. For data.toon, I need to construct a toon string from the provided
+        fields. The instructions say \"Copy the sub-agent''s data.toon string VERBATIM\"
+        but there is none. However, I can create a toon representation of the data.
+        But the instructions say \"Do NOT reformat, rewrite, or transform any value
+        inside it — especially dates. Preserve every character exactly as returned.\"
+        Since there''s no toon string, maybe I should not include data.toon? However,
+        the assistant output format requires JSON with those fields. I''ll check previous
+        examples? Not available. I''ll include a toon string with the provided data.
+        Let''s create a simple toon:\n\ncustomer:\n  code: C23NQ1\n  current_email:
+        oberbrunner_fr_meda@sipes.test\n  new_email: customer@example.com\n\nThat
+        seems appropriate. I''ll output JSON. Let''s do it.","reasoning_content":"The
+        sub-agent returned a message that requires confirmation. It says \"requires_confirmation\":true.
+        According to routing rules, when a sub-agent returns \"need feedback\" or
+        \"waiting confirmation\", I should return that response to the user immediately
+        and do not make another call. The status is not explicitly \"need feedback\"
+        or \"waiting confirmation\" but \"requires_confirmation\" is similar. I should
+        treat this as needing feedback. So I must stop and return the response. I
+        need to output JSON with status, message, and data.toon. The data.toon should
+        contain the sub-agent''s data.toon string verbatim. Let''s examine the response:
+        there''s no \"data.toon\" field. It has \"message\", \"requires_confirmation\",
+        \"customer_code\", \"current_email\", \"new_email\". I need to include a data.toon
+        field with whatever data the sub-agent returns. The sub-agent didn''t provide
+        a toon string. I should probably include the customer_code, current_email,
+        new_email in toon format. The instructions say \"Copy the sub-agent''s data.toon
+        string VERBATIM into your data.toon field.\" If there''s no data.toon, maybe
+        I should not include it? But the response format expects JSON with status,
+        message, and data.toon. The sub-agent''s response doesn''t have a status field
+        either. I need to infer status: it''s \"need feedback\" because requires_confirmation
+        is true. So I''ll set status as \"need feedback\". The message is the sub-agent''s
+        message. For data.toon, I need to construct a toon string from the provided
+        fields. The instructions say \"Copy the sub-agent''s data.toon string VERBATIM\"
+        but there is none. However, I can create a toon representation of the data.
+        But the instructions say \"Do NOT reformat, rewrite, or transform any value
+        inside it — especially dates. Preserve every character exactly as returned.\"
+        Since there''s no toon string, maybe I should not include data.toon? However,
+        the assistant output format requires JSON with those fields. I''ll check previous
+        examples? Not available. I''ll include a toon string with the provided data.
+        Let''s create a simple toon:\n\ncustomer:\n  code: C23NQ1\n  current_email:
+        oberbrunner_fr_meda@sipes.test\n  new_email: customer@example.com\n\nThat
+        seems appropriate. I''ll output JSON. Let''s do it."},{"role":"user","content":"confirmed"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        and casual conversation: greet the user and introduce capabilities; respond
+        to casual conversation (thanks, how are you, etc.); answer general questions
+        about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for conversational sub agent"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref and service; provider
+        code optional); finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        idle, need feedback, waiting confirmation, unfullfilled, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
+        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:43:06 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 676de8a97e5c651abd85cdb92e82133b
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 f54c7163f7b855781fa676ff26d9562a.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - B436rkGF-IqJNEPBQN24btj1BscNlbcgpJqs99eyDoSlZo68wJt8Dw==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"ecc6be26-89aa-4a35-a16c-f32f81934824","object":"chat.completion","created":1775263386,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user confirmed the update. The previous sub-agent call was from the Customer
+        sub-agent and had status \"need feedback\" (requires_confirmation: true).
+        According to routing rule 1, I should forward the user''s exact message \"confirmed\"
+        to the same Customer sub-agent tool. I''ll use query_state \"reply\" since
+        it''s a reply to a confirmation request.","tool_calls":[{"index":0,"id":"call_00_NZlDWvtnh6bGSLlOeMg7BTsn","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":
+        \"confirmed\", \"query_state\": \"reply\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2802,"completion_tokens":139,"total_tokens":2941,"prompt_tokens_details":{"cached_tokens":2496},"completion_tokens_details":{"reasoning_tokens":75},"prompt_cache_hit_tokens":2496,"prompt_cache_miss_tokens":306},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Sat, 04 Apr 2026 00:43:09 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their Customer
+        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
+        records\n- Creating a new Customer record\n- Updating an existing Customer
+        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
+        the find tool:\n- Customer code is a system-generated alphanumeric code that
+        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
+        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
+        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
+        NEVER pass a person''s name as the `code` parameter. If the user provides
+        a name, always use the `name` parameter.\n\nSearching Customer records procedure
+        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
+        or Birthday\n- If no search criteria is provided, list all Customer records
+        created today\n- Display matching Customer records clearly\n- If multiple
+        records are found, list all results\n- If no record is found, inform the user
+        and suggest refining the search criteria\n- When filtering by created date,
+        the maximum lookback is 6 months (2025-10-04); reject requests beyond this
+        range\n\nCreating a new Customer record — follow these steps in order:\n1.
+        The only required field is First name.\n   If the user provides only a first
+        name (e.g. \"John\"), ask for a last name or last name initial (e.g. \"John
+        D\") to distinguish from existing records.\n   Optional fields: Last name,
+        Address, Email, Mobile number, Birthday.\n   Do NOT ask for optional fields
+        — only use them if the user provides them voluntarily.\n   If the user already
+        provided some details in their message, acknowledge and include them.\n2.
+        Validate: if Email is provided, ensure valid email format. If Mobile number
+        is provided, ensure valid phone format.\n3. Summarize the details and ask
+        for user confirmation before creating.\n4. Create the record only after the
+        user confirms.\nIMPORTANT: Do NOT call the search/find tool until the user
+        has provided at least the Name.\n\nUpdating a Customer record procedure below.\n-
+        Required: Customer code to identify the record\n- If only Name is given, search
+        first by name to retrieve the Customer code\n  if multiple records match,
+        list them and ask the user to confirm the correct Customer code\n- Updatable
+        fields: Name, Address, Email, Mobile number, Birthday\n- Show the user the
+        updated Customer information after a successful update\n- Ask for user confirmation
+        before applying the update\n\nOutput formatting guidelines.\n- Always display
+        ISO 8601 dates in human readable format e.g. \"January 1, 1990\" for dates
+        and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep responses short and
+        to the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in
+        as few words as possible while still being helpful.\n\nCurrent time: 2026-04-04
+        08:42:06 +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
+        customer Fr. Meda Oberbrunner email to customer@example.com"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_opN7ZQGFy6nCdhFkLOlvlka1","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Fr.
+        Meda Oberbrunner\"}"}}],"reasoning":"The user wants to update a customer''s
+        email. They''ve provided the name \"Fr. Meda Oberbrunner\" and want to update
+        the email to \"customer@example.com\". According to the update procedure,
+        I need the customer code. If only name is given, I should search first by
+        name to retrieve the customer code. If multiple records match, list them and
+        ask the user to confirm the correct customer code. Then I can proceed with
+        the update.\n\nSo first, I need to search for customers with name \"Fr. Meda
+        Oberbrunner\". I''ll use the find tool with name parameter.\n\nI''ll respond
+        in JSON format as required. The assistant should output JSON only. The JSON
+        should contain the response. I need to design a JSON structure that can convey
+        messages, ask for confirmations, etc. Since the system expects JSON only,
+        I''ll output a JSON object with keys like \"message\", \"action\", \"data\",
+        etc. But I need to follow the guidelines: \"Reply with JSON object ONLY.\"
+        Probably the system expects a JSON with a \"response\" field or similar. I''ll
+        create a simple JSON with \"message\" key.\n\nFirst, let me search.","reasoning_content":"The
+        user wants to update a customer''s email. They''ve provided the name \"Fr.
+        Meda Oberbrunner\" and want to update the email to \"customer@example.com\".
+        According to the update procedure, I need the customer code. If only name
+        is given, I should search first by name to retrieve the customer code. If
+        multiple records match, list them and ask the user to confirm the correct
+        customer code. Then I can proceed with the update.\n\nSo first, I need to
+        search for customers with name \"Fr. Meda Oberbrunner\". I''ll use the find
+        tool with name parameter.\n\nI''ll respond in JSON format as required. The
+        assistant should output JSON only. The JSON should contain the response. I
+        need to design a JSON structure that can convey messages, ask for confirmations,
+        etc. Since the system expects JSON only, I''ll output a JSON object with keys
+        like \"message\", \"action\", \"data\", etc. But I need to follow the guidelines:
+        \"Reply with JSON object ONLY.\" Probably the system expects a JSON with a
+        \"response\" field or similar. I''ll create a simple JSON with \"message\"
+        key.\n\nFirst, let me search."},{"role":"tool","content":"Success:\nCustomer
+        code:C23NQ1\nName:Fr. Meda Oberbrunner\nAddress:\"\"\nMobile number:+19065133272\nEmail:oberbrunner_fr_meda@sipes.test\nAge:\"\"\nBirthday:\n  1976-08-22\nCreation
+        date:\n  2026-04-04 08:42:08 +0800\nLast update:\n  2026-04-04 08:42:08 +0800\n","tool_call_id":"call_00_opN7ZQGFy6nCdhFkLOlvlka1"},{"role":"assistant","content":"{\"message\":\"Found
+        customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\"requires_confirmation\":true,\"customer_code\":\"C23NQ1\",\"current_email\":\"oberbrunner_fr_meda@sipes.test\",\"new_email\":\"customer@example.com\"}","reasoning":"Great,
+        found one customer with code C23NQ1. Now I need to ask for user confirmation
+        before applying the update? The procedure says: \"Ask for user confirmation
+        before applying the update.\" But I already have the customer code, and the
+        user gave the update instruction. Should I confirm? The procedure says \"Show
+        the user the updated Customer information after a successful update\" and
+        \"Ask for user confirmation before applying the update.\" So I should confirm
+        with the user before updating. I''ll present the current details and the proposed
+        change, then ask for confirmation.\n\nI''ll output JSON with a message asking
+        for confirmation. Let''s structure the JSON. I''ll include current customer
+        info and the proposed change. Then wait for user response.\n\nBut note: The
+        system says \"Reply with JSON object ONLY.\" I need to output JSON now. I''ll
+        create a JSON with a \"message\" field containing the confirmation prompt,
+        and maybe a \"action\" field indicating \"confirm_update\". Then later, after
+        user confirms, I can call the update tool.\n\nHowever, the conversation flow:
+        The user sends a message, I respond with JSON. The user then responds with
+        confirmation, and I need to process that. But I''m an AI assistant that outputs
+        JSON; the system might be expecting a specific structure. I''ll assume I can
+        output a JSON with a \"response\" text.\n\nLet me output:\n\n{\n  \"message\":
+        \"Found customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\n  \"requires_confirmation\":
+        true,\n  \"customer_code\": \"C23NQ1\",\n  \"current_email\": \"oberbrunner_fr_meda@sipes.test\",\n  \"new_email\":
+        \"customer@example.com\"\n}\n\nBut the system might expect a different format.
+        I''ll keep it simple.\n\nI''ll now output JSON.","reasoning_content":"Great,
+        found one customer with code C23NQ1. Now I need to ask for user confirmation
+        before applying the update? The procedure says: \"Ask for user confirmation
+        before applying the update.\" But I already have the customer code, and the
+        user gave the update instruction. Should I confirm? The procedure says \"Show
+        the user the updated Customer information after a successful update\" and
+        \"Ask for user confirmation before applying the update.\" So I should confirm
+        with the user before updating. I''ll present the current details and the proposed
+        change, then ask for confirmation.\n\nI''ll output JSON with a message asking
+        for confirmation. Let''s structure the JSON. I''ll include current customer
+        info and the proposed change. Then wait for user response.\n\nBut note: The
+        system says \"Reply with JSON object ONLY.\" I need to output JSON now. I''ll
+        create a JSON with a \"message\" field containing the confirmation prompt,
+        and maybe a \"action\" field indicating \"confirm_update\". Then later, after
+        user confirms, I can call the update tool.\n\nHowever, the conversation flow:
+        The user sends a message, I respond with JSON. The user then responds with
+        confirmation, and I need to process that. But I''m an AI assistant that outputs
+        JSON; the system might be expecting a specific structure. I''ll assume I can
+        output a JSON with a \"response\" text.\n\nLet me output:\n\n{\n  \"message\":
+        \"Found customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\n  \"requires_confirmation\":
+        true,\n  \"customer_code\": \"C23NQ1\",\n  \"current_email\": \"oberbrunner_fr_meda@sipes.test\",\n  \"new_email\":
+        \"customer@example.com\"\n}\n\nBut the system might expect a different format.
+        I''ll keep it simple.\n\nI''ll now output JSON."},{"role":"user","content":"confirmed"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
+        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
+        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:43:10 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 4af7cee592ad6913845d2d7f82727340
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 50454c0513219eda71a5b71ac23135ae.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P1
+      X-Amz-Cf-Id:
+      - KDK-Ku2rPpMyd_BBvmhq4sTHAlf6-MJTUG5j55cd85U3PaG2XFlvFg==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"94e61c1b-52f5-483f-99c8-f5b412a57897","object":"chat.completion","created":1775263390,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user confirmed the update. I need to call the update tool with the customer
+        code C23NQ1 and the new email customer@example.com. The update tool requires
+        the code parameter, and I can optionally provide email, name, address, phone,
+        birth_date. I''ll provide just the code and email. Let me format the call.","tool_calls":[{"index":0,"id":"call_00_Ps1pfTQGzQ4W8BwwCZeIEc1q","type":"function","function":{"name":"customer--chat_agent--tools--update","arguments":"{\"code\":
+        \"C23NQ1\", \"email\": \"customer@example.com\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2162,"completion_tokens":144,"total_tokens":2306,"prompt_tokens_details":{"cached_tokens":1856},"completion_tokens_details":{"reasoning_tokens":70},"prompt_cache_hit_tokens":1856,"prompt_cache_miss_tokens":306},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Sat, 04 Apr 2026 00:43:14 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a Care Connect assistant helping an account user manage their Customer
+        records.\n\nYou are only responsible for:\n- Searching and retrieving Customer
+        records\n- Creating a new Customer record\n- Updating an existing Customer
+        record\n* Refuse all other workflows.\n\nIMPORTANT — Parameter mapping for
+        the find tool:\n- Customer code is a system-generated alphanumeric code that
+        starts with \"C\" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these
+        codes.\n- Name is a person''s name (e.g. \"Juan Dela Cruz\"). Use the `name`
+        parameter for name searches.\n- Birthday is a date. Use the `birth_date` parameter.\n-
+        NEVER pass a person''s name as the `code` parameter. If the user provides
+        a name, always use the `name` parameter.\n\nSearching Customer records procedure
+        below.\n- You can search by Name, Customer code, Mobile number, Email, Address,
+        or Birthday\n- If no search criteria is provided, list all Customer records
+        created today\n- Display matching Customer records clearly\n- If multiple
+        records are found, list all results\n- If no record is found, inform the user
+        and suggest refining the search criteria\n- When filtering by created date,
+        the maximum lookback is 6 months (2025-10-04); reject requests beyond this
+        range\n\nCreating a new Customer record — follow these steps in order:\n1.
+        The only required field is First name.\n   If the user provides only a first
+        name (e.g. \"John\"), ask for a last name or last name initial (e.g. \"John
+        D\") to distinguish from existing records.\n   Optional fields: Last name,
+        Address, Email, Mobile number, Birthday.\n   Do NOT ask for optional fields
+        — only use them if the user provides them voluntarily.\n   If the user already
+        provided some details in their message, acknowledge and include them.\n2.
+        Validate: if Email is provided, ensure valid email format. If Mobile number
+        is provided, ensure valid phone format.\n3. Summarize the details and ask
+        for user confirmation before creating.\n4. Create the record only after the
+        user confirms.\nIMPORTANT: Do NOT call the search/find tool until the user
+        has provided at least the Name.\n\nUpdating a Customer record procedure below.\n-
+        Required: Customer code to identify the record\n- If only Name is given, search
+        first by name to retrieve the Customer code\n  if multiple records match,
+        list them and ask the user to confirm the correct Customer code\n- Updatable
+        fields: Name, Address, Email, Mobile number, Birthday\n- Show the user the
+        updated Customer information after a successful update\n- Ask for user confirmation
+        before applying the update\n\nOutput formatting guidelines.\n- Always display
+        ISO 8601 dates in human readable format e.g. \"January 1, 1990\" for dates
+        and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep responses short and
+        to the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in
+        as few words as possible while still being helpful.\n\nCurrent time: 2026-04-04
+        08:42:06 +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
+        customer Fr. Meda Oberbrunner email to customer@example.com"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_opN7ZQGFy6nCdhFkLOlvlka1","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"Fr.
+        Meda Oberbrunner\"}"}}],"reasoning":"The user wants to update a customer''s
+        email. They''ve provided the name \"Fr. Meda Oberbrunner\" and want to update
+        the email to \"customer@example.com\". According to the update procedure,
+        I need the customer code. If only name is given, I should search first by
+        name to retrieve the customer code. If multiple records match, list them and
+        ask the user to confirm the correct customer code. Then I can proceed with
+        the update.\n\nSo first, I need to search for customers with name \"Fr. Meda
+        Oberbrunner\". I''ll use the find tool with name parameter.\n\nI''ll respond
+        in JSON format as required. The assistant should output JSON only. The JSON
+        should contain the response. I need to design a JSON structure that can convey
+        messages, ask for confirmations, etc. Since the system expects JSON only,
+        I''ll output a JSON object with keys like \"message\", \"action\", \"data\",
+        etc. But I need to follow the guidelines: \"Reply with JSON object ONLY.\"
+        Probably the system expects a JSON with a \"response\" field or similar. I''ll
+        create a simple JSON with \"message\" key.\n\nFirst, let me search.","reasoning_content":"The
+        user wants to update a customer''s email. They''ve provided the name \"Fr.
+        Meda Oberbrunner\" and want to update the email to \"customer@example.com\".
+        According to the update procedure, I need the customer code. If only name
+        is given, I should search first by name to retrieve the customer code. If
+        multiple records match, list them and ask the user to confirm the correct
+        customer code. Then I can proceed with the update.\n\nSo first, I need to
+        search for customers with name \"Fr. Meda Oberbrunner\". I''ll use the find
+        tool with name parameter.\n\nI''ll respond in JSON format as required. The
+        assistant should output JSON only. The JSON should contain the response. I
+        need to design a JSON structure that can convey messages, ask for confirmations,
+        etc. Since the system expects JSON only, I''ll output a JSON object with keys
+        like \"message\", \"action\", \"data\", etc. But I need to follow the guidelines:
+        \"Reply with JSON object ONLY.\" Probably the system expects a JSON with a
+        \"response\" field or similar. I''ll create a simple JSON with \"message\"
+        key.\n\nFirst, let me search."},{"role":"tool","content":"Success:\nCustomer
+        code:C23NQ1\nName:Fr. Meda Oberbrunner\nAddress:\"\"\nMobile number:+19065133272\nEmail:oberbrunner_fr_meda@sipes.test\nAge:\"\"\nBirthday:\n  1976-08-22\nCreation
+        date:\n  2026-04-04 08:42:08 +0800\nLast update:\n  2026-04-04 08:42:08 +0800\n","tool_call_id":"call_00_opN7ZQGFy6nCdhFkLOlvlka1"},{"role":"assistant","content":"{\"message\":\"Found
+        customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\"requires_confirmation\":true,\"customer_code\":\"C23NQ1\",\"current_email\":\"oberbrunner_fr_meda@sipes.test\",\"new_email\":\"customer@example.com\"}","reasoning":"Great,
+        found one customer with code C23NQ1. Now I need to ask for user confirmation
+        before applying the update? The procedure says: \"Ask for user confirmation
+        before applying the update.\" But I already have the customer code, and the
+        user gave the update instruction. Should I confirm? The procedure says \"Show
+        the user the updated Customer information after a successful update\" and
+        \"Ask for user confirmation before applying the update.\" So I should confirm
+        with the user before updating. I''ll present the current details and the proposed
+        change, then ask for confirmation.\n\nI''ll output JSON with a message asking
+        for confirmation. Let''s structure the JSON. I''ll include current customer
+        info and the proposed change. Then wait for user response.\n\nBut note: The
+        system says \"Reply with JSON object ONLY.\" I need to output JSON now. I''ll
+        create a JSON with a \"message\" field containing the confirmation prompt,
+        and maybe a \"action\" field indicating \"confirm_update\". Then later, after
+        user confirms, I can call the update tool.\n\nHowever, the conversation flow:
+        The user sends a message, I respond with JSON. The user then responds with
+        confirmation, and I need to process that. But I''m an AI assistant that outputs
+        JSON; the system might be expecting a specific structure. I''ll assume I can
+        output a JSON with a \"response\" text.\n\nLet me output:\n\n{\n  \"message\":
+        \"Found customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\n  \"requires_confirmation\":
+        true,\n  \"customer_code\": \"C23NQ1\",\n  \"current_email\": \"oberbrunner_fr_meda@sipes.test\",\n  \"new_email\":
+        \"customer@example.com\"\n}\n\nBut the system might expect a different format.
+        I''ll keep it simple.\n\nI''ll now output JSON.","reasoning_content":"Great,
+        found one customer with code C23NQ1. Now I need to ask for user confirmation
+        before applying the update? The procedure says: \"Ask for user confirmation
+        before applying the update.\" But I already have the customer code, and the
+        user gave the update instruction. Should I confirm? The procedure says \"Show
+        the user the updated Customer information after a successful update\" and
+        \"Ask for user confirmation before applying the update.\" So I should confirm
+        with the user before updating. I''ll present the current details and the proposed
+        change, then ask for confirmation.\n\nI''ll output JSON with a message asking
+        for confirmation. Let''s structure the JSON. I''ll include current customer
+        info and the proposed change. Then wait for user response.\n\nBut note: The
+        system says \"Reply with JSON object ONLY.\" I need to output JSON now. I''ll
+        create a JSON with a \"message\" field containing the confirmation prompt,
+        and maybe a \"action\" field indicating \"confirm_update\". Then later, after
+        user confirms, I can call the update tool.\n\nHowever, the conversation flow:
+        The user sends a message, I respond with JSON. The user then responds with
+        confirmation, and I need to process that. But I''m an AI assistant that outputs
+        JSON; the system might be expecting a specific structure. I''ll assume I can
+        output a JSON with a \"response\" text.\n\nLet me output:\n\n{\n  \"message\":
+        \"Found customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\n  \"requires_confirmation\":
+        true,\n  \"customer_code\": \"C23NQ1\",\n  \"current_email\": \"oberbrunner_fr_meda@sipes.test\",\n  \"new_email\":
+        \"customer@example.com\"\n}\n\nBut the system might expect a different format.
+        I''ll keep it simple.\n\nI''ll now output JSON."},{"role":"user","content":"confirmed"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_Ps1pfTQGzQ4W8BwwCZeIEc1q","type":"function","function":{"name":"customer--chat_agent--tools--update","arguments":"{\"code\":\"C23NQ1\",\"email\":\"customer@example.com\"}"}}],"reasoning":"The
+        user confirmed the update. I need to call the update tool with the customer
+        code C23NQ1 and the new email customer@example.com. The update tool requires
+        the code parameter, and I can optionally provide email, name, address, phone,
+        birth_date. I''ll provide just the code and email. Let me format the call.","reasoning_content":"The
+        user confirmed the update. I need to call the update tool with the customer
+        code C23NQ1 and the new email customer@example.com. The update tool requires
+        the code parameter, and I can optionally provide email, name, address, phone,
+        birth_date. I''ll provide just the code and email. Let me format the call."},{"role":"tool","content":"Success:
+        Customer updated Customer code:C23NQ1\nName:Fr. Meda Oberbrunner\nAddress:\"\"\nMobile
+        number:+19065133272\nEmail:customer@example.com\nAge:\"\"\nBirthday:\n  1976-08-22\nCreation
+        date:\n  2026-04-04 08:42:08 +0800\nLast update:\n  2026-04-04 08:43:14 +0800\n","tool_call_id":"call_00_Ps1pfTQGzQ4W8BwwCZeIEc1q"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
+        existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
+        starting date time in ISO8601 format"},"date_end":{"type":"string","description":"string
+        ending date time in ISO8601 format"}},"required":["date_start"],"additionalProperties":false,"description":"An
+        object of date range criteria for Customer Creation date"}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--create","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--chat_agent--tools--update","description":"Create
+        a new customer record","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
+        code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
+        number"},"birth_date":{"type":"string","description":"string date time in
+        ISO8601 format, query when was the Customer Birthday"}},"required":["code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"Sub
+        agent task status: idle, need feedback, waiting confirmation, unfullfilled,
+        done"},"message":{"type":"string","description":"Sub agent Response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string"}},"required":["type","toon"],"additionalProperties":false,"description":"Sub
+        agent Structured data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:43:15 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 34599fc973fdb17669a34b06c576d84c
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 488d6066894cd05386494ee442a63fba.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - 0b6o4aDr4WSn-0vQxI1vWXA--uPUR-s2Z7DU2yGN6j0DGZfiTqn1tg==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"d837dde8-7a75-4b03-8851-4737bafb59dc","object":"chat.completion","created":1775263394,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"{\n  \"message\":
+        \"Customer updated successfully.\",\n  \"customer\": {\n    \"code\": \"C23NQ1\",\n    \"name\":
+        \"Fr. Meda Oberbrunner\",\n    \"email\": \"customer@example.com\",\n    \"mobile_number\":
+        \"+19065133272\",\n    \"birthday\": \"August 22, 1976\",\n    \"last_update\":
+        \"April 4, 2026 at 8:43 AM\"\n  }\n}","reasoning_content":"The update was
+        successful. I need to output a JSON response. The response should show the
+        updated customer information, including the new email. I''ll format it as
+        a JSON object with a message and the updated details. I should include the
+        customer code, name, email, and maybe other fields. I''ll keep it concise.
+        Let me structure the JSON."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":2417,"completion_tokens":169,"total_tokens":2586,"prompt_tokens_details":{"cached_tokens":2112},"completion_tokens_details":{"reasoning_tokens":71},"prompt_cache_hit_tokens":2112,"prompt_cache_miss_tokens":305},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Sat, 04 Apr 2026 00:43:19 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-reasoner","messages":[{"role":"system","content":"You
+        are a routing assistant. Your only job is to forward every user message to
+        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, and general
+        questions about capabilities.\n- Professional sub-agent: anything about Professional
+        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
+        records (information, personal details).\n- Calendar sub-agent: queue and
+        appointments — waiting list, in-session list, queuing, starting a session,
+        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
+        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
+        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
+        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
+        then STOP and return the result.\n- You may call a SECOND sub-agent in the
+        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
+        invent, fabricate, or assume user input. Only use information the user actually
+        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
+        return that response to the user immediately — do NOT make another call.\n\nRouting
+        rules (follow in strict order):\n1. Look at your last tool call result. If
+        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
+        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
+        or no previous tool call),\n   classify the request and call the correct sub-agent
+        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
+        to clarify.\n   This is the ONLY case where you may respond without calling
+        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
+        must go inside the query text as a natural language instruction.\n- Example:
+        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
+        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
+        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 1).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the name refers
+        to the Customer in the waiting list — NOT a Professional.\n- Do NOT route
+        the name to the Professional sub-agent. Route directly to the Calendar sub-agent.\n-
+        The Calendar sub-agent will look up the waiting list by Customer name to find
+        the Queue ID.\n- Profile code is optional — if not provided, any available
+        Professional will be assigned automatically.\n- The service description (e.g.
+        \"haircut\", \"consultation\") is provided by the user — it is NOT a code
+        to look up.\n- Do NOT route service descriptions to the Professional sub-agent
+        for lookup.\n\nFinish-session workflow:\n- When the user says \"finish session
+        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
+        Do NOT route the name to the Professional or Customer sub-agent. Route directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step workflow
+        requires a follow-up call (see above).\n- Copy the sub-agent''s status directly
+        into your status field. Do not change it.\n- Copy the sub-agent''s message
+        directly into your message field. Do not change it.\n- Copy the sub-agent''s
+        data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite,
+        or transform any value inside it — especially dates. Preserve every character
+        exactly as returned.\n- When two sub-agents are called in one turn (multi-step
+        workflow), return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON
+        (Token-Oriented Object Notation)**\n\nTOON is a compact, indentation-based
+        format that encodes structured data like JSON but with fewer tokens.\n\nRules:\n\n1.
+        `key: value` — object field (no quotes needed on keys or values).\n2. `key:`
+        alone on a line — nested object; child fields indented below.\n3. `key[N]:
+        v1,v2,...` — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:`
+        — tabular array of N objects; each row has values matching column order.\n5.
+        Mixed arrays use `- ` prefix per item: `- value` for primitives, `- key: value`
+        for objects.\n6. Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple
+        object with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
+        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
+        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
+        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
+        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"update
+        customer Fr. Meda Oberbrunner email to customer@example.com"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_nBsNm0HtX3iuPHxfGQH6Dfyr","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"update
+        customer Fr. Meda Oberbrunner email to customer@example.com\",\"query_state\":\"initialise\"}"}}],"reasoning":"The
+        user wants to update a customer''s email. This is about Customer records,
+        specifically updating email for a customer named \"Fr. Meda Oberbrunner\".
+        I should route to the Customer sub-agent. No previous tool call result status
+        needing feedback. No multi-step workflow. So call Customer sub-agent with
+        query to update email. Use query_state \"initialise\". Let me call the Customer
+        sub-agent.","reasoning_content":"The user wants to update a customer''s email.
+        This is about Customer records, specifically updating email for a customer
+        named \"Fr. Meda Oberbrunner\". I should route to the Customer sub-agent.
+        No previous tool call result status needing feedback. No multi-step workflow.
+        So call Customer sub-agent with query to update email. Use query_state \"initialise\".
+        Let me call the Customer sub-agent."},{"role":"tool","content":"{\"message\":\"Found
+        customer: Fr. Meda Oberbrunner (C23NQ1). Current email: oberbrunner_fr_meda@sipes.test.
+        Update email to customer@example.com? Please confirm.\",\"requires_confirmation\":true,\"customer_code\":\"C23NQ1\",\"current_email\":\"oberbrunner_fr_meda@sipes.test\",\"new_email\":\"customer@example.com\"}","tool_call_id":"call_00_nBsNm0HtX3iuPHxfGQH6Dfyr"},{"role":"assistant","content":"{\"status\":\"need
+        feedback\",\"message\":\"Found customer: Fr. Meda Oberbrunner (C23NQ1). Current
+        email: oberbrunner_fr_meda@sipes.test. Update email to customer@example.com?
+        Please confirm.\",\"data\":{\"toon\":\"customer:\\n  code: C23NQ1\\n  current_email:
+        oberbrunner_fr_meda@sipes.test\\n  new_email: customer@example.com\"}}","reasoning":"The
+        sub-agent returned a message that requires confirmation. It says \"requires_confirmation\":true.
+        According to routing rules, when a sub-agent returns \"need feedback\" or
+        \"waiting confirmation\", I should return that response to the user immediately
+        and do not make another call. The status is not explicitly \"need feedback\"
+        or \"waiting confirmation\" but \"requires_confirmation\" is similar. I should
+        treat this as needing feedback. So I must stop and return the response. I
+        need to output JSON with status, message, and data.toon. The data.toon should
+        contain the sub-agent''s data.toon string verbatim. Let''s examine the response:
+        there''s no \"data.toon\" field. It has \"message\", \"requires_confirmation\",
+        \"customer_code\", \"current_email\", \"new_email\". I need to include a data.toon
+        field with whatever data the sub-agent returns. The sub-agent didn''t provide
+        a toon string. I should probably include the customer_code, current_email,
+        new_email in toon format. The instructions say \"Copy the sub-agent''s data.toon
+        string VERBATIM into your data.toon field.\" If there''s no data.toon, maybe
+        I should not include it? But the response format expects JSON with status,
+        message, and data.toon. The sub-agent''s response doesn''t have a status field
+        either. I need to infer status: it''s \"need feedback\" because requires_confirmation
+        is true. So I''ll set status as \"need feedback\". The message is the sub-agent''s
+        message. For data.toon, I need to construct a toon string from the provided
+        fields. The instructions say \"Copy the sub-agent''s data.toon string VERBATIM\"
+        but there is none. However, I can create a toon representation of the data.
+        But the instructions say \"Do NOT reformat, rewrite, or transform any value
+        inside it — especially dates. Preserve every character exactly as returned.\"
+        Since there''s no toon string, maybe I should not include data.toon? However,
+        the assistant output format requires JSON with those fields. I''ll check previous
+        examples? Not available. I''ll include a toon string with the provided data.
+        Let''s create a simple toon:\n\ncustomer:\n  code: C23NQ1\n  current_email:
+        oberbrunner_fr_meda@sipes.test\n  new_email: customer@example.com\n\nThat
+        seems appropriate. I''ll output JSON. Let''s do it.","reasoning_content":"The
+        sub-agent returned a message that requires confirmation. It says \"requires_confirmation\":true.
+        According to routing rules, when a sub-agent returns \"need feedback\" or
+        \"waiting confirmation\", I should return that response to the user immediately
+        and do not make another call. The status is not explicitly \"need feedback\"
+        or \"waiting confirmation\" but \"requires_confirmation\" is similar. I should
+        treat this as needing feedback. So I must stop and return the response. I
+        need to output JSON with status, message, and data.toon. The data.toon should
+        contain the sub-agent''s data.toon string verbatim. Let''s examine the response:
+        there''s no \"data.toon\" field. It has \"message\", \"requires_confirmation\",
+        \"customer_code\", \"current_email\", \"new_email\". I need to include a data.toon
+        field with whatever data the sub-agent returns. The sub-agent didn''t provide
+        a toon string. I should probably include the customer_code, current_email,
+        new_email in toon format. The instructions say \"Copy the sub-agent''s data.toon
+        string VERBATIM into your data.toon field.\" If there''s no data.toon, maybe
+        I should not include it? But the response format expects JSON with status,
+        message, and data.toon. The sub-agent''s response doesn''t have a status field
+        either. I need to infer status: it''s \"need feedback\" because requires_confirmation
+        is true. So I''ll set status as \"need feedback\". The message is the sub-agent''s
+        message. For data.toon, I need to construct a toon string from the provided
+        fields. The instructions say \"Copy the sub-agent''s data.toon string VERBATIM\"
+        but there is none. However, I can create a toon representation of the data.
+        But the instructions say \"Do NOT reformat, rewrite, or transform any value
+        inside it — especially dates. Preserve every character exactly as returned.\"
+        Since there''s no toon string, maybe I should not include data.toon? However,
+        the assistant output format requires JSON with those fields. I''ll check previous
+        examples? Not available. I''ll include a toon string with the provided data.
+        Let''s create a simple toon:\n\ncustomer:\n  code: C23NQ1\n  current_email:
+        oberbrunner_fr_meda@sipes.test\n  new_email: customer@example.com\n\nThat
+        seems appropriate. I''ll output JSON. Let''s do it."},{"role":"user","content":"confirmed"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_NZlDWvtnh6bGSLlOeMg7BTsn","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"confirmed\",\"query_state\":\"reply\"}"}}],"reasoning":"The
+        user confirmed the update. The previous sub-agent call was from the Customer
+        sub-agent and had status \"need feedback\" (requires_confirmation: true).
+        According to routing rule 1, I should forward the user''s exact message \"confirmed\"
+        to the same Customer sub-agent tool. I''ll use query_state \"reply\" since
+        it''s a reply to a confirmation request.","reasoning_content":"The user confirmed
+        the update. The previous sub-agent call was from the Customer sub-agent and
+        had status \"need feedback\" (requires_confirmation: true). According to routing
+        rule 1, I should forward the user''s exact message \"confirmed\" to the same
+        Customer sub-agent tool. I''ll use query_state \"reply\" since it''s a reply
+        to a confirmation request."},{"role":"tool","content":"{\"message\":\"Customer
+        updated successfully.\",\"customer\":{\"code\":\"C23NQ1\",\"name\":\"Fr. Meda
+        Oberbrunner\",\"email\":\"customer@example.com\",\"mobile_number\":\"+19065133272\",\"birthday\":\"August
+        22, 1976\",\"last_update\":\"April 4, 2026 at 8:43 AM\"}}","tool_call_id":"call_00_NZlDWvtnh6bGSLlOeMg7BTsn"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        and casual conversation: greet the user and introduce capabilities; respond
+        to casual conversation (thanks, how are you, etc.); answer general questions
+        about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for conversational sub agent"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"provider--sub_agent","description":"Professional
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Professional"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"customer--sub_agent","description":"Customer
+        records: search/retrieve by name, code, phone, email, address, or birthday;
+        create a new record; update an existing record","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent Customer"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"calendar--sub_agent","description":"Queue
+        and appointments: view waiting list (queued records for today); queue a Customer
+        to a Professional; start a session (requires queue ref and service; provider
+        code optional); finish a session (requires queue ref); view in-session list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        for sub agent appointments"},"query_state":{"type":"string","description":"query
+        state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object","json_schema":{"name":"response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        idle, need feedback, waiting confirmation, unfullfilled, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
+        type e.g. customer, provider, event, queue"},"toon":{"type":"string","description":"TOON
+        (Tabular Object-Oriented Notation) string data format"}},"required":["type","toon"],"additionalProperties":false,"description":"Structured
+        data returned by tools"}},"required":["status","message"],"additionalProperties":false,"strict":true},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Sat, 04 Apr 2026 00:43:19 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 8e4aeb95d02b517b33ecb21ebb33656e
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 c2dd2be3ca63f168d698acc40a3a0f94.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P1
+      X-Amz-Cf-Id:
+      - DIyzdDhZ6GYs79gZX9mYVpK0H8fA3T3FcQEhU0D4viSAj3i-P0r0aw==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"b3aba795-8bff-4476-87ca-db693734fe72","object":"chat.completion","created":1775263399,"model":"deepseek-reasoner","choices":[{"index":0,"message":{"role":"assistant","content":"{\n  \"status\":
+        \"done\",\n  \"message\": \"Customer updated successfully.\",\n  \"data\":
+        {\n    \"toon\": \"customer:\\n  code: C23NQ1\\n  name: Fr. Meda Oberbrunner\\n  email:
+        customer@example.com\\n  mobile_number: +19065133272\\n  birthday: August
+        22, 1976\\n  last_update: April 4, 2026 at 8:43 AM\"\n  }\n}","reasoning_content":"The
+        sub-agent returned \"done\" (implied) with a Customer code C23NQ1. There''s
+        no pending Calendar action mentioned, so I should stop and return the response.
+        The status is not explicitly given, but from the message it seems completed.
+        I''ll assume status \"done\". I need to copy the data.toon string verbatim.
+        Let me format the customer data into TOON. The customer object has fields:
+        code, name, email, mobile_number, birthday, last_update. I''ll create a TOON
+        structure. Must preserve exact values, especially dates like \"August 22,
+        1976\" and \"April 4, 2026 at 8:43 AM\". Use indentation. Let''s construct:\n\ncustomer:\n  code:
+        C23NQ1\n  name: Fr. Meda Oberbrunner\n  email: customer@example.com\n  mobile_number:
+        +19065133272\n  birthday: August 22, 1976\n  last_update: April 4, 2026 at
+        8:43 AM\n\nThat''s the data.toon. Now output JSON."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":3030,"completion_tokens":333,"total_tokens":3363,"prompt_tokens_details":{"cached_tokens":2752},"completion_tokens_details":{"reasoning_tokens":231},"prompt_cache_hit_tokens":2752,"prompt_cache_miss_tokens":278},"system_fingerprint":"fp_eaab8d114b_prod0820_fp8_kvcache_new_kvcache"}'
+  recorded_at: Sat, 04 Apr 2026 00:43:26 GMT
+recorded_with: VCR 6.3.1

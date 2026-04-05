@@ -25,6 +25,7 @@ module Calendar
 
         if event.valid?(:queue) && event.save(context: :queue)
           event.create_activity(activity, owner: @chat.account, recipient: to_owner)
+          broadcast_customers_today([customer.id])
           <<~SUCCESS
           Success:
           #{customer.full_name} queued

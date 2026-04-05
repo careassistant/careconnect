@@ -380,7 +380,7 @@ flowchart TD
 | `Calendar::ChatAgent::Tools::Queue` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/queue.rb` | Queues a customer to a provider or the organization pool. Handles duplicate detection and reassignment. |
 | `Calendar::ChatAgent::Tools::WaitingList` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/waiting_list.rb` | Lists today's queued (upcoming) events. Supports filtering by customer code or name. |
 | `Calendar::ChatAgent::Tools::StartSession` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/start_session.rb` | Transitions a queued event to in-session. Resolves provider (specific or auto-assign idle). Prevents double-booking a provider. |
-| `Calendar::ChatAgent::Tools::FinishSession` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/finish_session.rb` | Transitions an in-session event to occured (finished). Records `ends_at` and recomputes duration. |
+| `Calendar::ChatAgent::Tools::FinishSession` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/finish_session.rb` | Transitions an in-session event to occured (finished). Records `ends_at` and recomputes duration. Enqueues `Calendar::CheckoutOrderJob` to move the associated commerce order to `checking_out` — the sale stays open for cashier add-ons before `Commerce::FinalizeOrderJob` completes it. |
 | `Calendar::ChatAgent::Tools::InSessionList` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/in_session_list.rb` | Lists today's in-session events. Supports filtering by customer code or name. |
 
 ---
