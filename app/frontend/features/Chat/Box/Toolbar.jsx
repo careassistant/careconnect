@@ -8,9 +8,10 @@ import { QueueIcon } from "./QueueIcon";
 import { useCareApp, filterCustomersByBookings, filterOrdersByStatus } from "../CareAppContext"
 import { CheckingOutOrdersDropup } from "./CheckingOutOrdersDropup"
 import { QueuedCustomersDropup } from "./QueuedCustomersDropup"
+import { ProvidersDropup } from "./ProvidersDropup"
 import { create_console_log } from '@/console_log'
 
-const console_log = create_console_log(false, 'toolbar')
+const console_log = create_console_log(true, 'toolbar')
 
 function useEditorHasText() {
   const [editor] = useLexicalComposerContext();
@@ -64,7 +65,7 @@ export function Toolbar() {
   const hasText = useEditorHasText();
   const isNearBottom = useIsNearBottom();
   const showClear = hasText && isNearBottom;
-  const { customers, orders } = useCareApp();
+  const { customers, orders, providers } = useCareApp();
 
   const queued_in_progress_customers = useMemo(
     () => filterCustomersByBookings(customers, ['Upcoming', 'In session'], (booking, _customer) => booking),
@@ -80,8 +81,16 @@ export function Toolbar() {
   const cashRegisterRef = useRef(null)
   const [queueOpen, setQueueOpen] = useState(false)
   const queueRef = useRef(null)
+  const [providersOpen, setProvidersOpen] = useState(false)
+  const providersRef = useRef(null)
 
-  console_log({ customers, orders, checking_out_orders }, queued_in_progress_customers.toJS())
+  console_log({
+    customers,
+    orders,
+    checking_out_orders,
+    queued_in_progress_customers: queued_in_progress_customers.toJS(),
+    providers
+  })
 
   useEffect(() => {
     if (!ordersOpen) return
@@ -104,6 +113,17 @@ export function Toolbar() {
     document.addEventListener("mousedown", handleOutsideClick)
     return () => document.removeEventListener("mousedown", handleOutsideClick)
   }, [queueOpen])
+
+  useEffect(() => {
+    if (!providersOpen) return
+    function handleOutsideClick(e) {
+      if (providersRef.current && !providersRef.current.contains(e.target)) {
+        setProvidersOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick)
+    return () => document.removeEventListener("mousedown", handleOutsideClick)
+  }, [providersOpen])
 
   function handleClear(e) {
     e.preventDefault();
@@ -157,14 +177,21 @@ export function Toolbar() {
         )}
       </div>
       <div className="w-px h-6 bg-zinc-400/30 dark:bg-zinc-500/30" />
-      <button
-        type="button"
-        title="Service professional"
-        className="flex size-16 items-center justify-center rounded-xl text-teal-500 dark:text-teal-400 hover:bg-white/30 dark:hover:bg-zinc-700/40 transition"
-        onMouseDown={(e) => e.preventDefault()}
-      >
-        <IdentificationIcon className="size-12" />
-      </button>
+      <div ref={providersRef} className="relative">
+        <BadgeButton
+          type="button"
+          title="Service professional"
+          badge={providers.size}
+          className="flex size-16 items-center justify-center rounded-xl text-teal-500 dark:text-teal-400 hover:bg-white/30 dark:hover:bg-zinc-700/40 transition"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => providers.size >= 1 && setProvidersOpen(o => !o)}
+        >
+          <IdentificationIcon className="size-12" />
+        </BadgeButton>
+        {providersOpen && providers.size >= 1 && (
+          <ProvidersDropup providers={providers} />
+        )}
+      </div>
       <div className="w-px h-6 bg-zinc-400/30 dark:bg-zinc-500/30" />
       <button
         type="button"

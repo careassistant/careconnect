@@ -1,16 +1,8 @@
 import { useRef } from "react"
+import { formatTime } from "./timeUtils"
 
 const WARN_MINUTES = 15
 const URGENT_MINUTES = 30
-
-function formatTime(isoString) {
-  if (!isoString) return null
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(isoString))
-}
 
 function waitingMinutes(isoString) {
   if (!isoString) return 0

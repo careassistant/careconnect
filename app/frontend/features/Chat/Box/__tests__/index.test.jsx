@@ -87,6 +87,36 @@ const QUEUED_CUSTOMERS = new List([
   },
 ])
 
+// Provider list for seeding
+const PROVIDERS = new List([
+  {
+    name: "Theo Christiansen",
+    code: "P9R7Y",
+    availability: "busy",
+    in_progress_queue: {
+      "Position #": 2,
+      "Queue ID": "MRXiE",
+      "Customer full name": "John",
+      "Customer code": "CM1YE",
+      "Pro code": "P9R7Y",
+      "Pro full name": "Theo Christiansen",
+      "Waiting since": "",
+      "In Session since": "2026-04-05T13:32:45+08:00",
+      "Finished At": "",
+      "Service": "Haircut",
+      "Session duration": "",
+      "Queue status": "In session",
+      "Last update": "2026-04-05T13:32:45.961+08:00",
+    },
+  },
+  {
+    name: "Zenia Paucek",
+    code: "PMWLK",
+    availability: "available",
+    in_progress_queue: null,
+  },
+]);
+
 // Orders checking out
 const CHECKING_OUT_ORDERS = new List([
   {
@@ -863,6 +893,88 @@ describe("ChatBox", () => {
 
         fireEvent.mouseDown(document.body);
         expect(screen.queryByText("Queue")).not.toBeInTheDocument();
+      });
+    });
+
+    describe("providers badge count", () => {
+      function showToolbar() {
+        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
+        act(() => { focusHandler(); });
+      }
+
+      it("shows no badge when providers is empty", () => {
+        renderChatBox();
+        showToolbar();
+
+        expect(
+          within(screen.getByTitle("Service professional")).queryByText(/^\d+$/),
+        ).not.toBeInTheDocument();
+      });
+
+      it("shows badge with providers.size when providers are seeded", () => {
+        renderChatBox({}, { providers: PROVIDERS });
+        showToolbar();
+
+        expect(
+          within(screen.getByTitle("Service professional")).getByText("2"),
+        ).toBeInTheDocument();
+      });
+    });
+
+    describe("providers drop-up", () => {
+      function showToolbar() {
+        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
+        act(() => { focusHandler(); });
+      }
+
+      it("does not open drop-up when there are no providers", () => {
+        renderChatBox();
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Service professional"));
+
+        expect(screen.queryByText("Providers")).not.toBeInTheDocument();
+      });
+
+      it("opens drop-up when service professional is clicked with providers seeded", () => {
+        renderChatBox({}, { providers: PROVIDERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Service professional"));
+
+        expect(screen.getByText("Providers")).toBeInTheDocument();
+      });
+
+      it("shows provider names in the drop-up", () => {
+        renderChatBox({}, { providers: PROVIDERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Service professional"));
+
+        expect(screen.getByText("Theo Christiansen")).toBeInTheDocument();
+        expect(screen.getByText("Zenia Paucek")).toBeInTheDocument();
+      });
+
+      it("toggles drop-up closed on second click", () => {
+        renderChatBox({}, { providers: PROVIDERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Service professional"));
+        expect(screen.getByText("Providers")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByTitle("Service professional"));
+        expect(screen.queryByText("Providers")).not.toBeInTheDocument();
+      });
+
+      it("closes drop-up when clicking outside", () => {
+        renderChatBox({}, { providers: PROVIDERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Service professional"));
+        expect(screen.getByText("Providers")).toBeInTheDocument();
+
+        fireEvent.mouseDown(document.body);
+        expect(screen.queryByText("Providers")).not.toBeInTheDocument();
       });
     });
   });

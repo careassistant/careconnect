@@ -17,6 +17,10 @@ export function filterOrdersByStatus(orders, order_status) {
   return orders.filter(order => order.status == order_status )
 }
 
+export function filterProvidersByAvailability(providers, availability_status) {
+  return providers.filter(pro => pro.availability == availability_status )
+}
+
 export function CareAppProvider({ children }) {
   const [products, setProducts] = useState(new List([]))
   const [orders, setOrders] = useState(new List([]))

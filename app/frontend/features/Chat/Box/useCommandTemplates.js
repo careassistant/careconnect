@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { create_console_log } from '@/console_log'
-import { useCareApp, filterCustomersByBookings } from "../CareAppContext"
+import { useCareApp, filterCustomersByBookings, filterProvidersByAvailability } from "../CareAppContext"
 
 const console_log = create_console_log(false, 'use-command-templates')
 
@@ -9,7 +9,8 @@ export function useCommandTemplates() {
 
   const waiting_customers = filterCustomersByBookings(customers, "Upcoming").toJS()
   const in_session_customers = filterCustomersByBookings(customers, "In session").toJS()
-  const available_providers = providers.map( pro => [pro.name, pro.code].join(' ')).toJS()
+  const available_providers = filterProvidersByAvailability(providers, "available")
+    .map( pro => [pro.name, pro.code].join(' ')).toJS()
 
   console_log({waiting_customers, in_session_customers})
 
