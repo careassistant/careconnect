@@ -16,9 +16,7 @@ def reset_chat
 end
 
 def chat_messages_tool_calls
-  messages = chat.all_messages.pluck(:created_at, :content, :content_raw).map(&:compact)
-  tool_calls = chat.all_tool_calls.pluck(:created_at, :name, :arguments)
-  (messages + tool_calls).sort_by(&:first)
+  chat.all_messages_and_tool_calls
 end
 
 def chat!

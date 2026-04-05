@@ -90,7 +90,9 @@ module Assistant
       def apply_env_llm_provider(mistral: "mistral-large-latest", deepseek: "deepseek-reasoner")
         case ENV.fetch("LLM_PROVIDER", "MISTRAL")
         when "MISTRAL"
+          # NOTE: https://mistral.ai/pricing#api
           model mistral, provider: :mistral, assume_model_exists: true
+          # params cache_control: { type: 'ephemeral' }
         when "DEEPSEEK"
           model deepseek, provider: :deepseek, assume_model_exists: true
           params(response_format: { type: 'json_object' })

@@ -17,8 +17,7 @@ module Assistant
 
     schema Response
 
-    apply_env_llm_provider
-    # params cache_control: { type: 'ephemeral' }
+    apply_env_llm_provider(mistral: "mistral-small-4")
 
     tools do
       [

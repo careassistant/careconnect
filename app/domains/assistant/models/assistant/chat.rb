@@ -40,6 +40,12 @@ module Assistant
       ToolCall.where(assistant_message: all_messages).reorder(created_at: :asc, id: :asc)
     end
 
+    def all_messages_and_tool_calls
+      messages = all_messages.pluck(:created_at, :content, :content_raw).map(&:compact)
+      tool_calls = all_tool_calls.pluck(:created_at, :name, :arguments)
+      (messages + tool_calls).sort_by(&:first)
+    end
+
     def compact_needed?
       assistant_messages.where.not(role: %w[system app summary]).count > COMPACT_THRESHOLD
     end

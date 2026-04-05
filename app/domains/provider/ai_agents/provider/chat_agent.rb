@@ -10,8 +10,7 @@ module Provider
       "update an existing record"
     ].freeze
 
-    # params cache_control: { type: 'ephemeral' }
-    apply_env_llm_provider(mistral: "mistral-medium-2505")
+    apply_env_llm_provider(mistral: "mistral-small-latest")
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Provider.t(:term)} records.

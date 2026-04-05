@@ -85,6 +85,10 @@ module WorkingHourSchedule
       def book(datetime, duration: 1.hour.to_i)
         build(starts_at: datetime, duration: duration)
       end
+
+      def in_progress_event
+        status_in_session.first
+      end
     end
 
     has_many :working_hours, class_name: "Calendar::WorkingHour", as: :owner, dependent: :destroy do

@@ -15,7 +15,7 @@ module Provider
       (response.content.to_json)
     rescue => e
       reset_sub_agent!
-      ({tool: name, error: e.message}.to_json)
+      halt({tool: name, error: e.message}.to_json)
     end
 
     def find_sub_agent(&)

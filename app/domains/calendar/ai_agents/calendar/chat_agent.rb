@@ -12,7 +12,7 @@ module Calendar
       "view in-session list"
     ].freeze
 
-    apply_env_llm_provider
+    apply_env_llm_provider(mistral: "mistral-small-4")
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their queue and appointments.

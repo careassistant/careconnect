@@ -91,6 +91,10 @@ module Calendar
       def broadcast_customers_today(customer_ids = [])
         Assistant::SendCustomersTodayJob.perform_later(customer_ids)
       end
+
+      def broadcast_providers_availability
+        Assistant::SendAvailableProvidersJob.perform_later
+      end
     end
   end
 end

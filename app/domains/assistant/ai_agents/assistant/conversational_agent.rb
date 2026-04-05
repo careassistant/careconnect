@@ -8,7 +8,8 @@ module Assistant
       "answer general questions about what the assistant can do"
     ].freeze
 
-    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    temperature 0.5
+    apply_env_llm_provider(mistral: "mistral-medium-2505")
 
     instructions <<~PROMPT
       You are Care Connect, a friendly assistant.
