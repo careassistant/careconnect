@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useCareApp } from "./CareAppContext"
 import { formatMoney } from "./moneyUtils"
@@ -18,7 +19,51 @@ function LineItem({ item }) {
   )
 }
 
-function OrderRow({ order }) {
+function ProductPicker({ items, onAdd }) {
+  const [query, setQuery] = useState("")
+  const filtered = items.filter(p => p.name.toLowerCase().includes(query.toLowerCase()))
+
+  return (
+    <div className="mt-2 rounded-xl border border-zinc-200 dark:border-zinc-700/60 overflow-hidden">
+      <div className="px-3 py-1.5 border-b border-zinc-100 dark:border-zinc-700/60">
+        <input
+          type="text"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Search..."
+          autoFocus
+          className="w-full text-xs bg-transparent outline-none text-zinc-700 dark:text-zinc-300 placeholder-zinc-400"
+        />
+      </div>
+      <div className="max-h-36 overflow-y-auto">
+        {filtered.length === 0 ? (
+          <p className="px-3 py-2 text-xs text-zinc-400 italic">No results</p>
+        ) : filtered.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onAdd(item)}
+            className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-zinc-50 dark:hover:bg-zinc-700/40 transition"
+          >
+            <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate">{item.name}</span>
+            <span className="text-xs font-medium tabular-nums text-teal-600 dark:text-teal-400 flex-shrink-0">
+              {formatMoney(item.price)}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function OrderRow({ order, catalogItems }) {
+  const [pickerOpen, setPickerOpen] = useState(false)
+
+  function handleAdd(item) {
+    // TODO: POST /orders/:id/line_items
+    setPickerOpen(false)
+  }
+
   return (
     <div className="px-4 py-3 border-b border-zinc-100 dark:border-zinc-700/60 last:border-0">
       <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -33,6 +78,17 @@ function OrderRow({ order }) {
         ? order.line_items.map(item => <LineItem key={item.id} item={item} />)
         : <span className="text-xs text-zinc-400 italic">No line items</span>
       }
+      <button
+        type="button"
+        onClick={() => setPickerOpen(prev => !prev)}
+        className="mt-2 flex items-center gap-1 text-xs text-teal-500 hover:text-teal-600 dark:hover:text-teal-400 transition"
+      >
+        <span className="text-sm leading-none">{pickerOpen ? "−" : "+"}</span>
+        Add product
+      </button>
+      {pickerOpen && (
+        <ProductPicker items={catalogItems} onAdd={handleAdd} />
+      )}
     </div>
   )
 }
@@ -40,46 +96,108 @@ function OrderRow({ order }) {
 export function OrderCheckoutPanel() {
   const { orderIds } = useParams()
   const navigate = useNavigate()
-  const { orders } = useCareApp()
+  const { orders, products, services } = useCareApp()
+  const [recipient, setRecipient] = useState("")
+  const [touched, setTouched] = useState(false)
 
   const ids = new Set(orderIds ? orderIds.split(',').map(String) : [])
   const checkoutOrders = orders.filter(o => ids.has(o.id)).toArray()
   const grandTotalCents = checkoutOrders.reduce((sum, o) => sum + o.total.cents, 0)
   const currencyIso = checkoutOrders[0]?.total?.currency_iso ?? "PHP"
 
+  const catalogItems = [
+    ...products.toArray(),
+    ...services.toArray(),
+  ]
+
+  const isMultiOrder = checkoutOrders.length > 1
+  const autoRecipient = checkoutOrders[0]?.customer?.["Name"] ?? null
+  const payDisabled = isMultiOrder && recipient.trim() === ""
+
+  function handlePay() {
+    if (payDisabled) {
+      setTouched(true)
+      return
+    }
+    // TODO: payment implementation
+  }
+
+  const recipientInvalid = isMultiOrder && touched && recipient.trim() === ""
+
   return (
-    <div className="flex flex-col h-full rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 shadow-xl overflow-hidden">
+    <div className="flex flex-col h-full">
+      <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 shadow-xl overflow-hidden">
+      {/* Header */}
       <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-          Checkout
-        </span>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-teal-500">{checkoutOrders.length}</span>
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
-            aria-label="Close checkout"
-          >
-            ×
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        {checkoutOrders.map(order => <OrderRow key={order.id} order={order} />)}
-      </div>
-
-      <div className="px-4 py-3 border-t border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-        <div>
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">Grand total</p>
-          <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 tabular-nums">
-            {formatMoney({ cents: grandTotalCents, currency_iso: currencyIso })}
-          </p>
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Checkout
+          </span>
+          <span className="inline-flex items-center justify-center size-4 rounded-full bg-teal-500 text-white text-[10px] font-bold leading-none">
+            {checkoutOrders.length}
+          </span>
         </div>
         <button
           type="button"
-          disabled
+          onClick={() => navigate('/')}
+          className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
+          aria-label="Close checkout"
+        >
+          ×
+        </button>
+      </div>
+
+      {/* Order list */}
+      <div className="flex-1 overflow-y-auto">
+        {checkoutOrders.map(order => (
+          <OrderRow key={order.id} order={order} catalogItems={catalogItems} />
+        ))}
+      </div>
+
+      {/* Bill to */}
+      <div className="px-4 py-3 border-t border-zinc-200/60 dark:border-zinc-700/60 flex-shrink-0">
+        <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-1.5">Bill to</p>
+        {isMultiOrder ? (
+          <>
+            <input
+              type="text"
+              value={recipient}
+              onChange={e => setRecipient(e.target.value)}
+              onBlur={() => setTouched(true)}
+              placeholder="Recipient name"
+              className={`w-full rounded-lg px-3 py-1.5 text-sm bg-zinc-100 dark:bg-zinc-700/60 text-zinc-800 dark:text-zinc-100 placeholder-zinc-400 outline-none transition border ${
+                recipientInvalid
+                  ? "border-red-400 dark:border-red-500"
+                  : "border-transparent focus:border-teal-400 dark:focus:border-teal-500"
+              }`}
+            />
+            {recipientInvalid && (
+              <p className="mt-1 text-xs text-red-400">Recipient name is required</p>
+            )}
+          </>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-700/60 px-3 py-1.5 text-sm text-zinc-600 dark:text-zinc-300">
+            {autoRecipient ?? "—"}
+            <span className="text-xs text-zinc-400">(auto)</span>
+          </span>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="px-4 py-3 border-t border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
+        <p className="text-xs text-zinc-400 dark:text-zinc-500">Grand total</p>
+        <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 tabular-nums">
+          {formatMoney({ cents: grandTotalCents, currency_iso: currencyIso })}
+        </p>
+      </div>
+      </div>
+
+      {/* Pay button — outside the card */}
+      <div className="flex justify-end pt-3">
+        <button
+          type="button"
+          onClick={handlePay}
+          disabled={payDisabled}
           className="px-5 py-1.5 rounded-xl text-sm font-semibold bg-teal-500 text-white hover:bg-teal-600 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
           Pay

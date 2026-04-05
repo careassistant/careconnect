@@ -68,7 +68,7 @@ module Commerce
     end
 
     def hashid
-      suffix = Hashids.new(id.to_s, 8, CodeHashids::CODE_CHARSET).encode(created_at.to_f)
+      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
       ['I', suffix].compact.join
     end
 
