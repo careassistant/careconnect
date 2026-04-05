@@ -87,12 +87,12 @@ module Assistant
         create(agent: name, account:, parent:)
       end
 
-      def apply_env_llm_provider
+      def apply_env_llm_provider(mistral: "mistral-large-latest", deepseek: "deepseek-reasoner")
         case ENV.fetch("LLM_PROVIDER", "MISTRAL")
         when "MISTRAL"
-          model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+          model mistral, provider: :mistral, assume_model_exists: true
         when "DEEPSEEK"
-          model "deepseek-reasoner", provider: :deepseek, assume_model_exists: true
+          model deepseek, provider: :deepseek, assume_model_exists: true
           params(response_format: { type: 'json_object' })
         end
       end

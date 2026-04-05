@@ -6,42 +6,42 @@ http_interactions:
     body:
       encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
-        greetings (hello, hi, thanks, how are you), casual conversation, and general
-        questions about capabilities.\n- Professional sub-agent: anything about Professional
-        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
-        records (information, personal details).\n- Calendar sub-agent: queue and
-        appointments — waiting list, in-session list, queuing, starting a session,
-        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
-        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
-        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
-        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
-        then STOP and return the result.\n- You may call a SECOND sub-agent in the
-        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
-        invent, fabricate, or assume user input. Only use information the user actually
-        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
-        return that response to the user immediately — do NOT make another call.\n\nRouting
-        rules (follow in strict order):\n1. Look at your last tool call result. If
-        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
-        the user''s current message to that SAME sub-agent tool. Pass the user''s
-        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
-        a multi-step workflow is in progress and a Customer or Professional sub-agent
-        returns \"done\" with a code,\n   check if there is a pending Calendar action.
-        If yes, call the Calendar sub-agent immediately\n   with the resolved code
-        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
-        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
-        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
-        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
-        or no previous tool call),\n   classify the request and call the correct sub-agent
-        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
-        to clarify.\n   This is the ONLY case where you may respond without calling
-        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
-        must go inside the query text as a natural language instruction.\n- Example:
-        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
-        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
-        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        are a workflow orchestrator. Your job is to coordinate sub-agent tools to
+        fulfill user requests.\nOrchestration means delegating to sub-agents — you
+        never reason or answer directly. ALWAYS call a sub-agent tool.\n\nAvailable
+        sub-agents:\n- Conversational sub-agent: greetings (hello, hi, thanks, how
+        are you), casual conversation, and general questions about capabilities.\n-
+        Professional sub-agent: anything about Professional records (profiles or \"pro\").\n-
+        Customer sub-agent: anything about Customer records (information, personal
+        details).\n- Calendar sub-agent: queue and appointments — waiting list, in-session
+        list, queuing, starting a session, finishing a session.\n  The Calendar sub-agent
+        requires codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\"
+        (e.g. P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Queue ID is
+        alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call
+        a sub-agent tool ONCE per user message, then STOP and return the result.\n-
+        You may call a SECOND sub-agent in the same turn ONLY when a multi-step workflow
+        requires it (see below).\n- NEVER invent, fabricate, or assume user input.
+        Only use information the user actually provided.\n- When a sub-agent returns
+        \"need feedback\" or \"waiting confirmation\", return that response to the
+        user immediately — do NOT make another call.\n\nRouting rules (follow in strict
+        order):\n1. Look at your last tool call result. If its status was \"need feedback\"
+        or \"waiting confirmation\",\n   forward the user''s current message to that
+        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
+        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
+        and a Customer or Professional sub-agent returns \"done\" with a code,\n   check
+        if there is a pending Calendar action. If yes, call the Calendar sub-agent
+        immediately\n   with the resolved code (see Multi-step workflows below).\n   IMPORTANT:
+        When the Calendar sub-agent itself returns \"done\", the workflow is FINISHED.\n   Do
+        NOT make any further sub-agent calls — STOP and return the Calendar sub-agent''s
+        response.\n3. If no sub-agent conversation is in progress (status was \"done\",
+        \"idle\", or no previous tool call),\n   classify the request and call the
+        correct sub-agent tool.\n4. If you truly cannot determine which sub-agent
+        to use, ask the user to clarify.\n   This is the ONLY case where you may respond
+        without calling a tool.\n\nHow to call sub-agents:\n- All information (codes,
+        names, details) must go inside the query text as a natural language instruction.\n-
+        Example: query=\"finish session WW9iE\" or query=\"start session WW9iE with
+        P5MX8, service: haircut\"\n- Do NOT pass codes as separate parameters — only
+        use the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
         requests a Calendar action (queue, start session, or finish session) using
         names instead of codes:\n- First check your conversation history for codes
         that were already returned (e.g. from a previous waiting list or in-session
@@ -139,7 +139,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:26 GMT
+      - Sun, 05 Apr 2026 01:51:47 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -147,34 +147,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5346-dabd-7505-a05d-29b30fa9d764'
+      - '019d5b56-c3d1-7fd6-92d7-68fff21b4bd5'
       X-Kong-Request-Id:
-      - '019d5346-dabd-7505-a05d-29b30fa9d764'
+      - '019d5b56-c3d1-7fd6-92d7-68fff21b4bd5'
       X-Ratelimit-Limit-Tokens-Minute:
       - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49984064'
+      - '49985013'
       X-Ratelimit-Tokens-Query-Cost:
-      - '59'
+      - '52'
       X-Ratelimit-Limit-Req-Minute:
       - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2147'
+      - '2137'
       X-Envoy-Upstream-Service-Time:
-      - '936'
+      - '1192'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '937'
+      - '1193'
       X-Kong-Proxy-Latency:
-      - '10'
+      - '272'
       Set-Cookie:
-      - __cf_bm=yOE40Mh_3Yv3bP3nPkfUW1BJcgjkyo5wHbhusHdq_K8-1775218645.5600262-1.0.1.1-umUkv_KsRxq.QfHes58KAY_uv7uicWXWYxgSA8jn_9nm9EVVvNNRBBbJ330zwhpJ7DMOp.4_9N8xac3XeffvCOseO6eYEOiPk0MrUgKg_cLwx7gawZzsh.fiueseefKp;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:26
+      - __cf_bm=CGwfY9o6kih.QX61P0J6wss07ebokzAYVB54NCzQieY-1775353905.9839144-1.0.1.1-a6Umz6QVkR5Py5SIBjhzSyBWFX7Vw64sp0R0YF.jwHYWJjTCgNgzvbhYhQWGvI54nvc36FQooYAyN26m7ve1xgAJUnyv8WxqKBZWw3e3CPVZr1_3FBCfSWzJqXeDI5A1;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:21:47
         GMT
-      - _cfuvid=dHAsrs8ztEj2D.u3m5AiM8GuMJGWYcsmKdUgIBknvfU-1775218645.5600262-1.0.1.1-6kc2AMvH8IPKO8Q9klfGOkKf53Fs0gqiJa_QGPdEh.U;
+      - _cfuvid=Txmwf9pHlArJzVlafiABKduRdkFWB11Kppf6UInlFiQ-1775353905.9839144-1.0.1.1-RvKdhlfJuy9lq1TLy2wHPe2UQJEnGOOzp2dR1OW.tI8;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -183,20 +183,20 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9e680296b8ecfec7-MNL
+      - 9e74e8d86c0afee3-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"c923e92799264738b2ced65d18c70d83","created":1775218645,"model":"mistral-large-latest","usage":{"prompt_tokens":2297,"total_tokens":2322,"completion_tokens":25,"prompt_tokens_details":{"cached_tokens":2263}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"V8luMEoB3","function":{"name":"provider--sub_agent","arguments":"{\"query\":
+      string: '{"id":"43478f6735d740949b24f1e3f1bf0842","created":1775353906,"model":"mistral-large-latest","usage":{"prompt_tokens":2306,"total_tokens":2331,"completion_tokens":25,"prompt_tokens_details":{"cached_tokens":2279}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"JGSAxCsmN","function":{"name":"provider--sub_agent","arguments":"{\"query\":
         \"Create a new Professional record.\", \"query_state\": \"initialise\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:26 GMT
+  recorded_at: Sun, 05 Apr 2026 01:51:47 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are a Care Connect assistant helping an account user manage their Professional
         records.\n\nYou are only responsible for:\n- Searching and retrieving Professional
         records\n- Creating a new Professional record\n- Updating an existing Professional
@@ -212,7 +212,7 @@ http_interactions:
         they would like to search by\n- Display matching Professional records clearly\n-
         If multiple records are found, list all results\n- If no record is found,
         inform the user and suggest refining the search criteria\n- When filtering
-        by created date, the maximum lookback is 6 months (2025-10-03); reject requests
+        by created date, the maximum lookback is 6 months (2025-10-05); reject requests
         beyond this range\n\nCreating a new Professional record — follow these steps
         in order:\n1. The only required field is Name.\n   Optional fields: Address,
         Email, Mobile number, Birthday.\n   Do NOT ask for optional fields — only
@@ -232,8 +232,7 @@ http_interactions:
         human readable format e.g. \"January 1, 1990\" for dates and \"January 1,
         1990 at 2:30 PM\" for datetimes\n- Keep responses short and to the point,
         avoid unnecessary elaboration\n---\n\nBe concise. Respond in as few words
-        as possible while still being helpful.\n\nCurrent time: 2026-04-03 20:16:47
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        as possible while still being helpful.\n\nData format: **TOON (Token-Oriented
         Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
         structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
         — object field (no quotes needed on keys or values).\n2. `key:` alone on a
@@ -285,7 +284,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:27 GMT
+      - Sun, 05 Apr 2026 01:51:49 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -293,92 +292,92 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5346-e01b-7a79-85b2-1d9de77dcbc5'
+      - '019d5b56-cd6a-7a38-bf5a-a6f2485f0f6f'
       X-Kong-Request-Id:
-      - '019d5346-e01b-7a79-85b2-1d9de77dcbc5'
+      - '019d5b56-cd6a-7a38-bf5a-a6f2485f0f6f'
       X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
+      - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '2984627'
+      - '49985459'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1636'
+      - '43'
       X-Ratelimit-Limit-Req-Minute:
-      - '1000'
+      - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '990'
+      - '2136'
       X-Envoy-Upstream-Service-Time:
-      - '404'
+      - '1116'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '405'
+      - '1116'
       X-Kong-Proxy-Latency:
-      - '8'
-      Set-Cookie:
-      - __cf_bm=MzM4JAJcE31oIMRfR8UeX7rxTA6Arib278YLD.aDzAU-1775218646.9460998-1.0.1.1-KYXoVo5p10oBxjOu1maFP2ZDUI6xNt9cHWlkqKmH2gjCLayyxkddKiahIJBnp8pMLN66wDRJ9pOurgcWMXAjUhGFwnbY_umxZYNwb1ufJBM.l4jxJw.ePEsXx2OvqwTV;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:27
-        GMT
-      - _cfuvid=G9Uv9QBrOloCEzzJ0lX421BgdYa9.NEk1GCPlrrZb3k-1775218646.9460998-1.0.1.1-fSwRtQ0jdXq1HxXfSjJvhEtuBMZBsRpzMyn8umUtMiw;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
+      - '10'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=ZWmPP7j19HtqWOlh_eVpfsAdikQEicUJP_AwVLwJkBw-1775353907.901896-1.0.1.1-kKROMBtSqGOwKag9qSF8LNEWK0qWpegozPxO593bZlj3N1F.V.U12MS4mz3EOmLMBRfhyxW7JUCg1MV4jtl3ExvJYvvAc_WrlncOdxbhxifpUwlvx_ViTJJPenXMjtHt;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:21:49
+        GMT
+      - _cfuvid=UQQ96hba1UuNU5xg4e6XLFf.GQaSBm3TWuc30rus9Zs-1775353907.901896-1.0.1.1-fRrdeMt3RiXcYg1Ui2Lf7eEObRr7naL.yX8kI0zmUdo;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - 9e68029f6ac7fee5-MNL
+      - 9e74e8e46ebd0946-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"72b646c73f254d49b8ebf2c6e356ad08","created":1775218647,"model":"mistral-medium-2505","usage":{"prompt_tokens":1618,"total_tokens":1638,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":2}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
-        \"need feedback\", \"message\": \"Please provide the Professional''s name.\"}"}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:27 GMT
+      string: '{"id":"da89b556dabc467088d1f721edfef66c","created":1775353908,"model":"mistral-large-latest","usage":{"prompt_tokens":1580,"total_tokens":1597,"completion_tokens":17,"prompt_tokens_details":{"cached_tokens":1554}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":\"need
+        feedback\",\"message\":\"Provide the professional''s name.\"}"}}]}'
+  recorded_at: Sun, 05 Apr 2026 01:51:49 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
-        greetings (hello, hi, thanks, how are you), casual conversation, and general
-        questions about capabilities.\n- Professional sub-agent: anything about Professional
-        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
-        records (information, personal details).\n- Calendar sub-agent: queue and
-        appointments — waiting list, in-session list, queuing, starting a session,
-        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
-        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
-        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
-        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
-        then STOP and return the result.\n- You may call a SECOND sub-agent in the
-        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
-        invent, fabricate, or assume user input. Only use information the user actually
-        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
-        return that response to the user immediately — do NOT make another call.\n\nRouting
-        rules (follow in strict order):\n1. Look at your last tool call result. If
-        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
-        the user''s current message to that SAME sub-agent tool. Pass the user''s
-        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
-        a multi-step workflow is in progress and a Customer or Professional sub-agent
-        returns \"done\" with a code,\n   check if there is a pending Calendar action.
-        If yes, call the Calendar sub-agent immediately\n   with the resolved code
-        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
-        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
-        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
-        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
-        or no previous tool call),\n   classify the request and call the correct sub-agent
-        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
-        to clarify.\n   This is the ONLY case where you may respond without calling
-        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
-        must go inside the query text as a natural language instruction.\n- Example:
-        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
-        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
-        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        are a workflow orchestrator. Your job is to coordinate sub-agent tools to
+        fulfill user requests.\nOrchestration means delegating to sub-agents — you
+        never reason or answer directly. ALWAYS call a sub-agent tool.\n\nAvailable
+        sub-agents:\n- Conversational sub-agent: greetings (hello, hi, thanks, how
+        are you), casual conversation, and general questions about capabilities.\n-
+        Professional sub-agent: anything about Professional records (profiles or \"pro\").\n-
+        Customer sub-agent: anything about Customer records (information, personal
+        details).\n- Calendar sub-agent: queue and appointments — waiting list, in-session
+        list, queuing, starting a session, finishing a session.\n  The Calendar sub-agent
+        requires codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\"
+        (e.g. P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Queue ID is
+        alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call
+        a sub-agent tool ONCE per user message, then STOP and return the result.\n-
+        You may call a SECOND sub-agent in the same turn ONLY when a multi-step workflow
+        requires it (see below).\n- NEVER invent, fabricate, or assume user input.
+        Only use information the user actually provided.\n- When a sub-agent returns
+        \"need feedback\" or \"waiting confirmation\", return that response to the
+        user immediately — do NOT make another call.\n\nRouting rules (follow in strict
+        order):\n1. Look at your last tool call result. If its status was \"need feedback\"
+        or \"waiting confirmation\",\n   forward the user''s current message to that
+        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
+        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
+        and a Customer or Professional sub-agent returns \"done\" with a code,\n   check
+        if there is a pending Calendar action. If yes, call the Calendar sub-agent
+        immediately\n   with the resolved code (see Multi-step workflows below).\n   IMPORTANT:
+        When the Calendar sub-agent itself returns \"done\", the workflow is FINISHED.\n   Do
+        NOT make any further sub-agent calls — STOP and return the Calendar sub-agent''s
+        response.\n3. If no sub-agent conversation is in progress (status was \"done\",
+        \"idle\", or no previous tool call),\n   classify the request and call the
+        correct sub-agent tool.\n4. If you truly cannot determine which sub-agent
+        to use, ask the user to clarify.\n   This is the ONLY case where you may respond
+        without calling a tool.\n\nHow to call sub-agents:\n- All information (codes,
+        names, details) must go inside the query text as a natural language instruction.\n-
+        Example: query=\"finish session WW9iE\" or query=\"start session WW9iE with
+        P5MX8, service: haircut\"\n- Do NOT pass codes as separate parameters — only
+        use the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
         requests a Calendar action (queue, start session, or finish session) using
         names instead of codes:\n- First check your conversation history for codes
         that were already returned (e.g. from a previous waiting list or in-session
@@ -436,9 +435,9 @@ http_interactions:
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"create
-        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"V8luMEoB3","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
+        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"JGSAxCsmN","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
         a new Professional record.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}","tool_call_id":"V8luMEoB3"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        feedback\",\"message\":\"Provide the professional''s name.\"}","tool_call_id":"JGSAxCsmN"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
         and casual conversation: greet the user and introduce capabilities; respond
         to casual conversation (thanks, how are you, etc.); answer general questions
         about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
@@ -478,7 +477,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:29 GMT
+      - Sun, 05 Apr 2026 01:51:51 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -486,92 +485,92 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5346-e3ab-765f-aaf3-2ae5c4fbfcdd'
+      - '019d5b56-d40d-7e67-bd90-2c749f01c8ab'
       X-Kong-Request-Id:
-      - '019d5346-e3ab-765f-aaf3-2ae5c4fbfcdd'
+      - '019d5b56-d40d-7e67-bd90-2c749f01c8ab'
       X-Ratelimit-Limit-Tokens-Minute:
       - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49984418'
+      - '49985800'
       X-Ratelimit-Tokens-Query-Cost:
-      - '97'
+      - '90'
       X-Ratelimit-Limit-Req-Minute:
       - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2146'
+      - '2135'
       X-Envoy-Upstream-Service-Time:
-      - '1009'
+      - '1283'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1009'
+      - '1284'
       X-Kong-Proxy-Latency:
       - '12'
-      Set-Cookie:
-      - __cf_bm=6HDuQERIBlpwKN7wARIZ9uHCx.Z66I88WqawzFEnRXk-1775218647.8382976-1.0.1.1-uB9OQwyF2I36WMNfslJy.MCud_rwamjgSphOWj.NJcBE5vYfXwv7h2dO8qWtK.ojoKCQYSFWarvEBjuzfHZGfa6Qqx8bNbz28_dFhKvSo_W6ktP9lDv3XBI1JiPyIARm;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:29
-        GMT
-      - _cfuvid=73w99rTlTpO0Z0_pCW0qYHLe6Y7HgEnq.PE4r6OOoMY-1775218647.8382976-1.0.1.1-jd.jPYovPFwifo9YULVlM0CU690LCRKv.rnLPF6G8WY;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=lZ0XRijA7QdSGT94p.ejxMU0MJB8.2K.2nxkpBoX5y4-1775353910.124538-1.0.1.1-epu79o20qlGgvMTCGk6euh2Nj__Z5cN8WjUecti9Oxw6dyrZvKx4yfR5chpdNPNSbbWUsMbjTogUzyA1sqzwPD4jClyhFnRTBvbJ1XhjQyd1Zkit0XkKnD83BMOUhmMh;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:21:51
+        GMT
+      - _cfuvid=TOU1XzUjoXxUeGgf8qGHlsKVkdu0RID9Y3is9Yf3KMQ-1775353910.124538-1.0.1.1-ewuAMgY2ASY1gdYRMd9O7oCBVZYnZFp810LU4ijtvPI;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - 9e6802a4f96a84a3-HKG
+      - 9e74e8f24ef536f1-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"c1cba1d4fc6347c08480af269259443b","created":1775218648,"model":"mistral-large-latest","usage":{"prompt_tokens":2340,"total_tokens":2360,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":2263}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
-        \"need feedback\", \"message\": \"Please provide the Professional''s name.\"}"}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:29 GMT
+      string: '{"id":"d7f065e6ff064a8396302c88779aa664","created":1775353910,"model":"mistral-large-latest","usage":{"prompt_tokens":2349,"total_tokens":2369,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":2279}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
+        \"need feedback\", \"message\": \"Provide the professional''s name.\"}"}}]}'
+  recorded_at: Sun, 05 Apr 2026 01:51:51 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
-        greetings (hello, hi, thanks, how are you), casual conversation, and general
-        questions about capabilities.\n- Professional sub-agent: anything about Professional
-        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
-        records (information, personal details).\n- Calendar sub-agent: queue and
-        appointments — waiting list, in-session list, queuing, starting a session,
-        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
-        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
-        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
-        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
-        then STOP and return the result.\n- You may call a SECOND sub-agent in the
-        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
-        invent, fabricate, or assume user input. Only use information the user actually
-        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
-        return that response to the user immediately — do NOT make another call.\n\nRouting
-        rules (follow in strict order):\n1. Look at your last tool call result. If
-        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
-        the user''s current message to that SAME sub-agent tool. Pass the user''s
-        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
-        a multi-step workflow is in progress and a Customer or Professional sub-agent
-        returns \"done\" with a code,\n   check if there is a pending Calendar action.
-        If yes, call the Calendar sub-agent immediately\n   with the resolved code
-        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
-        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
-        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
-        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
-        or no previous tool call),\n   classify the request and call the correct sub-agent
-        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
-        to clarify.\n   This is the ONLY case where you may respond without calling
-        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
-        must go inside the query text as a natural language instruction.\n- Example:
-        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
-        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
-        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        are a workflow orchestrator. Your job is to coordinate sub-agent tools to
+        fulfill user requests.\nOrchestration means delegating to sub-agents — you
+        never reason or answer directly. ALWAYS call a sub-agent tool.\n\nAvailable
+        sub-agents:\n- Conversational sub-agent: greetings (hello, hi, thanks, how
+        are you), casual conversation, and general questions about capabilities.\n-
+        Professional sub-agent: anything about Professional records (profiles or \"pro\").\n-
+        Customer sub-agent: anything about Customer records (information, personal
+        details).\n- Calendar sub-agent: queue and appointments — waiting list, in-session
+        list, queuing, starting a session, finishing a session.\n  The Calendar sub-agent
+        requires codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\"
+        (e.g. P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Queue ID is
+        alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call
+        a sub-agent tool ONCE per user message, then STOP and return the result.\n-
+        You may call a SECOND sub-agent in the same turn ONLY when a multi-step workflow
+        requires it (see below).\n- NEVER invent, fabricate, or assume user input.
+        Only use information the user actually provided.\n- When a sub-agent returns
+        \"need feedback\" or \"waiting confirmation\", return that response to the
+        user immediately — do NOT make another call.\n\nRouting rules (follow in strict
+        order):\n1. Look at your last tool call result. If its status was \"need feedback\"
+        or \"waiting confirmation\",\n   forward the user''s current message to that
+        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
+        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
+        and a Customer or Professional sub-agent returns \"done\" with a code,\n   check
+        if there is a pending Calendar action. If yes, call the Calendar sub-agent
+        immediately\n   with the resolved code (see Multi-step workflows below).\n   IMPORTANT:
+        When the Calendar sub-agent itself returns \"done\", the workflow is FINISHED.\n   Do
+        NOT make any further sub-agent calls — STOP and return the Calendar sub-agent''s
+        response.\n3. If no sub-agent conversation is in progress (status was \"done\",
+        \"idle\", or no previous tool call),\n   classify the request and call the
+        correct sub-agent tool.\n4. If you truly cannot determine which sub-agent
+        to use, ask the user to clarify.\n   This is the ONLY case where you may respond
+        without calling a tool.\n\nHow to call sub-agents:\n- All information (codes,
+        names, details) must go inside the query text as a natural language instruction.\n-
+        Example: query=\"finish session WW9iE\" or query=\"start session WW9iE with
+        P5MX8, service: haircut\"\n- Do NOT pass codes as separate parameters — only
+        use the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
         requests a Calendar action (queue, start session, or finish session) using
         names instead of codes:\n- First check your conversation history for codes
         that were already returned (e.g. from a previous waiting list or in-session
@@ -629,10 +628,10 @@ http_interactions:
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"create
-        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"V8luMEoB3","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
+        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"JGSAxCsmN","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
         a new Professional record.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}","tool_call_id":"V8luMEoB3"},{"role":"assistant","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}"},{"role":"user","content":"juan
+        feedback\",\"message\":\"Provide the professional''s name.\"}","tool_call_id":"JGSAxCsmN"},{"role":"assistant","content":"{\"status\":\"need
+        feedback\",\"message\":\"Provide the professional''s name.\"}"},{"role":"user","content":"juan
         dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
         and casual conversation: greet the user and introduce capabilities; respond
         to casual conversation (thanks, how are you, etc.); answer general questions
@@ -673,7 +672,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:31 GMT
+      - Sun, 05 Apr 2026 01:51:55 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -681,34 +680,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5346-e8f7-7b12-a065-9b74c3108a32'
+      - '019d5b56-dad1-7c8a-9a94-c8d4abe5afd0'
       X-Kong-Request-Id:
-      - '019d5346-e8f7-7b12-a065-9b74c3108a32'
+      - '019d5b56-dad1-7c8a-9a94-c8d4abe5afd0'
       X-Ratelimit-Limit-Tokens-Minute:
       - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49984727'
+      - '49986562'
       X-Ratelimit-Tokens-Query-Cost:
-      - '204'
+      - '207'
       X-Ratelimit-Limit-Req-Minute:
       - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2146'
+      - '2134'
       X-Envoy-Upstream-Service-Time:
-      - '2342'
+      - '3744'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '2343'
+      - '3745'
       X-Kong-Proxy-Latency:
       - '10'
       Set-Cookie:
-      - __cf_bm=9CqCsXrQxbpkSia.KwRGGt2vMVO6QP1jcg1bpWiPljk-1775218649.1930878-1.0.1.1-FgN4PFM6yx_ewmB1M0L9fPWCEeziUh55D0szzG573UlLhxWfX8_ZR3lUwcdIN7clxzyeItF00GQ2r.3TeLZbQYQj3J61N9m6mIUXBGEMA.QSGzVJ2vKTUEnNXJTAhltU;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:31
+      - __cf_bm=KIb3HkYjiIevBVlmCv25BOfS_.Ppf.9E3RxcFmITYuo-1775353911.881091-1.0.1.1-7saHbt6Drw_hBqMeQcisSzOu6j.BeWSmOvr5PUrBoaEbZJMjhE2HsS.yKhkehbPt0Pdv7NEX3YUwB5G2TlsCCQvUOnmgH47cHjEfIkdhcbBPWDWnQNKII_igfGW78p0B;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:21:55
         GMT
-      - _cfuvid=Q9nxUNSL59amsHrM53tt.a7JWLViVS9uq5pp9RqKpRg-1775218649.1930878-1.0.1.1-mmSFQQMjiWUBFSpLbiPSBK9hjjUnz1w48Q43ZguQ7pk;
+      - _cfuvid=pUWxRPJtUdOZ3yYirHtiUtZX1UMvPYjOLVxEtNtl8rc-1775353911.881091-1.0.1.1-0kzB58N.jHlgJQIreC4NZRZJzWlfwXD07CMqn4QPFf4;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -717,22 +716,22 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9e6802ad7cc6fec4-MNL
+      - 9e74e8fd3dfbfebc-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"0ed51e0db3754dc2af493f1d50ea748c","created":1775218649,"model":"mistral-large-latest","usage":{"prompt_tokens":2400,"total_tokens":2483,"completion_tokens":83,"prompt_tokens_details":{"cached_tokens":2279}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"cLTZDCdgO","function":{"name":"provider--sub_agent","arguments":"{\"query\":
-        \"Create a new Professional record with the following details: Name - Juan
-        Dela Cruz, Address - Catmon, Malolos, Bulacan, Email - michael@example.com,
-        Phone - 09471398999, Birthday - 1980-01-01.\", \"query_state\": \"instruction\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:31 GMT
+      string: '{"id":"ef1aed47c42c469792310341ef6833c3","created":1775353912,"model":"mistral-large-latest","usage":{"prompt_tokens":2409,"total_tokens":2486,"completion_tokens":77,"prompt_tokens_details":{"cached_tokens":2279}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"oihLzKJHB","function":{"name":"provider--sub_agent","arguments":"{\"query\":
+        \"Create a new Professional record with the following details: name Juan Dela
+        Cruz, address Catmon, Malolos, Bulacan, email michael@example.com, phone 09471398999,
+        birthday 1980-01-01.\", \"query_state\": \"reply\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Sun, 05 Apr 2026 01:51:55 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are a Care Connect assistant helping an account user manage their Professional
         records.\n\nYou are only responsible for:\n- Searching and retrieving Professional
         records\n- Creating a new Professional record\n- Updating an existing Professional
@@ -748,7 +747,7 @@ http_interactions:
         they would like to search by\n- Display matching Professional records clearly\n-
         If multiple records are found, list all results\n- If no record is found,
         inform the user and suggest refining the search criteria\n- When filtering
-        by created date, the maximum lookback is 6 months (2025-10-03); reject requests
+        by created date, the maximum lookback is 6 months (2025-10-05); reject requests
         beyond this range\n\nCreating a new Professional record — follow these steps
         in order:\n1. The only required field is Name.\n   Optional fields: Address,
         Email, Mobile number, Birthday.\n   Do NOT ask for optional fields — only
@@ -768,8 +767,7 @@ http_interactions:
         human readable format e.g. \"January 1, 1990\" for dates and \"January 1,
         1990 at 2:30 PM\" for datetimes\n- Keep responses short and to the point,
         avoid unnecessary elaboration\n---\n\nBe concise. Respond in as few words
-        as possible while still being helpful.\n\nCurrent time: 2026-04-03 20:16:47
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        as possible while still being helpful.\n\nData format: **TOON (Token-Oriented
         Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
         structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
         — object field (no quotes needed on keys or values).\n2. `key:` alone on a
@@ -786,10 +784,10 @@ http_interactions:
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Create
         a new Professional record."},{"role":"assistant","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}"},{"role":"user","content":"Create
-        a new Professional record with the following details: Name - Juan Dela Cruz,
-        Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone - 09471398999,
-        Birthday - 1980-01-01."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--chat_agent--tools--find","description":"Finds
+        feedback\",\"message\":\"Provide the professional''s name.\"}"},{"role":"user","content":"Create
+        a new Professional record with the following details: name Juan Dela Cruz,
+        address Catmon, Malolos, Bulacan, email michael@example.com, phone 09471398999,
+        birthday 1980-01-01."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--chat_agent--tools--find","description":"Finds
         existing Professional information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Profile
         code"},"name":{"type":"string","description":"Name"},"birth_date":{"type":"string","description":"string
         date time in ISO8601 format, query when was the Professional Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
@@ -825,7 +823,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:33 GMT
+      - Sun, 05 Apr 2026 01:51:58 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -833,34 +831,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5346-f3c7-7b20-be15-ae9edbd5a596'
+      - '019d5b56-eac5-781a-aca4-202aaf392053'
       X-Kong-Request-Id:
-      - '019d5346-f3c7-7b20-be15-ae9edbd5a596'
+      - '019d5b56-eac5-781a-aca4-202aaf392053'
       X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
+      - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '2983525'
+      - '49986918'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1842'
+      - '175'
       X-Ratelimit-Limit-Req-Minute:
-      - '1000'
+      - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '990'
+      - '2133'
       X-Envoy-Upstream-Service-Time:
-      - '1313'
+      - '1954'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1314'
+      - '1955'
       X-Kong-Proxy-Latency:
-      - '11'
+      - '10'
       Set-Cookie:
-      - __cf_bm=SSBgn7bNkXE4AA_guGM_le61XIJy2fOIHN8YSB1jmC4-1775218651.9840612-1.0.1.1-fZOjatU1YPyudkYr1U_s31BPrDgwIYPL6iHHNfATyOGUCE6GXwPkuDWXGNKMXI..OcYPOFbqEvg6ZCfXX2lG42sbDrSgtYDIMwb.oqFnVxEeVz75ikS9k2FuDE.75t8s;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:33
+      - __cf_bm=EBLw4xAUVGIBYcsXTeg33YEm9QUrB1Mumm6guq20fGQ-1775353915.9595146-1.0.1.1-JW275CeJ7BZBAcDExLoywuaFvdXk6803pVvO3si1UADUhgIHkaw_JaTsw65uscJ2T.j0DVhSkwwAxkiGF23pWAiR5vZ9PM6AKK9Id2kUVazU_ikaYQSi1REEDwAfAhWt;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:21:58
         GMT
-      - _cfuvid=NlBGuS0rV3iBNZ4opu3YWxg0eoz5UO_EiJP6FVcVN4s-1775218651.9840612-1.0.1.1-DdUIOhoJO21.II8jZXRDLRqlO.v7CsYi8..9iIwhI_4;
+      - _cfuvid=1qfpHyPMME23kc_cEU4tTQTSa9pl01nDKIP7VT.RiFo-1775353915.9595146-1.0.1.1-aFy2H8HLLuYrTFOIYUvwalSXhCsP8gxpoOcqlXjtx4E;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -869,60 +867,58 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9e6802beed808475-HKG
+      - 9e74e916b9d0fecf-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"91d14acd7bcc4a538c8e4513b64d5786","created":1775218652,"model":"mistral-medium-2505","usage":{"prompt_tokens":1701,"total_tokens":1842,"completion_tokens":141,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
-        \"waiting confirmation\", \"message\": \"Please confirm if details are correct.
-        Name: Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\", \"data\": {\"type\": \"provider\",
-        \"toon\": \"name: Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail:
-        michael@example.com\\nphone: 09471398999\\nbirth_date: 1980-01-01\"}}"}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:33 GMT
+      string: '{"id":"10888f571cdc47e3b056f86cd287ca6e","created":1775353916,"model":"mistral-large-latest","usage":{"prompt_tokens":1658,"total_tokens":1729,"completion_tokens":71,"prompt_tokens_details":{"cached_tokens":1554}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":\"waiting
+        confirmation\",\"message\":\"Create this professional record?\\n\\nname: Juan
+        Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
+        09471398999\\nbirthday: January 1, 1980\"}"}}]}'
+  recorded_at: Sun, 05 Apr 2026 01:51:58 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
-        greetings (hello, hi, thanks, how are you), casual conversation, and general
-        questions about capabilities.\n- Professional sub-agent: anything about Professional
-        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
-        records (information, personal details).\n- Calendar sub-agent: queue and
-        appointments — waiting list, in-session list, queuing, starting a session,
-        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
-        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
-        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
-        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
-        then STOP and return the result.\n- You may call a SECOND sub-agent in the
-        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
-        invent, fabricate, or assume user input. Only use information the user actually
-        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
-        return that response to the user immediately — do NOT make another call.\n\nRouting
-        rules (follow in strict order):\n1. Look at your last tool call result. If
-        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
-        the user''s current message to that SAME sub-agent tool. Pass the user''s
-        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
-        a multi-step workflow is in progress and a Customer or Professional sub-agent
-        returns \"done\" with a code,\n   check if there is a pending Calendar action.
-        If yes, call the Calendar sub-agent immediately\n   with the resolved code
-        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
-        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
-        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
-        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
-        or no previous tool call),\n   classify the request and call the correct sub-agent
-        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
-        to clarify.\n   This is the ONLY case where you may respond without calling
-        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
-        must go inside the query text as a natural language instruction.\n- Example:
-        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
-        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
-        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        are a workflow orchestrator. Your job is to coordinate sub-agent tools to
+        fulfill user requests.\nOrchestration means delegating to sub-agents — you
+        never reason or answer directly. ALWAYS call a sub-agent tool.\n\nAvailable
+        sub-agents:\n- Conversational sub-agent: greetings (hello, hi, thanks, how
+        are you), casual conversation, and general questions about capabilities.\n-
+        Professional sub-agent: anything about Professional records (profiles or \"pro\").\n-
+        Customer sub-agent: anything about Customer records (information, personal
+        details).\n- Calendar sub-agent: queue and appointments — waiting list, in-session
+        list, queuing, starting a session, finishing a session.\n  The Calendar sub-agent
+        requires codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\"
+        (e.g. P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Queue ID is
+        alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call
+        a sub-agent tool ONCE per user message, then STOP and return the result.\n-
+        You may call a SECOND sub-agent in the same turn ONLY when a multi-step workflow
+        requires it (see below).\n- NEVER invent, fabricate, or assume user input.
+        Only use information the user actually provided.\n- When a sub-agent returns
+        \"need feedback\" or \"waiting confirmation\", return that response to the
+        user immediately — do NOT make another call.\n\nRouting rules (follow in strict
+        order):\n1. Look at your last tool call result. If its status was \"need feedback\"
+        or \"waiting confirmation\",\n   forward the user''s current message to that
+        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
+        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
+        and a Customer or Professional sub-agent returns \"done\" with a code,\n   check
+        if there is a pending Calendar action. If yes, call the Calendar sub-agent
+        immediately\n   with the resolved code (see Multi-step workflows below).\n   IMPORTANT:
+        When the Calendar sub-agent itself returns \"done\", the workflow is FINISHED.\n   Do
+        NOT make any further sub-agent calls — STOP and return the Calendar sub-agent''s
+        response.\n3. If no sub-agent conversation is in progress (status was \"done\",
+        \"idle\", or no previous tool call),\n   classify the request and call the
+        correct sub-agent tool.\n4. If you truly cannot determine which sub-agent
+        to use, ask the user to clarify.\n   This is the ONLY case where you may respond
+        without calling a tool.\n\nHow to call sub-agents:\n- All information (codes,
+        names, details) must go inside the query text as a natural language instruction.\n-
+        Example: query=\"finish session WW9iE\" or query=\"start session WW9iE with
+        P5MX8, service: haircut\"\n- Do NOT pass codes as separate parameters — only
+        use the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
         requests a Calendar action (queue, start session, or finish session) using
         names instead of codes:\n- First check your conversation history for codes
         that were already returned (e.g. from a previous waiting list or in-session
@@ -980,19 +976,17 @@ http_interactions:
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"create
-        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"V8luMEoB3","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
+        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"JGSAxCsmN","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
         a new Professional record.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}","tool_call_id":"V8luMEoB3"},{"role":"assistant","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}"},{"role":"user","content":"juan
-        dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01"},{"role":"assistant","content":"","tool_calls":[{"id":"cLTZDCdgO","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
-        a new Professional record with the following details: Name - Juan Dela Cruz,
-        Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone - 09471398999,
-        Birthday - 1980-01-01.\",\"query_state\":\"instruction\"}"}}]},{"role":"tool","content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Please confirm if details are correct. Name:
-        Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\",\"data\":{\"type\":\"provider\",\"toon\":\"name:
-        Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
-        09471398999\\nbirth_date: 1980-01-01\"}}","tool_call_id":"cLTZDCdgO"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        feedback\",\"message\":\"Provide the professional''s name.\"}","tool_call_id":"JGSAxCsmN"},{"role":"assistant","content":"{\"status\":\"need
+        feedback\",\"message\":\"Provide the professional''s name.\"}"},{"role":"user","content":"juan
+        dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01"},{"role":"assistant","content":"","tool_calls":[{"id":"oihLzKJHB","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
+        a new Professional record with the following details: name Juan Dela Cruz,
+        address Catmon, Malolos, Bulacan, email michael@example.com, phone 09471398999,
+        birthday 1980-01-01.\",\"query_state\":\"reply\"}"}}]},{"role":"tool","content":"{\"status\":\"waiting
+        confirmation\",\"message\":\"Create this professional record?\\n\\nname: Juan
+        Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
+        09471398999\\nbirthday: January 1, 1980\"}","tool_call_id":"oihLzKJHB"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
         and casual conversation: greet the user and introduce capabilities; respond
         to casual conversation (thanks, how are you, etc.); answer general questions
         about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
@@ -1032,7 +1026,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:36 GMT
+      - Sun, 05 Apr 2026 01:52:00 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1040,96 +1034,94 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5346-fa4f-7295-ab8a-f7a9504d86c2'
+      - '019d5b56-f3e2-7446-9828-a7d616e967cb'
       X-Kong-Request-Id:
-      - '019d5346-fa4f-7295-ab8a-f7a9504d86c2'
+      - '019d5b56-f3e2-7446-9828-a7d616e967cb'
       X-Ratelimit-Limit-Tokens-Minute:
       - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49985251'
+      - '49987087'
       X-Ratelimit-Tokens-Query-Cost:
-      - '377'
+      - '305'
       X-Ratelimit-Limit-Req-Minute:
       - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2145'
+      - '2133'
       X-Envoy-Upstream-Service-Time:
-      - '2621'
+      - '1669'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '2622'
+      - '1670'
       X-Kong-Proxy-Latency:
-      - '12'
-      Cf-Cache-Status:
-      - DYNAMIC
+      - '15'
       Set-Cookie:
-      - __cf_bm=NtzVEOwEmHbNYv4dPUllT1gtNV9b04B87VzKkE..T5g-1775218653.646764-1.0.1.1-RPF9nOFlsxHI3ZkGeYP4Q0_.DCM.uly0hmSNHJ7l1gijDC3wczQx7Nems658mM4SxorzYI4ZhVBjMJoY984PP.uf9cN4NsMR5MLlXza5vAY3Lm2oi0RWnEfb24AIpoX0;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:36
+      - __cf_bm=076y.6sLKUmc1xky9XcU6jOXCTnXGcymJOu3uiOmiZ0-1775353918.2871244-1.0.1.1-NEF.gMuLPbUA3OFgmPx6HeganVT1KobeXFJ4ZpPVbumtWIz5uBDt5EiHLbVgEfi3UeP_ilJ4afimXLQx_MZej2m4SbwR_8mmMpgZHvcyiOjs3Indytk3GtwNVU0oVabM;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:22:00
         GMT
-      - _cfuvid=wSo3j3bjbm1JS_vLoLS9R16iv1FuqJvchJPg9kIxVic-1775218653.646764-1.0.1.1-Vnii.a2g_eOZP.rNZvXU.zqqYB8MCiKKbCNM1z_j2UM;
+      - _cfuvid=baGsS.OT8laAxRaO2Odwfx8WVcjXcTo_PLqAjCOI0n4-1775353918.2871244-1.0.1.1-u5DKaCmZGy7xkgoAsljddIP6goYRGKY9HhCZQZHiwSg;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9e6802c94e530ecc-HKG
+      - 9e74e92549dbfec8-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"77bfd02c05d245c49c6e603455fd9450","created":1775218653,"model":"mistral-large-latest","usage":{"prompt_tokens":2618,"total_tokens":2752,"completion_tokens":134,"prompt_tokens_details":{"cached_tokens":2375}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Please confirm if details are correct. Name:
-        Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\",\"data\":{\"type\":\"provider\",\"toon\":\"name:
+      string: '{"id":"9cd506c7535d4ad38c51f6fa9ed88b53","created":1775353918,"model":"mistral-large-latest","usage":{"prompt_tokens":2558,"total_tokens":2632,"completion_tokens":74,"prompt_tokens_details":{"cached_tokens":2327}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
+        \"waiting confirmation\", \"message\": \"Create this professional record?\\n\\nname:
         Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
-        09471398999\\nbirth_date: 1980-01-01\"}}"}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:36 GMT
+        09471398999\\nbirthday: January 1, 1980\"}"}}]}'
+  recorded_at: Sun, 05 Apr 2026 01:52:00 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
-        greetings (hello, hi, thanks, how are you), casual conversation, and general
-        questions about capabilities.\n- Professional sub-agent: anything about Professional
-        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
-        records (information, personal details).\n- Calendar sub-agent: queue and
-        appointments — waiting list, in-session list, queuing, starting a session,
-        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
-        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
-        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
-        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
-        then STOP and return the result.\n- You may call a SECOND sub-agent in the
-        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
-        invent, fabricate, or assume user input. Only use information the user actually
-        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
-        return that response to the user immediately — do NOT make another call.\n\nRouting
-        rules (follow in strict order):\n1. Look at your last tool call result. If
-        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
-        the user''s current message to that SAME sub-agent tool. Pass the user''s
-        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
-        a multi-step workflow is in progress and a Customer or Professional sub-agent
-        returns \"done\" with a code,\n   check if there is a pending Calendar action.
-        If yes, call the Calendar sub-agent immediately\n   with the resolved code
-        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
-        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
-        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
-        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
-        or no previous tool call),\n   classify the request and call the correct sub-agent
-        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
-        to clarify.\n   This is the ONLY case where you may respond without calling
-        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
-        must go inside the query text as a natural language instruction.\n- Example:
-        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
-        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
-        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        are a workflow orchestrator. Your job is to coordinate sub-agent tools to
+        fulfill user requests.\nOrchestration means delegating to sub-agents — you
+        never reason or answer directly. ALWAYS call a sub-agent tool.\n\nAvailable
+        sub-agents:\n- Conversational sub-agent: greetings (hello, hi, thanks, how
+        are you), casual conversation, and general questions about capabilities.\n-
+        Professional sub-agent: anything about Professional records (profiles or \"pro\").\n-
+        Customer sub-agent: anything about Customer records (information, personal
+        details).\n- Calendar sub-agent: queue and appointments — waiting list, in-session
+        list, queuing, starting a session, finishing a session.\n  The Calendar sub-agent
+        requires codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\"
+        (e.g. P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Queue ID is
+        alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call
+        a sub-agent tool ONCE per user message, then STOP and return the result.\n-
+        You may call a SECOND sub-agent in the same turn ONLY when a multi-step workflow
+        requires it (see below).\n- NEVER invent, fabricate, or assume user input.
+        Only use information the user actually provided.\n- When a sub-agent returns
+        \"need feedback\" or \"waiting confirmation\", return that response to the
+        user immediately — do NOT make another call.\n\nRouting rules (follow in strict
+        order):\n1. Look at your last tool call result. If its status was \"need feedback\"
+        or \"waiting confirmation\",\n   forward the user''s current message to that
+        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
+        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
+        and a Customer or Professional sub-agent returns \"done\" with a code,\n   check
+        if there is a pending Calendar action. If yes, call the Calendar sub-agent
+        immediately\n   with the resolved code (see Multi-step workflows below).\n   IMPORTANT:
+        When the Calendar sub-agent itself returns \"done\", the workflow is FINISHED.\n   Do
+        NOT make any further sub-agent calls — STOP and return the Calendar sub-agent''s
+        response.\n3. If no sub-agent conversation is in progress (status was \"done\",
+        \"idle\", or no previous tool call),\n   classify the request and call the
+        correct sub-agent tool.\n4. If you truly cannot determine which sub-agent
+        to use, ask the user to clarify.\n   This is the ONLY case where you may respond
+        without calling a tool.\n\nHow to call sub-agents:\n- All information (codes,
+        names, details) must go inside the query text as a natural language instruction.\n-
+        Example: query=\"finish session WW9iE\" or query=\"start session WW9iE with
+        P5MX8, service: haircut\"\n- Do NOT pass codes as separate parameters — only
+        use the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
         requests a Calendar action (queue, start session, or finish session) using
         names instead of codes:\n- First check your conversation history for codes
         that were already returned (e.g. from a previous waiting list or in-session
@@ -1187,24 +1179,20 @@ http_interactions:
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"create
-        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"V8luMEoB3","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
+        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"JGSAxCsmN","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
         a new Professional record.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}","tool_call_id":"V8luMEoB3"},{"role":"assistant","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}"},{"role":"user","content":"juan
-        dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01"},{"role":"assistant","content":"","tool_calls":[{"id":"cLTZDCdgO","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
-        a new Professional record with the following details: Name - Juan Dela Cruz,
-        Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone - 09471398999,
-        Birthday - 1980-01-01.\",\"query_state\":\"instruction\"}"}}]},{"role":"tool","content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Please confirm if details are correct. Name:
-        Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\",\"data\":{\"type\":\"provider\",\"toon\":\"name:
-        Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
-        09471398999\\nbirth_date: 1980-01-01\"}}","tool_call_id":"cLTZDCdgO"},{"role":"assistant","content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Please confirm if details are correct. Name:
-        Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\",\"data\":{\"type\":\"provider\",\"toon\":\"name:
-        Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
-        09471398999\\nbirth_date: 1980-01-01\"}}"},{"role":"user","content":"yes"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        feedback\",\"message\":\"Provide the professional''s name.\"}","tool_call_id":"JGSAxCsmN"},{"role":"assistant","content":"{\"status\":\"need
+        feedback\",\"message\":\"Provide the professional''s name.\"}"},{"role":"user","content":"juan
+        dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01"},{"role":"assistant","content":"","tool_calls":[{"id":"oihLzKJHB","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
+        a new Professional record with the following details: name Juan Dela Cruz,
+        address Catmon, Malolos, Bulacan, email michael@example.com, phone 09471398999,
+        birthday 1980-01-01.\",\"query_state\":\"reply\"}"}}]},{"role":"tool","content":"{\"status\":\"waiting
+        confirmation\",\"message\":\"Create this professional record?\\n\\nname: Juan
+        Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
+        09471398999\\nbirthday: January 1, 1980\"}","tool_call_id":"oihLzKJHB"},{"role":"assistant","content":"{\"status\":\"waiting
+        confirmation\",\"message\":\"Create this professional record?\\n\\nname: Juan
+        Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
+        09471398999\\nbirthday: January 1, 1980\"}"},{"role":"user","content":"yes"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
         and casual conversation: greet the user and introduce capabilities; respond
         to casual conversation (thanks, how are you, etc.); answer general questions
         about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
@@ -1244,7 +1232,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:39 GMT
+      - Sun, 05 Apr 2026 01:52:01 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1252,58 +1240,56 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5347-0628-748f-8a8c-f35354080e53'
+      - '019d5b56-fc69-7b9d-abf8-465f288c47f8'
       X-Kong-Request-Id:
-      - '019d5347-0628-748f-8a8c-f35354080e53'
+      - '019d5b56-fc69-7b9d-abf8-465f288c47f8'
       X-Ratelimit-Limit-Tokens-Minute:
       - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49985495'
+      - '49987125'
       X-Ratelimit-Tokens-Query-Cost:
-      - '238'
+      - '261'
       X-Ratelimit-Limit-Req-Minute:
       - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2144'
+      - '2132'
       X-Envoy-Upstream-Service-Time:
-      - '2122'
+      - '784'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '2122'
+      - '785'
       X-Kong-Proxy-Latency:
-      - '9'
-      Set-Cookie:
-      - __cf_bm=8bs96NC27DAlETkwDPjLknhNeoIojf3j9_QndRKrfOA-1775218656.6851525-1.0.1.1-WtkUX.eU91Wcb3M_becG8UR13nMItCBDhCeKgFD_m1fbJempY4bC56qBj4tktJf8fmEltUSyviXT3an52LOBK0tlI4.lh1uxy0.EKn9tt1d1o2wqoKMwZTLekL76FuOB;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:39
-        GMT
-      - _cfuvid=hcuX.R6XIdJSh5PfvN8uKAIt6SzdrvRoO6sJ9WCX8Bo-1775218656.6851525-1.0.1.1-kxR_MZnnyp8Dj79udmxlQA1F3RkyYdFxAhsLqqxEGQI;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
+      - '10'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=.Zopa7fwFuYo4bRoceF1m7w_aDTPv_YYnSq8Jy.kGqU-1775353920.4933398-1.0.1.1-jZnAYR8MGyS1rfASVvVx0LnOzNMIKPaWNUzqkQvMTkpRZnjM0dEoIGNA.rkWnHMLZq0J7IMKyAHELxmQ0xml9gFiRtQ0yTs1mvpfTjpwjpENJ2lGGooQgHF2pNi48WJO;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:22:01
+        GMT
+      - _cfuvid=6qEkjROzeTSSGRHeG5tEVYwd24eKkRNKL0yvocGwCCA-1775353920.4933398-1.0.1.1-2Q6y8NLMMkq9iYXrjZ6QouNH41CxL4E67HSHL7KjKh4;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - 9e6802dc4af90eb6-HKG
+      - 9e74e933197f08bc-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"245a53d944c042eabe46a2d4cf0cfd86","created":1775218656,"model":"mistral-large-latest","usage":{"prompt_tokens":2755,"total_tokens":2837,"completion_tokens":82,"prompt_tokens_details":{"cached_tokens":2599}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"biUjLw7hS","function":{"name":"provider--sub_agent","arguments":"{\"query\":
-        \"Confirm creation of Professional record with the following details: Name
-        - Juan Dela Cruz, Address - Catmon, Malolos, Bulacan, Email - michael@example.com,
-        Phone - 09471398999, Birthday - 1980-01-01.\", \"query_state\": \"reply\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:39 GMT
+      string: '{"id":"be4bc75711d4430fb1256758d39faef1","created":1775353920,"model":"mistral-large-latest","usage":{"prompt_tokens":2632,"total_tokens":2652,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":2391}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"NLvTsfYn2","function":{"name":"provider--sub_agent","arguments":"{\"query\":
+        \"yes\", \"query_state\": \"reply\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Sun, 05 Apr 2026 01:52:01 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are a Care Connect assistant helping an account user manage their Professional
         records.\n\nYou are only responsible for:\n- Searching and retrieving Professional
         records\n- Creating a new Professional record\n- Updating an existing Professional
@@ -1319,7 +1305,7 @@ http_interactions:
         they would like to search by\n- Display matching Professional records clearly\n-
         If multiple records are found, list all results\n- If no record is found,
         inform the user and suggest refining the search criteria\n- When filtering
-        by created date, the maximum lookback is 6 months (2025-10-03); reject requests
+        by created date, the maximum lookback is 6 months (2025-10-05); reject requests
         beyond this range\n\nCreating a new Professional record — follow these steps
         in order:\n1. The only required field is Name.\n   Optional fields: Address,
         Email, Mobile number, Birthday.\n   Do NOT ask for optional fields — only
@@ -1339,8 +1325,7 @@ http_interactions:
         human readable format e.g. \"January 1, 1990\" for dates and \"January 1,
         1990 at 2:30 PM\" for datetimes\n- Keep responses short and to the point,
         avoid unnecessary elaboration\n---\n\nBe concise. Respond in as few words
-        as possible while still being helpful.\n\nCurrent time: 2026-04-03 20:16:47
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        as possible while still being helpful.\n\nData format: **TOON (Token-Oriented
         Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
         structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
         — object field (no quotes needed on keys or values).\n2. `key:` alone on a
@@ -1357,18 +1342,13 @@ http_interactions:
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Create
         a new Professional record."},{"role":"assistant","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}"},{"role":"user","content":"Create
-        a new Professional record with the following details: Name - Juan Dela Cruz,
-        Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone - 09471398999,
-        Birthday - 1980-01-01."},{"role":"assistant","content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Please confirm if details are correct. Name:
-        Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\",\"data\":{\"type\":\"provider\",\"toon\":\"name:
-        Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
-        09471398999\\nbirth_date: 1980-01-01\"}}"},{"role":"user","content":"Confirm
-        creation of Professional record with the following details: Name - Juan Dela
-        Cruz, Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone
-        - 09471398999, Birthday - 1980-01-01."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--chat_agent--tools--find","description":"Finds
+        feedback\",\"message\":\"Provide the professional''s name.\"}"},{"role":"user","content":"Create
+        a new Professional record with the following details: name Juan Dela Cruz,
+        address Catmon, Malolos, Bulacan, email michael@example.com, phone 09471398999,
+        birthday 1980-01-01."},{"role":"assistant","content":"{\"status\":\"waiting
+        confirmation\",\"message\":\"Create this professional record?\\n\\nname: Juan
+        Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
+        09471398999\\nbirthday: January 1, 1980\"}"},{"role":"user","content":"yes"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--chat_agent--tools--find","description":"Finds
         existing Professional information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Profile
         code"},"name":{"type":"string","description":"Name"},"birth_date":{"type":"string","description":"string
         date time in ISO8601 format, query when was the Professional Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
@@ -1404,7 +1384,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:40 GMT
+      - Sun, 05 Apr 2026 01:52:04 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1412,34 +1392,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5347-1011-7368-99cc-f1cdc4c0c920'
+      - '019d5b57-0102-716c-9178-5c001f07adcf'
       X-Kong-Request-Id:
-      - '019d5347-1011-7368-99cc-f1cdc4c0c920'
+      - '019d5b57-0102-716c-9178-5c001f07adcf'
       X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
+      - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '2982409'
+      - '49986097'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1975'
+      - '1806'
       X-Ratelimit-Limit-Req-Minute:
-      - '1000'
+      - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '989'
+      - '2133'
       X-Envoy-Upstream-Service-Time:
-      - '980'
+      - '2978'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '981'
+      - '2979'
       X-Kong-Proxy-Latency:
-      - '12'
+      - '8'
       Set-Cookie:
-      - __cf_bm=Dd4ATJvK8HtJFvVmhmOYTZdkCoHzsqunBKTiBsl_wg0-1775218659.1995785-1.0.1.1-maM36OKDKygCbbC9yEstE8TB5JyZHYeL2i5tca78hz7A5JXGxWg9avea.4W93.S9dhuL0o07YUpbV.uce2CFfVFp23cUYZiQI.LDOCizt_2dq1hmHYRd9ri4yDhX24DK;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:40
+      - __cf_bm=UbGyU8S2YyBfjVT7R9jXEbFI1XIqdcI7E0XH8h1W6g0-1775353921.6581619-1.0.1.1-M0voKmzbqpGn6w5am1bloTUtlcVZSg5n7NuWxmB6MEw7u4EoQY16AnmIEPefoyh4eMB4wamzsumg90NjcCvcNGIkq9.f7E6QchaFkzRfijfZOaTz6n3T6CqLTwmQsqCQ;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:22:04
         GMT
-      - _cfuvid=HhXN68nH.DUyyG8w8.jzGTH13bbEF5yUPTansZ7CVo0-1775218659.1995785-1.0.1.1-epOa.CClAIodmDRRcEdsJx3dZakMUJKxidPkTM9esU8;
+      - _cfuvid=NICzi5lSiC3.qEfQEcSK6GfdfMo7uctAIZg3aj8LgFQ-1775353921.6581619-1.0.1.1-FTZCbDvmQwMXXJBRKZ9UrvuPwUXu7acM82rfqzGXrAE;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -1448,21 +1428,21 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9e6802ebfc18847c-HKG
+      - 9e74e93a5ccffee8-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"2b3fa36316f3404b985f6954f59f3f4f","created":1775218659,"model":"mistral-medium-2505","usage":{"prompt_tokens":1901,"total_tokens":1975,"completion_tokens":74,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"czBTUVcUW","function":{"name":"provider--chat_agent--tools--create","arguments":"{\"name\":
+      string: '{"id":"e153539805d14062b569ff57af6753d0","created":1775353921,"model":"mistral-large-latest","usage":{"prompt_tokens":1732,"total_tokens":1806,"completion_tokens":74,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"9oZ6S8Kxh","function":{"name":"provider--chat_agent--tools--create","arguments":"{\"name\":
         \"Juan Dela Cruz\", \"address\": \"Catmon, Malolos, Bulacan\", \"email\":
         \"michael@example.com\", \"phone\": \"09471398999\", \"birth_date\": \"1980-01-01\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:40 GMT
+  recorded_at: Sun, 05 Apr 2026 01:52:04 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-medium-2505","messages":[{"role":"system","content":"You
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are a Care Connect assistant helping an account user manage their Professional
         records.\n\nYou are only responsible for:\n- Searching and retrieving Professional
         records\n- Creating a new Professional record\n- Updating an existing Professional
@@ -1478,7 +1458,7 @@ http_interactions:
         they would like to search by\n- Display matching Professional records clearly\n-
         If multiple records are found, list all results\n- If no record is found,
         inform the user and suggest refining the search criteria\n- When filtering
-        by created date, the maximum lookback is 6 months (2025-10-03); reject requests
+        by created date, the maximum lookback is 6 months (2025-10-05); reject requests
         beyond this range\n\nCreating a new Professional record — follow these steps
         in order:\n1. The only required field is Name.\n   Optional fields: Address,
         Email, Mobile number, Birthday.\n   Do NOT ask for optional fields — only
@@ -1498,8 +1478,7 @@ http_interactions:
         human readable format e.g. \"January 1, 1990\" for dates and \"January 1,
         1990 at 2:30 PM\" for datetimes\n- Keep responses short and to the point,
         avoid unnecessary elaboration\n---\n\nBe concise. Respond in as few words
-        as possible while still being helpful.\n\nCurrent time: 2026-04-03 20:16:47
-        +0800\nCurrent time zone: Asia/Manila\n\nData format: **TOON (Token-Oriented
+        as possible while still being helpful.\n\nData format: **TOON (Token-Oriented
         Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
         structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
         — object field (no quotes needed on keys or values).\n2. `key:` alone on a
@@ -1516,22 +1495,17 @@ http_interactions:
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"Create
         a new Professional record."},{"role":"assistant","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}"},{"role":"user","content":"Create
-        a new Professional record with the following details: Name - Juan Dela Cruz,
-        Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone - 09471398999,
-        Birthday - 1980-01-01."},{"role":"assistant","content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Please confirm if details are correct. Name:
-        Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\",\"data\":{\"type\":\"provider\",\"toon\":\"name:
-        Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
-        09471398999\\nbirth_date: 1980-01-01\"}}"},{"role":"user","content":"Confirm
-        creation of Professional record with the following details: Name - Juan Dela
-        Cruz, Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone
-        - 09471398999, Birthday - 1980-01-01."},{"role":"assistant","content":"","tool_calls":[{"id":"czBTUVcUW","type":"function","function":{"name":"provider--chat_agent--tools--create","arguments":"{\"name\":\"Juan
+        feedback\",\"message\":\"Provide the professional''s name.\"}"},{"role":"user","content":"Create
+        a new Professional record with the following details: name Juan Dela Cruz,
+        address Catmon, Malolos, Bulacan, email michael@example.com, phone 09471398999,
+        birthday 1980-01-01."},{"role":"assistant","content":"{\"status\":\"waiting
+        confirmation\",\"message\":\"Create this professional record?\\n\\nname: Juan
+        Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
+        09471398999\\nbirthday: January 1, 1980\"}"},{"role":"user","content":"yes"},{"role":"assistant","content":"","tool_calls":[{"id":"9oZ6S8Kxh","type":"function","function":{"name":"provider--chat_agent--tools--create","arguments":"{\"name\":\"Juan
         Dela Cruz\",\"address\":\"Catmon, Malolos, Bulacan\",\"email\":\"michael@example.com\",\"phone\":\"09471398999\",\"birth_date\":\"1980-01-01\"}"}}]},{"role":"tool","content":"Success:
-        Professional created Profile code:P5MX8\nName:Juan Dela Cruz\nAddress:\n  #<Contact::Address:0x0000000131495ca0>\nMobile
-        number:\n  #<Contact::Number:0x0000000130f365e8>\nEmail:\n  #<Contact::Email:0x0000000131495b60>\nBirthday:\n  1980-01-01\nCreated
-        at:\n  2026-04-03 20:17:40 +0800\nLast update:\n  2026-04-03 20:17:40 +0800\n","tool_call_id":"czBTUVcUW"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--chat_agent--tools--find","description":"Finds
+        Professional created Profile code:P5MX8\nName:Juan Dela Cruz\nAddress:\n  #<Contact::Address:0x00000001305d4248>\nMobile
+        number:\n  #<Contact::Number:0x00000001305d4108>\nEmail:\n  #<Contact::Email:0x00000001305d3fc8>\nBirthday:\n  1980-01-01\nCreated
+        at:\n  2026-04-05 09:52:04 +0800\nLast update:\n  2026-04-05 09:52:04 +0800\n","tool_call_id":"9oZ6S8Kxh"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"provider--chat_agent--tools--find","description":"Finds
         existing Professional information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Profile
         code"},"name":{"type":"string","description":"Name"},"birth_date":{"type":"string","description":"string
         date time in ISO8601 format, query when was the Professional Birthday"},"created_at":{"type":"object","properties":{"date_start":{"type":"string","description":"string
@@ -1567,7 +1541,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:43 GMT
+      - Sun, 05 Apr 2026 01:52:08 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1575,34 +1549,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5347-1603-7eeb-bcf0-198abebdf37a'
+      - '019d5b57-0e9f-7569-9c60-9ec9e1c84bc6'
       X-Kong-Request-Id:
-      - '019d5347-1603-7eeb-bcf0-198abebdf37a'
+      - '019d5b57-0e9f-7569-9c60-9ec9e1c84bc6'
       X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
+      - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '2980457'
+      - '49986543'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2289'
+      - '487'
       X-Ratelimit-Limit-Req-Minute:
-      - '1000'
+      - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '988'
+      - '2134'
       X-Envoy-Upstream-Service-Time:
-      - '2481'
+      - '3525'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '2482'
+      - '3526'
       X-Kong-Proxy-Latency:
-      - '10'
+      - '12'
       Set-Cookie:
-      - __cf_bm=98ywyigeYJFkgxPZ62PODfBaZr3RnC1FMjTQ0HmVMzA-1775218660.717664-1.0.1.1-vEgHF2NQVt2My7T32W.yWCgaVqKNsXk1Vf2B46DgtXlVB98KwG8PNgHHFpxHqENhPUzSA_viR_XQkNwfJ2ju7o9qHll5xlZWpHiy1BDzkXtzxsPGrevx7XxYhq47cQio;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:43
+      - __cf_bm=YYP6feJ.A2VVPb.4VBHeUGOXhPbzzowweayOxFYtcTo-1775353925.1313334-1.0.1.1-KP3.LwBAl_UD7AxwyZ7QgIbAIbOSOyUkFexog.GOu7ya8Qmbc.h58VwSEZgBqL7_zWVILVxoj4uM3JYk.eL.NKvgNCx09KpmTfGcgk4NGFJI.9rqAbB9_ca3GDIcKOe7;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:22:08
         GMT
-      - _cfuvid=DTLPy0EriDUcRtrMLHM0B1z3GL7dRmDenUPo8d5kuyc-1775218660.717664-1.0.1.1-GX8i1xlzmagHQP0bX1T757QvBKEX9BhfHGUIOPQnCT8;
+      - _cfuvid=QnpkLy1Yy2C60ZrRTfxsOe9HgrlFTRLmdKxP_C5QDJA-1775353925.1313334-1.0.1.1-YFfxkPQxP3m23lc7xk3c0hh0Pglrt0kYL_.Ag89sC4o;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -1611,58 +1585,59 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9e6802f57bccfecd-MNL
+      - 9e74e9500d1cfebd-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"ccca5123fc874df58af6ef7e6e84955b","created":1775218661,"model":"mistral-medium-2505","usage":{"prompt_tokens":2170,"total_tokens":2289,"completion_tokens":119,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":\"done\",\"message\":\"Professional
-        record created.\",\"data\":{\"type\":\"provider\",\"toon\":\"code: P5MX8\\nname:
-        Juan Dela Cruz\\naddress:\\nphone:\\nemail:\\nbirth_date: 1980-01-01\\ncreated_at:
-        2026-04-03 20:17:40 +0800\\nupdated_at: 2026-04-03 20:17:40 +0800\"}}"}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:43 GMT
+      string: '{"id":"9ff30c57aad54711939ab2112d849857","created":1775353925,"model":"mistral-large-latest","usage":{"prompt_tokens":1987,"total_tokens":2121,"completion_tokens":134,"prompt_tokens_details":{"cached_tokens":1634}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":\"done\",\"message\":\"Professional
+        record created.\",\"data\":{\"type\":\"provider\",\"toon\":\"provider:\\n  code:
+        P5MX8\\n  name: Juan Dela Cruz\\n  address: Catmon, Malolos, Bulacan\\n  phone:
+        09471398999\\n  email: michael@example.com\\n  birth_date: January 1, 1980\\n  created_at:
+        April 5, 2026 at 9:52 AM\\n  updated_at: April 5, 2026 at 9:52 AM\"}}"}}]}'
+  recorded_at: Sun, 05 Apr 2026 01:52:08 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a routing assistant. Your only job is to forward every user message to
-        the correct sub-agent tool.\nYou must NEVER answer the user directly — ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
-        greetings (hello, hi, thanks, how are you), casual conversation, and general
-        questions about capabilities.\n- Professional sub-agent: anything about Professional
-        records (profiles or \"pro\").\n- Customer sub-agent: anything about Customer
-        records (information, personal details).\n- Calendar sub-agent: queue and
-        appointments — waiting list, in-session list, queuing, starting a session,
-        finishing a session.\n  The Calendar sub-agent requires codes, NOT names.\n\nCode
-        formats:\n- Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts
-        with \"C\" (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL
-        RULES:\n- For simple requests, call a sub-agent tool ONCE per user message,
-        then STOP and return the result.\n- You may call a SECOND sub-agent in the
-        same turn ONLY when a multi-step workflow requires it (see below).\n- NEVER
-        invent, fabricate, or assume user input. Only use information the user actually
-        provided.\n- When a sub-agent returns \"need feedback\" or \"waiting confirmation\",
-        return that response to the user immediately — do NOT make another call.\n\nRouting
-        rules (follow in strict order):\n1. Look at your last tool call result. If
-        its status was \"need feedback\" or \"waiting confirmation\",\n   forward
-        the user''s current message to that SAME sub-agent tool. Pass the user''s
-        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n2. If
-        a multi-step workflow is in progress and a Customer or Professional sub-agent
-        returns \"done\" with a code,\n   check if there is a pending Calendar action.
-        If yes, call the Calendar sub-agent immediately\n   with the resolved code
-        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
-        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
-        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n3.
-        If no sub-agent conversation is in progress (status was \"done\", \"idle\",
-        or no previous tool call),\n   classify the request and call the correct sub-agent
-        tool.\n4. If you truly cannot determine which sub-agent to use, ask the user
-        to clarify.\n   This is the ONLY case where you may respond without calling
-        a tool.\n\nHow to call sub-agents:\n- All information (codes, names, details)
-        must go inside the query text as a natural language instruction.\n- Example:
-        query=\"finish session WW9iE\" or query=\"start session WW9iE with P5MX8,
-        service: haircut\"\n- Do NOT pass codes as separate parameters — only use
-        the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        are a workflow orchestrator. Your job is to coordinate sub-agent tools to
+        fulfill user requests.\nOrchestration means delegating to sub-agents — you
+        never reason or answer directly. ALWAYS call a sub-agent tool.\n\nAvailable
+        sub-agents:\n- Conversational sub-agent: greetings (hello, hi, thanks, how
+        are you), casual conversation, and general questions about capabilities.\n-
+        Professional sub-agent: anything about Professional records (profiles or \"pro\").\n-
+        Customer sub-agent: anything about Customer records (information, personal
+        details).\n- Calendar sub-agent: queue and appointments — waiting list, in-session
+        list, queuing, starting a session, finishing a session.\n  The Calendar sub-agent
+        requires codes, NOT names.\n\nCode formats:\n- Profile code starts with \"P\"
+        (e.g. P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Queue ID is
+        alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call
+        a sub-agent tool ONCE per user message, then STOP and return the result.\n-
+        You may call a SECOND sub-agent in the same turn ONLY when a multi-step workflow
+        requires it (see below).\n- NEVER invent, fabricate, or assume user input.
+        Only use information the user actually provided.\n- When a sub-agent returns
+        \"need feedback\" or \"waiting confirmation\", return that response to the
+        user immediately — do NOT make another call.\n\nRouting rules (follow in strict
+        order):\n1. Look at your last tool call result. If its status was \"need feedback\"
+        or \"waiting confirmation\",\n   forward the user''s current message to that
+        SAME sub-agent tool. Pass the user''s exact message.\n   Do NOT re-classify.
+        Do NOT interpret or rephrase.\n2. If a multi-step workflow is in progress
+        and a Customer or Professional sub-agent returns \"done\" with a code,\n   check
+        if there is a pending Calendar action. If yes, call the Calendar sub-agent
+        immediately\n   with the resolved code (see Multi-step workflows below).\n   IMPORTANT:
+        When the Calendar sub-agent itself returns \"done\", the workflow is FINISHED.\n   Do
+        NOT make any further sub-agent calls — STOP and return the Calendar sub-agent''s
+        response.\n3. If no sub-agent conversation is in progress (status was \"done\",
+        \"idle\", or no previous tool call),\n   classify the request and call the
+        correct sub-agent tool.\n4. If you truly cannot determine which sub-agent
+        to use, ask the user to clarify.\n   This is the ONLY case where you may respond
+        without calling a tool.\n\nHow to call sub-agents:\n- All information (codes,
+        names, details) must go inside the query text as a natural language instruction.\n-
+        Example: query=\"finish session WW9iE\" or query=\"start session WW9iE with
+        P5MX8, service: haircut\"\n- Do NOT pass codes as separate parameters — only
+        use the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
         requests a Calendar action (queue, start session, or finish session) using
         names instead of codes:\n- First check your conversation history for codes
         that were already returned (e.g. from a previous waiting list or in-session
@@ -1720,30 +1695,24 @@ http_interactions:
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"create
-        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"V8luMEoB3","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
+        new pro"},{"role":"assistant","content":"","tool_calls":[{"id":"JGSAxCsmN","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
         a new Professional record.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}","tool_call_id":"V8luMEoB3"},{"role":"assistant","content":"{\"status\":\"need
-        feedback\",\"message\":\"Please provide the Professional''s name.\"}"},{"role":"user","content":"juan
-        dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01"},{"role":"assistant","content":"","tool_calls":[{"id":"cLTZDCdgO","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
-        a new Professional record with the following details: Name - Juan Dela Cruz,
-        Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone - 09471398999,
-        Birthday - 1980-01-01.\",\"query_state\":\"instruction\"}"}}]},{"role":"tool","content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Please confirm if details are correct. Name:
-        Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\",\"data\":{\"type\":\"provider\",\"toon\":\"name:
-        Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
-        09471398999\\nbirth_date: 1980-01-01\"}}","tool_call_id":"cLTZDCdgO"},{"role":"assistant","content":"{\"status\":\"waiting
-        confirmation\",\"message\":\"Please confirm if details are correct. Name:
-        Juan Dela Cruz, Address: Catmon, Malolos, Bulacan, Email: michael@example.com,
-        Phone: 09471398999, Birthday: January 1, 1980.\",\"data\":{\"type\":\"provider\",\"toon\":\"name:
-        Juan Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
-        09471398999\\nbirth_date: 1980-01-01\"}}"},{"role":"user","content":"yes"},{"role":"assistant","content":"","tool_calls":[{"id":"biUjLw7hS","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Confirm
-        creation of Professional record with the following details: Name - Juan Dela
-        Cruz, Address - Catmon, Malolos, Bulacan, Email - michael@example.com, Phone
-        - 09471398999, Birthday - 1980-01-01.\",\"query_state\":\"reply\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"Professional
-        record created.\",\"data\":{\"type\":\"provider\",\"toon\":\"code: P5MX8\\nname:
-        Juan Dela Cruz\\naddress:\\nphone:\\nemail:\\nbirth_date: 1980-01-01\\ncreated_at:
-        2026-04-03 20:17:40 +0800\\nupdated_at: 2026-04-03 20:17:40 +0800\"}}","tool_call_id":"biUjLw7hS"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
+        feedback\",\"message\":\"Provide the professional''s name.\"}","tool_call_id":"JGSAxCsmN"},{"role":"assistant","content":"{\"status\":\"need
+        feedback\",\"message\":\"Provide the professional''s name.\"}"},{"role":"user","content":"juan
+        dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01"},{"role":"assistant","content":"","tool_calls":[{"id":"oihLzKJHB","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"Create
+        a new Professional record with the following details: name Juan Dela Cruz,
+        address Catmon, Malolos, Bulacan, email michael@example.com, phone 09471398999,
+        birthday 1980-01-01.\",\"query_state\":\"reply\"}"}}]},{"role":"tool","content":"{\"status\":\"waiting
+        confirmation\",\"message\":\"Create this professional record?\\n\\nname: Juan
+        Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
+        09471398999\\nbirthday: January 1, 1980\"}","tool_call_id":"oihLzKJHB"},{"role":"assistant","content":"{\"status\":\"waiting
+        confirmation\",\"message\":\"Create this professional record?\\n\\nname: Juan
+        Dela Cruz\\naddress: Catmon, Malolos, Bulacan\\nemail: michael@example.com\\nphone:
+        09471398999\\nbirthday: January 1, 1980\"}"},{"role":"user","content":"yes"},{"role":"assistant","content":"","tool_calls":[{"id":"NLvTsfYn2","type":"function","function":{"name":"provider--sub_agent","arguments":"{\"query\":\"yes\",\"query_state\":\"reply\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"Professional
+        record created.\",\"data\":{\"type\":\"provider\",\"toon\":\"provider:\\n  code:
+        P5MX8\\n  name: Juan Dela Cruz\\n  address: Catmon, Malolos, Bulacan\\n  phone:
+        09471398999\\n  email: michael@example.com\\n  birth_date: January 1, 1980\\n  created_at:
+        April 5, 2026 at 9:52 AM\\n  updated_at: April 5, 2026 at 9:52 AM\"}}","tool_call_id":"NLvTsfYn2"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings
         and casual conversation: greet the user and introduce capabilities; respond
         to casual conversation (thanks, how are you, etc.); answer general questions
         about what the assistant can do","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
@@ -1783,7 +1752,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 03 Apr 2026 12:17:46 GMT
+      - Sun, 05 Apr 2026 01:52:13 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1791,51 +1760,52 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d5347-211c-794e-a9a4-41b072fad283'
+      - '019d5b57-1dca-7268-aee8-1effb4ab9bfc'
       X-Kong-Request-Id:
-      - '019d5347-211c-794e-a9a4-41b072fad283'
+      - '019d5b57-1dca-7268-aee8-1effb4ab9bfc'
       X-Ratelimit-Limit-Tokens-Minute:
       - '50000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49986088'
+      - '49987131'
       X-Ratelimit-Tokens-Query-Cost:
-      - '820'
+      - '393'
       X-Ratelimit-Limit-Req-Minute:
       - '2160'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2144'
+      - '2135'
       X-Envoy-Upstream-Service-Time:
-      - '2563'
+      - '3886'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '2565'
+      - '3886'
       X-Kong-Proxy-Latency:
-      - '11'
-      Set-Cookie:
-      - __cf_bm=ZTRSpFwHz4CHQ6hYfgqzpl3fRfthTH6SdyMBx64O7ag-1775218663.589944-1.0.1.1-XTVyrzDNvkX0DH85fOznJ8DbUc3C_fStXxwi3s0DcuTQCvGzA8E4a3fJ4kflAx3GimtVDqx1V72UILSRZ1zUIABj15enCe.pDQouJX7ko3mm6.ROo8En0kZT2Z.KgE9f;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 03 Apr 2026 12:47:46
-        GMT
-      - _cfuvid=HLEfRek.O03Jhz.HT5wCKg6WPmmKZO1PiEvqMLbL_KI-1775218663.589944-1.0.1.1-z1H_UJAzL92YtdguaAYCQjC9CJDEJyqJ88r7WXKe43c;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
+      - '15'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=WOhNkbXAXETcvz9et8dEEoI1bIm.qah0Aunid1I4_Mo-1775353929.0411556-1.0.1.1-DuubjiLckeRo8lNcmDMIt.3BVivKhfOuwjAsuJ11C7AyvYUKfJNHjqEdPAArGKb_D87LuhCdRpSHqJqh6Lu6lt_OpaS4Q8_aZtleNMBfxnSFZIE.HTiwai.nECHWaqbl;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05 Apr 2026 02:22:13
+        GMT
+      - _cfuvid=HwqY6IfhPKLVgbKXTuJL8lUn0rq.lHzyAp1JtOoaGa8-1775353929.0411556-1.0.1.1-3wAXlX.bMww8THx7Gj5T9FqMbyypgWJkgbX_bcrhR9g;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - 9e6803076cf30edc-HKG
+      - 9e74e9687f4e4045-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"5cc3c0807cc44386a6b6ed31dabbb60a","created":1775218663,"model":"mistral-large-latest","usage":{"prompt_tokens":2957,"total_tokens":3083,"completion_tokens":126,"prompt_tokens_details":{"cached_tokens":2263}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
+      string: '{"id":"ce489ba4798049d4a05c3eb90a4c1919","created":1775353929,"model":"mistral-large-latest","usage":{"prompt_tokens":2787,"total_tokens":2928,"completion_tokens":141,"prompt_tokens_details":{"cached_tokens":2535}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
         \"done\", \"message\": \"Professional record created.\", \"data\": {\"type\":
-        \"provider\", \"toon\": \"code: P5MX8\\nname: Juan Dela Cruz\\naddress:\\nphone:\\nemail:\\nbirth_date:
-        1980-01-01\\ncreated_at: 2026-04-03 20:17:40 +0800\\nupdated_at: 2026-04-03
-        20:17:40 +0800\"}}"}}]}'
-  recorded_at: Fri, 03 Apr 2026 12:17:46 GMT
+        \"provider\", \"toon\": \"provider:\\n  code: P5MX8\\n  name: Juan Dela Cruz\\n  address:
+        Catmon, Malolos, Bulacan\\n  phone: 09471398999\\n  email: michael@example.com\\n  birth_date:
+        January 1, 1980\\n  created_at: April 5, 2026 at 9:52 AM\\n  updated_at: April
+        5, 2026 at 9:52 AM\"}}"}}]}'
+  recorded_at: Sun, 05 Apr 2026 01:52:13 GMT
 recorded_with: VCR 6.3.1

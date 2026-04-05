@@ -5,7 +5,7 @@ module Customer
     include Tools
 
     # params cache_control: { type: 'ephemeral' }
-    apply_env_llm_provider
+    apply_env_llm_provider(mistral: "mistral-medium-2505")
 
     CAPABILITIES = [
       "search/retrieve by name, code, phone, email, address, or birthday",

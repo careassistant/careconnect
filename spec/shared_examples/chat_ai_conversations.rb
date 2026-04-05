@@ -76,6 +76,7 @@ RSpec.shared_examples "chat ai conversations" do
       expect do
         env_llm_provider(:MISTRAL) do
           ask("update customer #{customer.full_name} email to customer@example.com")
+          ask("yes")
         end
 
         env_llm_provider(:DEEPSEEK) do
@@ -94,6 +95,8 @@ RSpec.shared_examples "chat ai conversations" do
       expect do
         env_llm_provider(:MISTRAL) do
           ask("queue customer juan dela cruz")
+          ask("yes")
+          ask("confirm")
         end
 
         env_llm_provider(:DEEPSEEK) do
@@ -118,6 +121,8 @@ RSpec.shared_examples "chat ai conversations" do
       expect do
         env_llm_provider(:MISTRAL) do
           ask("queue customer john to #{pro.full_name}")
+          ask("yes")
+          ask("confirm")
         end
 
         env_llm_provider(:DEEPSEEK) do
@@ -132,9 +137,18 @@ RSpec.shared_examples "chat ai conversations" do
     it "queue customer with similar name", :travel_to_morning do
       expect(waiting_customer).to be_status_upcoming
       expect do
-        ask("queue new customer juan to #{pro.full_name}")
-        ask("D.")
-        ask("yes")
+        env_llm_provider(:MISTRAL) do
+          ask("queue new customer juan to #{pro.full_name}")
+          ask("yes")
+          ask("D.")
+          ask("yes")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("queue new customer juan to #{pro.full_name}")
+          ask("D.")
+          ask("yes")
+        end
       end.to change(Customer::Record.anonymous, :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end

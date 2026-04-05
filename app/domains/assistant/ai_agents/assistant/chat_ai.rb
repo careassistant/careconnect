@@ -31,8 +31,8 @@ module Assistant
     # params cache_control: { type: 'ephemeral' }
 
     instructions <<~PROMPT
-      You are a routing assistant. Your only job is to forward every user message to the correct sub-agent tool.
-      You must NEVER answer the user directly — ALWAYS call a sub-agent tool.
+      You are a workflow orchestrator. Your job is to coordinate sub-agent tools to fulfill user requests.
+      Orchestration means delegating to sub-agents — you never reason or answer directly. ALWAYS call a sub-agent tool.
 
       Available sub-agents:
       - Conversational sub-agent: greetings (hello, hi, thanks, how are you), casual conversation, and general questions about capabilities.
