@@ -197,6 +197,7 @@ export default function App() {
     <Routes>
       <Route element={<AppChatLayout />}>
         <Route path="/" element={<ChatPage />} />
+        <Route path="/checkout/:orderIds" element={<ChatPage />} />
         <Route path="/dashboards" element={<div>Dashboard</div>} />
         <Route path="/staff/*" element={<div>Staff</div>} />
         <Route path="/customers/*" element={<div>Customers</div>} />

@@ -8,6 +8,7 @@ module Commerce
     include StampStatusAt
     include TransitionStatusTo
 
+    CodeHashids::CODE_CHARSET
     TERMINAL_STATUSES = %w[completed cancelled refunded].freeze
 
     # NOTE: Configures InvoiceIssuance — invoices are grouped by :customer (one invoice per customer),
@@ -62,6 +63,11 @@ module Commerce
 
     def modifiable?
       !status.in?(TERMINAL_STATUSES)
+    end
+
+    def hashid
+      suffix = Hashids.new(id.to_s, 8, CodeHashids::CODE_CHARSET).encode(created_at.to_f)
+      ['O', suffix].compact.join
     end
 
     private

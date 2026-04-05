@@ -12,11 +12,13 @@ module Assistant
     def orders_today(...)
       Jbuilder.new do |json|
         json.orders query_orders_today(...) do |order|
-          json.extract!(order, :id, :receipt_number, :status, :total, :created_at, :completed_at, :cancelled_at)
+          json.id order.hashid
+          json.extract!(order, :receipt_number, :status, :total, :created_at, :completed_at, :cancelled_at)
           json.customer(order.customer.to_string_hash_ai)
           json.attendant(order.attendant.to_string_hash_ai)
           json.line_items order.line_items do |item|
-            json.extract!(item, :id, :description, :kind, :direction, :amount_type, :unit_qty, :amount)
+            json.id item.hashid
+            json.extract!(item, :description, :kind, :direction, :amount_type, :unit_qty, :amount)
             json.percentage_display item.percentage_display
           end
         end

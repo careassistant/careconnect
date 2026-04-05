@@ -113,6 +113,11 @@ module Commerce
       INVOICE_KIND_MAP.fetch(kind)
     end
 
+    def hashid
+      suffix = Hashids.new(id.to_s, 8, CodeHashids::CODE_CHARSET).encode(created_at.to_f)
+      [order.hashid, '/', suffix].compact.join
+    end
+
     private
 
     def order_is_modifiable

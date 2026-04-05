@@ -28,7 +28,6 @@ export function CareAppProvider({ children }) {
   const [services, setServices] = useState(new List([]))
   const [customers, setCustomers] = useState(new List([]))
   const [providers, setProviders] = useState(new List([]))
-
   return (
     <CareAppContext.Provider value={{
       products, setProducts,

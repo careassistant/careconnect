@@ -1,12 +1,6 @@
 import { useState } from "react"
-
-function formatMoney(total) {
-  return new Intl.NumberFormat("en-PH", {
-    style: "currency",
-    currency: total.currency_iso,
-    minimumFractionDigits: 2,
-  }).format(total.cents / 100)
-}
+import { useParams, useNavigate } from "react-router-dom"
+import { formatMoney } from "../moneyUtils"
 
 function Checkbox({ checked }) {
   return (
@@ -21,6 +15,8 @@ function Checkbox({ checked }) {
 }
 
 export function CheckingOutOrdersDropup({ orders, onCheckout }) {
+  const { orderIds } = useParams()
+  const navigate = useNavigate()
   const [selectedIds, setSelectedIds] = useState(new Set())
 
   function toggleOrder(id) {
@@ -80,7 +76,12 @@ export function CheckingOutOrdersDropup({ orders, onCheckout }) {
         <button
           type="button"
           disabled={selectedIds.size === 0}
-          onClick={() => onCheckout(selectedIds)}
+          onClick={() => {
+              const existing = orderIds ? orderIds.split(',').map(Number) : []
+              const merged = [...new Set([...existing, ...selectedIds])]
+              navigate(`/checkout/${merged.join(',')}`)
+              onCheckout(selectedIds)
+            }}
           className="px-4 py-1.5 rounded-xl text-sm font-semibold transition bg-teal-500 text-white hover:bg-teal-600 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Checkout

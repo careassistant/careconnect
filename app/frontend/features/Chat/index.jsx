@@ -1,7 +1,7 @@
 import { ChatBox } from "./Box"
 import { Conversation } from "./Conversation"
 import { AutocompleteProvider } from "./AutocompleteContext"
-import { CareAppProvider, useCareApp } from "./CareAppContext"
+import { useCareApp } from "./CareAppContext"
 import { useCallback, useEffect, useRef, useState } from "react"
 import consumer from "@/channels/consumer"
 import { List } from 'immutable'
@@ -19,7 +19,7 @@ function updateCollection(collection) {
   }
 }
 
-function ChatInner() {
+export function Chat() {
   const chatChannelRef = useRef(null)
   const conversationRef = useRef(null)
   const [thinking, setThinking] = useState(false)
@@ -91,13 +91,5 @@ function ChatInner() {
         <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
       </div>
     </AutocompleteProvider>
-  )
-}
-
-export function Chat() {
-  return (
-    <CareAppProvider>
-      <ChatInner />
-    </CareAppProvider>
   )
 }
