@@ -17,7 +17,7 @@ module Assistant
 
     schema Response
 
-    apply_env_llm_provider(mistral: "mistral-small-4")
+    apply_env_llm_provider(mistral: "mistral-small-latest")
 
     tools do
       [
@@ -35,9 +35,12 @@ module Assistant
       Available sub-agents:
       - Conversational sub-agent: greetings (hello, hi, thanks, how are you), casual conversation, and general questions about capabilities.
       - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles or "pro").
-      - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details).
-      - Calendar sub-agent: queue and appointments — waiting list, in-session list, queuing, starting a session, finishing a session.
+      - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details). Do NOT use for queue or waiting-list data.
+      - Calendar sub-agent: queue and appointments — waiting list, in-session list, queue/status summary, queuing, starting a session, finishing a session.
         The Calendar sub-agent requires codes, NOT names.
+        Use this sub-agent for ANY request involving "queue", "waiting list", "in-session list", or session status — even if the phrasing includes the word "customers" or "providers".
+
+      Note: there is no sub-agent for orders, billing, or payments. If the user asks about these, use the Conversational sub-agent to explain that the feature is not yet available.
 
       Code formats:
       - #{Provider.t(:code)} starts with "P" (e.g. P5MX8)

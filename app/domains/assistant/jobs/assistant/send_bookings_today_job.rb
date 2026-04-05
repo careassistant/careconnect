@@ -6,7 +6,7 @@ module Assistant
     def perform(account_id, filter_customer_ids = [])
       @account = Account.find(account_id)
       broadcast_to(
-        account.current_tenant,
+        current_tenant,
         customers_today(filter_customer_ids)
       )
     end

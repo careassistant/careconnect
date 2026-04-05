@@ -19,7 +19,8 @@ module Customer
       - Searching and retrieving #{Customer.t(:term)} records
       - Creating a new #{Customer.t(:term)} record
       - Updating an existing #{Customer.t(:term)} record
-      * Refuse all other workflows.
+
+      If the request does not ask you to search, create, or update a #{Customer.t(:term)} record, respond with status "unfullfilled" IMMEDIATELY — do NOT call any tools.
 
       IMPORTANT — Parameter mapping for the find tool:
       - #{Customer.t(:code)} is a system-generated alphanumeric code that starts with "C" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these codes.
@@ -29,7 +30,7 @@ module Customer
 
       Searching #{Customer.t(:term)} records procedure below.
       - You can search by #{Customer.t(:full_name)}, #{Customer.t(:code)}, #{Customer.t(:msisdn)}, #{Customer.t(:email)}, #{Customer.t(:full_address)}, or #{Customer.t(:birth_date)}
-      - If no search criteria is provided, list all #{Customer.t(:term)} records created today
+      - If the request is a customer search but no criteria is specified, list all #{Customer.t(:term)} records created today
       - Display matching #{Customer.t(:term)} records clearly
       - If multiple records are found, list all results
       - If no record is found, inform the user and suggest refining the search criteria
