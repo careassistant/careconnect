@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { $getRoot, $createParagraphNode } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { IdentificationIcon, ChartBarIcon } from "@heroicons/react/24/solid";
@@ -6,6 +6,7 @@ import { CashRegisterIcon } from "./CashRegisterIcon";
 import { ClearChatIcon } from "./ClearChatIcon";
 import { QueueIcon } from "./QueueIcon";
 import { useCareApp, filterCustomersByBookings, filterOrdersByStatus } from "../CareAppContext"
+import { CheckingOutOrdersDropup } from "./CheckingOutOrdersDropup"
 import { create_console_log } from '@/console_log'
 
 const console_log = create_console_log(true, 'toolbar')
@@ -67,7 +68,20 @@ export function Toolbar() {
   const queued_in_progress_customers = filterCustomersByBookings(customers, ['Upcoming', 'In session'])
 
   const checking_out_orders = filterOrdersByStatus(orders, 'checking_out')
+  const [ordersOpen, setOrdersOpen] = useState(false)
+  const cashRegisterRef = useRef(null)
   console_log({ customers, orders, checking_out_orders})
+
+  useEffect(() => {
+    if (!ordersOpen) return
+    function handleOutsideClick(e) {
+      if (cashRegisterRef.current && !cashRegisterRef.current.contains(e.target)) {
+        setOrdersOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick)
+    return () => document.removeEventListener("mousedown", handleOutsideClick)
+  }, [ordersOpen])
 
   function handleClear(e) {
     e.preventDefault();
@@ -93,15 +107,27 @@ export function Toolbar() {
         <QueueIcon className="size-12" />
       </BadgeButton>
       <div className="w-px h-6 bg-zinc-400/30 dark:bg-zinc-500/30" />
-      <BadgeButton
-        type="button"
-        title="Cash register"
-        badge={checking_out_orders.size}
-        className="flex size-16 items-center justify-center rounded-xl text-teal-500 dark:text-teal-400 hover:bg-white/30 dark:hover:bg-zinc-700/40 transition"
-        onMouseDown={(e) => e.preventDefault()}
-      >
-        <CashRegisterIcon className="size-12" />
-      </BadgeButton>
+      <div ref={cashRegisterRef} className="relative">
+        <BadgeButton
+          type="button"
+          title="Cash register"
+          badge={checking_out_orders.size}
+          className="flex size-16 items-center justify-center rounded-xl text-teal-500 dark:text-teal-400 hover:bg-white/30 dark:hover:bg-zinc-700/40 transition"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => checking_out_orders.size >= 1 && setOrdersOpen(o => !o)}
+        >
+          <CashRegisterIcon className="size-12" />
+        </BadgeButton>
+        {ordersOpen && checking_out_orders.size >= 1 && (
+          <CheckingOutOrdersDropup
+            orders={checking_out_orders}
+            onCheckout={(ids) => {
+              console_log("checkout", ids)
+              setOrdersOpen(false)
+            }}
+          />
+        )}
+      </div>
       <div className="w-px h-6 bg-zinc-400/30 dark:bg-zinc-500/30" />
       <button
         type="button"

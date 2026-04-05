@@ -1,4 +1,4 @@
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, within } from "@testing-library/react";
 import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { List } from "immutable";
@@ -10,12 +10,13 @@ import { mockEditor } from "@lexical/react/LexicalComposerContext";
 // Seed helpers — wrap a render with providers and optional context state.
 // useEffect fires synchronously within the act() boundary that RTL's render()
 // creates, so by the time render() returns the context state is already seeded.
-function ContextSeeder({ services, customers, providers, children }) {
-  const { setServices, setCustomers, setProviders } = useCareApp();
+function ContextSeeder({ services, customers, providers, orders, children }) {
+  const { setServices, setCustomers, setProviders, setOrders } = useCareApp();
   useEffect(() => {
     if (services) setServices(services);
     if (customers) setCustomers(customers);
     if (providers) setProviders(providers);
+    if (orders) setOrders(orders);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return children;
 }
@@ -50,6 +51,26 @@ const CUSTOMERS = new List([
   waitingCustomer("John Smith", "Q-001"),
   waitingCustomer("Jane Doe", "Q-002"),
   waitingCustomer("Maria Garcia", "Q-003"),
+]);
+
+// Orders checking out
+const CHECKING_OUT_ORDERS = new List([
+  {
+    id: 1,
+    receipt_number: "ORD-2026-0001",
+    status: "checking_out",
+    total: { cents: 20000, currency_iso: "PHP" },
+    customer: { "Name": "Mark", "Customer code": "C8ELZ" },
+    attendant: { "Name": "Theo" },
+  },
+  {
+    id: 2,
+    receipt_number: "ORD-2026-0002",
+    status: "checking_out",
+    total: { cents: 40000, currency_iso: "PHP" },
+    customer: { "Name": "William", "Customer code": "CXXJ2" },
+    attendant: { "Name": "Perry" },
+  },
 ]);
 
 describe("ChatBox", () => {
@@ -648,6 +669,99 @@ describe("ChatBox", () => {
         simulateTypingAll("");
 
         expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
+      });
+    });
+
+    describe("badge counts", () => {
+      function showToolbar() {
+        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
+        act(() => { focusHandler(); });
+      }
+
+      it("shows no queue badge when no customers have upcoming or in-session bookings", () => {
+        renderChatBox();
+        showToolbar();
+
+        const queueBtn = screen.getByTitle("Customer queue");
+        expect(within(queueBtn).queryByText(/^\d+$/)).not.toBeInTheDocument();
+      });
+
+      it("shows queue badge count for customers with Upcoming or In session bookings", () => {
+        const customers = new List([
+          { id: "a", name: "Ana", bookings: [{ "Queue status": "Upcoming", "Queue ID": "Q-1" }] },
+          { id: "b", name: "Ben", bookings: [{ "Queue status": "In session", "Queue ID": "Q-2" }] },
+          { id: "c", name: "Cal", bookings: [{ "Queue status": "Done", "Queue ID": "Q-3" }] },
+        ]);
+        renderChatBox({}, { customers });
+        showToolbar();
+
+        expect(within(screen.getByTitle("Customer queue")).getByText("2")).toBeInTheDocument();
+      });
+
+      it("shows no cash register badge when no orders are checking out", () => {
+        renderChatBox();
+        showToolbar();
+
+        const cashBtn = screen.getByTitle("Cash register");
+        expect(within(cashBtn).queryByText(/^\d+$/)).not.toBeInTheDocument();
+      });
+
+      it("shows cash register badge count for checking_out orders", () => {
+        renderChatBox({}, { orders: CHECKING_OUT_ORDERS });
+        showToolbar();
+
+        expect(within(screen.getByTitle("Cash register")).getByText("2")).toBeInTheDocument();
+      });
+    });
+
+    describe("checking out orders drop-up", () => {
+      function showToolbar() {
+        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
+        act(() => { focusHandler(); });
+      }
+
+      it("does not open drop-up when there are no checking_out orders", () => {
+        renderChatBox();
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Cash register"));
+
+        expect(screen.queryByText("Checking out")).not.toBeInTheDocument();
+      });
+
+      it("opens drop-up listing orders when cash register is clicked with checking_out orders", () => {
+        renderChatBox({}, { orders: CHECKING_OUT_ORDERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Cash register"));
+
+        expect(screen.getByText("Checking out")).toBeInTheDocument();
+        expect(screen.getByText("Mark")).toBeInTheDocument();
+        expect(screen.getByText("ORD-2026-0001")).toBeInTheDocument();
+        expect(screen.getByText("William")).toBeInTheDocument();
+        expect(screen.getByText("ORD-2026-0002")).toBeInTheDocument();
+      });
+
+      it("toggles drop-up closed on second click", () => {
+        renderChatBox({}, { orders: CHECKING_OUT_ORDERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Cash register"));
+        expect(screen.getByText("Checking out")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByTitle("Cash register"));
+        expect(screen.queryByText("Checking out")).not.toBeInTheDocument();
+      });
+
+      it("closes drop-up when clicking outside", () => {
+        renderChatBox({}, { orders: CHECKING_OUT_ORDERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Cash register"));
+        expect(screen.getByText("Checking out")).toBeInTheDocument();
+
+        fireEvent.mouseDown(document.body);
+        expect(screen.queryByText("Checking out")).not.toBeInTheDocument();
       });
     });
   });
