@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_03_28_132528) do
+ActiveRecord::Schema[8.0].define(version: 2026_04_05_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -503,6 +503,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_03_28_132528) do
     t.datetime "invoiced_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "checking_out_at"
     t.index ["attendant_type", "attendant_id"], name: "index_commerce_orders_on_attendant", where: "(attendant_id IS NOT NULL)"
     t.index ["cancelled_by_type", "cancelled_by_id"], name: "index_commerce_orders_on_cancelled_by"
     t.index ["cashier_id"], name: "index_commerce_orders_on_cashier_id", where: "(cashier_id IS NOT NULL)"

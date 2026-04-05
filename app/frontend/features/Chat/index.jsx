@@ -1,10 +1,9 @@
 import { ChatBox } from "./Box"
 import { Conversation } from "./Conversation"
 import { AutocompleteProvider } from "./AutocompleteContext"
+import { CareAppProvider, useCareApp } from "./CareAppContext"
 import { useCallback, useEffect, useRef, useState } from "react"
 import consumer from "@/channels/consumer"
-import { useCommandTemplates } from "./Box/useCommandTemplates"
-import { useCommerce } from "./useCommerce"
 import { List } from 'immutable'
 import { create_console_log } from '@/console_log'
 
@@ -25,8 +24,7 @@ export function Chat() {
   const conversationRef = useRef(null)
   const [thinking, setThinking] = useState(false)
   const [sending, setSending] = useState(null)
-  const { commandTemplates, setServices, setCustomers, setProviders } = useCommandTemplates()
-  const { setProducts, setOrders, setInvoices } = useCommerce()
+  const { setProducts, setOrders, setInvoices, setServices, setCustomers, setProviders } = useCareApp()
 
   useEffect(() => {
     chatChannelRef.current = consumer.subscriptions.create("Assistant::ChatChannel",
@@ -87,11 +85,13 @@ export function Chat() {
   }, [])
 
   return (
-    <AutocompleteProvider>
-      <div className="flex flex-col justify-center min-h-[400px]">
-        <Conversation ref={conversationRef} thinking={thinking} sending={sending} />
-        <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} commandTemplates={commandTemplates} />
-      </div>
-    </AutocompleteProvider>
+    <CareAppProvider>
+      <AutocompleteProvider>
+        <div className="flex flex-col justify-center min-h-[400px]">
+          <Conversation ref={conversationRef} thinking={thinking} sending={sending} />
+          <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
+        </div>
+      </AutocompleteProvider>
+    </CareAppProvider>
   )
 }

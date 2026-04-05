@@ -36,6 +36,7 @@ RSpec.describe Commerce::Order, type: :model do
         pending: "pending",
         confirmed: "confirmed",
         in_progress: "in_progress",
+        checking_out: "checking_out",
         completed: "completed",
         cancelled: "cancelled",
         refunded: "refunded"
@@ -67,6 +68,14 @@ RSpec.describe Commerce::Order, type: :model do
       expect(order.errors[:status]).to be_present
     end
 
+    it "rejects in_progress → completed (must go through checking_out)" do
+      order.transition_to!(:pending)
+      order.transition_to!(:confirmed)
+      order.transition_to!(:in_progress)
+      expect { order.transition_to!(:completed) }
+        .to raise_error(ActiveRecord::RecordInvalid, /cannot transition from in_progress to completed/)
+    end
+
     it "allows cancellation from most states" do
       order.transition_to!(:pending)
       order.update!(status: :cancelled, cancellation_reason: "Customer request")
@@ -95,6 +104,7 @@ RSpec.describe Commerce::Order, type: :model do
       order.transition_to!(:pending)
       order.transition_to!(:confirmed)
       order.transition_to!(:in_progress)
+      order.transition_to!(:checking_out)
       allow(order).to receive(:on_completed)
       order.transition_to!(:completed)
       expect(order.completed_at).to be_present
@@ -132,6 +142,11 @@ RSpec.describe Commerce::Order, type: :model do
     before { order.save! }
 
     it "returns true for draft" do
+      expect(order).to be_modifiable
+    end
+
+    it "returns true for checking_out" do
+      order.update_column(:status, "checking_out")
       expect(order).to be_modifiable
     end
 
@@ -295,6 +310,7 @@ RSpec.describe Commerce::Order, type: :model do
       order.transition_to!(:pending)
       order.transition_to!(:confirmed)
       order.transition_to!(:in_progress)
+      order.transition_to!(:checking_out)
     end
 
     it "creates an inbound invoice for the customer" do

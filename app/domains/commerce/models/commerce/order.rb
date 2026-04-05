@@ -18,7 +18,8 @@ module Commerce
       draft: %i[pending cancelled],
       pending: %i[confirmed cancelled],
       confirmed: %i[in_progress cancelled],
-      in_progress: %i[completed cancelled],
+      in_progress: %i[checking_out cancelled],
+      checking_out: %i[completed cancelled],
       completed: %i[refunded],
       cancelled: [],
       refunded: []
@@ -34,6 +35,7 @@ module Commerce
         pending: "pending", # in queue
         confirmed: "confirmed",
         in_progress: "in_progress",
+        checking_out: "checking_out",
         completed: "completed",
         cancelled: "cancelled",
         refunded: "refunded"

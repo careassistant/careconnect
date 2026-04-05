@@ -20,6 +20,7 @@ import {
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useAutocompleteSuggestions } from "../AutocompleteContext";
 import { useTemplateMatches } from "./useTemplateMatches";
+import { useCommandTemplates } from "./useCommandTemplates";
 
 const SIMPLE_SUGGESTIONS = [
   {
@@ -31,11 +32,12 @@ const SIMPLE_SUGGESTIONS = [
   { label: "in-session customers", value: "in-session customers" },
 ];
 
-export function AutocompletePlugin({ onActiveChange, commandTemplates = [] }) {
+export function AutocompletePlugin({ onActiveChange }) {
   const [editor] = useLexicalComposerContext();
   const onActiveChangeRef = useRef(onActiveChange);
   onActiveChangeRef.current = onActiveChange;
   const { suggestions: contextSuggestions } = useAutocompleteSuggestions();
+  const { commandTemplates } = useCommandTemplates();
   const [rawText, setRawText] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const selectedIndexRef = useRef(selectedIndex);

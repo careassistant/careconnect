@@ -4,8 +4,7 @@ module Commerce
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
-    CAPABILITIES = [
-    ].freeze
+    CAPABILITIES = [].freeze
 
     # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
 

@@ -47,10 +47,12 @@ export function Toolbar() {
   function handleClear(e) {
     e.preventDefault();
     e.stopPropagation();
+
     editor.update(() => {
       $getRoot().clear();
       $getRoot().append($createParagraphNode());
     });
+
     editor.focus();
   }
 

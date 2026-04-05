@@ -17,7 +17,7 @@ const initialConfig = {
   onError: (error) => { throw error },
 }
 
-export function ChatBox({ onSubmit = () => {}, className = "", minHeight, commandTemplates }) {
+export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   const focusRef = useRef(null)
   const blurRef = useRef(null)
   const containerRef = useRef(null)
@@ -62,7 +62,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight, comman
             onClick={() => focusRef.current?.()}
           >
             <div className="relative flex-1 overflow-y-auto text-sm text-zinc-900 dark:text-white" style={{ maxHeight: "240px", minHeight }}>
-              <AutocompletePlugin commandTemplates={commandTemplates} onActiveChange={(active) => {
+              <AutocompletePlugin onActiveChange={(active) => {
                 if (placeholderRef.current) placeholderRef.current.style.display = active ? 'none' : ''
               }} />
               <PlainTextPlugin

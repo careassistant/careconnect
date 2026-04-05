@@ -87,7 +87,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
         { avatar && <AIAvatar /> }
         <div className={bubbleClass}>
           <Markdown remarkPlugins={[remarkGfm]}>{message.text}</Markdown>
-          {data && !isStale() && <DataTable data={data} />}
+          {data && <DataTable data={data} />}
         </div>
       </div>
       <MessageTime time={message.time} className={avatar ? 'pl-10' : ''}>

@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
-import { List } from 'immutable'
+import { useMemo } from "react";
 import { create_console_log } from '@/console_log'
+import { useCareApp } from "../CareAppContext"
 
 const console_log = create_console_log(false, 'use-command-templates')
 
@@ -14,9 +14,7 @@ function filterCustomersByBookings(customers, queue_status) {
 }
 
 export function useCommandTemplates() {
-  const [services, setServices] = useState(new List([]));
-  const [customers, setCustomers] = useState(new List([]));
-  const [providers, setProviders] = useState(new List([]));
+  const { services, customers, providers } = useCareApp();
 
   const waiting_customers = filterCustomersByBookings(customers, "Upcoming").toJS()
   const in_session_customers = filterCustomersByBookings(customers, "In session").toJS()
@@ -76,5 +74,5 @@ export function useCommandTemplates() {
     [services, customers, providers],
   );
 
-  return { commandTemplates, services, setServices, customers, setCustomers, providers, setProviders };
+  return { commandTemplates };
 }

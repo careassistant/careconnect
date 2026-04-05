@@ -34,7 +34,7 @@ module Calendar
       end
 
       def complete_order_from(booking:)
-        CompleteOrderJob.perform_later(event_booking_id: booking.id)
+        CheckoutOrderJob.perform_later(event_booking_id: booking.id)
       end
     end
   end
