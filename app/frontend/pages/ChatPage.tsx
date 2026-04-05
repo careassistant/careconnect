@@ -21,7 +21,7 @@ function ChatPageContent() {
           </div>
 
           {checkoutOpen && (
-            <div className="w-[360px] flex-shrink-0 p-4 sticky top-16 self-start max-h-[calc(100vh-5rem)] flex flex-col">
+            <div className="w-[360px] flex-shrink-0 p-4 sticky top-16 self-start h-[calc(100vh-5rem)] flex flex-col">
               <OrderCheckoutPanel />
             </div>
           )}

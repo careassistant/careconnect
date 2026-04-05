@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import { formatTime } from "./timeUtils"
+import { formatTime, formatDuration } from "./timeUtils"
 
 const WARN_MINUTES = 15
 const URGENT_MINUTES = 30
@@ -43,7 +43,7 @@ function BookingRow({ booking }) {
           </span>
           {(isWarning || isUrgent) && (
             <span className={`flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isUrgent ? "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400" : "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400"}`}>
-              {mins}m
+              {formatDuration(mins)}
             </span>
           )}
         </div>
