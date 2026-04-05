@@ -161,7 +161,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
   end
 
   # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1]'
-  context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+  context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { match_requests_on: %i[method uri] } do
     around do |example|
       ClimateControl.modify(LLM_PROVIDER: "MISTRAL") do
         reapply_env_llm_provider
@@ -173,7 +173,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
   end
 
   # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:8:1]'
-  context "when conversing with deepseek ai", :deepseek, type: :llm_chat, vcr: { tag: :xrerecord, match_requests_on: %i[method uri] } do
+  context "when conversing with deepseek ai", :deepseek, type: :llm_chat, vcr: { match_requests_on: %i[method uri] } do
     around do |example|
       ClimateControl.modify(LLM_PROVIDER: "DEEPSEEK") do
         reapply_env_llm_provider
