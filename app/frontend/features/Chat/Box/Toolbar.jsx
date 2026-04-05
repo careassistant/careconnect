@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { $getRoot, $createParagraphNode } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { IdentificationIcon, ChartBarIcon } from "@heroicons/react/24/solid";
@@ -7,9 +7,10 @@ import { ClearChatIcon } from "./ClearChatIcon";
 import { QueueIcon } from "./QueueIcon";
 import { useCareApp, filterCustomersByBookings, filterOrdersByStatus } from "../CareAppContext"
 import { CheckingOutOrdersDropup } from "./CheckingOutOrdersDropup"
+import { QueuedCustomersDropup } from "./QueuedCustomersDropup"
 import { create_console_log } from '@/console_log'
 
-const console_log = create_console_log(true, 'toolbar')
+const console_log = create_console_log(false, 'toolbar')
 
 function useEditorHasText() {
   const [editor] = useLexicalComposerContext();
@@ -65,12 +66,22 @@ export function Toolbar() {
   const showClear = hasText && isNearBottom;
   const { customers, orders } = useCareApp();
 
-  const queued_in_progress_customers = filterCustomersByBookings(customers, ['Upcoming', 'In session'])
+  const queued_in_progress_customers = useMemo(
+    () => filterCustomersByBookings(customers, ['Upcoming', 'In session'], (booking, _customer) => booking),
+    [customers]
+  )
 
-  const checking_out_orders = filterOrdersByStatus(orders, 'checking_out')
+  const checking_out_orders = useMemo(
+    () => filterOrdersByStatus(orders, 'checking_out'),
+    [orders]
+  )
+
   const [ordersOpen, setOrdersOpen] = useState(false)
   const cashRegisterRef = useRef(null)
-  console_log({ customers, orders, checking_out_orders})
+  const [queueOpen, setQueueOpen] = useState(false)
+  const queueRef = useRef(null)
+
+  console_log({ customers, orders, checking_out_orders }, queued_in_progress_customers.toJS())
 
   useEffect(() => {
     if (!ordersOpen) return
@@ -82,6 +93,17 @@ export function Toolbar() {
     document.addEventListener("mousedown", handleOutsideClick)
     return () => document.removeEventListener("mousedown", handleOutsideClick)
   }, [ordersOpen])
+
+  useEffect(() => {
+    if (!queueOpen) return
+    function handleOutsideClick(e) {
+      if (queueRef.current && !queueRef.current.contains(e.target)) {
+        setQueueOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick)
+    return () => document.removeEventListener("mousedown", handleOutsideClick)
+  }, [queueOpen])
 
   function handleClear(e) {
     e.preventDefault();
@@ -97,15 +119,21 @@ export function Toolbar() {
 
   return (
     <div className="absolute bottom-full left-0 right-0 mb-2 flex items-center gap-4 rounded-2xl bg-white/20 dark:bg-zinc-800/20 backdrop-blur-xl px-2 py-2 border border-white/15 dark:border-zinc-600/20">
-      <BadgeButton
-        type="button"
-        title="Customer queue"
-        badge={queued_in_progress_customers.size}
-        className="flex size-16 items-center justify-center rounded-xl text-teal-500 dark:text-teal-400 hover:bg-white/30 dark:hover:bg-zinc-700/40 transition"
-        onMouseDown={(e) => e.preventDefault()}
-      >
-        <QueueIcon className="size-12" />
-      </BadgeButton>
+      <div ref={queueRef} className="relative">
+        <BadgeButton
+          type="button"
+          title="Customer queue"
+          badge={queued_in_progress_customers.size}
+          className="flex size-16 items-center justify-center rounded-xl text-teal-500 dark:text-teal-400 hover:bg-white/30 dark:hover:bg-zinc-700/40 transition"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => queued_in_progress_customers.size >= 1 && setQueueOpen(o => !o)}
+        >
+          <QueueIcon className="size-12" />
+        </BadgeButton>
+        {queueOpen && queued_in_progress_customers.size >= 1 && (
+          <QueuedCustomersDropup bookings={queued_in_progress_customers} />
+        )}
+      </div>
       <div className="w-px h-6 bg-zinc-400/30 dark:bg-zinc-500/30" />
       <div ref={cashRegisterRef} className="relative">
         <BadgeButton

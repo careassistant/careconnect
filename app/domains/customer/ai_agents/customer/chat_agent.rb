@@ -4,14 +4,14 @@ module Customer
   class ChatAgent < Assistant::BaseAgent
     include Tools
 
-    # params cache_control: { type: 'ephemeral' }
-    apply_env_llm_provider(mistral: "mistral-medium-2505")
-
     CAPABILITIES = [
       "search/retrieve by name, code, phone, email, address, or birthday",
       "create a new record",
       "update an existing record"
     ].freeze
+
+    # params cache_control: { type: 'ephemeral' }
+    apply_env_llm_provider(mistral: "mistral-medium-2505")
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Customer.t(:term)} records.

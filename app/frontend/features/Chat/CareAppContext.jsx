@@ -3,13 +3,13 @@ import { List } from 'immutable'
 
 const CareAppContext = createContext(null)
 
-export function filterCustomersByBookings(customers, queue_status) {
+export function filterCustomersByBookings(customers, queue_status, map = (booking, customer) => ([ customer.name, booking["Queue ID"] ].join(' ')) ) {
   const statuses = Array.isArray(queue_status) ? queue_status : [queue_status]
   return customers
     .flatMap(customer =>
       customer.bookings
         .filter(b => statuses.includes(b["Queue status"]))
-        .map(b => ([ customer.name, b["Queue ID"] ].join(' ')))
+        .map(b => map(b, customer))
     )
 }
 

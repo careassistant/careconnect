@@ -53,6 +53,40 @@ const CUSTOMERS = new List([
   waitingCustomer("Maria Garcia", "Q-003"),
 ]);
 
+// Customers with active queue bookings (full booking shape required by QueuedCustomersDropup)
+const QUEUED_CUSTOMERS = new List([
+  {
+    id: "x",
+    name: "Ana",
+    bookings: [{
+      "Queue ID": "Q-1",
+      "Queue status": "Upcoming",
+      "Customer full name": "Ana",
+      "Customer code": "CM1YE",
+      "Pro full name": "",
+      "Waiting since": "2026-04-05T11:39:46+08:00",
+      "In Session since": "",
+      "Service": "Haircut",
+      "Position #": 1,
+    }],
+  },
+  {
+    id: "y",
+    name: "Ben",
+    bookings: [{
+      "Queue ID": "Q-2",
+      "Queue status": "In session",
+      "Customer full name": "Ben",
+      "Customer code": "CXXJ2",
+      "Pro full name": "Perry Connelly",
+      "Waiting since": "",
+      "In Session since": "2026-04-05T12:00:36+08:00",
+      "Service": "Hair coloring",
+      "Position #": 1,
+    }],
+  },
+])
+
 // Orders checking out
 const CHECKING_OUT_ORDERS = new List([
   {
@@ -762,6 +796,73 @@ describe("ChatBox", () => {
 
         fireEvent.mouseDown(document.body);
         expect(screen.queryByText("Checking out")).not.toBeInTheDocument();
+      });
+    });
+
+    describe("queue drop-up", () => {
+      function showToolbar() {
+        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
+        act(() => { focusHandler(); });
+      }
+
+      it("does not open drop-up when there are no queued customers", () => {
+        renderChatBox();
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Customer queue"));
+
+        expect(screen.queryByText("Queue")).not.toBeInTheDocument();
+      });
+
+      it("opens drop-up when queue icon is clicked with queued customers", () => {
+        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Customer queue"));
+
+        expect(screen.getByText("Queue")).toBeInTheDocument();
+      });
+
+      it("shows In session and Upcoming section headers", () => {
+        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Customer queue"));
+
+        expect(screen.getByText("In session")).toBeInTheDocument();
+        expect(screen.getByText("Upcoming")).toBeInTheDocument();
+      });
+
+      it("shows customer names from the queue", () => {
+        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Customer queue"));
+
+        expect(screen.getByText("Ana")).toBeInTheDocument();
+        expect(screen.getByText("Ben")).toBeInTheDocument();
+      });
+
+      it("toggles drop-up closed on second click", () => {
+        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Customer queue"));
+        expect(screen.getByText("Queue")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByTitle("Customer queue"));
+        expect(screen.queryByText("Queue")).not.toBeInTheDocument();
+      });
+
+      it("closes drop-up when clicking outside", () => {
+        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
+        showToolbar();
+
+        fireEvent.click(screen.getByTitle("Customer queue"));
+        expect(screen.getByText("Queue")).toBeInTheDocument();
+
+        fireEvent.mouseDown(document.body);
+        expect(screen.queryByText("Queue")).not.toBeInTheDocument();
       });
     });
   });

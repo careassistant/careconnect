@@ -18,6 +18,7 @@ module Assistant
     schema Response
 
     apply_env_llm_provider
+    # params cache_control: { type: 'ephemeral' }
 
     tools do
       [
@@ -27,8 +28,6 @@ module Assistant
         Calendar::SubAgentTool.new(chat: chat)
       ]
     end
-
-    # params cache_control: { type: 'ephemeral' }
 
     instructions <<~PROMPT
       You are a workflow orchestrator. Your job is to coordinate sub-agent tools to fulfill user requests.
