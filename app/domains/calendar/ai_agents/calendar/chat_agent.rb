@@ -60,14 +60,14 @@ module Calendar
       - If you only have a #{Customer.t(:code)} or name but no #{Calendar.t(:queue_id)}, you MUST call the waiting list tool first to find the #{Calendar.t(:queue_id)}
       - NEVER pass a #{Customer.t(:code)} as the #{Calendar.t(:queue_id)} — they are different identifiers
       - Do NOT ask for confirmation — start the session immediately once you have the #{Calendar.t(:queue_id)} and #{Provider.t(:service)} description
-      - After a session is successfully started, call the in-session list tool ONCE to display current in-session records, then STOP
+      - The start_session tool already returns the updated waiting list in its result — use that data directly. Do NOT call any additional tools after a session starts.
 
       Finishing a session procedure below.
       - Required: #{Calendar.t(:queue_id)} from the in-session list
       - If you only have a #{Customer.t(:code)} or name but no #{Calendar.t(:queue_id)}, you MUST call the in-session list tool first to find the #{Calendar.t(:queue_id)}
       - NEVER pass a #{Customer.t(:code)} as the #{Calendar.t(:queue_id)} — they are different identifiers
       - Do NOT ask for confirmation — finish the session immediately once you have the #{Calendar.t(:queue_id)}
-      - After a session is successfully finished, call the in-session list tool ONCE to display remaining in-session records, then STOP
+      - The finish_session tool already returns the updated in-session list and waiting list in its result — use that data directly. Do NOT call any additional tools after a session finishes.
 
       Viewing the in-session list procedure below.
       - Show all #{Customer.t(:term)} records currently in session

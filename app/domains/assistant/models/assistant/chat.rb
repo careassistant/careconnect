@@ -33,17 +33,31 @@ module Assistant
 
     def all_messages
       ids = children.ids + [id]
-      Message.where(assistant_chat_id: ids).reorder(created_at: :asc, id: :asc)
+      Message.where(assistant_chat_id: ids)
+        .includes(:assistant_chat, :assistant_tool_calls)
+        .reorder(created_at: :asc, id: :asc)
     end
 
     def all_tool_calls
-      ToolCall.where(assistant_message: all_messages).reorder(created_at: :asc, id: :asc)
+      ToolCall.where(assistant_message: all_messages)
+        .includes(assistant_message: [ :assistant_chat ])
+        .reorder(created_at: :asc, id: :asc)
     end
 
     def all_messages_and_tool_calls
-      messages = all_messages.pluck(:created_at, :content, :content_raw).map(&:compact)
-      tool_calls = all_tool_calls.pluck(:created_at, :name, :arguments)
-      (messages + tool_calls).sort_by(&:first)
+
+      all_messages.map do |m|
+        [
+          m.created_at,
+          m.id,
+          m.assistant_chat.agent,
+          m.content.presence \
+            || m.content_raw \
+            || m.assistant_tool_calls
+                .map { |t| ['tool_call', t.name, t.arguments.to_a.map {|a| a.to_a.join(": ") }.join(' | ')] }
+                .join(' > ')
+        ].flatten
+      end
     end
 
     def compact_needed?
