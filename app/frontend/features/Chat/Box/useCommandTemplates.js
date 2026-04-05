@@ -1,17 +1,8 @@
 import { useMemo } from "react";
 import { create_console_log } from '@/console_log'
-import { useCareApp } from "../CareAppContext"
+import { useCareApp, filterCustomersByBookings } from "../CareAppContext"
 
 const console_log = create_console_log(false, 'use-command-templates')
-
-function filterCustomersByBookings(customers, queue_status) {
-  return customers
-    .flatMap(customer =>
-      customer.bookings
-        .filter(b => b["Queue status"] === queue_status)
-        .map(b => ([ customer.name, b["Queue ID"] ].join(' ')))
-    )
-}
 
 export function useCommandTemplates() {
   const { services, customers, providers } = useCareApp();

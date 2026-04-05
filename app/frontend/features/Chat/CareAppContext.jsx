@@ -3,6 +3,20 @@ import { List } from 'immutable'
 
 const CareAppContext = createContext(null)
 
+export function filterCustomersByBookings(customers, queue_status) {
+  const statuses = Array.isArray(queue_status) ? queue_status : [queue_status]
+  return customers
+    .flatMap(customer =>
+      customer.bookings
+        .filter(b => statuses.includes(b["Queue status"]))
+        .map(b => ([ customer.name, b["Queue ID"] ].join(' ')))
+    )
+}
+
+export function filterOrdersByStatus(orders, order_status) {
+  return orders.filter(order => order.status == order_status )
+}
+
 export function CareAppProvider({ children }) {
   const [products, setProducts] = useState(new List([]))
   const [orders, setOrders] = useState(new List([]))

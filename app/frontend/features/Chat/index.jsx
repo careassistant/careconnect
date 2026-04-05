@@ -19,7 +19,7 @@ function updateCollection(collection) {
   }
 }
 
-export function Chat() {
+function ChatInner() {
   const chatChannelRef = useRef(null)
   const conversationRef = useRef(null)
   const [thinking, setThinking] = useState(false)
@@ -85,13 +85,19 @@ export function Chat() {
   }, [])
 
   return (
+    <AutocompleteProvider>
+      <div className="flex flex-col justify-center min-h-[400px]">
+        <Conversation ref={conversationRef} thinking={thinking} sending={sending} />
+        <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
+      </div>
+    </AutocompleteProvider>
+  )
+}
+
+export function Chat() {
+  return (
     <CareAppProvider>
-      <AutocompleteProvider>
-        <div className="flex flex-col justify-center min-h-[400px]">
-          <Conversation ref={conversationRef} thinking={thinking} sending={sending} />
-          <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
-        </div>
-      </AutocompleteProvider>
+      <ChatInner />
     </CareAppProvider>
   )
 }
