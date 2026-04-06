@@ -86,7 +86,7 @@ export function Chat() {
 
   return (
     <AutocompleteProvider>
-      <div className="flex flex-col justify-center min-h-[400px]">
+      <div className="flex flex-col justify-center min-h-[800px]">
         <Conversation ref={conversationRef} thinking={thinking} sending={sending} />
         <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
       </div>
