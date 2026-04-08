@@ -60,6 +60,7 @@ module Commerce
     after_update :on_completed, if: [:saved_change_to_status?, :completed?]
 
     scope :today, -> { where(created_at: Date.today.all_day) }
+    scope :active, -> { checking_out.or(in_progress) }
 
     def modifiable?
       !status.in?(TERMINAL_STATUSES)

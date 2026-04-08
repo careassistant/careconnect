@@ -19,7 +19,7 @@ module Assistant
     end
 
     def query_customers_today(filter_customer_ids)
-      query = Customer.booked_today
+      query = Customer.booked_today.or(Customer.active_booking)
       filter_customer_ids.any? ? query.where(id: filter_customer_ids) : query
     end
   end

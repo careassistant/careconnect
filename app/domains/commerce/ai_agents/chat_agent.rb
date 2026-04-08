@@ -6,7 +6,7 @@ module Commerce
 
     CAPABILITIES = [].freeze
 
-    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    apply_env_llm_provider(mistral: "mistral-small-latest")
 
     instructions <<~PROMPT
       #{TOON_PROMPT}

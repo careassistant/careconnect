@@ -8,8 +8,8 @@ module Commerce
       included do
         tools do
           [
-            Queue.new(chat: chat),
             AddLineItem.new(chat: chat),
+            VoidLineItem.new(chat: chat),
             FinalizeCheckout.new(chat: chat)
           ]
         end

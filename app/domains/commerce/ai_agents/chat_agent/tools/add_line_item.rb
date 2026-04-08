@@ -4,35 +4,54 @@ module Commerce
   module ChatAgent
     module Tools
       class AddLineItem < Base
-        description "Add a retail product or service item to a " \
-                    "#{Commerce::Order.model_name.human} that is currently being checked out. " \
+        description "Add a service or product item to a " \
+                    "#{Order.model_name.human} that is currently being checked out. " \
                     "Only works on orders in checking_out status."
 
         param :order_receipt_number, desc: "Receipt number of the order (e.g. ORD-2026-0001)", required: true
-        param :catalog_item_code, desc: "Code of the catalog item to add", required: true
-        param :unit_qty, desc: "Quantity (default: 1)", required: false
-        param :description, desc: "Description override (defaults to catalog item name)", required: false
 
-        def execute(order_receipt_number:, catalog_item_code:, unit_qty: 1, description: nil)
-          order = Commerce::Order.find_by!(receipt_number: order_receipt_number)
+        object :order_items, description: "Order item to add", required: true do
+          array :service_codes, of: :string,
+            desc: "Service code's of the item to add, duplicated service code's indicates the unit qty to add",
+            required: false
+
+          array :product_skus, of: :string,
+            desc: "Product sku's of the item to add, duplicated product sku's indicates the unit qty to add",
+            required: false
+        end
+
+        def execute(order_receipt_number:, order_items:)
+          @order = Order.find_by!(receipt_number: order_receipt_number)
           return "Failure: Order #{order_receipt_number} is not in checking_out status" unless order.checking_out?
 
-          catalog_item = Catalog::Service.find_by!(code: catalog_item_code)
+          add_service_catalog_items(order_items.fetch('service_codes', []))
+          add_product_catalog_items(order_items.fetch('product_skus', []))
 
-          order.line_items.build(
-            kind: :service,
-            description: description.presence || catalog_item.name,
-            unit_price: catalog_item.price,
-            unit_qty: unit_qty.to_i,
-            catalog_item: catalog_item
-          )
           order.save!
 
-          "Success: Added #{catalog_item.name} x#{unit_qty} to order #{order_receipt_number}"
+          "Success: Added items to order #{order_receipt_number}"
         rescue ActiveRecord::RecordNotFound => e
           "Failure: #{e.message}"
         rescue => e
-          {tool: name, error: e.message}
+          halt({tool: name, error: e.message})
+        end
+
+        def add_service_catalog_items(service_codes)
+          find_service_items(codes: service_codes).each do |service|
+            order.line_items.add_catalog_item(
+              service,
+              unit_qty: service_codes.count(service.code)
+            )
+          end
+        end
+
+        def add_product_catalog_items(product_skus)
+          find_product_skus(skus: product_skus).each do |product|
+            order.line_items.add_catalog_item(
+              product,
+              unit_qty: product_skus.count(product.sku)
+            )
+          end
         end
       end
     end

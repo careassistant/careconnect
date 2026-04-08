@@ -26,7 +26,7 @@ module Assistant
     end
 
     def query_orders_today(filter_orders_ids)
-      query = Commerce::Order.today
+      query = Commerce::Order.today.or(Commerce::Order.active)
       filter_orders_ids.any? ? query.where(id: filter_orders_ids) : query
     end
   end

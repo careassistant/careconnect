@@ -20,6 +20,10 @@ module Catalog
     validates :commission_rate, numericality: {in: 0..100}
     validates :max_commission_rate, numericality: {in: 0..100}
 
+    def kind
+      :service
+    end
+
     def max_commission_amount
       price * (max_commission_rate / 100.0)
     end

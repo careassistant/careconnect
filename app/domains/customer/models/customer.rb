@@ -18,4 +18,8 @@ module Customer
       .joins(:booked_events)
       .merge(Calendar::Event.where(created_at: Date.today.all_day))
   end
+
+  def active_booking
+    Record.joins(:booked_events).merge(Calendar::Event.not_done)
+  end
 end

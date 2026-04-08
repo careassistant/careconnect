@@ -4,6 +4,7 @@ module Commerce
   class OrderItem < ApplicationRecord
     CORE_KINDS       = %w[product service].freeze
     ADJUSTMENT_KINDS = %w[discount surcharge tax tip fee penalty voucher].freeze
+    CODE_CHARSET     = "abdefghjklmnqrstuvwxyz123456789"
 
     # NOTE: Default debit/credit directions per kind. Core items and most adjustments are debits
     # (charges to the customer); only discounts and vouchers are credits (reductions).
@@ -114,7 +115,7 @@ module Commerce
     end
 
     def hashid
-      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
+      suffix = Hashids.new(created_at.to_f.to_s, 5, CODE_CHARSET).encode(id.to_s)
       [order.hashid, ':', suffix].compact.join
     end
 

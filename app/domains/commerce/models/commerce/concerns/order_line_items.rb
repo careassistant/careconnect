@@ -17,11 +17,14 @@ module Commerce
       # and then calling order.save! will persist both the order and all new/modified line items atomically.
       # The collection methods (subtotal, total, etc.) use `select` on the in-memory array, not SQL queries,
       # so they reflect unsaved items during the save cycle.
-      has_many :line_items,
+      has_many(
+        :line_items,
         class_name: "Commerce::OrderItem",
         dependent: :destroy,
         inverse_of: :order,
-        autosave: true do
+        autosave: true
+      ) do
+
         def subtotal
           select(&:core_kind?).sum(&:signed_amount)
         end
@@ -44,6 +47,22 @@ module Commerce
 
         def total_tips
           select(&:tip?).sum(&:signed_amount)
+        end
+
+        def add_catalog_item(record, unit_qty: 1)
+          build(
+            kind: record.kind,
+            description: record.name,
+            unit_price: record.price,
+            unit_qty: unit_qty.to_i,
+            catalog_item: record
+          )
+        end
+
+        def destroy_catalog_items(records)
+          Array(records).group_by { |r| r.class.name }.each do |type, group|
+            where(catalog_item_type: type, catalog_item_id: group.map(&:id)).destroy_all
+          end
         end
       end
     end

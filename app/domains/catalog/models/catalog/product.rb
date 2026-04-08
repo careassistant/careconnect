@@ -16,8 +16,13 @@ module Catalog
 
     validates :name, length: {in: 4..256, allow_blank: true, message: :invalid_length}
     validates :code, uniqueness: {case_sensitive: false, allow_blank: true}
+    validates :sku, uniqueness: {case_sensitive: false, allow_blank: false}, presence: true
     validates :commission_rate, numericality: {in: 0..100}
     validates :max_commission_rate, numericality: {in: 0..100}
+
+    def kind
+      :product
+    end
 
     def max_commission_amount
       price * (max_commission_rate / 100.0)

@@ -4,7 +4,7 @@ module Commerce
   module ChatAgent
     module Tools
       class FinalizeCheckout < Base
-        description "Finalize the checkout for a #{Commerce::Order.model_name.human} in checking_out status. " \
+        description "Finalize the checkout for a #{Order.model_name.human} in checking_out status. " \
                     "Completes the order and automatically issues an invoice."
 
         param :order_receipt_number,
@@ -13,10 +13,10 @@ module Commerce
         param :cashier_id, desc: "ID of the cashier finalizing the order (optional)", required: false
 
         def execute(order_receipt_number:, cashier_id: nil)
-          order = Commerce::Order.find_by!(receipt_number: order_receipt_number)
+          order = Order.find_by!(receipt_number: order_receipt_number)
           return "Failure: Order #{order_receipt_number} is not in checking_out status" unless order.checking_out?
 
-          Commerce::FinalizeOrderJob.perform_now(order_id: order.id, cashier_id: cashier_id)
+          FinalizeOrderJob.perform_now(order_id: order.id, cashier_id: cashier_id)
 
           order.reload
           invoice = order.invoice

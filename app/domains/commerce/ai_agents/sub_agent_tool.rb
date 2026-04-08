@@ -2,12 +2,10 @@
 
 module Commerce
   class SubAgentTool < Assistant::BaseTool
-    description "Queue and appointments: #{ChatAgent::CAPABILITIES.join("; ")}"
+    description "Order and invoices: #{ChatAgent::CAPABILITIES.join("; ")}"
 
-    param :query, desc: "instruction for sub agent appointments", required: true
+    param :query, desc: "instruction for sub agent orders", required: true
     param :query_state, desc: "query state: initialise, instruction, reply"
-
-    # with_params cache_control: { type: 'ephemeral' }
 
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
