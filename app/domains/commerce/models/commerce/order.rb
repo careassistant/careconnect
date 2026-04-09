@@ -7,8 +7,8 @@ module Commerce
     include ReceiptNumberSequencing
     include StampStatusAt
     include TransitionStatusTo
+    include ToStringAttributes
 
-    CodeHashids::CODE_CHARSET
     TERMINAL_STATUSES = %w[completed cancelled refunded].freeze
 
     # NOTE: Configures InvoiceIssuance — invoices are grouped by :customer (one invoice per customer),
@@ -29,6 +29,21 @@ module Commerce
     audited
     monetize :subtotal_cents
     monetize :total_cents
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :hashid,
+        :receipt_number,
+        :status,
+        :total,
+        :created_at,
+        :completed_at,
+        :cancelled_at,
+        :customer,
+        :attendant,
+        :line_items
+      ]
 
     enum :status,
       {

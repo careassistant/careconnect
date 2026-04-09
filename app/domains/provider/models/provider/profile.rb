@@ -50,10 +50,23 @@ module Provider
         :updated_at
       ]
 
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :code,
+        :name,
+        :availability,
+        :in_progress_queue
+      ]
+
     alias_method :bookings, :events
 
     def availability
       bookings.status_in_session.any? ? :busy : :available
+    end
+
+    def in_progress_queue
+      bookings.in_progress_event
     end
 
     def features

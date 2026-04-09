@@ -11,16 +11,12 @@ module Assistant
 
     def customers_today(...)
       Jbuilder.new do |json|
-        json.customers query_customers_today(...) do |customer|
-          json.extract!(customer, :id, :name, :code)
-          json.bookings(customer.booked_events.map(&:to_string_hash_queue))
-        end
+        json.customers query_customers_today(...).map(&:to_string_hash_chat)
       end.attributes!.with_indifferent_access
     end
 
     def query_customers_today(filter_customer_ids)
-      query = Customer.booked_today.or(Customer.active_booking)
-      filter_customer_ids.any? ? query.where(id: filter_customer_ids) : query
+      Customer.query_customers_today(filter_customer_ids)
     end
   end
 end

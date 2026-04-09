@@ -2,7 +2,9 @@
 
 module Assistant
   class ConversationalSubAgentTool < BaseTool
-    description "Greetings and casual conversation: #{ConversationalAgent::CAPABILITIES.join("; ")}"
+    description "Greetings, casual conversation, and operational briefings with analysis. " \
+                "Trigger keywords: summary, report, status, overview, dashboard, who is available today. " \
+                "Capabilities: #{ConversationalAgent::CAPABILITIES.join("; ")}"
 
     param :query, desc: "instruction for conversational sub agent", required: true
     param :query_state, desc: "query state: initialise, instruction, reply"

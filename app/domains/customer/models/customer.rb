@@ -22,4 +22,9 @@ module Customer
   def active_booking
     Record.joins(:booked_events).merge(Calendar::Event.not_done)
   end
+
+  def query_customers_today(filter_customer_ids = [])
+    query = booked_today.or(active_booking)
+    filter_customer_ids.any? ? query.where(id: filter_customer_ids) : query
+  end
 end

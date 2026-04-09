@@ -45,6 +45,15 @@ module Customer
         :updated_at
       ]
 
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :code,
+        :name,
+        :created_at,
+        :bookings,
+      ]
+
     to_string :event,
       attributes: [:code, :full_name]
 
@@ -85,6 +94,10 @@ module Customer
 
     def duplicate_anonymous?
       email.blank? && msisdn.blank? && scope.anonymous.exists?(first_name: name)
+    end
+
+    def bookings
+      booked_events
     end
 
     private

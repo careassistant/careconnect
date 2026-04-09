@@ -31,7 +31,12 @@ module Commerce
 
         order.save!
 
-        "Success: Added items to order #{order_receipt_number}"
+        <<~SUCCESS
+        Success: Added items to order #{order_receipt_number}
+        ---
+        #{order.to_string_hash_chat.to_toon}
+        ---
+        SUCCESS
       rescue ActiveRecord::RecordNotFound => e
         "Failure: #{e.message}"
       rescue => e

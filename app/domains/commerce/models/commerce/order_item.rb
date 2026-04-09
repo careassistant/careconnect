@@ -2,6 +2,8 @@
 
 module Commerce
   class OrderItem < ApplicationRecord
+    include ToStringAttributes
+
     CORE_KINDS       = %w[product service].freeze
     ADJUSTMENT_KINDS = %w[discount surcharge tax tip fee penalty voucher].freeze
     CODE_CHARSET     = "abdefghjklmnqrstuvwxyz123456789"
@@ -39,6 +41,17 @@ module Commerce
     monetize :base_amount_cents
     monetize :unit_price_cents
     monetize :amount_cents
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :hashid,
+        :kind,
+        :description,
+        :catalog_item,
+        :unit_qty,
+        :unit_price
+      ]
 
     enum :kind,
       {

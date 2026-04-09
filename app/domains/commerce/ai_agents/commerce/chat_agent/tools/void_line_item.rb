@@ -25,7 +25,12 @@ module Commerce
         end
         order.save!
 
-        "Success: Removed items to order #{order_receipt_number}"
+        <<~SUCCESS
+        Success: Removed items to order #{order_receipt_number}
+        ---
+        #{order.to_string_toon_chat}
+        ---
+        SUCCESS
       rescue ActiveRecord::RecordNotFound => e
         "Failure: #{e.message}"
       rescue => e

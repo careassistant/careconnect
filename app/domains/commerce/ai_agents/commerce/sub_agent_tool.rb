@@ -2,7 +2,7 @@
 
 module Commerce
   class SubAgentTool < Assistant::BaseTool
-    description "Order and invoices: #{ChatAgent::CAPABILITIES.join("; ")}"
+    description "Order checkout management (only for orders in checking_out status): #{ChatAgent::CAPABILITIES.join("; ")}"
 
     param :query, desc: "instruction for sub agent orders", required: true
     param :query_state, desc: "query state: initialise, instruction, reply"

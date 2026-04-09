@@ -21,13 +21,16 @@ module Commerce
         invoice = order.invoice
         <<~SUCCESS
           Success: Order #{order_receipt_number} completed.
-          Invoice: #{invoice&.receipt_number}
-          Total: #{invoice&.total}
+          ---
+          #{order.to_string_toon_chat}
+          ---
+          #{invoice.to_string_toon_chat}
+          ---
         SUCCESS
       rescue ActiveRecord::RecordNotFound => e
         "Failure: #{e.message}"
       rescue => e
-        {tool: name, error: e.message}
+        halt({tool: name, error: e.message})
       end
     end
   end

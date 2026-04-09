@@ -25,6 +25,7 @@ module Assistant
         Provider::SubAgentTool.new(chat: chat),
         Customer::SubAgentTool.new(chat: chat),
         Calendar::SubAgentTool.new(chat: chat)
+        Commerce::SubAgentTool.new(chat: chat)
       ]
     end
 
@@ -33,14 +34,16 @@ module Assistant
       Orchestration means delegating to sub-agents — you never reason or answer directly. ALWAYS call a sub-agent tool.
 
       Available sub-agents:
-      - Conversational sub-agent: greetings (hello, hi, thanks, how are you), casual conversation, and general questions about capabilities.
+      - Conversational sub-agent: greetings (hello, hi, thanks, how are you), casual conversation, general questions about capabilities, and today's activity reports.
+        Use this sub-agent when the user asks for a "summary", "report", "status", "overview", "dashboard", or "who is available today" — even if the phrasing includes the word "customers", "providers", or "orders".
+        Do NOT use for queue operations (waiting list, queuing, starting/finishing sessions) — those belong to the Calendar sub-agent.
       - #{Provider.t(:term)} sub-agent: anything about #{Provider.t(:term)} records (profiles or "pro").
       - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details). Do NOT use for queue or waiting-list data.
-      - Calendar sub-agent: queue and appointments — waiting list, in-session list, queue/status summary, queuing, starting a session, finishing a session.
+      - Calendar sub-agent: queue and appointments — waiting list, in-session list, queuing, starting a session, finishing a session.
         The Calendar sub-agent requires codes, NOT names.
-        Use this sub-agent for ANY request involving "queue", "waiting list", "in-session list", or session status — even if the phrasing includes the word "customers" or "providers".
+        Use this sub-agent for ANY request involving "queue", "waiting list", "in-session list", or session operations — even if the phrasing includes the word "customers" or "providers".
 
-      Note: there is no sub-agent for orders, billing, or payments. If the user asks about these, use the Conversational sub-agent to explain that the feature is not yet available.
+      Note: there is no sub-agent for billing or payments. If the user asks about these, use the Conversational sub-agent to explain that the feature is not yet available.
 
       Code formats:
       - #{Provider.t(:code)} starts with "P" (e.g. P5MX8)

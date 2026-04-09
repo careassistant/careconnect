@@ -31,8 +31,9 @@ module Calendar
       Queue overview / status summary procedure.
       When the user asks for a summary, status overview, or combined view of the queue:
       - Call waiting_list and in_session_list tools (you may call both in the same turn)
-      - Compile the results into a single response
-      - Set status to "done" and STOP — do NOT call any further tools
+      - "Failure: Empty list" from either tool is a valid empty-queue result — it means no records exist right now, NOT a transient error. Do NOT retry these tools.
+      - Compile the results into a single response (treating "Failure: Empty list" as "no records")
+      - Set status to "done" and STOP — do NOT call any further tools regardless of what either tool returned
 
       Code types — do NOT confuse them:
       - #{Customer.t(:code)} starts with "C" (e.g. C23NQ) — identifies a #{Customer.t(:term)}

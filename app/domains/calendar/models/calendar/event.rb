@@ -38,6 +38,24 @@ module Calendar
         :updated_at
       ]
 
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :position,
+        :queue_id,
+        :customer_full_name,
+        :customer_code,
+        :pro_code,
+        :pro_full_name,
+        :waiting_since,
+        :in_session_since,
+        :finished_at,
+        :service,
+        :session_duration,
+        :queue_status,
+        :updated_at
+      ]
+
     embedding_attributes(
       :event_id,
       :title,

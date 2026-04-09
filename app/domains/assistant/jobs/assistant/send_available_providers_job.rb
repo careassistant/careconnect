@@ -11,10 +11,7 @@ module Assistant
 
     def available_providers_today
       Jbuilder.new do |json|
-        json.providers query_providers_today do |pro|
-          json.extract!(pro, :name, :code, :availability)
-          json.in_progress_queue(pro.bookings.in_progress_event&.to_string_hash_queue)
-        end
+        json.providers query_providers_today.map(&:to_string_hash_chat)
       end.attributes!.with_indifferent_access
     end
 
