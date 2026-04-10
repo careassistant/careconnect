@@ -7,7 +7,7 @@ module LLMChat
 
     output = [ "\n#{@reply.content}" ]
     if @reply.content['message'].present?
-      content = @reply.content #JSON.parse(@response.content)
+      content = JSON.parse(@response.content) rescue @reply.content
       output = [
         "\n#{content['message']}\n",
         "> #{content['status']}"

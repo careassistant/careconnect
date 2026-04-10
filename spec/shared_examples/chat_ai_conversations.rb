@@ -249,7 +249,7 @@ RSpec.shared_examples "chat ai conversations" do
       end
     end
 
-    it "add a product to order", :travel_to_morning do
+    it "add or remove a product to order", :travel_to_morning do
       env_llm_provider(:MISTRAL) do
         expect(order).to be_checking_out
 
@@ -259,6 +259,10 @@ RSpec.shared_examples "chat ai conversations" do
         expect(order.line_items).to be_exists(catalog_item: product)
         item = order.line_items.find_by(catalog_item: product)
         expect(item.unit_qty).to eq(3)
+
+        ask("remove #{product.name} #{product.sku} to #{order.receipt_number}")
+        order.reload
+        expect(order.line_items).not_to be_exists(catalog_item: product)
       end
     end
   end
