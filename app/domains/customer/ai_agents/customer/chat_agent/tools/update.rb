@@ -3,43 +3,60 @@
 module Customer
   module ChatAgent::Tools
     class Update < Assistant::BaseTool
-      description "Create a new customer record"
+      description "Update an existing customer record"
 
-      param :code, desc: "#{Customer.t(:code)}", required: true
-      param :name, desc: "#{Customer.t(:full_name)}", required: false
-      param :address, desc: "#{Customer.t(:full_address)}", required: false
-      param :email, desc: "#{Customer.t(:email)}", required: false
-      param :phone, desc: "#{Customer.t(:msisdn)}", required: false
-      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}", required: false
+      param :code, desc: Customer.t(:code).to_s, required: true
+      param :name, desc: Customer.t(:full_name).to_s, required: false
+      param :address, desc: Customer.t(:full_address).to_s, required: false
+      param :email, desc: Customer.t(:email).to_s, required: false
+      param :phone, desc: Customer.t(:msisdn).to_s, required: false
+      param :birth_date,
+        desc: "string date time in ISO8601 format, " \
+              "query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}",
+        required: false
 
-      def execute(code:, name: nil, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
+      def execute(code:, **attrs)
         customer = Record.browse.find_by!(code: code)
+        params   = build_params(attrs)
+        apply_params(customer, params)
 
-        params = {
-          name: name,
-          age: age,
-          full_address: address,
-          email: email,
-          msisdn: phone,
-          birth_date: birth_date
+        if customer.valid? && customer.save
+          customer.create_activity(:update, owner: @chat.account, params: params.compact)
+          halt(
+            {
+              status: :done,
+              message: "Success: Customer updated",
+              data: {type: "customer", toon: customer.to_string_toon_ai}
+            }.to_json
+          )
+        else
+          halt({status: :done, message: "Failure: #{customer.errors.full_messages.to_sentence}"}.to_json)
+        end
+      rescue ActiveRecord::RecordNotFound
+        halt({status: :done, message: "Failure: Customer's #{Customer.t(:code)} #{code} does not exists"}.to_json)
+      rescue => e
+        halt({status: :done, message: "Error: #{e.message}"}.to_json)
+      end
+
+      private
+
+      def build_params(attrs)
+        {
+          name: attrs[:name],
+          age: attrs[:age],
+          full_address: attrs[:address],
+          email: attrs[:email],
+          msisdn: attrs[:phone],
+          birth_date: attrs[:birth_date]
         }
+      end
 
+      def apply_params(customer, params)
         params.each do |attr, value|
           next if value.blank?
 
           customer.send(:"#{attr}=", value)
         end
-
-        if customer.valid? && customer.save
-          customer.create_activity(:update, owner: @chat.account, params: params.compact)
-          "Success: Customer updated #{customer.to_string_toon_ai}"
-        else
-          "Failure: #{customer.errors.full_messages.to_sentence}"
-        end
-      rescue ActiveRecord::RecordNotFound
-        "Failure: Customer's #{Customer.t(:code)} #{code} does not exists"
-      rescue => e
-        { tool: self.name, error: e.message }
       end
     end
   end

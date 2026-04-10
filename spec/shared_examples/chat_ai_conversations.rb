@@ -2,7 +2,7 @@
 
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
-    travel_to Time.zone.local(2026, 4, 05, 10, 0, 0) do
+    travel_to Time.zone.local(2026, 4, 10, 10, 0, 0) do
       example.run
     end
   end
@@ -15,9 +15,11 @@ RSpec.shared_examples "chat ai conversations" do
   context "creating pro" do
     it "creates the provider/pro" do
       expect do
-        ask('create new pro')
-        ask('juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01')
-        ask('yes')
+        env_llm_provider(:MISTRAL) do
+          ask('create new pro')
+          ask('juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01')
+          ask('yes')
+        end
       end.to change(Provider::Profile, :count).by(1)
     end
   end
@@ -237,27 +239,27 @@ RSpec.shared_examples "chat ai conversations" do
     end
 
     it "add a service to order", :travel_to_morning do
-      expect(order).to be_checking_out
-
       env_llm_provider(:MISTRAL) do
-        ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
-      end
+        expect(order).to be_checking_out
 
-      order.reload
-      expect(order.line_items).to be_exists(catalog_item: service)
+        ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
+
+        order.reload
+        expect(order.line_items).to be_exists(catalog_item: service)
+      end
     end
 
     it "add a product to order", :travel_to_morning do
-      expect(order).to be_checking_out
-
       env_llm_provider(:MISTRAL) do
-        ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
-      end
+        expect(order).to be_checking_out
 
-      order.reload
-      expect(order.line_items).to be_exists(catalog_item: product)
-      item = order.line_items.find_by(catalog_item: product)
-      expect(item.unit_qty).to eq(3)
+        ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
+
+        order.reload
+        expect(order.line_items).to be_exists(catalog_item: product)
+        item = order.line_items.find_by(catalog_item: product)
+        expect(item.unit_qty).to eq(3)
+      end
     end
   end
 end

@@ -10,14 +10,19 @@ module Assistant
     param :query_state, desc: "query state: initialise, instruction, reply"
 
     class SubAgentResponse < RubyLLM::Schema
-      string :status, description: "Sub agent task status: idle, need feedback, waiting confirmation, unfullfilled, done"
+      string :status,
+        description: "Sub agent task status: idle, need feedback, waiting confirmation, unfullfilled, done"
       string :message, description: "Sub agent Response"
     end
 
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      response.content.to_json
+      if response.is_a?(RubyLLM::Tool::Halt)
+        response.content  # already structured SubAgentResponse JSON from the tool
+      else
+        response.content.to_json
+      end
     rescue => e
       reset_sub_agent!
       halt({tool: name, error: e.message}.to_json)

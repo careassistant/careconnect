@@ -5,11 +5,14 @@ module Customer
     class Create < Assistant::BaseTool
       description "Create a new customer record"
 
-      param :name, desc: "#{Customer.t(:full_name)}", required: true
-      param :address, desc: "#{Customer.t(:full_address)}", required: false
-      param :email, desc: "#{Customer.t(:email)}", required: false
-      param :phone, desc: "#{Customer.t(:msisdn)}", required: false
-      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}", required: false
+      param :name, desc: Customer.t(:full_name).to_s, required: true
+      param :address, desc: Customer.t(:full_address).to_s, required: false
+      param :email, desc: Customer.t(:email).to_s, required: false
+      param :phone, desc: Customer.t(:msisdn).to_s, required: false
+      param :birth_date,
+        desc: "string date time in ISO8601 format, " \
+              "query when was the #{Customer.t(:term)} #{Customer.t(:birth_date)}",
+        required: false
 
       def execute(name:, age: nil, address: nil, email: nil, phone: nil, birth_date: nil)
         customer = Record.new(
@@ -23,13 +26,18 @@ module Customer
 
         if customer.valid? && customer.save
           customer.create_activity(:create, owner: @chat.account)
-          "Success: Customer record created #{customer.to_string_toon_ai}"
+          halt(
+            {
+              status: :done,
+              message: "Success: Customer record created",
+              data: {type: "customer", toon: customer.to_string_toon_ai}
+            }.to_json
+          )
         else
-          "Failure: Invalid #{customer.errors.full_messages.to_sentence} "
+          halt({status: :done, message: "Failure: Invalid #{customer.errors.full_messages.to_sentence}"}.to_json)
         end
-
       rescue => e
-        { tool: self.name, error: e.message }
+        halt({status: :done, message: "Error: #{e.message}"}.to_json)
       end
     end
   end
