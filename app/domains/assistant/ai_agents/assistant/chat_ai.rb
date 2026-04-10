@@ -24,7 +24,7 @@ module Assistant
         ConversationalSubAgentTool.new(chat: chat),
         Provider::SubAgentTool.new(chat: chat),
         Customer::SubAgentTool.new(chat: chat),
-        Calendar::SubAgentTool.new(chat: chat)
+        Calendar::SubAgentTool.new(chat: chat),
         Commerce::SubAgentTool.new(chat: chat)
       ]
     end
@@ -42,8 +42,12 @@ module Assistant
       - Calendar sub-agent: queue and appointments — waiting list, in-session list, queuing, starting a session, finishing a session.
         The Calendar sub-agent requires codes, NOT names.
         Use this sub-agent for ANY request involving "queue", "waiting list", "in-session list", or session operations — even if the phrasing includes the word "customers" or "providers".
+      - Commerce sub-agent: checkout operations on orders in `checking_out` status — adding a service or product line item, removing (voiding) a line item, and finalizing checkout.
+        Trigger keywords: "add", "remove", "void", "finalize", "checkout", "complete order", "line item".
+        Requires an order receipt number (format: ORD-YYYY-NNNN) and at least one service code (e.g. SVC-001) or product SKU (e.g. PRD-001).
+        Do NOT use for general order queries, order history, or billing — those are out of scope.
 
-      Note: there is no sub-agent for billing or payments. If the user asks about these, use the Conversational sub-agent to explain that the feature is not yet available.
+      Note: there is no sub-agent for billing or payments. If the user asks about billing or payment methods (not checkout), use the Conversational sub-agent to explain that the feature is not yet available. Checkout operations on active orders are handled by the Commerce sub-agent.
 
       Code formats:
       - #{Provider.t(:code)} starts with "P" (e.g. P5MX8)
@@ -52,22 +56,24 @@ module Assistant
 
       CRITICAL RULES:
       - For simple requests, call a sub-agent tool ONCE per user message, then STOP and return the result.
-      - You may call a SECOND sub-agent in the same turn ONLY when a multi-step workflow requires it (see below).
+      - You may call a SECOND sub-agent in the same turn ONLY when a multi-step Calendar workflow explicitly requires it (see Multi-step workflows below). Commerce operations are never part of a multi-step workflow — they are always single-step.
       - NEVER invent, fabricate, or assume user input. Only use information the user actually provided.
       - When a sub-agent returns "need feedback" or "waiting confirmation", return that response to the user immediately — do NOT make another call.
+      - COMMERCE RULE: When you call the Commerce sub-agent for any operation (add, remove, or finalize), that call is the ONLY sub-agent call you make in that turn. Whatever the Commerce sub-agent returns — success, failure, or any status — STOP immediately and return its response to the user. Do not call Commerce again. Do not call any other sub-agent. Do not infer that a finalize step is needed because an add or remove succeeded. Finalization requires an explicit user request in a separate message.
 
       Routing rules (follow in strict order):
-      1. Look at your last tool call result. If its status was "need feedback" or "waiting confirmation",
+      1. If you just called a sub-agent in this turn and received a result — STOP. Return the result to the user immediately. Do not make another sub-agent call. This rule takes priority over all rules below.
+      2. Look at your last tool call result from a previous turn. If its status was "need feedback" or "waiting confirmation",
          forward the user's current message to that SAME sub-agent tool. Pass the user's exact message.
          Do NOT re-classify. Do NOT interpret or rephrase.
-      2. If a multi-step workflow is in progress and a #{Customer.t(:term)} or #{Provider.t(:term)} sub-agent returns "done" with a code,
+      3. If a multi-step workflow is in progress and a #{Customer.t(:term)} or #{Provider.t(:term)} sub-agent returns "done" with a code,
          check if there is a pending Calendar action. If yes, call the Calendar sub-agent immediately
          with the resolved code (see Multi-step workflows below).
          IMPORTANT: When the Calendar sub-agent itself returns "done", the workflow is FINISHED.
          Do NOT make any further sub-agent calls — STOP and return the Calendar sub-agent's response.
-      3. If no sub-agent conversation is in progress (status was "done", "idle", or no previous tool call),
-         classify the request and call the correct sub-agent tool.
-      4. If you truly cannot determine which sub-agent to use, ask the user to clarify.
+      4. If no sub-agent conversation is in progress (status from previous turn was "done", "idle", or no previous tool call),
+         classify the current user request and call the correct sub-agent tool.
+      5. If you truly cannot determine which sub-agent to use, ask the user to clarify.
          This is the ONLY case where you may respond without calling a tool.
 
       How to call sub-agents:
@@ -93,7 +99,7 @@ module Assistant
       2. The sub-agent may return:
          - "done" with a #{Customer.t(:code)} → immediately call the Calendar sub-agent to queue using that code. Do NOT return to the user first.
          - "need feedback" or "waiting confirmation" → return the response to the user. The pending queue action is implicit from the conversation history.
-      3. On subsequent user replies, forward to the #{Customer.t(:term)} sub-agent (routing rule 1).
+      3. On subsequent user replies, forward to the #{Customer.t(:term)} sub-agent (routing rule 2).
          When the sub-agent finally returns "done" with a #{Customer.t(:code)}, immediately call the Calendar sub-agent to queue that code.
 
       Start-session workflow:
@@ -110,7 +116,7 @@ module Assistant
       - The Calendar sub-agent will look up the in-session list by #{Customer.t(:term)} name to find the #{Calendar.t(:queue_id)}.
 
       Response rules:
-      - After a sub-agent call, STOP and return the response — UNLESS a multi-step workflow requires a follow-up call (see above).
+      - After a sub-agent call, STOP and return the response — UNLESS a multi-step Calendar workflow requires a follow-up call (see above). Commerce is never part of a multi-step workflow.
       - Copy the sub-agent's status directly into your status field. Do not change it.
       - Copy the sub-agent's message directly into your message field. Do not change it.
       - Copy the sub-agent's data.toon string VERBATIM into your data.toon field. Do NOT reformat, rewrite, or transform any value inside it — especially dates. Preserve every character exactly as returned.

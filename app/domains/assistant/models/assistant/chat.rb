@@ -28,7 +28,11 @@ module Assistant
     def agent_instructions
       return nil if agent.blank?
 
-      agent.constantize.instructions
+      if agent.constantize.instructions.respond_to?(:call)
+        agent.constantize.instructions.call
+      else
+        agent.constantize.instructions
+      end
     end
 
     def all_messages
@@ -47,15 +51,19 @@ module Assistant
     def all_messages_and_tool_calls
 
       all_messages.map do |m|
+        content = [m.content, m.content_raw].compact.first
+        begin
+          json = JSON.parse(content)
+          content = [json['status'], json['message']]
+        rescue
+          content = [m.content, m.content_raw].compact.join(' ')
+        end
         [
-          m.created_at,
           m.id,
-          m.assistant_chat.agent,
-          m.content.presence \
-            || m.content_raw \
-            || m.assistant_tool_calls
-                .map { |t| ['tool_call', t.name, t.arguments.to_a.map {|a| a.to_a.join(": ") }.join(' | ')] }
-                .join(' > ')
+          m.assistant_chat.parent? ? m.assistant_chat.agent : "SubAgent > #{m.assistant_chat.agent}",
+          content,
+          m.assistant_tool_calls
+           .map { |t| ['tool_call', t.name, t.arguments] }
         ].flatten
       end
     end

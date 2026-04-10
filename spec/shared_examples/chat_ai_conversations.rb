@@ -8,7 +8,7 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   after(:each) do |example|
-    Rails.logger.info { chat_messages_tool_calls.join("\n") } if example.exception
+    Rails.logger.info { chat_all_messages_and_tool_calls.join("\n") } if example.exception
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
@@ -222,6 +222,42 @@ RSpec.shared_examples "chat ai conversations" do
       end
       in_session.reload
       expect(in_session).to be_status_occured
+    end
+  end
+
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:9]'
+  context "add product/services to order" do
+    let!(:service) { create(:catalog_service) }
+    let!(:product) { create(:catalog_product) }
+
+    let!(:order) do
+      create(:commerce_order, :checking_out, :with_service_item).tap do |o|
+        o.update_column(:receipt_number, "ORD-2026-0001")
+      end
+    end
+
+    it "add a service to order", :travel_to_morning do
+      expect(order).to be_checking_out
+
+      env_llm_provider(:MISTRAL) do
+        ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
+      end
+
+      order.reload
+      expect(order.line_items).to be_exists(catalog_item: service)
+    end
+
+    it "add a product to order", :travel_to_morning do
+      expect(order).to be_checking_out
+
+      env_llm_provider(:MISTRAL) do
+        ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
+      end
+
+      order.reload
+      expect(order.line_items).to be_exists(catalog_item: product)
+      item = order.line_items.find_by(catalog_item: product)
+      expect(item.unit_qty).to eq(3)
     end
   end
 end

@@ -7,14 +7,16 @@ Organization.last.switch! if Rails.env.development?
 
 Current.account = Account.first
 
+@chat_agent = Assistant::ChatAI
+
 def response = @response
 def content = @content
 
 def reset_chat
-  @chat = Assistant::ChatAI.create_agent(account: Account.first)
+  @chat = @chat_agent.create_agent(account: Account.first)
 end
 
-def chat_messages_tool_calls
+def chat_all_messages_and_tool_calls
   chat.all_messages_and_tool_calls
 end
 
@@ -25,7 +27,7 @@ def chat!
 end
 
 def chat
-  @chat ||= Assistant::ChatAI.find_or_create_by!(account: Account.first)
+  @chat ||= @chat_agent.find_or_create_by!(account: Account.first)
 end
 
 def ask(message)

@@ -5,6 +5,7 @@ module Commerce
     include ReceiptNumberSequencing
     include StampStatusAt
     include TransitionStatusTo
+    include ToStringAttributes
 
     receipt_number_sequence prefix: "INV"
     transition_status_to(
@@ -20,6 +21,16 @@ module Commerce
     audited
     monetize :subtotal_cents
     monetize :total_cents
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :hashid,
+        :receipt_number,
+        :status,
+        :total,
+        :recipient
+      ]
 
     enum :status,
       {

@@ -21,7 +21,8 @@ module Assistant
 
     def sub_agent
       @sub_agent ||= find_sub_agent do |agent|
-        agent.with_schema(SubAgentResponse)
+        prompt = 
+        agent.with_schema(sub_agent_schema_response)
         agent.with_instructions(<<~PROMPT, replace: true)
           #{agent.agent_instructions}
           When a tool returns data, include it in your message without rephrasing.
@@ -43,6 +44,10 @@ module Assistant
 
       @sub_agent.status_closed!
       @sub_agent = nil
+    end
+
+    def sub_agent_schema_response
+      SubAgentResponse
     end
   end
 end

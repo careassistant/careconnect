@@ -17,7 +17,14 @@ module Commerce
 
       def execute(order_receipt_number:, order_items:)
         @order = Order.find_by!(receipt_number: order_receipt_number)
-        return "Failure: Order #{order_receipt_number} is not in checking_out status" unless order.checking_out?
+        unless order.checking_out?
+          return halt(
+            {
+              status: :done,
+              message: "Failure: Order #{order_receipt_number} is not in checking_out status"
+            }.to_json
+          )
+        end
 
         order.transaction do
           void_service_catalog_items(order_items.fetch("service_codes", []))
@@ -25,16 +32,17 @@ module Commerce
         end
         order.save!
 
-        <<~SUCCESS
-        Success: Removed items to order #{order_receipt_number}
-        ---
-        #{order.to_string_toon_chat}
-        ---
-        SUCCESS
+        halt(
+          {
+            status: :done,
+            message: "Success: Removed items from order #{order_receipt_number}",
+            data: {type: "order", toon: order.to_string_toon_chat}
+          }.to_json
+        )
       rescue ActiveRecord::RecordNotFound => e
-        "Failure: #{e.message}"
+        halt({status: :done, message: "Failure: #{e.message}"}.to_json)
       rescue => e
-        halt({tool: name, error: e.message})
+        halt({status: :done, message: "Error: #{e.message}"}.to_json)
       end
 
       def void_product_catalog_items(product_skus)

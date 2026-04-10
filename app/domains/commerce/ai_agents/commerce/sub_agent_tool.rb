@@ -2,7 +2,8 @@
 
 module Commerce
   class SubAgentTool < Assistant::BaseTool
-    description "Order checkout management (only for orders in checking_out status): #{ChatAgent::CAPABILITIES.join("; ")}"
+    description "Order checkout management (only for orders in checking_out status): " \
+                "#{ChatAgent::CAPABILITIES.join("; ")}"
 
     param :query, desc: "instruction for sub agent orders", required: true
     param :query_state, desc: "query state: initialise, instruction, reply"
@@ -10,7 +11,13 @@ module Commerce
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      (response.content.to_json)
+      content  =
+        if response.is_a?(RubyLLM::Tool::Halt)
+          response.content  # already structured SubAgentResponse JSON from the tool
+        else
+          response.content.to_json
+        end
+      halt(content)
     rescue => e
       reset_sub_agent!
       halt({tool: name, error: e.message}.to_json)

@@ -18,10 +18,11 @@ module LLMChat
 
   def reply = @reply
 
-  def chat_messages_tool_calls
-    messages = chat.all_messages.pluck(:id, :created_at, :role, :content, :content_raw).map(&:compact)
-    tool_calls = chat.all_tool_calls.pluck(:id, :created_at, :name, :arguments)
-    (messages + tool_calls).sort_by { |r| [ r.second.to_f, r.first ] }
+  def chat_all_messages_and_tool_calls
+    # messages = chat.all_messages.pluck(:id, :created_at, :role, :content, :content_raw).map(&:compact)
+    # tool_calls = chat.all_tool_calls.pluck(:id, :created_at, :name, :arguments)
+    # (messages + tool_calls).sort_by { |r| [ r.second.to_f, r.first ] }
+    chat.all_messages_and_tool_calls
   end
 
   def output_replies?
