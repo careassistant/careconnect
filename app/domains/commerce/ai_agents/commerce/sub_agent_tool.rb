@@ -11,13 +11,20 @@ module Commerce
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      content  =
-        if response.is_a?(RubyLLM::Tool::Halt)
-          response.content  # already structured SubAgentResponse JSON from the tool
-        else
-          response.content.to_json
-        end
-      halt(content)
+      content  = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
+
+      parsed = begin
+        JSON.parse(content)
+      rescue
+        {}
+      end
+
+      if %w[done unfullfilled].include?(parsed["status"])
+        @chat.add_message(role: :assistant, content: parsed["message"].presence || content)
+        halt(content)
+      else
+        content
+      end
     rescue => e
       reset_sub_agent!
       halt({tool: name, error: e.message}.to_json)

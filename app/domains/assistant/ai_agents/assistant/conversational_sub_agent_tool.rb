@@ -18,10 +18,19 @@ module Assistant
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      if response.is_a?(RubyLLM::Tool::Halt)
-        response.content  # already structured SubAgentResponse JSON from the tool
+      content  = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
+
+      parsed = begin
+        JSON.parse(content)
+      rescue
+        {}
+      end
+
+      if %w[done unfullfilled].include?(parsed["status"])
+        @chat.add_message(role: :assistant, content: parsed["message"].presence || content)
+        halt(content)
       else
-        response.content.to_json
+        content
       end
     rescue => e
       reset_sub_agent!

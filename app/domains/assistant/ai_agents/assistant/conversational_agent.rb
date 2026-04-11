@@ -1,4 +1,6 @@
-# frozen_string_literal: true
+# frozen_
+#
+# string_literal: true
 
 module Assistant
   class ConversationalAgent < BaseAgent
