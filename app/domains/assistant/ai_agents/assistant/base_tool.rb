@@ -21,7 +21,6 @@ module Assistant
 
     def sub_agent
       @sub_agent ||= find_sub_agent do |agent|
-        prompt = 
         agent.with_schema(sub_agent_schema_response)
         agent.with_instructions(<<~PROMPT, replace: true)
           #{agent.agent_instructions}
@@ -48,6 +47,38 @@ module Assistant
 
     def sub_agent_schema_response
       SubAgentResponse
+    end
+
+    # NOTE: Inject-then-halt pattern for terminal SubAgentTools (see doc/adr/0011).
+    #
+    # Two problems this solves:
+    #   1. Infinite loop — returning a plain string causes ChatAI's handle_tool_calls to call
+    #      complete again. Mistral-small simultaneously generates a schema response AND a new tool
+    #      call in the same forward pass, re-entering the same tool indefinitely. halt() stops
+    #      this by returning Tool::Halt, causing handle_tool_calls to exit early.
+    #
+    #   2. Silent halt — halt() saves content as a :tool message (not :assistant), so
+    #      after_commit :broadcast_to_account never fires and the user sees nothing.
+    #      Injecting via @chat.add_message(role: :assistant) before halting triggers the
+    #      broadcast directly, without needing another complete cycle.
+    #
+    # Use in SubAgentTools that are always the terminal step in a turn (Calendar, Commerce,
+    # Conversational). Do NOT use in intermediate tools (Customer, Provider) that chain to Calendar.
+    def handle_terminal_halt(response)
+      content  = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
+
+      parsed = begin
+        JSON.parse(content)
+      rescue
+        {}
+      end
+
+      if %w[done unfullfilled].include?(parsed["status"])
+        @chat.add_message(role: :assistant, content: parsed["message"].presence || content, content_raw: parsed)
+        halt(content)
+      else
+        content
+      end
     end
   end
 end

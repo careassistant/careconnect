@@ -2,7 +2,7 @@
 
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
-    travel_to Time.zone.local(2026, 4, 10, 10, 0, 0) do
+    travel_to Time.zone.local(2026, 4, 11, 10, 0, 0) do
       example.run
     end
   end

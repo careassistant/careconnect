@@ -16,3 +16,4 @@ the decision made, and its consequences.
 | 0008 | GoodJob for background job processing              | Accepted |
 | 0009 | VCR cassettes for LLM integration testing          | Accepted |
 | 0010 | Kamal for containerized deployment                 | Accepted |
+| 0011 | SubAgentTool inject-then-halt pattern              | Accepted |

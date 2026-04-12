@@ -167,6 +167,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
 
   create_table "assistant_messages", force: :cascade do |t|
     t.string "role", null: false
+    t.string "status"
     t.text "content"
     t.json "content_raw"
     t.text "thinking_text"
@@ -188,6 +189,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
     t.index ["assistant_tool_call_id"], name: "index_assistant_messages_on_assistant_tool_call_id"
     t.index ["created_at"], name: "index_assistant_messages_on_created_at"
     t.index ["role"], name: "index_assistant_messages_on_role"
+    t.index ["status"], name: "index_assistant_messages_on_status", where: "(status IS NOT NULL)"
   end
 
   create_table "assistant_tool_calls", force: :cascade do |t|
@@ -253,6 +255,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
     t.datetime "updated_at", null: false
     t.integer "position"
     t.date "list_date"
+    t.index ["created_at"], name: "index_calendar_events_on_created_at"
     t.index ["customer_type", "customer_id"], name: "index_calendar_events_on_customer"
     t.index ["embedding"], name: "index_calendar_events_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
     t.index ["list_date"], name: "index_calendar_events_on_list_date"
@@ -363,6 +366,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_commerce_cashiers_on_account_id"
     t.index ["branch_id"], name: "index_commerce_cashiers_on_branch_id"
+    t.index ["created_at"], name: "index_commerce_cashiers_on_created_at"
     t.index ["state"], name: "index_commerce_cashiers_on_state"
   end
 
@@ -380,23 +384,23 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
   create_table "commerce_commissions", force: :cascade do |t|
     t.string "recipient_type"
     t.bigint "recipient_id"
-    t.string "status"
-    t.string "direction"
-    t.integer "commission_rate"
+    t.bigint "invoice_id", null: false
+    t.string "status", default: "pending", null: false
+    t.string "direction", null: false
+    t.integer "commission_rate", null: false
     t.integer "base_amount_cents", default: 0, null: false
     t.string "base_amount_currency", default: "PHP", null: false
     t.integer "commission_amount_cents", default: 0, null: false
     t.string "commission_amount_currency", default: "PHP", null: false
+    t.integer "tip_amount_cents", default: 0, null: false
+    t.string "tip_amount_currency", default: "PHP", null: false
     t.datetime "completed_at"
     t.datetime "cancelled_at"
     t.datetime "invoiced_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.bigint "invoice_id", null: false
-    t.integer "tip_amount_cents", default: 0, null: false
-    t.string "tip_amount_currency", default: "PHP", null: false
     t.index ["direction"], name: "index_commerce_commissions_on_direction"
-    t.index ["invoice_id"], name: "index_commerce_commissions_on_invoice_id", where: "(invoice_id IS NOT NULL)"
+    t.index ["invoice_id"], name: "index_commerce_commissions_on_invoice_id"
     t.index ["recipient_type", "recipient_id"], name: "index_commerce_commissions_on_recipient", where: "(recipient_id IS NOT NULL)"
     t.index ["status"], name: "index_commerce_commissions_on_status"
   end
@@ -432,16 +436,17 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
     t.bigint "billing_address_id"
     t.string "reference"
     t.integer "position"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
     t.datetime "issued_at"
     t.datetime "partially_paid_at"
     t.datetime "paid_at"
     t.datetime "void_at"
     t.datetime "disputed_at"
     t.datetime "written_off_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["billing_address_id"], name: "index_commerce_invoices_on_billing_address_id", where: "(billing_address_id IS NOT NULL)"
     t.index ["cashier_id"], name: "index_commerce_invoices_on_cashier_id", where: "(cashier_id IS NOT NULL)"
+    t.index ["created_at"], name: "index_commerce_invoices_on_created_at"
     t.index ["direction"], name: "index_commerce_invoices_on_direction"
     t.index ["receipt_number"], name: "index_commerce_invoices_on_receipt_number", unique: true
     t.index ["recipient_type", "recipient_id"], name: "index_commerce_invoices_on_recipient", where: "(recipient_id IS NOT NULL)"
@@ -501,12 +506,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
     t.datetime "cancelled_at"
     t.datetime "refunded_at"
     t.datetime "invoiced_at"
+    t.datetime "checking_out_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.datetime "checking_out_at"
     t.index ["attendant_type", "attendant_id"], name: "index_commerce_orders_on_attendant", where: "(attendant_id IS NOT NULL)"
     t.index ["cancelled_by_type", "cancelled_by_id"], name: "index_commerce_orders_on_cancelled_by"
     t.index ["cashier_id"], name: "index_commerce_orders_on_cashier_id", where: "(cashier_id IS NOT NULL)"
+    t.index ["created_at"], name: "index_commerce_orders_on_created_at"
     t.index ["created_by_type", "created_by_id"], name: "index_commerce_orders_on_created_by"
     t.index ["customer_type", "customer_id"], name: "index_commerce_orders_on_customer", where: "(customer_id IS NOT NULL)"
     t.index ["delivery_address_id"], name: "index_commerce_orders_on_delivery_address_id", where: "(delivery_address_id IS NOT NULL)"
@@ -642,7 +648,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
     t.index ["id", "name", "email", "msisdn", "address_line_1", "address_line_2", "state", "city", "country_code"], name: "customer_records_search_idx", using: :bm25, with: { key_field: "id" }
     t.index ["msisdn"], name: "index_customer_records_on_msisdn"
     t.index ["tsv_name"], name: "index_customer_records_on_tsv_name", using: :gin
-    t.index ["updated_at"], name: "index_customer_records_on_updated_at"
   end
 
   create_table "good_job_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

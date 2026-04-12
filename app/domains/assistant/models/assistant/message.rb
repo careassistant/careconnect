@@ -24,7 +24,9 @@ module Assistant
     scope :assistant_user_conversations, -> { where(role: %w[user assistant]) }
     scope :parent_chat, -> { joins(:assistant_chat).where(assistant_chat: { parent_id: nil }) }
     scope :by, -> (role) { where(role:) }
+    scope :with_statuses, -> (statuses) { where(status: statuses) }
 
+    before_save  :assign_message_status
     after_commit :broadcast_to_account, if: [:assistant?, :text_present?, :parent_chat?]
     after_create :broadcast_to_account, if: [:user?, :text_present?, :parent_chat?]
 
@@ -86,6 +88,22 @@ module Assistant
       end
 
       super
+    end
+
+    def assign_message_status
+      self.status = resolve_status_from(content_raw).presence || resolve_status_from(content)
+    end
+
+    def resolve_status_from(source)
+      return source.fetch('status', nil) if source.is_a?(Hash)
+
+      resolve_status_from(
+        begin
+          JSON.parse(source)
+        rescue
+          {}
+        end
+      )
     end
   end
 end

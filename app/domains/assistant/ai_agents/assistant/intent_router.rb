@@ -34,14 +34,11 @@ module Assistant
 
     private
 
-    # WARN: N+1
     def active_conversation?
-      @chatai.children.any? do |child|
-        last = child.assistant_messages.by("assistant").order(:id).last
-        next false unless last
-
-        ACTIVE_STATUSES.include?(parse_content(last)["status"].to_s)
-      end
+      @chatai.children
+        .where(status: [:open, :active])
+        .messages.by("assistant")
+        .where(status: ACTIVE_STATUSES).any?
     end
 
     def paused_plan?

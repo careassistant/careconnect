@@ -18,7 +18,11 @@ module Assistant
 
     belongs_to :account, inverse_of: :chats, optional: true
     belongs_to :parent, class_name: "Assistant::Chat", optional: true
-    has_many :children, class_name: "Assistant::Chat", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy
+    has_many :children, class_name: "Assistant::Chat", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy do
+      def messages
+        Message.where(assistant_chat_id: ids).reorder(created_at: :asc, id: :asc)
+      end
+    end
 
     # Add scopes
     scope :recent, -> { order(updated_at: :desc, id: :desc) }

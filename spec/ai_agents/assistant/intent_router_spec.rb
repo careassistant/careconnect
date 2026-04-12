@@ -52,11 +52,10 @@ module Assistant
         it { is_expected.not_to be_routed }
       end
 
-      context "when there is an active sub-agent conversation" do
+      context "when there is an active sub-agent conversation (need feedback)" do
         before do
           allow(IntentClassifier).to receive(:classify).and_return(confident_result)
-          child = create_child_chat_with_status("need feedback")
-          allow(chatai).to receive(:children).and_return([child])
+          create_child_with_active_message("need feedback")
         end
 
         it { is_expected.not_to be_routed }
@@ -65,18 +64,14 @@ module Assistant
       context "when there is a sub-agent in waiting_confirmation state" do
         before do
           allow(IntentClassifier).to receive(:classify).and_return(confident_result)
-          child = create_child_chat_with_status("waiting confirmation")
-          allow(chatai).to receive(:children).and_return([child])
+          create_child_with_active_message("waiting confirmation")
         end
 
         it { is_expected.not_to be_routed }
       end
 
       context "when no children have active conversations" do
-        before do
-          allow(IntentClassifier).to receive(:classify).and_return(confident_result)
-          allow(chatai).to receive(:children).and_return([])
-        end
+        before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
 
         it { is_expected.to be_routed }
       end
@@ -85,7 +80,6 @@ module Assistant
     describe "#execute" do
       before do
         allow(IntentClassifier).to receive(:classify).and_return(confident_result)
-        allow(chatai).to receive(:children).and_return([])
         router.routed? # prime @classification
       end
 
@@ -110,18 +104,22 @@ module Assistant
 
     private
 
-    def create_child_chat_with_status(status)
-      child          = instance_double(Assistant::Chat)
-      message_double = instance_double(
-        Assistant::Message,
-        content_raw: {"status" => status},
-        content: nil
+    # Creates a real child chat and a message whose content_raw carries the given
+    # status string. Uses insert to bypass acts_as_chat's before_save model
+    # resolution (which rejects unknown test models). The message uses create!
+    # so that before_save :assign_message_status writes to the status column,
+    # enabling the DB-level WHERE status IN (...) query in active_conversation?.
+    def create_child_with_active_message(status)
+      now = Time.current
+      result = Assistant::Chat.insert(
+        {parent_id: chatai.id, account_id: account.id, status: 0, created_at: now, updated_at: now},
+        returning: [:id]
       )
-      messages_scope = double("messages_scope")
-      allow(child).to receive(:assistant_messages).and_return(messages_scope)
-      allow(messages_scope).to receive(:by).with("assistant").and_return(messages_scope)
-      allow(messages_scope).to receive(:order).with(:id).and_return([message_double])
-      child
+      child = Assistant::Chat.find(result.first["id"])
+      child.assistant_messages.create!(
+        role: :assistant,
+        content_raw: {"status" => status, "message" => "active"}
+      )
     end
   end
 end

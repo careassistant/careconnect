@@ -1,6 +1,6 @@
 ---
-name: SubAgentTool terminal steps must inject assistant message then halt
-description: Terminal SubAgentTools must inject an :assistant message into @chat before halting so the user sees the response; halt alone silences the user-facing reply
+name: Terminal SubAgentTools must use handle_terminal_halt (inject+halt pattern)
+description: Terminal SubAgentTools must inject an :assistant message into @chat before halting so the user sees the response; halt alone silences the user-facing reply. Logic is centralized in BaseTool#handle_terminal_halt.
 type: feedback
 ---
 
@@ -12,33 +12,27 @@ type: feedback
 `RubyLLM::Chat#handle_tool_calls` saves halt content as a `:tool` role message, not `:assistant`. Only `:assistant` messages satisfy the `after_commit :broadcast_to_account` condition in `Assistant::Message`. So calling `halt(content)` immediately stops the loop but the user sees nothing — ChatAI never generates a visible reply.
 
 **The fix — inject + halt pattern:**
-Before halting, create an `:assistant` message directly on the parent chat via `@chat.add_message`. This triggers the broadcast callback immediately without needing another `complete` cycle.
+Before halting, create an `:assistant` message directly on the parent chat via `@chat.add_message`. This triggers the broadcast callback immediately without needing another `complete` cycle. Logic is centralized in `Assistant::BaseTool#handle_terminal_halt` (see `app/domains/assistant/ai_agents/assistant/base_tool.rb`). Full rationale in `doc/adr/0011-sub-agent-inject-halt-pattern.md`.
 
 ```ruby
-def execute(query:, query_state:)
-  reset_sub_agent! if query_state == "initialise"
-  response = sub_agent.ask(query)
-  content  = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
+# In execute, call:
+handle_terminal_halt(sub_agent.ask(query))
 
-  parsed = begin
-    JSON.parse(content)
-  rescue
-    {}
-  end
+# BaseTool#handle_terminal_halt does:
+def handle_terminal_halt(response)
+  content = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
+  parsed  = JSON.parse(content) rescue {}
 
   if %w[done unfullfilled].include?(parsed["status"])
-    @chat.add_message(role: :assistant, content: parsed["message"].presence || content)
+    @chat.add_message(role: :assistant, content: parsed["message"].presence || content, content_raw: parsed)
     halt(content)
   else
-    content
+    content  # "need feedback" / "waiting confirmation" → keep loop alive
   end
-rescue => e
-  reset_sub_agent!
-  halt({tool: name, error: e.message}.to_json)
 end
 ```
 
-**Which tools MUST use inject+halt on success (terminal steps):**
+**Which tools MUST use handle_terminal_halt (terminal steps):**
 - `ConversationalSubAgentTool` — always single-step, never the first leg of a chain
 - `Calendar::SubAgentTool` — always the last leg of multi-step workflows; nothing calls another sub-agent after Calendar returns
 - `Commerce::SubAgentTool` — always single-step
@@ -48,6 +42,5 @@ end
 - `Provider::SubAgentTool` — same reasoning; can be first leg of start-session with provider code resolution.
 
 **How to apply:**
-- On every new or modified SubAgentTool, ask: "Is this tool always the terminal step?" If yes, use the inject+halt pattern. If it can be a non-terminal leg in a multi-step workflow, return a plain string (no halt, no inject).
+- On every new or modified SubAgentTool, ask: "Is this tool always the terminal step?" If yes, call `handle_terminal_halt(sub_agent.ask(query))`. If it can be a non-terminal leg in a multi-step workflow, return a plain string (no halt, no inject).
 - The error rescue path always uses `halt` regardless (no inject needed — errors don't need to be user-visible as assistant messages).
-- `parsed["message"].presence || content` — always prefer the natural language `message` field for the injected content; fall back to raw JSON only if message is blank.
