@@ -4,8 +4,73 @@ import { useCareApp, filterCustomersByBookings, filterProvidersByAvailability } 
 
 const console_log = create_console_log(false, 'use-command-templates')
 
+function waitingCustomersCommandTemplates({ waiting_customers, services, available_providers }) {
+  if (waiting_customers.length == 0) return []
+
+  return ([
+    {
+      segments: [
+        { type: "literal", text: "start a " },
+        { type: "slot", name: "service", options: services.map(service => [service.name, service.id].join(' ')).toJS() },
+        { type: "literal", text: " session with " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers
+        },
+        { type: "literal", text: " for " },
+        {
+          type: "slot",
+          name: "provider",
+          options: available_providers
+        },
+      ],
+    }
+  ])
+}
+
+function inSessionCustomersCommandTemplates({ in_session_customers }) {
+  if (in_session_customers.length == 0) return []
+
+  return ([
+    {
+      segments: [
+        { type: "literal", text: "finish the session for " },
+        { type: "slot", name: "customer", options: in_session_customers },
+      ],
+    },
+  ])
+}
+
+function ordersCommandTemplates({ orders, services, products }) {
+  if (orders.length == 0) return []
+
+  return ([
+    {
+      segments: [
+        { type: "literal", text: "add product " },
+        { type: "slot", name: "product", options: products.map(product => [product.name, product.id].join(' ')).toJS() },
+        { type: "literal", text: " x " },
+        { type: "slot", name: "qty", options: ['1', '2', '3'] },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "add service " },
+        { type: "slot", name: "service", options: services.map(service => [service.name, service.id].join(' ')).toJS() },
+        { type: "literal", text: " x " },
+        { type: "slot", name: "qty", options: ['1', '2', '3'] },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
+      ],
+    }
+  ])
+}
+
 export function useCommandTemplates() {
-  const { services, customers, providers } = useCareApp();
+  const { services, customers, providers, orders, products } = useCareApp();
 
   const waiting_customers = filterCustomersByBookings(customers, "Upcoming").toJS()
   const in_session_customers = filterCustomersByBookings(customers, "In session").toJS()
@@ -16,38 +81,9 @@ export function useCommandTemplates() {
 
   const commandTemplates = useMemo(
     () => [
-      ...(waiting_customers.length > 0
-        ? [
-            {
-              segments: [
-                { type: "literal", text: "start a " },
-                { type: "slot", name: "service", options: services.map(service => service.name).toJS() },
-                { type: "literal", text: " session with " },
-                {
-                  type: "slot",
-                  name: "customer",
-                  options: waiting_customers
-                },
-                { type: "literal", text: " for " },
-                {
-                  type: "slot",
-                  name: "provider",
-                  options: available_providers
-                },
-              ],
-            },
-          ]
-        : []),
-      ...(in_session_customers.length > 0
-        ? [
-            {
-              segments: [
-                { type: "literal", text: "finish the session for " },
-                { type: "slot", name: "customer", options: in_session_customers },
-              ],
-            },
-          ]
-        : []),
+      ...(waitingCustomersCommandTemplates({ waiting_customers, services, available_providers })),
+      ...(inSessionCustomersCommandTemplates({ in_session_customers })),
+      ...(ordersCommandTemplates({ orders, services, products })),
       {
         segments: [
           { type: "literal", text: "queue a new customer " },
