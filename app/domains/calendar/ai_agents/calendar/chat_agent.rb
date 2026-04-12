@@ -81,8 +81,6 @@ module Calendar
       ---
 
       Be concise. Respond in as few words as possible while still being helpful.
-
-      #{TOON_PROMPT}
     PROMPT
   end
 end

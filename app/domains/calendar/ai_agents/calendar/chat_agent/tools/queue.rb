@@ -23,12 +23,12 @@ module Calendar
         if event.valid?(:queue) && event.save(context: :queue)
           on_queue_success(event, customer, to_owner, activity)
         else
-          halt({status: :done, message: "Failure: Invalid queue: #{event.errors.full_messages.to_sentence}"}.to_json)
+          halt({status: :unfullfilled, message: "Failure: Invalid queue: #{event.errors.full_messages.to_sentence}"}.to_json)
         end
       rescue ActiveRecord::RecordNotFound
-        halt({status: :done, message: "Failure: #{Customer.t(:code)} #{customer_code} does not exists"}.to_json)
+        halt({status: :unfullfilled, message: "Failure: #{Customer.t(:code)} #{customer_code} does not exists"}.to_json)
       rescue => e
-        halt({status: :done, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       private

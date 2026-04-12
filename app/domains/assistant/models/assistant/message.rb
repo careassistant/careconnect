@@ -50,7 +50,11 @@ module Assistant
     end
 
     def resolve_text
-      @resolve_text ||= fetch_content('message').compact.last # NOTE: prioritize value in content
+      @resolve_text ||= [
+        fetch_content('message').compact.last, # NOTE: prioritize value in content
+        content,
+        content_raw
+      ].compact.last
     end
 
     def text_present?
@@ -104,13 +108,13 @@ module Assistant
     def resolve_content_from(source, fetch:)
       return source.fetch(fetch, nil) if source.is_a?(Hash)
 
-      resolve_content_from(
-        begin
-          JSON.parse(source)
-        rescue
-          {}
-        end
-      )
+      parsed = begin
+                 JSON.parse(source)
+               rescue
+                 {}
+               end
+
+      resolve_content_from(parsed, fetch:)
     end
   end
 end

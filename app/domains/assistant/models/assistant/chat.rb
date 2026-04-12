@@ -58,17 +58,19 @@ module Assistant
         content = [m.content, m.content_raw].compact.first
         begin
           json = JSON.parse(content)
-          content = [json['status'], json['message']]
+          content = [json['status'], json['message']].join('> ')
         rescue
-          content = [m.content, m.content_raw].compact.join(' ')
+          content = [m.content, m.content_raw].compact.join("\n")
         end
         [
           m.id,
-          m.assistant_chat.parent? ? m.assistant_chat.agent : "SubAgent > #{m.assistant_chat.agent}",
+          m.assistant_chat.parent? ? nil : :SUBAGENT,
+          m.assistant_chat.agent.constantize,
+          m.role.to_sym,
           content,
           m.assistant_tool_calls
            .map { |t| ['tool_call', t.name, t.arguments] }
-        ].flatten
+        ].flatten.select(&:present?)
       end
     end
 

@@ -6,6 +6,19 @@ module Assistant
 
     with_params cache_control: { type: 'ephemeral' }
 
+    SUBAGENT_PROMPT = <<~PROMPT
+      When a tool returns data, include it in your message without rephrasing.
+
+      Always report the status of your task in every response:
+      - "idle" — no task is in progress.
+      - "need feedback" — you need more information from the user.
+      - "waiting confirmation" — all data collected, asking user to confirm (yes/no).
+      - "done" — task completed. Include the data returned by tools.
+
+      CRITICAL: When your status is "done" or "unfullfilled", your response is final.
+      Do NOT make any further tool calls after setting either of these statuses.
+    PROMPT
+
     class SubAgentResponse < RubyLLM::Schema
       string :status, description: "Sub agent task status: idle, need feedback, waiting confirmation, unfullfilled, done"
       string :message, description: "Sub agent Response"
@@ -22,19 +35,12 @@ module Assistant
     def sub_agent
       @sub_agent ||= find_sub_agent do |agent|
         agent.with_schema(sub_agent_schema_response)
-        agent.with_instructions(<<~PROMPT, replace: true)
-          #{agent.agent_instructions}
-          When a tool returns data, include it in your message without rephrasing.
-
-          Always report the status of your task in every response:
-          - "idle" — no task is in progress.
-          - "need feedback" — you need more information from the user.
-          - "waiting confirmation" — all data collected, asking user to confirm (yes/no).
-          - "done" — task completed. Include the data returned by tools.
-
-          CRITICAL: When your status is "done" or "unfullfilled", your response is final.
-          Do NOT make any further tool calls after setting either of these statuses.
-        PROMPT
+        if agent.previously_new_record?
+          agent.with_instructions(
+            SUBAGENT_PROMPT,
+            append: true
+          )
+        end
       end
     end
 

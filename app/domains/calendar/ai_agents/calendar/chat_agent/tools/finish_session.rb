@@ -17,14 +17,19 @@ module Calendar
         finish_event(event)
 
         unless event.valid?(:queue)
-          return halt({status: :done, message: "Failure: #{event.errors.full_messages.to_sentence}"}.to_json)
+          return halt(
+            {
+              status: :unfullfilled,
+              message: "Failure: #{event.errors.full_messages.to_sentence}"
+            }.to_json
+          )
         end
 
         persist_finish(event)
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :done, message: "Failure: #{e}"}.to_json)
+        halt({status: :unfullfilled, message: "Failure: #{e}"}.to_json)
       rescue => e
-        halt({status: :done, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       def complete_order_from(booking:)
@@ -49,7 +54,7 @@ module Calendar
         halt(
           {
             status: :done,
-            message: "Success: finished session #{event.customer.full_name}",
+            message: "Session finished: #{event.customer.full_name}",
             data: {
               type: "queue",
               toon: "#{event.to_string_toon_queue}\n---\n#{updated_in_session_list}\n---\n#{updated_waiting_list}"
