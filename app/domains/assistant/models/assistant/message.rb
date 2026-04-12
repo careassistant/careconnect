@@ -29,6 +29,9 @@ module Assistant
     after_create :broadcast_to_account, if: [:user?, :text_present?, :parent_chat?]
 
     def broadcast_to_account
+      return if @broadcasted
+
+      @broadcasted = true
       ChatChannel.broadcast_to(account, message_record)
     end
 

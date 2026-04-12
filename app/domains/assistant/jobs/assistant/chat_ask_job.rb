@@ -3,8 +3,8 @@
 module Assistant
   class ChatAskJob < BaseJob
     def perform(account_id, data)
-      @account = Account.find(account_id)
-      Current.account = @account
+      @account             = Account.find(account_id)
+      Current.account      = @account
       Current.organization = Organization.current
       audited_current_account do
         open_new_chatai if chatai.idle_chat?(since: 1.hour.ago)
@@ -16,7 +16,12 @@ module Assistant
     end
 
     def ask(message)
-      @reply = chatai.ask(message)
+      router = Assistant::IntentRouter.new(chatai, message)
+      if router.routed?
+        router.execute
+      else
+        @reply = chatai.ask(message)
+      end
     end
 
     def chatai
