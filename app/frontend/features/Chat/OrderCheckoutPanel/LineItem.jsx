@@ -1,16 +1,47 @@
+import { useState, useRef } from "react"
 import { formatMoney } from "../moneyUtils"
+import { useClickOutside } from "@/hooks/useClickOutside"
 
-export function LineItem({ item }) {
+export function LineItem({ item, onRemove }) {
+  const [selected, setSelected] = useState(false)
+  const rowRef = useRef(null)
   const isCredit = item.direction === "credit"
+
+  useClickOutside(rowRef, () => setSelected(false), { enabled: selected })
+
   return (
-    <div className="flex items-baseline justify-between gap-2 py-0.5">
+    <div
+      ref={rowRef}
+      role="button"
+      tabIndex={0}
+      onClick={() => setSelected(s => !s)}
+      onKeyDown={e => e.key === "Enter" && setSelected(s => !s)}
+      className={`flex items-center gap-2 py-0.5 px-1 -mx-1 rounded cursor-pointer transition-colors ${
+        selected
+          ? "bg-zinc-100 dark:bg-zinc-700/60"
+          : "hover:bg-zinc-50 dark:hover:bg-zinc-700/30"
+      }`}
+    >
+      {selected && (
+        <button
+          type="button"
+          onClick={e => { e.stopPropagation(); onRemove?.() }}
+          className="flex-shrink-0 text-zinc-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+          aria-label={`Remove ${item.description}`}
+        >
+          <svg viewBox="0 0 16 16" fill="currentColor" className="size-3">
+            <path d="M6.5 1h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1 0-1Z" />
+            <path fillRule="evenodd" d="M2 4.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1H13v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5H2.5a.5.5 0 0 1-.5-.5ZM5 5v8h6V5H5Z" />
+          </svg>
+        </button>
+      )}
       <span className={`text-xs truncate ${isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-500 dark:text-zinc-400"}`}>
         {item.description}
         {item.unit_qty > 1 && <span className="ml-1 text-zinc-400">× {item.unit_qty}</span>}
         {item.percentage_display && <span className="ml-1 text-zinc-400">({item.percentage_display})</span>}
       </span>
-      <span className={`text-xs flex-shrink-0 font-medium tabular-nums ${isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-600 dark:text-zinc-300"}`}>
-        {isCredit ? "−" : ""}{formatMoney(item.amount)}
+      <span className={`ml-auto text-xs flex-shrink-0 font-medium tabular-nums ${isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-600 dark:text-zinc-300"}`}>
+        {isCredit ? "−" : ""}{formatMoney(item.unit_price)}
       </span>
     </div>
   )

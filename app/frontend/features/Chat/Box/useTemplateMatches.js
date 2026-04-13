@@ -86,17 +86,33 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
       }
     }
 
-    // Case 1b — Free-text slot (no predefined options): accept any text up to
-    // the next literal separator. When the separator has been typed, recurse
-    // into the segment after it. When it hasn't, ghost the separator and the
-    // rest of the template so the user knows what to type next.
-    if (seg.options.length === 0) {
+    // Case 1b — Free-text slot (no predefined options, or freeform flag set):
+    // accept any text up to the next literal separator. When the separator has
+    // been typed, recurse into the segment after it. When it hasn't, show
+    // option suggestions if any match the current input (freeform with options),
+    // otherwise ghost the separator so the user knows what to type next.
+    if (seg.options.length === 0 || seg.freeform) {
       if (segIdx + 1 < segments.length && segments[segIdx + 1].type === "literal") {
         const nextSeg = segments[segIdx + 1];
         const sep = nextSeg.text.toLowerCase();
         const sepIdx = remaining.toLowerCase().indexOf(sep);
         if (sepIdx > 0) {
           return matchTemplateAt(input, segments, segIdx + 2, inputPos + sepIdx + sep.length);
+        }
+        // For freeform slots with options, prefer option suggestions over ghosting the separator
+        if (seg.freeform && seg.options.length > 0) {
+          const filtered = seg.options.filter(
+            (opt) =>
+              opt.toLowerCase().startsWith(remaining.toLowerCase()) &&
+              opt.toLowerCase() !== remaining.toLowerCase(),
+          );
+          if (filtered.length > 0) {
+            const suffix = buildDisplaySuffix(segments, segIdx + 1);
+            return filtered.map((opt) => ({
+              ghost: opt.slice(remaining.length) + suffix,
+              insertExtra: opt.slice(remaining.length) + nextSeg.text,
+            }));
+          }
         }
         const suffix = buildDisplaySuffix(segments, segIdx + 2);
         return [{ ghost: nextSeg.text + suffix, insertExtra: remaining.length > 0 ? nextSeg.text : "" }];

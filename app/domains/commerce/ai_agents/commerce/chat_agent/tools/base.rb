@@ -12,6 +12,10 @@ module Commerce
       def find_product_skus(skus:)
         Catalog::Product.where(sku: skus)
       end
+
+      def broadcast_orders(id)
+        Assistant::SendOrdersTodayJob.perform_later(id)
+      end
     end
   end
 end

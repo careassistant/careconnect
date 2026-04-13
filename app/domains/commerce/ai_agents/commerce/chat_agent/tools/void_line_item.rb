@@ -31,6 +31,7 @@ module Commerce
           void_product_catalog_items(order_items.fetch("product_skus", []))
         end
         order.save!
+        broadcast_orders(order.id)
 
         halt(
           {

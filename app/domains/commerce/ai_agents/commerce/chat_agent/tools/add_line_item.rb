@@ -37,6 +37,8 @@ module Commerce
         add_product_catalog_items(order_items.fetch("product_skus", []))
         order.save!
 
+        broadcast_orders(order.id)
+
         halt(
           {
             status: :done,

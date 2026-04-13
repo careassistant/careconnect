@@ -21,10 +21,10 @@ function SectionHeader({ label, count }) {
 }
 
 function BookingRow({ booking }) {
-  const isInSession = booking["Queue status"] === "In session"
-  const waitingSince = booking["Waiting since"]
-  const inSessionSince = booking["In Session since"]
-  const proName = booking["Pro full name"]
+  const isInSession = booking["queue_status"] === "In session"
+  const waitingSince = booking["waiting)since"]
+  const inSessionSince = booking["in_session_since"]
+  const proName = booking["pro_full_name"]
   const mins = isInSession ? 0 : waitingMinutes(waitingSince)
   const isWarning = !isInSession && mins >= WARN_MINUTES && mins < URGENT_MINUTES
   const isUrgent = !isInSession && mins >= URGENT_MINUTES
@@ -36,10 +36,10 @@ function BookingRow({ booking }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100 truncate">
-            {booking["Customer full name"]}
+            {booking["customer_full_name"]}
           </span>
           <span className="flex-shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
-            {booking["Customer code"]}
+            {booking["customer_code"]}
           </span>
           {(isWarning || isUrgent) && (
             <span className={`flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isUrgent ? "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400" : "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400"}`}>
@@ -49,7 +49,7 @@ function BookingRow({ booking }) {
         </div>
 
         <span className="block text-xs text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-          {booking["Service"]}
+          {booking["service"]}
         </span>
 
         <div className="flex items-center gap-1.5 mt-0.5">
@@ -68,15 +68,15 @@ function BookingRow({ booking }) {
       </div>
 
       <span className="flex-shrink-0 text-xs text-zinc-300 dark:text-zinc-600 mt-0.5">
-        #{booking["Position #"]}
+        #{booking["position"]}
       </span>
     </div>
   )
 }
 
 export function QueuedCustomersDropup({ bookings }) {
-  const inSession = bookings.filter(b => b["Queue status"] === "In session")
-  const upcoming = bookings.filter(b => b["Queue status"] === "Upcoming")
+  const inSession = bookings.filter(b => b["queue_status"] === "In session")
+  const upcoming = bookings.filter(b => b["queue_status"] === "Upcoming")
   const inSessionRef = useRef(null)
   const upcomingRef = useRef(null)
 
@@ -98,7 +98,7 @@ export function QueuedCustomersDropup({ bookings }) {
               <SectionHeader label="Upcoming" count={upcoming.size} />
             </div>
             {upcoming.toArray().map((b, i) => (
-              <BookingRow key={b["Queue ID"] ?? i} booking={b} />
+              <BookingRow key={b["queue_id"] ?? i} booking={b} />
             ))}
           </>
         )}
@@ -108,7 +108,7 @@ export function QueuedCustomersDropup({ bookings }) {
               <SectionHeader label="In session" count={inSession.size} />
             </div>
             {inSession.toArray().map((b, i) => (
-              <BookingRow key={b["Queue ID"] ?? i} booking={b} />
+              <BookingRow key={b["queue_id"] ?? i} booking={b} />
             ))}
           </>
         )}

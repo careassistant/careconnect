@@ -9,6 +9,6 @@ module Commerce
 
   def query_orders_today(filter_orders_ids = [])
     query = Order.today.or(Order.active)
-    filter_orders_ids.any? ? query.where(id: filter_orders_ids) : query
+    Array(filter_orders_ids).any? ? query.where(id: filter_orders_ids) : query
   end
 end

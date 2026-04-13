@@ -8,7 +8,7 @@ export function filterCustomersByBookings(customers, queue_status, map = (bookin
   return customers
     .flatMap(customer =>
       customer.bookings
-        .filter(b => statuses.includes(b["Queue status"]))
+        .filter(b => statuses.includes(b["queue_status"]))
         .map(b => map(b, customer))
     )
 }

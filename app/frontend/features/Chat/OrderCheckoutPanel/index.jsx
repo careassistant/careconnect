@@ -3,28 +3,23 @@ import { useParams, useNavigate } from "react-router-dom"
 import { useCareApp } from "../CareAppContext"
 import { formatMoney } from "../moneyUtils"
 import { OrderRow } from "./OrderRow"
-import { ProductPicker } from "./ProductPicker"
+import { CancelOrderModal } from "./CancelOrderModal"
 
 export function OrderCheckoutPanel() {
   const { orderIds } = useParams()
   const navigate = useNavigate()
-  const { orders, products, services } = useCareApp()
+  const { orders } = useCareApp()
   const [recipient, setRecipient] = useState("")
   const [touched, setTouched] = useState(false)
-  const [activeOrderId, setActiveOrderId] = useState(null)
+  const [cancelTarget, setCancelTarget] = useState(null) // { order, item }
 
   const ids = new Set(orderIds ? orderIds.split(',').map(String) : [])
   const checkoutOrders = orders.filter(o => ids.has(o.id)).toArray()
   const grandTotalCents = checkoutOrders.reduce((sum, o) => sum + o.total.cents, 0)
   const currencyIso = checkoutOrders[0]?.total?.currency_iso ?? "PHP"
 
-  const catalogItems = [
-    ...products.toArray(),
-    ...services.toArray(),
-  ]
-
   const isMultiOrder = checkoutOrders.length > 1
-  const autoRecipient = checkoutOrders[0]?.customer?.["Name"] ?? null
+  const autoRecipient = checkoutOrders[0]?.customer?.["name"] ?? null
   const payDisabled = isMultiOrder && recipient.trim() === ""
 
   function handlePay() {
@@ -35,9 +30,18 @@ export function OrderCheckoutPanel() {
     // TODO: payment implementation
   }
 
-  function handleAdd(_item) {
-    // TODO: POST /orders/:id/line_items
-    setActiveOrderId(null)
+  function handleRemoveItem(order, item) {
+    const isLastItem = order.line_items?.length === 1
+    if (isLastItem) {
+      setCancelTarget({ order, item })
+    } else {
+      // TODO: DELETE /orders/:id/line_items/:item_id
+    }
+  }
+
+  function handleCancelOrder() {
+    // TODO: POST /orders/:id/cancel
+    setCancelTarget(null)
   }
 
   const recipientInvalid = isMultiOrder && touched && recipient.trim() === ""
@@ -66,19 +70,24 @@ export function OrderCheckoutPanel() {
           </button>
         </div>
 
-        {/* Order list + slide-up picker */}
+        {/* Order list */}
         <div className="flex-1 relative overflow-hidden">
           <div className="absolute inset-0 overflow-y-auto">
             {checkoutOrders.map(order => (
-              <OrderRow key={order.id} order={order} onRequestPicker={setActiveOrderId} />
+              <OrderRow
+                key={order.id}
+                order={order}
+                onRemoveItem={handleRemoveItem}
+              />
             ))}
           </div>
-          <ProductPicker
-            items={catalogItems}
-            active={activeOrderId !== null}
-            onAdd={handleAdd}
-            onClose={() => setActiveOrderId(null)}
-          />
+          {cancelTarget && (
+            <CancelOrderModal
+              order={cancelTarget.order}
+              onConfirm={handleCancelOrder}
+              onDismiss={() => setCancelTarget(null)}
+            />
+          )}
         </div>
 
         {/* Bill to */}
@@ -105,7 +114,6 @@ export function OrderCheckoutPanel() {
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-700/60 px-3 py-1.5 text-sm text-zinc-600 dark:text-zinc-300">
               {autoRecipient ?? "—"}
-              <span className="text-xs text-zinc-400">(auto)</span>
             </span>
           )}
         </div>

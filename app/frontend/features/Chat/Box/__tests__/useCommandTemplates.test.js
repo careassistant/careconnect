@@ -346,4 +346,93 @@ describe("useCommandTemplates", () => {
       expect(result.current.cmd.commandTemplates).not.toBe(first);
     });
   });
+
+  describe("orders templates — qty slot freeform flag", () => {
+    function seedOrders(ctx) {
+      ctx.setOrders(
+        new List([
+          {
+            id: 1,
+            receipt_number: "ORD-2026-0001",
+            customer: { name: "John Smith" },
+            total: { cents: 50000, currency_iso: "PHP" },
+          },
+        ]),
+      );
+    }
+
+    it("add product template qty slot has freeform: true", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => { seedOrders(result.current.ctx); });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].type === "literal" && t.segments[0].text === "add product ",
+      );
+      expect(template).toBeDefined();
+      const qtySlot = template.segments.find((s) => s.type === "slot" && s.name === "qty");
+      expect(qtySlot).toBeDefined();
+      expect(qtySlot.freeform).toBe(true);
+    });
+
+    it("add product template qty slot has options ['1', '2', '3']", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => { seedOrders(result.current.ctx); });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "add product ",
+      );
+      const qtySlot = template.segments.find((s) => s.type === "slot" && s.name === "qty");
+      expect(qtySlot.options).toEqual(["1", "2", "3"]);
+    });
+
+    it("add service template qty slot has freeform: true", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => { seedOrders(result.current.ctx); });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].type === "literal" && t.segments[0].text === "add service ",
+      );
+      expect(template).toBeDefined();
+      const qtySlot = template.segments.find((s) => s.type === "slot" && s.name === "qty");
+      expect(qtySlot).toBeDefined();
+      expect(qtySlot.freeform).toBe(true);
+    });
+
+    it("add service template qty slot has options ['1', '2', '3']", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => { seedOrders(result.current.ctx); });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "add service ",
+      );
+      const qtySlot = template.segments.find((s) => s.type === "slot" && s.name === "qty");
+      expect(qtySlot.options).toEqual(["1", "2", "3"]);
+    });
+
+    it("no orders templates are included when orders list is empty", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+      const addProductTemplate = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "add product ",
+      );
+      const addServiceTemplate = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "add service ",
+      );
+      expect(addProductTemplate).toBeUndefined();
+      expect(addServiceTemplate).toBeUndefined();
+    });
+  });
 });

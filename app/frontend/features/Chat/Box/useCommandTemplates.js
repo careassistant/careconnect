@@ -11,7 +11,7 @@ function waitingCustomersCommandTemplates({ waiting_customers, services, availab
     {
       segments: [
         { type: "literal", text: "start a " },
-        { type: "slot", name: "service", options: services.map(service => [service.name, service.id].join(' ')).toJS() },
+        { type: "slot", name: "service", options: services.map(service => [service.name].join(' ')).toJS() },
         { type: "literal", text: " session with " },
         {
           type: "slot",
@@ -51,7 +51,7 @@ function ordersCommandTemplates({ orders, services, products }) {
         { type: "literal", text: "add product " },
         { type: "slot", name: "product", options: products.map(product => [product.name, product.id].join(' ')).toJS() },
         { type: "literal", text: " x " },
-        { type: "slot", name: "qty", options: ['1', '2', '3'] },
+        { type: "slot", name: "qty", options: ['1', '2', '3'], freeform: true },
         { type: "literal", text: " to " },
         { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
       ],
@@ -61,7 +61,7 @@ function ordersCommandTemplates({ orders, services, products }) {
         { type: "literal", text: "add service " },
         { type: "slot", name: "service", options: services.map(service => [service.name, service.id].join(' ')).toJS() },
         { type: "literal", text: " x " },
-        { type: "slot", name: "qty", options: ['1', '2', '3'] },
+        { type: "slot", name: "qty", options: ['1', '2', '3'], freeform: true },
         { type: "literal", text: " to " },
         { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
       ],
@@ -75,15 +75,13 @@ export function useCommandTemplates() {
   const waiting_customers = filterCustomersByBookings(customers, "Upcoming").toJS()
   const in_session_customers = filterCustomersByBookings(customers, "In session").toJS()
   const available_providers = filterProvidersByAvailability(providers, "available")
-    .map( pro => [pro.name, pro.code].join(' ')).toJS()
-
-  console_log({waiting_customers, in_session_customers})
+    .map( pro => [pro.name].join(' ')).toJS()
 
   const commandTemplates = useMemo(
     () => [
       ...(waitingCustomersCommandTemplates({ waiting_customers, services, available_providers })),
       ...(inSessionCustomersCommandTemplates({ in_session_customers })),
-      ...(ordersCommandTemplates({ orders, services, products })),
+      ...(ordersCommandTemplates({ orders: orders.toJS(), services, products })),
       {
         segments: [
           { type: "literal", text: "queue a new customer " },
@@ -99,8 +97,10 @@ export function useCommandTemplates() {
         ],
       },
     ],
-    [services, customers, providers],
+    [services, customers, providers, orders],
   );
+
+  console_log({waiting_customers, in_session_customers, available_providers, orders, commandTemplates})
 
   return { commandTemplates };
 }

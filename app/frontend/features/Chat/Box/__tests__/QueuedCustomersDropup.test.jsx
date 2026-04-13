@@ -8,54 +8,54 @@ const NOW = new Date("2026-04-05T12:30:00.000+08:00").getTime()
 const ago = (minutes) => new Date(NOW - minutes * 60 * 1000).toISOString()
 
 const BOOKING_IN_SESSION = {
-  "Queue ID": "Q-2",
-  "Queue status": "In session",
-  "Customer full name": "Ben",
-  "Customer code": "CXXJ2",
-  "Pro full name": "Perry Connelly",
-  "Waiting since": "",
-  "In Session since": ago(10),
-  "Service": "Hair coloring",
-  "Position #": 1,
+  "queue_id": "Q-2",
+  "queue_status": "In session",
+  "customer_full_name": "Ben",
+  "customer_code": "CXXJ2",
+  "pro_full_name": "Perry Connelly",
+  "waiting_since": "",
+  "in_session_since": ago(10),
+  "service": "Hair coloring",
+  "position": 1,
 }
 
 // Upcoming — 5 min wait (normal, no badge)
 const BOOKING_UPCOMING_NORMAL = {
-  "Queue ID": "Q-1",
-  "Queue status": "Upcoming",
-  "Customer full name": "Ana",
-  "Customer code": "CM1YE",
-  "Pro full name": "",
-  "Waiting since": ago(5),
-  "In Session since": "",
-  "Service": "Haircut",
-  "Position #": 2,
+  "queue_id": "Q-1",
+  "queue_status": "Upcoming",
+  "customer_full_name": "Ana",
+  "customer_code": "CM1YE",
+  "pro_full_name": "",
+  "waiting_since": ago(5),
+  "in_session_since": "",
+  "service": "Haircut",
+  "position": 2,
 }
 
 // Upcoming — 20 min wait (warning badge)
 const BOOKING_UPCOMING_WARNING = {
-  "Queue ID": "Q-3",
-  "Queue status": "Upcoming",
-  "Customer full name": "Carl",
-  "Customer code": "CM3AB",
-  "Pro full name": "",
-  "Waiting since": ago(20),
-  "In Session since": "",
-  "Service": "Massage",
-  "Position #": 3,
+  "queue_id": "Q-3",
+  "queue_status": "Upcoming",
+  "customer_full_name": "Carl",
+  "customer_code": "CM3AB",
+  "pro_full_name": "",
+  "waiting_since": ago(20),
+  "in_session_since": "",
+  "service": "Massage",
+  "position": 3,
 }
 
 // Upcoming — 35 min wait (urgent badge)
 const BOOKING_UPCOMING_URGENT = {
-  "Queue ID": "Q-4",
-  "Queue status": "Upcoming",
-  "Customer full name": "Diana",
-  "Customer code": "CM4CD",
-  "Pro full name": "",
-  "Waiting since": ago(35),
-  "In Session since": "",
-  "Service": "Facial",
-  "Position #": 4,
+  "queue_id": "Q-4",
+  "queue_status": "Upcoming",
+  "customer_full_name": "Diana",
+  "customer_code": "CM4CD",
+  "pro_full_name": "",
+  "waiting_since": ago(35),
+  "in_session_since": "",
+  "service": "Facial",
+  "position": 4,
 }
 
 function renderDropup(bookings = new List([BOOKING_IN_SESSION, BOOKING_UPCOMING_NORMAL])) {
