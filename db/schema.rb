@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
+ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -163,6 +163,19 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
     t.index ["assistant_ai_model_id"], name: "index_assistant_chats_on_assistant_ai_model_id"
     t.index ["parent_id"], name: "index_assistant_chats_on_parent_id"
     t.index ["status"], name: "index_assistant_chats_on_status"
+  end
+
+  create_table "assistant_execution_plans", force: :cascade do |t|
+    t.bigint "chat_id", null: false
+    t.bigint "account_id", null: false
+    t.integer "status", default: 0, null: false
+    t.jsonb "steps", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_assistant_execution_plans_on_account_id"
+    t.index ["chat_id", "status"], name: "index_assistant_execution_plans_on_chat_id_and_status"
+    t.index ["chat_id"], name: "index_assistant_execution_plans_on_chat_id"
+    t.index ["status"], name: "index_assistant_execution_plans_on_status"
   end
 
   create_table "assistant_messages", force: :cascade do |t|
@@ -1000,6 +1013,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_05_072904) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "assistant_chats", "assistant_ai_models"
   add_foreign_key "assistant_chats", "assistant_chats", column: "parent_id"
+  add_foreign_key "assistant_execution_plans", "assistant_chats", column: "chat_id"
   add_foreign_key "assistant_messages", "assistant_ai_models"
   add_foreign_key "assistant_messages", "assistant_chats"
   add_foreign_key "assistant_messages", "assistant_tool_calls"

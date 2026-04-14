@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
 module Assistant
-  # NOTE:
-  # this is the supervisory agent, that
-  # handles sub agent
+  # NOTE: supervisory agent that coordinates domain sub-agents
   class ChatAI < BaseAgent
-
     class Response < RubyLLM::Schema
       string :status, description: "status: idle, need feedback, waiting confirmation, unfullfilled, done"
       string :message, description: "response"
@@ -21,6 +18,8 @@ module Assistant
 
     tools do
       [
+        PlannerTool.new(chat: chat),
+        RetryPlanTool.new(chat: chat),
         ConversationalSubAgentTool.new(chat: chat),
         Provider::SubAgentTool.new(chat: chat),
         Customer::SubAgentTool.new(chat: chat),
@@ -30,6 +29,24 @@ module Assistant
     end
 
     instructions <<~PROMPT
+      RULE 0 — MULTI-DOMAIN PLANNING (highest priority):
+      If the user request requires 3 or more independent sub-agent operations across different
+      domains, or a conditional multi-domain sequence that cannot be expressed as the existing
+      queue-by-name workflow (Customer → Calendar), call the `planner` tool.
+      Pass the user's full original message as the query.
+      Do NOT call any domain sub-agent directly for such requests.
+
+      Examples that MUST use the planner:
+      - "Register John Doe, queue him with Dr. Reyes, and bill him for the consultation"
+        → 3 domains (customer, calendar, commerce) → call planner
+      - "Create a provider profile for Dr. Ana Cruz, then set up her queue"
+        → 2 domains but provider must precede calendar → acceptable for planner
+
+      RULE 0b — PAUSED PLAN RESUMPTION:
+      If the user says "retry", "continue", "resume", or "cancel" and there is context suggesting
+      a previously paused multi-step workflow, call the `retry_plan` tool.
+      Pass the user's message as the query.
+
       You are a workflow orchestrator. Your job is to coordinate sub-agent tools to fulfill user requests.
       Orchestration means delegating to sub-agents — you never reason or answer directly. ALWAYS call a sub-agent tool.
 
