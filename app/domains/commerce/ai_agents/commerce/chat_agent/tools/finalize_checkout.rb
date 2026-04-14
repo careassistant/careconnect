@@ -16,7 +16,7 @@ module Commerce
         unless order.checking_out?
           return halt(
             {
-              status: :done,
+              status: :unfullfilled,
               message: "Failure: Order #{order_receipt_number} is not in checking_out status"
             }.to_json
           )
@@ -29,15 +29,15 @@ module Commerce
 
         halt(
           {
-            status: :done,
+            status: :unfullfilled,
             message: "Success: Order #{order_receipt_number} completed.",
             data: {type: "order", toon: "#{order.to_string_toon_chat}\n---\n#{invoice.to_string_toon_chat}"}
           }.to_json
         )
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :done, message: "Failure: #{e.message}"}.to_json)
+        halt({status: :unfullfilled, message: "Failure: #{e.message}"}.to_json)
       rescue => e
-        halt({status: :done, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
       end
     end
   end

@@ -19,15 +19,27 @@ module Commerce
             of: :string,
             description: "Product sku's of the item to add, duplicated product sku's indicates the unit qty to add",
             required: false
+
+          array :line_items do
+            object do
+              string :kind, enum: %w[tax surcharge fee penalty tip discount voucher]
+              string :description
+              string :amount_type, enum: %w[fixed percentage]
+              any_of :value do
+                number :percent, minimum: 1, maximum: 100 # in cents, 1M
+                number :unit_price, minimum: 1_00, maximum: 1_000_000_00 # in cents, 1M
+              end
+            end
+          end
         end
       end
 
-      def execute(order_receipt_number:, order_items:)
+      def execute(order_receipt_number:, order_items:, line_items: [])
         @order = Order.find_by!(receipt_number: order_receipt_number)
         unless order.checking_out?
           return halt(
             {
-              status: :done,
+              status: :unfullfilled,
               message: "Failure: Order #{order_receipt_number} is not in checking_out status"
             }.to_json
           )
@@ -41,15 +53,15 @@ module Commerce
 
         halt(
           {
-            status: :done,
+            status: :unfullfilled,
             message: "Success: Added items to order #{order_receipt_number}",
             data: {type: "order", toon: order.to_string_hash_chat.to_toon}
           }.to_json
         )
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :done, message: "Failure: #{e.message}"}.to_json)
+        halt({status: :unfullfilled, message: "Failure: #{e.message}"}.to_json)
       rescue => e
-        halt({status: :done, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       def add_service_catalog_items(service_codes)

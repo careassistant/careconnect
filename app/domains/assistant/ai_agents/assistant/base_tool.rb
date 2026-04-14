@@ -13,6 +13,7 @@ module Assistant
       - "idle" — no task is in progress.
       - "need feedback" — you need more information from the user.
       - "waiting confirmation" — all data collected, asking user to confirm (yes/no).
+      - "unfullfilled" - task failed.
       - "done" — task completed. Include the data returned by tools.
 
       CRITICAL: When your status is "done" or "unfullfilled", your response is final.
