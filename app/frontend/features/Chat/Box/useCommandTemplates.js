@@ -65,6 +65,24 @@ function ordersCommandTemplates({ orders, services, products }) {
         { type: "literal", text: " to " },
         { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
       ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "add " },
+        { type: "slot", name: "line item", options: ['surcharge', 'fee', 'penalty', 'tip'] },
+        { type: "literal", text: " " },
+        { type: "slot", name: "amount", options: ['10.00', '20.00', '30.00', '12%'], freeform: true },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
+      ],
+      segments: [
+        { type: "literal", text: "add " },
+        { type: "slot", name: "line item", options: ['tax', 'discount', 'voucher'] },
+        { type: "literal", text: " " },
+        { type: "slot", name: "amount", options: ['3%', '5%', '10%', '12%'], freeform: true },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
+      ],
     }
   ])
 }

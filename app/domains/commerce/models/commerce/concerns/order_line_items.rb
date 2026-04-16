@@ -72,12 +72,12 @@ module Commerce
 
           if amount['percent'].present?
             record.amount_type = 'percentage'
-            record.unit_price  = amount['percent']
+            record.unit_price  = amount['percent'].to_f / 100.0
             record.compute_amount
 
             record.description = item.fetch(
               'description',
-              [item['kind'], record.percentage_display].join(' ')
+              [item['kind']].join(' ')
             )
           elsif amount['unit_price'].present?
             record.amount_type = 'fixed'
@@ -86,7 +86,7 @@ module Commerce
 
             record.description = item.fetch(
               'description',
-              [item['kind'], record.signed_amount].join(' ')
+              [item['kind']].join(' ')
             )
           end
 

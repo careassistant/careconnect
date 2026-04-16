@@ -50,7 +50,11 @@ module Commerce
         :description,
         :catalog_item,
         :unit_qty,
-        :unit_price
+        :unit_price,
+        :direction,
+        :percentage_display,
+        :amount_type,
+        :amount
       ]
 
     enum :kind,
