@@ -1,12 +1,10 @@
-import { useParams } from "react-router-dom";
+import { Outlet, useOutlet } from "react-router-dom";
 import { HeroPattern } from "@/components/HeroPattern";
 import { Chat } from "@/features/Chat";
 import { CareAppProvider } from "@/features/Chat/CareAppContext";
-import { OrderCheckoutPanel } from "@/features/Chat/OrderCheckoutPanel";
 
 function ChatPageContent() {
-  const { orderIds } = useParams();
-  const checkoutOpen = !!orderIds;
+  const outlet = useOutlet();
 
   return (
     <>
@@ -20,9 +18,9 @@ function ChatPageContent() {
             </div>
           </div>
 
-          {checkoutOpen && (
+          {outlet && (
             <div className="w-[360px] flex-shrink-0 p-4 sticky top-16 self-start h-[calc(90vh-5rem)] flex flex-col">
-              <OrderCheckoutPanel />
+              <Outlet />
             </div>
           )}
         </div>
