@@ -27,7 +27,7 @@ export function OrderCheckoutPanel() {
       setTouched(true)
       return
     }
-    // TODO: payment implementation
+    navigate(`/checkout/${orderIds}/payment?total=${grandTotalCents}&currency=${currencyIso}`)
   }
 
   function handleRemoveItem(order, item) {

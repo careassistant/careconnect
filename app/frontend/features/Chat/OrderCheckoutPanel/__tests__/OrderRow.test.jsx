@@ -5,7 +5,7 @@ import { OrderRow } from "../OrderRow"
 const ITEM_A = {
   id: 101,
   description: "Haircut",
-  unit_price: { cents: 50000, currency_iso: "PHP" },
+  amount: { cents: 50000, currency_iso: "PHP" },
   unit_qty: 1,
   direction: "debit",
   percentage_display: null,
@@ -14,7 +14,7 @@ const ITEM_A = {
 const ITEM_B = {
   id: 102,
   description: "Hair color",
-  unit_price: { cents: 120000, currency_iso: "PHP" },
+  amount: { cents: 120000, currency_iso: "PHP" },
   unit_qty: 1,
   direction: "debit",
   percentage_display: null,

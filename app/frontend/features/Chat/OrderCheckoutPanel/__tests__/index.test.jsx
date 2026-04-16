@@ -24,7 +24,7 @@ function makeItem(overrides = {}) {
   return {
     id: overrides.id ?? 1,
     description: overrides.description ?? "Haircut",
-    unit_price: { cents: 50000, currency_iso: "PHP" },
+    amount: { cents: 50000, currency_iso: "PHP" },
     unit_qty: 1,
     direction: "debit",
     percentage_display: null,

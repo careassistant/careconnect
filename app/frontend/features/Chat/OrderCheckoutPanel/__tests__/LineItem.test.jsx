@@ -5,7 +5,7 @@ import { LineItem } from "../LineItem"
 const ITEM_DEBIT = {
   id: 1,
   description: "Haircut",
-  unit_price: { cents: 50000, currency_iso: "PHP" },
+  amount: { cents: 50000, currency_iso: "PHP" },
   unit_qty: 1,
   direction: "debit",
   percentage_display: null,
@@ -14,7 +14,7 @@ const ITEM_DEBIT = {
 const ITEM_CREDIT = {
   id: 2,
   description: "Discount",
-  unit_price: { cents: 10000, currency_iso: "PHP" },
+  amount: { cents: 10000, currency_iso: "PHP" },
   unit_qty: 1,
   direction: "credit",
   percentage_display: null,
@@ -146,15 +146,13 @@ describe("LineItem", () => {
 
     it("selects the row when Enter is pressed on it", () => {
       renderItem()
-      const row = screen.getByText("Haircut").closest("[role='button']")
-      fireEvent.keyDown(row, { key: "Enter" })
+      fireEvent.keyDown(screen.getByText("Haircut"), { key: "Enter" })
       expect(screen.getByRole("button", { name: /remove haircut/i })).toBeInTheDocument()
     })
 
     it("does not toggle selection when a non-Enter key is pressed on the row", () => {
       renderItem()
-      const row = screen.getByText("Haircut").closest("[role='button']")
-      fireEvent.keyDown(row, { key: "Space" })
+      fireEvent.keyDown(screen.getByText("Haircut"), { key: "Space" })
       expect(screen.queryByRole("button", { name: /remove haircut/i })).not.toBeInTheDocument()
     })
   })
