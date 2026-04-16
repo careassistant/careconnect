@@ -52,8 +52,8 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
             order_receipt_number: order.receipt_number,
             order_items: {"service_codes" => [service.code]}
           )
-          expect(result).to include("Success")
-          expect(result).to include(order.receipt_number)
+          expect(result.content).to include("Success")
+          expect(result.content).to include(order.receipt_number)
         end
       end
 
@@ -174,6 +174,111 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
       end
     end
 
+    context "when adding adjustment line_items directly" do
+      context "with a fixed-amount tax" do
+        let(:line_items_payload) do
+          [{"kind" => "tax", "amount" => {"unit_price" => 500}, "description" => "Sales tax"}]
+        end
+
+        it "adds a tax line item to the order" do
+          expect do
+            tool.execute(
+              order_receipt_number: order.receipt_number,
+              order_items: {"line_items" => line_items_payload}
+            )
+          end.to change { order.reload.line_items.count }.by(1)
+        end
+
+        it "persists the correct kind and amount" do
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"line_items" => line_items_payload}
+          )
+          added = order.reload.line_items.tax.last
+          expect(added).to be_fixed
+          expect(added.unit_price_cents).to eq(500 * 100)
+          expect(added.description).to eq("Sales tax")
+        end
+      end
+
+      context "with a percentage discount" do
+        let(:line_items_payload) do
+          [{"kind" => "discount", "amount" => {"percent" => 10}}]
+        end
+
+        it "adds a percentage discount line item" do
+          expect do
+            tool.execute(
+              order_receipt_number: order.receipt_number,
+              order_items: {"line_items" => line_items_payload}
+            )
+          end.to change { order.reload.line_items.count }.by(1)
+        end
+
+        it "persists as percentage amount_type with correct unit_price" do
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"line_items" => line_items_payload}
+          )
+          added = order.reload.line_items.discount.last
+          expect(added).to be_percentage
+          expect(added.unit_price_cents).to eq(10 * 100)
+        end
+
+        it "generates a default description with percentage display" do
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"line_items" => line_items_payload}
+          )
+          added = order.reload.line_items.discount.last
+          expect(added.description).to include("discount")
+        end
+      end
+
+      context "with multiple adjustment items in one call" do
+        let(:line_items_payload) do
+          [
+            {"kind" => "tax", "amount" => {"percent" => 12}},
+            {"kind" => "tip", "amount" => {"unit_price" => 200}, "description" => "Gratuity"}
+          ]
+        end
+
+        it "adds all items to the order" do
+          expect do
+            tool.execute(
+              order_receipt_number: order.receipt_number,
+              order_items: {"line_items" => line_items_payload}
+            )
+          end.to change { order.reload.line_items.count }.by(2)
+        end
+      end
+
+      context "with a custom description" do
+        it "uses the provided description instead of the default" do
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"line_items" => [{"kind" => "fee", "amount" => {"unit_price" => 300}, "description" => "Convenience fee"}]}
+          )
+          added = order.reload.line_items.fee.last
+          expect(added.description).to eq("Convenience fee")
+        end
+      end
+    end
+
+    context "when mixing catalog items and adjustment line_items" do
+      it "adds all items in a single call" do
+        expect do
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {
+              "service_codes" => [service.code],
+              "line_items" => [{"kind" => "tax", "amount" => {"percent" => 12}}]
+            }
+          )
+        end.to change { order.reload.line_items.count }.by(2)
+      end
+    end
+
     context "when the order is not in checking_out status" do
       let!(:draft_order) do
         create(:commerce_order).tap do |o|
@@ -186,9 +291,9 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
           order_receipt_number: draft_order.receipt_number,
           order_items: {"service_codes" => [service.code]}
         )
-        expect(result).to include("Failure")
-        expect(result).to include(draft_order.receipt_number)
-        expect(result).to include("checking_out")
+        expect(result.content).to include("Failure")
+        expect(result.content).to include(draft_order.receipt_number)
+        expect(result.content).to include("checking_out")
       end
 
       it "does not add any line item" do
@@ -207,7 +312,7 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
           order_receipt_number: "ORD-0000-9999",
           order_items: {"service_codes" => [service.code]}
         )
-        expect(result).to include("Failure")
+        expect(result.content).to include("Failure")
       end
     end
   end

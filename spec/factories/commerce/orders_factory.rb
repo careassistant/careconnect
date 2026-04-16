@@ -26,13 +26,23 @@ FactoryBot.define do
     end
 
     trait :completed do
-      status { :completed }
-      completed_at { Time.current }
+      to_create do |order|
+        order.save!
+        order.update_columns(status: "completed", completed_at: Time.current)
+      end
     end
 
     trait :cancelled do
-      status { :cancelled }
-      cancelled_at { Time.current }
+      cancellation_reason { "Cancelled" }
+
+      to_create do |order|
+        order.save!
+        order.update_columns(
+          status: "cancelled",
+          cancelled_at: Time.current,
+          cancellation_reason: order.cancellation_reason
+        )
+      end
     end
 
     trait :with_service_item do

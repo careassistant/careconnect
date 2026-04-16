@@ -64,6 +64,34 @@ module Commerce
             where(catalog_item_type: type, catalog_item_id: group.map(&:id)).destroy_all
           end
         end
+
+        def add(item)
+          record = build(kind: item['kind'])
+          amount = item['amount']
+          record.unit_qty = item.fetch('unit_qty', 1)
+
+          if amount['percent'].present?
+            record.amount_type = 'percentage'
+            record.unit_price  = amount['percent']
+            record.compute_amount
+
+            record.description = item.fetch(
+              'description',
+              [item['kind'], record.percentage_display].join(' ')
+            )
+          elsif amount['unit_price'].present?
+            record.amount_type = 'fixed'
+            record.unit_price  = amount['unit_price']
+            record.compute_amount
+
+            record.description = item.fetch(
+              'description',
+              [item['kind'], record.signed_amount].join(' ')
+            )
+          end
+
+          record
+        end
       end
     end
 

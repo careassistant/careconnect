@@ -132,6 +132,17 @@ module Commerce
       [order.hashid, ':', suffix].compact.join
     end
 
+    # NOTE: For fixed items: amount = unit_price * quantity (e.g. $50 x 2 = $100).
+    # For percentage items: amount = base_amount * rate (e.g. $100 * 0.12 = $12).
+    # base_amount is injected by Order#compute_percentage_adjustments before this runs.
+    def compute_amount
+      self.amount = if fixed?
+                      unit_price * unit_qty
+                    else
+                      base_amount * unit_price.to_f
+                    end
+    end
+
     private
 
     def order_is_modifiable
@@ -148,17 +159,6 @@ module Commerce
       return if direction_changed?
 
       self.direction = DEFAULT_DIRECTIONS.fetch(kind.to_sym)
-    end
-
-    # NOTE: For fixed items: amount = unit_price * quantity (e.g. $50 x 2 = $100).
-    # For percentage items: amount = base_amount * rate (e.g. $100 * 0.12 = $12).
-    # base_amount is injected by Order#compute_percentage_adjustments before this runs.
-    def compute_amount
-      self.amount = if fixed?
-                      unit_price * unit_qty
-                    else
-                      base_amount * unit_price.to_f
-                    end
     end
   end
 end

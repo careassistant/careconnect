@@ -10,24 +10,22 @@ module Commerce
       params do
         string :order_receipt_number, description: "Receipt number of the order (e.g. ORD-2026-0001)"
         object :order_items, description: "Order item to add" do
-          array :service_codes,
-            of: :string,
-            description: "Service code's of the item to add, duplicated service code's indicates the unit qty to add",
-            required: false
 
-          array :product_skus,
-            of: :string,
-            description: "Product sku's of the item to add, duplicated product sku's indicates the unit qty to add",
-            required: false
+          array :service_codes, required: false, of: :string,
+            description: "Service code's of the item to add, duplicated service code's indicates the unit qty to add"
 
-          array :line_items do
+          array :product_skus, required: false, of: :string,
+            description: "Product sku's of the item to add, duplicated product sku's indicates the unit qty to add"
+
+          array :line_items, required: false do
             object do
               string :kind, enum: %w[tax surcharge fee penalty tip discount voucher]
-              string :description
-              string :amount_type, enum: %w[fixed percentage]
-              any_of :value do
-                number :percent, minimum: 1, maximum: 100 # in cents, 1M
-                number :unit_price, minimum: 1_00, maximum: 1_000_000_00 # in cents, 1M
+              string :description, description: 'description of the item', required: false
+              any_of :amount do
+                number :percent, minimum: 1, maximum: 100,
+                  description: 'percentage 1 to 100'
+                number :unit_price, minimum: 1_00, maximum: 1_000_000_00,
+                  description: 'unit price in cents' # in cents, 1M
               end
             end
           end
@@ -36,6 +34,7 @@ module Commerce
 
       def execute(order_receipt_number:, order_items:, line_items: [])
         @order = Order.find_by!(receipt_number: order_receipt_number)
+
         unless order.checking_out?
           return halt(
             {
@@ -45,8 +44,18 @@ module Commerce
           )
         end
 
+        if blank?(order_items)
+          return halt(
+            {
+              status: :unfullfilled,
+              message: "Failure: Empty line_items"
+            }.to_json
+          )
+        end
+
         add_service_catalog_items(order_items.fetch("service_codes", []))
         add_product_catalog_items(order_items.fetch("product_skus", []))
+        add_line_items(order_items.fetch("line_items", []))
         order.save!
 
         broadcast_orders(order.id)
@@ -54,7 +63,7 @@ module Commerce
         halt(
           {
             status: :unfullfilled,
-            message: "Success: Added items to order #{order_receipt_number}",
+            message: "Success: Items added to order #{order_receipt_number}",
             data: {type: "order", toon: order.to_string_hash_chat.to_toon}
           }.to_json
         )
@@ -80,6 +89,20 @@ module Commerce
             unit_qty: product_skus.count(product.sku)
           )
         end
+      end
+
+      def add_line_items(line_items)
+        line_items.each do |item|
+          order.line_items.add(item)
+        end
+      end
+
+      def blank?(order_items)
+        [
+          order_items.fetch("service_codes", []).blank?,
+          order_items.fetch("product_skus", []).blank?,
+          order_items.fetch("line_items", []).blank?,
+        ].all?
       end
     end
   end

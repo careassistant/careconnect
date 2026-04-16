@@ -423,6 +423,118 @@ RSpec.describe Commerce::Order, type: :model do
     end
   end
 
+  describe "line_items.add" do
+    before { order.save! }
+
+    context "with a fixed amount service item" do
+      let(:item) do
+        {
+          "kind" => "service",
+          "amount" => {"unit_price" => Money.new(5_000)},
+          "unit_qty" => 3
+        }
+      end
+
+      it "builds a fixed service line item with correct amount" do
+        record = order.line_items.add(item)
+        expect(record).to be_service
+        expect(record).to be_fixed
+        expect(record.unit_price).to eq(Money.new(5_000))
+        expect(record.unit_qty).to eq(3)
+        expect(record.amount).to eq(Money.new(15_000))
+      end
+
+      it "generates a default description from kind and signed_amount" do
+        record = order.line_items.add(item)
+        expect(record.description).to eq("service #{record.signed_amount}")
+      end
+
+      it "uses a custom description when provided" do
+        record = order.line_items.add(item.merge("description" => "Haircut"))
+        expect(record.description).to eq("Haircut")
+      end
+    end
+
+    context "with a percentage tax item" do
+      let(:item) do
+        {
+          "kind" => "tax",
+          "amount" => {"percent" => Money.new(12)}
+        }
+      end
+
+      it "builds a percentage tax line item" do
+        record = order.line_items.add(item)
+        expect(record).to be_tax
+        expect(record).to be_percentage
+        expect(record.unit_price).to eq(Money.new(12))
+      end
+
+      it "defaults unit_qty to 1" do
+        record = order.line_items.add(item)
+        expect(record.unit_qty).to eq(1)
+      end
+
+      it "generates a default description with percentage display" do
+        record = order.line_items.add(item)
+        expect(record.description).to eq("tax #{record.percentage_display}")
+      end
+
+      it "uses a custom description when provided" do
+        record = order.line_items.add(item.merge("description" => "VAT 12%"))
+        expect(record.description).to eq("VAT 12%")
+      end
+    end
+
+    context "with a fixed discount item" do
+      let(:item) do
+        {
+          "kind" => "discount",
+          "amount" => {"unit_price" => Money.new(1_000)}
+        }
+      end
+
+      it "builds a credit-direction discount" do
+        record = order.line_items.add(item)
+        order.save!
+        record.reload
+        expect(record).to be_discount
+        expect(record).to be_credit
+      end
+
+      it "computes the correct signed_amount" do
+        record = order.line_items.add(item)
+        expect(record.amount).to eq(Money.new(1_000))
+      end
+    end
+
+    context "with a percentage discount item" do
+      let(:item) do
+        {
+          "kind" => "discount",
+          "amount" => {"percent" => Money.new(10)}
+        }
+      end
+
+      it "builds a percentage discount line item" do
+        record = order.line_items.add(item)
+        expect(record).to be_discount
+        expect(record).to be_percentage
+        expect(record.description).to include("discount")
+      end
+    end
+
+    it "persists the built record when the order is saved" do
+      item = {
+        "kind" => "service",
+        "amount" => {"unit_price" => Money.new(2_000)},
+        "description" => "Consultation"
+      }
+      order.line_items.add(item)
+      expect { order.save! }.to change(Commerce::OrderItem, :count).by(1)
+    end
+  end
+
   describe "percentage adjustment persistence" do
     before { order.save! }
 
