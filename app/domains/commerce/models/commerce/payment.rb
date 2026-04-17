@@ -20,8 +20,8 @@ module Commerce
       default: "pending"
 
     audited
-    monetize :tendered_cents
-    monetize :change_cents
+    monetize :tendered_cents, allow_nil: true
+    monetize :change_cents, allow_nil: true
 
     # NOTE: monetize validation constrains amount between 0 and the invoice's unpaid balance.
     # This prevents overpayment and enforces that each payment chips away at (or exactly covers)
@@ -54,6 +54,7 @@ module Commerce
 
     def tendered_covers_amount
       return unless tendered_cents && amount_cents
+
       errors.add(:tendered_cents, "must be >= invoice amount") if tendered_cents < amount_cents
     end
 

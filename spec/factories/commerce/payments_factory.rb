@@ -2,10 +2,12 @@
 
 FactoryBot.define do
   factory :commerce_payment, class: "Commerce::Payment" do
-    association :invoice, factory: :commerce_invoice
-    amount_cents { 1_000_00 }
+    invoice factory: %i[commerce_invoice]
+    amount_cents { 100_000 }
     add_attribute(:method) { :cash }
     status { :pending }
+    tendered_cents { 100_000 }
+    change_cents { 0 }
 
     trait :completed do
       status { :completed }
