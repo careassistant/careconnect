@@ -11,6 +11,8 @@ export function PaymentPage() {
 
   function handleConfirm(_result) {
     // TODO: POST /orders/pay with result.method, result.tenderedCents, result.changeCents
+    // On success, navigate to the invoice:
+    // navigate(`/invoice/${responseInvoiceId}`)
   }
 
   return (

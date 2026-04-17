@@ -453,6 +453,13 @@ RSpec.describe Commerce::Order, type: :model do
         record = order.line_items.add(item.merge("description" => "Haircut"))
         expect(record.description).to eq("Haircut")
       end
+
+      it "converts a raw integer unit_price to a Money object" do
+        raw_item = item.merge("amount" => {"unit_price" => 5_000})
+        record = order.line_items.add(raw_item)
+        expect(record.unit_price).to be_a(Money)
+        expect(record.unit_price).to eq(Money.new(5_000))
+      end
     end
 
     context "with a percentage tax item" do

@@ -196,7 +196,7 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
           )
           added = order.reload.line_items.tax.last
           expect(added).to be_fixed
-          expect(added.unit_price_cents).to eq(500 * 100)
+          expect(added.unit_price_cents).to eq(500)
           expect(added.description).to eq("Sales tax")
         end
       end
@@ -222,7 +222,7 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
           )
           added = order.reload.line_items.discount.last
           expect(added).to be_percentage
-          expect(added.unit_price_cents).to eq(10 * 100)
+          expect(added.unit_price_cents).to eq(10)
         end
 
         it "generates a default description with percentage display" do
@@ -261,6 +261,29 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
           )
           added = order.reload.line_items.fee.last
           expect(added.description).to eq("Convenience fee")
+        end
+      end
+
+      context "when unit_price is not a number" do
+        let(:line_items_payload) do
+          [{"kind" => "tax", "amount" => {"unit_price" => "not_a_number"}, "description" => "Sales tax"}]
+        end
+
+        it "returns an error message" do
+          result = tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"line_items" => line_items_payload}
+          )
+          expect(result.content).to include("Error")
+        end
+
+        it "does not persist any line items" do
+          expect do
+            tool.execute(
+              order_receipt_number: order.receipt_number,
+              order_items: {"line_items" => line_items_payload}
+            )
+          end.not_to change { order.reload.line_items.count }
         end
       end
     end

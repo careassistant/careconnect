@@ -80,8 +80,11 @@ module Commerce
               [item['kind']].join(' ')
             )
           elsif amount['unit_price'].present?
+            raw_price = amount['unit_price']
+            raise ArgumentError, "unit_price must be a number, got #{raw_price.inspect}" unless raw_price.is_a?(Numeric)
+
             record.amount_type = 'fixed'
-            record.unit_price  = amount['unit_price']
+            record.unit_price  = Money.new(raw_price)
             record.compute_amount
 
             record.description = item.fetch(

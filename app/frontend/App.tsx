@@ -19,6 +19,7 @@ import { MessagesPage } from "@/pages/MessagesPage";
 import { GroupsPage } from "@/pages/GroupsPage";
 import { AttachmentsPage } from "@/pages/AttachmentsPage";
 import { PaymentPage } from "@/pages/PaymentPage";
+import { InvoicePage } from "@/pages/InvoicePage";
 import { OrderCheckoutPanel } from "@/features/Chat/OrderCheckoutPanel";
 
 const allSections: Record<string, Array<Section>> = {
@@ -201,6 +202,7 @@ export default function App() {
         <Route path="/" element={<ChatPage />}>
           <Route path="checkout/:orderIds" element={<OrderCheckoutPanel />} />
           <Route path="checkout/:orderIds/payment" element={<PaymentPage />} />
+          <Route path="invoice/:invoiceId" element={<InvoicePage />} />
         </Route>
         <Route path="/dashboards" element={<div>Dashboard</div>} />
         <Route path="/staff/*" element={<div>Staff</div>} />
