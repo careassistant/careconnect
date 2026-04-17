@@ -6,8 +6,10 @@ export function PaymentPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  const totalCents = parseInt(searchParams.get("total") ?? "0", 10)
-  const currencyIso = searchParams.get("currency") ?? "PHP"
+  const totalCents   = parseInt(searchParams.get("total") ?? "0", 10)
+  const currencyIso  = searchParams.get("currency") ?? "PHP"
+  const isMultiOrder = searchParams.get("multi") === "1"
+  const autoRecipient = searchParams.get("recipient") ?? null
 
   function handleConfirm(_result) {
     // TODO: POST /orders/pay with result.method, result.tenderedCents, result.changeCents
@@ -19,6 +21,8 @@ export function PaymentPage() {
     <PaymentStep
       totalCents={totalCents}
       currencyIso={currencyIso}
+      isMultiOrder={isMultiOrder}
+      autoRecipient={autoRecipient}
       onBack={() => navigate(`/checkout/${orderIds}`)}
       onConfirm={handleConfirm}
     />

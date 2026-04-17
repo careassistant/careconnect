@@ -22,20 +22,23 @@ function quickAmounts(totalCents) {
   return [...amounts].sort((a, b) => a - b).slice(0, 4)
 }
 
-export function PaymentStep({ totalCents, currencyIso, onBack, onConfirm }) {
+export function PaymentStep({ totalCents, currencyIso, isMultiOrder = false, autoRecipient = null, onBack, onConfirm }) {
   const [method, setMethod] = useState("cash")
   const [tendered, setTendered] = useState("")
+  const [recipient, setRecipient] = useState("")
+  const [touched, setTouched] = useState(false)
   const inputRef = useRef(null)
 
   useEffect(() => {
     inputRef.current?.focus()
   }, [])
 
-  const tenderedCents   = Math.round(parseFloat(tendered.replace(/,/g, "") || "0") * 100)
-  const changeCents     = tenderedCents - totalCents
-  const hasInput        = tendered.trim() !== "" && tenderedCents > 0
-  const isInsufficient  = hasInput && tenderedCents < totalCents
-  const canConfirm      = hasInput && tenderedCents >= totalCents
+  const tenderedCents    = Math.round(parseFloat(tendered.replace(/,/g, "") || "0") * 100)
+  const changeCents      = tenderedCents - totalCents
+  const hasInput         = tendered.trim() !== "" && tenderedCents > 0
+  const isInsufficient   = hasInput && tenderedCents < totalCents
+  const paymentReady     = hasInput && tenderedCents >= totalCents && (!isMultiOrder || recipient.trim() !== "")
+  const recipientInvalid = isMultiOrder && touched && recipient.trim() === ""
 
   const quick = quickAmounts(totalCents)
 
@@ -45,6 +48,19 @@ export function PaymentStep({ totalCents, currencyIso, onBack, onConfirm }) {
 
   function applyQuickAmount(cents) {
     setTendered((cents / 100).toFixed(2))
+  }
+
+  function handleConfirm() {
+    if (isMultiOrder && recipient.trim() === "") {
+      setTouched(true)
+      return
+    }
+    onConfirm({
+      method,
+      tenderedCents,
+      changeCents,
+      recipient: isMultiOrder ? recipient : (autoRecipient ?? null),
+    })
   }
 
   return (
@@ -179,14 +195,43 @@ export function PaymentStep({ totalCents, currencyIso, onBack, onConfirm }) {
           )}
 
         </div>
+
+        {/* Bill to — pinned footer inside the card, mirrors checkout panel placement */}
+        <div className="px-4 py-3 border-t border-zinc-200/60 dark:border-zinc-700/60 flex-shrink-0">
+          <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-1.5">Bill to</p>
+          {isMultiOrder ? (
+            <>
+              <input
+                type="text"
+                value={recipient}
+                onChange={e => setRecipient(e.target.value)}
+                onBlur={() => setTouched(true)}
+                placeholder="Recipient name"
+                className={`w-full rounded-lg px-3 py-1.5 text-sm bg-zinc-100 dark:bg-zinc-700/60 text-zinc-800 dark:text-zinc-100 placeholder-zinc-400 outline-none transition border ${
+                  recipientInvalid
+                    ? "border-red-400 dark:border-red-500"
+                    : "border-transparent focus:border-teal-400 dark:focus:border-teal-500"
+                }`}
+              />
+              {recipientInvalid && (
+                <p className="mt-1 text-xs text-red-400">Recipient name is required</p>
+              )}
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-700/60 px-3 py-1.5 text-sm text-zinc-600 dark:text-zinc-300">
+              {autoRecipient ?? "—"}
+            </span>
+          )}
+        </div>
+
       </div>
 
       {/* Confirm button — outside the card, mirrors Pay button placement */}
       <div className="flex justify-end pt-3">
         <button
           type="button"
-          onClick={() => onConfirm({ method, tenderedCents, changeCents })}
-          disabled={!canConfirm}
+          onClick={handleConfirm}
+          disabled={!paymentReady}
           className="px-5 py-1.5 rounded-xl text-sm font-semibold bg-teal-500 text-white hover:bg-teal-600 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
           Confirm Payment

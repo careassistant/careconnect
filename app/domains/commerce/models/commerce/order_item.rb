@@ -100,6 +100,11 @@ module Commerce
     before_validation :set_default_direction, on: :create
     before_save :compute_amount
 
+    # NOTE: Keeps the order's denormalized subtotal/total current when an item is saved outside of an
+    # order.save! flow. The guard against order.saving? prevents re-entrant saves when autosave: true
+    # triggers this callback as part of a parent order.save! call.
+    after_save :recalculate_order_totals
+
     # NOTE: Convention used throughout Commerce — signed_amount encodes direction into the numeric value.
     # Debits are positive (charges to customer), credits are negative (reductions).
     # All totaling logic (subtotal, total, adjustments_total) relies on summing signed_amounts.
@@ -133,7 +138,7 @@ module Commerce
 
     def hashid
       suffix = Hashids.new(created_at.to_f.to_s, 5, CODE_CHARSET).encode(id.to_s)
-      [order.hashid, ':', suffix].compact.join
+      [order.hashid, ":", suffix].compact.join
     end
 
     # NOTE: For fixed items: amount = unit_price * quantity (e.g. $50 x 2 = $100).
@@ -148,6 +153,12 @@ module Commerce
     end
 
     private
+
+    def recalculate_order_totals
+      return if order&.saving?
+
+      order&.save!
+    end
 
     def order_is_modifiable
       return unless order
