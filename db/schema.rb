@@ -538,6 +538,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
   create_table "commerce_payments", force: :cascade do |t|
     t.string "method"
     t.string "status"
+    t.integer "tendered_cents", default: 0, null: false
+    t.string "tendered_currency", default: "PHP", null: false
+    t.integer "change_cents", default: 0, null: false
+    t.string "change_currency", default: "PHP", null: false
     t.integer "amount_cents", default: 0, null: false
     t.string "amount_currency", default: "PHP", null: false
     t.bigint "invoice_id"
