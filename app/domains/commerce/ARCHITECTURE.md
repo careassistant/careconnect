@@ -169,14 +169,18 @@ Simple lifecycle: `pending` → `completed` / `cancelled` / `failed`. Only `comp
 - `line_items:` — a lambda that extracts line items from each record. Orders use the default (`->(o) { o.line_items.to_a }`). Commission overrides this to return `[commission]` itself, since a Commission duck-types as a line item.
 
 **The `Dispatch` inner class** (extends `ApplicationBase` via `Dry::Initializer`):
-1. Groups records by recipient using `group_by(&recipient)`
-2. For each recipient group, acquires an advisory lock via `with_record_lock`
-3. Creates one `Invoice` per recipient inside a transaction
-4. Builds invoice items by grouping line items by `invoice_kind` and summing `signed_amount`
-5. Sets subtotal (core items only) and total (all items) on the invoice
-6. Stamps `invoiced_at` and `invoice_id` on source records via `update_columns` (bypasses callbacks)
+1. Materializes the relation with `.to_a` once to avoid repeated DB queries
+2. Guards multi-order calls: raises `ArgumentError "recipient required for multi-order invoices"` when `orders.size > 1 && force_recipient.nil?`
+3. Groups records: if `force_recipient` is set, all orders are bucketed under that single recipient; otherwise groups by `group_by(&recipient)` (normal path)
+4. For each recipient group, acquires an advisory lock via `with_record_lock`
+5. Creates one `Invoice` per recipient inside a transaction
+6. Builds invoice items by grouping line items by `invoice_kind` and summing `signed_amount`
+7. Sets subtotal (core items only) and total (all items) on the invoice
+8. Stamps `invoiced_at` and `invoice_id` on source records via `update_columns` (bypasses callbacks)
 
-**Return value behavior**: Returns a single `Invoice` when there is exactly one recipient, or an array of `Invoice` objects when multiple recipients are involved. This makes the common single-order case ergonomic (`invoice = order.issue_invoice.dispatch_inbound`) while supporting batch operations.
+**`force_recipient` option**: `Dispatch` accepts an optional `force_recipient` (a `Customer::Record` or any polymorphic recipient). When present it overrides the normal per-order grouping — all orders are invoiced under that single recipient regardless of their individual `customer`. This is used by the checkout API when the cashier wants to bill multiple orders to a named recipient.
+
+**Return value behavior**: Returns a single `Invoice` when there is exactly one recipient group, or an array of `Invoice` objects when multiple recipient groups are involved. This makes the common single-order case ergonomic (`invoice = order.issue_invoice.dispatch_inbound`) while supporting batch operations.
 
 ### TransitionStatusTo Concern
 
@@ -267,6 +271,23 @@ The sequences are created in a dedicated migration (`CreateCommerceSequences`) u
 6. **CommissionPayout created** — `Commerce::CommissionPayout.create!(commission: c1, invoice: payout_invoice, amount: c1.total_payout_amount)` — one payout record per commission
 7. **recalculate_payment_status!** — `CommissionPayout`'s `after_create` triggers `commission.recalculate_payment_status!`, which checks `remaining_amount` and updates status to `:paid` or `:partially_paid`
 8. **Payout invoice paid** — When the outbound invoice is paid, `on_paid` calls `settle_commissions!` which iterates `paid_commissions` (through commission_payouts) and recalculates each commission's status
+
+### Flow 5: Checkout Payment via API
+
+The `POST /api/invoices` endpoint wraps the entire checkout-to-payment sequence in a single transaction, replacing the multi-step callback chain for cashier-initiated checkouts.
+
+1. **Request received** — `{ order_ids: [1, 2], recipient_name: "Alice", payment: { method: "cash", tendered_cents: 90000 } }`
+2. **Validation guards** (each returns early with a 4xx if it fails):
+   - `order_ids` must be present
+   - For multiple orders, `recipient_name` must be present
+   - All order IDs must resolve to existing `Commerce::Order` records
+   - All orders must be in `checking_out` status (not yet `completed`)
+3. **Transaction begins** — `ApplicationRecord.transaction`
+4. **Recipient resolved** — For a single order the recipient is implicit (derived naturally from `order.customer` by `issue_invoice_to :customer`). For multiple orders, `Customer::Record.find_or_create_by!(name: recipient_name)` is called.
+5. **Invoice issued** — `Commerce::Order.where(id: order_ids).issue_invoice(recipient: recipient).dispatch_inbound` creates the invoice and its items (see InvoiceIssuance flow above). The `invoice_id` and `invoiced_at` are stamped on all orders.
+6. **Orders completed** — `orders.each { |o| o.update!(status: :completed) }`. Because `invoice_id` was already set in step 5, the `on_completed` idempotency guard (`where(id:, invoice_id: nil).none?`) fires and the auto-issuance callback is a no-op — no duplicate invoice.
+7. **Payment recorded** — `invoice.payments.create!(method:, amount: invoice.total, tendered_cents:, change_cents: tendered_cents - invoice.total_cents)`. Raises `ActiveRecord::RecordInvalid` on failure, rolling back the entire transaction.
+8. **Response** — `201 Created` with the serialized invoice.
 
 ### Flow 4: Refund Flow (Outbound to Customer)
 
@@ -424,22 +445,90 @@ Commerce::Payment.create!(
 ### Example 4: Multi-order invoice dispatch
 
 ```ruby
-# Two orders for the same customer
+# --- Natural grouping (no force_recipient) ---
+# Two orders for the same customer — one invoice
 o1 = Commerce::Order.find(1)  # customer: Alice, total: 500
 o2 = Commerce::Order.find(2)  # customer: Alice, total: 300
 
-# Batch invoice — grouped by customer, so Alice gets one invoice
-invoice = Commerce::Order.issue_invoice([o1, o2]).dispatch_inbound
+invoice = Commerce::Order.where(id: [o1.id, o2.id]).issue_invoice.dispatch_inbound
 # => Single Commerce::Invoice (total: 800, recipient: Alice)
 # Invoice items have reference: nil (multi-order, no single reference)
 
-# Two orders for different customers
+# Two orders for different customers — two invoices
 o3 = Commerce::Order.find(3)  # customer: Alice
 o4 = Commerce::Order.find(4)  # customer: Bob
 
-invoices = Commerce::Order.issue_invoice([o3, o4]).dispatch_inbound
+invoices = Commerce::Order.where(id: [o3.id, o4.id]).issue_invoice.dispatch_inbound
 # => [Commerce::Invoice (Alice), Commerce::Invoice (Bob)]
+
+# --- Force recipient (API checkout path) ---
+# Multi-order but billed to a named recipient regardless of individual customers
+billing_customer = Customer::Record.find_or_create_by!(name: "Acme Corp")
+invoice = Commerce::Order
+  .where(id: [o1.id, o2.id])
+  .issue_invoice(recipient: billing_customer)
+  .dispatch_inbound
+# => Single Commerce::Invoice (total: 800, recipient: billing_customer)
+
+# Without force_recipient, multi-order dispatch raises ArgumentError:
+Commerce::Order.where(id: [o1.id, o2.id]).issue_invoice.dispatch_inbound
+# => raises ArgumentError "recipient required for multi-order invoices"
 ```
+
+## REST API
+
+All endpoints are under `/api/` and require account authentication (`authenticate_account!`) plus tenant switching (`switch_tenant!`). Errors are returned as `{ error: :symbol_key }` with an optional `details` key.
+
+### `DELETE /api/orders/:order_id/line_items/:id`
+
+Removes a line item from a `checking_out` order and recalculates totals.
+
+| Rule | Error key | Status |
+|------|-----------|--------|
+| Order must be `modifiable?` (i.e. `checking_out`) | `:order_not_modifiable` | 422 |
+| Order must have more than one line item | `:last_item` | 422 |
+| Order not found | `:order_not_found` | 404 |
+| Line item not found on order | `:line_item_not_found` | 404 |
+
+**Success**: `204 No Content`. After destroy, `order.save!` recalculates subtotal and total.
+
+### `POST /api/invoices`
+
+Creates an invoice for one or more `checking_out` orders and records the payment — all in a single transaction.
+
+**Request body** (`application/json`):
+```json
+{
+  "order_ids": [1, 2],
+  "recipient_name": "Acme Corp",
+  "payment": {
+    "method": "cash",
+    "tendered_cents": 90000
+  }
+}
+```
+
+`recipient_name` is required only when `order_ids` has more than one entry. For a single order the recipient is derived from the order's customer.
+
+| Rule | Error key | Status |
+|------|-----------|--------|
+| `order_ids` blank | `:order_ids_blank` | 422 |
+| Multiple orders but no `recipient_name` | `:recipient_name_required` | 422 |
+| Any order ID not found | `:orders_not_found` + `details: { order_ids: [...] }` | 404 |
+| Any order not in `checking_out` | `:orders_not_ready` + `details: { order_ids: [...], statuses: {...} }` | 422 |
+| Payment validation fails | `{ errors: [...] }` | 422 |
+
+**Success**: `201 Created` with serialized `Commerce::Invoice`.
+
+### `GET /api/invoices/:id`
+
+Returns a serialized invoice.
+
+| Rule | Error key | Status |
+|------|-----------|--------|
+| Invoice not found | `:invoice_not_found` | 404 |
+
+**Success**: `200 OK` with serialized `Commerce::Invoice`.
 
 ## Schema Reference
 
@@ -555,6 +644,8 @@ invoices = Commerce::Order.issue_invoice([o3, o4]).dispatch_inbound
 | `method` | string | Enum (cash/credit_card/gcash), default "cash", indexed |
 | `status` | string | Enum (pending/completed/cancelled/failed), default "pending", indexed |
 | `amount_cents` / `_currency` | integer / string | Validated against unpaid balance |
+| `tendered_cents` / `_currency` | integer / string | Cash tendered; required for `cash` payments |
+| `change_cents` / `_currency` | integer / string | Change due (`tendered - amount`); required for `cash` payments |
 | `invoice_id` | bigint | FK, indexed |
 | `description` | string | |
 | `completed_at` | datetime | |
@@ -595,6 +686,9 @@ invoices = Commerce::Order.issue_invoice([o3, o4]).dispatch_inbound
 | `spec/models/commerce/commission_spec.rb` | Pending | Needs tests for: generate_from, accumulate_item_amounts, commission calculation, recalculate_payment_status!, remaining_amount |
 | `spec/models/commerce/commission_payout_spec.rb` | Active | Validations, amount ceiling, after_create status recalculation |
 | `spec/models/commerce/cashier_spec.rb` | Active | Enums, orders_total, invoices_total |
+| `spec/models/commerce/concerns/invoice_issuance_spec.rb` | Active | force_recipient grouping, ArgumentError on multi-order without recipient, single-order without recipient allowed |
+| `spec/requests/api/orders/line_items_spec.rb` | Active | Destroy: success, order not found, line item not found, order not modifiable, last item guard |
+| `spec/requests/api/invoices_spec.rb` | Active | POST: success (single + multi-order), missing order_ids, missing recipient_name, orders not found, orders not ready, payment validation failure; GET: success, not found |
 
 ### Factory Patterns
 

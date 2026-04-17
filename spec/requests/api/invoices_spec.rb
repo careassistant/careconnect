@@ -1,0 +1,136 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Api::InvoicesController", type: :request do
+  let(:account)  { create(:account) }
+  let(:customer) { create(:customer_record) }
+
+  before { sign_in account }
+
+  describe "POST /api/invoices" do
+    context "single order" do
+      let(:order) { create(:commerce_order, :checking_out, :with_service_item, customer: customer) }
+
+      it "creates invoice, completes order, records payment, returns 201" do
+        post "/api/invoices", params: {
+          order_ids: [order.id],
+          payment:   { method: "cash", tendered_cents: order.reload.total_cents + 5000 }
+        }
+
+        expect(response).to have_http_status(:created)
+        expect(response.parsed_body).to include("receipt_number", "status", "total_cents")
+        expect(order.reload.status).to eq("completed")
+        expect(Commerce::Invoice.last.payments.count).to eq(1)
+      end
+    end
+
+    context "multi-order with recipient_name" do
+      let(:customer_b) { create(:customer_record) }
+      let(:order_a)    { create(:commerce_order, :checking_out, :with_service_item, customer: customer) }
+      let(:order_b)    { create(:commerce_order, :checking_out, :with_service_item, customer: customer_b) }
+
+      it "creates one combined invoice billed to the named recipient" do
+        total = order_a.reload.total_cents + order_b.reload.total_cents
+
+        expect {
+          post "/api/invoices", params: {
+            order_ids:      [order_a.id, order_b.id],
+            recipient_name: "Maria Santos",
+            payment:        { method: "cash", tendered_cents: total + 5000 }
+          }
+        }.to change(Commerce::Invoice, :count).by(1)
+
+        expect(response).to have_http_status(:created)
+        expect(order_a.reload.status).to eq("completed")
+        expect(order_b.reload.status).to eq("completed")
+        expect(Commerce::Invoice.last.recipient.name).to eq("Maria Santos")
+      end
+    end
+
+    context "when order_ids is blank" do
+      it "returns 422 order_ids_blank" do
+        post "/api/invoices", params: { payment: { method: "cash", tendered_cents: 10_000 } }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["error"]).to eq("order_ids_blank")
+      end
+    end
+
+    context "when recipient_name is missing on multi-order" do
+      let(:order_a) { create(:commerce_order, :checking_out, :with_service_item) }
+      let(:order_b) { create(:commerce_order, :checking_out, :with_service_item) }
+
+      it "returns 422 recipient_name_required" do
+        post "/api/invoices", params: {
+          order_ids: [order_a.id, order_b.id],
+          payment:   { method: "cash", tendered_cents: 10_000 }
+        }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["error"]).to eq("recipient_name_required")
+      end
+    end
+
+    context "when an order does not exist" do
+      it "returns 404 orders_not_found with missing ids" do
+        post "/api/invoices", params: {
+          order_ids: [0],
+          payment:   { method: "cash", tendered_cents: 10_000 }
+        }
+        expect(response).to have_http_status(:not_found)
+        expect(response.parsed_body["error"]).to eq("orders_not_found")
+        expect(response.parsed_body.dig("details", "order_ids")).to include(0)
+      end
+    end
+
+    context "when an order is not checking_out" do
+      let(:order) { create(:commerce_order, :with_service_item) }
+
+      it "returns 422 orders_not_ready with offending ids and statuses" do
+        post "/api/invoices", params: {
+          order_ids: [order.id],
+          payment:   { method: "cash", tendered_cents: 10_000 }
+        }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["error"]).to eq("orders_not_ready")
+        expect(response.parsed_body.dig("details", "order_ids")).to include(order.id)
+      end
+    end
+
+    context "when payment is invalid (tendered less than total)" do
+      let(:order) { create(:commerce_order, :checking_out, :with_service_item, customer: customer) }
+
+      it "returns 422 and rolls back — no invoice created, order stays checking_out" do
+        invoice_count = Commerce::Invoice.count
+
+        post "/api/invoices", params: {
+          order_ids: [order.id],
+          payment:   { method: "cash", tendered_cents: 1 }
+        }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(Commerce::Invoice.count).to eq(invoice_count)
+        expect(order.reload.status).to eq("checking_out")
+      end
+    end
+  end
+
+  describe "GET /api/invoices/:id" do
+    let(:invoice) { create(:commerce_invoice, :issued) }
+
+    it "returns the invoice JSON with key fields" do
+      get "/api/invoices/#{invoice.id}"
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body
+      expect(body).to include("receipt_number", "status", "total_cents", "direction")
+    end
+
+    context "when the invoice does not exist" do
+      it "returns 404 invoice_not_found" do
+        get "/api/invoices/0"
+        expect(response).to have_http_status(:not_found)
+        expect(response.parsed_body["error"]).to eq("invoice_not_found")
+      end
+    end
+  end
+end

@@ -376,29 +376,29 @@ RSpec.describe Commerce::Order, type: :model do
       order.reload
     end
 
-    context "two orders for the same customer" do
+    context "two orders for the same customer with explicit recipient" do
       let(:customer) { create(:customer_record) }
       let!(:order_one) { build_order_with_item(customer) }
       let!(:order_two) { build_order_with_item(customer) }
 
       it "creates a single invoice" do
         expect do
-          Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+          Commerce::Order.issue_invoice([order_one, order_two], recipient: customer).dispatch_inbound
         end.to change(Commerce::Invoice, :count).by(1)
       end
 
       it "assigns the same invoice_id to both orders" do
-        Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        Commerce::Order.issue_invoice([order_one, order_two], recipient: customer).dispatch_inbound
         expect(order_one.reload.invoice_id).to eq(order_two.reload.invoice_id)
       end
 
       it "sets the customer as recipient" do
-        invoice = Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        invoice = Commerce::Order.issue_invoice([order_one, order_two], recipient: customer).dispatch_inbound
         expect(invoice.recipient).to eq(customer)
       end
     end
 
-    context "two orders for different customers" do
+    context "two orders for different customers invoiced separately" do
       let(:customer_a) { create(:customer_record) }
       let(:customer_b) { create(:customer_record) }
       let!(:order_a) { build_order_with_item(customer_a) }
@@ -406,19 +406,21 @@ RSpec.describe Commerce::Order, type: :model do
 
       it "creates two separate invoices" do
         expect do
-          Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+          order_a.issue_invoice.dispatch_inbound
+          order_b.issue_invoice.dispatch_inbound
         end.to change(Commerce::Invoice, :count).by(2)
       end
 
       it "assigns different invoice_ids to each order" do
-        Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        order_a.issue_invoice.dispatch_inbound
+        order_b.issue_invoice.dispatch_inbound
         expect(order_a.reload.invoice_id).not_to eq(order_b.reload.invoice_id)
       end
 
-      it "returns an array of invoices" do
-        result = Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
-        expect(result).to be_an(Array)
-        expect(result.size).to eq(2)
+      it "raises ArgumentError when passing multiple orders without a recipient" do
+        expect do
+          Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        end.to raise_error(ArgumentError, "recipient required for multi-order invoices")
       end
     end
   end

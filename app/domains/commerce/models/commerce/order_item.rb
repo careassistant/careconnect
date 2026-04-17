@@ -37,6 +37,11 @@ module Commerce
       "voucher" => :deduction
     }.freeze
 
+    # unit_price    :decimal  — for fixed: the amount
+    #                           for percentage: the rate e.g. 0.12 for 12%
+    # quantity      :integer  — default 1
+    # base_amount   :decimal  — for percentage: what to compute against
+    #                           e.g. order subtotal, or a specific line item
     audited
     monetize :base_amount_cents
     monetize :unit_price_cents
@@ -86,12 +91,6 @@ module Commerce
 
     belongs_to :order, class_name: "Commerce::Order"
     belongs_to :catalog_item, polymorphic: true, optional: true
-
-    # unit_price    :decimal  — for fixed: the amount
-    #                           for percentage: the rate e.g. 0.12 for 12%
-    # quantity      :integer  — default 1
-    # base_amount   :decimal  — for percentage: what to compute against
-    #                           e.g. order subtotal, or a specific line item
 
     validates :description, presence: true
     validates :unit_qty, numericality: {greater_than: 0}
