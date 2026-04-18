@@ -72,7 +72,7 @@ module Commerce
     has_many :paid_commissions, through: :commission_payouts, class_name: "Commerce::Commission", source: :commission
 
     has_many :payments, class_name: "Commerce::Payment" do
-      def full_cash!
+      def in_full_cash!
         invoice = proxy_association.owner
         cash!(amount: invoice.total, tendered: invoice.total)
       end

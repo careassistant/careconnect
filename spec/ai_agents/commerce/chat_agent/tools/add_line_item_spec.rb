@@ -302,6 +302,54 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
       end
     end
 
+    context "order total recalculation" do
+      it "increases total by the service price after adding a service item" do
+        expect {
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"service_codes" => [service.code]}
+          )
+        }.to change { order.reload.total_cents }.by(service.price.cents)
+      end
+
+      it "increases total by the product price after adding a product item" do
+        expect {
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"product_skus" => [product.sku]}
+          )
+        }.to change { order.reload.total_cents }.by(product.price.cents)
+      end
+
+      it "multiplies price by unit_qty when duplicate service codes are provided" do
+        expect {
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"service_codes" => [service.code, service.code, service.code]}
+          )
+        }.to change { order.reload.total_cents }.by(service.price.cents * 3)
+      end
+
+      it "adds fixed adjustment amount to the total" do
+        expect {
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"line_items" => [{"kind" => "tax", "amount" => {"unit_price" => 500}, "description" => "Sales tax"}]}
+          )
+        }.to change { order.reload.total_cents }.by(500)
+      end
+
+      it "applies percentage adjustment against the subtotal" do
+        initial_subtotal = order.reload.subtotal_cents
+        expect {
+          tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"line_items" => [{"kind" => "discount", "amount" => {"percent" => 10}}]}
+          )
+        }.to change { order.reload.total_cents }.by(-(initial_subtotal / 10))
+      end
+    end
+
     context "when the order is not in checking_out status" do
       let!(:draft_order) do
         create(:commerce_order).tap do |o|

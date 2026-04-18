@@ -1,12 +1,10 @@
-import { render, screen, fireEvent, act } from "@testing-library/react"
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { List } from "immutable"
-import { useEffect } from "react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { OrderCheckoutPanel } from "../index"
 import { CareAppProvider, useCareApp } from "../../CareAppContext"
 
-// react-router-dom is mocked at module level so we can control useParams and
-// useNavigate per test without needing a full Router setup.
 jest.mock("react-router-dom", () => ({
   useParams: jest.fn(),
   useNavigate: jest.fn(),
@@ -14,12 +12,10 @@ jest.mock("react-router-dom", () => ({
 
 const { useParams, useNavigate } = require("react-router-dom")
 
-// Immutable List wrapper that also exposes toArray().
-function makeOrdersList(orders) {
-  return new List(orders)
+function makeQueryClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } })
 }
 
-// A line_item shape used in tests.
 function makeItem(overrides = {}) {
   return {
     id: overrides.id ?? 1,
@@ -51,26 +47,32 @@ const ORDER_MULTI_ITEM = {
   total: { cents: 170000, currency_iso: "PHP" },
 }
 
-// Seeder — inject orders into context state before the component renders.
-function ContextSeeder({ orders, children }) {
-  const { setOrders } = useCareApp()
-  useEffect(() => {
-    if (orders) setOrders(orders)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return children
+function mockFetchSuccess(orders) {
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: () => Promise.resolve(orders),
+  })
 }
 
-function renderPanel({ orderIds = "1", orders = makeOrdersList([ORDER_SINGLE_ITEM]) } = {}) {
+function mockFetchError() {
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: false,
+    status: 500,
+  })
+}
+
+function renderPanel({ orderIds = "1", fetchResponse = [ORDER_SINGLE_ITEM] } = {}) {
   const mockNavigate = jest.fn()
   useParams.mockReturnValue({ orderIds })
   useNavigate.mockReturnValue(mockNavigate)
+  mockFetchSuccess(fetchResponse)
 
   const result = render(
-    <CareAppProvider>
-      <ContextSeeder orders={orders}>
+    <QueryClientProvider client={makeQueryClient()}>
+      <CareAppProvider>
         <OrderCheckoutPanel />
-      </ContextSeeder>
-    </CareAppProvider>,
+      </CareAppProvider>
+    </QueryClientProvider>
   )
   return { ...result, mockNavigate }
 }
@@ -80,54 +82,105 @@ describe("OrderCheckoutPanel", () => {
     jest.clearAllMocks()
   })
 
-  describe("rendering", () => {
-    it("renders an OrderRow for each order matching the orderIds param", () => {
-      renderPanel({
-        orderIds: "1,2",
-        orders: makeOrdersList([ORDER_SINGLE_ITEM, ORDER_MULTI_ITEM]),
-      })
-      // Both customer names should appear in their OrderRow headers.
-      expect(screen.getAllByText("John Smith").length).toBeGreaterThanOrEqual(1)
-      expect(screen.getAllByText("Jane Doe").length).toBeGreaterThanOrEqual(1)
+  describe("loading state", () => {
+    it("renders a loading message while the fetch is in flight", () => {
+      renderPanel()
+      expect(screen.getByText(/loading orders/i)).toBeInTheDocument()
     })
 
-    it("does not render orders whose id is not in orderIds", () => {
-      renderPanel({
-        orderIds: "1",
-        orders: makeOrdersList([ORDER_SINGLE_ITEM, ORDER_MULTI_ITEM]),
-      })
-      // "John Smith" appears in both the OrderRow header and the Bill to section
-      // for a single-order checkout; assert it appears but Jane Doe (order 2) does not.
-      expect(screen.getAllByText("John Smith").length).toBeGreaterThanOrEqual(1)
-      expect(screen.queryByText("Jane Doe")).not.toBeInTheDocument()
-    })
-
-    it("renders the Checkout header", () => {
+    it("renders the Checkout header during loading", () => {
       renderPanel()
       expect(screen.getByText(/checkout/i)).toBeInTheDocument()
     })
 
-    it("renders a close button", () => {
-      renderPanel()
-      expect(screen.getByRole("button", { name: /close checkout/i })).toBeInTheDocument()
-    })
-
-    it("navigates to / when close button is clicked", async () => {
+    it("renders a functional close button during loading", async () => {
       const { mockNavigate } = renderPanel()
-      const user = userEvent.setup()
-      await user.click(screen.getByRole("button", { name: /close checkout/i }))
+      fireEvent.click(screen.getByRole("button", { name: /close checkout/i }))
       expect(mockNavigate).toHaveBeenCalledWith("/")
     })
   })
 
-  describe("removing a non-last item (void — no modal)", () => {
+  describe("error state", () => {
+    it("renders an error message when the fetch fails", async () => {
+      const mockNavigate = jest.fn()
+      useParams.mockReturnValue({ orderIds: "1" })
+      useNavigate.mockReturnValue(mockNavigate)
+      mockFetchError()
+
+      render(
+        <QueryClientProvider client={makeQueryClient()}>
+          <CareAppProvider>
+            <OrderCheckoutPanel />
+          </CareAppProvider>
+        </QueryClientProvider>
+      )
+
+      await screen.findByText(/failed to load orders/i)
+    })
+  })
+
+  describe("rendering after successful fetch", () => {
+    it("renders an OrderRow for each order in the fetch response", async () => {
+      renderPanel({
+        orderIds: "1,2",
+        fetchResponse: [ORDER_SINGLE_ITEM, ORDER_MULTI_ITEM],
+      })
+      await screen.findByText("John Smith")
+      expect(screen.getAllByText("John Smith").length).toBeGreaterThanOrEqual(1)
+      expect(screen.getAllByText("Jane Doe").length).toBeGreaterThanOrEqual(1)
+    })
+
+    it("renders the Checkout header", async () => {
+      renderPanel()
+      await screen.findByText("John Smith")
+      expect(screen.getByText(/checkout/i)).toBeInTheDocument()
+    })
+
+    it("navigates to / when close button is clicked", async () => {
+      const { mockNavigate } = renderPanel()
+      await screen.findByText("John Smith")
+      const user = userEvent.setup()
+      await user.click(screen.getByRole("button", { name: /close checkout/i }))
+      expect(mockNavigate).toHaveBeenCalledWith("/")
+    })
+
+    it("sends the orderIds as the ids query param", async () => {
+      renderPanel({ orderIds: "O1AB2,O3CD4", fetchResponse: [] })
+      await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+      const url = global.fetch.mock.calls[0][0]
+      expect(url).toContain("ids=O1AB2%2CO3CD4")
+    })
+
+    it("calls setOrders with the fetched orders merged into context", async () => {
+      let capturedOrders = null
+      const SpyConsumer = () => {
+        const { orders } = useCareApp()
+        capturedOrders = orders
+        return null
+      }
+      render(
+        <QueryClientProvider client={makeQueryClient()}>
+          <CareAppProvider>
+            <OrderCheckoutPanel />
+            <SpyConsumer />
+          </CareAppProvider>
+        </QueryClientProvider>
+      )
+      mockFetchSuccess([ORDER_SINGLE_ITEM])
+      useParams.mockReturnValue({ orderIds: "1" })
+      useNavigate.mockReturnValue(jest.fn())
+
+      await waitFor(() =>
+        expect(capturedOrders?.find(o => o.id === "1")).toBeTruthy()
+      )
+    })
+  })
+
+  describe("removing a non-last item (no modal)", () => {
     it("does not show CancelOrderModal when a non-last item is removed", async () => {
       const user = userEvent.setup()
-      renderPanel({
-        orderIds: "2",
-        orders: makeOrdersList([ORDER_MULTI_ITEM]),
-      })
-      // Select the row first, then click the trash button.
+      renderPanel({ orderIds: "2", fetchResponse: [ORDER_MULTI_ITEM] })
+      await screen.findByText("Haircut")
       await user.click(screen.getByText("Haircut"))
       fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }))
       expect(screen.queryByText(/cancel order\?/i)).not.toBeInTheDocument()
@@ -137,63 +190,58 @@ describe("OrderCheckoutPanel", () => {
   describe("removing the last item (shows CancelOrderModal)", () => {
     it("shows CancelOrderModal when the only item's trash button is clicked", async () => {
       const user = userEvent.setup()
-      renderPanel({
-        orderIds: "1",
-        orders: makeOrdersList([ORDER_SINGLE_ITEM]),
-      })
+      renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] })
+      await screen.findByText("Haircut")
       await user.click(screen.getByText("Haircut"))
       fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }))
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument()
     })
 
-    it("shows the correct order receipt number in the modal copy", async () => {
+    it("shows the correct receipt number in the modal", async () => {
       const user = userEvent.setup()
-      renderPanel({
-        orderIds: "1",
-        orders: makeOrdersList([ORDER_SINGLE_ITEM]),
-      })
+      renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] })
+      await screen.findByText("Haircut")
       await user.click(screen.getByText("Haircut"))
       fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }))
-      // The modal heading is visible and shows the receipt number as placeholder.
-      expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument()
       expect(screen.getByPlaceholderText("ORD-2026-0001")).toBeInTheDocument()
     })
 
-    it("closes the modal without removing the item when Dismiss is clicked", async () => {
+    it("closes the modal without removing when Dismiss is clicked", async () => {
       const user = userEvent.setup()
-      renderPanel({
-        orderIds: "1",
-        orders: makeOrdersList([ORDER_SINGLE_ITEM]),
-      })
+      renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] })
+      await screen.findByText("Haircut")
       await user.click(screen.getByText("Haircut"))
       fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }))
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument()
-
       fireEvent.click(screen.getByRole("button", { name: /dismiss/i }))
       expect(screen.queryByText(/cancel order\?/i)).not.toBeInTheDocument()
-      // The item row is still there.
       expect(screen.getByText("Haircut")).toBeInTheDocument()
     })
 
-    it("closes the modal when Confirm is clicked with matching input", async () => {
-      jest.useFakeTimers()
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
-      renderPanel({
-        orderIds: "1",
-        orders: makeOrdersList([ORDER_SINGLE_ITEM]),
+    it("closes the modal when Confirm is clicked with matching receipt number", async () => {
+      const user = userEvent.setup()
+      // Mock fetch to succeed for both the initial GET and the cancel DELETE
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve([ORDER_SINGLE_ITEM]),
       })
+      renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] })
+      await screen.findByText("Haircut")
+
       await user.click(screen.getByText("Haircut"))
       fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }))
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument()
 
-      act(() => { jest.advanceTimersByTime(50) })
-
       const input = screen.getByPlaceholderText("ORD-2026-0001")
       fireEvent.change(input, { target: { value: "ORD-2026-0001" } })
-      fireEvent.click(screen.getByRole("button", { name: /cancel order/i }))
 
-      expect(screen.queryByText(/cancel order\?/i)).not.toBeInTheDocument()
-      jest.useRealTimers()
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /cancel order/i }))
+      })
+
+      await waitFor(() => {
+        expect(screen.queryByText(/cancel order\?/i)).not.toBeInTheDocument()
+      })
     })
   })
 })

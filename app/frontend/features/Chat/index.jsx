@@ -1,7 +1,7 @@
 import { ChatBox } from "./Box"
 import { Conversation } from "./Conversation"
 import { AutocompleteProvider } from "./AutocompleteContext"
-import { useCareApp } from "./CareAppContext"
+import { useCareApp, updateCollection } from "./CareAppContext"
 import { useCallback, useEffect, useRef, useState } from "react"
 import consumer from "@/channels/consumer"
 import { List } from 'immutable'
@@ -9,15 +9,6 @@ import { create_console_log } from '@/console_log'
 
 const console_log = create_console_log(true, 'assistant-chat')
 
-function updateCollection(collection) {
-  return (existing) => {
-    const incomingById = Object.fromEntries(collection.map(c => [c.id, c]))
-    const updated = existing.map(c => incomingById[c.id] ?? c)
-    const existingIds = new Set(existing.map(c => c.id).toArray())
-    const brandNew = collection.filter(c => !existingIds.has(c.id))
-    return updated.concat(brandNew)
-  }
-}
 
 export function Chat() {
   const chatChannelRef = useRef(null)

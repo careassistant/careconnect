@@ -3,6 +3,16 @@ import { List } from 'immutable'
 
 const CareAppContext = createContext(null)
 
+export function updateCollection(collection) {
+  return (existing) => {
+    const incomingById = Object.fromEntries(collection.map(c => [c.id, c]))
+    const updated      = existing.map(c => incomingById[c.id] ?? c)
+    const existingIds  = new Set(existing.map(c => c.id).toArray())
+    const brandNew     = collection.filter(c => !existingIds.has(c.id))
+    return updated.concat(brandNew)
+  }
+}
+
 export function filterCustomersByBookings(customers, queue_status, map = (booking, customer) => ([ customer.name, booking["Queue ID"] ].join(' ')) ) {
   const statuses = Array.isArray(queue_status) ? queue_status : [queue_status]
   return customers

@@ -9,6 +9,8 @@ FactoryBot.define do
     unit_price { Money.new(1000) }
     unit_qty { 1 }
 
+    after(:build, &:compute_amount)
+
     trait :service do
       kind { :service }
       sequence(:description) { |n| "Service #{n}" }

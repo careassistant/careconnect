@@ -5,23 +5,32 @@ module Commerce
     extend ActiveSupport::Concern
 
     class_methods do
-
       def hashid(salt:, length: 4, prefix: nil, code_charset: "ABDEFGHJKLMNQRSTUVWXYZ123456789")
-        hashids = Hashids.new(Organization.current.hashid_salt('Order'), length, code_charset)
-
-        define_method :"hashid" do
+        define_method :hashid do
+          hashids = Hashids.new(Organization.current.hashid_salt(salt), length, code_charset)
           [
-            prefix.is_a?(String) ? prefix : (prefix.respond_to?(:call) ? prefix.call(self) : nil),
+            if prefix.is_a?(String)
+              prefix
+            else
+              (prefix.respond_to?(:call) ? prefix.call(self) : nil)
+            end,
             hashids.encode(id.to_s)
           ].compact.join
         end
 
-        define_singleton_method(:find_by_hashid) do |values|
-          sep = prefix.is_a?(String) ? prefix : (prefix.respond_to?(:call) ? prefix.call : nil)
+        define_singleton_method(:find_by_hashid) do |values, skip_invalid: false|
+          hashids = Hashids.new(Organization.current.hashid_salt(salt), length, code_charset)
+          sep     = if prefix.is_a?(String)
+                      prefix
+                    else
+                      (prefix.respond_to?(:call) ? prefix.call : nil)
+                    end
 
-          decoded_ids = Array(values).map { |value|
+          decoded_ids = Array(values).map do |value|
             hashids.decode(value.split(sep, 2).last).first
-          }
+          rescue Hashids::InputError
+            skip_invalid ? nil : raise
+          end.compact
 
           decoded_ids.one? ? find(decoded_ids.first) : find(decoded_ids)
         end

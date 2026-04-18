@@ -26,7 +26,7 @@ module Api
       return render_not_ready_orders(orders) if not_ready_orders?(orders)
 
       invoice = build_invoice!(orders)
-      render json: invoice, status: :created
+      render json: invoice.to_string_hash_chat, status: :created
     rescue TenderedInsufficientError
       render_error(:tendered_insufficient, :unprocessable_entity)
     rescue ActiveRecord::RecordNotFound

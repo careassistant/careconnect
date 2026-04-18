@@ -38,6 +38,45 @@ RSpec.describe "Api::OrdersController", type: :request do
       order = response.parsed_body.first
       expect(order).to include("id", "receipt_number", "status", "total")
     end
+
+    context "when ids param is provided" do
+      let(:order_a) { create(:commerce_order, :checking_out, :with_service_item, customer: customer) }
+      let(:order_b) { create(:commerce_order, :checking_out, :with_service_item, customer: customer) }
+
+      it "returns only the orders matching the given ids" do
+        get "/api/orders", params: {ids: order_a.hashid}
+
+        expect(response).to have_http_status(:ok)
+        ids = response.parsed_body.map { |o| o["id"] }
+        expect(ids).to eq([order_a.hashid])
+      end
+
+      it "excludes checking_out orders not in ids" do
+        _other = order_b  # trigger creation
+
+        get "/api/orders", params: {ids: order_a.hashid}
+
+        ids = response.parsed_body.map { |o| o["id"] }
+        expect(ids).to include(order_a.hashid)
+        expect(ids).not_to include(order_b.hashid)
+      end
+
+      it "excludes an order in ids that is not checking_out" do
+        completed = create(:commerce_order, :completed, :with_service_item, customer: customer)
+
+        get "/api/orders", params: {ids: completed.hashid}
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq([])
+      end
+
+      it "handles multiple ids and returns all matched checking_out orders" do
+        get "/api/orders", params: {ids: "#{order_a.hashid},#{order_b.hashid}"}
+
+        ids = response.parsed_body.map { |o| o["id"] }
+        expect(ids).to contain_exactly(order_a.hashid, order_b.hashid)
+      end
+    end
   end
 
   describe "DELETE /api/orders/:id" do

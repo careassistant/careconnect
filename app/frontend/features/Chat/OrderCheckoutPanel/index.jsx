@@ -1,13 +1,22 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
-import { useMutation } from "@tanstack/react-query"
-import { useCareApp } from "../CareAppContext"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { useCareApp, updateCollection } from "../CareAppContext"
 import { formatMoney } from "../moneyUtils"
 import { OrderRow } from "./OrderRow"
 import { CancelOrderModal } from "./CancelOrderModal"
 
 function csrfToken() {
   return document.querySelector('meta[name="csrf-token"]')?.content
+}
+
+async function fetchOrders(ids) {
+  const res = await fetch(`/api/orders?ids=${encodeURIComponent(ids)}`, {
+    headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() },
+    credentials: "same-origin",
+  })
+  if (!res.ok) throw new Error(`Failed to load orders: ${res.status}`)
+  return res.json()
 }
 
 async function cancelOrder({ orderId, reason }) {
@@ -27,19 +36,71 @@ async function cancelOrder({ orderId, reason }) {
   }
 }
 
+function ErrorShell({ onClose }) {
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
+          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Checkout
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
+            aria-label="Close checkout"
+          >
+            ×
+          </button>
+        </div>
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-xs text-zinc-400 dark:text-zinc-500">Failed to load orders.</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function LoadingShell({ onClose }) {
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
+          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Checkout
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
+            aria-label="Close checkout"
+          >
+            ×
+          </button>
+        </div>
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-xs text-zinc-400 dark:text-zinc-500">Loading orders…</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function OrderCheckoutPanel() {
   const { orderIds } = useParams()
   const navigate = useNavigate()
-  const { orders, setOrders } = useCareApp()
-  const [cancelTarget, setCancelTarget] = useState(null) // { order, item }
+  const { setOrders } = useCareApp()
+  const [cancelTarget, setCancelTarget] = useState(null)
 
-  const ids = new Set(orderIds ? orderIds.split(',').map(String) : [])
-  const checkoutOrders = orders.filter(o => ids.has(o.id)).toArray()
-  const grandTotalCents = checkoutOrders.reduce((sum, o) => sum + o.total.cents, 0)
-  const currencyIso = checkoutOrders[0]?.total?.currency_iso ?? "PHP"
+  const { data: checkoutOrders = [], isLoading, isError } = useQuery({
+    queryKey: ["orders", orderIds],
+    queryFn: () => fetchOrders(orderIds),
+    enabled: !!orderIds,
+  })
 
-  const isMultiOrder = checkoutOrders.length > 1
-  const autoRecipient = checkoutOrders[0]?.customer?.["name"] ?? null
+  useEffect(() => {
+    if (checkoutOrders.length > 0) setOrders(updateCollection(checkoutOrders))
+  }, [checkoutOrders, setOrders])
 
   const { mutate: removeItem } = useMutation({
     mutationFn: ({ orderId, itemId }) =>
@@ -54,7 +115,7 @@ export function OrderCheckoutPanel() {
         }
       }),
     onSuccess: (_, { order, item }) => {
-      setOrders(orders.map(o => {
+      setOrders(prev => prev.map(o => {
         if (o.id !== order.id) return o
         const newItems = (o.line_items ?? []).filter(li => li.id !== item.id)
         const newTotalCents = newItems.reduce((sum, li) => sum + (li.amount?.cents ?? 0), 0)
@@ -66,12 +127,22 @@ export function OrderCheckoutPanel() {
   const { mutate: doCancel } = useMutation({
     mutationFn: cancelOrder,
     onSuccess: (_, { orderId }) => {
-      setOrders(orders.filter(o => o.id !== orderId))
+      setOrders(prev => prev.filter(o => o.id !== orderId))
       setCancelTarget(null)
       const remaining = orderIds.split(",").filter(id => id !== orderId)
       remaining.length > 0 ? navigate(`/checkout/${remaining.join(",")}`) : navigate("/")
     },
   })
+
+  if (isLoading) return <LoadingShell onClose={() => navigate("/")} />
+
+  if (isError) return <ErrorShell onClose={() => navigate("/")} />
+
+  const grandTotalCents = checkoutOrders.reduce((sum, o) => sum + o.total.cents, 0)
+  const currencyIso = checkoutOrders[0]?.total?.currency_iso ?? "PHP"
+
+  const isMultiOrder = checkoutOrders.length > 1
+  const autoRecipient = checkoutOrders[0]?.customer?.["name"] ?? null
 
   function handlePay() {
     const params = new URLSearchParams({

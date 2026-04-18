@@ -60,7 +60,7 @@ module Commerce
             unit_price: record.price,
             unit_qty: unit_qty.to_i,
             catalog_item: record
-          )
+          ).tap(&:compute_amount)
         end
 
         def destroy_catalog_items(records)
@@ -131,6 +131,7 @@ module Commerce
     def compute_percentage_adjustments
       line_items.select(&:percentage_adjustment_kind?).each do |li|
         li.base_amount = resolve_base_amount(li)
+        li.compute_amount
       end
     end
 

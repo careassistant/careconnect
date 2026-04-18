@@ -89,33 +89,41 @@ function ordersCommandTemplates({ orders, services, products }) {
   ])
 }
 
+function enqueueCustomerTemplates({ available_providers }) {
+
+  return ([
+    {
+      segments: [
+        { type: "literal", text: "queue a new customer " },
+        { type: "slot", name: "name", options: [] },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "enqueue a new customer " },
+        { type: "slot", name: "name", options: [] },
+        { type: "literal", text: " for " },
+        { type: "slot", name: "provider", options: available_providers },
+      ],
+    },
+  ])
+
+}
+
 export function useCommandTemplates() {
   const { services, customers, providers, orders, products } = useCareApp();
 
   const waiting_customers = filterCustomersByBookings(customers, "Upcoming").toJS()
   const in_session_customers = filterCustomersByBookings(customers, "In session").toJS()
   const available_providers = filterProvidersByAvailability(providers, "available")
-    .map( pro => [pro.name].join(' ')).toJS()
+    .map( pro => [pro.name, pro.code].join(' ')).toJS()
 
   const commandTemplates = useMemo(
     () => [
       ...(waitingCustomersCommandTemplates({ waiting_customers, services, available_providers })),
       ...(inSessionCustomersCommandTemplates({ in_session_customers })),
       ...(ordersCommandTemplates({ orders: orders.toJS(), services, products })),
-      {
-        segments: [
-          { type: "literal", text: "queue a new customer " },
-          { type: "slot", name: "name", options: [] },
-        ],
-      },
-      {
-        segments: [
-          { type: "literal", text: "enqueue a new customer " },
-          { type: "slot", name: "name", options: [] },
-          { type: "literal", text: " for " },
-          { type: "slot", name: "provider", options: available_providers },
-        ],
-      },
+      ...(enqueueCustomerTemplates({ available_providers }))
     ],
     [services, customers, providers, orders],
   );

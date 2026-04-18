@@ -22,7 +22,7 @@ function quickAmounts(totalCents) {
   return [...amounts].sort((a, b) => a - b).slice(0, 4)
 }
 
-export function PaymentStep({ totalCents, currencyIso, isMultiOrder = false, autoRecipient = null, onBack, onConfirm }) {
+export function PaymentStep({ totalCents, currencyIso, isMultiOrder = false, autoRecipient = null, isSubmitting = false, error = null, onBack, onConfirm }) {
   const [method, setMethod] = useState("cash")
   const [tendered, setTendered] = useState("")
   const [recipient, setRecipient] = useState("")
@@ -227,15 +227,20 @@ export function PaymentStep({ totalCents, currencyIso, isMultiOrder = false, aut
       </div>
 
       {/* Confirm button — outside the card, mirrors Pay button placement */}
-      <div className="flex justify-end pt-3">
-        <button
-          type="button"
-          onClick={handleConfirm}
-          disabled={!paymentReady}
-          className="px-5 py-1.5 rounded-xl text-sm font-semibold bg-teal-500 text-white hover:bg-teal-600 disabled:opacity-40 disabled:cursor-not-allowed transition"
-        >
-          Confirm Payment
-        </button>
+      <div className="pt-3 space-y-2">
+        {error && (
+          <p className="text-xs text-red-500 dark:text-red-400 text-right">{error}</p>
+        )}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={!paymentReady || isSubmitting}
+            className="px-5 py-1.5 rounded-xl text-sm font-semibold bg-teal-500 text-white hover:bg-teal-600 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          >
+            {isSubmitting ? "Processing…" : "Confirm Payment"}
+          </button>
+        </div>
       </div>
     </div>
   )

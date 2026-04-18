@@ -1,7 +1,7 @@
 ---
 name: rubocop-agent
 description: "Use this agent when the user asks to lint Ruby/Rails files, check code style, fix RuboCop offenses, enforce code quality standards, triage cop violations, or tune RuboCop configuration. Also use proactively after modifying Ruby files to ensure compliance with the project's style guide.\\n\\nExamples:\\n\\n- User: \"Run rubocop on the files I just changed\"\\n  Assistant: \"Let me use the rubocop-analyzer agent to check those files for style violations.\"\\n  (Launch rubocop-analyzer agent to run RuboCop on the changed files)\\n\\n- User: \"Fix all the linting issues in app/models/\"\\n  Assistant: \"I'll use the rubocop-analyzer agent to autocorrect offenses in the models directory.\"\\n  (Launch rubocop-analyzer agent with autocorrect on app/models/)\\n\\n- Context: The assistant just finished editing app/ai_agents/assistant/chat_ai.rb\\n  Assistant: \"Now let me run the rubocop-analyzer agent to check the changed file for style violations.\"\\n  (Launch rubocop-analyzer agent on the modified file)\\n\\n- User: \"What does the Metrics/MethodLength cop mean and why is it firing?\"\\n  Assistant: \"Let me use the rubocop-analyzer agent to explain that cop and analyze the violation.\"\\n  (Launch rubocop-analyzer agent to inspect and explain the cop)\\n\\n- User: \"Please write a service object for patient intake\"\\n  Assistant: (writes the service object)\\n  Assistant: \"Let me use the rubocop-analyzer agent to ensure the new file meets our style standards.\"\\n  (Launch rubocop-analyzer agent on the new file)"
-model: sonnet
+model: haiku
 color: red
 memory: project
 ---

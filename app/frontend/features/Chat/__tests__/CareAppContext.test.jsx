@@ -3,12 +3,37 @@ import { List } from "immutable"
 import {
   CareAppProvider,
   useCareApp,
+  updateCollection,
   filterCustomersByBookings,
   filterOrdersByStatus,
   filterProvidersByAvailability,
 } from "../CareAppContext"
 
 // ── Pure utility functions ────────────────────────────────────────────────────
+
+describe("updateCollection", () => {
+  it("updates an existing item matched by id", () => {
+    const existing = new List([{ id: "1", name: "Alice" }, { id: "2", name: "Bob" }])
+    const incoming = [{ id: "2", name: "Bob Updated" }]
+    const result = updateCollection(incoming)(existing)
+    expect(result.find(o => o.id === "2").name).toBe("Bob Updated")
+  })
+
+  it("appends items whose id is not in the existing list", () => {
+    const existing = new List([{ id: "1", name: "Alice" }])
+    const incoming = [{ id: "2", name: "Carol" }]
+    const result = updateCollection(incoming)(existing)
+    expect(result.size).toBe(2)
+    expect(result.find(o => o.id === "2").name).toBe("Carol")
+  })
+
+  it("does not modify items absent from the incoming collection", () => {
+    const existing = new List([{ id: "1", name: "Alice" }, { id: "2", name: "Bob" }])
+    const incoming = [{ id: "2", name: "Bob Updated" }]
+    const result = updateCollection(incoming)(existing)
+    expect(result.find(o => o.id === "1").name).toBe("Alice")
+  })
+})
 
 describe("filterCustomersByBookings", () => {
   const customers = new List([

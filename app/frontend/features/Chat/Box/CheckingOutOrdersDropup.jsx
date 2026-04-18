@@ -77,8 +77,7 @@ export function CheckingOutOrdersDropup({ orders, onCheckout }) {
           type="button"
           disabled={selectedIds.size === 0}
           onClick={() => {
-              const existing = orderIds ? orderIds.split(',').map(Number) : []
-              const merged = [...new Set([...existing, ...selectedIds])]
+              const merged = [...new Set(selectedIds)]
               navigate(`/checkout/${merged.join(',')}`)
               onCheckout(selectedIds)
             }}

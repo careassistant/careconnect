@@ -19,7 +19,7 @@ RSpec.describe "Api::InvoicesController", type: :request do
         }
 
         expect(response).to have_http_status(:created)
-        expect(response.parsed_body).to include("receipt_number", "status", "total_cents")
+        expect(response.parsed_body).to include("receipt_number", "status", "total")
         expect(order.reload.status).to eq("completed")
         expect(Commerce::Invoice.last.payments.count).to eq(1)
       end
