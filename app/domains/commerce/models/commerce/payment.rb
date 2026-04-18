@@ -2,6 +2,8 @@
 
 module Commerce
   class Payment < ApplicationRecord
+    include ToStringAttributes
+
     enum :method,
       {
         cash: "cash",
@@ -18,6 +20,15 @@ module Commerce
         failed: "failed"
       },
       default: "pending"
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :method,
+        :tendered,
+        :change,
+        :amount
+      ]
 
     audited
     monetize :tendered_cents, allow_nil: true

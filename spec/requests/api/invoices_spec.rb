@@ -95,10 +95,10 @@ RSpec.describe "Api::InvoicesController", type: :request do
       end
     end
 
-    context "when payment is invalid (tendered less than total)" do
+    context "when cash tendered is less than order total" do
       let(:order) { create(:commerce_order, :checking_out, :with_service_item, customer: customer) }
 
-      it "returns 422 and rolls back — no invoice created, order stays checking_out" do
+      it "returns 422 tendered_insufficient before creating anything" do
         invoice_count = Commerce::Invoice.count
 
         post "/api/invoices", params: {
@@ -107,8 +107,33 @@ RSpec.describe "Api::InvoicesController", type: :request do
         }
 
         expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["error"]).to eq("tendered_insufficient")
         expect(Commerce::Invoice.count).to eq(invoice_count)
         expect(order.reload.status).to eq("checking_out")
+      end
+
+      it "does not trigger the guard for non-cash payment methods" do
+        post "/api/invoices", params: {
+          order_ids: [order.hashid],
+          payment:   { method: "card", tendered_cents: 1 }
+        }
+
+        expect(response).to have_http_status(:created)
+      end
+    end
+
+    context "when payment method is not cash" do
+      let(:order) { create(:commerce_order, :checking_out, :with_service_item, customer: customer) }
+
+      it "creates the invoice but records no payment" do
+        post "/api/invoices", params: {
+          order_ids: [order.hashid],
+          payment:   { method: "card", tendered_cents: order.reload.total_cents }
+        }
+
+        expect(response).to have_http_status(:created)
+        expect(order.reload.status).to eq("completed")
+        expect(Commerce::Invoice.last.payments.count).to eq(0)
       end
     end
   end
@@ -121,7 +146,8 @@ RSpec.describe "Api::InvoicesController", type: :request do
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
-      expect(body).to include("receipt_number", "status", "total_cents", "direction")
+      expect(body).to include("id", "receipt_number", "status", "total")
+      expect(body).not_to include("total_cents", "direction")
     end
 
     context "when the invoice does not exist" do

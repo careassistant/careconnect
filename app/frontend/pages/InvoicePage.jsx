@@ -1,6 +1,20 @@
 import { useParams, useNavigate } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
 import Barcode from "react-barcode"
 import { formatMoney } from "@/features/Chat/moneyUtils"
+
+function csrfToken() {
+  return document.querySelector('meta[name="csrf-token"]')?.content
+}
+
+async function fetchInvoice(invoiceId) {
+  const res = await fetch(`/api/invoices/${invoiceId}`, {
+    headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() },
+    credentials: "same-origin",
+  })
+  if (!res.ok) throw new Error(`Failed to load invoice: ${res.status}`)
+  return res.json()
+}
 
 // Invoice item kinds that render as deductions (credit, shown after a dashed rule)
 const DEDUCTION_KINDS = new Set(["deduction"])
@@ -17,7 +31,6 @@ const STATUS_STYLES = {
 
 function groupItems(items = []) {
   const core       = []
-  const charges    = []
   const deductions = []
 
   for (const item of items) {
@@ -41,7 +54,7 @@ function ItemRow({ item }) {
     <div className="flex items-baseline justify-between gap-2 py-0.5">
       <span className={`text-xs truncate ${isCredit ? "text-zinc-400 dark:text-zinc-500" : "text-zinc-600 dark:text-zinc-300"}`}>
         {item.description}
-        {item.quantity > 1 && <span className="ml-1 text-zinc-400">× {item.quantity}</span>}
+        {item.unit_qty > 1 && <span className="ml-1 text-zinc-400">× {item.unit_qty}</span>}
       </span>
       <span className={`text-xs font-medium tabular-nums flex-shrink-0 ${isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-700 dark:text-zinc-200"}`}>
         {isCredit ? "−" : ""}{formatMoney(item.amount)}
@@ -54,9 +67,11 @@ export function InvoicePage() {
   const { invoiceId } = useParams()
   const navigate = useNavigate()
 
-  // TODO: fetch from GET /invoices/:id using invoiceId
-  const invoice = null
-  const isLoading = true
+  const { data: invoice, isLoading } = useQuery({
+    queryKey: ["invoice", invoiceId],
+    queryFn: () => fetchInvoice(invoiceId),
+    enabled: !!invoiceId,
+  })
 
   if (isLoading || !invoice) {
     return (
@@ -82,9 +97,9 @@ export function InvoicePage() {
   }
 
   const status = STATUS_STYLES[invoice.status] ?? STATUS_STYLES.issued
-  const { core, deductions } = groupItems(invoice.invoice_items)
+  const { core, deductions } = groupItems(invoice.order_items ?? [])
   const hasDeductions = deductions.length > 0
-  const payment = invoice.payments?.[0]
+  const payments = invoice.payments ?? []
 
   const formattedDate = invoice.issued_at
     ? new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeStyle: "short" }).format(new Date(invoice.issued_at))
@@ -102,7 +117,7 @@ export function InvoicePage() {
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
+            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none print:hidden"
             aria-label="Close invoice"
           >
             ×
@@ -163,39 +178,62 @@ export function InvoicePage() {
 
           {/* Subtotal / Total */}
           <div className="space-y-0.5">
-            {invoice.subtotal_cents !== invoice.total_cents && (
+            {invoice.subtotal?.cents !== invoice.total?.cents && invoice.subtotal && (
               <div className="flex justify-between">
                 <span className="text-xs text-zinc-400 dark:text-zinc-500">Subtotal</span>
                 <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                  {formatMoney({ cents: invoice.subtotal_cents, currency_iso: invoice.currency_iso ?? "PHP" })}
+                  {formatMoney(invoice.subtotal)}
                 </span>
               </div>
             )}
             <div className="flex justify-between">
               <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">Total</span>
               <span className="text-sm font-bold tabular-nums text-zinc-800 dark:text-zinc-100">
-                {formatMoney({ cents: invoice.total_cents, currency_iso: invoice.currency_iso ?? "PHP" })}
+                {formatMoney(invoice.total)}
               </span>
             </div>
           </div>
 
           {/* Payment summary */}
-          {payment && (
+          {payments.length > 0 && (
             <>
               <Divider />
               <div className="space-y-0.5">
-                <div className="flex justify-between">
-                  <span className="text-xs text-zinc-400 dark:text-zinc-500">Cash tendered</span>
-                  <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                    {formatMoney({ cents: payment.tendered_cents, currency_iso: invoice.currency_iso ?? "PHP" })}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-xs text-zinc-400 dark:text-zinc-500">Change</span>
-                  <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                    {formatMoney({ cents: payment.change_cents, currency_iso: invoice.currency_iso ?? "PHP" })}
-                  </span>
-                </div>
+                {(() => {
+                  const cashPmts = payments.filter(p => p.method === "cash")
+                  const nonCashPmts = payments.filter(p => p.method !== "cash")
+                  const currency = payments[0]?.amount?.currency_iso ?? "PHP"
+                  const totalTendered = cashPmts.reduce((s, p) => s + (p.tendered?.cents ?? 0), 0)
+                  const totalChange   = cashPmts.reduce((s, p) => s + (p.change?.cents ?? 0), 0)
+                  return (
+                    <>
+                      {cashPmts.length > 0 && (
+                        <>
+                          <div className="flex justify-between">
+                            <span className="text-xs text-zinc-400 dark:text-zinc-500">Cash tendered</span>
+                            <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                              {formatMoney({ cents: totalTendered, currency_iso: currency })}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-xs text-zinc-400 dark:text-zinc-500">Change</span>
+                            <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                              {formatMoney({ cents: totalChange, currency_iso: currency })}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                      {nonCashPmts.map((pmt, i) => (
+                        <div key={i} className="flex justify-between">
+                          <span className="text-xs text-zinc-400 dark:text-zinc-500 capitalize">{pmt.method}</span>
+                          <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                            {formatMoney(pmt.amount)}
+                          </span>
+                        </div>
+                      ))}
+                    </>
+                  )
+                })()}
               </div>
             </>
           )}
@@ -223,7 +261,7 @@ export function InvoicePage() {
       </div>
 
       {/* Actions — outside the card */}
-      <div className="flex items-center justify-between pt-3">
+      <div className="flex items-center justify-between pt-3 print:hidden">
         <button
           type="button"
           onClick={() => window.print()}

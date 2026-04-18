@@ -2,9 +2,15 @@
 
 module Api
   class InvoicesController < Api::BaseController
+    # NOTE: Custom error raised inside the transaction so Rails rolls back the invoice,
+    # order status changes, and any partial DB writes before the controller renders 422.
+    # StandardError (not ActiveRecord::Rollback) is used so it propagates out of the
+    # transaction block and can be rescued here in the action.
+    TenderedInsufficientError = Class.new(StandardError)
+
     def show
       invoice = Commerce::Invoice.find_by_hashid(params[:id])
-      render json: invoice
+      render json: invoice.to_string_hash_chat
     rescue ActiveRecord::RecordNotFound
       render_error(:invoice_not_found, :not_found)
     end
@@ -14,11 +20,15 @@ module Api
       return render_error(:order_ids_blank, :unprocessable_entity) if order_ids.blank?
       return render_error(:recipient_name_required, :unprocessable_entity) if multi_order_missing_recipient?(order_ids)
 
+      # NOTE: Array() normalises the result — find_by_hashid returns a single record for one
+      # hashid but an Array for multiple. Wrapping ensures consistent enumerable behaviour downstream.
       orders = Array(Commerce::Order.find_by_hashid(order_ids))
       return render_not_ready_orders(orders) if not_ready_orders?(orders)
 
       invoice = build_invoice!(orders)
       render json: invoice, status: :created
+    rescue TenderedInsufficientError
+      render_error(:tendered_insufficient, :unprocessable_entity)
     rescue ActiveRecord::RecordNotFound
       render_error(:orders_not_found, :not_found)
     rescue ActiveRecord::RecordInvalid => e
@@ -49,26 +59,41 @@ module Api
       ApplicationRecord.transaction do
         recipient = find_or_create_recipient(orders)
         invoice   = Commerce::Order.where(id: orders.map(&:id)).issue_invoice(recipient:).dispatch_inbound
+        # NOTE: Status is stamped after dispatch so the invoice already has a correct total_cents
+        # before the tendered check runs. Completing the orders here (not via Order#on_completed)
+        # is intentional — the checkout flow owns the transition; on_completed is for the
+        # automated single-order path triggered by after_update.
         orders.each { |o| o.update!(status: :completed) }
-        create_payment!(invoice)
+        # NOTE: tendered is validated against invoice.total_cents (not order.total_cents) because
+        # order.total_cents is 0 at this point — recalculate_totals runs before autosave computes
+        # child amounts. The invoice total is authoritative.
+        raise TenderedInsufficientError if tendered_insufficient_for?(invoice)
+        complete_cash_payment!(invoice)
       end
       invoice
     end
 
     def find_or_create_recipient(orders)
+      # NOTE: Single-order invoices derive the recipient from the order's own customer via
+      # InvoiceIssuance's group_by(:customer) — no override needed. A force_recipient is only
+      # required when multiple orders (potentially different customers) must be collapsed into
+      # one invoice billed to a named party.
       return unless orders.size > 1
 
       Customer::Record.find_or_create_by!(name: invoice_params[:recipient_name])
     end
 
-    def create_payment!(invoice)
-      tendered = invoice_params.dig(:payment, :tendered_cents).to_i
-      invoice.payments.create!(
-        method: invoice_params.dig(:payment, :method),
-        amount: invoice.total,
-        tendered_cents: tendered,
-        change_cents: tendered - invoice.total_cents
-      )
+    def tendered_insufficient_for?(invoice)
+      return false unless invoice_params.dig(:payment, :method) == "cash"
+
+      invoice_params.dig(:payment, :tendered_cents).to_i < invoice.total_cents
+    end
+
+    def complete_cash_payment!(invoice)
+      if invoice_params.dig(:payment, :method) == "cash"
+        tendered_cents = invoice_params.dig(:payment, :tendered_cents).to_i
+        invoice.payments.cash!(amount: invoice.total, tendered: Money.new(tendered_cents))
+      end
     end
 
     def invoice_params

@@ -87,7 +87,7 @@ module Commerce
           )
 
           build_invoice_items(invoice, all_line_items, orders)
-          finalize_invoice(invoice, orders)
+          issue_invoice(invoice, orders)
         end
       end
 
@@ -118,7 +118,7 @@ module Commerce
         end
       end
 
-      def finalize_invoice(invoice, orders)
+      def issue_invoice(invoice, orders)
         # NOTE: subtotal = only core items (services/products); total = all items including adjustments.
         invoice.update!(
           subtotal: invoice.invoice_items.select(&:core?).sum(&:signed_amount),
@@ -133,7 +133,7 @@ module Commerce
           o.update_columns(**cols)
         end
 
-        invoice
+        invoice.tap(&:issued!)
       end
     end
   end

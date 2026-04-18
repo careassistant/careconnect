@@ -15,7 +15,7 @@ export function ChatLayout({
 
   return (
     <div className={clsx("h-full transition-[margin] duration-200", collapsed ? "lg:ml-[calc(4rem+1px)]" : "lg:ml-[calc(18rem+1px)] xl:ml-[calc(20rem+1px)]")}>
-      <header className="contents lg:pointer-events-none lg:fixed lg:inset-0 lg:z-40 lg:flex">
+      <header className="contents lg:pointer-events-none lg:fixed lg:inset-0 lg:z-40 lg:flex print:hidden">
         <div className={clsx(
           "contents lg:pointer-events-auto lg:flex lg:flex-col lg:overflow-y-auto lg:pt-4 lg:pb-8 lg:dark:border-white/10 transition-[width,padding] duration-200",
           collapsed ? "lg:w-16 lg:px-3" : "lg:w-72 xl:w-80 lg:px-6",
@@ -35,7 +35,7 @@ export function ChatLayout({
         />
       </header>
       <div className="relative flex h-full flex-col px-4 pt-14 sm:px-6 lg:px-8">
-        <Header collapsed={collapsed} />
+        <Header className="print:hidden" collapsed={collapsed} />
         <main className="flex-auto">{children}</main>
       </div>
     </div>
