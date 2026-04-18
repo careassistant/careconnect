@@ -8,6 +8,7 @@ module Commerce
     include StampStatusAt
     include TransitionStatusTo
     include ToStringAttributes
+    include HashID
 
     TERMINAL_STATUSES = %w[completed cancelled refunded].freeze
 
@@ -24,6 +25,10 @@ module Commerce
       completed: %i[refunded],
       cancelled: [],
       refunded: []
+    )
+    hashid(
+      salt: 'Order',
+      prefix: 'O'
     )
 
     audited
@@ -79,11 +84,6 @@ module Commerce
 
     def modifiable?
       !status.in?(TERMINAL_STATUSES)
-    end
-
-    def hashid
-      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
-      ['O', suffix].compact.join
     end
 
     private

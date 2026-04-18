@@ -18,7 +18,7 @@ module Api
       private
 
       def set_order
-        @order = Commerce::Order.find(params[:order_id])
+        @order = Commerce::Order.find_by_hashid(params[:order_id])
       rescue ActiveRecord::RecordNotFound
         render_error(:order_not_found, :not_found)
       end

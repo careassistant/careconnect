@@ -6,6 +6,7 @@ module Commerce
     include StampStatusAt
     include TransitionStatusTo
     include ToStringAttributes
+    include HashID
 
     receipt_number_sequence prefix: "INV"
     transition_status_to(
@@ -16,6 +17,10 @@ module Commerce
       void: [],
       disputed: %i[paid void written_off],
       written_off: []
+    )
+    hashid(
+      salt: 'Invoice',
+      prefix: 'I'
     )
 
     audited
@@ -76,11 +81,6 @@ module Commerce
 
     def payout_invoice?
       outbound? && recipient.is_a?(Provider::Profile)
-    end
-
-    def hashid
-      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
-      ['I', suffix].compact.join
     end
 
     private

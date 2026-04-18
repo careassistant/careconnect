@@ -3,10 +3,10 @@
 module Commerce
   class OrderItem < ApplicationRecord
     include ToStringAttributes
+    include HashID
 
     CORE_KINDS       = %w[product service].freeze
     ADJUSTMENT_KINDS = %w[discount surcharge tax tip fee penalty voucher].freeze
-    CODE_CHARSET     = "abdefghjklmnqrstuvwxyz123456789"
 
     # NOTE: Default debit/credit directions per kind. Core items and most adjustments are debits
     # (charges to the customer); only discounts and vouchers are credits (reductions).
@@ -36,6 +36,13 @@ module Commerce
       "discount" => :deduction,
       "voucher" => :deduction
     }.freeze
+
+    hashid(
+      salt: 'OrderItem',
+      length: 5,
+      code_charset: "abdefghjklmnqrstuvwxyz123456789",
+      prefix: ->(item = nil) { [item&.order&.hashid, ':'].compact.join }
+    )
 
     # unit_price    :decimal  — for fixed: the amount
     #                           for percentage: the rate e.g. 0.12 for 12%
@@ -133,11 +140,6 @@ module Commerce
 
     def invoice_kind
       INVOICE_KIND_MAP.fetch(kind)
-    end
-
-    def hashid
-      suffix = Hashids.new(created_at.to_f.to_s, 5, CODE_CHARSET).encode(id.to_s)
-      [order.hashid, ":", suffix].compact.join
     end
 
     # NOTE: For fixed items: amount = unit_price * quantity (e.g. $50 x 2 = $100).
