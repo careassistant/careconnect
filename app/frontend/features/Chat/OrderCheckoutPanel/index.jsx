@@ -1,14 +1,36 @@
 import { useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
+import { useMutation } from "@tanstack/react-query"
 import { useCareApp } from "../CareAppContext"
 import { formatMoney } from "../moneyUtils"
 import { OrderRow } from "./OrderRow"
 import { CancelOrderModal } from "./CancelOrderModal"
 
+function csrfToken() {
+  return document.querySelector('meta[name="csrf-token"]')?.content
+}
+
+async function cancelOrder({ orderId, reason }) {
+  const res = await fetch(`/api/orders/${orderId}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "X-CSRF-Token": csrfToken(),
+    },
+    credentials: "same-origin",
+    body: JSON.stringify({ cancellation_reason: reason }),
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new Error(data.errors?.[0] ?? "Failed to cancel order")
+  }
+}
+
 export function OrderCheckoutPanel() {
   const { orderIds } = useParams()
   const navigate = useNavigate()
-  const { orders } = useCareApp()
+  const { orders, setOrders } = useCareApp()
   const [cancelTarget, setCancelTarget] = useState(null) // { order, item }
 
   const ids = new Set(orderIds ? orderIds.split(',').map(String) : [])
@@ -18,6 +40,38 @@ export function OrderCheckoutPanel() {
 
   const isMultiOrder = checkoutOrders.length > 1
   const autoRecipient = checkoutOrders[0]?.customer?.["name"] ?? null
+
+  const { mutate: removeItem } = useMutation({
+    mutationFn: ({ orderId, itemId }) =>
+      fetch(`/api/orders/${orderId}/line_items/${itemId}`, {
+        method: "DELETE",
+        headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() },
+        credentials: "same-origin",
+      }).then(async res => {
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          throw new Error(data.error ?? "Failed to remove item")
+        }
+      }),
+    onSuccess: (_, { order, item }) => {
+      setOrders(orders.map(o => {
+        if (o.id !== order.id) return o
+        const newItems = (o.line_items ?? []).filter(li => li.id !== item.id)
+        const newTotalCents = newItems.reduce((sum, li) => sum + (li.amount?.cents ?? 0), 0)
+        return { ...o, line_items: newItems, total: { ...o.total, cents: newTotalCents } }
+      }))
+    },
+  })
+
+  const { mutate: doCancel } = useMutation({
+    mutationFn: cancelOrder,
+    onSuccess: (_, { orderId }) => {
+      setOrders(orders.filter(o => o.id !== orderId))
+      setCancelTarget(null)
+      const remaining = orderIds.split(",").filter(id => id !== orderId)
+      remaining.length > 0 ? navigate(`/checkout/${remaining.join(",")}`) : navigate("/")
+    },
+  })
 
   function handlePay() {
     const params = new URLSearchParams({
@@ -34,13 +88,12 @@ export function OrderCheckoutPanel() {
     if (isLastItem) {
       setCancelTarget({ order, item })
     } else {
-      // TODO: DELETE /orders/:id/line_items/:item_id
+      removeItem({ orderId: order.id, itemId: item.id, order, item })
     }
   }
 
-  function handleCancelOrder() {
-    // TODO: POST /orders/:id/cancel
-    setCancelTarget(null)
+  function handleCancelOrder({ reason }) {
+    doCancel({ orderId: cancelTarget.order.id, reason })
   }
 
   return (
