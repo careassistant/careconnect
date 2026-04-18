@@ -5,7 +5,7 @@ namespace :api do
     resources :messages, only: [:index]
   end
 
-  resources :orders, only: [] do
+  resources :orders, only: [:index, :destroy] do
     resources :line_items, only: [:destroy], module: :orders
   end
 
