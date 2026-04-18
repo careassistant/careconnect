@@ -74,8 +74,8 @@ RSpec.describe Assistant::ChatAI, type: :model do
   end
 
   describe "instructions" do
-    it "includes routing assistant directive" do
-      expect(described_class.instructions).to include("routing assistant")
+    it "includes routing rules directive" do
+      expect(described_class.instructions).to include("Routing rules")
     end
 
     it "includes TOON prompt" do

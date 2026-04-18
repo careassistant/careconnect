@@ -24,11 +24,16 @@ module Assistant
     scope :assistant_user_conversations, -> { where(role: %w[user assistant]) }
     scope :parent_chat, -> { joins(:assistant_chat).where(assistant_chat: { parent_id: nil }) }
     scope :by, -> (role) { where(role:) }
+    scope :with_statuses, -> (statuses) { where(status: statuses) }
 
+    before_save  :assign_message_status
     after_commit :broadcast_to_account, if: [:assistant?, :text_present?, :parent_chat?]
     after_create :broadcast_to_account, if: [:user?, :text_present?, :parent_chat?]
 
     def broadcast_to_account
+      return if @broadcasted
+
+      @broadcasted = true
       ChatChannel.broadcast_to(account, message_record)
     end
 
@@ -38,14 +43,18 @@ module Assistant
         json.reply do
           json.extract!(self, :id, :role, :created_at)
           json.content content.presence || content_raw
-          json.text resolve_text
+          json.text resolve_text.presence || content || content_raw
           json.time (created_at.to_f * 1000).to_i
         end
       end.attributes!.with_indifferent_access
     end
 
     def resolve_text
-      content.present? ? content : content_raw&.fetch('message', '')
+      @resolve_text ||= [
+        fetch_content('message').compact.last, # NOTE: prioritize value in content
+        content,
+        content_raw
+      ].compact.last
     end
 
     def text_present?
@@ -68,6 +77,13 @@ module Assistant
       assistant_chat.parent?
     end
 
+    def fetch_content(key)
+      [
+        resolve_content_from(content_raw, fetch: key),
+        resolve_content_from(content, fetch: key)
+      ]
+    end
+
     private
 
     def inherit_account_from_chat
@@ -83,6 +99,22 @@ module Assistant
       end
 
       super
+    end
+
+    def assign_message_status
+      self.status = fetch_content('status').compact.first # NOTE: prioritize value in content_raw
+    end
+
+    def resolve_content_from(source, fetch:)
+      return source.fetch(fetch, nil) if source.is_a?(Hash)
+
+      parsed = begin
+                 JSON.parse(source)
+               rescue
+                 {}
+               end
+
+      resolve_content_from(parsed, fetch:)
     end
   end
 end

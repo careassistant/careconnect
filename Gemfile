@@ -85,6 +85,9 @@ group :development, :test do
   gem "pry-doc"
   gem "pry-stack_explorer" # Enable pry in console automatically
   gem "rspec-rails"
+  gem "ruby-lsp"
+  gem "ruby-lsp-rails"
+  gem "ruby-lsp-rspec"
   gem "shoulda-matchers"
   gem "with_model"
 end

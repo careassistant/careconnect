@@ -6,3 +6,5 @@
 - [reference_send_order_today_job_quirks.md](reference_send_order_today_job_quirks.md) — SendOrderTodayJob: filename/class mismatch (use Kernel.load) + Commerce::Order missing #code column
 - [reference_commerce_order_factory_state.md](reference_commerce_order_factory_state.md) — Commerce::Order non-draft factory patterns: use update_column or step through transitions; :with_service_item always required
 - [reference_commerce_chatagent_autoload.md](reference_commerce_chatagent_autoload.md) — Commerce::ChatAgent not autoloaded (missing commerce/ subdir); pre-define namespace + Kernel.load in specs
+- [reference_react_router_dom_textencoderfix.md](reference_react_router_dom_textencoderfix.md) — Components using react-router-dom (useParams/useNavigate) cause TextEncoder error in jsdom; fix with jest.mock at test file level
+- [reference_order_data_field_naming.md](reference_order_data_field_naming.md) — Order/provider/booking data uses snake_case field keys (name, customer_full_name, service, position, etc.) after recent refactor; old CamelCase keys are stale

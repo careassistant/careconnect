@@ -1,20 +1,5 @@
 # frozen_string_literal: true
 
-require "rails_helper"
-
-# Commerce::ChatAgent files live in app/domains/commerce/ai_agents/ without a commerce/
-# subdirectory, so Zeitwerk maps them as ChatAgent rather than Commerce::ChatAgent.
-# Pre-define the namespace and load the files directly to work around the autoload mismatch.
-module Commerce
-  module ChatAgent
-    module Tools; end
-  end
-end
-
-ai_agents_dir = Rails.root.join("app/domains/commerce/ai_agents")
-Kernel.load ai_agents_dir.join("chat_agent/tools/base.rb")
-Kernel.load ai_agents_dir.join("chat_agent/tools/finalize_checkout.rb")
-
 RSpec.describe Commerce::ChatAgent::Tools::FinalizeCheckout, type: :model do
   let!(:account) { create(:account) }
   let(:ai_model) { Assistant::AIModel.create!(model_id: "test-model", provider: "mistral", name: "Test") }

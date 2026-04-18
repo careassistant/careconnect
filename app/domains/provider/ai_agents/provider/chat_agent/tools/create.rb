@@ -5,11 +5,14 @@ module Provider
     class Create < Assistant::BaseTool
       description "Create a new #{Provider.t(:term)} record"
 
-      param :name, desc: "#{Provider.t(:full_name)}", required: true
-      param :address, desc: "#{Provider.t(:full_address)}", required: true
-      param :email, desc: "#{Provider.t(:email)}", required: false
-      param :phone, desc: "#{Provider.t(:msisdn)}", required: true
-      param :birth_date, desc: "string date time in ISO8601 format, query when was the #{Provider.t(:term)} #{Provider.t(:birth_date)}", required: true
+      param :name, desc: Provider.t(:full_name).to_s, required: true
+      param :address, desc: Provider.t(:full_address).to_s, required: true
+      param :email, desc: Provider.t(:email).to_s, required: false
+      param :phone, desc: Provider.t(:msisdn).to_s, required: true
+      param :birth_date,
+        desc: "string date time in ISO8601 format, " \
+              "query when was the #{Provider.t(:term)} #{Provider.t(:birth_date)}",
+        required: true
 
       def execute(name:, address: nil, email: nil, phone: nil, birth_date: nil)
         pro = Profile.new(name: name, birth_date: birth_date)
@@ -21,13 +24,18 @@ module Provider
           pro.save(context: :setup_default_working_hours)
 
           pro.create_activity(:create, owner: @chat.account)
-          "Success: #{Provider.t(:term)} created #{pro.to_string_toon_ai}"
+          halt(
+            {
+              status: :done,
+              message: "Success: #{Provider.t(:term)} created",
+              data: {type: "provider", toon: pro.to_string_toon_ai}
+            }.to_json
+          )
         else
-          "Failure: Invalid #{pro.errors.full_messages.to_sentence} "
+          halt({status: :done, message: "Failure: Invalid #{pro.errors.full_messages.to_sentence}"}.to_json)
         end
-
       rescue => e
-        { tool: self.name, error: e.message }
+        halt({status: :done, message: "Error: #{e.message}"}.to_json)
       end
     end
   end

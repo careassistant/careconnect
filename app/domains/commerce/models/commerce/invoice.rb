@@ -5,6 +5,8 @@ module Commerce
     include ReceiptNumberSequencing
     include StampStatusAt
     include TransitionStatusTo
+    include ToStringAttributes
+    include HashID
 
     receipt_number_sequence prefix: "INV"
     transition_status_to(
@@ -16,10 +18,26 @@ module Commerce
       disputed: %i[paid void written_off],
       written_off: []
     )
+    hashid(
+      salt: 'Invoice',
+      prefix: 'I'
+    )
 
     audited
     monetize :subtotal_cents
     monetize :total_cents
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :hashid,
+        :receipt_number,
+        :status,
+        :total,
+        :recipient,
+        :order_items,
+        :payments
+      ]
 
     enum :status,
       {
@@ -52,8 +70,25 @@ module Commerce
     # NOTE: outbound payout invoices reference commission_payouts that allocate payment to commissions
     has_many :commission_payouts, class_name: "Commerce::CommissionPayout"
     has_many :paid_commissions, through: :commission_payouts, class_name: "Commerce::Commission", source: :commission
-    has_many :payments, class_name: "Commerce::Payment"
+
+    has_many :payments, class_name: "Commerce::Payment" do
+      def in_full_cash!
+        invoice = proxy_association.owner
+        cash!(amount: invoice.total, tendered: invoice.total)
+      end
+
+      def cash!(tendered:, amount:)
+        completed.create!(
+          method: :cash,
+          amount: amount,
+          tendered: tendered,
+          change: tendered - amount
+        )
+      end
+    end
+
     has_many :orders, class_name: "Commerce::Order"
+    has_many :order_items, through: :orders, class_name: "Commerce::OrderItem", source: :line_items
 
     # NOTE: Central trigger in the Order → Invoice → Commission chain.
     # When Payment#sync_invoice_payment_status! transitions the invoice to :paid, this fires.
@@ -65,11 +100,6 @@ module Commerce
 
     def payout_invoice?
       outbound? && recipient.is_a?(Provider::Profile)
-    end
-
-    def hashid
-      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
-      ['I', suffix].compact.join
     end
 
     private

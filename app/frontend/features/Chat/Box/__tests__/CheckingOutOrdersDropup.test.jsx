@@ -2,13 +2,20 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { List } from "immutable";
 import { CheckingOutOrdersDropup } from "../CheckingOutOrdersDropup";
 
+// react-router-dom uses TextEncoder which jsdom doesn't provide; mock the
+// hooks the component actually needs so the test suite can run.
+jest.mock("react-router-dom", () => ({
+  useParams: jest.fn(() => ({ orderIds: undefined })),
+  useNavigate: jest.fn(() => jest.fn()),
+}));
+
 const ORDER_1 = {
   id: 1,
   receipt_number: "ORD-2026-0001",
   status: "checking_out",
   total: { cents: 20000, currency_iso: "PHP" },
-  customer: { "Name": "Mark", "Customer code": "C8ELZ" },
-  attendant: { "Name": "Theo" },
+  customer: { name: "Mark", customer_code: "C8ELZ" },
+  attendant: { name: "Theo" },
 };
 
 const ORDER_2 = {
@@ -16,8 +23,8 @@ const ORDER_2 = {
   receipt_number: "ORD-2026-0002",
   status: "checking_out",
   total: { cents: 40000, currency_iso: "PHP" },
-  customer: { "Name": "William", "Customer code": "CXXJ2" },
-  attendant: { "Name": "Perry" },
+  customer: { name: "William", customer_code: "CXXJ2" },
+  attendant: { name: "Perry" },
 };
 
 function renderDropup(orders = new List([ORDER_1, ORDER_2]), onCheckout = jest.fn()) {

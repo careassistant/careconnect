@@ -18,7 +18,11 @@ module Assistant
 
     belongs_to :account, inverse_of: :chats, optional: true
     belongs_to :parent, class_name: "Assistant::Chat", optional: true
-    has_many :children, class_name: "Assistant::Chat", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy
+    has_many :children, class_name: "Assistant::Chat", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy do
+      def messages
+        Message.where(assistant_chat_id: ids).reorder(created_at: :asc, id: :asc)
+      end
+    end
 
     # Add scopes
     scope :recent, -> { order(updated_at: :desc, id: :desc) }
@@ -28,7 +32,11 @@ module Assistant
     def agent_instructions
       return nil if agent.blank?
 
-      agent.constantize.instructions
+      if agent.constantize.instructions.respond_to?(:call)
+        agent.constantize.instructions.call
+      else
+        agent.constantize.instructions
+      end
     end
 
     def all_messages
@@ -47,16 +55,22 @@ module Assistant
     def all_messages_and_tool_calls
 
       all_messages.map do |m|
+        content = [m.content, m.content_raw].compact.first
+        begin
+          json = JSON.parse(content)
+          content = [json['status'], json['message']].join('> ')
+        rescue
+          content = [m.content, m.content_raw].compact.join("\n")
+        end
         [
-          m.created_at,
           m.id,
-          m.assistant_chat.agent,
-          m.content.presence \
-            || m.content_raw \
-            || m.assistant_tool_calls
-                .map { |t| ['tool_call', t.name, t.arguments.to_a.map {|a| a.to_a.join(": ") }.join(' | ')] }
-                .join(' > ')
-        ].flatten
+          m.assistant_chat.parent? ? nil : :SUBAGENT,
+          m.assistant_chat.agent.constantize,
+          m.role.to_sym,
+          content,
+          m.assistant_tool_calls
+           .map { |t| ['tool_call', t.name, t.arguments] }
+        ].flatten.select(&:present?)
       end
     end
 

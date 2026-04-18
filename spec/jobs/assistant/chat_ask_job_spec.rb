@@ -9,11 +9,47 @@ module Assistant
     before do
       Current.account      = account
       Current.organization = Organization.current
+      # Default: IntentRouter falls through so existing tests exercise the supervisor path.
+      # Override per-context when testing the MoE path directly.
+      allow(Assistant::IntentRouter).to receive(:new).and_wrap_original do |_orig, *|
+        instance_double(Assistant::IntentRouter, routed?: false)
+      end
     end
 
     describe "#perform" do
       # chatai in the job is an Assistant::Chat record (returned by ChatAI.find_or_create_by!).
       # idle_chat? and status_closed!/status_error! all live on Assistant::Chat.
+
+      context "when IntentRouter routes directly (MoE path)" do
+        before do
+          allow_any_instance_of(Assistant::Chat).to receive(:idle_chat?).and_return(false)
+          router_double = instance_double(Assistant::IntentRouter, routed?: true, execute: nil)
+          allow(Assistant::IntentRouter).to receive(:new).and_return(router_double)
+        end
+
+        it "calls router.execute instead of chatai.ask" do
+          router_double = instance_double(Assistant::IntentRouter, routed?: true, execute: nil)
+          allow(Assistant::IntentRouter).to receive(:new).and_return(router_double)
+
+          expect(router_double).to receive(:execute)
+          expect_any_instance_of(Assistant::Chat).not_to receive(:ask)
+          described_class.new.perform(account.id, {"message" => "show waiting list"})
+        end
+      end
+
+      context "when IntentRouter falls through (supervisor path)" do
+        before do
+          allow_any_instance_of(Assistant::Chat).to receive(:idle_chat?).and_return(false)
+          allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(double("reply"))
+          router_double = instance_double(Assistant::IntentRouter, routed?: false)
+          allow(Assistant::IntentRouter).to receive(:new).and_return(router_double)
+        end
+
+        it "falls through to chatai.ask" do
+          expect_any_instance_of(Assistant::Chat).to receive(:ask).with("Hello")
+          described_class.new.perform(account.id, {"message" => "Hello"})
+        end
+      end
 
       context "when chatai is not idle" do
         before do

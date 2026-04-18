@@ -4,67 +4,131 @@ import { useCareApp, filterCustomersByBookings, filterProvidersByAvailability } 
 
 const console_log = create_console_log(false, 'use-command-templates')
 
+function waitingCustomersCommandTemplates({ waiting_customers, services, available_providers }) {
+  if (waiting_customers.length == 0) return []
+
+  return ([
+    {
+      segments: [
+        { type: "literal", text: "start a " },
+        { type: "slot", name: "service", options: services.map(service => [service.name].join(' ')).toJS() },
+        { type: "literal", text: " session with " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers
+        },
+        { type: "literal", text: " for " },
+        {
+          type: "slot",
+          name: "provider",
+          options: available_providers
+        },
+      ],
+    }
+  ])
+}
+
+function inSessionCustomersCommandTemplates({ in_session_customers }) {
+  if (in_session_customers.length == 0) return []
+
+  return ([
+    {
+      segments: [
+        { type: "literal", text: "finish the session for " },
+        { type: "slot", name: "customer", options: in_session_customers },
+      ],
+    },
+  ])
+}
+
+function ordersCommandTemplates({ orders, services, products }) {
+  if (orders.length == 0) return []
+
+  return ([
+    {
+      segments: [
+        { type: "literal", text: "add product " },
+        { type: "slot", name: "product", options: products.map(product => [product.name, product.id].join(' ')).toJS() },
+        { type: "literal", text: " x " },
+        { type: "slot", name: "qty", options: ['1', '2', '3'], freeform: true },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "add service " },
+        { type: "slot", name: "service", options: services.map(service => [service.name, service.id].join(' ')).toJS() },
+        { type: "literal", text: " x " },
+        { type: "slot", name: "qty", options: ['1', '2', '3'], freeform: true },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "add " },
+        { type: "slot", name: "line item", options: ['tax', 'discount', 'voucher'] },
+        { type: "literal", text: " " },
+        { type: "slot", name: "amount", options: ['3%', '5%', '10%', '12%'], freeform: true },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "add " },
+        { type: "slot", name: "item", options: ['fee', 'penalty', 'surcharge', 'tip'] },
+        { type: "literal", text: " " },
+        { type: "slot", name: "amount", options: ['10.00', '20.00', '30.00'], freeform: true },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "order", options: orders.map(order => [order.receipt_number, order.customer.name].join(' ') ) },
+      ]
+    }
+  ])
+}
+
+function enqueueCustomerTemplates({ available_providers }) {
+
+  return ([
+    {
+      segments: [
+        { type: "literal", text: "queue a new customer " },
+        { type: "slot", name: "name", options: [] },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "enqueue a new customer " },
+        { type: "slot", name: "name", options: [] },
+        { type: "literal", text: " for " },
+        { type: "slot", name: "provider", options: available_providers },
+      ],
+    },
+  ])
+
+}
+
 export function useCommandTemplates() {
-  const { services, customers, providers } = useCareApp();
+  const { services, customers, providers, orders, products } = useCareApp();
 
   const waiting_customers = filterCustomersByBookings(customers, "Upcoming").toJS()
   const in_session_customers = filterCustomersByBookings(customers, "In session").toJS()
   const available_providers = filterProvidersByAvailability(providers, "available")
     .map( pro => [pro.name, pro.code].join(' ')).toJS()
 
-  console_log({waiting_customers, in_session_customers})
-
   const commandTemplates = useMemo(
     () => [
-      ...(waiting_customers.length > 0
-        ? [
-            {
-              segments: [
-                { type: "literal", text: "start a " },
-                { type: "slot", name: "service", options: services.map(service => service.name).toJS() },
-                { type: "literal", text: " session with " },
-                {
-                  type: "slot",
-                  name: "customer",
-                  options: waiting_customers
-                },
-                { type: "literal", text: " for " },
-                {
-                  type: "slot",
-                  name: "provider",
-                  options: available_providers
-                },
-              ],
-            },
-          ]
-        : []),
-      ...(in_session_customers.length > 0
-        ? [
-            {
-              segments: [
-                { type: "literal", text: "finish the session for " },
-                { type: "slot", name: "customer", options: in_session_customers },
-              ],
-            },
-          ]
-        : []),
-      {
-        segments: [
-          { type: "literal", text: "queue a new customer " },
-          { type: "slot", name: "name", options: [] },
-        ],
-      },
-      {
-        segments: [
-          { type: "literal", text: "enqueue a new customer " },
-          { type: "slot", name: "name", options: [] },
-          { type: "literal", text: " for " },
-          { type: "slot", name: "provider", options: available_providers },
-        ],
-      },
+      ...(waitingCustomersCommandTemplates({ waiting_customers, services, available_providers })),
+      ...(inSessionCustomersCommandTemplates({ in_session_customers })),
+      ...(ordersCommandTemplates({ orders: orders.toJS(), services, products })),
+      ...(enqueueCustomerTemplates({ available_providers }))
     ],
-    [services, customers, providers],
+    [services, customers, providers, orders],
   );
+
+  console_log({waiting_customers, in_session_customers, available_providers, orders, commandTemplates})
 
   return { commandTemplates };
 }

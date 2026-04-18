@@ -149,6 +149,14 @@ class Organization < ApplicationRecord
     switch { working_hours.setup_default_working_hours }
   end
 
+  def hashid_salt(value)
+    [
+      tenant_name,
+      Rails.application.secret_key_base,
+      value,
+    ].join
+  end
+
   class << self
     def current
       find_by!(tenant_name: Apartment::Tenant.current) unless public?

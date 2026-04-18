@@ -11,13 +11,13 @@ const PROVIDER_IN_SESSION = {
   code: "P9R7Y",
   availability: "busy",
   in_progress_queue: {
-    "Position #": 2,
-    "Queue ID": "MRXiE",
-    "Customer full name": "John",
-    "Customer code": "CM1YE",
-    "Service": "Haircut",
-    "In Session since": "2026-04-05T11:32:45+08:00",
-    "Queue status": "In session",
+    position: 2,
+    queue_id: "MRXiE",
+    customer_full_name: "John",
+    customer_code: "CM1YE",
+    service: "Haircut",
+    in_session_since: "2026-04-05T11:32:45+08:00",
+    queue_status: "In session",
   },
 }
 

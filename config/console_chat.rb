@@ -7,15 +7,16 @@ Organization.last.switch! if Rails.env.development?
 
 Current.account = Account.first
 
-def response
-  @response
-end
+@chat_agent = Assistant::ChatAI
+
+def response = @response
+def content = @content
 
 def reset_chat
-  @chat = Assistant::ChatAI.create_agent(account: Account.first)
+  @chat = @chat_agent.create_agent(account: Account.first)
 end
 
-def chat_messages_tool_calls
+def chat_all_messages_and_tool_calls
   chat.all_messages_and_tool_calls
 end
 
@@ -26,7 +27,7 @@ def chat!
 end
 
 def chat
-  @chat ||= Assistant::ChatAI.find_or_create_by!(account: Account.first)
+  @chat ||= @chat_agent.find_or_create_by!(account: Account.first)
 end
 
 def ask(message)
@@ -34,9 +35,9 @@ def ask(message)
   @response = chat.ask(message)
   seconds = Time.current - start_at
   if @response.content.present?
-    content = JSON.parse(@response.content) rescue @response.content
-    puts "\n#{content['message']}\n"
-    puts "> #{content['status'].purple} #{seconds}"
+    @content = JSON.parse(@response.content) rescue @response.content
+    puts "\n#{@content['message']}\n"
+    puts "> #{@content['status']&.purple} #{seconds}"
   else
     puts "\n#{@response.content}\n#{seconds}"
   end

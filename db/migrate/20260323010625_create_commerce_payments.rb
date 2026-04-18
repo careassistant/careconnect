@@ -6,6 +6,8 @@ class CreateCommercePayments < ActiveRecord::Migration[8.0]
       t.string :method, index: true
       t.string :status, index: true
 
+      t.monetize :tendered
+      t.monetize :change
       t.monetize :amount
       t.belongs_to :invoice
 

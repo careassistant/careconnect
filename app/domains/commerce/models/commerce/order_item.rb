@@ -2,6 +2,9 @@
 
 module Commerce
   class OrderItem < ApplicationRecord
+    include ToStringAttributes
+    include HashID
+
     CORE_KINDS       = %w[product service].freeze
     ADJUSTMENT_KINDS = %w[discount surcharge tax tip fee penalty voucher].freeze
 
@@ -34,10 +37,37 @@ module Commerce
       "voucher" => :deduction
     }.freeze
 
+    hashid(
+      salt: 'OrderItem',
+      length: 5,
+      code_charset: "abdefghjklmnqrstuvwxyz123456789",
+      prefix: ->(item = nil) { [item&.order&.hashid, ':'].compact.join }
+    )
+
+    # unit_price    :decimal  — for fixed: the amount
+    #                           for percentage: the rate e.g. 0.12 for 12%
+    # quantity      :integer  — default 1
+    # base_amount   :decimal  — for percentage: what to compute against
+    #                           e.g. order subtotal, or a specific line item
     audited
     monetize :base_amount_cents
     monetize :unit_price_cents
     monetize :amount_cents
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :hashid,
+        :kind,
+        :description,
+        :catalog_item,
+        :unit_qty,
+        :unit_price,
+        :direction,
+        :percentage_display,
+        :amount_type,
+        :amount
+      ]
 
     enum :kind,
       {
@@ -69,18 +99,17 @@ module Commerce
     belongs_to :order, class_name: "Commerce::Order"
     belongs_to :catalog_item, polymorphic: true, optional: true
 
-    # unit_price    :decimal  — for fixed: the amount
-    #                           for percentage: the rate e.g. 0.12 for 12%
-    # quantity      :integer  — default 1
-    # base_amount   :decimal  — for percentage: what to compute against
-    #                           e.g. order subtotal, or a specific line item
-
     validates :description, presence: true
     validates :unit_qty, numericality: {greater_than: 0}
     validate :order_is_modifiable
 
     before_validation :set_default_direction, on: :create
     before_save :compute_amount
+
+    # NOTE: Keeps the order's denormalized subtotal/total current when an item is saved outside of an
+    # order.save! flow. The guard against order.saving? prevents re-entrant saves when autosave: true
+    # triggers this callback as part of a parent order.save! call.
+    after_save :recalculate_order_totals
 
     # NOTE: Convention used throughout Commerce — signed_amount encodes direction into the numeric value.
     # Debits are positive (charges to customer), credits are negative (reductions).
@@ -113,12 +142,24 @@ module Commerce
       INVOICE_KIND_MAP.fetch(kind)
     end
 
-    def hashid
-      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
-      [order.hashid, ':', suffix].compact.join
+    # NOTE: For fixed items: amount = unit_price * quantity (e.g. $50 x 2 = $100).
+    # For percentage items: amount = base_amount * rate (e.g. $100 * 0.12 = $12).
+    # base_amount is injected by Order#compute_percentage_adjustments before this runs.
+    def compute_amount
+      self.amount = if fixed?
+                      unit_price * unit_qty
+                    else
+                      base_amount * unit_price.to_f
+                    end
     end
 
     private
+
+    def recalculate_order_totals
+      return if order&.saving?
+
+      order&.save!
+    end
 
     def order_is_modifiable
       return unless order
@@ -134,17 +175,6 @@ module Commerce
       return if direction_changed?
 
       self.direction = DEFAULT_DIRECTIONS.fetch(kind.to_sym)
-    end
-
-    # NOTE: For fixed items: amount = unit_price * quantity (e.g. $50 x 2 = $100).
-    # For percentage items: amount = base_amount * rate (e.g. $100 * 0.12 = $12).
-    # base_amount is injected by Order#compute_percentage_adjustments before this runs.
-    def compute_amount
-      self.amount = if fixed?
-                      unit_price * unit_qty
-                    else
-                      base_amount * unit_price.to_f
-                    end
     end
   end
 end

@@ -7,8 +7,9 @@ module Commerce
     include ReceiptNumberSequencing
     include StampStatusAt
     include TransitionStatusTo
+    include ToStringAttributes
+    include HashID
 
-    CodeHashids::CODE_CHARSET
     TERMINAL_STATUSES = %w[completed cancelled refunded].freeze
 
     # NOTE: Configures InvoiceIssuance — invoices are grouped by :customer (one invoice per customer),
@@ -25,10 +26,29 @@ module Commerce
       cancelled: [],
       refunded: []
     )
+    hashid(
+      salt: 'Order',
+      prefix: 'O'
+    )
 
     audited
     monetize :subtotal_cents
     monetize :total_cents
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :hashid,
+        :receipt_number,
+        :status,
+        :total,
+        :created_at,
+        :completed_at,
+        :cancelled_at,
+        :customer,
+        :attendant,
+        :line_items
+      ]
 
     enum :status,
       {
@@ -60,14 +80,10 @@ module Commerce
     after_update :on_completed, if: [:saved_change_to_status?, :completed?]
 
     scope :today, -> { where(created_at: Date.today.all_day) }
+    scope :active, -> { checking_out.or(in_progress) }
 
     def modifiable?
       !status.in?(TERMINAL_STATUSES)
-    end
-
-    def hashid
-      suffix = Hashids.new(created_at.to_f.to_s, 4, CodeHashids::CODE_CHARSET).encode(id.to_s)
-      ['O', suffix].compact.join
     end
 
     private

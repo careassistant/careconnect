@@ -74,6 +74,12 @@ module Assistant
         resolve_chat_record(account:, parent:) do |record|
           input_values, = partition_inputs(kwargs)
           apply_configuration(record, input_values:, persist_instructions: false)
+          if record.previously_new_record?
+            record.with_instructions(
+              TOON_PROMPT,
+              append: true
+            )
+          end
           record
         end
       end

@@ -2,22 +2,24 @@
 
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
-    travel_to Time.zone.local(2026, 4, 05, 10, 0, 0) do
+    travel_to Time.zone.local(2026, 4, 11, 10, 0, 0) do
       example.run
     end
   end
 
   after(:each) do |example|
-    Rails.logger.info { chat_messages_tool_calls.join("\n") } if example.exception
+    Rails.logger.info { chat_all_messages_and_tool_calls.join("\n") } if example.exception
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
   context "creating pro" do
     it "creates the provider/pro" do
       expect do
-        ask('create new pro')
-        ask('juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01')
-        ask('yes')
+        env_llm_provider(:MISTRAL) do
+          ask('create new pro')
+          ask('juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01')
+          ask('yes')
+        end
       end.to change(Provider::Profile, :count).by(1)
     end
   end
@@ -222,6 +224,46 @@ RSpec.shared_examples "chat ai conversations" do
       end
       in_session.reload
       expect(in_session).to be_status_occured
+    end
+  end
+
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:9]'
+  context "add product/services to order" do
+    let!(:service) { create(:catalog_service) }
+    let!(:product) { create(:catalog_product) }
+
+    let!(:order) do
+      create(:commerce_order, :checking_out, :with_service_item).tap do |o|
+        o.update_column(:receipt_number, "ORD-2026-0001")
+      end
+    end
+
+    it "add a service to order", :travel_to_morning do
+      env_llm_provider(:MISTRAL) do
+        expect(order).to be_checking_out
+
+        ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
+
+        order.reload
+        expect(order.line_items).to be_exists(catalog_item: service)
+      end
+    end
+
+    it "add or remove a product to order", :travel_to_morning do
+      env_llm_provider(:MISTRAL) do
+        expect(order).to be_checking_out
+
+        ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
+
+        order.reload
+        expect(order.line_items).to be_exists(catalog_item: product)
+        item = order.line_items.find_by(catalog_item: product)
+        expect(item.unit_qty).to eq(3)
+
+        ask("remove #{product.name} #{product.sku} to #{order.receipt_number}")
+        order.reload
+        expect(order.line_items).not_to be_exists(catalog_item: product)
+      end
     end
   end
 end

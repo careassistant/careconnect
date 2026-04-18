@@ -4,4 +4,10 @@ namespace :api do
   namespace :assistant do
     resources :messages, only: [:index]
   end
+
+  resources :orders, only: [:index, :destroy] do
+    resources :line_items, only: [:destroy], module: :orders
+  end
+
+  resources :invoices, only: [:create, :show]
 end

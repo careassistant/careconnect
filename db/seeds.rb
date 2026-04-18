@@ -78,3 +78,16 @@ create(:catalog_product, name: 'Pomade', price: Money.new(350_00))
 create(:catalog_product, name: 'Comb', price: Money.new(350_00))
 create(:catalog_product, name: 'Shaving Cream', price: Money.new(150_00))
 create(:catalog_product, name: 'Razer', price: Money.new(1350_00))
+
+create(:commerce_order, :with_service_item, :checking_out, customer: create(:customer_record))
+
+Commerce::Order
+  .where(
+    id: [
+      create(:commerce_order, :with_service_item, :checking_out, customer: create(:customer_record)),
+      create(:commerce_order, :with_service_item, :checking_out, customer: create(:customer_record))
+    ].map(&:id)
+  )
+  .issue_invoice(recipient: create(:customer_record))
+  .dispatch_inbound
+  .payments.in_full_cash!

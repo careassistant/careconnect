@@ -376,29 +376,29 @@ RSpec.describe Commerce::Order, type: :model do
       order.reload
     end
 
-    context "two orders for the same customer" do
+    context "two orders for the same customer with explicit recipient" do
       let(:customer) { create(:customer_record) }
       let!(:order_one) { build_order_with_item(customer) }
       let!(:order_two) { build_order_with_item(customer) }
 
       it "creates a single invoice" do
         expect do
-          Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+          Commerce::Order.issue_invoice([order_one, order_two], recipient: customer).dispatch_inbound
         end.to change(Commerce::Invoice, :count).by(1)
       end
 
       it "assigns the same invoice_id to both orders" do
-        Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        Commerce::Order.issue_invoice([order_one, order_two], recipient: customer).dispatch_inbound
         expect(order_one.reload.invoice_id).to eq(order_two.reload.invoice_id)
       end
 
       it "sets the customer as recipient" do
-        invoice = Commerce::Order.issue_invoice([order_one, order_two]).dispatch_inbound
+        invoice = Commerce::Order.issue_invoice([order_one, order_two], recipient: customer).dispatch_inbound
         expect(invoice.recipient).to eq(customer)
       end
     end
 
-    context "two orders for different customers" do
+    context "two orders for different customers invoiced separately" do
       let(:customer_a) { create(:customer_record) }
       let(:customer_b) { create(:customer_record) }
       let!(:order_a) { build_order_with_item(customer_a) }
@@ -406,20 +406,141 @@ RSpec.describe Commerce::Order, type: :model do
 
       it "creates two separate invoices" do
         expect do
-          Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+          order_a.issue_invoice.dispatch_inbound
+          order_b.issue_invoice.dispatch_inbound
         end.to change(Commerce::Invoice, :count).by(2)
       end
 
       it "assigns different invoice_ids to each order" do
-        Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        order_a.issue_invoice.dispatch_inbound
+        order_b.issue_invoice.dispatch_inbound
         expect(order_a.reload.invoice_id).not_to eq(order_b.reload.invoice_id)
       end
 
-      it "returns an array of invoices" do
-        result = Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
-        expect(result).to be_an(Array)
-        expect(result.size).to eq(2)
+      it "raises ArgumentError when passing multiple orders without a recipient" do
+        expect do
+          Commerce::Order.issue_invoice([order_a, order_b]).dispatch_inbound
+        end.to raise_error(ArgumentError, "recipient required for multi-order invoices")
       end
+    end
+  end
+
+  describe "line_items.add" do
+    before { order.save! }
+
+    context "with a fixed amount service item" do
+      let(:item) do
+        {
+          "kind" => "service",
+          "amount" => {"unit_price" => Money.new(5_000)},
+          "unit_qty" => 3
+        }
+      end
+
+      it "builds a fixed service line item with correct amount" do
+        record = order.line_items.add(item)
+        expect(record).to be_service
+        expect(record).to be_fixed
+        expect(record.unit_price).to eq(Money.new(5_000))
+        expect(record.unit_qty).to eq(3)
+        expect(record.amount).to eq(Money.new(15_000))
+      end
+
+      it "generates a default description from kind and signed_amount" do
+        record = order.line_items.add(item)
+        expect(record.description).to eq("service #{record.signed_amount}")
+      end
+
+      it "uses a custom description when provided" do
+        record = order.line_items.add(item.merge("description" => "Haircut"))
+        expect(record.description).to eq("Haircut")
+      end
+
+      it "converts a raw integer unit_price to a Money object" do
+        raw_item = item.merge("amount" => {"unit_price" => 5_000})
+        record = order.line_items.add(raw_item)
+        expect(record.unit_price).to be_a(Money)
+        expect(record.unit_price).to eq(Money.new(5_000))
+      end
+    end
+
+    context "with a percentage tax item" do
+      let(:item) do
+        {
+          "kind" => "tax",
+          "amount" => {"percent" => Money.new(12)}
+        }
+      end
+
+      it "builds a percentage tax line item" do
+        record = order.line_items.add(item)
+        expect(record).to be_tax
+        expect(record).to be_percentage
+        expect(record.unit_price).to eq(Money.new(12))
+      end
+
+      it "defaults unit_qty to 1" do
+        record = order.line_items.add(item)
+        expect(record.unit_qty).to eq(1)
+      end
+
+      it "generates a default description with percentage display" do
+        record = order.line_items.add(item)
+        expect(record.description).to eq("tax #{record.percentage_display}")
+      end
+
+      it "uses a custom description when provided" do
+        record = order.line_items.add(item.merge("description" => "VAT 12%"))
+        expect(record.description).to eq("VAT 12%")
+      end
+    end
+
+    context "with a fixed discount item" do
+      let(:item) do
+        {
+          "kind" => "discount",
+          "amount" => {"unit_price" => Money.new(1_000)}
+        }
+      end
+
+      it "builds a credit-direction discount" do
+        record = order.line_items.add(item)
+        order.save!
+        record.reload
+        expect(record).to be_discount
+        expect(record).to be_credit
+      end
+
+      it "computes the correct signed_amount" do
+        record = order.line_items.add(item)
+        expect(record.amount).to eq(Money.new(1_000))
+      end
+    end
+
+    context "with a percentage discount item" do
+      let(:item) do
+        {
+          "kind" => "discount",
+          "amount" => {"percent" => Money.new(10)}
+        }
+      end
+
+      it "builds a percentage discount line item" do
+        record = order.line_items.add(item)
+        expect(record).to be_discount
+        expect(record).to be_percentage
+        expect(record.description).to include("discount")
+      end
+    end
+
+    it "persists the built record when the order is saved" do
+      item = {
+        "kind" => "service",
+        "amount" => {"unit_price" => Money.new(2_000)},
+        "description" => "Consultation"
+      }
+      order.line_items.add(item)
+      expect { order.save! }.to change(Commerce::OrderItem, :count).by(1)
     end
   end
 

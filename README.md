@@ -145,6 +145,12 @@ bundle exec rails db:seed
 bundle exec rails ruby_llm:load_models
 ```
 
+or
+
+```sh
+./bin/dbrebuild
+```
+
 Use this command to run the full suite of automated tests and lint checks:
 
 ```sh
@@ -188,7 +194,7 @@ bundle exec good_job start
 ## ENV RERECORD_CASSETTES
 
 ```sh
-RERECORD_CASSETTES=1 bundle exec rspec --tag=deepseek spec/ai_agents/provider/operation_agent_spec.rb
+RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:9]'
 ```
 
 ## rspec bisect

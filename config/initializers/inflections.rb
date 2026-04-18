@@ -30,5 +30,6 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym "AI"
   inflect.acronym "LLM"
   inflect.acronym "SPA"
+  inflect.acronym "ID"
   inflect.uncountable %w[home]
 end

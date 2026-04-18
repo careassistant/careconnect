@@ -56,7 +56,7 @@ export function CheckingOutOrdersDropup({ orders, onCheckout }) {
             <Checkbox checked={selectedIds.has(order.id)} />
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-medium text-zinc-800 dark:text-zinc-100 truncate">
-                {order.customer?.["Name"] ?? "—"}
+                {order.customer?.["name"] ?? "—"}
               </span>
               <span className="block text-xs text-zinc-400 dark:text-zinc-500">{order.receipt_number}</span>
             </span>
@@ -77,8 +77,7 @@ export function CheckingOutOrdersDropup({ orders, onCheckout }) {
           type="button"
           disabled={selectedIds.size === 0}
           onClick={() => {
-              const existing = orderIds ? orderIds.split(',').map(Number) : []
-              const merged = [...new Set([...existing, ...selectedIds])]
+              const merged = [...new Set(selectedIds)]
               navigate(`/checkout/${merged.join(',')}`)
               onCheckout(selectedIds)
             }}

@@ -5,18 +5,14 @@ module Assistant
     def perform
       broadcast_to(
         current_tenant,
-        catalog_services
+        catalog_products_and_services
       )
     end
 
-    def catalog_services
+    def catalog_products_and_services
       Jbuilder.new do |json|
-        json.catalog_services Catalog::Service.available do |service|
-          json.extract!(service, :id, :name, :description, :price)
-        end
-        json.catalog_products Catalog::Product.available do |service|
-          json.extract!(service, :id, :name, :description, :price)
-        end
+        json.catalog_products Catalog::Product.available.map(&:to_string_hash_chat)
+        json.catalog_services Catalog::Service.available.map(&:to_string_hash_chat)
       end.attributes!.with_indifferent_access
     end
   end

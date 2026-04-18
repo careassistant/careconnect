@@ -12,12 +12,15 @@ module Commerce
 
     class_methods do
       # NOTE: Returns a Dispatch service object (not yet executed). Call dispatch_inbound/dispatch_outbound to run.
-      def issue_invoice(collection = nil)
+      # When recipient: is given it overrides normal grouping (force_recipient). When collection is nil the
+      # guard inside Dispatch enforces that multi-order calls must supply a recipient.
+      def issue_invoice(collection = nil, recipient: nil)
         Dispatch.new(
           orders: collection.presence || all,
           recipient: @issue_invoice_to,
           commission_to: @approve_commission_to,
-          line_items_via: @invoice_line_items_via
+          line_items_via: @invoice_line_items_via,
+          force_recipient: recipient
         )
       end
 
@@ -40,6 +43,7 @@ module Commerce
       option :recipient
       option :commission_to
       option :line_items_via
+      option :force_recipient, default: proc {}
 
       # NOTE: customer/profile → business
       def dispatch_inbound
@@ -54,13 +58,18 @@ module Commerce
       private
 
       def to(direction)
+        orders_array = orders.to_a
+        if orders_array.size > 1 && force_recipient.nil?
+          raise ArgumentError, "recipient required for multi-order invoices"
+        end
+
         @direction = direction
         ApplicationRecord.transaction do
           # NOTE: group_by(&recipient) calls the method named by the symbol (e.g. :customer) on each order,
           # so all orders for the same customer/provider are merged into a single invoice.
-          invoices = orders
-            .group_by(&recipient)
-            .map { |rcpt, grp| create_invoice(rcpt, grp) }
+          # When force_recipient is set, all orders are billed to that single recipient instead.
+          groups   = force_recipient ? {force_recipient => orders_array} : orders_array.group_by(&recipient)
+          invoices = groups.map { |rcpt, grp| create_invoice(rcpt, grp) }
           # NOTE: Unwrap single-element array for ergonomic return (one order → one invoice, not an array).
           invoices.one? ? invoices.first : invoices
         end
@@ -78,7 +87,7 @@ module Commerce
           )
 
           build_invoice_items(invoice, all_line_items, orders)
-          finalize_invoice(invoice, orders)
+          issue_invoice(invoice, orders)
         end
       end
 
@@ -109,7 +118,7 @@ module Commerce
         end
       end
 
-      def finalize_invoice(invoice, orders)
+      def issue_invoice(invoice, orders)
         # NOTE: subtotal = only core items (services/products); total = all items including adjustments.
         invoice.update!(
           subtotal: invoice.invoice_items.select(&:core?).sum(&:signed_amount),
@@ -124,7 +133,7 @@ module Commerce
           o.update_columns(**cols)
         end
 
-        invoice
+        invoice.tap(&:issued!)
       end
     end
   end

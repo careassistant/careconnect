@@ -33,12 +33,12 @@ function ProviderRow({ provider }) {
         {isInSession && queue ? (
           <>
             <span className="block text-xs text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-              {queue["Customer full name"]}
+              {queue["customer_full_name"]}
               <span className="text-zinc-300 dark:text-zinc-600 mx-1">·</span>
-              {queue["Service"]}
+              {queue["service"]}
             </span>
             <span className="block text-[11px] text-teal-500 dark:text-teal-400 mt-0.5">
-              {queue["In Session since"] ? `Since ${formatTime(queue["In Session since"])}` : "In session"}
+              {queue["in_session_since"] ? `Since ${formatTime(queue["in_session_since"])}` : "In session"}
             </span>
           </>
         ) : (
@@ -50,7 +50,7 @@ function ProviderRow({ provider }) {
 
       {isInSession && queue && (
         <span className="flex-shrink-0 text-xs text-zinc-300 dark:text-zinc-600 mt-0.5">
-          #{queue["Position #"]}
+          #{queue["position"]}
         </span>
       )}
     </div>

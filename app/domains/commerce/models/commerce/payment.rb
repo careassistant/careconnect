@@ -2,6 +2,8 @@
 
 module Commerce
   class Payment < ApplicationRecord
+    include ToStringAttributes
+
     enum :method,
       {
         cash: "cash",
@@ -19,7 +21,19 @@ module Commerce
       },
       default: "pending"
 
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :method,
+        :tendered,
+        :change,
+        :amount
+      ]
+
     audited
+    monetize :tendered_cents, allow_nil: true
+    monetize :change_cents, allow_nil: true
+
     # NOTE: monetize validation constrains amount between 0 and the invoice's unpaid balance.
     # This prevents overpayment and enforces that each payment chips away at (or exactly covers)
     # the remaining balance. The :other_than 0 prevents zero-amount payments.
@@ -33,6 +47,9 @@ module Commerce
 
     belongs_to :invoice, class_name: "Commerce::Invoice"
 
+    validates :tendered_cents, :change_cents, presence: true, if: :cash?
+    validate :tendered_covers_amount, if: :cash?
+
     # NOTE: after_save (not after_create) so that re-completing a failed payment also triggers sync.
     # Only fires when completed — pending/cancelled/failed payments don't affect invoice status.
     after_save :sync_invoice_payment_status!, if: :completed?
@@ -44,6 +61,12 @@ module Commerce
 
     def refund_amount
       Money.zero(amount_currency)
+    end
+
+    def tendered_covers_amount
+      return unless tendered_cents && amount_cents
+
+      errors.add(:tendered_cents, "must be >= invoice amount") if tendered_cents < amount_cents
     end
 
     private
