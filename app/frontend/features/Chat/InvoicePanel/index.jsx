@@ -63,7 +63,7 @@ function ItemRow({ item }) {
   )
 }
 
-export function InvoicePage() {
+export function InvoicePanel() {
   const { invoiceId } = useParams()
   const navigate = useNavigate()
 

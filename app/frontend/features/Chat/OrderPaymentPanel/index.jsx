@@ -1,7 +1,7 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"
 import { PaymentStep } from "@/features/Chat/OrderCheckoutPanel/PaymentStep"
 
-export function PaymentPage() {
+export function OrderPaymentPanel() {
   const { orderIds } = useParams()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
