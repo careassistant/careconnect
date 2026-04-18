@@ -58,6 +58,10 @@ module Calendar
       - Required: #{Calendar.t(:queue_id)} from the waiting list and a #{Provider.t(:service)} description
       - Optional: #{Provider.t(:code)} — if not provided, any available #{Provider.t(:term)} will be assigned automatically
       - NEVER fabricate, guess, or invent a #{Provider.t(:code)}. If the user did not provide one, omit it.
+      - CONSTRAINT — #{Provider.t(:term)} name without a code: If the request contains a #{Provider.t(:term)} NAME but no #{Provider.t(:code)} (a code starting with "P"),
+        do NOT attempt to derive, guess, or construct a code from that name.
+        Return status "need feedback" and ask: "Please provide the #{Provider.t(:code)} for [name]."
+        Do not call start_session until a valid #{Provider.t(:code)} is supplied.
       - If you only have a #{Customer.t(:code)} or name but no #{Calendar.t(:queue_id)}, you MUST call the waiting list tool first to find the #{Calendar.t(:queue_id)}
       - NEVER pass a #{Customer.t(:code)} as the #{Calendar.t(:queue_id)} — they are different identifiers
       - Do NOT ask for confirmation — start the session immediately once you have the #{Calendar.t(:queue_id)} and #{Provider.t(:service)} description

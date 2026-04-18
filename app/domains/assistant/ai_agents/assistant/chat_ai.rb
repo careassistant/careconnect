@@ -120,12 +120,18 @@ module Assistant
          When the sub-agent finally returns "done" with a #{Customer.t(:code)}, immediately call the Calendar sub-agent to queue that code.
 
       Start-session workflow:
-      - When the user says "start session [name]", the name refers to the #{Customer.t(:term)} in the waiting list — NOT a #{Provider.t(:term)}.
-      - Do NOT route the name to the #{Provider.t(:term)} sub-agent. Route directly to the Calendar sub-agent.
+      - When the user says "start session [name]", the unqualified name refers to the #{Customer.t(:term)} in the waiting list — NOT a #{Provider.t(:term)}.
+      - Do NOT route the #{Customer.t(:term)} name to the #{Provider.t(:term)} sub-agent. Route it directly to the Calendar sub-agent.
       - The Calendar sub-agent will look up the waiting list by #{Customer.t(:term)} name to find the #{Calendar.t(:queue_id)}.
       - #{Provider.t(:code)} is optional — if not provided, any available #{Provider.t(:term)} will be assigned automatically.
       - The service description (e.g. "haircut", "consultation") is provided by the user — it is NOT a code to look up.
       - Do NOT route service descriptions to the #{Provider.t(:term)} sub-agent for lookup.
+      - If the user also supplies a #{Provider.t(:term)} NAME (not a #{Provider.t(:code)} starting with "P"), you MUST resolve it first:
+        1. Call the #{Provider.t(:term)} sub-agent to look up the #{Provider.t(:code)} for that name.
+        2. Once the #{Provider.t(:code)} is returned (status "done"), call the Calendar sub-agent with the #{Calendar.t(:queue_id)} lookup query, the resolved #{Provider.t(:code)}, and the service description.
+        Example: "start a Haircut session with Sharon for Jodie Considine"
+          → "Sharon" is the #{Customer.t(:term)} → route to Calendar directly for queue lookup
+          → "Jodie Considine" is a #{Provider.t(:term)} name, not a code → call #{Provider.t(:term)} sub-agent first to get the code, then include it in the Calendar call.
 
       Finish-session workflow:
       - When the user says "finish session [name]", the name refers to the #{Customer.t(:term)} currently in session — NOT a #{Provider.t(:term)}.
