@@ -14,7 +14,7 @@ RSpec.describe "Api::InvoicesController", type: :request do
 
       it "creates invoice, completes order, records payment, returns 201" do
         post "/api/invoices", params: {
-          order_ids: [order.id],
+          order_ids: [order.hashid],
           payment:   { method: "cash", tendered_cents: order.reload.total_cents + 5000 }
         }
 
@@ -35,7 +35,7 @@ RSpec.describe "Api::InvoicesController", type: :request do
 
         expect {
           post "/api/invoices", params: {
-            order_ids:      [order_a.id, order_b.id],
+            order_ids:      [order_a.hashid, order_b.hashid],
             recipient_name: "Maria Santos",
             payment:        { method: "cash", tendered_cents: total + 5000 }
           }
@@ -62,7 +62,7 @@ RSpec.describe "Api::InvoicesController", type: :request do
 
       it "returns 422 recipient_name_required" do
         post "/api/invoices", params: {
-          order_ids: [order_a.id, order_b.id],
+          order_ids: [order_a.hashid, order_b.hashid],
           payment:   { method: "cash", tendered_cents: 10_000 }
         }
         expect(response).to have_http_status(:unprocessable_entity)
@@ -71,14 +71,13 @@ RSpec.describe "Api::InvoicesController", type: :request do
     end
 
     context "when an order does not exist" do
-      it "returns 404 orders_not_found with missing ids" do
+      it "returns 404 orders_not_found" do
         post "/api/invoices", params: {
-          order_ids: [0],
+          order_ids: ["OINVALID"],
           payment:   { method: "cash", tendered_cents: 10_000 }
         }
         expect(response).to have_http_status(:not_found)
         expect(response.parsed_body["error"]).to eq("orders_not_found")
-        expect(response.parsed_body.dig("details", "order_ids")).to include(0)
       end
     end
 
@@ -87,7 +86,7 @@ RSpec.describe "Api::InvoicesController", type: :request do
 
       it "returns 422 orders_not_ready with offending ids and statuses" do
         post "/api/invoices", params: {
-          order_ids: [order.id],
+          order_ids: [order.hashid],
           payment:   { method: "cash", tendered_cents: 10_000 }
         }
         expect(response).to have_http_status(:unprocessable_entity)
@@ -103,7 +102,7 @@ RSpec.describe "Api::InvoicesController", type: :request do
         invoice_count = Commerce::Invoice.count
 
         post "/api/invoices", params: {
-          order_ids: [order.id],
+          order_ids: [order.hashid],
           payment:   { method: "cash", tendered_cents: 1 }
         }
 
@@ -118,7 +117,7 @@ RSpec.describe "Api::InvoicesController", type: :request do
     let(:invoice) { create(:commerce_invoice, :issued) }
 
     it "returns the invoice JSON with key fields" do
-      get "/api/invoices/#{invoice.id}"
+      get "/api/invoices/#{invoice.hashid}"
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body

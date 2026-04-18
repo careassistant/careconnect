@@ -26,7 +26,7 @@ module Api
       def set_line_item
         return unless @order
 
-        @line_item = @order.line_items.find(params[:id])
+        @line_item = @order.line_items.find_by_hashid(params[:id])
       rescue ActiveRecord::RecordNotFound
         render_error(:line_item_not_found, :not_found)
       end

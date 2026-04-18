@@ -15,7 +15,7 @@ RSpec.describe "Api::Orders::LineItemsController", type: :request do
 
       it "destroys the item and returns 204" do
         expect {
-          delete "/api/orders/#{order.id}/line_items/#{item_one.id}"
+          delete "/api/orders/#{order.hashid}/line_items/#{item_one.hashid}"
         }.to change { order.line_items.reload.count }.by(-1)
 
         expect(response).to have_http_status(:no_content)
@@ -36,7 +36,7 @@ RSpec.describe "Api::Orders::LineItemsController", type: :request do
       let!(:other_item) { create(:commerce_order_item, :service, order: other_order) }
 
       it "returns 404 line_item_not_found" do
-        delete "/api/orders/#{order.id}/line_items/#{other_item.id}"
+        delete "/api/orders/#{order.hashid}/line_items/#{other_item.hashid}"
         expect(response).to have_http_status(:not_found)
         expect(response.parsed_body["error"]).to eq("line_item_not_found")
       end
@@ -51,7 +51,7 @@ RSpec.describe "Api::Orders::LineItemsController", type: :request do
 
       it "returns 422 order_not_modifiable" do
         item = order_with_item.line_items.first
-        delete "/api/orders/#{order_with_item.id}/line_items/#{item.id}"
+        delete "/api/orders/#{order_with_item.hashid}/line_items/#{item.hashid}"
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.parsed_body["error"]).to eq("order_not_modifiable")
       end
@@ -63,7 +63,7 @@ RSpec.describe "Api::Orders::LineItemsController", type: :request do
 
       it "returns 422 last_item and does not destroy the item" do
         expect {
-          delete "/api/orders/#{order.id}/line_items/#{only_item.id}"
+          delete "/api/orders/#{order.hashid}/line_items/#{only_item.hashid}"
         }.not_to change { order.line_items.reload.count }
 
         expect(response).to have_http_status(:unprocessable_entity)

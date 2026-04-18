@@ -7,23 +7,23 @@ module Commerce
     class_methods do
 
       def hashid(salt:, length: 4, prefix: nil, code_charset: "ABDEFGHJKLMNQRSTUVWXYZ123456789")
-        hashid_salt = Organization.current.hashid_salt('Order')
+        hashids = Hashids.new(Organization.current.hashid_salt('Order'), length, code_charset)
+
         define_method :"hashid" do
           [
             prefix.is_a?(String) ? prefix : (prefix.respond_to?(:call) ? prefix.call(self) : nil),
-            Hashids.new(
-              hashid_salt,
-              length,
-              code_charset
-            ).encode(id.to_s)
+            hashids.encode(id.to_s)
           ].compact.join
         end
 
-        define_singleton_method(:find_by_hashid) do |value|
+        define_singleton_method(:find_by_hashid) do |values|
           sep = prefix.is_a?(String) ? prefix : (prefix.respond_to?(:call) ? prefix.call : nil)
-          encoded = value.split(sep, 2).last
-          id = Hashids.new(hashid_salt, length, code_charset).decode(encoded).first
-          find(id)
+
+          decoded_ids = Array(values).map { |value|
+            hashids.decode(value.split(sep, 2).last).first
+          }
+
+          decoded_ids.one? ? find(decoded_ids.first) : find(decoded_ids)
         end
       end
     end

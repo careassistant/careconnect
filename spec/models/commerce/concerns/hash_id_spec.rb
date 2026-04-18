@@ -25,8 +25,19 @@ RSpec.describe Commerce::HashID, type: :model do
   end
 
   describe ".find_by_hashid" do
-    it "round-trips: decodes back to the original order" do
-      expect(Commerce::Order.find_by_hashid(order.hashid)).to eq(order)
+    context "with a single hashid string" do
+      it "round-trips: decodes back to the original order" do
+        expect(Commerce::Order.find_by_hashid(order.hashid)).to eq(order)
+      end
+    end
+
+    context "with an array of hashids" do
+      let(:order_b) { create(:commerce_order, customer: customer) }
+
+      it "returns all matching orders" do
+        results = Commerce::Order.find_by_hashid([order.hashid, order_b.hashid])
+        expect(results).to contain_exactly(order, order_b)
+      end
     end
   end
 
