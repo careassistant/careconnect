@@ -141,19 +141,19 @@ function AccountDropdown({ collapsed }: { collapsed: boolean }) {
           <Cog6ToothIcon />
           <DropdownLabel>Settings</DropdownLabel>
         </DropdownItem>
-        <DropdownDivider />
-        <SidebarHeading>Theme</SidebarHeading>
-        <DropdownItem onClick={() => setTheme("light")}>
-          <SunIcon />
-          <DropdownLabel>Light{theme === "light" ? " ✓" : ""}</DropdownLabel>
-        </DropdownItem>
-        <DropdownItem onClick={() => setTheme("dark")}>
-          <MoonIcon />
-          <DropdownLabel>Dark{theme === "dark" ? " ✓" : ""}</DropdownLabel>
-        </DropdownItem>
-        <DropdownItem onClick={() => setTheme("system")}>
-          <DropdownLabel>System{theme === "system" ? " ✓" : ""}</DropdownLabel>
-        </DropdownItem>
+        {/* <DropdownDivider /> */}
+        {/* <SidebarHeading>Theme</SidebarHeading> */}
+        {/* <DropdownItem onClick={() => setTheme("light")}> */}
+        {/*   <SunIcon /> */}
+        {/*   <DropdownLabel>Light{theme === "light" ? " ✓" : ""}</DropdownLabel> */}
+        {/* </DropdownItem> */}
+        {/* <DropdownItem onClick={() => setTheme("dark")}> */}
+        {/*   <MoonIcon /> */}
+        {/*   <DropdownLabel>Dark{theme === "dark" ? " ✓" : ""}</DropdownLabel> */}
+        {/* </DropdownItem> */}
+        {/* <DropdownItem onClick={() => setTheme("system")}> */}
+        {/*   <DropdownLabel>System{theme === "system" ? " ✓" : ""}</DropdownLabel> */}
+        {/* </DropdownItem> */}
         <DropdownDivider />
         <DropdownItem onClick={signOut}>
           <DropdownLabel>Sign out</DropdownLabel>
