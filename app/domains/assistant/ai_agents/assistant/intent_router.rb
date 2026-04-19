@@ -51,7 +51,7 @@ module Assistant
     def calendar_walk_in?(domain)
       domain == :calendar &&
         @message.match?(/\bstart\b.+\bsession\b/i) &&
-        !@message.match?(/#[A-Za-z0-9]{4,}/)
+        !@message.match?(/#(?![PC])[A-Za-z0-9]{4,}/i)
     end
 
     def parse_content(message)

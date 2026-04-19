@@ -91,6 +91,22 @@ module Assistant
 
         it { is_expected.to be_routed }
       end
+
+      context "when message is a walk-in with a pro code (#P... present but no queue ID)" do
+        let(:message) { "start a Haircut session with juan for Qen Empaces #P23NQ" }
+
+        before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
+
+        it { is_expected.not_to be_routed }
+      end
+
+      context "when message is a walk-in with a customer code (#C... present but no queue ID)" do
+        let(:message) { "start haircut session for #CZ78J" }
+
+        before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
+
+        it { is_expected.not_to be_routed }
+      end
     end
 
     describe "#execute" do

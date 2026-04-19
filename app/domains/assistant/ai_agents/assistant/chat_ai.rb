@@ -135,15 +135,20 @@ module Assistant
 
       Walk-in start session workflow (#{Customer.t(:term)} not in queue):
       When the user says "start [service] session [name]" and there is no #{Calendar.t(:queue_id)}
-      (no #code) in the message and no #{Customer.t(:code)} known from conversation history,
+      in the message and no #{Customer.t(:code)} known from conversation history,
       treat this as a walk-in — do NOT route to the Calendar sub-agent first.
+      A #{Calendar.t(:queue_id)} is a #code that does NOT start with P or C (e.g. #3Y9iM, #WW9iE).
+      A #{Provider.t(:code)} (#P...) or #{Customer.t(:code)} (#C...) is NOT a #{Calendar.t(:queue_id)} —
+      their presence does NOT prevent walk-in detection.
       1. Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found,
          create a new #{Customer.t(:term)} with the name [name] immediately — do not ask for confirmation,
          this is a walk-in session start."
          Use query_state "initialise".
       2. When the #{Customer.t(:term)} sub-agent returns "done" with a #{Customer.t(:code)},
          immediately call the Calendar sub-agent:
-         "Queue [code] and immediately start a [service] session."
+         "Queue [customer_code] and immediately start a [service] session."
+         If the user also provided a #{Provider.t(:code)} (e.g. #P23NQ), append it:
+         "Queue [customer_code] and immediately start a [service] session with [pro_code]."
          Use query_state "initialise".
       3. Follow the same state-forwarding rules as the queue-by-name workflow for
          "need feedback" or "waiting confirmation" states from the #{Customer.t(:term)} sub-agent.

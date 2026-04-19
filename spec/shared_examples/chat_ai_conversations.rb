@@ -207,7 +207,7 @@ RSpec.shared_examples "chat ai conversations" do
 
     it "starts the session for a new walk-in customer", :travel_to_morning do
       env_llm_provider(:MISTRAL) do
-        ask("start haircut session juan")
+        ask("start a Haircut session with juan for #{pro.name} ##{pro.code}")
       end
       expect(Calendar::Event.status_in_session.count).to eq(1)
       expect(Customer::Record.browse.size).to eq(1)

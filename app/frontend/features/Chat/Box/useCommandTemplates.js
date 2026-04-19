@@ -5,9 +5,32 @@ import { useCareApp, filterCustomersByBookings, filterProvidersByAvailability } 
 const console_log = create_console_log(false, 'use-command-templates')
 
 function waitingCustomersCommandTemplates({ waiting_customers, services, available_providers }) {
-  if (waiting_customers.length == 0) return []
+  const walk_in_customers = [
+    {
+      segments: [
+        { type: "literal", text: "start a " },
+        { type: "slot", name: "service", options: services.map(service => [service.name].join(' ')).toJS() },
+        { type: "literal", text: " session with " },
+        {
+          type: "slot",
+          name: "new customer name",
+          options: [],
+          freeform: true
+        },
+        { type: "literal", text: " for " },
+        {
+          type: "slot",
+          name: "provider",
+          options: available_providers
+        },
+      ]
+    }
+  ]
+
+  if (waiting_customers.length == 0) return (walk_in_customers)
 
   return ([
+    ...walk_in_customers,
     {
       segments: [
         { type: "literal", text: "start a " },

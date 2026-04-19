@@ -124,22 +124,28 @@ http_interactions:
         \"Jodie Considine\" is a Professional name, not a code → call Professional
         sub-agent first to get the code, then include it in the Calendar call.\n\nWalk-in
         start session workflow (Customer not in queue):\nWhen the user says \"start
-        [service] session [name]\" and there is no Queue ID\n(no #code) in the message
-        and no Customer code known from conversation history,\ntreat this as a walk-in
-        — do NOT route to the Calendar sub-agent first.\n1. Call the Customer sub-agent:
-        \"Find Customer [name]. If not found,\n   create a new Customer with the name
-        [name] immediately — do not ask for confirmation,\n   this is a walk-in session
-        start.\"\n   Use query_state \"initialise\".\n2. When the Customer sub-agent
-        returns \"done\" with a Customer code,\n   immediately call the Calendar sub-agent:\n   \"Queue
-        [code] and immediately start a [service] session.\"\n   Use query_state \"initialise\".\n3.
-        Follow the same state-forwarding rules as the queue-by-name workflow for\n   \"need
-        feedback\" or \"waiting confirmation\" states from the Customer sub-agent.\n   IMPORTANT:
-        When the Calendar sub-agent returns \"done\", the workflow is FINISHED.\n   Do
-        NOT make any further sub-agent calls — STOP and return the Calendar sub-agent''s
-        response.\n\nFinish-session workflow:\n- When the user says \"finish session
-        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
-        Do NOT route the name to the Professional or Customer sub-agent. Route directly
-        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        [service] session [name]\" and there is no Queue ID\nin the message and no
+        Customer code known from conversation history,\ntreat this as a walk-in —
+        do NOT route to the Calendar sub-agent first.\nA Queue ID is a #code that
+        does NOT start with P or C (e.g. #3Y9iM, #WW9iE).\nA Profile code (#P...)
+        or Customer code (#C...) is NOT a Queue ID —\ntheir presence does NOT prevent
+        walk-in detection.\n1. Call the Customer sub-agent: \"Find Customer [name].
+        If not found,\n   create a new Customer with the name [name] immediately —
+        do not ask for confirmation,\n   this is a walk-in session start.\"\n   Use
+        query_state \"initialise\".\n2. When the Customer sub-agent returns \"done\"
+        with a Customer code,\n   immediately call the Calendar sub-agent:\n   \"Queue
+        [customer_code] and immediately start a [service] session.\"\n   If the user
+        also provided a Profile code (e.g. #P23NQ), append it:\n   \"Queue [customer_code]
+        and immediately start a [service] session with [pro_code].\"\n   Use query_state
+        \"initialise\".\n3. Follow the same state-forwarding rules as the queue-by-name
+        workflow for\n   \"need feedback\" or \"waiting confirmation\" states from
+        the Customer sub-agent.\n   IMPORTANT: When the Calendar sub-agent returns
+        \"done\", the workflow is FINISHED.\n   Do NOT make any further sub-agent
+        calls — STOP and return the Calendar sub-agent''s response.\n\nFinish-session
+        workflow:\n- When the user says \"finish session [name]\", the name refers
+        to the Customer currently in session — NOT a Professional.\n- Do NOT route
+        the name to the Professional or Customer sub-agent. Route directly to the
+        Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
         list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
         sub-agent call, STOP and return the response — UNLESS a multi-step Calendar
         workflow requires a follow-up call (see above). Commerce is never part of
@@ -165,7 +171,7 @@ http_interactions:
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"start
-        haircut session juan"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--planner","description":"Multi-domain
+        a Haircut session with juan for Qen Empaces #P23NQ"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--planner","description":"Multi-domain
         workflow planner. Use when the request requires 3 or more independent sub-agent
         operations across different domains, or a conditional multi-step sequence
         that cannot be expressed as the existing queue-by-name workflow (Customer
@@ -225,7 +231,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 12:22:05 GMT
+      - Sun, 19 Apr 2026 21:42:18 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -233,34 +239,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da5b0-dab0-794f-92ff-2f81d58b0ae2'
+      - '019da7b1-c016-7b04-b6af-7604508b40a9'
       X-Kong-Request-Id:
-      - '019da5b0-dab0-794f-92ff-2f81d58b0ae2'
+      - '019da7b1-c016-7b04-b6af-7604508b40a9'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1995983'
+      - '1976357'
       X-Ratelimit-Tokens-Query-Cost:
-      - '4017'
+      - '103'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '149'
+      - '137'
       X-Envoy-Upstream-Service-Time:
-      - '1084'
+      - '943'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1088'
+      - '952'
       X-Kong-Proxy-Latency:
-      - '13'
+      - '16'
       Set-Cookie:
-      - __cf_bm=ogDQ7IAQ9QUpoJQB.X7RUBiAoTY2JJSuUxx7mhII5dU-1776601324.052207-1.0.1.1-HtD.cYQfirrMS1QGtthuansei1YG_eYZv8YVfKaDTCwLBCqShtBMBDVM3vt6To8ARKeHOGVJ0jPS3n3cXGsbIIatizDBvYVU6gGYRVr1hdw2UbceUGyOf3rZhxQ8RFf8;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 12:52:05
+      - __cf_bm=g0NI9XJa7lGpqmDdjXpUzbInrWIN7dR8A4NtSy2r0Pg-1776634937.2215798-1.0.1.1-AS73EX4LQ6gHLjBh7XtIoUifnbVka4NAIhlJnj4on28Ohp0Qzgj1s3EO81Lrd4E22T1R90_L6SN6MAzegndsm6Qjlur3FotvBL6ZlMX67nnQefIRPYQ0b2QZJMzVnn9z;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 22:12:18
         GMT
-      - _cfuvid=CBq4ySFi.yLeG9lP6D2XkQ4xTrByxDAtIH2TILoJDR0-1776601324.052207-1.0.1.1-7o_rGW8_Xpo0QIFhJSPWzCEeNxJ49SaBPeIoCthJuz4;
+      - _cfuvid=1o5TxucdzGfz3tJpwPcPniZxuZ9mLLTO0WdY5t9sW1I-1776634937.2215798-1.0.1.1-VmVMxI6Xt.QnmhZTmZJW9uY3tSfJtdc.MbvHudXl5Uk;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -269,13 +275,13 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eebdf635d47e6aa-HKG
+      - 9eef14059cd4fec4-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6ImVmNDNiOGY5NzYzMTQzZjQ5YWQ3OGIyOThmMWFkNWZmIiwiY3JlYXRlZCI6MTc3NjYwMTMyNCwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjM5NjQsInRvdGFsX3Rva2VucyI6NDAxNywiY29tcGxldGlvbl90b2tlbnMiOjUzLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpbeyJpZCI6ImNhOXJBSWdLMiIsImZ1bmN0aW9uIjp7Im5hbWUiOiJjdXN0b21lci0tc3ViX2FnZW50IiwiYXJndW1lbnRzIjoie1wicXVlcnlcIjogXCJGaW5kIEN1c3RvbWVyIGp1YW4uIElmIG5vdCBmb3VuZCwgY3JlYXRlIGEgbmV3IEN1c3RvbWVyIHdpdGggdGhlIG5hbWUganVhbiBpbW1lZGlhdGVseSDigJQgZG8gbm90IGFzayBmb3IgY29uZmlybWF0aW9uLCB0aGlzIGlzIGEgd2Fsay1pbiBzZXNzaW9uIHN0YXJ0LlwiLCBcInF1ZXJ5X3N0YXRlXCI6IFwiaW5pdGlhbGlzZVwifSJ9LCJpbmRleCI6MH1dLCJjb250ZW50IjoiIn19XX0=
+        eyJpZCI6IjNiMDJiZGMxNDYyMDRhODVhNmJiYWFiNTZlODk4YTcyIiwiY3JlYXRlZCI6MTc3NjYzNDkzNywibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjQwNzgsInRvdGFsX3Rva2VucyI6NDEzMSwiY29tcGxldGlvbl90b2tlbnMiOjUzLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NDAyOH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpbeyJpZCI6IjVnR3VOeWM1dyIsImZ1bmN0aW9uIjp7Im5hbWUiOiJjdXN0b21lci0tc3ViX2FnZW50IiwiYXJndW1lbnRzIjoie1wicXVlcnlcIjogXCJGaW5kIEN1c3RvbWVyIGp1YW4uIElmIG5vdCBmb3VuZCwgY3JlYXRlIGEgbmV3IEN1c3RvbWVyIHdpdGggdGhlIG5hbWUganVhbiBpbW1lZGlhdGVseSDigJQgZG8gbm90IGFzayBmb3IgY29uZmlybWF0aW9uLCB0aGlzIGlzIGEgd2Fsay1pbiBzZXNzaW9uIHN0YXJ0LlwiLCBcInF1ZXJ5X3N0YXRlXCI6IFwiaW5pdGlhbGlzZVwifSJ9LCJpbmRleCI6MH1dLCJjb250ZW50IjoiIn19XX0=
   recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
 - request:
     method: post
@@ -300,7 +306,7 @@ http_interactions:
         Customer records created today\n- Display matching Customer records clearly\n-
         If multiple records are found, list all results\n- If no record is found,
         inform the user and suggest refining the search criteria\n- When filtering
-        by created date, the maximum lookback is 6 months (2025-10-19); reject requests
+        by created date, the maximum lookback is 6 months (2025-10-20); reject requests
         beyond this range\n\nCreating a new Customer record — follow these steps in
         order:\n1. The only required field is First name.\n   Optional fields: Last
         name, Address, Email, Mobile number, Birthday.\n   Do NOT ask for optional
@@ -361,7 +367,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 12:22:06 GMT
+      - Sun, 19 Apr 2026 21:42:19 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -369,34 +375,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da5b0-e0c4-737d-9e88-43f24d1045cb'
+      - '019da7b1-c607-719e-860d-525c1e59c3d9'
       X-Kong-Request-Id:
-      - '019da5b0-e0c4-737d-9e88-43f24d1045cb'
+      - '019da7b1-c607-719e-860d-525c1e59c3d9'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1994653'
+      - '1976466'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1330'
+      - '75'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '148'
+      - '136'
       X-Envoy-Upstream-Service-Time:
-      - '573'
+      - '506'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '573'
+      - '507'
       X-Kong-Proxy-Latency:
-      - '10'
+      - '11'
       Set-Cookie:
-      - __cf_bm=fsQAmCU7iSuibi6DIZnmLwelUJJPKij.Pb52HizLQ4w-1776601325.626635-1.0.1.1-hx23UFYJai7xlhvDlL3ogNrZx16GuC6JlSBeAKnNqJKTcN40sl39P7Cq2PmjzMA980YNAoIF2cGbu2FLajjeTcJ6v9zxY9tXeNGsUknouItOOgo_YVgDUiX.X9evvdA6;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 12:52:06
+      - __cf_bm=XQMqDQRgq7R6s01YI007Qx3LKFNW07rB_SRtMECl0SE-1776634938.6715195-1.0.1.1-KwIl4s3hZZTZZeSE5O_y5XwxGV.u6bbaoWyQAxtQaWTHMyq3.3NqyslNniTkzToe3AMsgtkIMBmdALKg3uGfMPA1oL7bqfGfiqwLuyFjFxZYIyPUeAJNmrGKs4B779mL;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 22:12:19
         GMT
-      - _cfuvid=OHl_FJk.7v_8Z84R7VIpCML4lSGZT4_itoBe8HSDIIQ-1776601325.626635-1.0.1.1-pywRmFFLaegS7lzl0qGe2.xNTIHL8rgD97jNaN5aHzs;
+      - _cfuvid=6Qwj._FDfOt3DhF7P8Kfe2cSqbJpe34Pjg.9P2csmo0-1776634938.6715195-1.0.1.1-ysBfv232Yu4pUUD4IRezrKi40pIOb1KxGAe8zBt5SaE;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -405,12 +411,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eebdf6d2e93fec0-MNL
+      - 9eef140ebc28fec0-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"a831e9d40df24c0da5f03f5a7663ab28","created":1776601325,"model":"mistral-large-latest","usage":{"prompt_tokens":1313,"total_tokens":1330,"completion_tokens":17,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"k00ebfnMW","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":
+      string: '{"id":"412361328ad44a70b696bf611214766e","created":1776634938,"model":"mistral-large-latest","usage":{"prompt_tokens":1313,"total_tokens":1330,"completion_tokens":17,"prompt_tokens_details":{"cached_tokens":1255}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"PimrQD2OR","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":
         \"juan\"}"},"index":0}],"content":""}}]}'
   recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
 - request:
@@ -436,7 +442,7 @@ http_interactions:
         Customer records created today\n- Display matching Customer records clearly\n-
         If multiple records are found, list all results\n- If no record is found,
         inform the user and suggest refining the search criteria\n- When filtering
-        by created date, the maximum lookback is 6 months (2025-10-19); reject requests
+        by created date, the maximum lookback is 6 months (2025-10-20); reject requests
         beyond this range\n\nCreating a new Customer record — follow these steps in
         order:\n1. The only required field is First name.\n   Optional fields: Last
         name, Address, Email, Mobile number, Birthday.\n   Do NOT ask for optional
@@ -460,8 +466,8 @@ http_interactions:
         the point, avoid unnecessary elaboration\n---\n\nBe concise. Respond in as
         few words as possible while still being helpful.\n"},{"role":"user","content":"Find
         Customer juan. If not found, create a new Customer with the name juan immediately
-        — do not ask for confirmation, this is a walk-in session start."},{"role":"assistant","content":"","tool_calls":[{"id":"k00ebfnMW","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"juan\"}"}}]},{"role":"tool","content":"Failure:
-        No matching Customer record found","tool_call_id":"k00ebfnMW"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
+        — do not ask for confirmation, this is a walk-in session start."},{"role":"assistant","content":"","tool_calls":[{"id":"PimrQD2OR","type":"function","function":{"name":"customer--chat_agent--tools--find","arguments":"{\"name\":\"juan\"}"}}]},{"role":"tool","content":"Failure:
+        No matching Customer record found","tool_call_id":"PimrQD2OR"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"customer--chat_agent--tools--find","description":"Finds
         existing customer information","parameters":{"type":"object","properties":{"code":{"type":"string","description":"Customer
         code"},"name":{"type":"string","description":"Name"},"address":{"type":"string","description":"Address"},"email":{"type":"string","description":"Email"},"phone":{"type":"string","description":"Mobile
         number"},"birth_date":{"type":"string","description":"string date time in
@@ -498,7 +504,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 12:22:07 GMT
+      - Sun, 19 Apr 2026 21:42:20 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -506,48 +512,48 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da5b0-e491-7845-9810-7792ce1888f9'
+      - '019da7b1-c9e3-7cfd-8b27-6f4522047bb1'
       X-Kong-Request-Id:
-      - '019da5b0-e491-7845-9810-7792ce1888f9'
+      - '019da7b1-c9e3-7cfd-8b27-6f4522047bb1'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1994584'
+      - '1976538'
       X-Ratelimit-Tokens-Query-Cost:
-      - '69'
+      - '101'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '147'
+      - '135'
       X-Envoy-Upstream-Service-Time:
-      - '579'
+      - '530'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '579'
+      - '531'
       X-Kong-Proxy-Latency:
-      - '14'
-      Set-Cookie:
-      - __cf_bm=PUL888fCfnZlOPLOpxYFh2SAMnbewUZtEYsWL0fiBQk-1776601326.6177256-1.0.1.1-5AFjaGmq86y2THiJ1.JM32Nx4A1BrEyKaov3419Df6ksV.bCqWQrJqAgaelhbhqh.xjBBU0ENUueLDSuXEoaEzaTukICYCTEKoW.w3B6P_3_DbFGkqMHr18bO9PpPaE3;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 12:52:07
-        GMT
-      - _cfuvid=j2dicxaECXcVX09DI666MEI6jnTC1IuSGJBs6_osdxU-1776601326.6177256-1.0.1.1-Pk9babDeVKVUKfuNC9MeaOkbRSn.1xrnrNnqI1Wb8dU;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
+      - '13'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=AMZulDCCRmc4JOEeSsXkuR8_YbDtbg3fe4tizbOBD30-1776634939.6961071-1.0.1.1-foA9GKBTLLQMtczVDl7CTyxGunEwds_OloI8iYrC5sNq7UikhVfkw6Q_RWxnPXtLDwx7kPzzrxWJXpi1QfvCvfPthNpiEhYj3DMYAms2VFT0qm721TegZkthChUOmMb8;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 22:12:20
+        GMT
+      - _cfuvid=AWWFo64Wliac8L0nB.KIkI2Wog9glgWyduGkwcFsims-1776634939.6961071-1.0.1.1-S1SKxY15r0i7fykm2WrVIQNk4987j6tbWqYZn1guFLA;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - 9eebdf7358d3cf4c-HKG
+      - 9eef14151e14fec9-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"882cfef6d8af45e897d030555a6ec7d8","created":1776601326,"model":"mistral-large-latest","usage":{"prompt_tokens":1339,"total_tokens":1356,"completion_tokens":17,"prompt_tokens_details":{"cached_tokens":1287}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"ErYtnaGRf","function":{"name":"customer--chat_agent--tools--create","arguments":"{\"name\":
+      string: '{"id":"33f5ab4ee555484698c7b01557149f5f","created":1776634939,"model":"mistral-large-latest","usage":{"prompt_tokens":1339,"total_tokens":1356,"completion_tokens":17,"prompt_tokens_details":{"cached_tokens":1255}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"5xgsO9s5v","function":{"name":"customer--chat_agent--tools--create","arguments":"{\"name\":
         \"juan\"}"},"index":0}],"content":""}}]}'
   recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
 - request:
@@ -674,22 +680,28 @@ http_interactions:
         \"Jodie Considine\" is a Professional name, not a code → call Professional
         sub-agent first to get the code, then include it in the Calendar call.\n\nWalk-in
         start session workflow (Customer not in queue):\nWhen the user says \"start
-        [service] session [name]\" and there is no Queue ID\n(no #code) in the message
-        and no Customer code known from conversation history,\ntreat this as a walk-in
-        — do NOT route to the Calendar sub-agent first.\n1. Call the Customer sub-agent:
-        \"Find Customer [name]. If not found,\n   create a new Customer with the name
-        [name] immediately — do not ask for confirmation,\n   this is a walk-in session
-        start.\"\n   Use query_state \"initialise\".\n2. When the Customer sub-agent
-        returns \"done\" with a Customer code,\n   immediately call the Calendar sub-agent:\n   \"Queue
-        [code] and immediately start a [service] session.\"\n   Use query_state \"initialise\".\n3.
-        Follow the same state-forwarding rules as the queue-by-name workflow for\n   \"need
-        feedback\" or \"waiting confirmation\" states from the Customer sub-agent.\n   IMPORTANT:
-        When the Calendar sub-agent returns \"done\", the workflow is FINISHED.\n   Do
-        NOT make any further sub-agent calls — STOP and return the Calendar sub-agent''s
-        response.\n\nFinish-session workflow:\n- When the user says \"finish session
-        [name]\", the name refers to the Customer currently in session — NOT a Professional.\n-
-        Do NOT route the name to the Professional or Customer sub-agent. Route directly
-        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        [service] session [name]\" and there is no Queue ID\nin the message and no
+        Customer code known from conversation history,\ntreat this as a walk-in —
+        do NOT route to the Calendar sub-agent first.\nA Queue ID is a #code that
+        does NOT start with P or C (e.g. #3Y9iM, #WW9iE).\nA Profile code (#P...)
+        or Customer code (#C...) is NOT a Queue ID —\ntheir presence does NOT prevent
+        walk-in detection.\n1. Call the Customer sub-agent: \"Find Customer [name].
+        If not found,\n   create a new Customer with the name [name] immediately —
+        do not ask for confirmation,\n   this is a walk-in session start.\"\n   Use
+        query_state \"initialise\".\n2. When the Customer sub-agent returns \"done\"
+        with a Customer code,\n   immediately call the Calendar sub-agent:\n   \"Queue
+        [customer_code] and immediately start a [service] session.\"\n   If the user
+        also provided a Profile code (e.g. #P23NQ), append it:\n   \"Queue [customer_code]
+        and immediately start a [service] session with [pro_code].\"\n   Use query_state
+        \"initialise\".\n3. Follow the same state-forwarding rules as the queue-by-name
+        workflow for\n   \"need feedback\" or \"waiting confirmation\" states from
+        the Customer sub-agent.\n   IMPORTANT: When the Calendar sub-agent returns
+        \"done\", the workflow is FINISHED.\n   Do NOT make any further sub-agent
+        calls — STOP and return the Calendar sub-agent''s response.\n\nFinish-session
+        workflow:\n- When the user says \"finish session [name]\", the name refers
+        to the Customer currently in session — NOT a Professional.\n- Do NOT route
+        the name to the Professional or Customer sub-agent. Route directly to the
+        Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
         list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
         sub-agent call, STOP and return the response — UNLESS a multi-step Calendar
         workflow requires a follow-up call (see above). Commerce is never part of
@@ -715,11 +727,11 @@ http_interactions:
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"start
-        haircut session juan"},{"role":"assistant","content":"","tool_calls":[{"id":"ca9rAIgK2","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"Find
+        a Haircut session with juan for Qen Empaces #P23NQ"},{"role":"assistant","content":"","tool_calls":[{"id":"5gGuNyc5w","type":"function","function":{"name":"customer--sub_agent","arguments":"{\"query\":\"Find
         Customer juan. If not found, create a new Customer with the name juan immediately
         — do not ask for confirmation, this is a walk-in session start.\",\"query_state\":\"initialise\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"Success:
         Customer record created\",\"data\":{\"type\":\"customer\",\"toon\":\"record:\\n  id:CK13Q\\n  full_name:Juan\\n  full_address:\\\"\\\"\\n  msisdn:null\\n  email:null\\n  age:null\\n  birth_date:null\\n  created_at:\\n    2026-04-11
-        10:00:00 +0800\\n  updated_at:\\n    2026-04-11 10:00:00 +0800\\n\"}}","tool_call_id":"ca9rAIgK2"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--planner","description":"Multi-domain
+        10:00:00 +0800\\n  updated_at:\\n    2026-04-11 10:00:00 +0800\\n\"}}","tool_call_id":"5gGuNyc5w"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--planner","description":"Multi-domain
         workflow planner. Use when the request requires 3 or more independent sub-agent
         operations across different domains, or a conditional multi-step sequence
         that cannot be expressed as the existing queue-by-name workflow (Customer
@@ -779,7 +791,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 12:22:08 GMT
+      - Sun, 19 Apr 2026 21:42:22 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -787,50 +799,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da5b0-e8ba-7f4d-8c4a-3a60206d70ac'
+      - '019da7b1-cddd-7a0d-9ccd-ac7abc212e14'
       X-Kong-Request-Id:
-      - '019da5b0-e8ba-7f4d-8c4a-3a60206d70ac'
+      - '019da7b1-cddd-7a0d-9ccd-ac7abc212e14'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1990399'
+      - '1976512'
       X-Ratelimit-Tokens-Query-Cost:
-      - '4185'
+      - '282'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '146'
+      - '134'
       X-Envoy-Upstream-Service-Time:
-      - '1040'
+      - '995'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1041'
+      - '1001'
       X-Kong-Proxy-Latency:
-      - '18'
-      Cf-Cache-Status:
-      - DYNAMIC
+      - '13'
       Set-Cookie:
-      - __cf_bm=kQZxmVnC1YC01YISTp98RK0ouIwnbtwegPJho5MlkxM-1776601327.6260843-1.0.1.1-9NzHFxJzHOw19DFbyHFib4PNVZpeNXaAEXCm5glMkicl8flX_ZIn9QUQthCw6z47XR95N5cibVxXCgka3R3zqk5xxQWtM3RaLy8Ji4NOlDDi.9TG3VfW3lo_gG3dHCUg;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 12:52:08
+      - __cf_bm=Vo_E_Vm4IEvu_5TBys_5AwVd7jjppozNmjvsB4t4mSs-1776634940.7258446-1.0.1.1-icw2h_JF.F5rl.3ZShbgqCgxqf_DlY5RtDMzSNE4VgEo_PmJjwoqYb9NFAELANSSzz1e4BOnTDdL7v3ODlEV1duUY7tKRJL_HSipfjLE7FteJHudErYNgMHy6Ohy8njX;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 22:12:22
         GMT
-      - _cfuvid=e7A0YnA3A2P_bOIXgnRYDqzjplI2fFLWnMWaj_qiNlo-1776601327.6260843-1.0.1.1-fHg5HORD6X_1jXY.t2MjozoVsTWl9eqHp.Wyn6gyJPM;
+      - _cfuvid=ZleCiHQeHqscfHEBodQhGJXpNCjYtZNLRra27TgV4Kg-1776634940.7258446-1.0.1.1-0hpRBxmC_qbH8CWzxQiXkC6g95Bve0W3wwchpFbqb3Q;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eebdf79af05fee7-MNL
+      - 9eef141b884dfecd-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"f180a84616b54743b47f791bebf38475","created":1776601327,"model":"mistral-large-latest","usage":{"prompt_tokens":4153,"total_tokens":4185,"completion_tokens":32,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"raRI0Y4tS","function":{"name":"calendar--sub_agent","arguments":"{\"query\":
-        \"Queue CK13Q and immediately start a haircut session.\", \"query_state\":
-        \"initialise\"}"},"index":0}],"content":""}}]}'
+      string: '{"id":"e8953096a6a1429a94c75405f7738bd7","created":1776634940,"model":"mistral-large-latest","usage":{"prompt_tokens":4267,"total_tokens":4310,"completion_tokens":43,"prompt_tokens_details":{"cached_tokens":4028}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"tefCSMvBs","function":{"name":"calendar--sub_agent","arguments":"{\"query\":
+        \"Queue CK13Q and immediately start a Haircut session with P23NQ for Qen Empaces.\",
+        \"query_state\": \"initialise\"}"},"index":0}],"content":""}}]}'
   recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
 - request:
     method: post
@@ -895,27 +907,29 @@ http_interactions:
         in the tool result — read it from the toon data and use it in Step 2.\n  After
         Queue returns — do NOT stop, immediately proceed to Step 2.\n- Step 2: Immediately
         call the StartSession tool with the Queue ID from Step 1\n  and the service
-        description. Only after StartSession completes is this task done.\n- Step
-        3: Return the StartSession result as the final response.\n- Do NOT ask for
-        confirmation between steps.\n- Do NOT return to the user between queue and
-        start — complete both in the same turn.\n- Do NOT call the waiting list tool
-        to find the Queue ID — use the one\n  returned by the Queue tool directly.\n\nFinishing
-        a session procedure below.\n- Required: Queue ID from the in-session list\n-
-        If you only have a Customer code or name but no Queue ID, you MUST call the
-        in-session list tool first to find the Queue ID\n- NEVER pass a Customer code
-        as the Queue ID — they are different identifiers\n- Do NOT ask for confirmation
-        — finish the session immediately once you have the Queue ID\n- The finish_session
-        tool already returns the updated in-session list and waiting list in its result
-        — use that data directly. Do NOT call any additional tools after a session
-        finishes.\n\nViewing the in-session list procedure below.\n- Show all Customer
-        records currently in session\n- The user can filter by Name or Customer code\n\nOutput
-        formatting guidelines.\n- In TOON data values, preserve ISO 8601 dates verbatim
-        — never reformat them; the frontend renders them as interactive time components\n-
-        In message text (conversational prose), display dates in human readable format
-        e.g. \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for
-        datetimes\n- Keep responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
+        description. If the instruction includes a Profile code (e.g. \"with P23NQ\"),\n  pass
+        it to StartSession as well. Only after StartSession completes is this task
+        done.\n- Step 3: Return the StartSession result as the final response.\n-
+        Do NOT ask for confirmation between steps.\n- Do NOT return to the user between
+        queue and start — complete both in the same turn.\n- Do NOT call the waiting
+        list tool to find the Queue ID — use the one\n  returned by the Queue tool
+        directly.\n\nFinishing a session procedure below.\n- Required: Queue ID from
+        the in-session list\n- If you only have a Customer code or name but no Queue
+        ID, you MUST call the in-session list tool first to find the Queue ID\n- NEVER
+        pass a Customer code as the Queue ID — they are different identifiers\n- Do
+        NOT ask for confirmation — finish the session immediately once you have the
+        Queue ID\n- The finish_session tool already returns the updated in-session
+        list and waiting list in its result — use that data directly. Do NOT call
+        any additional tools after a session finishes.\n\nViewing the in-session list
+        procedure below.\n- Show all Customer records currently in session\n- The
+        user can filter by Name or Customer code\n\nOutput formatting guidelines.\n-
+        In TOON data values, preserve ISO 8601 dates verbatim — never reformat them;
+        the frontend renders them as interactive time components\n- In message text
+        (conversational prose), display dates in human readable format e.g. \"January
+        1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep
+        responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
         concise. Respond in as few words as possible while still being helpful.\n"},{"role":"user","content":"Queue
-        CK13Q and immediately start a haircut session."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
+        CK13Q and immediately start a Haircut session with P23NQ for Qen Empaces."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
         a Customer to a specific Professional or to any available Professional. If
         no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
@@ -960,7 +974,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 12:22:10 GMT
+      - Sun, 19 Apr 2026 21:42:23 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -968,34 +982,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da5b0-ee8e-70b1-b0e2-703cc44e1ae5'
+      - '019da7b1-d369-7640-994a-8ea8ebd1d31f'
       X-Kong-Request-Id:
-      - '019da5b0-ee8e-70b1-b0e2-703cc44e1ae5'
+      - '019da7b1-d369-7640-994a-8ea8ebd1d31f'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1988343'
+      - '1976660'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2056'
+      - '72'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '145'
+      - '133'
       X-Envoy-Upstream-Service-Time:
-      - '682'
+      - '866'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '683'
+      - '869'
       X-Kong-Proxy-Latency:
-      - '16'
+      - '8'
       Set-Cookie:
-      - __cf_bm=D50M_0VWdGz2Vetxp66Xi2eYChKEtYvafcxvyn8zxGc-1776601329.157595-1.0.1.1-aU7zyEPQqd1SJ7CwqwaRJl_on2eZYPqCQvXtcrk6Pen4SkDNSbqcmYK7FBivRukclaWv9efWVRNIOcYqMv7RY9S2om2XZnabLfzpTgHABEseSigjAaxHfDvc7E7iayW5;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 12:52:10
+      - __cf_bm=XH8eiZGj2tDYKuc1ubl83OBj5i3Aui5um47ya8OWZ.8-1776634942.163215-1.0.1.1-h49DzxoiFwGFWEOiC9HBmvZifcF.6KHuWerLPKXuG4nJEc1oQsa5JjNFKnQ5lSjg_2PNpmemuFOLlfb4lD8M518ROsRdiDZNR4_SSPI1wcyLG8eWwxbcrrT3F17BpZJR;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 22:12:23
         GMT
-      - _cfuvid=YC2xkqw5ekrnQd.oCJSVlwyjVtGAx.fo8PNFP2VRTik-1776601329.157595-1.0.1.1-HrB1jy8FVAIjcebqNxs9mk147kyS9gh1.N_RXonyqPU;
+      - _cfuvid=n9rxHz1t0bQT8w9nJTKNQnANvNcIFJDuDx3wt2PKc0c-1776634942.163215-1.0.1.1-gakqvRiNeRUuqGjcWlQHptt.6d8c_Qs5x8.pk58YQD4;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -1004,12 +1018,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eebdf833c59febd-MNL
+      - 9eef14247eb6fed8-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"03d1860b0f4647fd98b30cb0753cde0c","created":1776601329,"model":"mistral-large-latest","usage":{"prompt_tokens":2035,"total_tokens":2056,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"aVKEsyt5Y","function":{"name":"calendar--chat_agent--tools--queue","arguments":"{\"customer_code\":
+      string: '{"id":"d9726443277d43bb9478f8198aa9f63e","created":1776634942,"model":"mistral-large-latest","usage":{"prompt_tokens":2074,"total_tokens":2095,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":2023}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"cuPBzrFB9","function":{"name":"calendar--chat_agent--tools--queue","arguments":"{\"customer_code\":
         \"CK13Q\"}"},"index":0}],"content":""}}]}'
   recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
 - request:
@@ -1075,32 +1089,34 @@ http_interactions:
         in the tool result — read it from the toon data and use it in Step 2.\n  After
         Queue returns — do NOT stop, immediately proceed to Step 2.\n- Step 2: Immediately
         call the StartSession tool with the Queue ID from Step 1\n  and the service
-        description. Only after StartSession completes is this task done.\n- Step
-        3: Return the StartSession result as the final response.\n- Do NOT ask for
-        confirmation between steps.\n- Do NOT return to the user between queue and
-        start — complete both in the same turn.\n- Do NOT call the waiting list tool
-        to find the Queue ID — use the one\n  returned by the Queue tool directly.\n\nFinishing
-        a session procedure below.\n- Required: Queue ID from the in-session list\n-
-        If you only have a Customer code or name but no Queue ID, you MUST call the
-        in-session list tool first to find the Queue ID\n- NEVER pass a Customer code
-        as the Queue ID — they are different identifiers\n- Do NOT ask for confirmation
-        — finish the session immediately once you have the Queue ID\n- The finish_session
-        tool already returns the updated in-session list and waiting list in its result
-        — use that data directly. Do NOT call any additional tools after a session
-        finishes.\n\nViewing the in-session list procedure below.\n- Show all Customer
-        records currently in session\n- The user can filter by Name or Customer code\n\nOutput
-        formatting guidelines.\n- In TOON data values, preserve ISO 8601 dates verbatim
-        — never reformat them; the frontend renders them as interactive time components\n-
-        In message text (conversational prose), display dates in human readable format
-        e.g. \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for
-        datetimes\n- Keep responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
+        description. If the instruction includes a Profile code (e.g. \"with P23NQ\"),\n  pass
+        it to StartSession as well. Only after StartSession completes is this task
+        done.\n- Step 3: Return the StartSession result as the final response.\n-
+        Do NOT ask for confirmation between steps.\n- Do NOT return to the user between
+        queue and start — complete both in the same turn.\n- Do NOT call the waiting
+        list tool to find the Queue ID — use the one\n  returned by the Queue tool
+        directly.\n\nFinishing a session procedure below.\n- Required: Queue ID from
+        the in-session list\n- If you only have a Customer code or name but no Queue
+        ID, you MUST call the in-session list tool first to find the Queue ID\n- NEVER
+        pass a Customer code as the Queue ID — they are different identifiers\n- Do
+        NOT ask for confirmation — finish the session immediately once you have the
+        Queue ID\n- The finish_session tool already returns the updated in-session
+        list and waiting list in its result — use that data directly. Do NOT call
+        any additional tools after a session finishes.\n\nViewing the in-session list
+        procedure below.\n- Show all Customer records currently in session\n- The
+        user can filter by Name or Customer code\n\nOutput formatting guidelines.\n-
+        In TOON data values, preserve ISO 8601 dates verbatim — never reformat them;
+        the frontend renders them as interactive time components\n- In message text
+        (conversational prose), display dates in human readable format e.g. \"January
+        1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep
+        responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
         concise. Respond in as few words as possible while still being helpful.\n"},{"role":"user","content":"Queue
-        CK13Q and immediately start a haircut session."},{"role":"assistant","content":"","tool_calls":[{"id":"aVKEsyt5Y","type":"function","function":{"name":"calendar--chat_agent--tools--queue","arguments":"{\"customer_code\":\"CK13Q\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"Success:
-        Juan queued\",\"data\":{\"type\":\"queue\",\"toon\":\"event:\\n  position:1\\n  queue_id:MNViEQ\\n  customer_full_name:Juan\\n  customer_code:CK13Q\\n  pro_code:null\\n  pro_full_name:null\\n  waiting_since:\\\"2026-04-11T10:00:00+08:00\\\"\\n  in_session_since:null\\n  finished_at:null\\n  service:Appointment
+        CK13Q and immediately start a Haircut session with P23NQ for Qen Empaces."},{"role":"assistant","content":"","tool_calls":[{"id":"cuPBzrFB9","type":"function","function":{"name":"calendar--chat_agent--tools--queue","arguments":"{\"customer_code\":\"CK13Q\"}"}}]},{"role":"tool","content":"{\"status\":\"done\",\"message\":\"Success:
+        Juan queued\",\"data\":{\"type\":\"queue\",\"toon\":\"event:\\n  position:1\\n  queue_id:5ZYi2Y\\n  customer_full_name:Juan\\n  customer_code:CK13Q\\n  pro_code:null\\n  pro_full_name:null\\n  waiting_since:\\\"2026-04-11T10:00:00+08:00\\\"\\n  in_session_since:null\\n  finished_at:null\\n  service:Appointment
         Juan\\n  session_duration:null\\n  queue_status:Upcoming\\n  updated_at:\\n    2026-04-11
         10:00:00 +0800\\n\\n---\\nUpdated Waiting List\\n[1]{Position #,Queue ID,Customer
-        full name,Customer code,Waiting since,Service,Queue status,Last update}:\\n  1,MNViEQ,Juan,CK13Q,\\\"2026-04-11T10:00:00+08:00\\\",Appointment
-        Juan,Upcoming,2026-04-11 10:00:00 +0800\\n\"}}","tool_call_id":"aVKEsyt5Y"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
+        full name,Customer code,Waiting since,Service,Queue status,Last update}:\\n  1,5ZYi2Y,Juan,CK13Q,\\\"2026-04-11T10:00:00+08:00\\\",Appointment
+        Juan,Upcoming,2026-04-11 10:00:00 +0800\\n\"}}","tool_call_id":"cuPBzrFB9"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
         a Customer to a specific Professional or to any available Professional. If
         no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
@@ -1145,7 +1161,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 12:22:11 GMT
+      - Sun, 19 Apr 2026 21:42:24 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1153,34 +1169,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da5b0-f33e-7e6b-844c-a652408287fa'
+      - '019da7b1-d8b2-7844-a43e-3f1b5380ab2c'
       X-Kong-Request-Id:
-      - '019da5b0-f33e-7e6b-844c-a652408287fa'
+      - '019da7b1-d8b2-7844-a43e-3f1b5380ab2c'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1985979'
+      - '1976492'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2364'
+      - '406'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '144'
+      - '133'
       X-Envoy-Upstream-Service-Time:
-      - '673'
+      - '901'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '674'
+      - '903'
       X-Kong-Proxy-Latency:
-      - '13'
+      - '9'
       Set-Cookie:
-      - __cf_bm=.OrXNcl0FjxUWCs0nhke1fVW1XM4xvHBlNdIG7HV1q8-1776601330.3759258-1.0.1.1-iTqQR1gh_9hBmPzSxsiPDYvzpkNVC4bT4.wYlgbfa5ZFB3Ku67wJ55nTs6ciQQEGKLJZnWe5Ow7OaZmLzEdsv_Wd6as29hCRdMWj.Wkc.ryFq9uFcjsbbCXU5nXXsn8D;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 12:52:11
+      - __cf_bm=2vMMPf4Ll2warIW7HWLD82Bf6eiV0ZRAh7cQweaREBA-1776634943.5197222-1.0.1.1-EIdjqXttNafICwCRbPYWZKjhnjT2eWGC3UsPDwEAB6Um7xsC3A9TFdS4Z6b7xbGz4Dk27vkVEskCJK9YbDAPp56VKFchZcIMPSKYFwCc5GjHvGhYmyWRxTKjEeWh_waE;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 22:12:24
         GMT
-      - _cfuvid=5ekLiONdMFGVmHoaWj0kQ1uX9D5g3rroyaSpHNOewTw-1776601330.3759258-1.0.1.1-RjGeniAqi6GgECkyz6ys2j7oTvPHx9TFtZGQVveprYE;
+      - _cfuvid=KRGj_CpCgntycOEwjmUcLog5jN4QQLd1POR1uFh7OeU-1776634943.5197222-1.0.1.1-Mqj3uHuHuREkkt8Kq04lxLQhrNAViHdjN8TAURWolsc;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -1189,12 +1205,13 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eebdf8addb7e2f9-HKG
+      - 9eef142cfd46fee9-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"cd812296405246afbfbee0a84ef2e68d","created":1776601330,"model":"mistral-large-latest","usage":{"prompt_tokens":2334,"total_tokens":2364,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"A99XO508h","function":{"name":"calendar--chat_agent--tools--start_session","arguments":"{\"queue_id\":
-        \"MNViEQ\", \"professional_service\": \"haircut\"}"},"index":0}],"content":""}}]}'
+      string: '{"id":"3c37e5e5e73d4668b9647638658c5862","created":1776634943,"model":"mistral-large-latest","usage":{"prompt_tokens":2379,"total_tokens":2429,"completion_tokens":50,"prompt_tokens_details":{"cached_tokens":2023}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"74j76aWYB","function":{"name":"calendar--chat_agent--tools--start_session","arguments":"{\"queue_id\":
+        \"5ZYi2Y\", \"pro_code\": \"P23NQ\", \"professional_service\": \"Haircut for
+        Qen Empaces\"}"},"index":0}],"content":""}}]}'
   recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
 recorded_with: VCR 6.3.1

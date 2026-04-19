@@ -77,7 +77,8 @@ module Calendar
         The #{Calendar.t(:queue_id)} for the newly queued event is in the tool result — read it from the toon data and use it in Step 2.
         After Queue returns — do NOT stop, immediately proceed to Step 2.
       - Step 2: Immediately call the StartSession tool with the #{Calendar.t(:queue_id)} from Step 1
-        and the service description. Only after StartSession completes is this task done.
+        and the service description. If the instruction includes a #{Provider.t(:code)} (e.g. "with P23NQ"),
+        pass it to StartSession as well. Only after StartSession completes is this task done.
       - Step 3: Return the StartSession result as the final response.
       - Do NOT ask for confirmation between steps.
       - Do NOT return to the user between queue and start — complete both in the same turn.
