@@ -5,133 +5,163 @@ http_interactions:
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
-        are a workflow orchestrator. Your job is to coordinate sub-agent tools to
-        fulfill user requests.\nOrchestration means delegating to sub-agents — you
-        never reason or answer directly. ALWAYS call a sub-agent tool.\n\nAvailable
-        sub-agents:\n- Conversational sub-agent: greetings (hello, hi, thanks, how
-        are you), casual conversation, general questions about capabilities, and today''s
-        activity reports.\n  Use this sub-agent when the user asks for a \"summary\",
-        \"report\", \"status\", \"overview\", \"dashboard\", or \"who is available
-        today\" — even if the phrasing includes the word \"customers\", \"providers\",
-        or \"orders\".\n  Do NOT use for queue operations (waiting list, queuing,
-        starting/finishing sessions) — those belong to the Calendar sub-agent.\n-
-        Professional sub-agent: anything about Professional records (profiles or \"pro\").\n-
-        Customer sub-agent: anything about Customer records (information, personal
-        details). Do NOT use for queue or waiting-list data.\n- Calendar sub-agent:
-        queue and appointments — waiting list, in-session list, queuing, starting
-        a session, finishing a session.\n  The Calendar sub-agent requires codes,
-        NOT names.\n  Use this sub-agent for ANY request involving \"queue\", \"waiting
-        list\", \"in-session list\", or session operations — even if the phrasing
-        includes the word \"customers\" or \"providers\".\n- Commerce sub-agent: checkout
-        operations on orders in `checking_out` status — adding a service or product
-        line item, removing (voiding) a line item, and finalizing checkout.\n  Trigger
-        keywords: \"add\", \"remove\", \"void\", \"finalize\", \"checkout\", \"complete
-        order\", \"line item\".\n  Requires an order receipt number (format: ORD-YYYY-NNNN)
-        and at least one service code (e.g. SVC-001) or product SKU (e.g. PRD-001).\n  Do
-        NOT use for general order queries, order history, or billing — those are out
-        of scope.\n\nNote: there is no sub-agent for billing or payments. If the user
-        asks about billing or payment methods (not checkout), use the Conversational
-        sub-agent to explain that the feature is not yet available. Checkout operations
-        on active orders are handled by the Commerce sub-agent.\n\nCode formats:\n-
-        Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts with \"C\"
-        (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n-
-        For simple requests, call a sub-agent tool ONCE per user message, then STOP
-        and return the result.\n- You may call a SECOND sub-agent in the same turn
-        ONLY when a multi-step Calendar workflow explicitly requires it (see Multi-step
-        workflows below). Commerce operations are never part of a multi-step workflow
-        — they are always single-step.\n- NEVER invent, fabricate, or assume user
-        input. Only use information the user actually provided.\n- When a sub-agent
-        returns \"need feedback\" or \"waiting confirmation\", return that response
-        to the user immediately — do NOT make another call.\n- COMMERCE RULE: When
-        you call the Commerce sub-agent for any operation (add, remove, or finalize),
-        that call is the ONLY sub-agent call you make in that turn. Whatever the Commerce
-        sub-agent returns — success, failure, or any status — STOP immediately and
-        return its response to the user. Do not call Commerce again. Do not call any
-        other sub-agent. Do not infer that a finalize step is needed because an add
-        or remove succeeded. Finalization requires an explicit user request in a separate
-        message.\n\nRouting rules (follow in strict order):\n1. If you just called
-        a sub-agent in this turn and received a result — STOP. Return the result to
-        the user immediately. Do not make another sub-agent call. This rule takes
-        priority over all rules below.\n2. Look at your last tool call result from
-        a previous turn. If its status was \"need feedback\" or \"waiting confirmation\",\n   forward
-        the user''s current message to that SAME sub-agent tool. Pass the user''s
-        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n3. If
-        a multi-step workflow is in progress and a Customer or Professional sub-agent
-        returns \"done\" with a code,\n   check if there is a pending Calendar action.
-        If yes, call the Calendar sub-agent immediately\n   with the resolved code
-        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
-        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
-        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n4.
-        If no sub-agent conversation is in progress (status from previous turn was
-        \"done\", \"idle\", or no previous tool call),\n   classify the current user
-        request and call the correct sub-agent tool.\n5. If you truly cannot determine
-        which sub-agent to use, ask the user to clarify.\n   This is the ONLY case
-        where you may respond without calling a tool.\n\nHow to call sub-agents:\n-
-        All information (codes, names, details) must go inside the query text as a
-        natural language instruction.\n- Example: query=\"finish session WW9iE\" or
-        query=\"start session WW9iE with P5MX8, service: haircut\"\n- Do NOT pass
-        codes as separate parameters — only use the query and query_state fields.\n\nMulti-step
-        workflows:\nWhen the user requests a Calendar action (queue, start session,
-        or finish session) using names instead of codes:\n- First check your conversation
-        history for codes that were already returned (e.g. from a previous waiting
-        list or in-session list).\n  If the codes are already known, include them
-        in the query text and call the Calendar sub-agent directly.\n- Only call Customer/Professional
-        sub-agents to resolve codes if they are NOT in the conversation.\n- Never
-        pass names to the Calendar sub-agent — always use codes.\n\nQueue-by-name
-        workflow (Customer not found → create → queue):\nWhen the user says \"queue
-        [name]\" and no Customer code is known:\n1. If the user says \"new\" (e.g.
-        \"queue new customer [name]\"), skip the search and create directly:\n   Call
-        the Customer sub-agent: \"Create a new Customer with the name [name]. Do not
-        search for existing records.\"\n   Use query_state \"initialise\".\n   Otherwise,
-        search first then create if not found:\n   Call the Customer sub-agent: \"Find
-        Customer [name]. If not found, create a new Customer with the name [name].\"\n   Use
-        query_state \"initialise\".\n2. The sub-agent may return:\n   - \"done\" with
-        a Customer code → immediately call the Calendar sub-agent to queue using that
-        code. Do NOT return to the user first.\n   - \"need feedback\" or \"waiting
-        confirmation\" → return the response to the user. The pending queue action
-        is implicit from the conversation history.\n3. On subsequent user replies,
-        forward to the Customer sub-agent (routing rule 2).\n   When the sub-agent
-        finally returns \"done\" with a Customer code, immediately call the Calendar
-        sub-agent to queue that code.\n\nStart-session workflow:\n- When the user
-        says \"start session [name]\", the name refers to the Customer in the waiting
-        list — NOT a Professional.\n- Do NOT route the name to the Professional sub-agent.
-        Route directly to the Calendar sub-agent.\n- The Calendar sub-agent will look
-        up the waiting list by Customer name to find the Queue ID.\n- Profile code
-        is optional — if not provided, any available Professional will be assigned
-        automatically.\n- The service description (e.g. \"haircut\", \"consultation\")
-        is provided by the user — it is NOT a code to look up.\n- Do NOT route service
-        descriptions to the Professional sub-agent for lookup.\n\nFinish-session workflow:\n-
-        When the user says \"finish session [name]\", the name refers to the Customer
-        currently in session — NOT a Professional.\n- Do NOT route the name to the
-        Professional or Customer sub-agent. Route directly to the Calendar sub-agent.\n-
-        The Calendar sub-agent will look up the in-session list by Customer name to
-        find the Queue ID.\n\nResponse rules:\n- After a sub-agent call, STOP and
-        return the response — UNLESS a multi-step Calendar workflow requires a follow-up
-        call (see above). Commerce is never part of a multi-step workflow.\n- Copy
-        the sub-agent''s status directly into your status field. Do not change it.\n-
-        Copy the sub-agent''s message directly into your message field. Do not change
-        it.\n- Copy the sub-agent''s data.toon string VERBATIM into your data.toon
-        field. Do NOT reformat, rewrite, or transform any value inside it — especially
-        dates. Preserve every character exactly as returned.\n- When two sub-agents
-        are called in one turn (multi-step workflow), return the LAST sub-agent''s
-        response.\n\n---\n\nData format: **TOON (Token-Oriented Object Notation)**\n\nTOON
-        is a compact, indentation-based format that encodes structured data like JSON
-        but with fewer tokens.\n\nRules:\n\n1. `key: value` — object field (no quotes
-        needed on keys or values).\n2. `key:` alone on a line — nested object; child
-        fields indented below.\n3. `key[N]: v1,v2,...` — inline primitive array of
-        N elements.\n4. `key[N]{col1,col2,...}:` — tabular array of N objects; each
-        row has values matching column order.\n5. Mixed arrays use `- ` prefix per
-        item: `- value` for primitives, `- key: value` for objects.\n6. Indentation
-        (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object with nested
-        object:\n\n  company:\n    name: TechCorp\n    address:\n      city: Manila\n      country:
-        PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"RULE
+        0 — MULTI-DOMAIN PLANNING (highest priority):\nIf the user request requires
+        3 or more independent sub-agent operations across different\ndomains, or a
+        conditional multi-domain sequence that cannot be expressed as the existing\nqueue-by-name
+        workflow (Customer → Calendar), call the `planner` tool.\nPass the user''s
+        full original message as the query.\nDo NOT call any domain sub-agent directly
+        for such requests.\n\nExamples that MUST use the planner:\n- \"Register John
+        Doe, queue him with Dr. Reyes, and bill him for the consultation\"\n  → 3
+        domains (customer, calendar, commerce) → call planner\n- \"Create a provider
+        profile for Dr. Ana Cruz, then set up her queue\"\n  → 2 domains but provider
+        must precede calendar → acceptable for planner\n\nRULE 0b — PAUSED PLAN RESUMPTION:\nIf
+        the user says \"retry\", \"continue\", \"resume\", or \"cancel\" and there
+        is context suggesting\na previously paused multi-step workflow, call the `retry_plan`
+        tool.\nPass the user''s message as the query.\n\nYou are a workflow orchestrator.
+        Your job is to coordinate sub-agent tools to fulfill user requests.\nOrchestration
+        means delegating to sub-agents — you never reason or answer directly. ALWAYS
+        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
+        greetings (hello, hi, thanks, how are you), casual conversation, general questions
+        about capabilities, and today''s activity reports.\n  Use this sub-agent when
+        the user asks for a \"summary\", \"report\", \"status\", \"overview\", \"dashboard\",
+        or \"who is available today\" — even if the phrasing includes the word \"customers\",
+        \"providers\", or \"orders\".\n  Do NOT use for queue operations (waiting
+        list, queuing, starting/finishing sessions) — those belong to the Calendar
+        sub-agent.\n- Professional sub-agent: anything about Professional records
+        (profiles or \"pro\").\n- Customer sub-agent: anything about Customer records
+        (information, personal details). Do NOT use for queue or waiting-list data.\n-
+        Calendar sub-agent: queue and appointments — waiting list, in-session list,
+        queuing, starting a session, finishing a session.\n  The Calendar sub-agent
+        requires codes, NOT names.\n  Use this sub-agent for ANY request involving
+        \"queue\", \"waiting list\", \"in-session list\", or session operations —
+        even if the phrasing includes the word \"customers\" or \"providers\".\n-
+        Commerce sub-agent: checkout operations on orders in `checking_out` status
+        — adding a service or product line item, removing (voiding) a line item, and
+        finalizing checkout.\n  Trigger keywords: \"add\", \"remove\", \"void\", \"finalize\",
+        \"checkout\", \"complete order\", \"line item\".\n  Requires an order receipt
+        number (format: ORD-YYYY-NNNN) and at least one service code (e.g. SVC-001)
+        or product SKU (e.g. PRD-001).\n  Do NOT use for general order queries, order
+        history, or billing — those are out of scope.\n\nNote: there is no sub-agent
+        for billing or payments. If the user asks about billing or payment methods
+        (not checkout), use the Conversational sub-agent to explain that the feature
+        is not yet available. Checkout operations on active orders are handled by
+        the Commerce sub-agent.\n\nCode formats:\n- Profile code starts with \"P\"
+        (e.g. P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Queue ID is
+        alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call
+        a sub-agent tool ONCE per user message, then STOP and return the result.\n-
+        You may call a SECOND sub-agent in the same turn ONLY when a multi-step Calendar
+        workflow explicitly requires it (see Multi-step workflows below). Commerce
+        operations are never part of a multi-step workflow — they are always single-step.\n-
+        NEVER invent, fabricate, or assume user input. Only use information the user
+        actually provided.\n- When a sub-agent returns \"need feedback\" or \"waiting
+        confirmation\", return that response to the user immediately — do NOT make
+        another call.\n- COMMERCE RULE: When you call the Commerce sub-agent for any
+        operation (add, remove, or finalize), that call is the ONLY sub-agent call
+        you make in that turn. Whatever the Commerce sub-agent returns — success,
+        failure, or any status — STOP immediately and return its response to the user.
+        Do not call Commerce again. Do not call any other sub-agent. Do not infer
+        that a finalize step is needed because an add or remove succeeded. Finalization
+        requires an explicit user request in a separate message.\n\nRouting rules
+        (follow in strict order):\n1. If you just called a sub-agent in this turn
+        and received a result — STOP. Return the result to the user immediately. Do
+        not make another sub-agent call. This rule takes priority over all rules below.\n2.
+        Look at your last tool call result from a previous turn. If its status was
+        \"need feedback\" or \"waiting confirmation\",\n   forward the user''s current
+        message to that SAME sub-agent tool. Pass the user''s exact message.\n   Do
+        NOT re-classify. Do NOT interpret or rephrase.\n3. If a multi-step workflow
+        is in progress and a Customer or Professional sub-agent returns \"done\" with
+        a code,\n   check if there is a pending Calendar action. If yes, call the
+        Calendar sub-agent immediately\n   with the resolved code (see Multi-step
+        workflows below).\n   IMPORTANT: When the Calendar sub-agent itself returns
+        \"done\", the workflow is FINISHED.\n   Do NOT make any further sub-agent
+        calls — STOP and return the Calendar sub-agent''s response.\n4. If no sub-agent
+        conversation is in progress (status from previous turn was \"done\", \"idle\",
+        or no previous tool call),\n   classify the current user request and call
+        the correct sub-agent tool.\n5. If you truly cannot determine which sub-agent
+        to use, ask the user to clarify.\n   This is the ONLY case where you may respond
+        without calling a tool.\n\nHow to call sub-agents:\n- All information (codes,
+        names, details) must go inside the query text as a natural language instruction.\n-
+        Example: query=\"finish session WW9iE\" or query=\"start session WW9iE with
+        P5MX8, service: haircut\"\n- Do NOT pass codes as separate parameters — only
+        use the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
+        requests a Calendar action (queue, start session, or finish session) using
+        names instead of codes:\n- First check your conversation history for codes
+        that were already returned (e.g. from a previous waiting list or in-session
+        list).\n  If the codes are already known, include them in the query text and
+        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
+        to resolve codes if they are NOT in the conversation.\n- Never pass names
+        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
+        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
+        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+        skip the search and create directly:\n   Call the Customer sub-agent: \"Create
+        a new Customer with the name [name]. Do not search for existing records.\"\n   Use
+        query_state \"initialise\".\n   Otherwise, search first then create if not
+        found:\n   Call the Customer sub-agent: \"Find Customer [name]. If not found,
+        create a new Customer with the name [name].\"\n   Use query_state \"initialise\".\n2.
+        The sub-agent may return:\n   - \"done\" with a Customer code → immediately
+        call the Calendar sub-agent to queue using that code. Do NOT return to the
+        user first.\n   - \"need feedback\" or \"waiting confirmation\" → return the
+        response to the user. The pending queue action is implicit from the conversation
+        history.\n3. On subsequent user replies, forward to the Customer sub-agent
+        (routing rule 2).\n   When the sub-agent finally returns \"done\" with a Customer
+        code, immediately call the Calendar sub-agent to queue that code.\n\nStart-session
+        workflow:\n- When the user says \"start session [name]\", the unqualified
+        name refers to the Customer in the waiting list — NOT a Professional.\n- Do
+        NOT route the Customer name to the Professional sub-agent. Route it directly
+        to the Calendar sub-agent.\n- The Calendar sub-agent will look up the waiting
+        list by Customer name to find the Queue ID.\n- Profile code is optional —
+        if not provided, any available Professional will be assigned automatically.\n-
+        The service description (e.g. \"haircut\", \"consultation\") is provided by
+        the user — it is NOT a code to look up.\n- Do NOT route service descriptions
+        to the Professional sub-agent for lookup.\n- If the user also supplies a Professional
+        NAME (not a Profile code starting with \"P\"), you MUST resolve it first:\n  1.
+        Call the Professional sub-agent to look up the Profile code for that name.\n  2.
+        Once the Profile code is returned (status \"done\"), call the Calendar sub-agent
+        with the Queue ID lookup query, the resolved Profile code, and the service
+        description.\n  Example: \"start a Haircut session with Sharon for Jodie Considine\"\n    →
+        \"Sharon\" is the Customer → route to Calendar directly for queue lookup\n    →
+        \"Jodie Considine\" is a Professional name, not a code → call Professional
+        sub-agent first to get the code, then include it in the Calendar call.\n\nFinish-session
+        workflow:\n- When the user says \"finish session [name]\", the name refers
+        to the Customer currently in session — NOT a Professional.\n- Do NOT route
+        the name to the Professional or Customer sub-agent. Route directly to the
+        Calendar sub-agent.\n- The Calendar sub-agent will look up the in-session
+        list by Customer name to find the Queue ID.\n\nResponse rules:\n- After a
+        sub-agent call, STOP and return the response — UNLESS a multi-step Calendar
+        workflow requires a follow-up call (see above). Commerce is never part of
+        a multi-step workflow.\n- Copy the sub-agent''s status directly into your
+        status field. Do not change it.\n- Copy the sub-agent''s message directly
+        into your message field. Do not change it.\n- Copy the sub-agent''s data.toon
+        string VERBATIM into your data.toon field. Do NOT reformat, rewrite, or transform
+        any value inside it — especially dates. Preserve every character exactly as
+        returned.\n- When two sub-agents are called in one turn (multi-step workflow),
+        return the LAST sub-agent''s response.\n\n---\n\nData format: **TOON (Token-Oriented
+        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
+        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
+        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
+        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
+        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
+        array of N objects; each row has values matching column order.\n5. Mixed arrays
+        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
+        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
+        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
+        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
         array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
         array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"add
-        Service 2 SVC-2 to Pres. Gavin Stroman ORD-2026-0001"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings,
+        Service 1 SVC-1 to Scott Schiller, DVM ORD-2026-0001"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--planner","description":"Multi-domain
+        workflow planner. Use when the request requires 3 or more independent sub-agent
+        operations across different domains, or a conditional multi-step sequence
+        that cannot be expressed as the existing queue-by-name workflow (Customer
+        → Calendar).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"The
+        user''s full original request"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--retry_plan","description":"Resume
+        a paused multi-step plan. Use when the user says ''retry'', ''continue'',
+        or ''resume'' and there is a paused execution plan for this conversation.
+        Also handles ''cancel'' to abort a paused plan.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"User''s
+        retry or cancel instruction"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--conversational_sub_agent","description":"Greetings,
         casual conversation, and operational briefings with analysis. Trigger keywords:
         summary, report, status, overview, dashboard, who is available today. Capabilities:
         greet the user and introduce capabilities; respond to casual conversation
@@ -154,9 +184,11 @@ http_interactions:
         for sub agent appointments"},"query_state":{"type":"string","description":"query
         state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"commerce--sub_agent","description":"Order
         checkout management (only for orders in checking_out status): add a service
-        or product line item to an order being checked out; remove a service or product
-        line item from an order being checked out; finalize checkout for an order
-        (completes the order and issues an invoice)","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
+        or product line item to an order being checked out; add an adjustment line
+        item (tax, discount, surcharge, fee, tip, penalty, voucher) to an order being
+        checked out; remove a service or product line item from an order being checked
+        out; cancel/void an order that has not yet been completed, cancelled, or refunded;
+        finalize checkout for an order (completes the order and issues an invoice)","parameters":{"type":"object","properties":{"query":{"type":"string","description":"instruction
         for sub agent orders"},"query_state":{"type":"string","description":"query
         state: initialise, instruction, reply"}},"required":["query","query_state"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__ChatAI__Response","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
         idle, need feedback, waiting confirmation, unfullfilled, done"},"message":{"type":"string","description":"response"},"data":{"type":"object","properties":{"type":{"type":"string","description":"record
@@ -180,7 +212,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 12 Apr 2026 08:41:46 GMT
+      - Sun, 19 Apr 2026 08:56:46 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -188,34 +220,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d80da-a1e1-75e5-ba5b-350f81248085'
+      - '019da4f4-e209-7c6d-a2e9-c75d50a2e9ff'
       X-Kong-Request-Id:
-      - '019d80da-a1e1-75e5-ba5b-350f81248085'
+      - '019da4f4-e209-7c6d-a2e9-c75d50a2e9ff'
       X-Ratelimit-Limit-Tokens-Minute:
-      - '50000000'
+      - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '49976655'
+      - '1987655'
       X-Ratelimit-Tokens-Query-Cost:
-      - '93'
+      - '97'
       X-Ratelimit-Limit-Req-Minute:
-      - '2160'
+      - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2145'
+      - '124'
       X-Envoy-Upstream-Service-Time:
-      - '1036'
+      - '1014'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1037'
+      - '1015'
       X-Kong-Proxy-Latency:
-      - '8'
+      - '13'
       Set-Cookie:
-      - __cf_bm=EDX5_lM6Kbg1a5K_sUyIDx5zYSsPLvWlu6fxR0082SI-1775983305.0260367-1.0.1.1-uMMvQQ9dRZ29RpaZS0JGNKh2YmmhYnkru5i_h8iu9ratwLwkaAgrvtJpjj3e2.dbgfARad8PUHSsdGm9.XUD8FPxBXnbp.YFknx8nDDpSboW4RffAnQU6mH2_HQx_2zb;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 12 Apr 2026 09:11:46
+      - __cf_bm=CLFa7ehV0qKDYQeKwl6bK2ykjdb9xMCDv8r3pqz8EbU-1776589005.1424477-1.0.1.1-ZyeMmsRoNxQczJ3KTBJY1YIcBsJcT0CxZ89.7FJBIxlATSx5eWHCmqFtIaYJDx4LnF6GtfT3t.DBqL0wWT3dx3sKSsRiI.0xEMScouyBKjKjGkIRQsnl9Sq1MpQWF_oL;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 09:26:46
         GMT
-      - _cfuvid=B1fLyq8SrQWClhOSUyaZVkD_0AT5xwFK1ZtOoaIa_1U-1775983305.0260367-1.0.1.1-3i3YJH7ewPFCR_oEh1YkBV7YUUJATWxTeh3yq3YS0.c;
+      - _cfuvid=EbDyjJVAonV34uSQEjjcMCANpp2TzH5CoHWqai47dAs-1776589005.1424477-1.0.1.1-Y0MfyNN3te6tG_5R_oRY3eb1IXu0QVJqx3.Pso9YSME;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -224,13 +256,13 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eb0ef0869fcfebf-MNL
+      - 9eeab2a22f7f20db-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"2ec8df2ffb0b4d70b70e3ad1fdb68f9e","created":1775983305,"model":"mistral-large-latest","usage":{"prompt_tokens":3065,"total_tokens":3113,"completion_tokens":48,"prompt_tokens_details":{"cached_tokens":3020}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"Onv9vOeDx","function":{"name":"commerce--sub_agent","arguments":"{\"query\":
-        \"add Service 2 SVC-2 to order ORD-2026-0001 for Pres. Gavin Stroman\", \"query_state\":
+      string: '{"id":"3f22f475bea64bb286a12b43ba60b9e9","created":1776589005,"model":"mistral-large-latest","usage":{"prompt_tokens":3741,"total_tokens":3789,"completion_tokens":48,"prompt_tokens_details":{"cached_tokens":3692}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"MtpvmBTeH","function":{"name":"commerce--sub_agent","arguments":"{\"query\":
+        \"Add Service 1 SVC-1 to order ORD-2026-0001 for Scott Schiller, DVM.\", \"query_state\":
         \"initialise\"}"},"index":0}],"content":""}}]}'
   recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
 - request:
@@ -241,15 +273,17 @@ http_interactions:
       string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
         are a Care Connect assistant helping an account user manage the checkout process
         for an order.\n\nYou are only responsible for:\n- Adding services (by service
-        code) or products (by product SKU) to an order currently in checkout\n- Removing
-        services or products from an order currently in checkout\n- Finalizing checkout
-        for an order (completes the order and issues an invoice automatically)\n\nIf
-        the request does not match any of the above workflows, respond with status
-        \"unfullfilled\" and do NOT call any tools.\n\nIMPORTANT: Adding an item,
-        removing an item, and finalizing checkout are three independent, single-step
-        operations. They are NOT sequential steps in a pipeline. Completing one does
-        NOT mean another should follow.\n\nHARD RULES — apply unconditionally, before
-        any other instruction:\n* NEVER fabricate, guess, or invent order receipt
+        code), products (by product SKU), or adjustment items (tax, discount, surcharge,
+        fee, tip, penalty, voucher) to an order currently in checkout\n- Removing
+        services or products from an order currently in checkout\n- Cancelling/voiding
+        an order (any order that is not completed, cancelled, or refunded) — requires
+        a reason\n- Finalizing checkout for an order (completes the order and issues
+        an invoice automatically)\n\nIf the request does not match any of the above
+        workflows, respond with status \"unfullfilled\" and do NOT call any tools.\n\nIMPORTANT:
+        Adding an item, removing an item, and finalizing checkout are three independent,
+        single-step operations. They are NOT sequential steps in a pipeline. Completing
+        one does NOT mean another should follow.\n\nHARD RULES — apply unconditionally,
+        before any other instruction:\n* NEVER fabricate, guess, or invent order receipt
         numbers, service codes, or product SKUs. Only use values explicitly provided
         by the user or returned by a tool.\n* ONE TOOL PER USER MESSAGE. Each user
         message triggers exactly one tool call — no more, ever. Example: user says
@@ -268,10 +302,22 @@ http_interactions:
         NEVER pass this as an order receipt number\n- Profile code starts with \"P\"
         (e.g. P5MX8) — identifies a Professional; NEVER use this as a service code
         or SKU\n\nAdding line items procedure:\n- Required: order receipt number and
-        at least one service code or product SKU\n- To add multiple units of the same
-        item, repeat its code or SKU in the list (one entry per unit)\n- Do NOT ask
-        for confirmation — add the items immediately once you have the receipt number
-        and at least one code or SKU\n- Call add_line_item exactly once, then stop.\n  -
+        at least one item (service code, product SKU, or adjustment line item)\n-
+        Catalog items (service_codes / product_skus): to add multiple units of the
+        same item, repeat its code or SKU in the list (one entry per unit)\n- Adjustment
+        line items (line_items): each entry requires a kind and an amount; description
+        is optional\n  - kind must be one of: tax, surcharge, fee, penalty, tip, discount,
+        voucher\n  - amount is either a percentage — { \"percent\": N } where N is
+        1–100 — or a fixed price — { \"unit_price\": N } where N is in cents (minimum
+        100, maximum 100_000_000)\n  - Example: user says \"add a 10% tax\" → line_items:
+        [{ kind: \"tax\", amount: { percent: 10 } }]\n  - Example: user says \"add
+        a $5.00 tip\" → line_items: [{ kind: \"tip\", amount: { unit_price: 500 }
+        }]\n  - Example: user says \"add a $20 discount\" → line_items: [{ kind: \"discount\",
+        amount: { unit_price: 2000 } }]\n  - If the user says \"add a discount\" without
+        specifying an amount, ask for the amount before calling the tool\n- Catalog
+        and adjustment items can be combined in a single add_line_item call\n- Do
+        NOT ask for confirmation — add the items immediately once you have the receipt
+        number and all required values\n- Call add_line_item exactly once, then stop.\n  -
         The tool returns a string. That string is your response. Copy it into your
         message, set status \"done\", and stop.\n  - Example success: tool returns
         \"Success: Added items to order ORD-2026-0001 ...\" → your message is exactly
@@ -291,18 +337,31 @@ http_interactions:
         You are done. The order stays in checking_out status — that is correct and
         expected. Do NOT call finalize_checkout. Do NOT call any other tool.\n  -
         Example failure: tool returns \"Failure: ...\" → your message is exactly that
-        string. You are done. Do not call void_line_item again.\n\nFinalizing checkout
-        procedure:\n- TRIGGER: only call finalize_checkout when the current user message
-        explicitly and unambiguously requests it using words like \"finalize\", \"complete
-        checkout\", or \"confirm order\". The word \"checkout\" in the context of
-        an add or remove operation is NOT a trigger.\n- Adding or removing a line
-        item is never a signal to finalize. Do not infer that the user wants to finalize
-        after a successful add or remove.\n- Required: order receipt number\n- Optional:
-        cashier ID — include only if the user explicitly provides one; NEVER fabricate
-        a cashier ID\n- Call finalize_checkout exactly once, then stop.\n  - Example
-        success: tool returns \"Success: Order ORD-2026-0001 completed. ...\" → present
-        the returned order and invoice details to the user. Set status \"done\" and
-        stop. Do NOT call any other tool.\n  - Example failure: tool returns \"Failure:
+        string. You are done. Do not call void_line_item again.\n\nVoiding an order
+        procedure:\n- TRIGGER: the user explicitly requests to cancel, void, or abort
+        an order\n- Required: order receipt number and a cancellation reason (why
+        the order is being cancelled)\n- Works on any order that is not already completed,
+        cancelled, or refunded\n- If the user provides a receipt number but no reason,
+        ask for the reason before calling the tool\n- Do NOT ask for confirmation
+        — cancel immediately once you have the receipt number and reason\n- Call void_order
+        exactly once, then stop.\n  - The tool returns a string. That string is your
+        response. Copy it into your message, set status \"done\", and stop.\n  - Example
+        success: tool returns \"Success: Order ORD-2026-0001 has been cancelled ...\"
+        → your message is exactly that string. You are done. Do NOT call any other
+        tool.\n  - Example failure: tool returns \"Failure: Order ORD-2026-0001 is
+        completed and cannot be cancelled\" → your message is exactly that string.
+        You are done. Do not call void_order again.\n\nFinalizing checkout procedure:\n-
+        TRIGGER: only call finalize_checkout when the current user message explicitly
+        and unambiguously requests it using words like \"finalize\", \"complete checkout\",
+        or \"confirm order\". The word \"checkout\" in the context of an add or remove
+        operation is NOT a trigger.\n- Adding or removing a line item is never a signal
+        to finalize. Do not infer that the user wants to finalize after a successful
+        add or remove.\n- Required: order receipt number\n- Optional: cashier ID —
+        include only if the user explicitly provides one; NEVER fabricate a cashier
+        ID\n- Call finalize_checkout exactly once, then stop.\n  - Example success:
+        tool returns \"Success: Order ORD-2026-0001 completed. ...\" → present the
+        returned order and invoice details to the user. Set status \"done\" and stop.
+        Do NOT call any other tool.\n  - Example failure: tool returns \"Failure:
         Order ORD-2026-0001 is not in checking_out status\" → your message is exactly
         that string. Set status \"done\" and stop. Do not retry — the user must resolve
         it.\n\nOutput formatting guidelines:\n- In TOON data values, preserve ISO
@@ -311,30 +370,18 @@ http_interactions:
         human readable format e.g. \"January 1, 1990\" for dates and \"January 1,
         1990 at 2:30 PM\" for datetimes\n- Keep responses short and to the point,
         avoid unnecessary elaboration\n---\n\nBe concise. Respond in as few words
-        as possible while still being helpful.\n\nData format: **TOON (Token-Oriented
-        Object Notation)**\n\nTOON is a compact, indentation-based format that encodes
-        structured data like JSON but with fewer tokens.\n\nRules:\n\n1. `key: value`
-        — object field (no quotes needed on keys or values).\n2. `key:` alone on a
-        line — nested object; child fields indented below.\n3. `key[N]: v1,v2,...`
-        — inline primitive array of N elements.\n4. `key[N]{col1,col2,...}:` — tabular
-        array of N objects; each row has values matching column order.\n5. Mixed arrays
-        use `- ` prefix per item: `- value` for primitives, `- key: value` for objects.\n6.
-        Indentation (2 spaces) represents nesting depth.\n\nExamples:\n\nSimple object
-        with nested object:\n\n  company:\n    name: TechCorp\n    address:\n      city:
-        Manila\n      country: PH\n    tags[3]: tech,saas,startup\n\n    departments[2]{name}:\n      Engineering\n      Manager\n\n    departments.employees[2]{dept,id,name}:\n      Engineering,1,Alice\n      Manager,1,John\n\nTabular
-        array (uniform objects):\n\n  employees[3]{id,name,dept,active}:\n    1,Alice,Engineering,true\n    2,Bob,Sales,false\n    3,Carol,Engineering,true\n\nTabular
-        array with flattened nested fields:\n\n  events[3]{id,customer.code,customer.name,status}:\n    1,C-ABC,Juan
-        Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
-        array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
-        name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"add
-        Service 2 SVC-2 to order ORD-2026-0001 for Pres. Gavin Stroman"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"commerce--chat_agent--tools--add_line_item","description":"Add
+        as possible while still being helpful.\n"},{"role":"user","content":"Add Service
+        1 SVC-1 to order ORD-2026-0001 for Scott Schiller, DVM."}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"commerce--chat_agent--tools--add_line_item","description":"Add
         a service or product item to a Order that is currently being checked out.
         Only works on orders in checking_out status.","parameters":{"type":"object","properties":{"order_receipt_number":{"type":"string","description":"Receipt
         number of the order (e.g. ORD-2026-0001)"},"order_items":{"type":"object","properties":{"service_codes":{"type":"array","description":"Service
         code''s of the item to add, duplicated service code''s indicates the unit
         qty to add","items":{"type":"string"}},"product_skus":{"type":"array","description":"Product
         sku''s of the item to add, duplicated product sku''s indicates the unit qty
-        to add","items":{"type":"string"}}},"required":[],"additionalProperties":false,"description":"Order
+        to add","items":{"type":"string"}},"line_items":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["tax","surcharge","fee","penalty","tip","discount","voucher"]},"description":{"type":"string","description":"description
+        of the item"},"amount":{"anyOf":[{"type":"number","description":"percentage
+        1 to 100","minimum":1,"maximum":100},{"type":"number","description":"unit
+        price in cents","minimum":100,"maximum":100000000}]}},"required":["kind","amount"],"additionalProperties":false}}},"required":[],"additionalProperties":false,"description":"Order
         item to add"}},"required":["order_receipt_number","order_items"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"commerce--chat_agent--tools--void_line_item","description":"Remove
         a service or a product item to a Order that is currently being checked out.
         Only works on orders in checking_out status.","parameters":{"type":"object","properties":{"order_receipt_number":{"type":"string","description":"Receipt
@@ -368,7 +415,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 12 Apr 2026 08:41:47 GMT
+      - Sun, 19 Apr 2026 08:56:47 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -376,34 +423,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019d80da-a79d-7f40-ac09-3c337e25fcb3'
+      - '019da4f4-e817-782a-875f-5670eb5a7be8'
       X-Kong-Request-Id:
-      - '019d80da-a79d-7f40-ac09-3c337e25fcb3'
+      - '019da4f4-e817-782a-875f-5670eb5a7be8'
       X-Ratelimit-Limit-Tokens-Minute:
-      - '3000000'
+      - '10000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '2994913'
+      - '9997192'
       X-Ratelimit-Tokens-Query-Cost:
-      - '104'
+      - '2808'
       X-Ratelimit-Limit-Req-Minute:
-      - '2160'
+      - '15000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '2144'
+      - '14999'
       X-Envoy-Upstream-Service-Time:
-      - '456'
+      - '641'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '458'
+      - '642'
       X-Kong-Proxy-Latency:
-      - '9'
+      - '12'
       Set-Cookie:
-      - __cf_bm=9m1hBBprit6UukkFuCZ_qowJbay1pmKMuqtKEcMeOrk-1775983306.5206318-1.0.1.1-xF1ohIWKLCbx4mfosjZYNWN0uaVHGUYNEoSFPp_xd9vVGgRRyxdGrogRuE_GoJFKLYBewY4smBZ6VKiMeFehodCuQRwA81ho6LG_ilignbfGV_z7N8KIMrLVnKw9I3Co;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 12 Apr 2026 09:11:47
+      - __cf_bm=qRUu9NXjvAi3D11tr.RP.7_IoE5FytIIV_6dTeFjDsw-1776589006.7371516-1.0.1.1-ehG7wnbVsjgML1un7VkHIjf2yDX7TvCTOCIw2IgWXN.4gu.j7xVTntRk4epFfTOfqTZIt7L8ZQ7K.a57SaFMiGIWVPggrwm6L9Jxtz3JT6wOvAU9X8cYCdkz0Y6JRfGX;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 09:26:47
         GMT
-      - _cfuvid=2RVLr8qUGaFQ5sPr1KVluefuCG5YMxEW4H6nskpddY4-1775983306.5206318-1.0.1.1-7ZbJXjHLpqZoPQaEaLiotCnPxHWy_pviL83S6Exm8wg;
+      - _cfuvid=kXKay9ZZchCeNRzCrAS1jbFLVeN3sGITE7sv8JB97cI-1776589006.7371516-1.0.1.1-sOxNGJ0PJUvsCk11S.aFMsaJyq9rmpLy5H.h3tkd_tY;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -412,12 +459,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eb0ef11bf3afeeb-MNL
+      - 9eeab2ac1a16403a-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"2dd85ff2808145d59e2cb28e0cf558ef","created":1775983306,"model":"mistral-small-latest","usage":{"prompt_tokens":2429,"total_tokens":2483,"completion_tokens":54,"prompt_tokens_details":{"cached_tokens":2379}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"mFFPRtYfF","function":{"name":"commerce--chat_agent--tools--add_line_item","arguments":"{\"order_receipt_number\":
-        \"ORD-2026-0001\", \"order_items\": {\"service_codes\": [\"SVC-2\", \"SVC-2\"]}}"},"index":0}],"content":""}}]}'
+      string: '{"id":"20a543d2f49242c2bb6649ff766f3890","created":1776589006,"model":"mistral-small-latest","usage":{"prompt_tokens":2760,"total_tokens":2808,"completion_tokens":48,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"8PADOwnHu","function":{"name":"commerce--chat_agent--tools--add_line_item","arguments":"{\"order_receipt_number\":
+        \"ORD-2026-0001\", \"order_items\": {\"service_codes\": [\"SVC-1\"]}}"},"index":0}],"content":""}}]}'
   recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
 recorded_with: VCR 6.3.1

@@ -43,6 +43,7 @@ module Customer
          If the user already provided some details in their message, acknowledge and include them.
       2. Validate: if #{Customer.t(:email)} is provided, ensure valid email format. If #{Customer.t(:msisdn)} is provided, ensure valid phone format.
       3. Summarize the details and ask for user confirmation before creating.
+         Exception: if the instruction explicitly says "do not ask for confirmation" or "this is a walk-in", skip this step and create immediately.
       4. Create the record only after the user confirms.
       IMPORTANT: Do NOT call the search/find tool until the user has provided at least the #{Customer.t(:full_name)}.
 

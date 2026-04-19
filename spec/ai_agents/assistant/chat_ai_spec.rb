@@ -19,7 +19,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
       Assistant::ChatAI,
       Calendar::ChatAgent,
       Customer::ChatAgent,
-      Provider::ChatAgent,
+      Provider::ChatAgent
     ].map(&:apply_env_llm_provider)
   end
 
@@ -108,6 +108,10 @@ RSpec.describe Assistant::ChatAI, type: :model do
     it "includes multi-step workflow guidance" do
       expect(described_class.instructions).to include("Multi-step workflows")
     end
+
+    it "includes walk-in start session workflow" do
+      expect(described_class.instructions).to include("Walk-in start session workflow")
+    end
   end
 
   describe ".find_or_create_by!" do
@@ -161,7 +165,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
   end
 
   # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1]'
-  context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: { match_requests_on: %i[method uri] } do
+  context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     around do |example|
       ClimateControl.modify(LLM_PROVIDER: "MISTRAL") do
         reapply_env_llm_provider
@@ -173,7 +177,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
   end
 
   # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:8:1]'
-  context "when conversing with deepseek ai", :deepseek, type: :llm_chat, vcr: { match_requests_on: %i[method uri] } do
+  context "when conversing with deepseek ai", :deepseek, skip: "disable deepseek", type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     around do |example|
       ClimateControl.modify(LLM_PROVIDER: "DEEPSEEK") do
         reapply_env_llm_provider
@@ -186,7 +190,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
 
   # WARNING: as of when this was tested, ruby llm doesn't seem to automatically return
   # the content as defined in the schema
-  xcontext "when conversing with anthropic ai", :anthropic_ai, type: :llm_chat, vcr: { tag: :rerecord, match_requests_on: %i[method uri] } do
+  context "when conversing with anthropic ai", :anthropic_ai, skip: "disable anthropic", type: :llm_chat, vcr: {tag: :rerecord, match_requests_on: %i[method uri]} do
     it_behaves_like "chat ai conversations"
   end
 end

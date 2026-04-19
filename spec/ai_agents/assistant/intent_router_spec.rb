@@ -75,6 +75,22 @@ module Assistant
 
         it { is_expected.to be_routed }
       end
+
+      context "when message is a walk-in start session (no #code present)" do
+        let(:message) { "start haircut session juan" }
+
+        before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
+
+        it { is_expected.not_to be_routed }
+      end
+
+      context "when message is a structured start session (has #code present)" do
+        let(:message) { "start a Haircut session with Joey #3Y9iM" }
+
+        before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
+
+        it { is_expected.to be_routed }
+      end
     end
 
     describe "#execute" do
@@ -110,12 +126,12 @@ module Assistant
     # so that before_save :assign_message_status writes to the status column,
     # enabling the DB-level WHERE status IN (...) query in active_conversation?.
     def create_child_with_active_message(status)
-      now = Time.current
+      now    = Time.current
       result = Assistant::Chat.insert(
         {parent_id: chatai.id, account_id: account.id, status: 0, created_at: now, updated_at: now},
         returning: [:id]
       )
-      child = Assistant::Chat.find(result.first["id"])
+      child  = Assistant::Chat.find(result.first["id"])
       child.assistant_messages.create!(
         role: :assistant,
         content_raw: {"status" => status, "message" => "active"}

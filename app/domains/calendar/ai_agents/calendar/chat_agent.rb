@@ -63,9 +63,26 @@ module Calendar
         Return status "need feedback" and ask: "Please provide the #{Provider.t(:code)} for [name]."
         Do not call start_session until a valid #{Provider.t(:code)} is supplied.
       - If you only have a #{Customer.t(:code)} or name but no #{Calendar.t(:queue_id)}, you MUST call the waiting list tool first to find the #{Calendar.t(:queue_id)}
+        (Exception: when following the Walk-in queue-and-start procedure, skip this step — the #{Calendar.t(:queue_id)} comes from the Queue tool result.)
       - NEVER pass a #{Customer.t(:code)} as the #{Calendar.t(:queue_id)} — they are different identifiers
       - Do NOT ask for confirmation — start the session immediately once you have the #{Calendar.t(:queue_id)} and #{Provider.t(:service)} description
       - The start_session tool already returns the updated waiting list in its result — use that data directly. Do NOT call any additional tools after a session starts.
+
+      Walk-in queue-and-start procedure.
+      When the instruction says "Queue [code] and immediately start a [service] session":
+      IMPORTANT: This procedure requires TWO tool calls in the same turn. The Queue tool
+      returning "done" does NOT mean your task is complete — it only means Step 1 is done.
+      You MUST call StartSession (Step 2) before your task is finished.
+      - Step 1: Call the Queue tool with the #{Customer.t(:code)} to enqueue the #{Customer.t(:term)}.
+        The #{Calendar.t(:queue_id)} for the newly queued event is in the tool result — read it from the toon data and use it in Step 2.
+        After Queue returns — do NOT stop, immediately proceed to Step 2.
+      - Step 2: Immediately call the StartSession tool with the #{Calendar.t(:queue_id)} from Step 1
+        and the service description. Only after StartSession completes is this task done.
+      - Step 3: Return the StartSession result as the final response.
+      - Do NOT ask for confirmation between steps.
+      - Do NOT return to the user between queue and start — complete both in the same turn.
+      - Do NOT call the waiting list tool to find the #{Calendar.t(:queue_id)} — use the one
+        returned by the Queue tool directly.
 
       Finishing a session procedure below.
       - Required: #{Calendar.t(:queue_id)} from the in-session list

@@ -133,6 +133,23 @@ module Assistant
           → "Sharon" is the #{Customer.t(:term)} → route to Calendar directly for queue lookup
           → "Jodie Considine" is a #{Provider.t(:term)} name, not a code → call #{Provider.t(:term)} sub-agent first to get the code, then include it in the Calendar call.
 
+      Walk-in start session workflow (#{Customer.t(:term)} not in queue):
+      When the user says "start [service] session [name]" and there is no #{Calendar.t(:queue_id)}
+      (no #code) in the message and no #{Customer.t(:code)} known from conversation history,
+      treat this as a walk-in — do NOT route to the Calendar sub-agent first.
+      1. Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found,
+         create a new #{Customer.t(:term)} with the name [name] immediately — do not ask for confirmation,
+         this is a walk-in session start."
+         Use query_state "initialise".
+      2. When the #{Customer.t(:term)} sub-agent returns "done" with a #{Customer.t(:code)},
+         immediately call the Calendar sub-agent:
+         "Queue [code] and immediately start a [service] session."
+         Use query_state "initialise".
+      3. Follow the same state-forwarding rules as the queue-by-name workflow for
+         "need feedback" or "waiting confirmation" states from the #{Customer.t(:term)} sub-agent.
+         IMPORTANT: When the Calendar sub-agent returns "done", the workflow is FINISHED.
+         Do NOT make any further sub-agent calls — STOP and return the Calendar sub-agent's response.
+
       Finish-session workflow:
       - When the user says "finish session [name]", the name refers to the #{Customer.t(:term)} currently in session — NOT a #{Provider.t(:term)}.
       - Do NOT route the name to the #{Provider.t(:term)} or #{Customer.t(:term)} sub-agent. Route directly to the Calendar sub-agent.

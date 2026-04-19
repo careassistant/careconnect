@@ -21,6 +21,7 @@ module Assistant
       return false unless MOE_TOOL_MAP.key?(result.domain)
       return false if active_conversation?
       return false if paused_plan?
+      return false if calendar_walk_in?(result.domain)
 
       @classification = result
       true
@@ -45,6 +46,12 @@ module Assistant
       return false unless defined?(Assistant::ExecutionPlan)
 
       Assistant::ExecutionPlan.exists?(chat: @chatai, status: :paused)
+    end
+
+    def calendar_walk_in?(domain)
+      domain == :calendar &&
+        @message.match?(/\bstart\b.+\bsession\b/i) &&
+        !@message.match?(/#[A-Za-z0-9]{4,}/)
     end
 
     def parse_content(message)

@@ -42,7 +42,7 @@ module Calendar
       def on_queue_success(event, customer, to_owner, activity)
         event.create_activity(activity, owner: @chat.account, recipient: to_owner)
         broadcast_customers_today([customer.id])
-        halt(
+        (
           {
             status: :done,
             message: "Success: #{customer.full_name} queued",
