@@ -9,7 +9,6 @@ import { create_console_log } from '@/console_log'
 
 const console_log = create_console_log(true, 'assistant-chat')
 
-
 export function Chat() {
   const chatChannelRef = useRef(null)
   const conversationRef = useRef(null)
@@ -21,7 +20,7 @@ export function Chat() {
     chatChannelRef.current = consumer.subscriptions.create("Assistant::ChatChannel",
       {
         received(data) {
-          console_log(data)
+          console_log('received', data)
 
           if ('thinking' in data) setThinking(!!data.thinking)
 

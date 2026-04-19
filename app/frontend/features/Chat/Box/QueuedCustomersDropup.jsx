@@ -39,7 +39,7 @@ function BookingRow({ booking }) {
             {booking["customer_full_name"]}
           </span>
           <span className="flex-shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
-            {booking["customer_code"]}
+            #{booking["queue_id"]}
           </span>
           {(isWarning || isUrgent) && (
             <span className={`flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isUrgent ? "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400" : "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400"}`}>

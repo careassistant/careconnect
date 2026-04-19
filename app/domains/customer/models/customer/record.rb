@@ -34,7 +34,7 @@ module Customer
 
     to_string :ai,
       attributes: [
-        :code,
+        :hashid,
         :full_name,
         :full_address,
         :msisdn,
@@ -48,14 +48,14 @@ module Customer
     to_string :chat,
       locale: false,
       attributes: [
-        :code,
+        :hashid,
         :name,
         :created_at,
         :bookings,
       ]
 
     to_string :event,
-      attributes: [:code, :full_name]
+      attributes: [:hashid, :full_name]
 
     embedding_attributes(
       :code,
@@ -99,6 +99,8 @@ module Customer
     def bookings
       booked_events
     end
+
+    def hashid = code
 
     private
 

@@ -9,16 +9,19 @@ import { ChatPage } from "@/pages/ChatPage";
 import { OrderPaymentPanel } from "@/features/Chat/OrderPaymentPanel";
 import { InvoicePanel } from "@/features/Chat/InvoicePanel";
 import { OrderCheckoutPanel } from "@/features/Chat/OrderCheckoutPanel";
+import { CareAppProvider } from "@/features/Chat/CareAppContext";
 
 function AppShell() {
   return (
     <Providers>
-      <AppSidebarLayout
-        sidebar={<AppSidebar />}
-        navbar={<Logo className="h-6" />}
-      >
-        <Outlet />
-      </AppSidebarLayout>
+      <CareAppProvider>
+        <AppSidebarLayout
+          sidebar={<AppSidebar />}
+          navbar={<Logo className="h-6" />}
+        >
+          <Outlet />
+        </AppSidebarLayout>
+      </CareAppProvider>
     </Providers>
   );
 }

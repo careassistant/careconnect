@@ -49,7 +49,7 @@ function ordersCommandTemplates({ orders, services, products }) {
     {
       segments: [
         { type: "literal", text: "add product " },
-        { type: "slot", name: "product", options: products.map(product => [product.name, product.id].join(' ')).toJS() },
+        { type: "slot", name: "product", options: products.map(product => [product.name, product.id].join(' #')).toJS() },
         { type: "literal", text: " x " },
         { type: "slot", name: "qty", options: ['1', '2', '3'], freeform: true },
         { type: "literal", text: " to " },
@@ -59,7 +59,7 @@ function ordersCommandTemplates({ orders, services, products }) {
     {
       segments: [
         { type: "literal", text: "add service " },
-        { type: "slot", name: "service", options: services.map(service => [service.name, service.id].join(' ')).toJS() },
+        { type: "slot", name: "service", options: services.map(service => [service.name, service.id].join(' #')).toJS() },
         { type: "literal", text: " x " },
         { type: "slot", name: "qty", options: ['1', '2', '3'], freeform: true },
         { type: "literal", text: " to " },
@@ -116,7 +116,7 @@ export function useCommandTemplates() {
   const waiting_customers = filterCustomersByBookings(customers, "Upcoming").toJS()
   const in_session_customers = filterCustomersByBookings(customers, "In session").toJS()
   const available_providers = filterProvidersByAvailability(providers, "available")
-    .map( pro => [pro.name, pro.code].join(' ')).toJS()
+    .map( pro => [pro.name, pro.id].join(' #')).toJS()
 
   const commandTemplates = useMemo(
     () => [

@@ -1,19 +1,26 @@
 import { createContext, useContext, useState } from "react"
 import { List } from 'immutable'
+import { create_console_log } from '@/console_log'
+
+const console_log = create_console_log(false, 'care-app-context')
 
 const CareAppContext = createContext(null)
 
 export function updateCollection(collection) {
   return (existing) => {
+    console_log('updateCollection', { existing: existing.toJS(), collection })
+
     const incomingById = Object.fromEntries(collection.map(c => [c.id, c]))
     const updated      = existing.map(c => incomingById[c.id] ?? c)
     const existingIds  = new Set(existing.map(c => c.id).toArray())
     const brandNew     = collection.filter(c => !existingIds.has(c.id))
+    console_log('updateCollection', { incomingById, updated: updated.toJS(), existingIds, brandNew })
+
     return updated.concat(brandNew)
   }
 }
 
-export function filterCustomersByBookings(customers, queue_status, map = (booking, customer) => ([ customer.name, booking["Queue ID"] ].join(' ')) ) {
+export function filterCustomersByBookings(customers, queue_status, map = (booking, customer) => ([ customer.name, booking["queue_id"] ].join(' #')) ) {
   const statuses = Array.isArray(queue_status) ? queue_status : [queue_status]
   return customers
     .flatMap(customer =>

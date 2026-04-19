@@ -32,6 +32,7 @@ import {
   SidebarItem,
   SidebarLabel,
   SidebarSection,
+  SidebarSpacer,
 } from "@/components/catalyst/sidebar";
 import { useSidebarCollapse } from "@/layouts/AppSidebarLayout";
 
@@ -72,7 +73,7 @@ function WorkspaceDropdown({ collapsed }: { collapsed: boolean }) {
   return (
     <Dropdown>
       <DropdownButton as={SidebarItem} className="lg:mb-2">
-        <Avatar src="/icon.png" initials="CC" square />
+        <Avatar initials="CC" square />
         {!collapsed && (
           <>
             <SidebarLabel>Care Connect</SidebarLabel>
@@ -212,11 +213,14 @@ export function AppSidebar() {
             </SidebarItem>
           ))}
         </SidebarSection>
+        <SidebarSpacer />
+        <SidebarSection>
+          <CollapseToggle collapsed={collapsed} onClick={toggle} />
+        </SidebarSection>
       </SidebarBody>
 
       <SidebarFooter>
         <AccountDropdown collapsed={collapsed} />
-        <CollapseToggle collapsed={collapsed} onClick={toggle} />
       </SidebarFooter>
     </Sidebar>
   );

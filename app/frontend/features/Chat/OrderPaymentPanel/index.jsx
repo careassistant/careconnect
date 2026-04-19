@@ -1,6 +1,7 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"
 import { useMutation } from "@tanstack/react-query"
 import { PaymentStep } from "./PaymentStep"
+import { useCareApp } from "../CareAppContext"
 
 function csrfToken() {
   return document.querySelector('meta[name="csrf-token"]')?.content
@@ -24,6 +25,7 @@ async function createInvoice(body) {
 
 export function OrderPaymentPanel() {
   const { orderIds } = useParams()
+  const { setOrders } = useCareApp()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
@@ -34,7 +36,10 @@ export function OrderPaymentPanel() {
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: createInvoice,
-    onSuccess: (invoice) => navigate(`/invoice/${invoice.id}`),
+    onSuccess: (invoice) => {
+      setOrders(prev => prev.filter(o => !orderIds.split(",").includes(String(o.id))))
+      navigate(`/invoice/${invoice.id}`)
+    },
   })
 
   function handleConfirm({ method, tenderedCents, recipient }) {

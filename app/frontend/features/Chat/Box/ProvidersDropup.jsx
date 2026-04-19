@@ -26,7 +26,7 @@ function ProviderRow({ provider }) {
             {provider.name}
           </span>
           <span className="flex-shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
-            {provider.code}
+            #{provider.id}
           </span>
         </div>
 
