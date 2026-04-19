@@ -2,6 +2,7 @@ import { useParams, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import Barcode from "react-barcode"
 import { formatMoney } from "@/features/Chat/moneyUtils"
+import { Button } from "@/components/catalyst/button"
 
 function csrfToken() {
   return document.querySelector('meta[name="csrf-token"]')?.content
@@ -262,20 +263,12 @@ export function InvoicePanel() {
 
       {/* Actions — outside the card */}
       <div className="flex items-center justify-between pt-3 print:hidden">
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="px-4 py-1.5 rounded-xl text-sm font-semibold border border-zinc-200 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700/40 transition"
-        >
+        <Button type="button" onClick={() => window.print()} outline>
           Print
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          className="px-5 py-1.5 rounded-xl text-sm font-semibold bg-teal-500 text-white hover:bg-teal-600 transition"
-        >
+        </Button>
+        <Button type="button" onClick={() => navigate("/")} color="teal">
           Done
-        </button>
+        </Button>
       </div>
     </div>
   )

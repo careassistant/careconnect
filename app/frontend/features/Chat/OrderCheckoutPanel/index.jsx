@@ -5,6 +5,7 @@ import { useCareApp, updateCollection } from "../CareAppContext"
 import { formatMoney } from "../moneyUtils"
 import { OrderRow } from "./OrderRow"
 import { CancelOrderModal } from "./CancelOrderModal"
+import { Button } from "@/components/catalyst/button"
 
 function csrfToken() {
   return document.querySelector('meta[name="csrf-token"]')?.content
@@ -223,13 +224,9 @@ export function OrderCheckoutPanel() {
 
       {/* Pay button — outside the card */}
       <div className="flex justify-end pt-3">
-        <button
-          type="button"
-          onClick={handlePay}
-          className="px-5 py-1.5 rounded-xl text-sm font-semibold bg-teal-500 text-white hover:bg-teal-600 transition"
-        >
+        <Button type="button" onClick={handlePay} color="teal">
           Pay
-        </button>
+        </Button>
       </div>
     </div>
   )

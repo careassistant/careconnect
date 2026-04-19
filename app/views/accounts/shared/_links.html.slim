@@ -1,24 +1,17 @@
-- if controller_name != 'sessions'
-  = link_to "Log in", new_session_path(resource_name)
-  br
-
-- if devise_mapping.registerable? && controller_name != 'registrations'
-  = link_to "Sign up", new_registration_path(resource_name)
-  br
-
-- if devise_mapping.recoverable? && controller_name != 'passwords' && controller_name != 'registrations'
-  = link_to "Forgot your password?", new_password_path(resource_name)
-  br
-
-- if devise_mapping.confirmable? && controller_name != 'confirmations'
-  = link_to "Didn't receive confirmation instructions?", new_confirmation_path(resource_name)
-  br
-
-- if devise_mapping.lockable? && resource_class.unlock_strategy_enabled?(:email) && controller_name != 'unlocks'
-  = link_to "Didn't receive unlock instructions?", new_unlock_path(resource_name)
-  br
-
-- if devise_mapping.omniauthable?
-  - resource_class.omniauth_providers.each do |provider|
-    = button_to "Sign in with #{OmniAuth::Utils.camelize(provider)}", omniauth_authorize_path(resource_name, provider), data: { turbo: false }
-    br
+div class="mt-8 flex flex-col gap-2 text-center"
+  - link_class = 'text-sm text-zinc-600 underline decoration-zinc-400 underline-offset-2 hover:text-zinc-950 hover:decoration-zinc-950 dark:text-zinc-400 dark:decoration-zinc-600 dark:hover:text-white dark:hover:decoration-white'
+  - if controller_name != 'sessions'
+    = link_to 'Log in', new_session_path(resource_name), class: link_class
+  - if devise_mapping.registerable? && controller_name != 'registrations'
+    = link_to 'Sign up', new_registration_path(resource_name), class: link_class
+  - if devise_mapping.recoverable? && controller_name != 'passwords' && controller_name != 'registrations'
+    = link_to 'Forgot your password?', new_password_path(resource_name), class: link_class
+  - if devise_mapping.confirmable? && controller_name != 'confirmations'
+    = link_to "Didn't receive confirmation instructions?", new_confirmation_path(resource_name), class: link_class
+  - if devise_mapping.lockable? && resource_class.unlock_strategy_enabled?(:email) && controller_name != 'unlocks'
+    = link_to "Didn't receive unlock instructions?", new_unlock_path(resource_name), class: link_class
+  - if devise_mapping.omniauthable?
+    - resource_class.omniauth_providers.each do |provider|
+      = button_to "Sign in with #{OmniAuth::Utils.camelize(provider)}", omniauth_authorize_path(resource_name, provider),
+                  data: { turbo: false },
+                  class: 'inline-flex w-full items-center justify-center gap-x-2 rounded-lg bg-white px-3.5 py-2.5 text-sm/6 font-semibold text-zinc-950 shadow-sm ring-1 ring-zinc-950/10 hover:bg-zinc-50 dark:bg-zinc-800 dark:text-white dark:ring-white/10 dark:hover:bg-zinc-700'

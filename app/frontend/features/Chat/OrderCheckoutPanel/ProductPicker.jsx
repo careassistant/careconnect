@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react"
 import { formatMoney } from "../moneyUtils"
+import { Input } from "@/components/catalyst/input"
 
 export function ProductPicker({ items, active, onAdd, onClose }) {
   const inputRef = useRef(null)
@@ -19,13 +20,13 @@ export function ProductPicker({ items, active, onAdd, onClose }) {
   return (
     <div className={`absolute inset-0 flex flex-col bg-white dark:bg-zinc-800 transition-transform duration-300 ease-in-out ${active ? "translate-y-0" : "translate-y-full"}`}>
       <div className="px-4 py-2.5 border-b border-zinc-100 dark:border-zinc-700/60 flex items-center gap-2 flex-shrink-0">
-        <input
+        <Input
           ref={inputRef}
           type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search products & services..."
-          className="flex-1 text-sm bg-transparent outline-none text-zinc-700 dark:text-zinc-300 placeholder-zinc-400"
+          className="flex-1"
         />
         <button
           type="button"

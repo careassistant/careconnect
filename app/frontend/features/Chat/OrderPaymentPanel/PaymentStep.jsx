@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { formatMoney } from "../moneyUtils"
+import { Button } from "@/components/catalyst/button"
+import { Input } from "@/components/catalyst/input"
 
 const PAYMENT_METHODS = [
   { id: "cash",  label: "Cash",  available: true },
@@ -201,17 +203,13 @@ export function PaymentStep({ totalCents, currencyIso, isMultiOrder = false, aut
           <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-1.5">Bill to</p>
           {isMultiOrder ? (
             <>
-              <input
+              <Input
                 type="text"
                 value={recipient}
                 onChange={e => setRecipient(e.target.value)}
                 onBlur={() => setTouched(true)}
                 placeholder="Recipient name"
-                className={`w-full rounded-lg px-3 py-1.5 text-sm bg-zinc-100 dark:bg-zinc-700/60 text-zinc-800 dark:text-zinc-100 placeholder-zinc-400 outline-none transition border ${
-                  recipientInvalid
-                    ? "border-red-400 dark:border-red-500"
-                    : "border-transparent focus:border-teal-400 dark:focus:border-teal-500"
-                }`}
+                invalid={recipientInvalid}
               />
               {recipientInvalid && (
                 <p className="mt-1 text-xs text-red-400">Recipient name is required</p>
@@ -232,14 +230,14 @@ export function PaymentStep({ totalCents, currencyIso, isMultiOrder = false, aut
           <p className="text-xs text-red-500 dark:text-red-400 text-right">{error}</p>
         )}
         <div className="flex justify-end">
-          <button
+          <Button
             type="button"
             onClick={handleConfirm}
             disabled={!paymentReady || isSubmitting}
-            className="px-5 py-1.5 rounded-xl text-sm font-semibold bg-teal-500 text-white hover:bg-teal-600 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            color="teal"
           >
             {isSubmitting ? "Processing…" : "Confirm Payment"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
