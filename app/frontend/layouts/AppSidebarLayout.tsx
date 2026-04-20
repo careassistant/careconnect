@@ -134,7 +134,7 @@ export function AppSidebarLayout({
             collapsed ? "lg:pl-16" : "lg:pl-64",
           )}
         >
-          <div className="grow p-6 lg:rounded-lg lg:bg-white lg:p-10 lg:shadow-xs lg:ring-1 lg:ring-zinc-950/5 dark:lg:bg-zinc-900 dark:lg:ring-white/10">
+          <div className="grow px-6 lg:rounded-lg lg:bg-white lg:shadow-xs lg:ring-1 lg:ring-zinc-950/5 dark:lg:bg-zinc-900 dark:lg:ring-white/10">
             {children}
           </div>
         </main>

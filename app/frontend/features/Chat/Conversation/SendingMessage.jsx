@@ -12,5 +12,5 @@ export function SendingMessage({ text }) {
         <span className="size-1.5 rounded-full bg-zinc-400 animate-bounce" />
       </div>
     </>
-  )
+  );
 }

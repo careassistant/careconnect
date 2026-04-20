@@ -1,11 +1,11 @@
-import '@/styles/tailwind.css'
+import "@/styles/tailwind.css";
 
 export const metadata = {
   title: {
-    template: '%s - Radiant',
-    default: 'Radiant - Close every deal',
+    template: "%s - Radiant",
+    default: "Radiant - Close every deal",
   },
-}
+};
 
 export default function RootLayout({ children }) {
   return (
@@ -24,5 +24,5 @@ export default function RootLayout({ children }) {
       </head>
       <body className="text-gray-950 antialiased">{children}</body>
     </html>
-  )
+  );
 }

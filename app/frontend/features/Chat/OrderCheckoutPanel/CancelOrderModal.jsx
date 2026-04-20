@@ -1,19 +1,26 @@
-import { useState } from "react"
-import { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from "@/components/catalyst/dialog"
-import { Field, Label } from "@/components/catalyst/fieldset"
-import { Input } from "@/components/catalyst/input"
-import { Button } from "@/components/catalyst/button"
+import { useState } from "react";
+import {
+  Dialog,
+  DialogTitle,
+  DialogDescription,
+  DialogBody,
+  DialogActions,
+} from "@/components/catalyst/dialog";
+import { Field, Label } from "@/components/catalyst/fieldset";
+import { Input } from "@/components/catalyst/input";
+import { Button } from "@/components/catalyst/button";
 
 export function CancelOrderModal({ order, onConfirm, onDismiss }) {
-  const [reason, setReason] = useState("Cancelled at checkout")
-  const [input, setInput]   = useState("")
-  const matches = input === order.receipt_number
+  const [reason, setReason] = useState("Cancelled at checkout");
+  const [input, setInput] = useState("");
+  const matches = input === order.receipt_number;
 
   return (
     <Dialog open onClose={onDismiss} size="sm">
       <DialogTitle>Cancel order?</DialogTitle>
       <DialogDescription>
-        Removing the last item will cancel <strong>{order.receipt_number}</strong>. This cannot be undone.
+        Removing the last item will cancel{" "}
+        <strong>{order.receipt_number}</strong>. This cannot be undone.
       </DialogDescription>
       <DialogBody className="space-y-4">
         <Field>
@@ -32,11 +39,17 @@ export function CancelOrderModal({ order, onConfirm, onDismiss }) {
         </Field>
       </DialogBody>
       <DialogActions>
-        <Button plain onClick={onDismiss}>Dismiss</Button>
-        <Button color="red" disabled={!matches} onClick={() => onConfirm({ reason })}>
+        <Button plain onClick={onDismiss}>
+          Dismiss
+        </Button>
+        <Button
+          color="red"
+          disabled={!matches}
+          onClick={() => onConfirm({ reason })}
+        >
           Cancel order
         </Button>
       </DialogActions>
     </Dialog>
-  )
+  );
 }

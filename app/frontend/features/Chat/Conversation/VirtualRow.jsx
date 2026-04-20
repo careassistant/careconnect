@@ -1,8 +1,11 @@
 import { forwardRef } from "react";
-import { AIMessage } from "./AIMessage"
-import { UserMessage } from "./UserMessage"
+import { AIMessage } from "./AIMessage";
+import { UserMessage } from "./UserMessage";
 
-export const VirtualRow = forwardRef(function VirtualRow({ item, msg, isLast, scrollMargin }, ref) {
+export const VirtualRow = forwardRef(function VirtualRow(
+  { item, msg, isLast, scrollMargin },
+  ref,
+) {
   return (
     <div
       ref={ref}

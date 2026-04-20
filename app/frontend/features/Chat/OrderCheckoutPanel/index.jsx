@@ -1,23 +1,23 @@
-import { useState, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { useCareApp, updateCollection } from "../CareAppContext"
-import { formatMoney } from "../moneyUtils"
-import { OrderRow } from "./OrderRow"
-import { CancelOrderModal } from "./CancelOrderModal"
-import { Button } from "@/components/catalyst/button"
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useCareApp, updateCollection } from "../CareAppContext";
+import { formatMoney } from "../moneyUtils";
+import { OrderRow } from "./OrderRow";
+import { CancelOrderModal } from "./CancelOrderModal";
+import { Button } from "@/components/catalyst/button";
 
 function csrfToken() {
-  return document.querySelector('meta[name="csrf-token"]')?.content
+  return document.querySelector('meta[name="csrf-token"]')?.content;
 }
 
 async function fetchOrders(ids) {
   const res = await fetch(`/api/orders?ids=${encodeURIComponent(ids)}`, {
     headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() },
     credentials: "same-origin",
-  })
-  if (!res.ok) throw new Error(`Failed to load orders: ${res.status}`)
-  return res.json()
+  });
+  if (!res.ok) throw new Error(`Failed to load orders: ${res.status}`);
+  return res.json();
 }
 
 async function cancelOrder({ orderId, reason }) {
@@ -30,10 +30,10 @@ async function cancelOrder({ orderId, reason }) {
     },
     credentials: "same-origin",
     body: JSON.stringify({ cancellation_reason: reason }),
-  })
+  });
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}))
-    throw new Error(data.errors?.[0] ?? "Failed to cancel order")
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.errors?.[0] ?? "Failed to cancel order");
   }
 }
 
@@ -55,11 +55,13 @@ function ErrorShell({ onClose }) {
           </button>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">Failed to load orders.</p>
+          <p className="text-xs text-zinc-400 dark:text-zinc-500">
+            Failed to load orders.
+          </p>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function LoadingShell({ onClose }) {
@@ -80,28 +82,34 @@ function LoadingShell({ onClose }) {
           </button>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">Loading orders…</p>
+          <p className="text-xs text-zinc-400 dark:text-zinc-500">
+            Loading orders…
+          </p>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export function OrderCheckoutPanel() {
-  const { orderIds } = useParams()
-  const navigate = useNavigate()
-  const { setOrders } = useCareApp()
-  const [cancelTarget, setCancelTarget] = useState(null)
+  const { orderIds } = useParams();
+  const navigate = useNavigate();
+  const { setOrders } = useCareApp();
+  const [cancelTarget, setCancelTarget] = useState(null);
 
-  const { data: checkoutOrders = [], isLoading, isError } = useQuery({
+  const {
+    data: checkoutOrders = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["orders", orderIds],
     queryFn: () => fetchOrders(orderIds),
     enabled: !!orderIds,
-  })
+  });
 
   useEffect(() => {
-    if (checkoutOrders.length > 0) setOrders(updateCollection(checkoutOrders))
-  }, [checkoutOrders, setOrders])
+    if (checkoutOrders.length > 0) setOrders(updateCollection(checkoutOrders));
+  }, [checkoutOrders, setOrders]);
 
   const { mutate: removeItem } = useMutation({
     mutationFn: ({ orderId, itemId }) =>
@@ -109,41 +117,57 @@ export function OrderCheckoutPanel() {
         method: "DELETE",
         headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() },
         credentials: "same-origin",
-      }).then(async res => {
+      }).then(async (res) => {
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}))
-          throw new Error(data.error ?? "Failed to remove item")
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error ?? "Failed to remove item");
         }
       }),
     onSuccess: (_, { order, item }) => {
-      setOrders(prev => prev.map(o => {
-        if (o.id !== order.id) return o
-        const newItems = (o.line_items ?? []).filter(li => li.id !== item.id)
-        const newTotalCents = newItems.reduce((sum, li) => sum + (li.amount?.cents ?? 0), 0)
-        return { ...o, line_items: newItems, total: { ...o.total, cents: newTotalCents } }
-      }))
+      setOrders((prev) =>
+        prev.map((o) => {
+          if (o.id !== order.id) return o;
+          const newItems = (o.line_items ?? []).filter(
+            (li) => li.id !== item.id,
+          );
+          const newTotalCents = newItems.reduce(
+            (sum, li) => sum + (li.amount?.cents ?? 0),
+            0,
+          );
+          return {
+            ...o,
+            line_items: newItems,
+            total: { ...o.total, cents: newTotalCents },
+          };
+        }),
+      );
     },
-  })
+  });
 
   const { mutate: doCancel } = useMutation({
     mutationFn: cancelOrder,
     onSuccess: (_, { orderId }) => {
-      setOrders(prev => prev.filter(o => o.id !== orderId))
-      setCancelTarget(null)
-      const remaining = orderIds.split(",").filter(id => id !== orderId)
-      remaining.length > 0 ? navigate(`/checkout/${remaining.join(",")}`) : navigate("/")
+      setOrders((prev) => prev.filter((o) => o.id !== orderId));
+      setCancelTarget(null);
+      const remaining = orderIds.split(",").filter((id) => id !== orderId);
+      remaining.length > 0
+        ? navigate(`/checkout/${remaining.join(",")}`)
+        : navigate("/");
     },
-  })
+  });
 
-  if (isLoading) return <LoadingShell onClose={() => navigate("/")} />
+  if (isLoading) return <LoadingShell onClose={() => navigate("/")} />;
 
-  if (isError) return <ErrorShell onClose={() => navigate("/")} />
+  if (isError) return <ErrorShell onClose={() => navigate("/")} />;
 
-  const grandTotalCents = checkoutOrders.reduce((sum, o) => sum + o.total.cents, 0)
-  const currencyIso = checkoutOrders[0]?.total?.currency_iso ?? "PHP"
+  const grandTotalCents = checkoutOrders.reduce(
+    (sum, o) => sum + o.total.cents,
+    0,
+  );
+  const currencyIso = checkoutOrders[0]?.total?.currency_iso ?? "PHP";
 
-  const isMultiOrder = checkoutOrders.length > 1
-  const autoRecipient = checkoutOrders[0]?.customer?.["name"] ?? null
+  const isMultiOrder = checkoutOrders.length > 1;
+  const autoRecipient = checkoutOrders[0]?.customer?.["name"] ?? null;
 
   function handlePay() {
     const params = new URLSearchParams({
@@ -151,27 +175,26 @@ export function OrderCheckoutPanel() {
       currency: currencyIso,
       multi: isMultiOrder ? "1" : "0",
       ...(autoRecipient ? { recipient: autoRecipient } : {}),
-    })
-    navigate(`/checkout/${orderIds}/payment?${params}`)
+    });
+    navigate(`/checkout/${orderIds}/payment?${params}`);
   }
 
   function handleRemoveItem(order, item) {
-    const isLastItem = order.line_items?.length === 1
+    const isLastItem = order.line_items?.length === 1;
     if (isLastItem) {
-      setCancelTarget({ order, item })
+      setCancelTarget({ order, item });
     } else {
-      removeItem({ orderId: order.id, itemId: item.id, order, item })
+      removeItem({ orderId: order.id, itemId: item.id, order, item });
     }
   }
 
   function handleCancelOrder({ reason }) {
-    doCancel({ orderId: cancelTarget.order.id, reason })
+    doCancel({ orderId: cancelTarget.order.id, reason });
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full p-4 pb-15">
       <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
-
         {/* Header */}
         <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-1.5">
@@ -184,7 +207,7 @@ export function OrderCheckoutPanel() {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={() => navigate("/")}
             className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
             aria-label="Close checkout"
           >
@@ -195,7 +218,7 @@ export function OrderCheckoutPanel() {
         {/* Order list */}
         <div className="flex-1 relative overflow-hidden">
           <div className="absolute inset-0 overflow-y-auto">
-            {checkoutOrders.map(order => (
+            {checkoutOrders.map((order) => (
               <OrderRow
                 key={order.id}
                 order={order}
@@ -214,12 +237,13 @@ export function OrderCheckoutPanel() {
 
         {/* Grand total */}
         <div className="px-4 py-3 border-t border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">Grand total</p>
+          <p className="text-xs text-zinc-400 dark:text-zinc-500">
+            Grand total
+          </p>
           <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 tabular-nums">
             {formatMoney({ cents: grandTotalCents, currency_iso: currencyIso })}
           </p>
         </div>
-
       </div>
 
       {/* Pay button — outside the card */}
@@ -229,5 +253,5 @@ export function OrderCheckoutPanel() {
         </Button>
       </div>
     </div>
-  )
+  );
 }

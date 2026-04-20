@@ -1,42 +1,42 @@
-import { Button } from '@/components/button'
-import { Container } from '@/components/container'
-import { Footer } from '@/components/footer'
-import { GradientBackground } from '@/components/gradient'
-import { Link } from '@/components/link'
-import { Navbar } from '@/components/navbar'
-import { Heading, Lead, Subheading } from '@/components/text'
-import { image } from '@/sanity/image'
+import { Button } from "@/components/button";
+import { Container } from "@/components/container";
+import { Footer } from "@/components/footer";
+import { GradientBackground } from "@/components/gradient";
+import { Link } from "@/components/link";
+import { Navbar } from "@/components/navbar";
+import { Heading, Lead, Subheading } from "@/components/text";
+import { image } from "@/sanity/image";
 import {
   getCategories,
   getFeaturedPosts,
   getPosts,
   getPostsCount,
-} from '@/sanity/queries'
-import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
+} from "@/sanity/queries";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import {
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronUpDownIcon,
   RssIcon,
-} from '@heroicons/react/16/solid'
-import { clsx } from 'clsx'
-import dayjs from 'dayjs'
-import { notFound } from 'next/navigation'
+} from "@heroicons/react/16/solid";
+import { clsx } from "clsx";
+import dayjs from "dayjs";
+import { notFound } from "next/navigation";
 
 export const metadata = {
-  title: 'Blog',
+  title: "Blog",
   description:
-    'Stay informed with product updates, company news, and insights on how to sell smarter at your company.',
-}
+    "Stay informed with product updates, company news, and insights on how to sell smarter at your company.",
+};
 
-const postsPerPage = 5
+const postsPerPage = 5;
 
 async function FeaturedPosts() {
-  let featuredPosts = await getFeaturedPosts(3)
+  let featuredPosts = await getFeaturedPosts(3);
 
   if (featuredPosts.length === 0) {
-    return
+    return;
   }
 
   return (
@@ -51,14 +51,14 @@ async function FeaturedPosts() {
             >
               {post.mainImage && (
                 <img
-                  alt={post.mainImage.alt || ''}
+                  alt={post.mainImage.alt || ""}
                   src={image(post.mainImage).size(1170, 780).url()}
                   className="aspect-3/2 w-full rounded-2xl object-cover"
                 />
               )}
               <div className="flex flex-1 flex-col p-8">
                 <div className="text-sm/5 text-gray-700">
-                  {dayjs(post.publishedAt).format('dddd, MMMM D, YYYY')}
+                  {dayjs(post.publishedAt).format("dddd, MMMM D, YYYY")}
                 </div>
                 <div className="mt-2 text-base/7 font-medium">
                   <Link href={`/blog/${post.slug}`}>
@@ -89,14 +89,14 @@ async function FeaturedPosts() {
         </div>
       </Container>
     </div>
-  )
+  );
 }
 
 async function Categories({ selected }) {
-  let categories = await getCategories()
+  let categories = await getCategories();
 
   if (categories.length === 0) {
-    return
+    return;
   }
 
   return (
@@ -104,7 +104,7 @@ async function Categories({ selected }) {
       <Menu>
         <MenuButton className="flex items-center justify-between gap-2 font-medium">
           {categories.find(({ slug }) => slug === selected)?.title ||
-            'All categories'}
+            "All categories"}
           <ChevronUpDownIcon className="size-4 fill-gray-900" />
         </MenuButton>
         <MenuItems
@@ -140,7 +140,7 @@ async function Categories({ selected }) {
         RSS Feed
       </Button>
     </div>
-  )
+  );
 }
 
 async function Posts({ page, category }) {
@@ -148,14 +148,14 @@ async function Posts({ page, category }) {
     (page - 1) * postsPerPage,
     page * postsPerPage,
     category,
-  )
+  );
 
   if (posts.length === 0 && (page > 1 || category)) {
-    notFound()
+    notFound();
   }
 
   if (posts.length === 0) {
-    return <p className="mt-6 text-gray-500">No posts found.</p>
+    return <p className="mt-6 text-gray-500">No posts found.</p>;
   }
 
   return (
@@ -167,7 +167,7 @@ async function Posts({ page, category }) {
         >
           <div>
             <div className="text-sm/5 max-sm:text-gray-700 sm:font-medium">
-              {dayjs(post.publishedAt).format('dddd, MMMM D, YYYY')}
+              {dayjs(post.publishedAt).format("dddd, MMMM D, YYYY")}
             </div>
             {post.author && (
               <div className="mt-2.5 flex items-center gap-3">
@@ -201,28 +201,28 @@ async function Posts({ page, category }) {
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 async function Pagination({ page, category }) {
   function url(page) {
-    let params = new URLSearchParams()
+    let params = new URLSearchParams();
 
-    if (category) params.set('category', category)
-    if (page > 1) params.set('page', page.toString())
+    if (category) params.set("category", category);
+    if (page > 1) params.set("page", page.toString());
 
-    return params.size !== 0 ? `/blog?${params.toString()}` : '/blog'
+    return params.size !== 0 ? `/blog?${params.toString()}` : "/blog";
   }
 
-  let totalPosts = await getPostsCount(category)
-  let hasPreviousPage = page - 1
-  let previousPageUrl = hasPreviousPage ? url(page - 1) : undefined
-  let hasNextPage = page * postsPerPage < totalPosts
-  let nextPageUrl = hasNextPage ? url(page + 1) : undefined
-  let pageCount = Math.ceil(totalPosts / postsPerPage)
+  let totalPosts = await getPostsCount(category);
+  let hasPreviousPage = page - 1;
+  let previousPageUrl = hasPreviousPage ? url(page - 1) : undefined;
+  let hasNextPage = page * postsPerPage < totalPosts;
+  let nextPageUrl = hasNextPage ? url(page + 1) : undefined;
+  let pageCount = Math.ceil(totalPosts / postsPerPage);
 
   if (pageCount < 2) {
-    return
+    return;
   }
 
   return (
@@ -242,10 +242,10 @@ async function Pagination({ page, category }) {
             href={url(i + 1)}
             data-active={i + 1 === page ? true : undefined}
             className={clsx(
-              'size-7 rounded-lg text-center text-sm/7 font-medium',
-              'data-hover:bg-gray-100',
-              'data-active:shadow-sm data-active:ring-1 data-active:ring-black/10',
-              'data-active:data-hover:bg-gray-50',
+              "size-7 rounded-lg text-center text-sm/7 font-medium",
+              "data-hover:bg-gray-100",
+              "data-active:shadow-sm data-active:ring-1 data-active:ring-black/10",
+              "data-active:data-hover:bg-gray-50",
             )}
           >
             {i + 1}
@@ -257,21 +257,21 @@ async function Pagination({ page, category }) {
         <ChevronRightIcon className="size-4" />
       </Button>
     </div>
-  )
+  );
 }
 
 export default async function Blog({ searchParams }) {
   let page =
-    'page' in searchParams
-      ? typeof searchParams.page === 'string' && parseInt(searchParams.page) > 1
+    "page" in searchParams
+      ? typeof searchParams.page === "string" && parseInt(searchParams.page) > 1
         ? parseInt(searchParams.page)
         : notFound()
-      : 1
+      : 1;
 
   let category =
-    typeof searchParams.category === 'string'
+    typeof searchParams.category === "string"
       ? searchParams.category
-      : undefined
+      : undefined;
 
   return (
     <main className="overflow-hidden">
@@ -295,5 +295,5 @@ export default async function Blog({ searchParams }) {
       </Container>
       <Footer />
     </main>
-  )
+  );
 }

@@ -44,8 +44,7 @@ describe("useCommandTemplates", () => {
       });
       const startTemplate = result.current.commandTemplates.find(
         (t) =>
-          t.segments[0].type === "literal" &&
-          t.segments[0].text === "start a ",
+          t.segments[0].type === "literal" && t.segments[0].text === "start a ",
       );
       expect(startTemplate).toBeUndefined();
     });
@@ -182,12 +181,30 @@ describe("useCommandTemplates", () => {
         (t) => t.segments[0].text === "start a ",
       );
       expect(startTemplate.segments).toHaveLength(6);
-      expect(startTemplate.segments[0]).toMatchObject({ type: "literal", text: "start a " });
-      expect(startTemplate.segments[1]).toMatchObject({ type: "slot", name: "service" });
-      expect(startTemplate.segments[2]).toMatchObject({ type: "literal", text: " session with " });
-      expect(startTemplate.segments[3]).toMatchObject({ type: "slot", name: "customer" });
-      expect(startTemplate.segments[4]).toMatchObject({ type: "literal", text: " for " });
-      expect(startTemplate.segments[5]).toMatchObject({ type: "slot", name: "provider" });
+      expect(startTemplate.segments[0]).toMatchObject({
+        type: "literal",
+        text: "start a ",
+      });
+      expect(startTemplate.segments[1]).toMatchObject({
+        type: "slot",
+        name: "service",
+      });
+      expect(startTemplate.segments[2]).toMatchObject({
+        type: "literal",
+        text: " session with ",
+      });
+      expect(startTemplate.segments[3]).toMatchObject({
+        type: "slot",
+        name: "customer",
+      });
+      expect(startTemplate.segments[4]).toMatchObject({
+        type: "literal",
+        text: " for ",
+      });
+      expect(startTemplate.segments[5]).toMatchObject({
+        type: "slot",
+        name: "provider",
+      });
     });
 
     it("customer slot contains formatted name + queue ID for Upcoming bookings", () => {
@@ -277,7 +294,10 @@ describe("useCommandTemplates", () => {
       const providerSlot = startTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "provider",
       );
-      expect(providerSlot.options).toEqual(["Dr. Smith P-001", "Dr. Jones P-002"]);
+      expect(providerSlot.options).toEqual([
+        "Dr. Smith P-001",
+        "Dr. Jones P-002",
+      ]);
     });
 
     it("enqueue template provider slot reflects providers from context", () => {
@@ -366,13 +386,19 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
-      act(() => { seedOrders(result.current.ctx); });
+      act(() => {
+        seedOrders(result.current.ctx);
+      });
 
       const template = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].type === "literal" && t.segments[0].text === "add product ",
+        (t) =>
+          t.segments[0].type === "literal" &&
+          t.segments[0].text === "add product ",
       );
       expect(template).toBeDefined();
-      const qtySlot = template.segments.find((s) => s.type === "slot" && s.name === "qty");
+      const qtySlot = template.segments.find(
+        (s) => s.type === "slot" && s.name === "qty",
+      );
       expect(qtySlot).toBeDefined();
       expect(qtySlot.freeform).toBe(true);
     });
@@ -382,12 +408,16 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
-      act(() => { seedOrders(result.current.ctx); });
+      act(() => {
+        seedOrders(result.current.ctx);
+      });
 
       const template = result.current.cmd.commandTemplates.find(
         (t) => t.segments[0].text === "add product ",
       );
-      const qtySlot = template.segments.find((s) => s.type === "slot" && s.name === "qty");
+      const qtySlot = template.segments.find(
+        (s) => s.type === "slot" && s.name === "qty",
+      );
       expect(qtySlot.options).toEqual(["1", "2", "3"]);
     });
 
@@ -396,13 +426,19 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
-      act(() => { seedOrders(result.current.ctx); });
+      act(() => {
+        seedOrders(result.current.ctx);
+      });
 
       const template = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].type === "literal" && t.segments[0].text === "add service ",
+        (t) =>
+          t.segments[0].type === "literal" &&
+          t.segments[0].text === "add service ",
       );
       expect(template).toBeDefined();
-      const qtySlot = template.segments.find((s) => s.type === "slot" && s.name === "qty");
+      const qtySlot = template.segments.find(
+        (s) => s.type === "slot" && s.name === "qty",
+      );
       expect(qtySlot).toBeDefined();
       expect(qtySlot.freeform).toBe(true);
     });
@@ -412,12 +448,16 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
-      act(() => { seedOrders(result.current.ctx); });
+      act(() => {
+        seedOrders(result.current.ctx);
+      });
 
       const template = result.current.cmd.commandTemplates.find(
         (t) => t.segments[0].text === "add service ",
       );
-      const qtySlot = template.segments.find((s) => s.type === "slot" && s.name === "qty");
+      const qtySlot = template.segments.find(
+        (s) => s.type === "slot" && s.name === "qty",
+      );
       expect(qtySlot.options).toEqual(["1", "2", "3"]);
     });
 

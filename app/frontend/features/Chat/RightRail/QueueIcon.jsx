@@ -11,5 +11,5 @@ export function QueueIcon({ className }) {
       <circle cx="16.5" cy="6" r="3" />
       <path d="M12 17.5a4.5 4.5 0 0 1 9 0v.5h-9v-.5Z" />
     </svg>
-  )
+  );
 }

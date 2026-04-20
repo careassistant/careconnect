@@ -1,85 +1,97 @@
-import { ChatBox } from "./Box"
-import { Conversation } from "./Conversation"
-import { AutocompleteProvider } from "./AutocompleteContext"
-import { useCareApp, updateCollection } from "./CareAppContext"
-import { useCallback, useEffect, useRef, useState } from "react"
-import consumer from "@/channels/consumer"
-import { List } from 'immutable'
-import { create_console_log } from '@/console_log'
+import { ChatBox } from "./Box";
+import { Conversation } from "./Conversation";
+import { AutocompleteProvider } from "./AutocompleteContext";
+import { useCareApp, updateCollection } from "./CareAppContext";
+import { useCallback, useEffect, useRef, useState } from "react";
+import consumer from "@/channels/consumer";
+import { List } from "immutable";
+import { create_console_log } from "@/console_log";
 
-const console_log = create_console_log(true, 'assistant-chat')
+const console_log = create_console_log(true, "assistant-chat");
 
 export function Chat() {
-  const chatChannelRef = useRef(null)
-  const conversationRef = useRef(null)
-  const [thinking, setThinking] = useState(false)
-  const [sending, setSending] = useState(null)
-  const { setProducts, setOrders, setInvoices, setServices, setCustomers, setProviders } = useCareApp()
+  const chatChannelRef = useRef(null);
+  const conversationRef = useRef(null);
+  const [thinking, setThinking] = useState(false);
+  const [sending, setSending] = useState(null);
+  const {
+    setProducts,
+    setOrders,
+    setInvoices,
+    setServices,
+    setCustomers,
+    setProviders,
+  } = useCareApp();
 
   useEffect(() => {
-    chatChannelRef.current = consumer.subscriptions.create("Assistant::ChatChannel",
+    chatChannelRef.current = consumer.subscriptions.create(
+      "Assistant::ChatChannel",
       {
         received(data) {
-          console_log('received', data)
+          console_log("received", data);
 
-          if ('thinking' in data) setThinking(!!data.thinking)
+          if ("thinking" in data) setThinking(!!data.thinking);
 
-          if ('reply' in data) {
-            if (data.reply.role == 'user') setSending(null)
-            conversationRef.current?.addMessage(data.reply)
+          if ("reply" in data) {
+            if (data.reply.role == "user") setSending(null);
+            conversationRef.current?.addMessage(data.reply);
           }
 
-          if ('catalog_services' in data) {
-            setServices(new List(data.catalog_services))
+          if ("catalog_services" in data) {
+            setServices(new List(data.catalog_services));
           }
 
-          if ('providers' in data) {
-            setProviders(new List(data.providers))
+          if ("providers" in data) {
+            setProviders(new List(data.providers));
           }
 
-          if ('catalog_products' in data) {
-            setProducts(new List(data.catalog_products))
+          if ("catalog_products" in data) {
+            setProducts(new List(data.catalog_products));
           }
 
-          if ('orders' in data) {
-            setOrders(updateCollection(data.orders))
+          if ("orders" in data) {
+            setOrders(updateCollection(data.orders));
           }
 
-          if ('invoices' in data) {
-            setInvoices(updateCollection(data.invoices))
+          if ("invoices" in data) {
+            setInvoices(updateCollection(data.invoices));
           }
 
-          if ('customers' in data) {
-            setCustomers(updateCollection(data.customers))
+          if ("customers" in data) {
+            setCustomers(updateCollection(data.customers));
           }
         },
         connected() {
-          console_log("channel-connected")
+          console_log("channel-connected");
         },
         disconnected() {
-          console_log("channel-disconnected")
+          console_log("channel-disconnected");
         },
-      }
-    )
+      },
+    );
 
     return () => {
-      chatChannelRef.current?.unsubscribe()
-    }
-  }, [])
+      chatChannelRef.current?.unsubscribe();
+    };
+  }, []);
 
   const onSubmit = useCallback((text) => {
-    setSending(text)
+    setSending(text);
     requestAnimationFrame(() => {
-      chatChannelRef.current?.perform("ask", { message: text })
-    })
-  }, [])
+      chatChannelRef.current?.perform("ask", { message: text });
+    });
+  }, []);
 
   return (
     <AutocompleteProvider>
       <div className="flex flex-col justify-center min-h-[800px]">
-        <Conversation ref={conversationRef} thinking={thinking} sending={sending} />
+        <Conversation
+          ref={conversationRef}
+          thinking={thinking}
+          sending={sending}
+        />
         <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
       </div>
     </AutocompleteProvider>
-  )
+  );
 }

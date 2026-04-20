@@ -37,7 +37,9 @@ import {
 import { useSidebarCollapse } from "@/layouts/AppSidebarLayout";
 
 function csrfToken(): string {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
+  const meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="csrf-token"]',
+  );
   return meta?.content ?? "";
 }
 

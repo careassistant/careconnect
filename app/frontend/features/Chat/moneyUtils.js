@@ -3,5 +3,5 @@ export function formatMoney(total) {
     style: "currency",
     currency: total.currency_iso,
     minimumFractionDigits: 2,
-  }).format(total.cents / 100)
+  }).format(total.cents / 100);
 }

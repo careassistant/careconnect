@@ -1,15 +1,27 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useMemo, useState, useCallback, forwardRef } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useState,
+  useCallback,
+  forwardRef,
+} from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { SendingMessage } from "./SendingMessage"
-import { ThinkingIndicator } from "./ThinkingIndicator"
-import { Header } from "../Header"
-import { fetchMessages, PAGE_SIZE } from "./fetchMessages"
-import { VirtualRow } from "./VirtualRow"
-import { ScrollToBottom } from "./ScrollToBottom"
-import { LoadOlderMessages } from "./LoadOlderMessages"
+import { SendingMessage } from "./SendingMessage";
+import { ThinkingIndicator } from "./ThinkingIndicator";
+import { Header } from "../Header";
+import { fetchMessages, PAGE_SIZE } from "./fetchMessages";
+import { VirtualRow } from "./VirtualRow";
+import { ScrollToBottom } from "./ScrollToBottom";
+import { LoadOlderMessages } from "./LoadOlderMessages";
 
-export const Conversation = forwardRef(function Conversation({ thinking, sending }, ref) {
+export const Conversation = forwardRef(function Conversation(
+  { thinking, sending },
+  ref,
+) {
   const listRef = useRef(null);
   const scrollMarginRef = useRef(0);
   const lastMessageIdRef = useRef(null);
@@ -23,36 +35,40 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
     isFetchingPreviousPage,
     status,
   } = useInfiniteQuery({
-    queryKey: ['assistant', 'messages'],
+    queryKey: ["assistant", "messages"],
     queryFn: fetchMessages,
     initialPageParam: 0,
     getNextPageParam: () => undefined,
     getPreviousPageParam: (firstPage) => {
-      if (!firstPage || firstPage.length < PAGE_SIZE) return undefined
-      const oldest = firstPage[0]
-      return oldest.time
+      if (!firstPage || firstPage.length < PAGE_SIZE) return undefined;
+      const oldest = firstPage[0];
+      return oldest.time;
     },
-  })
+  });
 
   const messages = useMemo(
-    () => data?.pages.flatMap(page => page) ?? [],
-    [data]
-  )
+    () => data?.pages.flatMap((page) => page) ?? [],
+    [data],
+  );
 
-  useImperativeHandle(ref, () => ({
-    addMessage(msg) {
-      queryClient.setQueryData(['assistant', 'messages'], (old) => {
-        if (!old) return { pages: [[msg]], pageParams: [0] }
-        const pages = [...old.pages]
-        pages[pages.length - 1] = [...pages[pages.length - 1], msg]
-        return { ...old, pages }
-      })
-    },
-  }), [queryClient])
+  useImperativeHandle(
+    ref,
+    () => ({
+      addMessage(msg) {
+        queryClient.setQueryData(["assistant", "messages"], (old) => {
+          if (!old) return { pages: [[msg]], pageParams: [0] };
+          const pages = [...old.pages];
+          pages[pages.length - 1] = [...pages[pages.length - 1], msg];
+          return { ...old, pages };
+        });
+      },
+    }),
+    [queryClient],
+  );
 
   const loadOlder = useCallback(() => {
-    if (hasPreviousPage && !isFetchingPreviousPage) fetchPreviousPage()
-  }, [hasPreviousPage, isFetchingPreviousPage, fetchPreviousPage])
+    if (hasPreviousPage && !isFetchingPreviousPage) fetchPreviousPage();
+  }, [hasPreviousPage, isFetchingPreviousPage, fetchPreviousPage]);
 
   useLayoutEffect(() => {
     scrollMarginRef.current = listRef.current?.offsetTop ?? 0;
@@ -60,13 +76,13 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
 
   useEffect(() => {
     function handleScroll() {
-      const scrollBottom = window.innerHeight + window.scrollY
-      const docHeight = document.documentElement.scrollHeight
-      setShowScrollBottom(docHeight - scrollBottom > 400)
+      const scrollBottom = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      setShowScrollBottom(docHeight - scrollBottom > 400);
     }
-    window.addEventListener("scroll", handleScroll, { passive: true })
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const virtualizer = useWindowVirtualizer({
     count: messages.length,
@@ -76,28 +92,37 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
   });
 
   useEffect(() => {
-    if (messages.length === 0) return
-    const lastId = messages[messages.length - 1]?.id
-    const isNewMessage = lastId !== lastMessageIdRef.current
-    lastMessageIdRef.current = lastId
+    if (messages.length === 0) return;
+    const lastId = messages[messages.length - 1]?.id;
+    const isNewMessage = lastId !== lastMessageIdRef.current;
+    lastMessageIdRef.current = lastId;
 
     if (isNewMessage) {
-      virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "smooth" })
+      virtualizer.scrollToIndex(messages.length - 1, {
+        align: "end",
+        behavior: "smooth",
+      });
     }
   }, [messages, thinking, sending]);
 
   const scrollToBottom = useCallback(() => {
     if (messages.length > 0) {
-      virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "smooth" })
+      virtualizer.scrollToIndex(messages.length - 1, {
+        align: "end",
+        behavior: "smooth",
+      });
     }
-  }, [messages.length, virtualizer])
+  }, [messages.length, virtualizer]);
 
   return (
     <>
-      {status === 'success' && messages.length === 0 && <Header />}
+      {status === "success" && messages.length === 0 && <Header />}
       <div className="px-4 py-2 relative w-[95%] mx-auto text-center">
         {hasPreviousPage && (
-          <LoadOlderMessages onClick={loadOlder} loading={isFetchingPreviousPage} />
+          <LoadOlderMessages
+            onClick={loadOlder}
+            loading={isFetchingPreviousPage}
+          />
         )}
       </div>
 
@@ -127,4 +152,4 @@ export const Conversation = forwardRef(function Conversation({ thinking, sending
       </div>
     </>
   );
-})
+});

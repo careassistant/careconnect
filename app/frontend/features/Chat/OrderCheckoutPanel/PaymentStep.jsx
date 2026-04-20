@@ -1,8 +1,15 @@
-import { PaymentStep as BasePaymentStep } from "../OrderPaymentPanel/PaymentStep"
+import { PaymentStep as BasePaymentStep } from "../OrderPaymentPanel/PaymentStep";
 
-export function PaymentStep({ totalCents, currencyIso, isSubmitting = false, error = null, onBack, onConfirm }) {
+export function PaymentStep({
+  totalCents,
+  currencyIso,
+  isSubmitting = false,
+  error = null,
+  onBack,
+  onConfirm,
+}) {
   function handleConfirm({ method, tenderedCents, changeCents }) {
-    onConfirm({ method, tenderedCents, changeCents })
+    onConfirm({ method, tenderedCents, changeCents });
   }
 
   return (
@@ -14,5 +21,5 @@ export function PaymentStep({ totalCents, currencyIso, isSubmitting = false, err
       onBack={onBack}
       onConfirm={handleConfirm}
     />
-  )
+  );
 }

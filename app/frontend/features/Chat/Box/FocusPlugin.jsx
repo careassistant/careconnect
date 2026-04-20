@@ -1,8 +1,8 @@
-import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 
 export function FocusPlugin({ focusRef, blurRef }) {
-  const [editor] = useLexicalComposerContext()
-  focusRef.current = () => editor.focus()
-  blurRef.current = () => editor.getRootElement()?.blur()
-  return null
+  const [editor] = useLexicalComposerContext();
+  if (focusRef) focusRef.current = () => editor.focus();
+  if (blurRef) blurRef.current = () => editor.getRootElement()?.blur();
+  return null;
 }

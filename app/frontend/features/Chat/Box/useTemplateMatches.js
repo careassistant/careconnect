@@ -92,12 +92,20 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
     // option suggestions if any match the current input (freeform with options),
     // otherwise ghost the separator so the user knows what to type next.
     if (seg.options.length === 0 || seg.freeform) {
-      if (segIdx + 1 < segments.length && segments[segIdx + 1].type === "literal") {
+      if (
+        segIdx + 1 < segments.length &&
+        segments[segIdx + 1].type === "literal"
+      ) {
         const nextSeg = segments[segIdx + 1];
         const sep = nextSeg.text.toLowerCase();
         const sepIdx = remaining.toLowerCase().indexOf(sep);
         if (sepIdx > 0) {
-          return matchTemplateAt(input, segments, segIdx + 2, inputPos + sepIdx + sep.length);
+          return matchTemplateAt(
+            input,
+            segments,
+            segIdx + 2,
+            inputPos + sepIdx + sep.length,
+          );
         }
         // For freeform slots with options, prefer option suggestions over ghosting the separator
         if (seg.freeform && seg.options.length > 0) {
@@ -115,7 +123,12 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
           }
         }
         const suffix = buildDisplaySuffix(segments, segIdx + 2);
-        return [{ ghost: nextSeg.text + suffix, insertExtra: remaining.length > 0 ? nextSeg.text : "" }];
+        return [
+          {
+            ghost: nextSeg.text + suffix,
+            insertExtra: remaining.length > 0 ? nextSeg.text : "",
+          },
+        ];
       } else if (segIdx + 1 >= segments.length && remaining.length > 0) {
         return [];
       }

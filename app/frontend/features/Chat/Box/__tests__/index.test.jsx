@@ -1,4 +1,4 @@
-import { render, screen, act, fireEvent, within } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { List } from "immutable";
@@ -6,6 +6,15 @@ import { ChatBox } from "../index";
 import { AutocompleteProvider } from "../../AutocompleteContext";
 import { CareAppProvider, useCareApp } from "../../CareAppContext";
 import { mockEditor } from "@lexical/react/LexicalComposerContext";
+
+// jsdom does not implement PointerEvent; minimal MouseEvent-based polyfill
+if (typeof window.PointerEvent === "undefined") {
+  window.PointerEvent = class PointerEvent extends MouseEvent {
+    constructor(type, props = {}) {
+      super(type, props);
+    }
+  };
+}
 
 // Seed helpers — wrap a render with providers and optional context state.
 // useEffect fires synchronously within the act() boundary that RTL's render()
@@ -36,7 +45,11 @@ function renderChatBox(props = {}, contextState = {}) {
 // A customer with an Upcoming booking — gives the "start a" template a
 // non-empty waiting_customers list so it appears in commandTemplates.
 function waitingCustomer(name, queueId = `Q-${name}`) {
-  return { id: name, name, bookings: [{ "Queue status": "Upcoming", "Queue ID": queueId }] };
+  return {
+    id: name,
+    name,
+    bookings: [{ "Queue status": "Upcoming", "Queue ID": queueId }],
+  };
 }
 
 // Service list for seeding
@@ -53,93 +66,11 @@ const CUSTOMERS = new List([
   waitingCustomer("Maria Garcia", "Q-003"),
 ]);
 
-// Customers with active queue bookings (full booking shape required by QueuedCustomersDropup)
-const QUEUED_CUSTOMERS = new List([
-  {
-    id: "x",
-    name: "Ana",
-    bookings: [{
-      "Queue ID": "Q-1",
-      "Queue status": "Upcoming",
-      "Customer full name": "Ana",
-      "Customer code": "CM1YE",
-      "Pro full name": "",
-      "Waiting since": "2026-04-05T11:39:46+08:00",
-      "In Session since": "",
-      "Service": "Haircut",
-      "Position #": 1,
-    }],
-  },
-  {
-    id: "y",
-    name: "Ben",
-    bookings: [{
-      "Queue ID": "Q-2",
-      "Queue status": "In session",
-      "Customer full name": "Ben",
-      "Customer code": "CXXJ2",
-      "Pro full name": "Perry Connelly",
-      "Waiting since": "",
-      "In Session since": "2026-04-05T12:00:36+08:00",
-      "Service": "Hair coloring",
-      "Position #": 1,
-    }],
-  },
-])
-
-// Provider list for seeding
-const PROVIDERS = new List([
-  {
-    name: "Theo Christiansen",
-    code: "P9R7Y",
-    availability: "busy",
-    in_progress_queue: {
-      "Position #": 2,
-      "Queue ID": "MRXiE",
-      "Customer full name": "John",
-      "Customer code": "CM1YE",
-      "Pro code": "P9R7Y",
-      "Pro full name": "Theo Christiansen",
-      "Waiting since": "",
-      "In Session since": "2026-04-05T13:32:45+08:00",
-      "Finished At": "",
-      "Service": "Haircut",
-      "Session duration": "",
-      "Queue status": "In session",
-      "Last update": "2026-04-05T13:32:45.961+08:00",
-    },
-  },
-  {
-    name: "Zenia Paucek",
-    code: "PMWLK",
-    availability: "available",
-    in_progress_queue: null,
-  },
-]);
-
-// Orders checking out
-const CHECKING_OUT_ORDERS = new List([
-  {
-    id: 1,
-    receipt_number: "ORD-2026-0001",
-    status: "checking_out",
-    total: { cents: 20000, currency_iso: "PHP" },
-    customer: { "Name": "Mark", "Customer code": "C8ELZ" },
-    attendant: { "Name": "Theo" },
-  },
-  {
-    id: 2,
-    receipt_number: "ORD-2026-0002",
-    status: "checking_out",
-    total: { cents: 40000, currency_iso: "PHP" },
-    customer: { "Name": "William", "Customer code": "CXXJ2" },
-    attendant: { "Name": "Perry" },
-  },
-]);
-
 describe("ChatBox", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockEditor.updateListeners.length = 0;
+    mockEditor.registeredCommands.clear();
   });
 
   it("renders the placeholder text", () => {
@@ -149,7 +80,9 @@ describe("ChatBox", () => {
 
   it("renders the send button", () => {
     renderChatBox();
-    expect(screen.getByRole("button")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /hold to send/i }),
+    ).toBeInTheDocument();
   });
 
   it("focuses the editor when the container is clicked", async () => {
@@ -160,21 +93,30 @@ describe("ChatBox", () => {
     expect(mockEditor.focus).toHaveBeenCalled();
   });
 
-  it("calls onSubmit when send button is clicked with text", async () => {
+  it("does not submit on short press of send button", () => {
     const { $getRoot } = require("lexical");
     $getRoot.mockReturnValue({
       getTextContent: jest.fn(() => "Hello"),
       clear: jest.fn(),
       append: jest.fn(),
     });
-
     const onSubmit = jest.fn();
     renderChatBox({ onSubmit });
 
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button"));
+    const sendBtn = screen.getByRole("button", { name: /hold to send/i });
+    act(() => {
+      sendBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    act(() => {
+      sendBtn.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    });
 
-    expect(mockEditor.update).toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("renders no progress bar when idle", () => {
+    renderChatBox();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
   it("applies custom className", () => {
@@ -199,10 +141,13 @@ describe("ChatBox", () => {
         append: jest.fn(),
       });
 
-      const listener =
-        mockEditor.updateListeners[mockEditor.updateListeners.length - 1];
-      act(() => {
-        listener({ editorState: { read: (fn) => fn() } });
+      // Fire every registered update listener — both AutocompletePlugin and
+      // useEditorHasText (via ClearButton) register listeners, and the order
+      // isn't guaranteed.
+      mockEditor.updateListeners.forEach((listener) => {
+        act(() => {
+          listener({ editorState: { read: (fn) => fn() } });
+        });
       });
     }
 
@@ -475,7 +420,9 @@ describe("ChatBox", () => {
 
         const autocomplete = getAutocomplete();
         expect(autocomplete).toBeInTheDocument();
-        expect(autocomplete).toHaveTextContent("haircut session with [customer] for [provider]");
+        expect(autocomplete).toHaveTextContent(
+          "haircut session with [customer] for [provider]",
+        );
         expect(screen.getByText("1/3")).toBeInTheDocument();
       });
 
@@ -535,7 +482,9 @@ describe("ChatBox", () => {
         triggerKey("KEY_ENTER_COMMAND");
 
         const insertedText = $createTextNode.mock.calls.at(-1)[0];
-        expect(insertedText).toBe("start a haircut session with John Smith Q-001 for ");
+        expect(insertedText).toBe(
+          "start a haircut session with John Smith Q-001 for ",
+        );
       });
 
       it("hides autocomplete when 'start a' template is still a partial literal", () => {
@@ -553,7 +502,9 @@ describe("ChatBox", () => {
 
         const autocomplete = getAutocomplete();
         expect(autocomplete).toBeInTheDocument();
-        expect(autocomplete).toHaveTextContent("ession with [customer] for [provider]");
+        expect(autocomplete).toHaveTextContent(
+          "ession with [customer] for [provider]",
+        );
       });
 
       it("filters customers by partial input after completing service slot", () => {
@@ -564,7 +515,7 @@ describe("ChatBox", () => {
         expect(screen.getByText("1/2")).toBeInTheDocument();
       });
 
-      it('shows full template label when only queue templates exist and Tab is pressed', () => {
+      it("shows full template label when only queue templates exist and Tab is pressed", () => {
         // Render with no waiting customers — only "queue a new customer" and
         // "enqueue a new customer" templates exist
         renderChatBox();
@@ -576,405 +527,9 @@ describe("ChatBox", () => {
         });
 
         // First simple suggestion is "list available professionals"
-        expect(getAutocomplete()).toHaveTextContent("list available professionals");
-      });
-    });
-  });
-
-  describe("Toolbar", () => {
-    it("does not show toolbar when editor is not focused", () => {
-      renderChatBox();
-      expect(screen.queryByTitle("Customer queue")).not.toBeInTheDocument();
-      expect(screen.queryByTitle("Cash register")).not.toBeInTheDocument();
-      expect(
-        screen.queryByTitle("Service professional"),
-      ).not.toBeInTheDocument();
-    });
-
-    it("shows toolbar with 3 buttons when editor receives focus", () => {
-      renderChatBox();
-
-      const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-      act(() => {
-        focusHandler();
-      });
-
-      expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
-      expect(screen.getByTitle("Cash register")).toBeInTheDocument();
-      expect(screen.getByTitle("Service professional")).toBeInTheDocument();
-    });
-
-    it("keeps toolbar visible when editor loses focus but mouse stays inside", () => {
-      renderChatBox();
-
-      const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-      act(() => {
-        focusHandler();
-      });
-      expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
-
-      const blurHandler = mockEditor.registeredCommands.get("BLUR_COMMAND");
-      act(() => {
-        blurHandler();
-      });
-      expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
-    });
-
-    it("hides toolbar when clicking outside the chatbox", () => {
-      renderChatBox();
-
-      const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-      act(() => {
-        focusHandler();
-      });
-      expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
-
-      fireEvent.mouseDown(document.body);
-      expect(screen.queryByTitle("Customer queue")).not.toBeInTheDocument();
-    });
-
-    it("keeps toolbar when clicking inside the chatbox", () => {
-      renderChatBox();
-
-      const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-      act(() => {
-        focusHandler();
-      });
-      expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
-
-      fireEvent.mouseDown(screen.getByTitle("Customer queue"));
-      expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
-    });
-
-    describe("clear button", () => {
-      function showToolbar() {
-        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-        act(() => {
-          focusHandler();
-        });
-      }
-
-      afterEach(() => {
-        Object.defineProperty(document.documentElement, "scrollHeight", {
-          value: 0,
-          configurable: true,
-        });
-      });
-
-      function simulateTypingAll(text) {
-        const { $getRoot } = require("lexical");
-        $getRoot.mockReturnValue({
-          getTextContent: jest.fn(() => text),
-          clear: jest.fn(),
-          append: jest.fn(),
-        });
-
-        mockEditor.updateListeners.forEach((listener) => {
-          act(() => {
-            listener({ editorState: { read: (fn) => fn() } });
-          });
-        });
-      }
-
-      it("does not show clear button when editor is empty", () => {
-        renderChatBox();
-        showToolbar();
-        simulateTypingAll("");
-
-        expect(screen.queryByTitle("Clear input")).not.toBeInTheDocument();
-      });
-
-      it("shows clear button when editor has text and near bottom", () => {
-        renderChatBox();
-        showToolbar();
-        simulateTypingAll("hello");
-
-        expect(screen.getByTitle("Clear input")).toBeInTheDocument();
-      });
-
-      it("hides clear button when scrolled away from bottom", () => {
-        renderChatBox();
-        showToolbar();
-        simulateTypingAll("hello");
-
-        expect(screen.getByTitle("Clear input")).toBeInTheDocument();
-
-        Object.defineProperty(document.documentElement, "scrollHeight", {
-          value: 2000,
-          configurable: true,
-        });
-
-        act(() => {
-          window.dispatchEvent(new Event("scroll"));
-        });
-
-        expect(screen.queryByTitle("Clear input")).not.toBeInTheDocument();
-      });
-
-      it("clears editor content on click", () => {
-        renderChatBox();
-        showToolbar();
-        simulateTypingAll("hello");
-
-        fireEvent.mouseDown(screen.getByTitle("Clear input"));
-
-        expect(mockEditor.update).toHaveBeenCalled();
-        expect(mockEditor.focus).toHaveBeenCalled();
-      });
-
-      it("does not hide toolbar after clearing text", () => {
-        renderChatBox();
-        showToolbar();
-        simulateTypingAll("hello");
-
-        expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
-
-        fireEvent.mouseDown(screen.getByTitle("Clear input"));
-        simulateTypingAll("");
-
-        expect(screen.getByTitle("Customer queue")).toBeInTheDocument();
-      });
-    });
-
-    describe("badge counts", () => {
-      function showToolbar() {
-        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-        act(() => { focusHandler(); });
-      }
-
-      it("shows no queue badge when no customers have upcoming or in-session bookings", () => {
-        renderChatBox();
-        showToolbar();
-
-        const queueBtn = screen.getByTitle("Customer queue");
-        expect(within(queueBtn).queryByText(/^\d+$/)).not.toBeInTheDocument();
-      });
-
-      it("shows queue badge count for customers with Upcoming or In session bookings", () => {
-        const customers = new List([
-          { id: "a", name: "Ana", bookings: [{ "Queue status": "Upcoming", "Queue ID": "Q-1" }] },
-          { id: "b", name: "Ben", bookings: [{ "Queue status": "In session", "Queue ID": "Q-2" }] },
-          { id: "c", name: "Cal", bookings: [{ "Queue status": "Done", "Queue ID": "Q-3" }] },
-        ]);
-        renderChatBox({}, { customers });
-        showToolbar();
-
-        expect(within(screen.getByTitle("Customer queue")).getByText("2")).toBeInTheDocument();
-      });
-
-      it("shows no cash register badge when no orders are checking out", () => {
-        renderChatBox();
-        showToolbar();
-
-        const cashBtn = screen.getByTitle("Cash register");
-        expect(within(cashBtn).queryByText(/^\d+$/)).not.toBeInTheDocument();
-      });
-
-      it("shows cash register badge count for checking_out orders", () => {
-        renderChatBox({}, { orders: CHECKING_OUT_ORDERS });
-        showToolbar();
-
-        expect(within(screen.getByTitle("Cash register")).getByText("2")).toBeInTheDocument();
-      });
-    });
-
-    describe("checking out orders drop-up", () => {
-      function showToolbar() {
-        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-        act(() => { focusHandler(); });
-      }
-
-      it("does not open drop-up when there are no checking_out orders", () => {
-        renderChatBox();
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Cash register"));
-
-        expect(screen.queryByText("Checking out")).not.toBeInTheDocument();
-      });
-
-      it("opens drop-up listing orders when cash register is clicked with checking_out orders", () => {
-        renderChatBox({}, { orders: CHECKING_OUT_ORDERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Cash register"));
-
-        expect(screen.getByText("Checking out")).toBeInTheDocument();
-        expect(screen.getByText("Mark")).toBeInTheDocument();
-        expect(screen.getByText("ORD-2026-0001")).toBeInTheDocument();
-        expect(screen.getByText("William")).toBeInTheDocument();
-        expect(screen.getByText("ORD-2026-0002")).toBeInTheDocument();
-      });
-
-      it("toggles drop-up closed on second click", () => {
-        renderChatBox({}, { orders: CHECKING_OUT_ORDERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Cash register"));
-        expect(screen.getByText("Checking out")).toBeInTheDocument();
-
-        fireEvent.click(screen.getByTitle("Cash register"));
-        expect(screen.queryByText("Checking out")).not.toBeInTheDocument();
-      });
-
-      it("closes drop-up when clicking outside", () => {
-        renderChatBox({}, { orders: CHECKING_OUT_ORDERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Cash register"));
-        expect(screen.getByText("Checking out")).toBeInTheDocument();
-
-        fireEvent.mouseDown(document.body);
-        expect(screen.queryByText("Checking out")).not.toBeInTheDocument();
-      });
-    });
-
-    describe("queue drop-up", () => {
-      function showToolbar() {
-        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-        act(() => { focusHandler(); });
-      }
-
-      it("does not open drop-up when there are no queued customers", () => {
-        renderChatBox();
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Customer queue"));
-
-        expect(screen.queryByText("Queue")).not.toBeInTheDocument();
-      });
-
-      it("opens drop-up when queue icon is clicked with queued customers", () => {
-        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Customer queue"));
-
-        expect(screen.getByText("Queue")).toBeInTheDocument();
-      });
-
-      it("shows In session and Upcoming section headers", () => {
-        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Customer queue"));
-
-        expect(screen.getByText("In session")).toBeInTheDocument();
-        expect(screen.getByText("Upcoming")).toBeInTheDocument();
-      });
-
-      it("shows customer names from the queue", () => {
-        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Customer queue"));
-
-        expect(screen.getByText("Ana")).toBeInTheDocument();
-        expect(screen.getByText("Ben")).toBeInTheDocument();
-      });
-
-      it("toggles drop-up closed on second click", () => {
-        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Customer queue"));
-        expect(screen.getByText("Queue")).toBeInTheDocument();
-
-        fireEvent.click(screen.getByTitle("Customer queue"));
-        expect(screen.queryByText("Queue")).not.toBeInTheDocument();
-      });
-
-      it("closes drop-up when clicking outside", () => {
-        renderChatBox({}, { customers: QUEUED_CUSTOMERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Customer queue"));
-        expect(screen.getByText("Queue")).toBeInTheDocument();
-
-        fireEvent.mouseDown(document.body);
-        expect(screen.queryByText("Queue")).not.toBeInTheDocument();
-      });
-    });
-
-    describe("providers badge count", () => {
-      function showToolbar() {
-        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-        act(() => { focusHandler(); });
-      }
-
-      it("shows no badge when providers is empty", () => {
-        renderChatBox();
-        showToolbar();
-
-        expect(
-          within(screen.getByTitle("Service professional")).queryByText(/^\d+$/),
-        ).not.toBeInTheDocument();
-      });
-
-      it("shows badge with providers.size when providers are seeded", () => {
-        renderChatBox({}, { providers: PROVIDERS });
-        showToolbar();
-
-        expect(
-          within(screen.getByTitle("Service professional")).getByText("2"),
-        ).toBeInTheDocument();
-      });
-    });
-
-    describe("providers drop-up", () => {
-      function showToolbar() {
-        const focusHandler = mockEditor.registeredCommands.get("FOCUS_COMMAND");
-        act(() => { focusHandler(); });
-      }
-
-      it("does not open drop-up when there are no providers", () => {
-        renderChatBox();
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Service professional"));
-
-        expect(screen.queryByText("Providers")).not.toBeInTheDocument();
-      });
-
-      it("opens drop-up when service professional is clicked with providers seeded", () => {
-        renderChatBox({}, { providers: PROVIDERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Service professional"));
-
-        expect(screen.getByText("Providers")).toBeInTheDocument();
-      });
-
-      it("shows provider names in the drop-up", () => {
-        renderChatBox({}, { providers: PROVIDERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Service professional"));
-
-        expect(screen.getByText("Theo Christiansen")).toBeInTheDocument();
-        expect(screen.getByText("Zenia Paucek")).toBeInTheDocument();
-      });
-
-      it("toggles drop-up closed on second click", () => {
-        renderChatBox({}, { providers: PROVIDERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Service professional"));
-        expect(screen.getByText("Providers")).toBeInTheDocument();
-
-        fireEvent.click(screen.getByTitle("Service professional"));
-        expect(screen.queryByText("Providers")).not.toBeInTheDocument();
-      });
-
-      it("closes drop-up when clicking outside", () => {
-        renderChatBox({}, { providers: PROVIDERS });
-        showToolbar();
-
-        fireEvent.click(screen.getByTitle("Service professional"));
-        expect(screen.getByText("Providers")).toBeInTheDocument();
-
-        fireEvent.mouseDown(document.body);
-        expect(screen.queryByText("Providers")).not.toBeInTheDocument();
+        expect(getAutocomplete()).toHaveTextContent(
+          "list available professionals",
+        );
       });
     });
   });

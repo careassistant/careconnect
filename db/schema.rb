@@ -375,11 +375,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
     t.string "orders_total_currency", default: "PHP", null: false
     t.integer "invoices_total_cents", default: 0, null: false
     t.string "invoices_total_currency", default: "PHP", null: false
+    t.datetime "opened_at"
+    t.datetime "closed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_commerce_cashiers_on_account_id"
     t.index ["branch_id"], name: "index_commerce_cashiers_on_branch_id"
+    t.index ["closed_at"], name: "index_commerce_cashiers_on_closed_at", where: "(closed_at IS NOT NULL)"
     t.index ["created_at"], name: "index_commerce_cashiers_on_created_at"
+    t.index ["opened_at"], name: "index_commerce_cashiers_on_opened_at", where: "(opened_at IS NOT NULL)"
     t.index ["state"], name: "index_commerce_cashiers_on_state"
   end
 

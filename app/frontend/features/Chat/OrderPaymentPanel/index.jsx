@@ -1,10 +1,10 @@
-import { useParams, useNavigate, useSearchParams } from "react-router-dom"
-import { useMutation } from "@tanstack/react-query"
-import { PaymentStep } from "./PaymentStep"
-import { useCareApp } from "../CareAppContext"
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
+import { PaymentStep } from "./PaymentStep";
+import { useCareApp } from "../CareAppContext";
 
 function csrfToken() {
-  return document.querySelector('meta[name="csrf-token"]')?.content
+  return document.querySelector('meta[name="csrf-token"]')?.content;
 }
 
 async function createInvoice(body) {
@@ -17,38 +17,40 @@ async function createInvoice(body) {
     },
     credentials: "same-origin",
     body: JSON.stringify(body),
-  })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.error ?? "Payment failed")
-  return data
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? "Payment failed");
+  return data;
 }
 
 export function OrderPaymentPanel() {
-  const { orderIds } = useParams()
-  const { setOrders } = useCareApp()
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const { orderIds } = useParams();
+  const { setOrders } = useCareApp();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const totalCents    = parseInt(searchParams.get("total") ?? "0", 10)
-  const currencyIso   = searchParams.get("currency") ?? "PHP"
-  const isMultiOrder  = searchParams.get("multi") === "1"
-  const autoRecipient = searchParams.get("recipient") ?? null
+  const totalCents = parseInt(searchParams.get("total") ?? "0", 10);
+  const currencyIso = searchParams.get("currency") ?? "PHP";
+  const isMultiOrder = searchParams.get("multi") === "1";
+  const autoRecipient = searchParams.get("recipient") ?? null;
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: createInvoice,
     onSuccess: (invoice) => {
-      setOrders(prev => prev.filter(o => !orderIds.split(",").includes(String(o.id))))
-      navigate(`/invoice/${invoice.id}`)
+      setOrders((prev) =>
+        prev.filter((o) => !orderIds.split(",").includes(String(o.id))),
+      );
+      navigate(`/invoice/${invoice.id}`);
     },
-  })
+  });
 
   function handleConfirm({ method, tenderedCents, recipient }) {
     const body = {
       order_ids: orderIds.split(","),
       payment: { method, tendered_cents: tenderedCents },
-    }
-    if (recipient) body.recipient_name = recipient
-    mutate(body)
+    };
+    if (recipient) body.recipient_name = recipient;
+    mutate(body);
   }
 
   return (
@@ -62,5 +64,5 @@ export function OrderPaymentPanel() {
       onBack={() => navigate(`/checkout/${orderIds}`)}
       onConfirm={handleConfirm}
     />
-  )
+  );
 }

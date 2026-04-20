@@ -9,6 +9,10 @@ import { ChatPage } from "@/pages/ChatPage";
 import { OrderPaymentPanel } from "@/features/Chat/OrderPaymentPanel";
 import { InvoicePanel } from "@/features/Chat/InvoicePanel";
 import { OrderCheckoutPanel } from "@/features/Chat/OrderCheckoutPanel";
+import { QueuePanel } from "@/features/Chat/QueuePanel";
+import { OrdersPanel } from "@/features/Chat/OrdersPanel";
+import { ProvidersPanel } from "@/features/Chat/ProvidersPanel";
+import { AnalyticsPanel } from "@/features/Chat/AnalyticsPanel";
 import { CareAppProvider } from "@/features/Chat/CareAppContext";
 
 function AppShell() {
@@ -31,6 +35,10 @@ export default function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route path="/" element={<ChatPage />}>
+          <Route path="queue" element={<QueuePanel />} />
+          <Route path="register" element={<OrdersPanel />} />
+          <Route path="providers" element={<ProvidersPanel />} />
+          <Route path="analytics" element={<AnalyticsPanel />} />
           <Route path="checkout/:orderIds" element={<OrderCheckoutPanel />} />
           <Route
             path="checkout/:orderIds/payment"
