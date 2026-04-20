@@ -55,6 +55,15 @@ RSpec.describe Commerce::ChatAgent::Tools::AddLineItem, type: :model do
           expect(result.content).to include("Success")
           expect(result.content).to include(order.receipt_number)
         end
+
+        it "returns status done in the halt payload" do
+          result = tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"service_codes" => [service.code]}
+          )
+          payload = JSON.parse(result.content)
+          expect(payload["status"]).to eq("done")
+        end
       end
 
       context "when adding a product item by sku" do

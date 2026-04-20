@@ -30,15 +30,16 @@ module Provider
 
       Searching #{Provider.t(:term)} records procedure below.
       - You can search by #{Provider.t(:full_name)}, #{Provider.t(:code)}, #{Provider.t(:msisdn)}, #{Provider.t(:email)}, #{Provider.t(:full_address)}, or #{Provider.t(:birth_date)}
-      - If no search criteria is provided, ask the user what they would like to search by
+      - If no search criteria is provided, list all #{Provider.t(:term)} records available today (those scheduled to work today)
       - Display matching #{Provider.t(:term)} records clearly
       - If multiple records are found, list all results
       - If no record is found, inform the user and suggest refining the search criteria
-      - When filtering by created date, the maximum lookback is 6 months (#{6.months.ago.to_date}); reject requests beyond this range
+      - When filtering by created date, the maximum lookback is 6 months before today's date; reject requests beyond this range
 
       Creating a new #{Provider.t(:term)} record — follow these steps in order:
       1. The only required field is #{Provider.t(:full_name)}.
          Optional fields: #{Provider.t(:full_address)}, #{Provider.t(:email)}, #{Provider.t(:msisdn)}, #{Provider.t(:birth_date)}.
+         If the user provides a first name and last name separately, combine them into a single full name value before calling the create tool.
          Do NOT ask for optional fields — only use them if the user provides them voluntarily.
          If the user already provided some details in their message, acknowledge and include them.
       2. Validate: if #{Provider.t(:email)} is provided, ensure valid email format. If #{Provider.t(:msisdn)} is provided, ensure valid phone format.

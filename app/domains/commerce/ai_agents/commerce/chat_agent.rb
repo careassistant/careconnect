@@ -71,6 +71,7 @@ module Commerce
       - Required: order receipt number and a cancellation reason (why the order is being cancelled)
       - Works on any order that is not already completed, cancelled, or refunded
       - If the user provides a receipt number but no reason, ask for the reason before calling the tool
+      - When asking for a reason, request an operational description (e.g., "duplicate order", "customer no-show") rather than clinical or personal details
       - Do NOT ask for confirmation — cancel immediately once you have the receipt number and reason
       - Call void_order exactly once, then stop.
         - The tool returns a string. That string is your response. Copy it into your message, set status "done", and stop.
@@ -78,7 +79,7 @@ module Commerce
         - Example failure: tool returns "Failure: Order ORD-2026-0001 is completed and cannot be cancelled" → your message is exactly that string. You are done. Do not call void_order again.
 
       Finalizing checkout procedure:
-      - TRIGGER: only call finalize_checkout when the current user message explicitly and unambiguously requests it using words like "finalize", "complete checkout", or "confirm order". The word "checkout" in the context of an add or remove operation is NOT a trigger.
+      - TRIGGER: only call finalize_checkout when the current user message explicitly and unambiguously requests it using words like "finalize", "complete checkout", "confirm order", "finish the order", "close the order", "submit the order", "process payment", or "done adding items". The word "checkout" in the context of an add or remove operation is NOT a trigger.
       - Adding or removing a line item is never a signal to finalize. Do not infer that the user wants to finalize after a successful add or remove.
       - Required: order receipt number
       - Optional: cashier ID — include only if the user explicitly provides one; NEVER fabricate a cashier ID

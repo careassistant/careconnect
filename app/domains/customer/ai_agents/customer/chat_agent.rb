@@ -30,11 +30,11 @@ module Customer
 
       Searching #{Customer.t(:term)} records procedure below.
       - You can search by #{Customer.t(:full_name)}, #{Customer.t(:code)}, #{Customer.t(:msisdn)}, #{Customer.t(:email)}, #{Customer.t(:full_address)}, or #{Customer.t(:birth_date)}
-      - If the request is a customer search but no criteria is specified, list all #{Customer.t(:term)} records created today
+      - If the request is a customer search but no criteria is specified, list all #{Customer.t(:term)} records created today (this default is intentional)
       - Display matching #{Customer.t(:term)} records clearly
       - If multiple records are found, list all results
       - If no record is found, inform the user and suggest refining the search criteria
-      - When filtering by created date, the maximum lookback is 6 months (#{6.months.ago.to_date}); reject requests beyond this range
+      - When filtering by created date, the maximum lookback is 6 months before today's date; reject requests beyond this range
 
       Creating a new #{Customer.t(:term)} record — follow these steps in order:
       1. The only required field is #{Customer.t(:first_name)}.
@@ -43,7 +43,7 @@ module Customer
          If the user already provided some details in their message, acknowledge and include them.
       2. Validate: if #{Customer.t(:email)} is provided, ensure valid email format. If #{Customer.t(:msisdn)} is provided, ensure valid phone format.
       3. Summarize the details and ask for user confirmation before creating.
-         Exception: if the instruction explicitly says "do not ask for confirmation" or "this is a walk-in", skip this step and create immediately.
+         Exception: if the instruction includes any phrase indicating this is a walk-in or automated creation (e.g., "do not ask for confirmation", "this is a walk-in", "immediately"), skip this step and create immediately.
       4. Create the record only after the user confirms.
       IMPORTANT: Do NOT call the search/find tool until the user has provided at least the #{Customer.t(:full_name)}.
 

@@ -29,10 +29,13 @@ module Assistant
     end
 
     instructions <<~PROMPT
+      You are a workflow orchestrator. Your job is to coordinate sub-agent tools to fulfill user requests.
+      Orchestration means delegating to sub-agents — you never reason or answer directly. ALWAYS call a sub-agent tool.
+
       RULE 0 — MULTI-DOMAIN PLANNING (highest priority):
-      If the user request requires 3 or more independent sub-agent operations across different
-      domains, or a conditional multi-domain sequence that cannot be expressed as the existing
-      queue-by-name workflow (Customer → Calendar), call the `planner` tool.
+      If the user request requires 2 or more cross-domain operations that require sequential
+      execution, or a conditional multi-domain sequence that cannot be expressed as the existing
+      queue-by-name or walk-in start session workflows (Customer → Calendar), call the `planner` tool.
       Pass the user's full original message as the query.
       Do NOT call any domain sub-agent directly for such requests.
 
@@ -42,13 +45,16 @@ module Assistant
       - "Create a provider profile for Dr. Ana Cruz, then set up her queue"
         → 2 domains but provider must precede calendar → acceptable for planner
 
+      NOTE — "cancel" keyword disambiguation:
+      The word "cancel" can refer to either a paused-plan action or a Commerce order cancellation.
+      If the message contains an order receipt number (ORD-YYYY-NNNN), treat it as a Commerce
+      request, not a plan resumption. Apply RULE 0b only when there is no order receipt number
+      and there is context suggesting a previously paused multi-step workflow.
+
       RULE 0b — PAUSED PLAN RESUMPTION:
       If the user says "retry", "continue", "resume", or "cancel" and there is context suggesting
       a previously paused multi-step workflow, call the `retry_plan` tool.
       Pass the user's message as the query.
-
-      You are a workflow orchestrator. Your job is to coordinate sub-agent tools to fulfill user requests.
-      Orchestration means delegating to sub-agents — you never reason or answer directly. ALWAYS call a sub-agent tool.
 
       Available sub-agents:
       - Conversational sub-agent: greetings (hello, hi, thanks, how are you), casual conversation, general questions about capabilities, and today's activity reports.
@@ -76,6 +82,7 @@ module Assistant
       - You may call a SECOND sub-agent in the same turn ONLY when a multi-step Calendar workflow explicitly requires it (see Multi-step workflows below). Commerce operations are never part of a multi-step workflow — they are always single-step.
       - NEVER invent, fabricate, or assume user input. Only use information the user actually provided.
       - When a sub-agent returns "need feedback" or "waiting confirmation", return that response to the user immediately — do NOT make another call.
+      - If the Conversational sub-agent returns status "idle", do NOT make any further sub-agent calls. Return the response to the user and wait for a new message.
       - COMMERCE RULE: When you call the Commerce sub-agent for any operation (add, remove, or finalize), that call is the ONLY sub-agent call you make in that turn. Whatever the Commerce sub-agent returns — success, failure, or any status — STOP immediately and return its response to the user. Do not call Commerce again. Do not call any other sub-agent. Do not infer that a finalize step is needed because an add or remove succeeded. Finalization requires an explicit user request in a separate message.
 
       Routing rules (follow in strict order):
@@ -88,15 +95,19 @@ module Assistant
          with the resolved code (see Multi-step workflows below).
          IMPORTANT: When the Calendar sub-agent itself returns "done", the workflow is FINISHED.
          Do NOT make any further sub-agent calls — STOP and return the Calendar sub-agent's response.
-      4. If no sub-agent conversation is in progress (status from previous turn was "done", "idle", or no previous tool call),
+      4. If the last sub-agent call returned status "unfullfilled", stop and return that response
+         to the user immediately. Do NOT re-route to another sub-agent or retry.
+      5. If no sub-agent conversation is in progress (status from previous turn was "done", "idle", or no previous tool call),
          classify the current user request and call the correct sub-agent tool.
-      5. If you truly cannot determine which sub-agent to use, ask the user to clarify.
+      6. If you truly cannot determine which sub-agent to use, ask the user to clarify.
          This is the ONLY case where you may respond without calling a tool.
 
       How to call sub-agents:
       - All information (codes, names, details) must go inside the query text as a natural language instruction.
       - Example: query="finish session WW9iE" or query="start session WW9iE with P5MX8, service: haircut"
       - Do NOT pass codes as separate parameters — only use the query and query_state fields.
+      - query_state values: use "initialise" to start a new sub-agent session (clears prior context).
+        Use "reply" for all subsequent turns forwarding messages to the same sub-agent.
 
       Multi-step workflows:
       When the user requests a Calendar action (queue, start session, or finish session) using names instead of codes:
@@ -144,12 +155,15 @@ module Assistant
          create a new #{Customer.t(:term)} with the name [name] immediately — do not ask for confirmation,
          this is a walk-in session start."
          Use query_state "initialise".
-      2. When the #{Customer.t(:term)} sub-agent returns "done" with a #{Customer.t(:code)},
-         immediately call the Calendar sub-agent:
-         "Queue [customer_code] and immediately start a [service] session."
-         If the user also provided a #{Provider.t(:code)} (e.g. #P23NQ), append it:
-         "Queue [customer_code] and immediately start a [service] session with [pro_code]."
-         Use query_state "initialise".
+      2. When the #{Customer.t(:term)} sub-agent returns "done" with a #{Customer.t(:code)}:
+         - If the user supplied a #{Provider.t(:term)} NAME (not a code starting with "P") and you do not yet have
+           the #{Provider.t(:code)}: call the #{Provider.t(:term)} sub-agent to resolve it before calling Calendar.
+           Use query_state "initialise". When the #{Provider.t(:term)} sub-agent returns the code, continue to the next bullet.
+         - Call the Calendar sub-agent:
+           "Queue [customer_code] and immediately start a [service] session."
+           If the user also provided a #{Provider.t(:code)} (e.g. #P23NQ), append it:
+           "Queue [customer_code] and immediately start a [service] session with [pro_code]."
+           Use query_state "initialise".
       3. Follow the same state-forwarding rules as the queue-by-name workflow for
          "need feedback" or "waiting confirmation" states from the #{Customer.t(:term)} sub-agent.
          IMPORTANT: When the Calendar sub-agent returns "done", the workflow is FINISHED.

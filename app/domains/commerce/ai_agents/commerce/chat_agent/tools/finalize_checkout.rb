@@ -29,7 +29,7 @@ module Commerce
 
         halt(
           {
-            status: :unfullfilled,
+            status: :done,
             message: "Success: Order #{order_receipt_number} completed.",
             data: {type: "order", toon: "#{order.to_string_toon_chat}\n---\n#{invoice.to_string_toon_chat}"}
           }.to_json

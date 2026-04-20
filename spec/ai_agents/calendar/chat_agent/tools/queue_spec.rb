@@ -84,8 +84,33 @@ RSpec.describe Calendar::ChatAgent::Tools::Queue, type: :model do
     context "when the customer does not exist" do
       it "returns a failure message" do
         result = tool.execute(customer_code: "CZZZZ")
-        expect(result).to include("Failure")
-        expect(result).to include("does not exists")
+        expect(result.content).to include("Failure")
+        expect(result.content).to include("does not exists")
+      end
+
+      it "returns status unfullfilled in the halt payload" do
+        result  = tool.execute(customer_code: "CZZZZ")
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("unfullfilled")
+      end
+    end
+
+    context "when the event fails validation" do
+      before do
+        allow_any_instance_of(Calendar::Event).to receive(:valid?).and_return(false)
+        allow_any_instance_of(Calendar::Event).to receive_message_chain(:errors, :full_messages, :to_sentence)
+          .and_return("is invalid")
+      end
+
+      it "returns a failure message" do
+        result = tool.execute(customer_code: customer.code)
+        expect(result.content).to include("Failure")
+      end
+
+      it "returns status unfullfilled in the halt payload" do
+        result  = tool.execute(customer_code: customer.code)
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("unfullfilled")
       end
     end
   end

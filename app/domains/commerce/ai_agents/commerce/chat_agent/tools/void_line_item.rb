@@ -15,7 +15,7 @@ module Commerce
         end
       end
 
-      def execute(order_receipt_number:, order_items:)
+      def execute(order_receipt_number:, order_items:) # rubocop:disable Metrics/MethodLength
         @order = Order.find_by!(receipt_number: order_receipt_number)
         unless order.checking_out?
           return halt(
@@ -35,7 +35,7 @@ module Commerce
 
         halt(
           {
-            status: :unfullfilled,
+            status: :done,
             message: "Success: Removed items from order #{order_receipt_number}",
             data: {type: "order", toon: order.to_string_toon_chat}
           }.to_json

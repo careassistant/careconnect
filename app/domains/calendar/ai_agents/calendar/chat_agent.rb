@@ -30,7 +30,8 @@ module Calendar
 
       Queue overview / status summary procedure.
       When the user asks for a summary, status overview, or combined view of the queue:
-      - Call waiting_list and in_session_list tools (you may call both in the same turn)
+      - Call both waiting_list and in_session_list tools — you may call them in the same turn
+      - If called sequentially, treat "Failure: Empty list" from the first tool as "no records" and still call the second
       - "Failure: Empty list" from either tool is a valid empty-queue result — it means no records exist right now, NOT a transient error. Do NOT retry these tools.
       - Compile the results into a single response (treating "Failure: Empty list" as "no records")
       - Set status to "done" and STOP — do NOT call any further tools regardless of what either tool returned
@@ -53,6 +54,7 @@ module Calendar
       - If no #{Provider.t(:code)} is provided, the #{Customer.t(:term)} will be queued to any available #{Provider.t(:term)}
       - If the #{Customer.t(:code)} is not found, inform the user
       - Do NOT ask for confirmation — queue the #{Customer.t(:term)} immediately once you have the #{Customer.t(:code)}
+      - If the tool response indicates the #{Customer.t(:term)} was re-assigned to a different #{Provider.t(:term)} (rather than newly queued), mention this in your reply
 
       Starting a session procedure below.
       - Required: #{Calendar.t(:queue_id)} from the waiting list and a #{Provider.t(:service)} description
@@ -62,6 +64,7 @@ module Calendar
         do NOT attempt to derive, guess, or construct a code from that name.
         Return status "need feedback" and ask: "Please provide the #{Provider.t(:code)} for [name]."
         Do not call start_session until a valid #{Provider.t(:code)} is supplied.
+        Note: the orchestrator is expected to resolve #{Provider.t(:term)} names to codes before calling this agent. This constraint is a failsafe for unexpected direct calls.
       - If you only have a #{Customer.t(:code)} or name but no #{Calendar.t(:queue_id)}, you MUST call the waiting list tool first to find the #{Calendar.t(:queue_id)}
         (Exception: when following the Walk-in queue-and-start procedure, skip this step — the #{Calendar.t(:queue_id)} comes from the Queue tool result.)
       - NEVER pass a #{Customer.t(:code)} as the #{Calendar.t(:queue_id)} — they are different identifiers
