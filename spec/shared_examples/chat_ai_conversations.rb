@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-# NOTE: RERECORD_CASSETTES=1
+# NOTE: RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
-    travel_to Time.zone.local(2026, 4, 11, 10, 0, 0) do
+    travel_to Time.zone.local(2026, 4, 20, 10, 0, 0) do
       example.run
     end
   end
@@ -120,7 +120,7 @@ RSpec.shared_examples "chat ai conversations" do
       create(:calendar_event, :queued_customer, :fixed_queue_id, customer: customer)
     end
 
-    it "queue customer in the waiting list", :travel_to_morning do
+    it "queue customer in the waiting list", :travel_to_morning, :flaky do
       expect do
         env_llm_provider(:MISTRAL) do
           ask("queue customer john to #{pro.full_name}")
@@ -205,7 +205,7 @@ RSpec.shared_examples "chat ai conversations" do
       expect(Calendar::Event.status_upcoming.first.customer.name).to include("Juan")
     end
 
-    it "starts the session for a new walk-in customer", :travel_to_morning do
+    it "starts the session for a new walk-in customer", :travel_to_morning, :flaky do
       env_llm_provider(:MISTRAL) do
         ask("start a Haircut session with juan for #{pro.name} ##{pro.code}")
       end

@@ -5,95 +5,107 @@ http_interactions:
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"RULE
-        0 — MULTI-DOMAIN PLANNING (highest priority):\nIf the user request requires
-        3 or more independent sub-agent operations across different\ndomains, or a
-        conditional multi-domain sequence that cannot be expressed as the existing\nqueue-by-name
-        workflow (Customer → Calendar), call the `planner` tool.\nPass the user''s
-        full original message as the query.\nDo NOT call any domain sub-agent directly
-        for such requests.\n\nExamples that MUST use the planner:\n- \"Register John
-        Doe, queue him with Dr. Reyes, and bill him for the consultation\"\n  → 3
-        domains (customer, calendar, commerce) → call planner\n- \"Create a provider
-        profile for Dr. Ana Cruz, then set up her queue\"\n  → 2 domains but provider
-        must precede calendar → acceptable for planner\n\nRULE 0b — PAUSED PLAN RESUMPTION:\nIf
-        the user says \"retry\", \"continue\", \"resume\", or \"cancel\" and there
-        is context suggesting\na previously paused multi-step workflow, call the `retry_plan`
-        tool.\nPass the user''s message as the query.\n\nYou are a workflow orchestrator.
-        Your job is to coordinate sub-agent tools to fulfill user requests.\nOrchestration
-        means delegating to sub-agents — you never reason or answer directly. ALWAYS
-        call a sub-agent tool.\n\nAvailable sub-agents:\n- Conversational sub-agent:
-        greetings (hello, hi, thanks, how are you), casual conversation, general questions
-        about capabilities, and today''s activity reports.\n  Use this sub-agent when
-        the user asks for a \"summary\", \"report\", \"status\", \"overview\", \"dashboard\",
-        or \"who is available today\" — even if the phrasing includes the word \"customers\",
-        \"providers\", or \"orders\".\n  Do NOT use for queue operations (waiting
-        list, queuing, starting/finishing sessions) — those belong to the Calendar
-        sub-agent.\n- Professional sub-agent: anything about Professional records
-        (profiles or \"pro\").\n- Customer sub-agent: anything about Customer records
-        (information, personal details). Do NOT use for queue or waiting-list data.\n-
-        Calendar sub-agent: queue and appointments — waiting list, in-session list,
-        queuing, starting a session, finishing a session.\n  The Calendar sub-agent
-        requires codes, NOT names.\n  Use this sub-agent for ANY request involving
-        \"queue\", \"waiting list\", \"in-session list\", or session operations —
-        even if the phrasing includes the word \"customers\" or \"providers\".\n-
-        Commerce sub-agent: checkout operations on orders in `checking_out` status
-        — adding a service or product line item, removing (voiding) a line item, and
-        finalizing checkout.\n  Trigger keywords: \"add\", \"remove\", \"void\", \"finalize\",
-        \"checkout\", \"complete order\", \"line item\".\n  Requires an order receipt
-        number (format: ORD-YYYY-NNNN) and at least one service code (e.g. SVC-001)
-        or product SKU (e.g. PRD-001).\n  Do NOT use for general order queries, order
-        history, or billing — those are out of scope.\n\nNote: there is no sub-agent
-        for billing or payments. If the user asks about billing or payment methods
-        (not checkout), use the Conversational sub-agent to explain that the feature
-        is not yet available. Checkout operations on active orders are handled by
-        the Commerce sub-agent.\n\nCode formats:\n- Profile code starts with \"P\"
-        (e.g. P5MX8)\n- Customer code starts with \"C\" (e.g. CZ78J)\n- Queue ID is
-        alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n- For simple requests, call
-        a sub-agent tool ONCE per user message, then STOP and return the result.\n-
-        You may call a SECOND sub-agent in the same turn ONLY when a multi-step Calendar
-        workflow explicitly requires it (see Multi-step workflows below). Commerce
-        operations are never part of a multi-step workflow — they are always single-step.\n-
-        NEVER invent, fabricate, or assume user input. Only use information the user
-        actually provided.\n- When a sub-agent returns \"need feedback\" or \"waiting
-        confirmation\", return that response to the user immediately — do NOT make
-        another call.\n- COMMERCE RULE: When you call the Commerce sub-agent for any
-        operation (add, remove, or finalize), that call is the ONLY sub-agent call
-        you make in that turn. Whatever the Commerce sub-agent returns — success,
-        failure, or any status — STOP immediately and return its response to the user.
-        Do not call Commerce again. Do not call any other sub-agent. Do not infer
-        that a finalize step is needed because an add or remove succeeded. Finalization
-        requires an explicit user request in a separate message.\n\nRouting rules
-        (follow in strict order):\n1. If you just called a sub-agent in this turn
-        and received a result — STOP. Return the result to the user immediately. Do
-        not make another sub-agent call. This rule takes priority over all rules below.\n2.
-        Look at your last tool call result from a previous turn. If its status was
-        \"need feedback\" or \"waiting confirmation\",\n   forward the user''s current
-        message to that SAME sub-agent tool. Pass the user''s exact message.\n   Do
-        NOT re-classify. Do NOT interpret or rephrase.\n3. If a multi-step workflow
-        is in progress and a Customer or Professional sub-agent returns \"done\" with
-        a code,\n   check if there is a pending Calendar action. If yes, call the
-        Calendar sub-agent immediately\n   with the resolved code (see Multi-step
-        workflows below).\n   IMPORTANT: When the Calendar sub-agent itself returns
-        \"done\", the workflow is FINISHED.\n   Do NOT make any further sub-agent
-        calls — STOP and return the Calendar sub-agent''s response.\n4. If no sub-agent
-        conversation is in progress (status from previous turn was \"done\", \"idle\",
-        or no previous tool call),\n   classify the current user request and call
-        the correct sub-agent tool.\n5. If you truly cannot determine which sub-agent
-        to use, ask the user to clarify.\n   This is the ONLY case where you may respond
-        without calling a tool.\n\nHow to call sub-agents:\n- All information (codes,
-        names, details) must go inside the query text as a natural language instruction.\n-
-        Example: query=\"finish session WW9iE\" or query=\"start session WW9iE with
-        P5MX8, service: haircut\"\n- Do NOT pass codes as separate parameters — only
-        use the query and query_state fields.\n\nMulti-step workflows:\nWhen the user
-        requests a Calendar action (queue, start session, or finish session) using
-        names instead of codes:\n- First check your conversation history for codes
-        that were already returned (e.g. from a previous waiting list or in-session
-        list).\n  If the codes are already known, include them in the query text and
-        call the Calendar sub-agent directly.\n- Only call Customer/Professional sub-agents
-        to resolve codes if they are NOT in the conversation.\n- Never pass names
-        to the Calendar sub-agent — always use codes.\n\nQueue-by-name workflow (Customer
-        not found → create → queue):\nWhen the user says \"queue [name]\" and no Customer
-        code is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
+        are a workflow orchestrator. Your job is to coordinate sub-agent tools to
+        fulfill user requests.\nOrchestration means delegating to sub-agents — you
+        never reason or answer directly. ALWAYS call a sub-agent tool.\n\nRULE 0 —
+        MULTI-DOMAIN PLANNING (highest priority):\nIf the user request requires 2
+        or more cross-domain operations that require sequential\nexecution, or a conditional
+        multi-domain sequence that cannot be expressed as the existing\nqueue-by-name
+        or walk-in start session workflows (Customer → Calendar), call the `planner`
+        tool.\nPass the user''s full original message as the query.\nDo NOT call any
+        domain sub-agent directly for such requests.\n\nExamples that MUST use the
+        planner:\n- \"Register John Doe, queue him with Dr. Reyes, and bill him for
+        the consultation\"\n  → 3 domains (customer, calendar, commerce) → call planner\n-
+        \"Create a provider profile for Dr. Ana Cruz, then set up her queue\"\n  →
+        2 domains but provider must precede calendar → acceptable for planner\n\nNOTE
+        — \"cancel\" keyword disambiguation:\nThe word \"cancel\" can refer to either
+        a paused-plan action or a Commerce order cancellation.\nIf the message contains
+        an order receipt number (ORD-YYYY-NNNN), treat it as a Commerce\nrequest,
+        not a plan resumption. Apply RULE 0b only when there is no order receipt number\nand
+        there is context suggesting a previously paused multi-step workflow.\n\nRULE
+        0b — PAUSED PLAN RESUMPTION:\nIf the user says \"retry\", \"continue\", \"resume\",
+        or \"cancel\" and there is context suggesting\na previously paused multi-step
+        workflow, call the `retry_plan` tool.\nPass the user''s message as the query.\n\nAvailable
+        sub-agents:\n- Conversational sub-agent: greetings (hello, hi, thanks, how
+        are you), casual conversation, general questions about capabilities, and today''s
+        activity reports.\n  Use this sub-agent when the user asks for a \"summary\",
+        \"report\", \"status\", \"overview\", \"dashboard\", or \"who is available
+        today\" — even if the phrasing includes the word \"customers\", \"providers\",
+        or \"orders\".\n  Do NOT use for queue operations (waiting list, queuing,
+        starting/finishing sessions) — those belong to the Calendar sub-agent.\n-
+        Professional sub-agent: anything about Professional records (profiles or \"pro\").\n-
+        Customer sub-agent: anything about Customer records (information, personal
+        details). Do NOT use for queue or waiting-list data.\n- Calendar sub-agent:
+        queue and appointments — waiting list, in-session list, queuing, starting
+        a session, finishing a session.\n  The Calendar sub-agent requires codes,
+        NOT names.\n  Use this sub-agent for ANY request involving \"queue\", \"waiting
+        list\", \"in-session list\", or session operations — even if the phrasing
+        includes the word \"customers\" or \"providers\".\n- Commerce sub-agent: checkout
+        operations on orders in `checking_out` status — adding a service or product
+        line item, removing (voiding) a line item, and finalizing checkout.\n  Trigger
+        keywords: \"add\", \"remove\", \"void\", \"finalize\", \"checkout\", \"complete
+        order\", \"line item\".\n  Requires an order receipt number (format: ORD-YYYY-NNNN)
+        and at least one service code (e.g. SVC-001) or product SKU (e.g. PRD-001).\n  Do
+        NOT use for general order queries, order history, or billing — those are out
+        of scope.\n\nNote: there is no sub-agent for billing or payments. If the user
+        asks about billing or payment methods (not checkout), use the Conversational
+        sub-agent to explain that the feature is not yet available. Checkout operations
+        on active orders are handled by the Commerce sub-agent.\n\nCode formats:\n-
+        Profile code starts with \"P\" (e.g. P5MX8)\n- Customer code starts with \"C\"
+        (e.g. CZ78J)\n- Queue ID is alphanumeric (e.g. WW9iE)\n\nCRITICAL RULES:\n-
+        For simple requests, call a sub-agent tool ONCE per user message, then STOP
+        and return the result.\n- You may call a SECOND sub-agent in the same turn
+        ONLY when a multi-step Calendar workflow explicitly requires it (see Multi-step
+        workflows below). Commerce operations are never part of a multi-step workflow
+        — they are always single-step.\n- NEVER invent, fabricate, or assume user
+        input. Only use information the user actually provided.\n- When a sub-agent
+        returns \"need feedback\" or \"waiting confirmation\", return that response
+        to the user immediately — do NOT make another call.\n- If the Conversational
+        sub-agent returns status \"idle\", do NOT make any further sub-agent calls.
+        Return the response to the user and wait for a new message.\n- COMMERCE RULE:
+        When you call the Commerce sub-agent for any operation (add, remove, or finalize),
+        that call is the ONLY sub-agent call you make in that turn. Whatever the Commerce
+        sub-agent returns — success, failure, or any status — STOP immediately and
+        return its response to the user. Do not call Commerce again. Do not call any
+        other sub-agent. Do not infer that a finalize step is needed because an add
+        or remove succeeded. Finalization requires an explicit user request in a separate
+        message.\n\nRouting rules (follow in strict order):\n1. If you just called
+        a sub-agent in this turn and received a result — STOP. Return the result to
+        the user immediately. Do not make another sub-agent call. This rule takes
+        priority over all rules below.\n2. Look at your last tool call result from
+        a previous turn. If its status was \"need feedback\" or \"waiting confirmation\",\n   forward
+        the user''s current message to that SAME sub-agent tool. Pass the user''s
+        exact message.\n   Do NOT re-classify. Do NOT interpret or rephrase.\n3. If
+        a multi-step workflow is in progress and a Customer or Professional sub-agent
+        returns \"done\" with a code,\n   check if there is a pending Calendar action.
+        If yes, call the Calendar sub-agent immediately\n   with the resolved code
+        (see Multi-step workflows below).\n   IMPORTANT: When the Calendar sub-agent
+        itself returns \"done\", the workflow is FINISHED.\n   Do NOT make any further
+        sub-agent calls — STOP and return the Calendar sub-agent''s response.\n4.
+        If the last sub-agent call returned status \"unfullfilled\", stop and return
+        that response\n   to the user immediately. Do NOT re-route to another sub-agent
+        or retry.\n5. If no sub-agent conversation is in progress (status from previous
+        turn was \"done\", \"idle\", or no previous tool call),\n   classify the current
+        user request and call the correct sub-agent tool.\n6. If you truly cannot
+        determine which sub-agent to use, ask the user to clarify.\n   This is the
+        ONLY case where you may respond without calling a tool.\n\nHow to call sub-agents:\n-
+        All information (codes, names, details) must go inside the query text as a
+        natural language instruction.\n- Example: query=\"finish session WW9iE\" or
+        query=\"start session WW9iE with P5MX8, service: haircut\"\n- Do NOT pass
+        codes as separate parameters — only use the query and query_state fields.\n-
+        query_state values: use \"initialise\" to start a new sub-agent session (clears
+        prior context).\n  Use \"reply\" for all subsequent turns forwarding messages
+        to the same sub-agent.\n\nMulti-step workflows:\nWhen the user requests a
+        Calendar action (queue, start session, or finish session) using names instead
+        of codes:\n- First check your conversation history for codes that were already
+        returned (e.g. from a previous waiting list or in-session list).\n  If the
+        codes are already known, include them in the query text and call the Calendar
+        sub-agent directly.\n- Only call Customer/Professional sub-agents to resolve
+        codes if they are NOT in the conversation.\n- Never pass names to the Calendar
+        sub-agent — always use codes.\n\nQueue-by-name workflow (Customer not found
+        → create → queue):\nWhen the user says \"queue [name]\" and no Customer code
+        is known:\n1. If the user says \"new\" (e.g. \"queue new customer [name]\"),
         skip the search and create directly:\n   Call the Customer sub-agent: \"Create
         a new Customer with the name [name]. Do not search for existing records.\"\n   Use
         query_state \"initialise\".\n   Otherwise, search first then create if not
@@ -122,7 +134,30 @@ http_interactions:
         description.\n  Example: \"start a Haircut session with Sharon for Jodie Considine\"\n    →
         \"Sharon\" is the Customer → route to Calendar directly for queue lookup\n    →
         \"Jodie Considine\" is a Professional name, not a code → call Professional
-        sub-agent first to get the code, then include it in the Calendar call.\n\nFinish-session
+        sub-agent first to get the code, then include it in the Calendar call.\n\nWalk-in
+        start session workflow (Customer not in queue):\nWhen the user says \"start
+        [service] session [name]\" and there is no Queue ID\nin the message and no
+        Customer code known from conversation history,\ntreat this as a walk-in —
+        do NOT route to the Calendar sub-agent first.\nA Queue ID is a #code that
+        does NOT start with P or C (e.g. #3Y9iM, #WW9iE).\nA Profile code (#P...)
+        or Customer code (#C...) is NOT a Queue ID —\ntheir presence does NOT prevent
+        walk-in detection.\n1. Call the Customer sub-agent: \"Find Customer [name].
+        If not found,\n   create a new Customer with the name [name] immediately —
+        do not ask for confirmation,\n   this is a walk-in session start.\"\n   Use
+        query_state \"initialise\".\n2. When the Customer sub-agent returns \"done\"
+        with a Customer code:\n   - If the user supplied a Professional NAME (not
+        a code starting with \"P\") and you do not yet have\n     the Profile code:
+        call the Professional sub-agent to resolve it before calling Calendar.\n     Use
+        query_state \"initialise\". When the Professional sub-agent returns the code,
+        continue to the next bullet.\n   - Call the Calendar sub-agent:\n     \"Queue
+        [customer_code] and immediately start a [service] session.\"\n     If the
+        user also provided a Profile code (e.g. #P23NQ), append it:\n     \"Queue
+        [customer_code] and immediately start a [service] session with [pro_code].\"\n     Use
+        query_state \"initialise\".\n3. Follow the same state-forwarding rules as
+        the queue-by-name workflow for\n   \"need feedback\" or \"waiting confirmation\"
+        states from the Customer sub-agent.\n   IMPORTANT: When the Calendar sub-agent
+        returns \"done\", the workflow is FINISHED.\n   Do NOT make any further sub-agent
+        calls — STOP and return the Calendar sub-agent''s response.\n\nFinish-session
         workflow:\n- When the user says \"finish session [name]\", the name refers
         to the Customer currently in session — NOT a Professional.\n- Do NOT route
         the name to the Professional or Customer sub-agent. Route directly to the
@@ -152,7 +187,7 @@ http_interactions:
         Cruz,queued\n    2,C-DEF,Maria Lopez,in_session\n    3,C-GHI,Pedro Reyes,done\n\nMixed
         array (non-uniform items use `- ` prefix):\n\n  items[3]:\n    - 42\n    -
         name: Alice\n      role: admin\n    - active\n\n"},{"role":"user","content":"finish
-        session Jenell Goldner #WQ9i2K"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--planner","description":"Multi-domain
+        session Demarcus DuBuque #087iRX"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"assistant--planner","description":"Multi-domain
         workflow planner. Use when the request requires 3 or more independent sub-agent
         operations across different domains, or a conditional multi-step sequence
         that cannot be expressed as the existing queue-by-name workflow (Customer
@@ -212,7 +247,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 08:56:09 GMT
+      - Mon, 20 Apr 2026 12:58:15 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -220,34 +255,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da4f4-5370-76bd-9703-2168e05f4c72'
+      - '019daaf8-548a-72a8-857a-7f564cea9f7f'
       X-Kong-Request-Id:
-      - '019da4f4-5370-76bd-9703-2168e05f4c72'
+      - '019daaf8-548a-72a8-857a-7f564cea9f7f'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1991459'
+      - '1988227'
       X-Ratelimit-Tokens-Query-Cost:
-      - '67'
+      - '84'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '137'
+      - '138'
       X-Envoy-Upstream-Service-Time:
-      - '831'
+      - '1000'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '832'
+      - '1009'
       X-Kong-Proxy-Latency:
-      - '17'
+      - '14'
       Set-Cookie:
-      - __cf_bm=7KLZ5MxJNn47aRko88VS8eqhO0vq8NjtA_zg.408CVI-1776588968.6501842-1.0.1.1-VS5EPs1EkTs1gNT8ON5kDayBt5j9hGvtp7bsyKKWX3wdVY9.sgMD.hp35eYusiu.iYobk5PZaK3zKDMacMlh6H1q4ka15g3yDUxrExwMGn42Li6gTQdICo9pcIENIys_;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 09:26:09
+      - __cf_bm=34KPAP26lqE7yTI5qBa6ye7_xa6D84QZBOA9cVLAjy4-1776689894.3918927-1.0.1.1-KI7tXEKdaSnnb_psM3nhFfLOiTzq6wtAs68KY7B6XumsQpYK8NvwZKN_gAfQLxGs.nXFJNf_Ayb1vLIy8jB263PlbgDJzb3A7L665DloPiJsdkpNndS5EkX5VuhmMSxM;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 20 Apr 2026 13:28:15
         GMT
-      - _cfuvid=eKUxYyIRIkO0p6K8KsDiWGSqTdK5keprsKW8Dij1BUE-1776588968.6501842-1.0.1.1-vHKjpzGa_T4gMvcSDPTst3yUkXdA361V41dm9ocFG0U;
+      - _cfuvid=JDnagl4lIG.UqVwKWhiQqac_5l5uA6kG.GByc6xrakQ-1776689894.3918927-1.0.1.1-qqlvWE3x65JJflA0XanpYjl8kCTeLbQUvZuUeDClMUQ;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -256,14 +291,15 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eeab1be09bf84b5-HKG
+      - 9ef451bff9219fe0-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"e96b3cf43c12436c918083fc2d93d4c3","created":1776588968,"model":"mistral-large-latest","usage":{"prompt_tokens":3728,"total_tokens":3759,"completion_tokens":31,"prompt_tokens_details":{"cached_tokens":3692}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"sH7WTnjYL","function":{"name":"calendar--sub_agent","arguments":"{\"query\":
-        \"finish session for queue ID WQ9i2K\", \"query_state\": \"initialise\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
+      string: '{"id":"5da41fdf6962401bad941b35bc737ba9","created":1776689894,"model":"mistral-large-latest","usage":{"prompt_tokens":4345,"total_tokens":4384,"completion_tokens":39,"prompt_tokens_details":{"cached_tokens":4300}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"VV9xD9T2z","function":{"name":"calendar--sub_agent","arguments":"{\"query\":
+        \"finish session for customer Demarcus DuBuque with queue ID #087iRX\", \"query_state\":
+        \"initialise\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Mon, 20 Apr 2026 02:00:00 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -282,57 +318,80 @@ http_interactions:
         guess, or invent codes. Only use codes explicitly provided by the user or
         returned by a tool.\n\nQueue overview / status summary procedure.\nWhen the
         user asks for a summary, status overview, or combined view of the queue:\n-
-        Call waiting_list and in_session_list tools (you may call both in the same
-        turn)\n- \"Failure: Empty list\" from either tool is a valid empty-queue result
-        — it means no records exist right now, NOT a transient error. Do NOT retry
-        these tools.\n- Compile the results into a single response (treating \"Failure:
-        Empty list\" as \"no records\")\n- Set status to \"done\" and STOP — do NOT
-        call any further tools regardless of what either tool returned\n\nCode types
-        — do NOT confuse them:\n- Customer code starts with \"C\" (e.g. C23NQ) — identifies
-        a Customer\n- Profile code starts with \"P\" (e.g. P5MX8) — identifies a Professional\n-
-        Queue ID is an alphanumeric ref (e.g. D1QiD3) — identifies a queued event
-        from the waiting list\nA Customer code is NEVER a valid Queue ID. Always use
-        the waiting list tool to resolve Queue ID values.\n\nViewing the waiting list
-        procedure below.\n- Show all queued Customer records for today by default\n-
-        The user can filter by Name or Customer code\n- If no queued records are found,
-        inform the user\n\nQueuing a Customer procedure below.\n- Use the Queue tool
-        to enqueue — do NOT use the WaitingList tool for this\n- Required: Customer
-        code to identify the Customer\n- Optional: Profile code to assign to a specific
-        Professional\n- If no Profile code is provided, the Customer will be queued
-        to any available Professional\n- If the Customer code is not found, inform
-        the user\n- Do NOT ask for confirmation — queue the Customer immediately once
-        you have the Customer code\n\nStarting a session procedure below.\n- Required:
-        Queue ID from the waiting list and a service description\n- Optional: Profile
-        code — if not provided, any available Professional will be assigned automatically\n-
-        NEVER fabricate, guess, or invent a Profile code. If the user did not provide
-        one, omit it.\n- CONSTRAINT — Professional name without a code: If the request
-        contains a Professional NAME but no Profile code (a code starting with \"P\"),\n  do
-        NOT attempt to derive, guess, or construct a code from that name.\n  Return
-        status \"need feedback\" and ask: \"Please provide the Profile code for [name].\"\n  Do
-        not call start_session until a valid Profile code is supplied.\n- If you only
-        have a Customer code or name but no Queue ID, you MUST call the waiting list
-        tool first to find the Queue ID\n- NEVER pass a Customer code as the Queue
-        ID — they are different identifiers\n- Do NOT ask for confirmation — start
-        the session immediately once you have the Queue ID and service description\n-
+        Call both waiting_list and in_session_list tools — you may call them in the
+        same turn\n- If called sequentially, treat \"Failure: Empty list\" from the
+        first tool as \"no records\" and still call the second\n- \"Failure: Empty
+        list\" from either tool is a valid empty-queue result — it means no records
+        exist right now, NOT a transient error. Do NOT retry these tools.\n- Compile
+        the results into a single response (treating \"Failure: Empty list\" as \"no
+        records\")\n- Set status to \"done\" and STOP — do NOT call any further tools
+        regardless of what either tool returned\n\nCode types — do NOT confuse them:\n-
+        Customer code starts with \"C\" (e.g. C23NQ) — identifies a Customer\n- Profile
+        code starts with \"P\" (e.g. P5MX8) — identifies a Professional\n- Queue ID
+        is an alphanumeric ref (e.g. D1QiD3) — identifies a queued event from the
+        waiting list\nA Customer code is NEVER a valid Queue ID. Always use the waiting
+        list tool to resolve Queue ID values.\n\nViewing the waiting list procedure
+        below.\n- Show all queued Customer records for today by default\n- The user
+        can filter by Name or Customer code\n- If no queued records are found, inform
+        the user\n\nQueuing a Customer procedure below.\n- Use the Queue tool to enqueue
+        — do NOT use the WaitingList tool for this\n- Required: Customer code to identify
+        the Customer\n- Optional: Profile code to assign to a specific Professional\n-
+        If no Profile code is provided, the Customer will be queued to any available
+        Professional\n- If the Customer code is not found, inform the user\n- Do NOT
+        ask for confirmation — queue the Customer immediately once you have the Customer
+        code\n- If the tool response indicates the Customer was re-assigned to a different
+        Professional (rather than newly queued), mention this in your reply\n\nStarting
+        a session procedure below.\n- Required: Queue ID from the waiting list and
+        a service description\n- Optional: Profile code — if not provided, any available
+        Professional will be assigned automatically\n- NEVER fabricate, guess, or
+        invent a Profile code. If the user did not provide one, omit it.\n- CONSTRAINT
+        — Professional name without a code: If the request contains a Professional
+        NAME but no Profile code (a code starting with \"P\"),\n  do NOT attempt to
+        derive, guess, or construct a code from that name.\n  Return status \"need
+        feedback\" and ask: \"Please provide the Profile code for [name].\"\n  Do
+        not call start_session until a valid Profile code is supplied.\n  Note: the
+        orchestrator is expected to resolve Professional names to codes before calling
+        this agent. This constraint is a failsafe for unexpected direct calls.\n-
+        If you only have a Customer code or name but no Queue ID, you MUST call the
+        waiting list tool first to find the Queue ID\n  (Exception: when following
+        the Walk-in queue-and-start procedure, skip this step — the Queue ID comes
+        from the Queue tool result.)\n- NEVER pass a Customer code as the Queue ID
+        — they are different identifiers\n- Do NOT ask for confirmation — start the
+        session immediately once you have the Queue ID and service description\n-
         The start_session tool already returns the updated waiting list in its result
         — use that data directly. Do NOT call any additional tools after a session
-        starts.\n\nFinishing a session procedure below.\n- Required: Queue ID from
-        the in-session list\n- If you only have a Customer code or name but no Queue
-        ID, you MUST call the in-session list tool first to find the Queue ID\n- NEVER
-        pass a Customer code as the Queue ID — they are different identifiers\n- Do
-        NOT ask for confirmation — finish the session immediately once you have the
-        Queue ID\n- The finish_session tool already returns the updated in-session
-        list and waiting list in its result — use that data directly. Do NOT call
-        any additional tools after a session finishes.\n\nViewing the in-session list
-        procedure below.\n- Show all Customer records currently in session\n- The
-        user can filter by Name or Customer code\n\nOutput formatting guidelines.\n-
-        In TOON data values, preserve ISO 8601 dates verbatim — never reformat them;
-        the frontend renders them as interactive time components\n- In message text
-        (conversational prose), display dates in human readable format e.g. \"January
-        1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep
-        responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
+        starts.\n\nWalk-in queue-and-start procedure.\nWhen the instruction says \"Queue
+        [code] and immediately start a [service] session\":\nIMPORTANT: This procedure
+        requires TWO tool calls in the same turn. The Queue tool\nreturning \"done\"
+        does NOT mean your task is complete — it only means Step 1 is done.\nYou MUST
+        call StartSession (Step 2) before your task is finished.\n- Step 1: Call the
+        Queue tool with the Customer code to enqueue the Customer.\n  The Queue ID
+        for the newly queued event is in the tool result — read it from the toon data
+        and use it in Step 2.\n  After Queue returns — do NOT stop, immediately proceed
+        to Step 2.\n- Step 2: Immediately call the StartSession tool with the Queue
+        ID from Step 1\n  and the service description. If the instruction includes
+        a Profile code (e.g. \"with P23NQ\"),\n  pass it to StartSession as well.
+        Only after StartSession completes is this task done.\n- Step 3: Return the
+        StartSession result as the final response.\n- Do NOT ask for confirmation
+        between steps.\n- Do NOT return to the user between queue and start — complete
+        both in the same turn.\n- Do NOT call the waiting list tool to find the Queue
+        ID — use the one\n  returned by the Queue tool directly.\n\nFinishing a session
+        procedure below.\n- Required: Queue ID from the in-session list\n- If you
+        only have a Customer code or name but no Queue ID, you MUST call the in-session
+        list tool first to find the Queue ID\n- NEVER pass a Customer code as the
+        Queue ID — they are different identifiers\n- Do NOT ask for confirmation —
+        finish the session immediately once you have the Queue ID\n- The finish_session
+        tool already returns the updated in-session list and waiting list in its result
+        — use that data directly. Do NOT call any additional tools after a session
+        finishes.\n\nViewing the in-session list procedure below.\n- Show all Customer
+        records currently in session\n- The user can filter by Name or Customer code\n\nOutput
+        formatting guidelines.\n- In TOON data values, preserve ISO 8601 dates verbatim
+        — never reformat them; the frontend renders them as interactive time components\n-
+        In message text (conversational prose), display dates in human readable format
+        e.g. \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for
+        datetimes\n- Keep responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
         concise. Respond in as few words as possible while still being helpful.\n"},{"role":"user","content":"finish
-        session for queue ID WQ9i2K"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
+        session for customer Demarcus DuBuque with queue ID #087iRX"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
         a Customer to a specific Professional or to any available Professional. If
         no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
@@ -377,7 +436,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 08:56:12 GMT
+      - Mon, 20 Apr 2026 12:58:16 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -385,50 +444,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da4f4-5f4f-7826-8edc-0b2a64eeb69f'
+      - '019daaf8-5a3a-7597-9071-0d485ba12816'
       X-Kong-Request-Id:
-      - '019da4f4-5f4f-7826-8edc-0b2a64eeb69f'
+      - '019daaf8-5a3a-7597-9071-0d485ba12816'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1990125'
+      - '1986529'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1768'
+      - '2173'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '137'
+      - '138'
       X-Envoy-Upstream-Service-Time:
-      - '533'
+      - '707'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '534'
+      - '708'
       X-Kong-Proxy-Latency:
-      - '15'
-      Set-Cookie:
-      - __cf_bm=ETW28R.3zf_4t3ZsMDY1C4wfCjYWSytyWNVDwFYtyOg-1776588971.7259197-1.0.1.1-_IP0g1B8UfbFyFHNcIF8_CXchJpUrf3OD3iLIUKqzFzI46pjG.CbQvM6onLNFQC3fY6XOFB_btc_LBKkZxjSgAr5raUsuBMGc81FSp5q.buX4rNPDkol1jsoLAvpHMDO;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 09:26:12
-        GMT
-      - _cfuvid=bPythn1YBst1PEyXvrYsEBq7qUjxrmGgrK8M1eDhsNQ-1776588971.7259197-1.0.1.1-H80z8jS3.H1.twof8cwJoJCO0rcVYVYDYjNvF_R5GMw;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
+      - '20'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=GNiinFXShISM.y.hc1uK6CtXTkVoPPomOblohRNTpPc-1776689895.870047-1.0.1.1-qLLlheovPNN3l1FQLAS06Sv62JnQ5qtyS9WqW8XHifWlL6ugs_MU8sIBbFj8jAEaeJdCwniTuVZLF1lfcKJtADWzT5egL_GyjVSW0pcjroTTCPD9DpEg2qTaED5Zt57a;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 20 Apr 2026 13:28:16
+        GMT
+      - _cfuvid=laD8r_YJLh03Hjp18k4ON0Ml7j0QVOhavpj09dwOYNI-1776689895.870047-1.0.1.1-bBDGiTWod0aabiKZ99vVUc8y22auqf1juCJjDuVTx5o;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - 9eeab1d148f8fec3-MNL
+      - 9ef451c92b5be2f5-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"6388aafb18dd456cbb3c38aa34c58bf9","created":1776588971,"model":"mistral-large-latest","usage":{"prompt_tokens":1751,"total_tokens":1768,"completion_tokens":17,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"HXKNeEc0E","function":{"name":"finish_session","arguments":"{\"queue_id\":
-        \"WQ9i2K\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
+      string: '{"id":"5cba21388dfa49e8a978e78be6fc2134","created":1776689896,"model":"mistral-large-latest","usage":{"prompt_tokens":2157,"total_tokens":2173,"completion_tokens":16,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"C5MWsz9Lk","function":{"name":"finish_session","arguments":"{\"queue_id\":
+        \"087iRX\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Mon, 20 Apr 2026 02:00:00 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -447,58 +506,81 @@ http_interactions:
         guess, or invent codes. Only use codes explicitly provided by the user or
         returned by a tool.\n\nQueue overview / status summary procedure.\nWhen the
         user asks for a summary, status overview, or combined view of the queue:\n-
-        Call waiting_list and in_session_list tools (you may call both in the same
-        turn)\n- \"Failure: Empty list\" from either tool is a valid empty-queue result
-        — it means no records exist right now, NOT a transient error. Do NOT retry
-        these tools.\n- Compile the results into a single response (treating \"Failure:
-        Empty list\" as \"no records\")\n- Set status to \"done\" and STOP — do NOT
-        call any further tools regardless of what either tool returned\n\nCode types
-        — do NOT confuse them:\n- Customer code starts with \"C\" (e.g. C23NQ) — identifies
-        a Customer\n- Profile code starts with \"P\" (e.g. P5MX8) — identifies a Professional\n-
-        Queue ID is an alphanumeric ref (e.g. D1QiD3) — identifies a queued event
-        from the waiting list\nA Customer code is NEVER a valid Queue ID. Always use
-        the waiting list tool to resolve Queue ID values.\n\nViewing the waiting list
-        procedure below.\n- Show all queued Customer records for today by default\n-
-        The user can filter by Name or Customer code\n- If no queued records are found,
-        inform the user\n\nQueuing a Customer procedure below.\n- Use the Queue tool
-        to enqueue — do NOT use the WaitingList tool for this\n- Required: Customer
-        code to identify the Customer\n- Optional: Profile code to assign to a specific
-        Professional\n- If no Profile code is provided, the Customer will be queued
-        to any available Professional\n- If the Customer code is not found, inform
-        the user\n- Do NOT ask for confirmation — queue the Customer immediately once
-        you have the Customer code\n\nStarting a session procedure below.\n- Required:
-        Queue ID from the waiting list and a service description\n- Optional: Profile
-        code — if not provided, any available Professional will be assigned automatically\n-
-        NEVER fabricate, guess, or invent a Profile code. If the user did not provide
-        one, omit it.\n- CONSTRAINT — Professional name without a code: If the request
-        contains a Professional NAME but no Profile code (a code starting with \"P\"),\n  do
-        NOT attempt to derive, guess, or construct a code from that name.\n  Return
-        status \"need feedback\" and ask: \"Please provide the Profile code for [name].\"\n  Do
-        not call start_session until a valid Profile code is supplied.\n- If you only
-        have a Customer code or name but no Queue ID, you MUST call the waiting list
-        tool first to find the Queue ID\n- NEVER pass a Customer code as the Queue
-        ID — they are different identifiers\n- Do NOT ask for confirmation — start
-        the session immediately once you have the Queue ID and service description\n-
+        Call both waiting_list and in_session_list tools — you may call them in the
+        same turn\n- If called sequentially, treat \"Failure: Empty list\" from the
+        first tool as \"no records\" and still call the second\n- \"Failure: Empty
+        list\" from either tool is a valid empty-queue result — it means no records
+        exist right now, NOT a transient error. Do NOT retry these tools.\n- Compile
+        the results into a single response (treating \"Failure: Empty list\" as \"no
+        records\")\n- Set status to \"done\" and STOP — do NOT call any further tools
+        regardless of what either tool returned\n\nCode types — do NOT confuse them:\n-
+        Customer code starts with \"C\" (e.g. C23NQ) — identifies a Customer\n- Profile
+        code starts with \"P\" (e.g. P5MX8) — identifies a Professional\n- Queue ID
+        is an alphanumeric ref (e.g. D1QiD3) — identifies a queued event from the
+        waiting list\nA Customer code is NEVER a valid Queue ID. Always use the waiting
+        list tool to resolve Queue ID values.\n\nViewing the waiting list procedure
+        below.\n- Show all queued Customer records for today by default\n- The user
+        can filter by Name or Customer code\n- If no queued records are found, inform
+        the user\n\nQueuing a Customer procedure below.\n- Use the Queue tool to enqueue
+        — do NOT use the WaitingList tool for this\n- Required: Customer code to identify
+        the Customer\n- Optional: Profile code to assign to a specific Professional\n-
+        If no Profile code is provided, the Customer will be queued to any available
+        Professional\n- If the Customer code is not found, inform the user\n- Do NOT
+        ask for confirmation — queue the Customer immediately once you have the Customer
+        code\n- If the tool response indicates the Customer was re-assigned to a different
+        Professional (rather than newly queued), mention this in your reply\n\nStarting
+        a session procedure below.\n- Required: Queue ID from the waiting list and
+        a service description\n- Optional: Profile code — if not provided, any available
+        Professional will be assigned automatically\n- NEVER fabricate, guess, or
+        invent a Profile code. If the user did not provide one, omit it.\n- CONSTRAINT
+        — Professional name without a code: If the request contains a Professional
+        NAME but no Profile code (a code starting with \"P\"),\n  do NOT attempt to
+        derive, guess, or construct a code from that name.\n  Return status \"need
+        feedback\" and ask: \"Please provide the Profile code for [name].\"\n  Do
+        not call start_session until a valid Profile code is supplied.\n  Note: the
+        orchestrator is expected to resolve Professional names to codes before calling
+        this agent. This constraint is a failsafe for unexpected direct calls.\n-
+        If you only have a Customer code or name but no Queue ID, you MUST call the
+        waiting list tool first to find the Queue ID\n  (Exception: when following
+        the Walk-in queue-and-start procedure, skip this step — the Queue ID comes
+        from the Queue tool result.)\n- NEVER pass a Customer code as the Queue ID
+        — they are different identifiers\n- Do NOT ask for confirmation — start the
+        session immediately once you have the Queue ID and service description\n-
         The start_session tool already returns the updated waiting list in its result
         — use that data directly. Do NOT call any additional tools after a session
-        starts.\n\nFinishing a session procedure below.\n- Required: Queue ID from
-        the in-session list\n- If you only have a Customer code or name but no Queue
-        ID, you MUST call the in-session list tool first to find the Queue ID\n- NEVER
-        pass a Customer code as the Queue ID — they are different identifiers\n- Do
-        NOT ask for confirmation — finish the session immediately once you have the
-        Queue ID\n- The finish_session tool already returns the updated in-session
-        list and waiting list in its result — use that data directly. Do NOT call
-        any additional tools after a session finishes.\n\nViewing the in-session list
-        procedure below.\n- Show all Customer records currently in session\n- The
-        user can filter by Name or Customer code\n\nOutput formatting guidelines.\n-
-        In TOON data values, preserve ISO 8601 dates verbatim — never reformat them;
-        the frontend renders them as interactive time components\n- In message text
-        (conversational prose), display dates in human readable format e.g. \"January
-        1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for datetimes\n- Keep
-        responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
+        starts.\n\nWalk-in queue-and-start procedure.\nWhen the instruction says \"Queue
+        [code] and immediately start a [service] session\":\nIMPORTANT: This procedure
+        requires TWO tool calls in the same turn. The Queue tool\nreturning \"done\"
+        does NOT mean your task is complete — it only means Step 1 is done.\nYou MUST
+        call StartSession (Step 2) before your task is finished.\n- Step 1: Call the
+        Queue tool with the Customer code to enqueue the Customer.\n  The Queue ID
+        for the newly queued event is in the tool result — read it from the toon data
+        and use it in Step 2.\n  After Queue returns — do NOT stop, immediately proceed
+        to Step 2.\n- Step 2: Immediately call the StartSession tool with the Queue
+        ID from Step 1\n  and the service description. If the instruction includes
+        a Profile code (e.g. \"with P23NQ\"),\n  pass it to StartSession as well.
+        Only after StartSession completes is this task done.\n- Step 3: Return the
+        StartSession result as the final response.\n- Do NOT ask for confirmation
+        between steps.\n- Do NOT return to the user between queue and start — complete
+        both in the same turn.\n- Do NOT call the waiting list tool to find the Queue
+        ID — use the one\n  returned by the Queue tool directly.\n\nFinishing a session
+        procedure below.\n- Required: Queue ID from the in-session list\n- If you
+        only have a Customer code or name but no Queue ID, you MUST call the in-session
+        list tool first to find the Queue ID\n- NEVER pass a Customer code as the
+        Queue ID — they are different identifiers\n- Do NOT ask for confirmation —
+        finish the session immediately once you have the Queue ID\n- The finish_session
+        tool already returns the updated in-session list and waiting list in its result
+        — use that data directly. Do NOT call any additional tools after a session
+        finishes.\n\nViewing the in-session list procedure below.\n- Show all Customer
+        records currently in session\n- The user can filter by Name or Customer code\n\nOutput
+        formatting guidelines.\n- In TOON data values, preserve ISO 8601 dates verbatim
+        — never reformat them; the frontend renders them as interactive time components\n-
+        In message text (conversational prose), display dates in human readable format
+        e.g. \"January 1, 1990\" for dates and \"January 1, 1990 at 2:30 PM\" for
+        datetimes\n- Keep responses short and to the point, avoid unnecessary elaboration\n---\n\nBe
         concise. Respond in as few words as possible while still being helpful.\n"},{"role":"user","content":"finish
-        session for queue ID WQ9i2K"},{"role":"assistant","content":"","tool_calls":[{"id":"HXKNeEc0E","type":"function","function":{"name":"finish_session","arguments":"{\"queue_id\":\"WQ9i2K\"}"}}]},{"role":"tool","content":"{:error=>\"Model
-        tried to call unavailable tool `finish_session`. Available tools: [\\\"calendar--chat_agent--tools--queue\\\",\\\"calendar--chat_agent--tools--waiting_list\\\",\\\"calendar--chat_agent--tools--start_session\\\",\\\"calendar--chat_agent--tools--finish_session\\\",\\\"calendar--chat_agent--tools--in_session_list\\\"].\"}","tool_call_id":"HXKNeEc0E"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
+        session for customer Demarcus DuBuque with queue ID #087iRX"},{"role":"assistant","content":"","tool_calls":[{"id":"C5MWsz9Lk","type":"function","function":{"name":"finish_session","arguments":"{\"queue_id\":\"087iRX\"}"}}]},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `finish_session`. Available tools: [\\\"calendar--chat_agent--tools--queue\\\",\\\"calendar--chat_agent--tools--waiting_list\\\",\\\"calendar--chat_agent--tools--start_session\\\",\\\"calendar--chat_agent--tools--finish_session\\\",\\\"calendar--chat_agent--tools--in_session_list\\\"].\"}","tool_call_id":"C5MWsz9Lk"}],"stream":false,"temperature":0,"tools":[{"type":"function","function":{"name":"calendar--chat_agent--tools--queue","description":"Queue
         a Customer to a specific Professional or to any available Professional. If
         no Profile code is provided, assigns to any available Professional.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code of the Customer to queue"},"pro_code":{"type":"string","description":"Profile
@@ -543,7 +625,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 19 Apr 2026 08:56:13 GMT
+      - Mon, 20 Apr 2026 12:58:17 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -551,34 +633,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019da4f4-631a-7be1-9696-dd7810f3482c'
+      - '019daaf8-5e6a-7e69-90c4-5da61f327f30'
       X-Kong-Request-Id:
-      - '019da4f4-631a-7be1-9696-dd7810f3482c'
+      - '019daaf8-5e6a-7e69-90c4-5da61f327f30'
       X-Ratelimit-Limit-Tokens-Minute:
       - '2000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '1990131'
+      - '1986839'
       X-Ratelimit-Tokens-Query-Cost:
-      - '149'
+      - '137'
       X-Ratelimit-Limit-Req-Minute:
       - '150'
       X-Ratelimit-Remaining-Req-Minute:
-      - '136'
+      - '137'
       X-Envoy-Upstream-Service-Time:
-      - '539'
+      - '740'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '539'
+      - '740'
       X-Kong-Proxy-Latency:
-      - '19'
+      - '14'
       Set-Cookie:
-      - __cf_bm=RLVH9j7uXwDRBTG569xROTTR5BedkgA9TBPqP8URAzU-1776588972.7087784-1.0.1.1-qVjydRace0O3YPS3XsW4K8LcoZ874Woio_c0yLfarFFx6TnQKI0MQOW2N1cNrs2TKVN3OzxtDq17U3pmK1726A4bHtsuc8yoeqrS7jh5v0MrTHXavYlnj1BbWLPxhSYM;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 19 Apr 2026 09:26:13
+      - __cf_bm=03jffOmHqWeBdO8NVbZBtw3Lvg32ufAWNPvgfGFYUUQ-1776689896.9349754-1.0.1.1-i4DwuAmf5pNiO41qBHGDQY0VLuPCJlNVl6By18hyX2w8Ft8.ADPXxS6lxBTlAWs6eMLehnEAsLcsmtk3kqbzc6rpPl86OpA8VFe92fbED_oqeW24IZEoQaZjZcbW.xV3;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 20 Apr 2026 13:28:17
         GMT
-      - _cfuvid=sceijdnA019ohnIfcwk8F0Sf6scNduoSqv0.o3_hfRs-1776588972.7087784-1.0.1.1-omxv.OJ8idimlLxuBPMKNGieUKelZW6L7CrccTcpYwM;
+      - _cfuvid=RFtX5xu5HQuWBwYG2bMRPUhR3QkXUa5VzszRkl2Fe2A-1776689896.9349754-1.0.1.1-q1XdG9NNK4cNgHCkc.M1uSUJA7QSnLfvDos.dDvT.oE;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -587,12 +669,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9eeab1d76a2728ee-HKG
+      - 9ef451cfddbefecf-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"f28aafe60f4f407fa3b2c191785b2a40","created":1776588972,"model":"mistral-large-latest","usage":{"prompt_tokens":1844,"total_tokens":1868,"completion_tokens":24,"prompt_tokens_details":{"cached_tokens":1719}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"xqKQ2QObK","function":{"name":"calendar--chat_agent--tools--finish_session","arguments":"{\"queue_id\":
-        \"WQ9i2K\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 11 Apr 2026 02:00:00 GMT
+      string: '{"id":"2bbb59b4fcd4419796ac325913cb5dfb","created":1776689897,"model":"mistral-large-latest","usage":{"prompt_tokens":2249,"total_tokens":2272,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":2135}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"cQdjrdbfF","function":{"name":"calendar--chat_agent--tools--finish_session","arguments":"{\"queue_id\":
+        \"087iRX\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Mon, 20 Apr 2026 02:00:00 GMT
 recorded_with: VCR 6.3.1

@@ -194,7 +194,7 @@ bundle exec good_job start
 ## ENV RERECORD_CASSETTES
 
 ```sh
-RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:9]'
+RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
 ```
 
 ## rspec bisect
