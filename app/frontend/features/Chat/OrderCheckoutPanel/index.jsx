@@ -193,7 +193,7 @@ export function OrderCheckoutPanel() {
   }
 
   return (
-    <div className="flex flex-col h-full p-4 pb-15">
+    <div className="flex flex-col h-full pb-15">
       <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
         {/* Header */}
         <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">

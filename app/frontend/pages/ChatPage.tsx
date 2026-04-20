@@ -18,13 +18,12 @@ export function ChatPage() {
         {outlet && (
           <aside
             className={clsx(
-              "flex flex-col",
+              "flex flex-col px-4 pt-4 pb-20",
               "xl:w-[360px] xl:flex-shrink-0 xl:sticky xl:top-0 xl:self-start xl:h-screen",
               "max-xl:fixed max-xl:inset-y-0 max-xl:right-14 max-xl:z-20",
               "max-lg:left-0",
               collapsed ? "lg:max-xl:left-16" : "lg:max-xl:left-64",
             )}
-            style={{ background: "var(--cc-panel-bg)" }}
           >
             <Outlet />
           </aside>
