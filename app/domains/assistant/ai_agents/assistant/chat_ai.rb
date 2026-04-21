@@ -156,6 +156,8 @@ module Assistant
          this is a walk-in session start."
          Use query_state "initialise".
       2. When the #{Customer.t(:term)} sub-agent returns "done" with a #{Customer.t(:code)}:
+         - If the user already provided a #{Provider.t(:code)} (a code starting with "P"): do NOT call the
+           #{Provider.t(:term)} sub-agent — use that code directly in the Calendar call below.
          - If the user supplied a #{Provider.t(:term)} NAME (not a code starting with "P") and you do not yet have
            the #{Provider.t(:code)}: call the #{Provider.t(:term)} sub-agent to resolve it before calling Calendar.
            Use query_state "initialise". When the #{Provider.t(:term)} sub-agent returns the code, continue to the next bullet.

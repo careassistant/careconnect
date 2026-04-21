@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# NOTE: RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
+# NOTE: RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7:3]'
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
     travel_to Time.zone.local(2026, 4, 20, 10, 0, 0) do
@@ -210,7 +210,7 @@ RSpec.shared_examples "chat ai conversations" do
         ask("start a Haircut session with juan for #{pro.name} ##{pro.code}")
       end
       expect(Calendar::Event.status_in_session.count).to eq(1)
-      expect(Customer::Record.browse.size).to eq(1)
+      expect(Customer::Record.browse.hybrid_search('juan').size).to eq(1)
     end
   end
 

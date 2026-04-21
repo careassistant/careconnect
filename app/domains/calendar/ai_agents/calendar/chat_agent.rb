@@ -30,7 +30,7 @@ module Calendar
 
       Queue overview / status summary procedure.
       When the user asks for a summary, status overview, or combined view of the queue:
-      - Call both waiting_list and in_session_list tools — you may call them in the same turn
+      - Call both calendar--chat_agent--tools--waiting_list and calendar--chat_agent--tools--in_session_list tools — you may call them in the same turn
       - If called sequentially, treat "Failure: Empty list" from the first tool as "no records" and still call the second
       - "Failure: Empty list" from either tool is a valid empty-queue result — it means no records exist right now, NOT a transient error. Do NOT retry these tools.
       - Compile the results into a single response (treating "Failure: Empty list" as "no records")
@@ -73,6 +73,9 @@ module Calendar
 
       Walk-in queue-and-start procedure.
       When the instruction says "Queue [code] and immediately start a [service] session":
+      IMPORTANT: The [code] in "Queue [code] and immediately start..." MUST be a #{Customer.t(:code)} starting with "C".
+      If the instruction contains a person's name instead of a #{Customer.t(:code)}, do NOT fabricate or guess a code.
+      Return status "unfullfilled" with message "#{Customer.t(:term)} name provided — a #{Customer.t(:code)} (starting with C) is required."
       IMPORTANT: This procedure requires TWO tool calls in the same turn. The Queue tool
       returning "done" does NOT mean your task is complete — it only means Step 1 is done.
       You MUST call StartSession (Step 2) before your task is finished.

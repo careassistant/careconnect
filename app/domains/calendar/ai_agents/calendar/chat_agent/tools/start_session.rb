@@ -31,7 +31,13 @@ module Calendar
 
         persist_session(event)
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :unfullfilled, message: "Failure: Couldn't find #{pro_code}", error: e.message}.to_json)
+        if e.model == 'Calendar::Event'
+          halt({status: :unfullfilled, message: "Failure: #{Calendar.t(:queue_id)} #{queue_id} does not exists"}.to_json)
+        elsif e.model = 'Provider::Profile'
+          halt({status: :unfullfilled, message: "Failure: #{Provider.t(:code)} #{pro_code} does not exists"}.to_json)
+        else
+          halt({status: :unfullfilled, message: "Failure: #{e.message}"}.to_json)
+        end
       rescue => e
         halt({status: :unfullfilled, message: "Error: #{e}", error: e.message}.to_json)
       end
