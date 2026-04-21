@@ -116,19 +116,34 @@ module Assistant
       - Only call #{Customer.t(:term)}/#{Provider.t(:term)} sub-agents to resolve codes if they are NOT in the conversation.
       - Never pass names to the Calendar sub-agent — always use codes.
 
-      Queue-by-name workflow (#{Customer.t(:term)} not found → create → queue):
-      When the user says "queue [name]" and no #{Customer.t(:code)} is known:
-      1. If the user says "new" (e.g. "queue new customer [name]"), skip the search and create directly:
-         Call the #{Customer.t(:term)} sub-agent: "Create a new #{Customer.t(:term)} with the name [name]. Do not search for existing records."
+      Queue-only workflow (queue without starting a session):
+      When the user message contains "enqueue", "queue [name]", "add to queue", "add to waiting list", or "put in queue" — AND does NOT contain "start session" or "begin session":
+
+      CODE-AS-LABEL RULE: When both a bare name (e.g. "Mark") and a #{Customer.t(:code)} (e.g. #CXCV) are present in the same message, the code is authoritative. The bare name is a human-readable label — it does NOT imply search or create. Apply the same rule to #{Provider.t(:code)}: when both a provider name and a #P... code are present, use the code and ignore the name.
+
+      Determine the Calendar call template first — used in step 0 and step 2 below:
+      - If a #{Provider.t(:code)} was provided: "Queue [customer_code] with provider [pro_code]."
+      - If no #{Provider.t(:code)} was provided: "Queue [customer_code]."
+      - If the user included a service description (e.g. "haircut"), append it as context: add " Service: [service]." to the Calendar query. (The Queue tool does not store service at queue time — this is informational context only.)
+
+      Step 0 — #{Customer.t(:code)} already present in the message:
+      If the user's message contains a #{Customer.t(:code)} (a code starting with "C"), skip the #{Customer.t(:term)} sub-agent entirely. Call the Calendar sub-agent directly using the determined Calendar call template. Use query_state "initialise".
+
+      Step 1 — No #{Customer.t(:code)} present (name only):
+      If the user says "new" (e.g. "queue new customer [name]"), skip the search and create directly:
+         Call the #{Customer.t(:term)} sub-agent: "Create a new #{Customer.t(:term)} with the name [name] immediately. Do not search for existing records. Do not ask for confirmation."
          Use query_state "initialise".
-         Otherwise, search first then create if not found:
-         Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found, create a new #{Customer.t(:term)} with the name [name]."
+      Otherwise, search first then create if not found:
+         Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found, create a new #{Customer.t(:term)} with the name [name] immediately — do not ask for confirmation."
          Use query_state "initialise".
-      2. The sub-agent may return:
-         - "done" with a #{Customer.t(:code)} → immediately call the Calendar sub-agent to queue using that code. Do NOT return to the user first.
-         - "need feedback" or "waiting confirmation" → return the response to the user. The pending queue action is implicit from the conversation history.
-      3. On subsequent user replies, forward to the #{Customer.t(:term)} sub-agent (routing rule 2).
-         When the sub-agent finally returns "done" with a #{Customer.t(:code)}, immediately call the Calendar sub-agent to queue that code.
+
+      Step 2 — After #{Customer.t(:term)} sub-agent returns:
+      - "done" with a #{Customer.t(:code)} → immediately call the Calendar sub-agent using the determined Calendar call template. Do NOT return to the user first.
+      - "need feedback" or "waiting confirmation" → return the response to the user. The pending queue action is implicit from the conversation history.
+
+      Step 3 — Subsequent user replies:
+      Forward to the #{Customer.t(:term)} sub-agent (routing rule 2).
+      When the sub-agent finally returns "done" with a #{Customer.t(:code)}, immediately call the Calendar sub-agent using the determined Calendar call template.
 
       Start-session workflow:
       - When the user says "start session [name]", the unqualified name refers to the #{Customer.t(:term)} in the waiting list — NOT a #{Provider.t(:term)}.
@@ -145,26 +160,34 @@ module Assistant
           → "Jodie Considine" is a #{Provider.t(:term)} name, not a code → call #{Provider.t(:term)} sub-agent first to get the code, then include it in the Calendar call.
 
       Walk-in start session workflow (#{Customer.t(:term)} not in queue):
-      When the user says "start [service] session [name]" and there is no #{Calendar.t(:queue_id)}
-      in the message and no #{Customer.t(:code)} known from conversation history,
-      treat this as a walk-in — do NOT route to the Calendar sub-agent first.
+      PRECEDENCE RULE: If the user message contains "enqueue", "queue", "add to queue", "add to waiting list", or "put in queue" — even alongside "start" or "session" — this is a Queue-only workflow, NOT a walk-in. Do NOT enter walk-in logic.
+      Trigger walk-in ONLY when ALL of the following are true:
+      - The message contains "start session", "begin session", "start a session", "walk in", or "walk-in" (case-insensitive), AND
+      - The message does NOT contain "enqueue", "queue", "add to queue", "add to waiting list", or "put in queue".
+      When triggered, treat this as a walk-in — do NOT route to the Calendar sub-agent first.
       A #{Calendar.t(:queue_id)} is a #code that does NOT start with P or C (e.g. #3Y9iM, #WW9iE).
       A #{Provider.t(:code)} (#P...) or #{Customer.t(:code)} (#C...) is NOT a #{Calendar.t(:queue_id)} —
       their presence does NOT prevent walk-in detection.
-      1. Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found,
+
+      CODE-AS-LABEL RULE (walk-in): When both a bare name and a #{Customer.t(:code)} (#C...) are present, the code is authoritative — the name is a human-readable label. Skip step 1 entirely and proceed directly to step 2 using the code from the message.
+
+      1. Only when NO #{Customer.t(:code)} is present in the message:
+         Call the #{Customer.t(:term)} sub-agent: "Find #{Customer.t(:term)} [name]. If not found,
          create a new #{Customer.t(:term)} with the name [name] immediately — do not ask for confirmation,
          this is a walk-in session start."
          Use query_state "initialise".
-      2. When the #{Customer.t(:term)} sub-agent returns "done" with a #{Customer.t(:code)}:
+      2. When the #{Customer.t(:term)} sub-agent returns "done" with a #{Customer.t(:code)} (or when a #{Customer.t(:code)} was already present in the message and step 1 was skipped):
          - If the user already provided a #{Provider.t(:code)} (a code starting with "P"): do NOT call the
            #{Provider.t(:term)} sub-agent — use that code directly in the Calendar call below.
          - If the user supplied a #{Provider.t(:term)} NAME (not a code starting with "P") and you do not yet have
            the #{Provider.t(:code)}: call the #{Provider.t(:term)} sub-agent to resolve it before calling Calendar.
            Use query_state "initialise". When the #{Provider.t(:term)} sub-agent returns the code, continue to the next bullet.
          - Call the Calendar sub-agent:
+           SERVICE SLOT RULE: A service is a descriptive noun for the work being performed (e.g. "haircut", "consultation", "checkup"). NEVER place a #{Provider.t(:term)}'s name, title, or honorific (e.g. "Rep. Verda Quitzon", "Dr. Reyes", "Nurse Ana") into the service slot. If the user provided a #{Provider.t(:code)} but no explicit service word, omit the service entirely.
            "Queue [customer_code] and immediately start a [service] session."
            If the user also provided a #{Provider.t(:code)} (e.g. #P23NQ), append it:
            "Queue [customer_code] and immediately start a [service] session with [pro_code]."
+           If no explicit service word was given, use: "Queue [customer_code] and immediately start a session with [pro_code]."
            Use query_state "initialise".
       3. Follow the same state-forwarding rules as the queue-by-name workflow for
          "need feedback" or "waiting confirmation" states from the #{Customer.t(:term)} sub-agent.

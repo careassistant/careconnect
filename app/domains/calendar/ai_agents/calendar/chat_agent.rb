@@ -52,6 +52,7 @@ module Calendar
       - Required: #{Customer.t(:code)} to identify the #{Customer.t(:term)}
       - Optional: #{Provider.t(:code)} to assign to a specific #{Provider.t(:term)}
       - If no #{Provider.t(:code)} is provided, the #{Customer.t(:term)} will be queued to any available #{Provider.t(:term)}
+      - If the instruction includes a service description (e.g. "Service: haircut"), acknowledge it in your reply as the intended service for when the session is started. The Queue tool does not store service — it will be needed when calling StartSession later.
       - If the #{Customer.t(:code)} is not found, inform the user
       - Do NOT ask for confirmation — queue the #{Customer.t(:term)} immediately once you have the #{Customer.t(:code)}
       - If the tool response indicates the #{Customer.t(:term)} was re-assigned to a different #{Provider.t(:term)} (rather than newly queued), mention this in your reply

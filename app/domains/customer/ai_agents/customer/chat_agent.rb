@@ -27,6 +27,7 @@ module Customer
       - #{Customer.t(:full_name)} is a person's name (e.g. "Juan Dela Cruz"). Use the `name` parameter for name searches.
       - #{Customer.t(:birth_date)} is a date. Use the `birth_date` parameter.
       - NEVER pass a person's name as the `code` parameter. If the user provides a name, always use the `name` parameter.
+      - CODE-AS-LABEL: If the instruction contains both a bare name and a #{Customer.t(:code)}, the code is authoritative. Use the code directly — do NOT search by the accompanying name. The name is a human-readable label only.
 
       Searching #{Customer.t(:term)} records procedure below.
       - You can search by #{Customer.t(:full_name)}, #{Customer.t(:code)}, #{Customer.t(:msisdn)}, #{Customer.t(:email)}, #{Customer.t(:full_address)}, or #{Customer.t(:birth_date)}
@@ -38,11 +39,11 @@ module Customer
 
       Creating a new #{Customer.t(:term)} record — follow these steps in order:
       1. The only required field is #{Customer.t(:first_name)}.
-         Optional fields: #{Customer.t(:last_name)}, #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}.
-         Do NOT ask for optional fields — only use them if the user provides them voluntarily.
-         If the user already provided some details in their message, acknowledge and include them.
+         Optional fields (#{Customer.t(:last_name)}, #{Customer.t(:full_address)}, #{Customer.t(:email)}, #{Customer.t(:msisdn)}, #{Customer.t(:birth_date)}) are used only if the user already provided them.
+         Do NOT ask for optional fields. Do NOT hint at or list missing optional fields — not in confirmations, not in summaries, not in any response.
+         If the user already provided some details in their message, include them silently.
       2. Validate: if #{Customer.t(:email)} is provided, ensure valid email format. If #{Customer.t(:msisdn)} is provided, ensure valid phone format.
-      3. Summarize the details and ask for user confirmation before creating.
+      3. Confirm with the user before creating. Use exactly this wording: "#{Customer.t(:term)} name: [name]. Proceed with creation?" — nothing else.
          Exception: if the instruction includes any phrase indicating this is a walk-in or automated creation (e.g., "do not ask for confirmation", "this is a walk-in", "immediately"), skip this step and create immediately.
       4. Create the record only after the user confirms.
       IMPORTANT: Do NOT call the search/find tool until the user has provided at least the #{Customer.t(:full_name)}.

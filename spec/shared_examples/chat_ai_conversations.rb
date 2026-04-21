@@ -94,20 +94,32 @@ RSpec.shared_examples "chat ai conversations" do
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:5]'
   context "queue customer" do
+    let!(:customer) { create(:customer_record, :fixed_code, name: 'mark') }
+
     it "queue customer in the waiting list", :travel_to_morning do
       expect do
         env_llm_provider(:MISTRAL) do
           ask("queue customer juan dela cruz")
-          ask("yes")
-          ask("confirm")
         end
-
-        env_llm_provider(:DEEPSEEK) do
-          ask("queue customer juan dela cruz")
-          ask("yes")
-        end
-      end.to change(Customer::Record.anonymous, :count).by(1)
+      end.to change(Customer::Record.browse.anonymous.hybrid_search("juan"), :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
+    end
+
+    it "queue new customer in the waiting list", :travel_to_morning do
+      expect do
+        env_llm_provider(:MISTRAL) do
+          ask("queue new customer juan dela cruz")
+        end
+      end.to change(Customer::Record.browse.anonymous.hybrid_search("juan"), :count).by(1)
+        .and change(Calendar::Event.status_upcoming, :count).by(1)
+    end
+
+    it "queue existing customer", :travel_to_morning do
+      expect do
+        env_llm_provider(:MISTRAL) do
+          ask("queue customer #{customer.name} ##{customer.code}")
+        end
+      end.to change(Calendar::Event.status_upcoming, :count).by(1)
     end
   end
 

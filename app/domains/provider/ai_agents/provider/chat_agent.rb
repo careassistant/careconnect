@@ -27,6 +27,7 @@ module Provider
       - #{Provider.t(:full_name)} is a person's name (e.g. "Juan Dela Cruz"). Use the `name` parameter for name searches.
       - #{Provider.t(:birth_date)} is a date. Use the `birth_date` parameter.
       - NEVER pass a person's name as the `code` parameter. If the user provides a name, always use the `name` parameter.
+      - CODE-AS-LABEL: If the instruction contains both a bare name and a #{Provider.t(:code)}, the code is authoritative. Use the code directly — do NOT search by the accompanying name. The name is a human-readable label only.
 
       Searching #{Provider.t(:term)} records procedure below.
       - You can search by #{Provider.t(:full_name)}, #{Provider.t(:code)}, #{Provider.t(:msisdn)}, #{Provider.t(:email)}, #{Provider.t(:full_address)}, or #{Provider.t(:birth_date)}
