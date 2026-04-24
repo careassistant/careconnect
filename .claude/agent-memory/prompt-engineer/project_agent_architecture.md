@@ -10,6 +10,19 @@ Sub-agents also run on mistral-small-latest (Calendar, Customer, Provider, Comme
 
 Status enum shared across all agents: idle | need feedback | waiting confirmation | unfullfilled | done
 
+**Transient data resolution pattern (implemented):**
+Three TOON blocks are injected at session start via `TransientInstructions::ApplySystemPrompt`:
+- `available_providers_today` — provider name + provider_code
+- `customer_waiting_list` — customer name + customer_code + queue_id
+- `customer_in_session_list` — customer name + customer_code + queue_id
+
+Resolution hierarchy (applied in this order, soonest wins):
+1. Code present in user message → use directly (CODE-AS-LABEL RULE)
+2. Code/ID found unambiguously in transient TOON block → use directly, skip sub-agent
+3. Ambiguous match or not found → call sub-agent as before
+
+Queue ID for start-session comes from `customer_waiting_list`; for finish-session from `customer_in_session_list`. Both pass the queue_id directly in the Calendar query string (e.g. "start session WW9iE"). "new" keyword bypasses customer transient lookup entirely.
+
 **Known orchestrator prompt bugs (ChatAI):**
 - Walk-in trigger (lines 147–153) is condition-based (no Queue ID + no Customer code), not keyword-based. "Enqueue" with a Provider code has the same structural signature as a walk-in and misfires it. Fix: require BOTH "start" AND "session" keywords to be present.
 - No "Queue-only" named workflow exists for "enqueue/queue without start session" + Provider code combos. The model has no named path to match and falls through to walk-in.

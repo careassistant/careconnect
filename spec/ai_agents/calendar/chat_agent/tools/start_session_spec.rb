@@ -68,8 +68,8 @@ RSpec.describe Calendar::ChatAgent::Tools::StartSession, type: :model do
           pro_code: pro.code,
           professional_service: "Consultation"
         )
-        expect(result).to include("Session started")
-        expect(result).to include(queued_event.customer.full_name)
+        expect(result.content).to include("Session started")
+        expect(result.content).to include(queued_event.customer.full_name)
       end
 
       it "creates an activity record", :public_activity do
@@ -93,9 +93,38 @@ RSpec.describe Calendar::ChatAgent::Tools::StartSession, type: :model do
       end
     end
 
+    context "when no pro_code is given and an idle provider is available" do
+      let!(:queued_event) { create(:calendar_event, :queued_customer, owner: org) }
+
+      it "changes the event status to in_session" do
+        tool.execute(
+          queue_id: queued_event.queue_id,
+          professional_service: "Consultation"
+        )
+        expect(queued_event.reload).to be_status_in_session
+      end
+
+      it "assigns an idle provider as owner" do
+        tool.execute(
+          queue_id: queued_event.queue_id,
+          professional_service: "Consultation"
+        )
+        expect(queued_event.reload.owner).to be_a(Provider::Profile)
+      end
+
+      it "returns a session started message" do
+        result = tool.execute(
+          queue_id: queued_event.queue_id,
+          professional_service: "Consultation"
+        )
+        expect(result.content).to include("Session started")
+        expect(result.content).to include(queued_event.customer.full_name)
+      end
+    end
+
     context "when the provider is already in session" do
       let!(:existing_session) do
-        create(:calendar_event, :queued_customer, owner: pro).tap(&:status_in_session!)
+        create(:calendar_event, :in_session_customer, owner: pro)
       end
 
       let!(:queued_event) { create(:calendar_event, :queued_customer, owner: org) }
@@ -106,19 +135,20 @@ RSpec.describe Calendar::ChatAgent::Tools::StartSession, type: :model do
           pro_code: pro.code,
           professional_service: "Consultation"
         )
-        expect(result).to include("Failure")
-        expect(result).to include("in session")
+        expect(result.content).to include("Failure")
+        expect(result.content).to include("in session")
       end
     end
 
     context "when the event does not exist" do
-      it "returns a failure message" do
-        result = tool.execute(
-          queue_id: "99999",
+      it "returns a halt with status unfullfilled" do
+        result  = tool.execute(
+          queue_id: "Q9999",
           pro_code: pro.code,
           professional_service: "Consultation"
         )
-        expect(result).to include("Failure")
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("unfullfilled")
       end
     end
   end

@@ -4,14 +4,18 @@ module Calendar
   # rubocop:disable Metrics/ClassLength
   class Event < ApplicationRecord
     include VectorEmbedding
-    include Hashid::Rails
     include PublicActivity::Common
+    include HashID
 
     audited except: %i[embedding]
 
-    hashid_config min_hash_length: 3, alphabet: CODE_CHARSET
-
     acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
+
+    hashid(
+      salt: 'Booking',
+      code_charset: CODE_CHARSET,
+      prefix: 'Q'
+    )
 
     to_string :event,
       attributes: [
@@ -138,6 +142,7 @@ module Calendar
     scope :ascending_event, -> { order(starts_at: :asc) }
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
     scope :not_done, -> { not_status_cancelled.or(not_status_occured) }
+    scope :list_today, -> { where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc) }
 
     def date
       starts_at.to_date
@@ -233,13 +238,8 @@ module Calendar
       end
     end
 
-    def event_id
-      to_param
-    end
-
-    def queue_id
-      to_param
-    end
+    def event_id = hashid
+    def queue_id = hashid
 
     def organizer
       return nil unless owner.respond_to?(:full_name)

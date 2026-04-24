@@ -38,7 +38,7 @@ RSpec.describe Calendar::ChatAgent::Tools::WaitingList, type: :model do
 
       it "shows all queued customers" do
         result = tool.execute
-        expect(result).to include("Success")
+        # WaitingList passes success_header: '' so there is no "Success:" prefix
         expect(result).to include(queued_to_org.customer.code)
         expect(result).to include(queued_to_pro.customer.code)
       end

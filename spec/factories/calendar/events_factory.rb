@@ -8,15 +8,11 @@ FactoryBot.define do
     end
 
     title { "Booked event" }
-    starts_at { |e| e.booked_date }
-    owner { |e| e.to_owner }
-
-    trait :fixed_queue_id do
-      sequence(:id) { |n| n + 122 }
-    end
+    starts_at(&:booked_date)
+    owner(&:to_owner)
 
     trait :queued_customer do
-      association :customer, factory: :customer_record
+      customer factory: %i[customer_record]
 
       to_create do |e|
         e.queue_with_details(title: Customer.t(:appointment, name: e.customer.full_name))
@@ -25,7 +21,7 @@ FactoryBot.define do
     end
 
     trait :in_session_customer do
-      association :customer, factory: :customer_record
+      customer factory: %i[customer_record]
 
       to_create do |e|
         e.queue_with_details(title: Customer.t(:appointment, name: e.customer.full_name))

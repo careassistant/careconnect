@@ -93,7 +93,7 @@ module Assistant
         create(agent: name, account:, parent:)
       end
 
-      def apply_env_llm_provider(mistral: "mistral-large-latest", deepseek: "deepseek-reasoner")
+      def apply_env_llm_provider(mistral: "mistral-large-latest", deepseek: "deepseek-v4-flash")
         case ENV.fetch("LLM_PROVIDER", "MISTRAL")
         when "MISTRAL"
           # NOTE: https://mistral.ai/pricing#api

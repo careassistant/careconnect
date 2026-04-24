@@ -14,12 +14,8 @@ module Calendar
         customer = Customer::Record.browse.find_by!(code: customer_code) if customer_code.present?
 
         queue_list(
-          Organization.current.events.browse.list(customer: customer)
-            .status_in_session.to_a.concat(
-              available_profiles.filter_map do |profile|
-                profile.events.list(customer: customer).status_in_session
-              end.flatten
-            ).compact
+          Calendar.in_session_list(customer: customer),
+          #success_header: ''
         )
       rescue ActiveRecord::RecordNotFound
         "Failure: #{Customer.t(:code)} #{profile_code} does not exists"

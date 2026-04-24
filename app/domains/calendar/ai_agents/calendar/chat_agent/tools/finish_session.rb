@@ -12,7 +12,13 @@ module Calendar
         required: true
 
       def execute(queue_id:)
-        event = Calendar::Event.find(queue_id)
+        event = Calendar::Event.find_by_hashid(queue_id)
+        if event.blank?
+          halt({
+            status: :unfullfilled,
+            message: "Failure: #{queue_id} not found"
+          })
+        end
 
         finish_event(event)
 
@@ -55,10 +61,10 @@ module Calendar
           {
             status: :done,
             message: "Session finished: #{event.customer.full_name}",
-            data: {
-              type: "queue",
-              toon: "#{event.to_string_toon_queue}\n---\n#{updated_in_session_list}\n---\n#{updated_waiting_list}"
-            }
+            # data: {
+            #   type: "queue",
+            #   toon: "#{event.to_string_toon_queue}\n---\n#{updated_in_session_list}\n---\n#{updated_waiting_list}"
+            # }
           }.to_json
         )
       end

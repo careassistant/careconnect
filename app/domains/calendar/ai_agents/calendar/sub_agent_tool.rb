@@ -12,13 +12,34 @@ module Calendar
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       handle_terminal_halt(sub_agent.ask(query))
-    rescue => e
+    rescue StandardError => e
       reset_sub_agent!
       halt({tool: name, error: e.message}.to_json)
     end
 
     def find_sub_agent(&)
-      ChatAgent.find_or_create_by!(parent: @chat, account: @chat.account).tap(&)
+      agent = ChatAgent.find_or_create_by!(parent: @chat, account: @chat.account)
+      if agent.previously_new_record?
+        append_available_providers_instructions(
+          agent: agent
+        )
+      end
+      agent.tap(&)
+    end
+
+    def append_available_providers_instructions(agent: nil)
+      agent ||= sub_agent
+      agent.with_instructions(
+        available_providers,
+        append: true
+      )
+    end
+
+    def available_providers
+      providers = Provider.available_today
+      {
+        available_providers: providers.map(&:to_string_hash_chat)
+      }.to_toon
     end
   end
 end

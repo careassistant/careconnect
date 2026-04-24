@@ -81,16 +81,35 @@ RSpec.describe Calendar::ChatAgent::Tools::Queue, type: :model do
       end
     end
 
-    context "when the customer does not exist" do
-      it "returns a failure message" do
-        result = tool.execute(customer_code: "CZZZZ")
-        expect(result.content).to include("Failure")
-        expect(result.content).to include("does not exists")
+    context "when an unrecognised pro_code is provided" do
+      # find_by returns nil for unknown code; the tool falls back to Organization.current
+      it "still creates the event and assigns it to the organization" do
+        expect { tool.execute(customer_code: customer.code, pro_code: "PZZZZ") }
+          .to change(Calendar::Event, :count).by(1)
       end
 
-      it "returns status unfullfilled in the halt payload" do
+      it "returns a success message" do
+        result = tool.execute(customer_code: customer.code, pro_code: "PZZZZ")
+        expect(result).to include("Success")
+      end
+
+      it "assigns the event to the organization as fallback owner" do
+        tool.execute(customer_code: customer.code, pro_code: "PZZZZ")
+        expect(Calendar::Event.last.owner).to eq(org)
+      end
+    end
+
+    context "when the customer does not exist" do
+      # The customer-not-found path returns a plain JSON String, not a Halt
+      it "returns a failure message" do
+        result = tool.execute(customer_code: "CZZZZ")
+        expect(result).to include("Failure")
+        expect(result).to include("does not exists")
+      end
+
+      it "returns status unfullfilled in the payload" do
         result  = tool.execute(customer_code: "CZZZZ")
-        payload = JSON.parse(result.content)
+        payload = JSON.parse(result)
         expect(payload["status"]).to eq("unfullfilled")
       end
     end

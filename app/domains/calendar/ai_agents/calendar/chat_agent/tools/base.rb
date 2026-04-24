@@ -7,14 +7,14 @@ module Calendar
       def find_customer_event(customer)
         Organization.current.events
           .list(customer: customer).to_a
-          .concat(available_profiles(customer: customer))
+          .concat(find_customer_event_in_profiles(customer: customer))
           .compact.first
       end
 
-      def available_profiles(customer: nil)
-        events = Provider::Profile.available_on(datetime: Time.zone.now.all_day).includes(:events)
-        return events if customer.blank?
-        events.filter_map { |profile| profile.events.list(customer: customer) }.flatten
+      def find_customer_event_in_profiles(customer:)
+        Calendar.available_profiles
+                .filter_map { |profile| profile.events.list(customer: customer) }
+                .flatten
       end
 
       def queue_list(events, success_header: 'Success:', blank_failure: "Failure: Empty list")
@@ -48,7 +48,6 @@ module Calendar
           success_header,
           output.to_toon
         ].join("\n")
-
       end
 
       def list_output(events)

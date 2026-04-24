@@ -33,13 +33,10 @@ RSpec.describe Calendar::ChatAgent::Tools::FinishSession, type: :model do
 
   describe "#execute" do
     context "when finishing a valid session" do
+      # starts_at must be in the past so ends_at (Time.zone.now) > starts_at passes validation
       let!(:in_session_event) do
-        create(
-          :calendar_event,
-          :queued_customer,
-          owner: pro,
-          starts_at: 2.minutes.ago
-        ).tap(&:status_in_session!)
+        create(:calendar_event, :queued_customer, owner: pro, starts_at: 2.minutes.ago)
+          .tap(&:status_in_session!)
       end
 
       it "changes the event status to occured" do
@@ -52,10 +49,10 @@ RSpec.describe Calendar::ChatAgent::Tools::FinishSession, type: :model do
         expect(in_session_event.reload.ends_at).to be_present
       end
 
-      it "returns a session ended message" do
+      it "returns a session finished message" do
         result = tool.execute(queue_id: in_session_event.queue_id)
-        expect(result).to include("finished session")
-        expect(result).to include(in_session_event.customer.full_name)
+        expect(result.content).to include("Session finished")
+        expect(result.content).to include(in_session_event.customer.full_name)
       end
 
       it "creates an activity record", :public_activity do
@@ -70,9 +67,10 @@ RSpec.describe Calendar::ChatAgent::Tools::FinishSession, type: :model do
     end
 
     context "when the event does not exist" do
-      it "returns a failure message" do
-        result = tool.execute(queue_id: "99999")
-        expect(result).to include("Failure")
+      it "returns a halt with status unfullfilled" do
+        result  = tool.execute(queue_id: "Q9999")
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("unfullfilled")
       end
     end
   end

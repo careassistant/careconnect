@@ -7,9 +7,9 @@ module Provider
     included do
       tools do
         [
-          Find.new(chat: chat),
-          Create.new(chat: chat),
-          Update.new(chat: chat)
+          Find.new(chat: chat)
+          # Create.new(chat: chat),
+          # Update.new(chat: chat)
         ]
       end
     end

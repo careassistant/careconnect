@@ -12,10 +12,10 @@ module Assistant
         "queue new customer Maria",
         "start session",
         "start session for John",
-        "begin session WW9iE",
+        "begin session Q9iE5",
         "finish session",
         "end session",
-        "complete session WW9iE",
+        "complete session Q9iE5",
         "in session list",
         "who is in session",
         "show in-session list"

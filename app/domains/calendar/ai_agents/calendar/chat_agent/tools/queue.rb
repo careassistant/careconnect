@@ -52,7 +52,7 @@ module Calendar
           {
             status: :done,
             message: "Success: #{customer.full_name} queued",
-            data: {type: "queue", toon: "#{event.to_string_toon_queue}\n---\n#{updated_waiting_list}"}
+            # data: {type: "queue", toon: "#{event.to_string_toon_queue}\n---\n#{updated_waiting_list}"}
           }.to_json
         )
       end

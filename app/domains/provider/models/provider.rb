@@ -10,6 +10,6 @@ module Provider
   end
 
   def available_today
-    Profile.all
+    Provider::Profile.available_on(datetime: Time.zone.now.all_day)
   end
 end

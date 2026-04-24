@@ -18,7 +18,14 @@ module Calendar
         required: true
 
       def execute(queue_id:, pro_code: nil, professional_service: "haircut")
-        event   = Calendar::Event.find(queue_id)
+        event = Calendar::Event.find_by_hashid(queue_id)
+        if event.blank?
+          halt({
+            status: :unfullfilled,
+            message: "Failure: #{queue_id} not found"
+          })
+        end
+
         profile = available_pro_or_anyone_idle(pro_code: pro_code)
 
         return halt_if_in_session(profile) if profile.events.status_in_session.any?
@@ -38,7 +45,7 @@ module Calendar
         else
           halt({status: :unfullfilled, message: "Failure: #{e.message}"}.to_json)
         end
-      rescue => e
+      rescue StandardError => e
         halt({status: :unfullfilled, message: "Error: #{e}", error: e.message}.to_json)
       end
 
@@ -83,7 +90,7 @@ module Calendar
           {
             status: :done,
             message: "Session started with #{event.customer.full_name}",
-            data: {type: "queue", toon: "#{event.to_string_toon_queue}\n---\n#{updated_waiting_list}"}
+            # data: {type: "queue", toon: "#{event.to_string_toon_queue}\n---\n#{updated_waiting_list}"}
           }.to_json
         )
       end

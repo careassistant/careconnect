@@ -47,6 +47,11 @@ RSpec.describe Calendar::ChatAgent::Tools::InSessionList, type: :model do
         result = tool.execute(customer_code: in_session_event.customer.code)
         expect(result).to include(in_session_event.customer.full_name)
       end
+
+      it "filters by customer_name" do
+        result = tool.execute(customer_name: in_session_event.customer.full_name)
+        expect(result).to include(in_session_event.customer.full_name)
+      end
     end
 
     context "when there are no in-session customers" do
