@@ -262,31 +262,51 @@ RSpec.shared_examples "chat ai conversations" do
     end
 
     it "add a service to order", :travel_to_morning do
+      expect(order).to be_checking_out
+
       env_llm_provider(:MISTRAL) do
-        expect(order).to be_checking_out
-
         ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
-
-        order.reload
-        expect(order.line_items).to be_exists(catalog_item: service)
       end
+
+      env_llm_provider(:DEEPSEEK) do
+        ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
+      end
+
+      order.reload
+      expect(order.line_items).to be_exists(catalog_item: service)
     end
 
     it "add or remove a product to order", :travel_to_morning do
+      expect(order).to be_checking_out
+      $pry=1
+
       env_llm_provider(:MISTRAL) do
-        expect(order).to be_checking_out
-
         ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
-
-        order.reload
-        expect(order.line_items).to be_exists(catalog_item: product)
-        item = order.line_items.find_by(catalog_item: product)
-        expect(item.unit_qty).to eq(3)
-
-        ask("remove #{product.name} #{product.sku} to #{order.receipt_number}")
-        order.reload
-        expect(order.line_items).not_to be_exists(catalog_item: product)
       end
+
+      env_llm_provider(:DEEPSEEK) do
+        # binding.pry if $pry
+        ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
+      end
+
+      binding.pry if $pry
+      order.reload
+      expect(order.line_items).to be_exists(catalog_item: product)
+      item = order.line_items.find_by(catalog_item: product)
+      expect(item.unit_qty).to eq(3)
+
+      binding.pry if $pry
+      env_llm_provider(:MISTRAL) do
+        ask("remove #{product.name} #{product.sku} to #{order.receipt_number}")
+      end
+
+      env_llm_provider(:DEEPSEEK) do
+        ask("remove #{product.name} #{product.sku} to #{order.receipt_number}")
+      end
+
+      binding.pry if $pry
+      order.reload
+      expect(order.line_items).not_to be_exists(catalog_item: product)
     end
   end
 end

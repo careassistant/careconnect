@@ -15,17 +15,19 @@ module Assistant
 
     class ApplySystemPrompt < ApplicationBase
 
-      option :available_providers_today, -> { Provider.available_today }
-      option :customer_in_session_list, -> { Calendar.in_session_list }
-      option :customer_waiting_list, -> { Calendar.waiting_list }
+      option :available_providers_today, default: -> { Provider.available_today }
+      option :customer_in_session_list, default: -> { Calendar.in_session_list }
+      option :customer_waiting_list, default: -> { Calendar.waiting_list }
 
-      option :query_booking_list_today, -> { Calendar::Event.list_today }
+      option :query_booking_list_today, default: -> { Calendar::Event.list_today }
 
       def call(chat_ai)
         transient_system_messages = []
 
-        transient_system_messages << 'available_providers_today'
-        TransientSystemMessage.available_providers_today ||= available_providers_today.map(&:to_string_hash_chat)
+        if reasonable_collection_size?(available_providers_today)
+          transient_system_messages << 'available_providers_today'
+          TransientSystemMessage.available_providers_today ||= available_providers_today.map(&:to_string_hash_chat)
+        end
 
         if reasonable_collection_size?(query_booking_list_today)
           transient_system_messages << 'customer_in_session_list'
