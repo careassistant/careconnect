@@ -18,24 +18,30 @@ RubyLLM.configure do |config|
 
   # config.default_model = 'qwen2.5-14b' # For RubyLLM.chat
   # config.default_embedding_model = 'text-embedding-3-large' # For RubyLLM.embed
-  # config.default_image_model = 'dall-e-3' # For RubyLLM.paint
+  config.default_image_model = 'dall-e-3' # For RubyLLM.paint
   config.logger = Rails.logger  # Overrides log_file and log_level
+  # config.log_file = Rails.root.join('log/deepseek.log') # $stdout
+  # config.log_level = :debug  # :debug, :info, :warn
 end
 
 # RubyLLM::Providers::Mistral.class_eval do
 #   def assume_models_exist? = true
 # end
 
-# # DeepSeek doesn't support json_schema structured output; downgrade to json_object so
-# # the schema constraint is enforced via prompt rather than API-level enforcement.
-# RubyLLM::Providers::DeepSeek.class_eval do
-#   private
-#
-#   def render_payload(messages, **options)
-#     payload = super
-#     if payload[:response_format]&.dig(:type) == "json_schema"
-#       payload[:response_format] = {type: "json_object"}
-#     end
-#     payload
-#   end
-# end
+# DeepSeek cannot handle tools and response_format simultaneously — when both are present
+# it ignores tool_calls and returns the "function call" as JSON content (finish_reason: "stop").
+# Strip response_format when tools are active; downgrade json_schema → json_object otherwise
+# since DeepSeek doesn't support json_schema structured output.
+RubyLLM::Providers::DeepSeek.class_eval do
+  private
+
+  def render_payload(messages, tools:, **options)
+    payload = super(messages, tools:, **options)
+    if tools.any?
+      payload.delete(:response_format)
+    elsif payload.dig(:response_format, :type) == "json_schema"
+      payload[:response_format] = { type: "json_object" }
+    end
+    payload
+  end
+end

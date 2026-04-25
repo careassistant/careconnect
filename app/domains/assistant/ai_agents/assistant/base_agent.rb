@@ -101,7 +101,7 @@ module Assistant
           # params cache_control: { type: 'ephemeral' }
         when "DEEPSEEK"
           model deepseek, provider: :deepseek, assume_model_exists: true
-          params(response_format: { type: 'json_object' })
+          # params(response_format: { type: 'json_object' })
         end
       end
     end
