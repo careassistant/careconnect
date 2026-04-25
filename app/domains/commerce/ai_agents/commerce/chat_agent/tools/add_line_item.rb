@@ -39,7 +39,7 @@ module Commerce
         end
       end
 
-      def execute(order_receipt_number:, order_items:, _line_items: []) # rubocop:disable Metrics/MethodLength
+      def execute(order_receipt_number:, order_items:) # rubocop:disable Metrics/MethodLength
         @order = Order.find_by!(receipt_number: order_receipt_number)
 
         unless order.checking_out?

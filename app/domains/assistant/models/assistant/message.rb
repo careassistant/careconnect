@@ -107,7 +107,7 @@ module Assistant
 
     def resolve_transient_system_messages
       transient_system_messages.filter_map do |prompt|
-        if TransientSystemMessage.respond_to?(prompt) && TransientSystemMessage.respond_to?(prompt).present?
+        if TransientSystemMessage.respond_to?(prompt) && TransientSystemMessage.send(prompt).present?
           [prompt, TransientSystemMessage.send(prompt.to_sym)]
         end
       end.to_h.to_toon

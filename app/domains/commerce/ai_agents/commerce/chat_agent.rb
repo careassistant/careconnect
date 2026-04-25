@@ -3,6 +3,8 @@
 module Commerce
   class ChatAgent < Assistant::BaseAgent
     include Tools
+    # include Assistant::ChatAI::TransientInstructions
+    # apply_transient_messages
 
     CAPABILITIES = [
       "add a service or product line item to an order being checked out",

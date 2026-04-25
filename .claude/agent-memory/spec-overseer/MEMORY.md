@@ -11,3 +11,4 @@
 - [reference_calendar_tool_return_types.md](reference_calendar_tool_return_types.md) — Calendar tools return Halt objects for terminal responses; use result.content; Queue customer-not-found returns plain String
 - [reference_sub_agent_block_forwarding.md](reference_sub_agent_block_forwarding.md) — find_sub_agent requires a block (Ruby 3.1 &); use `find_sub_agent {}` + instance_variable_set for reset_sub_agent! to work
 - [reference_calendar_event_starts_at.md](reference_calendar_event_starts_at.md) — FinishSession validates ends_at > starts_at; use starts_at: 2.minutes.ago + tap(&:status_in_session!) for finish-session specs
+- [reference_transient_instructions_testing.md](reference_transient_instructions_testing.md) — Testing ChatAI::TransientInstructions: reset TransientSystemMessage, stub collections as arrays of doubles with to_string_hash_chat, use `**` for unused kwarg blocks
