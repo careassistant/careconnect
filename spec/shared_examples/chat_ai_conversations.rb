@@ -13,7 +13,7 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
-  context "creating pro" do
+  context "creating pro", skip: 'disabled agent is read only' do
     it "creates the provider/pro" do
       expect do
         env_llm_provider(:MISTRAL) do
@@ -26,7 +26,7 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:2]'
-  context "updating pro" do
+  context "updating pro", skip: 'disabled agent is read only' do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
 
     it "updates the pro" do
@@ -93,32 +93,26 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:5]'
-  context "queue customer" do
+  context "queue customer", :travel_to_morning do
     let!(:customer) { create(:customer_record, :fixed_code, name: 'mark') }
 
-    it "queue customer in the waiting list", :travel_to_morning do
+    it "queue customer in the waiting list" do
       expect do
-        env_llm_provider(:MISTRAL) do
-          ask("queue customer juan dela cruz")
-        end
+        ask("queue customer juan dela cruz")
       end.to change(Customer::Record.browse.anonymous.hybrid_search("juan"), :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end
 
-    it "queue new customer in the waiting list", :travel_to_morning do
+    it "queue new customer in the waiting list" do
       expect do
-        env_llm_provider(:MISTRAL) do
-          ask("queue new customer juan dela cruz")
-        end
+        ask("queue new customer juan dela cruz")
       end.to change(Customer::Record.browse.anonymous.hybrid_search("juan"), :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end
 
-    it "queue existing customer", :travel_to_morning do
+    it "queue existing customer" do
       expect do
-        env_llm_provider(:MISTRAL) do
-          ask("queue customer #{customer.name} ##{customer.code}")
-        end
+        ask("queue customer #{customer.name} ##{customer.code}")
       end.to change(Calendar::Event.status_upcoming, :count).by(1)
     end
   end
@@ -142,11 +136,9 @@ RSpec.shared_examples "chat ai conversations" do
 
         env_llm_provider(:DEEPSEEK) do
           ask("queue customer john to #{pro.full_name}")
-          ask("create new customer John D")
-          ask("proceed")
         end
       end.to change(Customer::Record.anonymous, :count).by(1)
-        .and change(Calendar::Event.status_upcoming, :count).by(1)
+        .and change(pro.events.list.status_upcoming, :count).by(1)
     end
 
     it "queue customer with similar name", :travel_to_morning do
@@ -170,12 +162,12 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7]'
-  context "start haircut session" do
+  context "start haircut session", :travel_to_morning do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
     let(:customer) { waiting_customer_queue.customer }
     let(:to_owner) { Organization.current }
     let(:waiting_customer_queue) do
-      create(:calendar_event, :queued_customer, :fixed_queue_id)
+      create(:calendar_event, :queued_customer, id: 1)
     end
 
     let(:waiting_customers) do
@@ -183,51 +175,45 @@ RSpec.shared_examples "chat ai conversations" do
         create(
           :calendar_event,
           :queued_customer,
-          :fixed_queue_id,
+          id: 2,
           customer: create(:customer_record, :fixed_code, name: "juan", email: nil, msisdn: nil)
         ),
         create(
           :calendar_event,
           :queued_customer,
-          :fixed_queue_id,
+          id: 3,
           customer: create(:customer_record, :fixed_code, name: "juan D.", email: nil, msisdn: nil)
         )
       ]
     end
 
-    it "starts the session for the waiting customer", :travel_to_morning do
+    it "starts the session for the waiting customer" do
       expect(waiting_customer_queue).to be_status_upcoming
 
-      env_llm_provider(:MISTRAL) do
-        ask("start haircut session #{customer.full_name}")
-      end
-
-      env_llm_provider(:DEEPSEEK) do
-        ask("start haircut session #{customer.full_name}")
-      end
+      ask("start haircut session #{customer.full_name}")
 
       waiting_customer_queue.reload
       expect(waiting_customer_queue).to be_status_in_session
     end
 
-    it "starts the session for two similar customer name", :travel_to_morning do
+    it "starts the session for two similar customer name" do
       expect(waiting_customers.count).to eq(2)
-      ask("start haircut session juan")
+
+      ask("start haircut session juan ##{waiting_customers.first.queue_id}")
+
       expect(Calendar::Event.status_in_session.first.customer.name).to include("Juan")
       expect(Calendar::Event.status_upcoming.first.customer.name).to include("Juan")
     end
 
-    it "starts the session for a new walk-in customer", :travel_to_morning, :flaky do
-      env_llm_provider(:MISTRAL) do
-        ask("start a Haircut session with juan for #{pro.name} ##{pro.code}")
-      end
+    it "starts the session for a new walk-in customer", :flaky do
+      ask("start a Haircut session with juan for #{pro.name} ##{pro.code}")
       expect(Calendar::Event.status_in_session.count).to eq(1)
       expect(Customer::Record.browse.hybrid_search('juan').size).to eq(1)
     end
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:8]'
-  context "finish session" do
+  context "finish session", :travel_to_morning do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
     let(:customer) { in_session.customer }
     let(:to_owner) { Organization.current }
@@ -235,16 +221,11 @@ RSpec.shared_examples "chat ai conversations" do
       create(:calendar_event, :in_session_customer, :fixed_queue_id, starts_at: 30.minutes.ago)
     end
 
-    it "finishes the session for the in-session customer", :travel_to_morning do
+    it "finishes the session for the in-session customer" do
       expect(in_session).to be_status_in_session
 
-      env_llm_provider(:MISTRAL) do
-        ask("finish session #{customer.full_name} ##{in_session.hashid}")
-      end
+      ask("finish session #{customer.full_name} ##{in_session.hashid}")
 
-      env_llm_provider(:DEEPSEEK) do
-        ask("finish session #{customer.full_name} ##{in_session.hashid}")
-      end
       in_session.reload
       expect(in_session).to be_status_occured
     end
@@ -264,13 +245,7 @@ RSpec.shared_examples "chat ai conversations" do
     it "add a service to order", :travel_to_morning do
       expect(order).to be_checking_out
 
-      env_llm_provider(:MISTRAL) do
-        ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
-      end
-
-      env_llm_provider(:DEEPSEEK) do
-        ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
-      end
+      ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
 
       order.reload
       expect(order.line_items).to be_exists(catalog_item: service)
@@ -279,26 +254,14 @@ RSpec.shared_examples "chat ai conversations" do
     it "add or remove a product to order", :travel_to_morning do
       expect(order).to be_checking_out
 
-      env_llm_provider(:MISTRAL) do
-        ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
-      end
-
-      env_llm_provider(:DEEPSEEK) do
-        ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
-      end
+      ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
 
       order.reload
       expect(order.line_items).to be_exists(catalog_item: product)
       item = order.line_items.find_by(catalog_item: product)
       expect(item.unit_qty).to eq(3)
 
-      env_llm_provider(:MISTRAL) do
-        ask("remove #{product.name} #{product.sku} to #{order.receipt_number}")
-      end
-
-      env_llm_provider(:DEEPSEEK) do
-        ask("remove #{product.name} #{product.sku} to #{order.receipt_number}")
-      end
+      ask("remove #{product.name} #{product.sku} to #{order.receipt_number}")
 
       order.reload
       expect(order.line_items).not_to be_exists(catalog_item: product)

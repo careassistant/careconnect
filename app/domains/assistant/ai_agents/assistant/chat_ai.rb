@@ -162,10 +162,14 @@ module Assistant
         Example: "start a Haircut session with Sharon for Jodie Considine"
           → "Sharon" is the #{Customer.t(:term)} → check `customer_waiting_list` for Sharon's #{Calendar.t(:queue_id)}; if found, use it directly
           → "Jodie Considine" is a #{Provider.t(:term)} name, not a code → check `available_providers_today` first; if not found there, call #{Provider.t(:term)} sub-agent to get the code, then include it in the Calendar call.
+        If the `available_providers_today` list is empty or the `customer_waiting_list` is not empty, do NOT enter walk-in logic.
+        Route to the Calendar sub-agent via the regular start-session workflow instead.
 
       Walk-in start session workflow (#{Customer.t(:term)} not in queue):
       PRECEDENCE RULE: If the user message contains "enqueue", "queue", "add to queue", "add to waiting list", or "put in queue" — even alongside "start" or "session" — this is a Queue-only workflow, NOT a walk-in. Do NOT enter walk-in logic.
       Trigger walk-in ONLY when ALL of the following are true:
+      - The `available_providers_today` list has at least one entry, AND
+      - The `customer_waiting_list` is empty, AND
       - The message contains "start session", "begin session", "start a session", "walk in", or "walk-in" (case-insensitive), AND
       - The message does NOT contain "enqueue", "queue", "add to queue", "add to waiting list", or "put in queue".
       When triggered, treat this as a walk-in — do NOT route to the Calendar sub-agent first.

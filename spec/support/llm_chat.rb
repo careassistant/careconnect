@@ -32,6 +32,17 @@ module LLMChat
                         end
   end
 
+  # def llm_provider_log_context
+  #   logfile = Rails.root.join("log/#{ENV.fetch("LLM_PROVIDER", "MISTRAL").downcase}.log")
+  #   File.open(logfile, 'w') { |file| file.truncate(0) }
+  #
+  #   RubyLLM.context do |config|
+  #     config.logger = nil
+  #     config.log_file = logfile
+  #     config.log_level = :debug
+  #   end
+  # end
+
   def env_llm_provider(provider)
     yield if ENV.fetch("LLM_PROVIDER", "MISTRAL") == provider.to_s
   end

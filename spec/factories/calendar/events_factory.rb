@@ -11,6 +11,10 @@ FactoryBot.define do
     starts_at(&:booked_date)
     owner(&:to_owner)
 
+    trait :fixed_queue_id do
+      id { 1 }
+    end
+
     trait :queued_customer do
       customer factory: %i[customer_record]
 

@@ -81,7 +81,7 @@ module CareConnect
     end
 
     config.after_initialize do
-      Rails.logger.level           = :debug # NOTE: always debug on any environemtn
+      Rails.logger.level           = :debug # NOTE: always debug on any environment
       SemanticLogger.default_level = :info # NOTE: this seems to silence good job
     end
   end
