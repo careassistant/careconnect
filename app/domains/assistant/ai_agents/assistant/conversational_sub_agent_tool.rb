@@ -7,7 +7,11 @@ module Assistant
                 "Capabilities: #{ConversationalAgent::CAPABILITIES.join("; ")}"
 
     param :query, desc: "instruction for conversational sub agent", required: true
-    param :query_state, desc: "query state: initialise, instruction, reply"
+    param :query_state,
+      desc: "query state: use 'initialise' to start a new sub-agent session " \
+            "(clears prior context); use 'reply' for all subsequent turns " \
+            "forwarding messages to the same sub-agent.",
+      required: true
 
     class SubAgentResponse < RubyLLM::Schema
       string :status,

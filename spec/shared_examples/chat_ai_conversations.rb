@@ -231,6 +231,48 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:10]'
+  # Round-3 audit Task 14.2 — verifies the orchestrator's ESCAPE CLAUSE on rule 2.
+  # Without the escape clause, replying with "never mind" while a sub-agent has
+  # status "need feedback" would forward the message back to the same sub-agent,
+  # trapping the user in a permanent confirmation loop.
+  context "escape clause from confirmation loop" do
+    it "abandons a pending customer create when the user signals a different intent" do
+      expect do
+        env_llm_provider(:MISTRAL) do
+          ask("register patient John Doe")
+          # Orchestrator forwards to Customer sub-agent → "Customer name: John Doe.
+          # Proceed with creation?" (status: need feedback). Now the user pivots:
+          ask("actually never mind, show me the waiting list")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("register patient John Doe")
+          ask("actually never mind, show me the waiting list")
+        end
+      end.not_to change(Customer::Record.anonymous, :count)
+    end
+  end
+
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:11]'
+  # Round-3 audit Tasks 8 + 19 — verifies that an out-of-scope request resolves
+  # to status "idle" terminally, instead of triggering the Mistral-small infinite
+  # loop where ChatAI re-enters the same sub-agent until it exhausts retries.
+  context "out-of-scope request resolves cleanly" do
+    it "responds without creating any records or queue events" do
+      expect do
+        env_llm_provider(:MISTRAL) do
+          ask("what's the weather today?")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("what's the weather today?")
+        end
+      end.to not_change(Customer::Record.anonymous, :count)
+        .and not_change(Calendar::Event, :count)
+    end
+  end
+
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:9]'
   context "add product/services to order", flaky: true do
     let!(:service) { create(:catalog_service) }

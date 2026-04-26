@@ -1,11 +1,21 @@
 # frozen_string_literal: true
 
 module Provider
+  # Returns a plain string (no terminal halt) so the orchestrator can chain
+  # a subsequent sub-agent call after this one. The terminal halt pattern
+  # (used by Calendar/Commerce/Conversational) is intentionally NOT applied
+  # here. Do NOT add `handle_terminal_halt` without revisiting the
+  # orchestrator's routing rules — Provider SubAgent results may flow into
+  # a Calendar call within the same turn during walk-in workflows.
   class SubAgentTool < Assistant::BaseTool
     description "#{Provider.t(:term)} records: #{ChatAgent::CAPABILITIES.join("; ")}"
 
     param :query, desc: "instruction for sub agent #{Provider.t(:term)}", required: true
-    param :query_state, desc: "query state: initialise, instruction, reply"
+    param :query_state,
+      desc: "query state: use 'initialise' to start a new sub-agent session " \
+            "(clears prior context); use 'reply' for all subsequent turns " \
+            "forwarding messages to the same sub-agent.",
+      required: true
 
     # with_params cache_control: { type: 'ephemeral' }
 

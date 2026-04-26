@@ -5,7 +5,11 @@ module Calendar
     description "Queue and appointments: #{ChatAgent::CAPABILITIES.join("; ")}"
 
     param :query, desc: "instruction for sub agent appointments", required: true
-    param :query_state, desc: "query state: initialise, instruction, reply"
+    param :query_state,
+      desc: "query state: use 'initialise' to start a new sub-agent session " \
+            "(clears prior context); use 'reply' for all subsequent turns " \
+            "forwarding messages to the same sub-agent.",
+      required: true
 
     # with_params cache_control: { type: 'ephemeral' }
 

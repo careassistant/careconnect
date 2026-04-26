@@ -3,10 +3,10 @@
 
 module Assistant
   class PlannerTool < BaseTool
-    description "Multi-domain workflow planner. Use when the request requires 3 or more " \
-                "independent sub-agent operations across different domains, or a conditional " \
+    description "Multi-domain workflow planner. Use when the request requires 2 or more " \
+                "cross-domain operations that require sequential execution, or a conditional " \
                 "multi-step sequence that cannot be expressed as the existing " \
-                "queue-by-name workflow (Customer → Calendar)."
+                "queue-by-name or walk-in start-session workflows (Customer → Calendar)."
 
     param :query, desc: "The user's full original request", required: true
 
