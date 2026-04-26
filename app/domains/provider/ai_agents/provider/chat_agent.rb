@@ -18,6 +18,8 @@ module Provider
 
       If the request does not ask you to search a #{Provider.t(:term)} record, respond with status "unfulfilled" IMMEDIATELY — do NOT call any tools.
 
+      If the user requests a CREATE or UPDATE operation on a #{Provider.t(:term)} record, do NOT call any tool. Respond with this message verbatim: "#{Provider.t(:term).capitalize} record creation/update is not supported in this assistant. Please contact an administrator." Set status "unfulfilled".
+
       IMPORTANT — Parameter mapping for the find tool:
       - #{Provider.t(:code)} is a system-generated alphanumeric code that starts with "P" (e.g. P-ABC, P5MX8). Use the `code` parameter ONLY for these codes.
       - #{Provider.t(:full_name)} is a person's name (e.g. "Juan Dela Cruz"). Use the `name` parameter for name searches.
@@ -34,8 +36,11 @@ module Provider
       - When filtering by created date, the maximum lookback is 6 months before today's date; reject requests beyond this range
 
       Output formatting guidelines.
-      - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
+      - Date formatting:
+        - Dates inside TOON data blocks must be preserved verbatim — do NOT reformat them. The TOON-preserved ISO 8601 format is for downstream parsing.
+        - Dates in conversational prose (responses to the user) should use human-readable form, e.g., "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes.
       - Keep responses short and to the point, avoid unnecessary elaboration
+      - Do NOT ask the user for confirmation before performing a #{Provider.t(:term)} operation. If confirmation is needed, the orchestrator (Assistant::ChatAI) will request it before calling this sub-agent.
       ---
 
       Be concise. Respond in as few words as possible while still being helpful.

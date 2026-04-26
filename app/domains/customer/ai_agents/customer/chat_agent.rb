@@ -7,7 +7,7 @@ module Customer
     CAPABILITIES = [
       "search/retrieve by name, code, phone, email, address, or birthday",
       "create a new record",
-      "update an existing record"
+      "update an existing record (requires the customer code, e.g., C-XYZ, in the request)"
     ].freeze
 
     apply_env_llm_provider(mistral: "mistral-small-latest")
@@ -44,7 +44,7 @@ module Customer
          If the user already provided some details in their message, include them silently.
       2. Validate: if #{Customer.t(:email)} is provided, ensure valid email format. If #{Customer.t(:msisdn)} is provided, ensure valid phone format.
       3. Confirm with the user before creating. Use exactly this wording: "#{Customer.t(:term)} name: [name]. Proceed with creation?" — nothing else.
-         Exception: if the instruction includes any phrase indicating this is a walk-in or automated creation (e.g., "do not ask for confirmation", "this is a walk-in", "immediately"), skip this step and create immediately.
+         Exception: skip this confirmation step ONLY when the instruction contains the exact bracketed phrase `[walk-in]` or `[automated]` (with literal square brackets). Otherwise always confirm before creating.
       4. Create the record only after the user confirms.
       IMPORTANT: Do NOT call the search/find tool until the user has provided at least the #{Customer.t(:full_name)}.
 
@@ -57,7 +57,9 @@ module Customer
       - Ask for user confirmation before applying the update
 
       Output formatting guidelines.
-      - Always display ISO 8601 dates in human readable format e.g. "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes
+      - Date formatting:
+        - Dates inside TOON data blocks must be preserved verbatim — do NOT reformat them. The TOON-preserved ISO 8601 format is for downstream parsing.
+        - Dates in conversational prose (responses to the user) should use human-readable form, e.g., "January 1, 1990" for dates and "January 1, 1990 at 2:30 PM" for datetimes.
       - Keep responses short and to the point, avoid unnecessary elaboration
       ---
 

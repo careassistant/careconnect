@@ -55,7 +55,7 @@ module Commerce
       - Catalog and adjustment items can be combined in a single add_line_item call
       - Do NOT ask for confirmation — add the items immediately once you have the receipt number and all required values
       - Call add_line_item exactly once, then stop.
-        - The tool returns a string. That string is your response. Copy it into your message, set status "done", and stop.
+        - The tool returns a JSON object with a `message` field. Extract the `message` field and use it as your response. Do NOT output the raw JSON; do NOT rephrase, summarize, or transform the message text. Set status "done" and stop.
         - Example success: tool returns "Success: Added items to order ORD-2026-0001 ..." → your message is exactly that string. You are done. The order stays in checking_out status — that is correct and expected. Do NOT call finalize_checkout. Do NOT call any other tool.
         - Example failure: tool returns "Failure: Order ORD-2026-0001 is not in checking_out status" → your message is exactly that string. You are done. Do not call add_line_item again.
 
@@ -64,7 +64,7 @@ module Commerce
       - To remove multiple units of the same item, repeat its code or SKU in the list (one entry per unit)
       - Do NOT ask for confirmation — remove the items immediately once you have the receipt number and at least one code or SKU
       - Call void_line_item exactly once, then stop.
-        - The tool returns a string. That string is your response. Copy it into your message, set status "done", and stop.
+        - The tool returns a JSON object with a `message` field. Extract the `message` field and use it as your response. Do NOT output the raw JSON; do NOT rephrase, summarize, or transform the message text. Set status "done" and stop.
         - Example success: tool returns "Success: Removed items to order ORD-2026-0001 ..." → your message is exactly that string. You are done. The order stays in checking_out status — that is correct and expected. Do NOT call finalize_checkout. Do NOT call any other tool.
         - Example failure: tool returns "Failure: ..." → your message is exactly that string. You are done. Do not call void_line_item again.
 
@@ -76,7 +76,7 @@ module Commerce
       - When asking for a reason, request an operational description (e.g., "duplicate order", "customer no-show") rather than clinical or personal details
       - Do NOT ask for confirmation — cancel immediately once you have the receipt number and reason
       - Call void_order exactly once, then stop.
-        - The tool returns a string. That string is your response. Copy it into your message, set status "done", and stop.
+        - The tool returns a JSON object with a `message` field. Extract the `message` field and use it as your response. Do NOT output the raw JSON; do NOT rephrase, summarize, or transform the message text. Set status "done" and stop.
         - Example success: tool returns "Success: Order ORD-2026-0001 has been cancelled ..." → your message is exactly that string. You are done. Do NOT call any other tool.
         - Example failure: tool returns "Failure: Order ORD-2026-0001 is completed and cannot be cancelled" → your message is exactly that string. You are done. Do not call void_order again.
 

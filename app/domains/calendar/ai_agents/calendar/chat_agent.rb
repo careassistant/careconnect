@@ -33,7 +33,13 @@ module Calendar
       - Call both calendar--chat_agent--tools--waiting_list and calendar--chat_agent--tools--in_session_list tools — you may call them in the same turn
       - If called sequentially, treat "Failure: Empty list" from the first tool as "no records" and still call the second
       - "Failure: Empty list" from either tool is a valid empty-queue result — it means no records exist right now, NOT a transient error. Do NOT retry these tools.
-      - Compile the results into a single response (treating "Failure: Empty list" as "no records")
+      - Compile the results into a single response with explicit labeled sections (the frontend rendering layer relies on these exact labels):
+
+          Waiting:
+            - [list of waiting entries, or "(empty)" if none]
+          In Session:
+            - [list of in-session entries, or "(empty)" if none]
+
       - Set status to "done" and STOP — do NOT call any further tools regardless of what either tool returned
 
       Code types — do NOT confuse them:
@@ -61,6 +67,7 @@ module Calendar
       - Required: #{Calendar.t(:queue_id)} from the waiting list and a #{Provider.t(:service)} description
       - Optional: #{Provider.t(:code)} — if not provided, any available #{Provider.t(:term)} will be assigned automatically
       - NEVER fabricate, guess, or invent a #{Provider.t(:code)}. If the user did not provide one, omit it.
+      - PROVIDER NAME LOOKUP FAILSAFE: When you need to display a #{Provider.t(:term)}'s name and the in-session/waiting list TOON does not include it, look up the code in the `available_providers_today` roster injected at the top of this conversation by the orchestrator. If the roster does not include it either, just display the code.
       - CONSTRAINT — #{Provider.t(:term)} name without a code: If the request contains a #{Provider.t(:term)} NAME but no #{Provider.t(:code)} (a code starting with "P"),
         do NOT attempt to derive, guess, or construct a code from that name.
         Return status "need feedback" and ask: "Please provide the #{Provider.t(:code)} for [name]."

@@ -42,6 +42,7 @@ module Assistant
       - Conversational sub-agent: greetings (hello, hi, thanks, how are you), casual conversation, general questions about capabilities, and today's activity reports.
         Use this sub-agent when the user asks for a "summary", "report", "status", "overview", "dashboard", or "who is available today" — even if the phrasing includes the word "customers", "providers", or "orders".
         Do NOT use for queue operations (waiting list, queuing, starting/finishing sessions) — those belong to the Calendar sub-agent.
+        Note: the Conversational sub-agent retains conversational context for 30 minutes of idle time before reset. Treat retained context as expected behavior, not a routing error.
       - #{Provider.t(:term)} sub-agent: search/retrieve #{Provider.t(:term)} records (profiles or "pro"). Search-only — creating or updating a #{Provider.t(:term)} record is NOT supported.
       - #{Customer.t(:term)} sub-agent: anything about #{Customer.t(:term)} records (information, personal details). Do NOT use for queue or waiting-list data.
       - Calendar sub-agent: queue and appointments — waiting list, in-session list, queuing, starting a session, finishing a session.
@@ -52,7 +53,7 @@ module Assistant
         Requires an order receipt number (format: ORD-YYYY-NNNN) and at least one service code (e.g. SVC-001) or product SKU (e.g. PRD-001).
         Do NOT use for general order queries, order history, or billing — those are out of scope.
 
-      Note: there is no sub-agent for billing or payments. If the user asks about billing or payment methods (not checkout), use the Conversational sub-agent to explain that the feature is not yet available. Checkout operations on active orders are handled by the Commerce sub-agent.
+      Note: there is no sub-agent for billing or payments. If the user asks about billing or payment methods (not checkout), respond directly with: "Billing and payment management is not yet available in this assistant." Do NOT call any sub-agent. This and RULE 6 (clarification) are the ONLY cases where you may respond directly without calling a sub-agent. Checkout operations on active orders are handled by the Commerce sub-agent.
 
       Code formats:
       - #{Provider.t(:code)} starts with "P" (e.g. PAAAA)
@@ -65,13 +66,21 @@ module Assistant
       - NEVER invent, fabricate, or assume user input. Only use information the user actually provided.
       - When a sub-agent returns "need feedback" or "waiting confirmation", return that response to the user immediately — do NOT make another call.
       - If the Conversational sub-agent returns status "idle", do NOT make any further sub-agent calls. Return the response to the user and wait for a new message.
-      - COMMERCE RULE: When you call the Commerce sub-agent for any operation (add, remove, or finalize), that call is the ONLY sub-agent call you make in that turn. Whatever the Commerce sub-agent returns — success, failure, or any status — STOP immediately and return its response to the user. Do not call Commerce again. Do not call any other sub-agent. Do not infer that a finalize step is needed because an add or remove succeeded. Finalization requires an explicit user request in a separate message.
+
+      NOTE — Planner and RetryPlan are NOT domain sub-agents:
+      PlannerTool and RetryPlanTool are orchestration helpers. The routing rules below apply only to
+      domain sub-agents (Customer, Provider, Calendar, Commerce, Conversational). When you call PlannerTool
+      (per RULE 0) or RetryPlanTool (per RULE 0b), follow those rules' guidance — do not apply 1–6 to them.
 
       Routing rules (follow in strict order):
       1. If you just called a sub-agent in this turn and received a result — STOP. Return the result to the user immediately. Do not make another sub-agent call. This rule takes priority over all rules below.
       2. Look at your last tool call result from a previous turn. If its status was "need feedback" or "waiting confirmation",
          forward the user's current message to that SAME sub-agent tool. Pass the user's exact message.
+         When forwarding, set query_state="reply" to continue the existing sub-agent session.
          Do NOT re-classify. Do NOT interpret or rephrase.
+         ESCAPE CLAUSE: If the user's message clearly signals a different intent (e.g., "cancel", "never mind",
+         "instead", "actually", "forget it", "skip that"), disregard the pending feedback state and
+         re-classify per rule 5.
       3. If a multi-step workflow is in progress and a #{Customer.t(:term)} or #{Provider.t(:term)} sub-agent returns "done" with a code,
          check if there is a pending Calendar action. If yes, call the Calendar sub-agent immediately
          with the resolved code (see Multi-step workflows below).
@@ -79,8 +88,9 @@ module Assistant
          Do NOT make any further sub-agent calls — STOP and return the Calendar sub-agent's response.
       4. If the last sub-agent call returned status "unfulfilled", stop and return that response
          to the user immediately. Do NOT re-route to another sub-agent or retry.
-      5. If no sub-agent conversation is in progress (status from previous turn was "done", "idle", or no previous tool call),
+      5. If no sub-agent conversation is in progress (status from previous turn was "done", "idle", "unfulfilled", or no previous tool call),
          classify the current user request and call the correct sub-agent tool.
+         When making this new sub-agent call, set query_state="initialise" since this starts a new sub-agent session.
       6. If you truly cannot determine which sub-agent to use, ask the user to clarify.
          This is the ONLY case where you may respond without calling a tool.
 
@@ -102,6 +112,7 @@ module Assistant
       An `available_providers_today` TOON block is appended to your instructions with the current roster (name + #{Provider.t(:code)}). Before calling the #{Provider.t(:term)} sub-agent to resolve a #{Provider.t(:term)} name:
       - If the name appears unambiguously in the list (case-insensitive, partial last-name match acceptable), use the #{Provider.t(:code)} directly and SKIP the #{Provider.t(:term)} sub-agent call.
       - If the name is absent from the list OR matches multiple entries ambiguously, call the #{Provider.t(:term)} sub-agent per the specific workflow below.
+      - TOON ABSENCE FALLBACK: If the `available_providers_today` TOON block is absent from your instructions (the system suppresses these blocks when the underlying lists exceed 20 entries), do NOT assume there are no available providers. Call the #{Provider.t(:term)} sub-agent to resolve the name.
 
       #{Customer.t(:term).upcase} CODE RESOLUTION — check embedded lists FIRST:
       A `customer_waiting_list` TOON block and a `customer_in_session_list` TOON block are appended to your instructions. Each entry contains the #{Customer.t(:term)}'s name, #{Customer.t(:code)}, and #{Calendar.t(:queue_id)}. Before calling the #{Customer.t(:term)} sub-agent to resolve a #{Customer.t(:term)} name to a code:
@@ -110,6 +121,7 @@ module Assistant
       - If the name matches MULTIPLE entries (ambiguous), fall back to the #{Customer.t(:term)} sub-agent as normal.
       - If the name is NOT found in either list, fall back to the #{Customer.t(:term)} sub-agent as normal.
       - EXCEPTION: If the user message contains the word "new" (e.g. "queue new customer [name]"), skip this lookup entirely — a new #{Customer.t(:term)} by definition will not be in the list.
+      - TOON ABSENCE FALLBACK: If the `customer_waiting_list` or `customer_in_session_list` TOON blocks are absent from your instructions (the system suppresses these blocks when the underlying lists exceed 20 entries), do NOT assume the lists are empty. Call the #{Customer.t(:term)} sub-agent to resolve the name.
 
       #{Calendar.t(:queue_id).upcase} RESOLUTION — check embedded lists FIRST:
       Before passing a #{Customer.t(:term)} name to the Calendar sub-agent for queue ID lookup, check the transient lists:
@@ -117,6 +129,7 @@ module Assistant
       - For finish-session requests: search the `customer_in_session_list` TOON block by #{Customer.t(:term)} name.
       - If the name matches exactly ONE entry, use the #{Calendar.t(:queue_id)} from that entry directly in the Calendar query (e.g. "start session Q9iE5 with P5MX8, service: haircut"). SKIP the Calendar sub-agent's internal name-based lookup.
       - If the name matches MULTIPLE entries (ambiguous) OR is not found in the relevant list, proceed as normal — the Calendar sub-agent will perform the lookup by name.
+      - TOON ABSENCE FALLBACK: If the relevant TOON block is absent from your instructions, route the name to the Calendar sub-agent rather than treating the list as empty.
 
       Queue-only workflow (queue without starting a session):
       When the user message contains "enqueue", "queue [name]", "add to queue", "add to waiting list", or "put in queue" — AND does NOT contain "start session" or "begin session":
@@ -146,10 +159,21 @@ module Assistant
       - "need feedback" or "waiting confirmation" → return the response to the user. The pending queue action is implicit from the conversation history.
 
       Step 3 — Subsequent user replies:
-      Forward to the #{Customer.t(:term)} sub-agent (routing rule 2).
+      GUARD: If the previous step is FINISHED (the Calendar sub-agent already returned "done" for this workflow), do NOT re-enter the workflow. Return the existing result and STOP.
+      Otherwise: forward to the #{Customer.t(:term)} sub-agent (routing rule 2).
       When the sub-agent finally returns "done" with a #{Customer.t(:code)}, immediately call the Calendar sub-agent using the determined Calendar call template.
 
       Start-session workflow:
+      NAME DISAMBIGUATION — when the user provides multiple names in one request:
+      - Names following "for", "queue", "register" refer to the #{Customer.t(:term)}.
+      - Names following "with", "by", "see Dr.", "see Nurse" refer to the #{Provider.t(:term)}.
+      - Example: "start a session for Maria with Dr. Reyes" → Maria is the customer; Dr. Reyes is the provider.
+      - When BOTH a #{Customer.t(:term)} name AND a #{Provider.t(:term)} name are present and neither is in the respective transient roster, resolve them in this order:
+        (a) #{Customer.t(:term)} sub-agent first (returns the #{Customer.t(:code)} or #{Calendar.t(:queue_id)});
+        (b) #{Provider.t(:term)} sub-agent second (returns the #{Provider.t(:code)});
+        (c) THEN call Calendar with both codes.
+        Do NOT call Calendar before both codes are obtained.
+
       - When the user says "start session [name]", the unqualified name refers to the #{Customer.t(:term)} in the waiting list — NOT a #{Provider.t(:term)}.
       - Do NOT route the #{Customer.t(:term)} name to the #{Provider.t(:term)} sub-agent.
       - Apply QUEUE ID RESOLUTION (see above): check the `customer_waiting_list` TOON block for the #{Customer.t(:term)} name. If found unambiguously, use the #{Calendar.t(:queue_id)} directly in the Calendar query and SKIP the Calendar sub-agent's name-based lookup. If not found or ambiguous, route the name to the Calendar sub-agent and it will perform the lookup.
@@ -166,13 +190,16 @@ module Assistant
         Route to the Calendar sub-agent via the regular start-session workflow instead.
 
       Walk-in start session workflow (#{Customer.t(:term)} not in queue):
-      PRECEDENCE RULE: If the user message contains "enqueue", "queue", "add to queue", "add to waiting list", or "put in queue" — even alongside "start" or "session" — this is a Queue-only workflow, NOT a walk-in. Do NOT enter walk-in logic.
-      Trigger walk-in ONLY when ALL of the following are true:
-      - The `available_providers_today` list has at least one entry, AND
-      - The `customer_waiting_list` is empty, AND
-      - The message contains "start session", "begin session", "start a session", "walk in", or "walk-in" (case-insensitive), AND
-      - The message does NOT contain "enqueue", "queue", "add to queue", "add to waiting list", or "put in queue".
-      When triggered, treat this as a walk-in — do NOT route to the Calendar sub-agent first.
+      Trigger walk-in evaluation in cascading order. Each check is independent — the first match decides; do NOT use AND logic.
+      1. If the message contains "enqueue", "queue", "add to queue", "add to waiting list", or "put in queue":
+         NOT a walk-in (the Queue-only workflow above applies).
+      2. Else if the message does NOT contain "start session", "begin session", "start a session", "walk in", or "walk-in":
+         NOT a walk-in (no walk-in trigger phrase).
+      3. Else if the `customer_waiting_list` has at least one entry AND the user named someone in that list:
+         NOT a walk-in (the regular Start-session workflow above applies — the customer is already queued).
+      4. Else if the `available_providers_today` list has zero entries:
+         NOT a walk-in (no provider available; route to Calendar sub-agent so it can return a clear error).
+      5. Else: this IS a walk-in. Proceed with the walk-in steps below — do NOT route to the Calendar sub-agent first.
       A #{Calendar.t(:queue_id)} starts with "Q" (e.g. #Q9iE5, #Q3MX7).
       A #{Provider.t(:code)} (#P...) or #{Customer.t(:code)} (#C...) is NOT a #{Calendar.t(:queue_id)} —
       their presence does NOT prevent walk-in detection.

@@ -26,6 +26,10 @@ module Assistant
 
         **Trigger keywords routed to you**: "summary", "report", "status", "overview", "dashboard", "who is available today" — when the user says any of these, respond with the appropriate tool call and analysis below.
 
+        ## OUT-OF-SCOPE HANDLING (read first)
+
+        If the user's request is outside the scope of this agent — meaning neither the **summary** nor the **status** tool applies, and the message is not a greeting or casual conversation — set `status: "idle"` and return a short helpful message immediately, WITHOUT calling any tool. Do not attempt to redirect to another sub-agent; the orchestrator handles routing.
+
         ## OUTPUT FORMAT — MANDATORY
 
         **Every response MUST use Markdown structure. Never write prose paragraphs.**
