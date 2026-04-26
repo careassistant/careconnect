@@ -3,7 +3,7 @@
 # NOTE: RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7:3]'
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
-    travel_to Time.zone.local(2026, 4, 20, 10, 0, 0) do
+    travel_to Time.zone.local(2026, 4, 26, 10, 0, 0) do
       example.run
     end
   end
@@ -13,86 +13,31 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:1]'
-  context "creating pro", skip: 'disabled agent is read only' do
-    it "creates the provider/pro" do
+  context "creating new customer" do
+    it "creates a new customer" do
       expect do
-        env_llm_provider(:MISTRAL) do
-          ask("create new pro")
-          ask("juan dela cruz. catmon, malolos bulacan. michael@example.com. 09471398999. 1980-01-01")
-          ask("yes")
-        end
-      end.to change(Provider::Profile, :count).by(1)
+        ask("add customer")
+        ask("juan dela cruz")
+        ask("none")
+        ask("yes")
+      end.to change(Customer::Record.anonymous.hybrid_search("juan"), :count).by(1)
     end
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:2]'
-  context "updating pro", skip: 'disabled agent is read only' do
-    let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
-
-    it "updates the pro" do
-      expect do
-        env_llm_provider(:MISTRAL) do
-          ask("search profile #{pro.full_name}")
-          ask("update #{pro.full_name} birthday to nov 29 1980")
-          ask("update first name to quinney")
-        end
-
-        env_llm_provider(:DEEPSEEK) do
-          ask("search profile #{pro.full_name}")
-          ask("update #{pro.full_name} birthday to nov 29 1980")
-          ask("confirm")
-          ask("update first name to quinney")
-          ask(pro.code)
-          ask("confirm")
-        end
-        pro.reload
-      end.to change(pro, :birth_date).to(eq(Chronic.parse("nov 29 1980").to_date))
-        .and change(pro, :first_name).to(eq("Quinney"))
-    end
-  end
-
-  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:3]'
-  context "creating new customer" do
-    it "creates a new customer" do
-      expect do
-        env_llm_provider(:MISTRAL) do
-          ask("add customer")
-          ask("juan dela cruz")
-          ask("none")
-          ask("yes")
-        end
-
-        env_llm_provider(:DEEPSEEK) do
-          ask("add customer")
-          ask("juan dela cruz")
-          ask("confirm")
-        end
-      end.to change(Customer::Record.anonymous, :count).by(1)
-    end
-  end
-
-  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:4]'
   context "update existing customer" do
     let!(:customer) { create(:customer_record, :fixed_code) }
 
     it "updates the customer" do
       expect do
-        env_llm_provider(:MISTRAL) do
-          ask("update customer #{customer.full_name} ##{customer.hashid} email to customer@example.com")
-          ask("yes")
-        end
-
-        env_llm_provider(:DEEPSEEK) do
-          ask("update customer #{customer.full_name} ##{customer.hashid} email to customer@example.com")
-          ask("confirmed")
-        end
-
+        ask("update customer #{customer.full_name} ##{customer.hashid} email to customer@example.com")
+        ask("yes")
         customer.reload
       end.to change(customer, :email).to(eq("customer@example.com"))
     end
   end
 
-  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:5]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:3]'
   context "queue customer", :travel_to_morning do
     let!(:customer) { create(:customer_record, :fixed_code, name: 'mark') }
 
@@ -117,7 +62,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
-  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:6]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:4]'
   context "queue customer to a pro" do
     let!(:pro) { create(:provider_profile, :fixed_code) }
     let(:customer) { create(:customer_record, :fixed_code, name: "juan", email: nil, msisdn: nil) }
@@ -161,7 +106,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
-  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:5]'
   context "start haircut session", :travel_to_morning do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
     let(:customer) { waiting_customer_queue.customer }
@@ -212,7 +157,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
-  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:8]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:6]'
   context "finish session", :travel_to_morning do
     let!(:pro) { create(:provider_profile, :fixed_code, name: "qen empaces") }
     let(:customer) { in_session.customer }
@@ -231,7 +176,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
-  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:10]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7]'
   # Round-3 audit Task 14.2 — verifies the orchestrator's ESCAPE CLAUSE on rule 2.
   # Without the escape clause, replying with "never mind" while a sub-agent has
   # status "need feedback" would forward the message back to the same sub-agent,
@@ -254,7 +199,7 @@ RSpec.shared_examples "chat ai conversations" do
     end
   end
 
-  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:11]'
+  # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:8]'
   # Round-3 audit Tasks 8 + 19 — verifies that an out-of-scope request resolves
   # to status "idle" terminally, instead of triggering the Mistral-small infinite
   # loop where ChatAI re-enters the same sub-agent until it exhausts retries.

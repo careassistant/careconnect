@@ -10,7 +10,10 @@ module Customer
       "update an existing record (requires the customer code, e.g., C-XYZ, in the request)"
     ].freeze
 
-    apply_env_llm_provider(mistral: "mistral-small-latest")
+    # apply_env_llm_provider(mistral: "mistral-small-latest")
+    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    # model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Customer.t(:term)} records.

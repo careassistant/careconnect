@@ -10,10 +10,10 @@ module Assistant
           PlannerTool.new(chat: chat),
           RetryPlanTool.new(chat: chat),
           ConversationalSubAgentTool.new(chat: chat),
-          Provider::SubAgentTool.new(chat: chat),
-          Customer::SubAgentTool.new(chat: chat),
-          Calendar::SubAgentTool.new(chat: chat),
-          Commerce::SubAgentTool.new(chat: chat)
+          Provider::SubAgentTool.new(chat: chat), # deepseek
+          Customer::SubAgentTool.new(chat: chat), # mistral
+          Calendar::SubAgentTool.new(chat: chat), # mistral
+          Commerce::SubAgentTool.new(chat: chat)  # deepseek
         ]
       end
     end

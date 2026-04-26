@@ -8,7 +8,10 @@ module Assistant
     include Response
     include TransientInstructions
 
-    apply_env_llm_provider(mistral: "mistral-small-latest")
+    # apply_env_llm_provider(mistral: "mistral-small-latest")
+    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
 
     instructions <<~PROMPT
       You are a workflow orchestrator. Your job is to coordinate sub-agent tools to fulfill user requests.

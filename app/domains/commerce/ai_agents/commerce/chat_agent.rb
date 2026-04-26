@@ -15,7 +15,8 @@ module Commerce
       "finalize checkout for an order (completes the order and issues an invoice)"
     ].freeze
 
-    apply_env_llm_provider(mistral: "mistral-small-latest")
+    # apply_env_llm_provider(mistral: "mistral-small-latest")
+    model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage the checkout process for an order.
