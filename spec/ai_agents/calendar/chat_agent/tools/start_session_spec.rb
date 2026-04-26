@@ -91,6 +91,18 @@ RSpec.describe Calendar::ChatAgent::Tools::StartSession, type: :model do
           )
         end.to have_enqueued_job(Calendar::CreateOrderJob).with(event_booking_id: queued_event.id)
       end
+
+      it "returns data.toon containing the updated waiting list" do
+        result  = tool.execute(
+          queue_id: queued_event.queue_id,
+          pro_code: pro.code,
+          professional_service: "Consultation"
+        )
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("done")
+        expect(payload.dig("data", "type")).to eq("queue")
+        expect(payload.dig("data", "toon")).to be_present
+      end
     end
 
     context "when no pro_code is given and an idle provider is available" do
@@ -141,14 +153,14 @@ RSpec.describe Calendar::ChatAgent::Tools::StartSession, type: :model do
     end
 
     context "when the event does not exist" do
-      it "returns a halt with status unfullfilled" do
+      it "returns a halt with status unfulfilled" do
         result  = tool.execute(
           queue_id: "Q9999",
           pro_code: pro.code,
           professional_service: "Consultation"
         )
         payload = JSON.parse(result.content)
-        expect(payload["status"]).to eq("unfullfilled")
+        expect(payload["status"]).to eq("unfulfilled")
       end
     end
   end

@@ -94,6 +94,14 @@ RSpec.describe Customer::ChatAgent::Tools::Create, type: :model do
         result = tool.execute(**params)
         expect(result).to include("Failure")
       end
+
+      it "returns status 'unfulfilled' (not 'done')" do
+        result  = tool.execute(**params)
+        content = result.is_a?(RubyLLM::Tool::Halt) ? result.content : result
+        payload = JSON.parse(content)
+        expect(payload["status"]).to eq("unfulfilled")
+        expect(payload["message"]).to start_with("Failure:")
+      end
     end
 
     context "when only name is provided" do

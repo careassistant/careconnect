@@ -84,8 +84,8 @@ module Assistant
         it { is_expected.not_to be_routed }
       end
 
-      context "when message is a structured start session (has #code present)" do
-        let(:message) { "start a Haircut session with Joey #3Y9iM" }
+      context "when message is a structured start session (has Queue ID #Q... present)" do
+        let(:message) { "start a Haircut session with Joey #Q3Y9iM" }
 
         before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
 
@@ -106,6 +106,30 @@ module Assistant
         before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
 
         it { is_expected.not_to be_routed }
+      end
+
+      # Round-3 audit GAP-08: previous regex `/#(?![PC])[A-Za-z0-9]{4,}/i` accepted
+      # any hash code that wasn't #P or #C as a "queue ID", causing #R..., #T..., etc.
+      # to suppress walk-in detection. The corrected regex matches only #Q... codes.
+
+      context "when message is a walk-in with a non-Queue, non-PC hash code (#R...)" do
+        let(:message) { "start a session for Maria #R1234" }
+
+        before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
+
+        it "is treated as a walk-in (not routed via MoE)" do
+          expect(router).not_to be_routed
+        end
+      end
+
+      context "when message is a walk-in with a non-Queue hash code (#T...)" do
+        let(:message) { "start session for Pedro #T1234" }
+
+        before { allow(IntentClassifier).to receive(:classify).and_return(confident_result) }
+
+        it "is treated as a walk-in (not routed via MoE)" do
+          expect(router).not_to be_routed
+        end
       end
     end
 

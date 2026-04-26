@@ -70,10 +70,10 @@ RSpec.describe Assistant::PlannerTool do
         allow(Assistant::PlanBuilder).to receive(:new).and_return(builder_double)
       end
 
-      it "returns a halt with status unfullfilled" do
+      it "returns a halt with status unfulfilled" do
         result = tool.execute(query: query)
         parsed = JSON.parse(result.content)
-        expect(parsed["status"]).to eq("unfullfilled")
+        expect(parsed["status"]).to eq("unfulfilled")
       end
     end
   end

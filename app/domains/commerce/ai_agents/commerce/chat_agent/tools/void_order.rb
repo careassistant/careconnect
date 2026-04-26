@@ -19,7 +19,7 @@ module Commerce
         if order.status.in?(Order::TERMINAL_STATUSES)
           return halt(
             {
-              status: :unfullfilled,
+              status: :unfulfilled,
               message: "Failure: Order #{order_receipt_number} is #{order.status} and cannot be cancelled"
             }.to_json
           )
@@ -36,9 +36,9 @@ module Commerce
           }.to_json
         )
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :unfullfilled, message: "Failure: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Failure: #{e.message}"}.to_json)
       rescue => e
-        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e.message}"}.to_json)
       end
     end
   end

@@ -64,13 +64,21 @@ RSpec.describe Calendar::ChatAgent::Tools::FinishSession, type: :model do
         expect { tool.execute(queue_id: in_session_event.queue_id) }
           .to have_enqueued_job(Calendar::CheckoutOrderJob).with(event_booking_id: in_session_event.id)
       end
+
+      it "returns data.toon containing both updated lists" do
+        result  = tool.execute(queue_id: in_session_event.queue_id)
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("done")
+        expect(payload.dig("data", "type")).to eq("queue")
+        expect(payload.dig("data", "toon")).to be_present
+      end
     end
 
     context "when the event does not exist" do
-      it "returns a halt with status unfullfilled" do
+      it "returns a halt with status unfulfilled" do
         result  = tool.execute(queue_id: "Q9999")
         payload = JSON.parse(result.content)
-        expect(payload["status"]).to eq("unfullfilled")
+        expect(payload["status"]).to eq("unfulfilled")
       end
     end
   end

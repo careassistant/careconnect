@@ -20,7 +20,7 @@ module Customer
       - Creating a new #{Customer.t(:term)} record
       - Updating an existing #{Customer.t(:term)} record
 
-      If the request does not ask you to search, create, or update a #{Customer.t(:term)} record, respond with status "unfullfilled" IMMEDIATELY — do NOT call any tools.
+      If the request does not ask you to search, create, or update a #{Customer.t(:term)} record, respond with status "unfulfilled" IMMEDIATELY — do NOT call any tools.
 
       IMPORTANT — Parameter mapping for the find tool:
       - #{Customer.t(:code)} is a system-generated alphanumeric code that starts with "C" (e.g. C-ABC, CZ78J). Use the `code` parameter ONLY for these codes.

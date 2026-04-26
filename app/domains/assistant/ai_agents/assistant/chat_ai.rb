@@ -77,7 +77,7 @@ module Assistant
          with the resolved code (see Multi-step workflows below).
          IMPORTANT: When the Calendar sub-agent itself returns "done", the workflow is FINISHED.
          Do NOT make any further sub-agent calls — STOP and return the Calendar sub-agent's response.
-      4. If the last sub-agent call returned status "unfullfilled", stop and return that response
+      4. If the last sub-agent call returned status "unfulfilled", stop and return that response
          to the user immediately. Do NOT re-route to another sub-agent or retry.
       5. If no sub-agent conversation is in progress (status from previous turn was "done", "idle", or no previous tool call),
          classify the current user request and call the correct sub-agent tool.

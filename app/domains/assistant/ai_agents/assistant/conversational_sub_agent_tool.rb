@@ -11,7 +11,7 @@ module Assistant
 
     class SubAgentResponse < RubyLLM::Schema
       string :status,
-        description: "Sub agent task status: idle, need feedback, waiting confirmation, unfullfilled, done"
+        description: "Sub agent task status: idle, need feedback, waiting confirmation, unfulfilled, done"
       string :message, description: "Sub agent Response"
     end
 

@@ -63,7 +63,7 @@ Each sub-agent tool creates or re-uses an `Assistant::Chat` record that is a **c
 
 | Field | Type | Description |
 |---|---|---|
-| `status` | string | `idle`, `need feedback`, `waiting confirmation`, `unfullfilled`, `done` |
+| `status` | string | `idle`, `need feedback`, `waiting confirmation`, `unfulfilled`, `done` |
 | `message` | string | Conversational reply |
 | `data.type` | string (optional) | Record type: `customer`, `provider`, `event`, `queue` |
 | `data.toon` | string (optional) | TOON-encoded payload (verbatim from sub-agent) |
@@ -160,7 +160,7 @@ All sub-agent tools inherit from `Assistant::BaseTool < RubyLLM::Tool`.
 
 | Constant | Value | Purpose |
 |---|---|---|
-| `RESULT_LIMIT` | `20` | Maximum records returned by any tool query |
+| `Provider::ChatAgent::Tools::Find::PROVIDER_FIND_LIMIT` | `20` | Max provider records per Find result; Customer Find has its own `Customer::RESULT_LIMIT`. |
 
 **`with_params cache_control: { type: 'ephemeral' }`** — enables prompt caching on the tool definition across providers that support it.
 
@@ -168,7 +168,7 @@ All sub-agent tools inherit from `Assistant::BaseTool < RubyLLM::Tool`.
 
 ```ruby
 class SubAgentResponse < RubyLLM::Schema
-  string :status  # idle | need feedback | waiting confirmation | unfullfilled | done
+  string :status  # idle | need feedback | waiting confirmation | unfulfilled | done
   string :message
   object :data, required: false do
     string :type   # customer | provider | event | queue
@@ -193,14 +193,14 @@ def sub_agent
       - "waiting confirmation" — all data collected, asking user to confirm (yes/no).
       - "done" — task completed. Include the data returned by tools.
 
-      CRITICAL: When your status is "done" or "unfullfilled", your response is final.
+      CRITICAL: When your status is "done" or "unfulfilled", your response is final.
       Do NOT make any further tool calls after setting either of these statuses.
     PROMPT
   end
 end
 ```
 
-The `replace: true` flag replaces the entire system prompt with the combined original + appended instructions. The `done`/`unfullfilled` = final rule is the primary loop-prevention mechanism.
+The `replace: true` flag replaces the entire system prompt with the combined original + appended instructions. The `done`/`unfulfilled` = final rule is the primary loop-prevention mechanism.
 
 **`reset_sub_agent!`** — closes the sub-agent's chat and clears the memoised instance:
 
@@ -272,9 +272,9 @@ Each month maps to a personality with: `name`, `mbti`, `zodiac`, `holidays`, `ho
 | Sub-agent | File | Model | Tools | Refusal guard |
 |---|---|---|---|---|
 | `ConversationalAgent` | `assistant/conversational_agent.rb` | `mistral-medium-2505` | None (no tools) | "Do NOT attempt domain actions" → `status: idle` |
-| `Customer::ChatAgent` | `customer/chat_agent.rb` | `mistral-small-latest` | Find, Create, Update | "respond with `unfullfilled` IMMEDIATELY — do NOT call any tools" |
+| `Customer::ChatAgent` | `customer/chat_agent.rb` | `mistral-small-latest` | Find, Create, Update | "respond with `unfulfilled` IMMEDIATELY — do NOT call any tools" |
 | `Provider::ChatAgent` | `provider/chat_agent.rb` | `mistral-small-latest` | Find, Create, Update | Same pattern as Customer |
-| `Calendar::ChatAgent` | `calendar/chat_agent.rb` | `mistral-small-latest` | WaitingList, InSessionList, Queue, StartSession, FinishSession | "respond with `unfullfilled` and do NOT call any tools" |
+| `Calendar::ChatAgent` | `calendar/chat_agent.rb` | `mistral-small-latest` | WaitingList, InSessionList, Queue, StartSession, FinishSession | "respond with `unfulfilled` and do NOT call any tools" |
 
 ### Customer::ChatAgent tools
 
@@ -304,10 +304,10 @@ Structurally identical to Customer tools. Find/Create/Update on `Provider::Profi
 
 Infinite tool-call loops are a real failure mode in agentic systems with weak stopping conditions. The following mechanisms work together to prevent them:
 
-### 1. `done` / `unfullfilled` = final (BaseTool, line 35)
+### 1. `done` / `unfulfilled` = final (BaseTool, line 35)
 
 ```
-CRITICAL: When your status is "done" or "unfullfilled", your response is final.
+CRITICAL: When your status is "done" or "unfulfilled", your response is final.
 Do NOT make any further tool calls after setting either of these statuses.
 ```
 
@@ -325,7 +325,7 @@ Without this, a model summarising the queue would call tools, synthesise output,
 
 ### 3. Refusal-without-tools pattern (Customer, Provider, Calendar agents)
 
-Each sub-agent has an explicit instruction: if the request does not match its domain, return `unfullfilled` **without calling any tools**. This prevents a sub-agent from attempting to fulfil a misrouted request and spinning on tool failures.
+Each sub-agent has an explicit instruction: if the request does not match its domain, return `unfulfilled` **without calling any tools**. This prevents a sub-agent from attempting to fulfil a misrouted request and spinning on tool failures.
 
 ### 4. Orchestrator routing rule 1 — sticky routing (ChatAI, lines 57–62)
 

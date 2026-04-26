@@ -19,9 +19,9 @@ module Assistant
       @chat.add_message(role: :assistant, content: message)
       halt({status: :done, message:}.to_json)
     rescue PlanBuilder::InvalidPlanError => e
-      halt({status: :unfullfilled, message: "Could not plan your request: #{e.message}"}.to_json)
+      halt({status: :unfulfilled, message: "Could not plan your request: #{e.message}"}.to_json)
     rescue => e
-      halt({status: :unfullfilled, message: "Planning error: #{e.message}"}.to_json)
+      halt({status: :unfulfilled, message: "Planning error: #{e.message}"}.to_json)
     end
   end
 end

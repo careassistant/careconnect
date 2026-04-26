@@ -5,6 +5,8 @@ module Provider
     class Find < Assistant::BaseTool
       description "Finds existing #{Provider.t(:term)} information"
 
+      PROVIDER_FIND_LIMIT = 20
+
       params do  # the params DSL is only available in v1.9+. older versions should use the param helper instead
         string :code, description: Provider.t(:code).to_s, required: false
         string :name, description: Provider.t(:full_name).to_s, required: false
@@ -39,7 +41,7 @@ module Provider
           profiles = profiles.hybrid_search(query, match: %w[name])
         end
 
-        profiles_output(profiles.limit(RESULT_LIMIT), query)
+        profiles_output(profiles.limit(PROVIDER_FIND_LIMIT), query)
       rescue => e
         {tool: self.name, error: e.message}
       end

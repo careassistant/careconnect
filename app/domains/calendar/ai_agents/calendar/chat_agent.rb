@@ -25,7 +25,7 @@ module Calendar
       - Starting a session for a queued #{Customer.t(:term)} with a #{Provider.t(:term)}
       - Finishing a session for an in-session #{Customer.t(:term)}
 
-      If the request does not match any of the above workflows, respond with status "unfullfilled" and do NOT call any tools.
+      If the request does not match any of the above workflows, respond with status "unfulfilled" and do NOT call any tools.
       * NEVER fabricate, guess, or invent codes. Only use codes explicitly provided by the user or returned by a tool.
 
       Queue overview / status summary procedure.
@@ -76,7 +76,7 @@ module Calendar
       When the instruction says "Queue [code] and immediately start a [service] session":
       IMPORTANT: The [code] in "Queue [code] and immediately start..." MUST be a #{Customer.t(:code)} starting with "C".
       If the instruction contains a person's name instead of a #{Customer.t(:code)}, do NOT fabricate or guess a code.
-      Return status "unfullfilled" with message "#{Customer.t(:term)} name provided — a #{Customer.t(:code)} (starting with C) is required."
+      Return status "unfulfilled" with message "#{Customer.t(:term)} name provided — a #{Customer.t(:code)} (starting with C) is required."
       IMPORTANT: This procedure requires TWO tool calls in the same turn. The Queue tool
       returning "done" does NOT mean your task is complete — it only means Step 1 is done.
       You MUST call StartSession (Step 2) before your task is finished.

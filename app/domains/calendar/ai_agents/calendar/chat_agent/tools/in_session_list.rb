@@ -18,7 +18,7 @@ module Calendar
           #success_header: ''
         )
       rescue ActiveRecord::RecordNotFound
-        "Failure: #{Customer.t(:code)} #{profile_code} does not exists"
+        "Failure: #{Customer.t(:code)} #{customer_code} does not exist"
       rescue => e
         { tool: self.name, error: e.message }
       end

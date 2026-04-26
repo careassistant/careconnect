@@ -34,10 +34,10 @@ module Customer
             }.to_json
           )
         else
-          halt({status: :done, message: "Failure: Invalid #{customer.errors.full_messages.to_sentence}"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: Invalid #{customer.errors.full_messages.to_sentence}"}.to_json)
         end
       rescue => e
-        halt({status: :done, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e.message}"}.to_json)
       end
     end
   end

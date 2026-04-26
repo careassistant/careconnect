@@ -76,8 +76,34 @@ RSpec.describe Customer::ChatAgent::Tools::Update, type: :model do
     context "when the record does not exist" do
       it "returns a failure message" do
         result = tool.execute(code: "CZZZZ")
-        expect(result).to include("Failure")
-        expect(result).to include("does not exists")
+        content = result.is_a?(RubyLLM::Tool::Halt) ? result.content : result
+        expect(content).to include("Failure")
+        expect(content).to include("does not exist")
+      end
+
+      it "returns status 'unfulfilled' (not 'done')" do
+        result  = tool.execute(code: "CZZZZ")
+        content = result.is_a?(RubyLLM::Tool::Halt) ? result.content : result
+        payload = JSON.parse(content)
+        expect(payload["status"]).to eq("unfulfilled")
+      end
+    end
+
+    context "when validation fails" do
+      let!(:customer) { create(:customer_record, name: "Original") }
+
+      it "returns status 'unfulfilled' (not 'done')" do
+        # Force a validation failure via stubbing — easier than relying on app-level validation
+        # to reject a particular input shape (which may shift over time).
+        allow_any_instance_of(Customer::Record).to receive(:valid?).and_return(false)
+        allow_any_instance_of(Customer::Record).to receive_message_chain(:errors, :full_messages, :to_sentence)
+          .and_return("is invalid")
+
+        result  = tool.execute(code: customer.code, name: "anything")
+        content = result.is_a?(RubyLLM::Tool::Halt) ? result.content : result
+        payload = JSON.parse(content)
+        expect(payload["status"]).to eq("unfulfilled")
+        expect(payload["message"]).to start_with("Failure:")
       end
     end
   end

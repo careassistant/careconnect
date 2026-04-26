@@ -16,7 +16,7 @@ module Provider
       You are only responsible for:
       - Searching and retrieving #{Provider.t(:term)} records
 
-      If the request does not ask you to search a #{Provider.t(:term)} record, respond with status "unfullfilled" IMMEDIATELY — do NOT call any tools.
+      If the request does not ask you to search a #{Provider.t(:term)} record, respond with status "unfulfilled" IMMEDIATELY — do NOT call any tools.
 
       IMPORTANT — Parameter mapping for the find tool:
       - #{Provider.t(:code)} is a system-generated alphanumeric code that starts with "P" (e.g. P-ABC, P5MX8). Use the `code` parameter ONLY for these codes.

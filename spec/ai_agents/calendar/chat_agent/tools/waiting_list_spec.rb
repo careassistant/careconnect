@@ -60,5 +60,13 @@ RSpec.describe Calendar::ChatAgent::Tools::WaitingList, type: :model do
         expect(result).to include("Failure")
       end
     end
+
+    context "when an unknown customer_code is given" do
+      it "returns a Failure string referencing the customer_code value" do
+        result = tool.execute(customer_code: "C-NOPE-1234")
+        expect(result).to be_a(String).and start_with("Failure:")
+        expect(result).to include("C-NOPE-1234")
+      end
+    end
   end
 end

@@ -60,5 +60,14 @@ RSpec.describe Calendar::ChatAgent::Tools::InSessionList, type: :model do
         expect(result).to include("Failure")
       end
     end
+
+    context "when an unknown customer_code is given" do
+      it "returns a Failure string and does not raise NameError" do
+        expect { tool.execute(customer_code: "C-DOES-NOT-EXIST") }.not_to raise_error
+        result = tool.execute(customer_code: "C-DOES-NOT-EXIST")
+        expect(result).to start_with("Failure:")
+        expect(result).to include("C-DOES-NOT-EXIST")
+      end
+    end
   end
 end

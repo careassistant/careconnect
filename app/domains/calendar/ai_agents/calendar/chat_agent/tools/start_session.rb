@@ -21,7 +21,7 @@ module Calendar
         event = Calendar::Event.find_by_hashid(queue_id)
         if event.blank?
           halt({
-            status: :unfullfilled,
+            status: :unfulfilled,
             message: "Failure: #{queue_id} not found"
           })
         end
@@ -33,20 +33,20 @@ module Calendar
         assign_event(event, profile, professional_service)
 
         unless event.valid?(:queue)
-          return halt({status: :unfullfilled, message: "Failure: #{event.errors.full_messages.to_sentence}"}.to_json)
+          return halt({status: :unfulfilled, message: "Failure: #{event.errors.full_messages.to_sentence}"}.to_json)
         end
 
         persist_session(event)
       rescue ActiveRecord::RecordNotFound => e
         if e.model == 'Calendar::Event'
-          halt({status: :unfullfilled, message: "Failure: #{Calendar.t(:queue_id)} #{queue_id} does not exists"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: #{Calendar.t(:queue_id)} #{queue_id} does not exists"}.to_json)
         elsif e.model = 'Provider::Profile'
-          halt({status: :unfullfilled, message: "Failure: #{Provider.t(:code)} #{pro_code} does not exists"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: #{Provider.t(:code)} #{pro_code} does not exists"}.to_json)
         else
-          halt({status: :unfullfilled, message: "Failure: #{e.message}"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: #{e.message}"}.to_json)
         end
       rescue StandardError => e
-        halt({status: :unfullfilled, message: "Error: #{e}", error: e.message}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e}", error: e.message}.to_json)
       end
 
       def available_profiles
@@ -90,7 +90,7 @@ module Calendar
           {
             status: :done,
             message: "Session started with #{event.customer.full_name}",
-            # data: {type: "queue", toon: "#{event.to_string_toon_queue}\n---\n#{updated_waiting_list}"}
+            data: {type: "queue", toon: "#{event.to_string_toon_queue}\n---\n#{updated_waiting_list}"}
           }.to_json
         )
       end

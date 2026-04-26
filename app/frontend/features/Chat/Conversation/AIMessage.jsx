@@ -30,7 +30,7 @@ const STATUS_CONFIG = {
     icon: ClockIcon,
     color: "text-sky-500 dark:text-sky-400",
   },
-  unfullfilled: {
+  unfulfilled: {
     icon: ExclamationCircleIcon,
     color: "text-red-500 dark:text-red-400",
   },

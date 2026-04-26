@@ -34,7 +34,7 @@ module Assistant
       @chat.add_message(role: :assistant, content: message)
       halt({status: :done, message:}.to_json)
     rescue => e
-      halt({status: :unfullfilled, message: "Retry error: #{e.message}"}.to_json)
+      halt({status: :unfulfilled, message: "Retry error: #{e.message}"}.to_json)
     end
   end
 end

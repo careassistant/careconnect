@@ -23,18 +23,18 @@ module Calendar
         if event.valid?(:queue) && event.save(context: :queue)
           on_queue_success(event, customer, to_owner, activity)
         else
-          halt({status: :unfullfilled, message: "Failure: Invalid queue: #{event.errors.full_messages.to_sentence}"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: Invalid queue: #{event.errors.full_messages.to_sentence}"}.to_json)
         end
       rescue ActiveRecord::RecordNotFound => e
         if e.model == 'Customer::Record'
-          ({status: :unfullfilled, message: "Failure: #{Customer.t(:code)} #{customer_code} does not exists"}.to_json)
+          ({status: :unfulfilled, message: "Failure: #{Customer.t(:code)} #{customer_code} does not exists"}.to_json)
         elsif e.model = 'Provider::Profile'
-          halt({status: :unfullfilled, message: "Failure: #{Provider.t(:code)} #{pro_code} does not exists"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: #{Provider.t(:code)} #{pro_code} does not exists"}.to_json)
         else
-          halt({status: :unfullfilled, message: "Failure: #{e.message}"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: #{e.message}"}.to_json)
         end
       rescue => e
-        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       private
@@ -52,7 +52,7 @@ module Calendar
           {
             status: :done,
             message: "Success: #{customer.full_name} queued",
-            # data: {type: "queue", toon: "#{event.to_string_toon_queue}\n---\n#{updated_waiting_list}"}
+            data: {type: "queue", toon: "#{event.to_string_toon_queue}\n---\n#{updated_waiting_list}"}
           }.to_json
         )
       end

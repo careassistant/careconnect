@@ -26,7 +26,7 @@ module Commerce
       - Cancelling/voiding an order (any order that is not completed, cancelled, or refunded) — requires a reason
       - Finalizing checkout for an order (completes the order and issues an invoice automatically)
 
-      If the request does not match any of the above workflows, respond with status "unfullfilled" and do NOT call any tools.
+      If the request does not match any of the above workflows, respond with status "unfulfilled" and do NOT call any tools.
 
       IMPORTANT: Adding an item, removing an item, and finalizing checkout are three independent, single-step operations. They are NOT sequential steps in a pipeline. Completing one does NOT mean another should follow.
 

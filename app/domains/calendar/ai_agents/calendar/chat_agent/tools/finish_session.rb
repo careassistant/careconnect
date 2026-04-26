@@ -15,7 +15,7 @@ module Calendar
         event = Calendar::Event.find_by_hashid(queue_id)
         if event.blank?
           halt({
-            status: :unfullfilled,
+            status: :unfulfilled,
             message: "Failure: #{queue_id} not found"
           })
         end
@@ -25,7 +25,7 @@ module Calendar
         unless event.valid?(:queue)
           return halt(
             {
-              status: :unfullfilled,
+              status: :unfulfilled,
               message: "Failure: #{event.errors.full_messages.to_sentence}"
             }.to_json
           )
@@ -33,9 +33,9 @@ module Calendar
 
         persist_finish(event)
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :unfullfilled, message: "Failure: #{e}"}.to_json)
+        halt({status: :unfulfilled, message: "Failure: #{e}"}.to_json)
       rescue => e
-        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       def complete_order_from(booking:)
@@ -61,10 +61,10 @@ module Calendar
           {
             status: :done,
             message: "Session finished: #{event.customer.full_name}",
-            # data: {
-            #   type: "queue",
-            #   toon: "#{event.to_string_toon_queue}\n---\n#{updated_in_session_list}\n---\n#{updated_waiting_list}"
-            # }
+            data: {
+              type: "queue",
+              toon: "#{event.to_string_toon_queue}\n---\n#{updated_in_session_list}\n---\n#{updated_waiting_list}"
+            }
           }.to_json
         )
       end

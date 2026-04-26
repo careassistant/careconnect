@@ -70,6 +70,17 @@ RSpec.describe Calendar::ChatAgent::Tools::Queue, type: :model do
       end
     end
 
+    context "success response data" do
+      it "returns data.toon containing the queued event's queue ID" do
+        result  = tool.execute(customer_code: customer.code)
+        payload = JSON.parse(result)
+        expect(payload["status"]).to eq("done")
+        expect(payload.dig("data", "type")).to eq("queue")
+        expect(payload.dig("data", "toon")).to be_present
+        expect(payload.dig("data", "toon")).to match(/Q[A-Za-z0-9]+/)
+      end
+    end
+
     context "when customer is already queued" do
       let!(:existing_event) do
         create(:calendar_event, :queued_customer, owner: org, customer: customer)
@@ -107,10 +118,10 @@ RSpec.describe Calendar::ChatAgent::Tools::Queue, type: :model do
         expect(result).to include("does not exists")
       end
 
-      it "returns status unfullfilled in the payload" do
+      it "returns status unfulfilled in the payload" do
         result  = tool.execute(customer_code: "CZZZZ")
         payload = JSON.parse(result)
-        expect(payload["status"]).to eq("unfullfilled")
+        expect(payload["status"]).to eq("unfulfilled")
       end
     end
 
@@ -126,10 +137,10 @@ RSpec.describe Calendar::ChatAgent::Tools::Queue, type: :model do
         expect(result.content).to include("Failure")
       end
 
-      it "returns status unfullfilled in the halt payload" do
+      it "returns status unfulfilled in the halt payload" do
         result  = tool.execute(customer_code: customer.code)
         payload = JSON.parse(result.content)
-        expect(payload["status"]).to eq("unfullfilled")
+        expect(payload["status"]).to eq("unfulfilled")
       end
     end
   end

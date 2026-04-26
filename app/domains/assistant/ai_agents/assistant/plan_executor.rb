@@ -67,8 +67,18 @@ module Assistant
       end
       message = parsed["message"].presence || content
 
-      @plan.mark_step!(step["id"], status: :completed, result: content)
-      broadcast_progress(step, :completed, message)
+      case parsed["status"]
+      when "done"
+        @plan.mark_step!(step["id"], status: :completed, result: content)
+        broadcast_progress(step, :completed, message)
+      when "unfulfilled"
+        @plan.mark_step!(step["id"], status: :failed, result: content, error: message)
+        pause_and_notify(step, message)
+      else
+        # need feedback, waiting confirmation, idle, or any other non-terminal status
+        @plan.mark_step!(step["id"], status: :paused, result: content)
+        pause_and_notify(step, message)
+      end
     rescue => e
       @plan.mark_step!(step["id"], status: :failed, error: e.message)
       pause_and_notify(step, e.message)

@@ -65,7 +65,7 @@ module Calendar
       def updated_waiting_list
         queue_list(
           Organization.current.events.browse.list.status_upcoming.to_a.concat(
-            available_profiles.filter_map do |profile|
+            Calendar.available_profiles.filter_map do |profile|
               profile.events.list.status_upcoming
             end.flatten
           ).compact,
@@ -78,7 +78,7 @@ module Calendar
         queue_list(
           Organization.current.events.browse.list
             .status_in_session.to_a.concat(
-              available_profiles.filter_map do |profile|
+              Calendar.available_profiles.filter_map do |profile|
                 profile.events.list.status_in_session
               end.flatten
             ).compact,
