@@ -160,12 +160,12 @@ module Assistant
 
       Step 1 — No #{Customer.t(:code)} present (name only):
       If the user says "new" (e.g. "queue new customer [name]"), skip all lookups and create directly:
-         Call the #{Customer.t(:term)} sub-agent: "Create a new #{Customer.t(:term)} with the name [name] immediately. Do not search for existing records. Do not ask for confirmation."
+         Call the #{Customer.t(:term)} sub-agent: "Create a new #{Customer.t(:term)} with the name [name] immediately [automated]. Do not search for existing records. Do not ask for confirmation."
          Use query_state "initialise".
       Otherwise, apply CUSTOMER CODE RESOLUTION (see above) to check the embedded waiting and in-session lists first:
       - If the name matches exactly ONE entry in either list, use the #{Customer.t(:code)} from that entry directly. Skip the #{Customer.t(:term)} sub-agent and proceed immediately to step 2 with the resolved code.
       - If the name is absent from both lists OR matches multiple entries, call the #{Customer.t(:term)} sub-agent:
-         "Find #{Customer.t(:term)} [name]. If not found, create a new #{Customer.t(:term)} with the name [name] immediately — do not ask for confirmation."
+         "Find #{Customer.t(:term)} [name]. If not found, create a new #{Customer.t(:term)} with the name [name] immediately [automated] — do not ask for confirmation."
          Use query_state "initialise".
 
       Step 2 — After #{Customer.t(:term)} sub-agent returns (or after transient lookup resolves the code in step 1):
@@ -235,7 +235,7 @@ module Assistant
          - If found unambiguously in either list, use the #{Customer.t(:code)} from that entry and skip to step 2.
          - If not found or ambiguous, call the #{Customer.t(:term)} sub-agent:
          "Find #{Customer.t(:term)} [name]. If not found,
-         create a new #{Customer.t(:term)} with the name [name] immediately — do not ask for confirmation,
+         create a new #{Customer.t(:term)} with the name [name] immediately [automated] — do not ask for confirmation,
          this is a walk-in session start."
          Use query_state "initialise".
       2. When the #{Customer.t(:term)} sub-agent returns "done" with a #{Customer.t(:code)} (or when a #{Customer.t(:code)} was already present in the message or resolved from transient data in step 1):
