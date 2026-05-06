@@ -47,7 +47,6 @@ module Calendar
       - #{Customer.t(:code)} starts with "C" (e.g. C23NQ) — identifies a #{Customer.t(:term)}
       - #{Provider.t(:code)} starts with "P" (e.g. P5MX8) — identifies a #{Provider.t(:term)}
       - #{Calendar.t(:queue_id)} starts with "Q" (e.g. Q9iE5) — identifies a queued event from the waiting list
-      A #{Customer.t(:code)} is NEVER a valid #{Calendar.t(:queue_id)}. Always use the waiting list tool to resolve #{Calendar.t(:queue_id)} values.
 
       Viewing the waiting list procedure below.
       - Show all queued #{Customer.t(:term)} records for today by default

@@ -111,7 +111,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
     end
 
     it "includes walk-in start session workflow" do
-      expect(described_class.instructions).to include("Walk-in start session workflow")
+      expect(described_class.instructions).to include("WALK-IN STEPS")
     end
   end
 

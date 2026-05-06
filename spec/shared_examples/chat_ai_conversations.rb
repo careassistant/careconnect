@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# NOTE: RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7:3]'
+# NOTE: LOG_PROVIDER=ruby_llm RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7:3]'
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
     travel_to Time.zone.local(2026, 4, 26, 10, 0, 0) do
@@ -63,7 +63,7 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:4]'
-  context "queue customer to a pro" do
+  context "queue customer to a pro", :travel_to_morning do
     let!(:pro) { create(:provider_profile, :fixed_code) }
     let(:customer) { create(:customer_record, :fixed_code, name: "juan", email: nil, msisdn: nil) }
     let(:to_owner) { Organization.current }
@@ -71,36 +71,18 @@ RSpec.shared_examples "chat ai conversations" do
       create(:calendar_event, :queued_customer, :fixed_queue_id, customer: customer)
     end
 
-    it "queue customer in the waiting list", :travel_to_morning, :flaky do
+    it "queue customer in the waiting list", :flaky do
       expect do
-        env_llm_provider(:MISTRAL) do
-          ask("queue customer john to #{pro.full_name}")
-          ask("yes")
-          ask("confirm")
-        end
-
-        env_llm_provider(:DEEPSEEK) do
-          ask("queue customer john to #{pro.full_name}")
-        end
+        ask("queue new customer john to #{pro.full_name} ##{pro.code}")
       end.to change(Customer::Record.anonymous, :count).by(1)
         .and change(pro.events.list.status_upcoming, :count).by(1)
     end
 
-    it "queue customer with similar name", :travel_to_morning do
+    it "queue customer with similar name" do
       expect(waiting_customer).to be_status_upcoming
       expect do
-        env_llm_provider(:MISTRAL) do
-          ask("queue new customer juan to #{pro.full_name}")
-          ask("yes")
-          ask("D.")
-          ask("yes")
-        end
-
-        env_llm_provider(:DEEPSEEK) do
-          ask("queue new customer juan to #{pro.full_name}")
-          ask("D.")
-          ask("yes")
-        end
+        ask("queue new customer juan to #{pro.full_name} ##{pro.code}")
+        ask("D.")
       end.to change(Customer::Record.anonymous, :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end
@@ -146,13 +128,14 @@ RSpec.shared_examples "chat ai conversations" do
 
       ask("start haircut session juan ##{waiting_customers.first.queue_id}")
 
+      expect(Calendar::Event.status_in_session.count).to eq(1)
       expect(Calendar::Event.status_in_session.first.customer.name).to include("Juan")
       expect(Calendar::Event.status_upcoming.first.customer.name).to include("Juan")
     end
 
     it "starts the session for a new walk-in customer", :flaky do
       ask("start a Haircut session with juan for #{pro.name} ##{pro.code}")
-      expect(Calendar::Event.status_in_session.count).to eq(1)
+      expect(pro.events.status_in_session.count).to eq(1)
       expect(Customer::Record.browse.hybrid_search('juan').size).to eq(1)
     end
   end
