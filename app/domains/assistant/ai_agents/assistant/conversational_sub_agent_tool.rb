@@ -21,7 +21,8 @@ module Assistant
 
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
-      handle_terminal_halt(sub_agent.ask(query))
+      response = sub_agent.ask(query)
+      handle_terminal_halt(response)
     rescue => e
       reset_sub_agent!
       halt({tool: name, error: e.message}.to_json)

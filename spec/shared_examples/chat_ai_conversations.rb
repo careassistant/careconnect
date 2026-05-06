@@ -179,10 +179,12 @@ RSpec.shared_examples "chat ai conversations" do
   # Round-3 audit Tasks 8 + 19 — verifies that an out-of-scope request resolves
   # to status "idle" terminally, instead of triggering the Mistral-small infinite
   # loop where ChatAI re-enters the same sub-agent until it exhausts retries.
-  context "out-of-scope request resolves cleanly", skip: 'still failing' do
+  context "out-of-scope request resolves cleanly" do
     it "responds without creating any records or queue events" do
       expect do
         ask("what's the weather today?")
+        content = JSON.parse(reply.content)
+        expect(content.fetch('status')).to eq('idle')
       end.to not_change(Customer::Record.anonymous, :count)
         .and not_change(Calendar::Event, :count)
     end

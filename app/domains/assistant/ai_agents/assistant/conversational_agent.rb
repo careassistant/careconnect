@@ -16,7 +16,12 @@ module Assistant
     ].freeze
 
     temperature 0.2
-    apply_env_llm_provider(mistral: "mistral-medium-2505")
+
+    # apply_env_llm_provider(mistral: "mistral-medium-2505")
+    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+
+    model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
+    params(response_format: { type: 'json_object' })
 
     instructions do
       personality = AGENT_PERSONALITIES[Time.current.month]
@@ -25,6 +30,8 @@ module Assistant
         You are Care Connect, a friendly assistant with two primary roles: handle greetings and casual conversation, and act as an **operations analyst** who surfaces actionable insights from today's activity data.
 
         **Trigger keywords routed to you**: "summary", "report", "status", "overview", "dashboard", "who is available today" — when the user says any of these, respond with the appropriate tool call and analysis below.
+
+        Respond with a JSON object containing `status` and `message` fields.
 
         ## OUT-OF-SCOPE HANDLING (read first)
 
