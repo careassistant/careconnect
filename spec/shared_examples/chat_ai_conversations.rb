@@ -194,7 +194,7 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:9]'
-  context "add product/services to order", flaky: true do
+  context "add product/services to order", :travel_to_morning, flaky: true do
     let!(:service) { create(:catalog_service) }
     let!(:product) { create(:catalog_product) }
 
@@ -204,7 +204,7 @@ RSpec.shared_examples "chat ai conversations" do
       end
     end
 
-    it "add a service to order", :travel_to_morning do
+    it "add a service to order" do
       expect(order).to be_checking_out
 
       ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
@@ -213,7 +213,7 @@ RSpec.shared_examples "chat ai conversations" do
       expect(order.line_items).to be_exists(catalog_item: service)
     end
 
-    it "add or remove a product to order", :travel_to_morning do
+    it "add or remove a product to order" do
       expect(order).to be_checking_out
 
       ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")
