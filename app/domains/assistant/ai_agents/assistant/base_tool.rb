@@ -71,13 +71,21 @@ module Assistant
     #
     # Use in SubAgentTools that are always the terminal step in a turn (Calendar, Commerce,
     # Conversational). Do NOT use in intermediate tools (Customer, Provider) that chain to Calendar.
+    # Non-standard success aliases that DeepSeek/Mistral-small emit instead of "done".
+    STATUS_ALIASES = { "fulfilled" => "done", "success" => "done", "completed" => "done" }.freeze
+
     def handle_terminal_halt(response)
-      content  = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
+      content = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
 
       parsed = begin
         JSON.parse(content)
       rescue
         {}
+      end
+
+      if (canonical = STATUS_ALIASES[parsed["status"]])
+        parsed["status"] = canonical
+        content = parsed.to_json
       end
 
       if %w[done unfulfilled idle].include?(parsed["status"])

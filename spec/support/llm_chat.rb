@@ -18,6 +18,8 @@ module LLMChat
 
   def reply = @reply
 
+  def json_reply = JSON.parse(reply.content)
+
   def chat_all_messages_and_tool_calls
     # messages = chat.all_messages.pluck(:id, :created_at, :role, :content, :content_raw).map(&:compact)
     # tool_calls = chat.all_tool_calls.pluck(:id, :created_at, :name, :arguments)

@@ -164,13 +164,16 @@ RSpec.shared_examples "chat ai conversations" do
   # Without the escape clause, replying with "never mind" while a sub-agent has
   # status "need feedback" would forward the message back to the same sub-agent,
   # trapping the user in a permanent confirmation loop.
-  context "escape clause from confirmation loop", skip: 'loop still exists' do
+  context "escape clause from confirmation loop" do
     it "abandons a pending customer create when the user signals a different intent" do
       expect do
-        ask("create new customer John Doe")
+        ask("add customer")
+        expect(json_reply.fetch('status')).to(eq('unfulfilled'))
+
         # Orchestrator forwards to Customer sub-agent → "Customer name: John Doe.
         # Proceed with creation?" (status: need feedback). Now the user pivots:
         ask("actually never mind, show me the waiting list")
+        expect(json_reply.fetch('status')).to(eq('done'))
       end.not_to change(Customer::Record.anonymous, :count)
     end
   end

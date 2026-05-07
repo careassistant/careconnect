@@ -13,10 +13,11 @@ module Calendar
         customer = Customer::Record.browse.search_name(customer_name).first if customer_name.present?
         customer = Customer::Record.browse.find_by!(code: customer_code) if customer_code.present?
 
-        queue_list(
-          Calendar.in_session_list(customer: customer),
-          #success_header: ''
-        )
+        events = Calendar.in_session_list(customer: customer)
+
+        return halt("Success: No records") if events.blank? && customer.blank?
+
+        queue_list(events)
       rescue ActiveRecord::RecordNotFound
         "Failure: #{Customer.t(:code)} #{customer_code} does not exist"
       rescue => e

@@ -32,8 +32,8 @@ module Calendar
       Queue overview / status summary procedure.
       When the user asks for a summary, status overview, or combined view of the queue:
       - Call both calendar--chat_agent--tools--waiting_list and calendar--chat_agent--tools--in_session_list tools — you may call them in the same turn
-      - If called sequentially, treat "Failure: Empty list" from the first tool as "no records" and still call the second
-      - "Failure: Empty list" from either tool is a valid empty-queue result — it means no records exist right now, NOT a transient error. Do NOT retry these tools.
+      - If called sequentially, treat "Success: No records" from the first tool as "no records" and still call the second
+      - "Success: No records" from either tool is a valid empty-queue result — it means no records exist right now, NOT a transient error. Do NOT retry these tools.
       - Compile the results into a single response with explicit labeled sections (the frontend rendering layer relies on these exact labels):
 
           Waiting:

@@ -11,12 +11,15 @@ module Customer
     ].freeze
 
     # apply_env_llm_provider(mistral: "mistral-small-latest")
-    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
     # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
-    # model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
+    model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
+    params(response_format: { type: 'json_object' })
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Customer.t(:term)} records.
+
+      Respond with a JSON object containing `status` and `message` fields.
 
       You are only responsible for:
       - Searching and retrieving #{Customer.t(:term)} records

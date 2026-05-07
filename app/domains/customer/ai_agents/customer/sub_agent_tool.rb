@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
 module Customer
-  # Returns a plain string (no terminal halt) so the orchestrator can chain
-  # a subsequent sub-agent call after this one. The terminal halt pattern
-  # (used by Calendar/Commerce/Conversational) is intentionally NOT applied
-  # here. Do NOT add `handle_terminal_halt` without revisiting the
-  # orchestrator's routing rules — Customer SubAgent results often need to
-  # flow into a Calendar call within the same turn (Customer → Calendar).
+  # Uses handle_terminal_halt so the orchestrator stops after a terminal status
+  # ("done", "unfulfilled", "idle"). Non-standard aliases ("fulfilled", "success")
+  # are normalized to "done" in BaseTool before the halt check fires, preventing
+  # the infinite-loop where the orchestrator re-invokes this tool indefinitely.
   class SubAgentTool < Assistant::BaseTool
     description "#{Customer.t(:term)} records: #{ChatAgent::CAPABILITIES.join("; ")}"
 
@@ -22,11 +20,7 @@ module Customer
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      if response.is_a?(RubyLLM::Tool::Halt)
-        response.content  # already structured SubAgentResponse JSON from the tool
-      else
-        response.content.to_json
-      end
+      handle_terminal_halt(response)
     rescue => e
       reset_sub_agent!
       halt({tool: name, error: e.message}.to_json)

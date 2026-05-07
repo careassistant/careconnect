@@ -17,7 +17,7 @@ module Calendar
                 .flatten
       end
 
-      def queue_list(events, success_header: 'Success:', blank_failure: "Failure: Empty list")
+      def queue_list(events, success_header: 'Success:', blank_failure: "Success: No records")
         return blank_failure if events.blank?
 
         [
@@ -26,7 +26,7 @@ module Calendar
         ].join("\n")
       end
 
-      def queue_owners_list(events, success_header: 'Success:', blank_failure: "Failure: Empty list")
+      def queue_owners_list(events, success_header: 'Success:', blank_failure: "Success: No records")
         return blank_failure if events.blank?
 
         output = Hash.new { |h, k| h[k] = [] }
