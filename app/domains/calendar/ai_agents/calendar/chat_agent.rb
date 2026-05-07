@@ -12,7 +12,6 @@ module Calendar
       "view in-session list"
     ].freeze
 
-    # apply_env_llm_provider(mistral: "mistral-small-latest")
     model "mistral-small-latest", provider: :mistral, assume_model_exists: true
 
     instructions <<~PROMPT

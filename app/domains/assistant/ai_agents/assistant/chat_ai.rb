@@ -8,7 +8,9 @@ module Assistant
     include Response
     include TransientInstructions
 
-    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
+    # params(response_format: { type: 'json_object' })
 
     instructions <<~PROMPT
       You are a workflow orchestrator. Your job is to coordinate sub-agent tools to fulfill user requests.

@@ -3,7 +3,7 @@
 # NOTE: LOG_PROVIDER=ruby_llm RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7:3]'
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
-    travel_to Time.zone.local(2026, 4, 26, 10, 0, 0) do
+    travel_to Time.zone.local(2026, 5, 5, 10, 0, 0) do
       example.run
     end
   end
@@ -18,8 +18,6 @@ RSpec.shared_examples "chat ai conversations" do
       expect do
         ask("add customer")
         ask("juan dela cruz")
-        ask("none")
-        ask("yes")
       end.to change(Customer::Record.anonymous.hybrid_search("juan"), :count).by(1)
     end
   end
@@ -50,7 +48,9 @@ RSpec.shared_examples "chat ai conversations" do
 
     it "queue new customer in the waiting list" do
       expect do
+        $pry=1
         ask("queue new customer juan dela cruz")
+        binding.pry if $pry
       end.to change(Customer::Record.browse.anonymous.hybrid_search("juan"), :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end

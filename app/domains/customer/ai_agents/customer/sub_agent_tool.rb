@@ -20,7 +20,7 @@ module Customer
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
       response = sub_agent.ask(query)
-      handle_terminal_halt(response)
+      response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
     rescue => e
       reset_sub_agent!
       halt({tool: name, error: e.message}.to_json)
