@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Customer
-  class ChatAgent < Assistant::BaseAgent
+  class ChatAgent < Assistant::ChatBaseAgent
     include Tools
 
     CAPABILITIES = [

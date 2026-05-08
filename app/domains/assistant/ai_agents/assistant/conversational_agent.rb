@@ -3,7 +3,7 @@
 # string_literal: true
 
 module Assistant
-  class ConversationalAgent < BaseAgent
+  class ConversationalAgent < ChatBaseAgent
     include Personality
     include Tools
 

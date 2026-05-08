@@ -15,7 +15,7 @@ The `assistant` domain is the AI orchestration layer for CareConnect. It provide
 - **Persistence models** (`Chat`, `Message`, `ToolCall`, `AIModel`) that store the full conversation graph, including parent/child relationships between the orchestrator and sub-agent chats.
 - A **context compaction** mechanism on `Chat` that summarises old messages to avoid hitting the model's context window.
 
-All agents share a common base (`BaseAgent` / `BaseTool`) that enforces tenant isolation, structured output via `SubAgentResponse`, and the TOON data format.
+All agents share a common base (`ChatBaseAgent` / `BaseTool`) that enforces tenant isolation, structured output via `SubAgentResponse`, and the TOON data format.
 
 ---
 
@@ -100,11 +100,11 @@ Each sub-agent tool creates or re-uses an `Assistant::Chat` record that is a **c
 
 ---
 
-## BaseAgent
+## ChatBaseAgent
 
-**File:** `app/domains/assistant/ai_agents/assistant/base_agent.rb`
+**File:** `app/domains/assistant/ai_agents/assistant/chat_base_agent.rb`
 
-All agents inherit from `Assistant::BaseAgent < RubyLLM::Agent`.
+All agents inherit from `Assistant::ChatBaseAgent < RubyLLM::Agent`.
 
 **Key class-level configuration:**
 
@@ -646,7 +646,7 @@ end
 
 ## TOON Format
 
-**TOON (Token-Oriented Object Notation)** is a compact, indentation-based data encoding defined entirely in `BaseAgent::TOON_PROMPT`. It is injected into the instructions of every agent via `#{TOON_PROMPT}`.
+**TOON (Token-Oriented Object Notation)** is a compact, indentation-based data encoding defined entirely in `ChatBaseAgent::TOON_PROMPT`. It is injected into the instructions of every agent via `#{TOON_PROMPT}`.
 
 **Why TOON instead of JSON?**
 - JSON uses quotes, braces, and commas that consume tokens without adding semantic value.

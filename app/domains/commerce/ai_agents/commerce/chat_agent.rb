@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Commerce
-  class ChatAgent < Assistant::BaseAgent
+  class ChatAgent < Assistant::ChatBaseAgent
     include Tools
     # include Assistant::ChatAI::TransientInstructions
     # apply_transient_messages

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Assistant
-  class BaseAgent < RubyLLM::Agent
+  class ChatBaseAgent < RubyLLM::Agent
     chat_model Chat
     temperature 0
 

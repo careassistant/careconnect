@@ -2,7 +2,7 @@
 
 module Assistant
   # NOTE: supervisory agent that coordinates domain sub-agents
-  class ChatAI < BaseAgent
+  class ChatAI < ChatBaseAgent
 
     include Tools
     include Response
