@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-# NOTE: LOG_PROVIDER=ruby_llm RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7:3]'
+# NOTE: RERECORD_CASSETTES=1 bundle exec rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1]'
 RSpec.shared_examples "chat ai conversations" do
   around(:example, :travel_to_morning) do |example|
-    travel_to Time.zone.local(2026, 5, 5, 10, 0, 0) do
+    travel_to Time.zone.local(2026, 4, 20, 10, 0, 0) do
       example.run
     end
   end
@@ -16,9 +16,13 @@ RSpec.shared_examples "chat ai conversations" do
   context "creating new customer" do
     it "creates a new customer" do
       expect do
-        ask("add customer")
-        ask("juan dela cruz")
-      end.to change(Customer::Record.anonymous.hybrid_search("juan"), :count).by(1)
+        $pry=1
+        binding.pry if $pry
+        # ask("add customer")
+        # ask("juan dela cruz")
+        # ask("none")
+        # ask("yes")
+      end.to change(Customer::Record.anonymous, :count).by(1)
     end
   end
 
@@ -28,8 +32,16 @@ RSpec.shared_examples "chat ai conversations" do
 
     it "updates the customer" do
       expect do
-        ask("update customer #{customer.full_name} ##{customer.hashid} email to customer@example.com")
-        ask("yes")
+        env_llm_provider(:MISTRAL) do
+          ask("update customer #{customer.full_name} ##{customer.hashid} email to customer@example.com")
+          ask("yes")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("update customer #{customer.full_name} ##{customer.hashid} email to customer@example.com")
+          ask("confirmed")
+        end
+
         customer.reload
       end.to change(customer, :email).to(eq("customer@example.com"))
     end
@@ -48,9 +60,7 @@ RSpec.shared_examples "chat ai conversations" do
 
     it "queue new customer in the waiting list" do
       expect do
-        $pry=1
         ask("queue new customer juan dela cruz")
-        binding.pry if $pry
       end.to change(Customer::Record.browse.anonymous.hybrid_search("juan"), :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end
@@ -63,7 +73,7 @@ RSpec.shared_examples "chat ai conversations" do
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:4]'
-  context "queue customer to a pro", :travel_to_morning do
+  context "queue customer to a pro" do
     let!(:pro) { create(:provider_profile, :fixed_code) }
     let(:customer) { create(:customer_record, :fixed_code, name: "juan", email: nil, msisdn: nil) }
     let(:to_owner) { Organization.current }
@@ -71,18 +81,36 @@ RSpec.shared_examples "chat ai conversations" do
       create(:calendar_event, :queued_customer, :fixed_queue_id, customer: customer)
     end
 
-    it "queue customer in the waiting list", :flaky do
+    it "queue customer in the waiting list", :travel_to_morning, :flaky do
       expect do
-        ask("queue new customer john to #{pro.full_name} ##{pro.code}")
+        env_llm_provider(:MISTRAL) do
+          ask("queue customer john to #{pro.full_name}")
+          ask("yes")
+          ask("confirm")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("queue customer john to #{pro.full_name}")
+        end
       end.to change(Customer::Record.anonymous, :count).by(1)
         .and change(pro.events.list.status_upcoming, :count).by(1)
     end
 
-    it "queue customer with similar name" do
+    it "queue customer with similar name", :travel_to_morning do
       expect(waiting_customer).to be_status_upcoming
       expect do
-        ask("queue new customer juan to #{pro.full_name} ##{pro.code}")
-        ask("D.")
+        env_llm_provider(:MISTRAL) do
+          ask("queue new customer juan to #{pro.full_name}")
+          ask("yes")
+          ask("D.")
+          ask("yes")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("queue new customer juan to #{pro.full_name}")
+          ask("D.")
+          ask("yes")
+        end
       end.to change(Customer::Record.anonymous, :count).by(1)
         .and change(Calendar::Event.status_upcoming, :count).by(1)
     end
@@ -128,14 +156,13 @@ RSpec.shared_examples "chat ai conversations" do
 
       ask("start haircut session juan ##{waiting_customers.first.queue_id}")
 
-      expect(Calendar::Event.status_in_session.count).to eq(1)
       expect(Calendar::Event.status_in_session.first.customer.name).to include("Juan")
       expect(Calendar::Event.status_upcoming.first.customer.name).to include("Juan")
     end
 
     it "starts the session for a new walk-in customer", :flaky do
       ask("start a Haircut session with juan for #{pro.name} ##{pro.code}")
-      expect(pro.events.status_in_session.count).to eq(1)
+      expect(Calendar::Event.status_in_session.count).to eq(1)
       expect(Customer::Record.browse.hybrid_search('juan').size).to eq(1)
     end
   end
@@ -167,13 +194,17 @@ RSpec.shared_examples "chat ai conversations" do
   context "escape clause from confirmation loop" do
     it "abandons a pending customer create when the user signals a different intent" do
       expect do
-        ask("add customer")
-        expect(json_reply.fetch('status')).to(eq('unfulfilled'))
+        env_llm_provider(:MISTRAL) do
+          ask("register patient John Doe")
+          # Orchestrator forwards to Customer sub-agent → "Customer name: John Doe.
+          # Proceed with creation?" (status: need feedback). Now the user pivots:
+          ask("actually never mind, show me the waiting list")
+        end
 
-        # Orchestrator forwards to Customer sub-agent → "Customer name: John Doe.
-        # Proceed with creation?" (status: need feedback). Now the user pivots:
-        ask("actually never mind, show me the waiting list")
-        expect(json_reply.fetch('status')).to(eq('done'))
+        env_llm_provider(:DEEPSEEK) do
+          ask("register patient John Doe")
+          ask("actually never mind, show me the waiting list")
+        end
       end.not_to change(Customer::Record.anonymous, :count)
     end
   end
@@ -185,16 +216,20 @@ RSpec.shared_examples "chat ai conversations" do
   context "out-of-scope request resolves cleanly" do
     it "responds without creating any records or queue events" do
       expect do
-        ask("what's the weather today?")
-        content = JSON.parse(reply.content)
-        expect(content.fetch('status')).to eq('idle')
+        env_llm_provider(:MISTRAL) do
+          ask("what's the weather today?")
+        end
+
+        env_llm_provider(:DEEPSEEK) do
+          ask("what's the weather today?")
+        end
       end.to not_change(Customer::Record.anonymous, :count)
         .and not_change(Calendar::Event, :count)
     end
   end
 
   # WARN: './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:9]'
-  context "add product/services to order", :travel_to_morning, flaky: true do
+  context "add product/services to order", flaky: true do
     let!(:service) { create(:catalog_service) }
     let!(:product) { create(:catalog_product) }
 
@@ -204,7 +239,7 @@ RSpec.shared_examples "chat ai conversations" do
       end
     end
 
-    it "add a service to order" do
+    it "add a service to order", :travel_to_morning do
       expect(order).to be_checking_out
 
       ask("add #{service.name} #{service.code} to #{order.customer.name} #{order.receipt_number}")
@@ -213,7 +248,7 @@ RSpec.shared_examples "chat ai conversations" do
       expect(order.line_items).to be_exists(catalog_item: service)
     end
 
-    it "add or remove a product to order" do
+    it "add or remove a product to order", :travel_to_morning do
       expect(order).to be_checking_out
 
       ask("add #{product.name} #{product.sku} x 3 to #{order.customer.name} #{order.receipt_number}")

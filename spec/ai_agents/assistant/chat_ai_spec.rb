@@ -8,21 +8,20 @@ RSpec.describe Assistant::ChatAI, type: :model do
     [
       Assistant::AIModel.create!(model_id: "mistral-large-latest", provider: "mistral", name: "Mistral Small"),
       Assistant::AIModel.create!(model_id: "mistral-small-latest", provider: "mistral", name: "Mistral Small"),
-      Assistant::AIModel.create!(model_id: "mistral-medium-2505", provider: "mistral", name: "Mistral Medium"),
-      Assistant::AIModel.create!(model_id: "deepseek-v4-flash", provider: "deepseek", name: "Deepseek V4 Flash")
+      Assistant::AIModel.create!(model_id: "mistral-medium-2505", provider: "mistral", name: "Mistral Medium")
     ]
   end
   # let(:chat) { Assistant::ChatAI.create!(assistant_ai_model: ai_models.first, account: account, agent: described_class.name) }
   let(:chat) { Assistant::ChatAI.find_or_create_by!(account: account) }
 
-  # let(:reapply_env_llm_provider) do
-  #   [
-  #     Assistant::ChatAI,
-  #     Calendar::ChatAgent,
-  #     Customer::ChatAgent,
-  #     Provider::ChatAgent
-  #   ].map(&:apply_env_llm_provider)
-  # end
+  let(:reapply_env_llm_provider) do
+    [
+      Assistant::ChatAI,
+      Calendar::ChatAgent,
+      Customer::ChatAgent,
+      Provider::ChatAgent
+    ].map(&:apply_env_llm_provider)
+  end
 
   describe ".chat_kwargs", skip: "for mistral check only" do
     it "uses mistral-small-latest model" do
@@ -111,7 +110,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
     end
 
     it "includes walk-in start session workflow" do
-      expect(described_class.instructions).to include("WALK-IN STEPS")
+      expect(described_class.instructions).to include("Walk-in start session workflow")
     end
   end
 
@@ -166,9 +165,21 @@ RSpec.describe Assistant::ChatAI, type: :model do
   end
 
   # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1]'
-  context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
+  context "multi provider conversations", type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
     it_behaves_like "chat ai conversations"
   end
+
+  # # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1]'
+  # context "when conversing with mistral ai", :mistral_ai, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
+  #   around do |example|
+  #     ClimateControl.modify(LLM_PROVIDER: "MISTRAL") do
+  #       reapply_env_llm_provider
+  #       example.run
+  #     end
+  #   end
+  #
+  #   it_behaves_like "chat ai conversations"
+  # end
 
   # # INFO: RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:8:1]'
   # context "when conversing with deepseek ai", :deepseek, type: :llm_chat, vcr: {match_requests_on: %i[method uri]} do
@@ -181,7 +192,7 @@ RSpec.describe Assistant::ChatAI, type: :model do
   #
   #   it_behaves_like "chat ai conversations"
   # end
-  #
+
   # # WARNING: as of when this was tested, ruby llm doesn't seem to automatically return
   # # the content as defined in the schema
   # context "when conversing with anthropic ai", :anthropic_ai, skip: "disable anthropic", type: :llm_chat, vcr: {tag: :rerecord, match_requests_on: %i[method uri]} do

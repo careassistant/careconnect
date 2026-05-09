@@ -12,6 +12,7 @@ module Calendar
       "view in-session list"
     ].freeze
 
+    # apply_env_llm_provider(mistral: "mistral-small-latest")
     model "mistral-small-latest", provider: :mistral, assume_model_exists: true
 
     instructions <<~PROMPT
@@ -31,8 +32,8 @@ module Calendar
       Queue overview / status summary procedure.
       When the user asks for a summary, status overview, or combined view of the queue:
       - Call both calendar--chat_agent--tools--waiting_list and calendar--chat_agent--tools--in_session_list tools — you may call them in the same turn
-      - If called sequentially, treat "Success: No records" from the first tool as "no records" and still call the second
-      - "Success: No records" from either tool is a valid empty-queue result — it means no records exist right now, NOT a transient error. Do NOT retry these tools.
+      - If called sequentially, treat "Failure: Empty list" from the first tool as "no records" and still call the second
+      - "Failure: Empty list" from either tool is a valid empty-queue result — it means no records exist right now, NOT a transient error. Do NOT retry these tools.
       - Compile the results into a single response with explicit labeled sections (the frontend rendering layer relies on these exact labels):
 
           Waiting:
@@ -46,6 +47,7 @@ module Calendar
       - #{Customer.t(:code)} starts with "C" (e.g. C23NQ) — identifies a #{Customer.t(:term)}
       - #{Provider.t(:code)} starts with "P" (e.g. P5MX8) — identifies a #{Provider.t(:term)}
       - #{Calendar.t(:queue_id)} starts with "Q" (e.g. Q9iE5) — identifies a queued event from the waiting list
+      A #{Customer.t(:code)} is NEVER a valid #{Calendar.t(:queue_id)}. Always use the waiting list tool to resolve #{Calendar.t(:queue_id)} values.
 
       Viewing the waiting list procedure below.
       - Show all queued #{Customer.t(:term)} records for today by default

@@ -8,9 +8,8 @@ module Provider
       "search/retrieve by name, code, phone, email, address, or birthday"
     ].freeze
 
-    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    # apply_env_llm_provider(mistral: "mistral-small-latest")
     model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
-    params(response_format: { type: 'json_object' })
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage their #{Provider.t(:term)} records.
@@ -45,7 +44,7 @@ module Provider
       - Do NOT ask the user for confirmation before performing a #{Provider.t(:term)} operation. If confirmation is needed, the orchestrator (Assistant::ChatAI) will request it before calling this sub-agent.
       ---
 
-      Be concise. Respond in as few words as possible while still being helpful. JSON.
+      Be concise. Respond in as few words as possible while still being helpful.
     PROMPT
   end
 end
