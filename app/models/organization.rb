@@ -138,6 +138,8 @@ class Organization < ApplicationRecord
     @address ||= contacts.address!
   end
 
+  def care_connect_v2? = care_connect_v2_enabled?
+
   def available_assistants
     %w[
       business_operation
@@ -153,7 +155,7 @@ class Organization < ApplicationRecord
     [
       tenant_name,
       Rails.application.secret_key_base,
-      value,
+      value
     ].join
   end
 
