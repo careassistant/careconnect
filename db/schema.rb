@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
+ActiveRecord::Schema[8.0].define(version: 2026_05_08_235546) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -158,8 +158,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
     t.text "agent"
     t.bigint "parent_id"
     t.integer "status", default: 0
+    t.jsonb "ai_session", default: {}, null: false
     t.index ["account_id"], name: "index_assistant_chats_on_account_id"
     t.index ["agent"], name: "index_assistant_chats_on_agent"
+    t.index ["ai_session"], name: "index_assistant_chats_on_ai_session", using: :gin
     t.index ["assistant_ai_model_id"], name: "index_assistant_chats_on_assistant_ai_model_id"
     t.index ["parent_id"], name: "index_assistant_chats_on_parent_id"
     t.index ["status"], name: "index_assistant_chats_on_status"
