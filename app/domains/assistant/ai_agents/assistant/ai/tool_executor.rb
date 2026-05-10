@@ -16,6 +16,11 @@ module Assistant
       rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
         Result.new(ok: false, error: e.message)
       end
+
+      def start_walk_in_session(customer:, provider:, services:)
+        payload = SessionOrchestrator.start!(customer: customer, provider: provider, services: services)
+        Result.new(ok: true, payload: payload)
+      end
     end
   end
 end

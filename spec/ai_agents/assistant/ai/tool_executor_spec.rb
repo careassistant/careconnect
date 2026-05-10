@@ -45,4 +45,29 @@ RSpec.describe Assistant::AI::ToolExecutor do
       expect(described_class.new(ok: nil).ok?).to be false
     end
   end
+
+  describe "#start_walk_in_session" do
+    let(:customer) { create(:customer_record) }
+    let(:provider) { create(:provider_profile) }
+    let(:service)  { create(:catalog_service, name: "Haircut", price: 250) }
+
+    it "delegates to SessionOrchestrator.start! and returns Result(ok: true)" do
+      result = described_class.run(:start_walk_in_session,
+        customer: customer, provider: provider, services: [service])
+      expect(result.ok?).to be true
+      expect(result.payload[:order]).to be_persisted
+      expect(result.payload[:event]).to be_persisted
+      expect(result.payload[:customer]).to eq(customer)
+    end
+
+    it "wraps RecordInvalid raised by SessionOrchestrator as Result(ok: false)" do
+      allow(Assistant::AI::SessionOrchestrator).to receive(:start!).and_raise(
+        ActiveRecord::RecordInvalid.new(Commerce::Order.new)
+      )
+      result = described_class.run(:start_walk_in_session,
+        customer: customer, provider: provider, services: [service])
+      expect(result.ok?).to be false
+      expect(result.error).to be_a(String)
+    end
+  end
 end
