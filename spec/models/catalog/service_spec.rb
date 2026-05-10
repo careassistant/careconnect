@@ -5,6 +5,26 @@ require "rails_helper"
 RSpec.describe Catalog::Service, type: :model do
   subject(:service) { build(:catalog_service) }
 
+  describe ".search" do
+    it "matches by exact code" do
+      target = create(:catalog_service)
+      _other = create(:catalog_service)
+      expect(described_class.search(target.code)).to include(target)
+    end
+
+    it "matches by case-insensitive partial name" do
+      target = create(:catalog_service, name: "General Consultation")
+      other  = create(:catalog_service, name: "Blood Test Panel")
+      expect(described_class.search("consultation")).to include(target)
+      expect(described_class.search("consultation")).not_to include(other)
+    end
+
+    it "returns none for empty query" do
+      create(:catalog_service)
+      expect(described_class.search("")).to be_empty
+    end
+  end
+
   describe "validations" do
     it { is_expected.to be_valid }
 

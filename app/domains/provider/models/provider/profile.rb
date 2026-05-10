@@ -59,6 +59,15 @@ module Provider
         :in_progress_queue
       ]
 
+    scope :search,
+      lambda { |query|
+        q = query.to_s.strip
+        return none if q.empty?
+
+        sql_like = "%#{sanitize_sql_like(q)}%"
+        where(code: q).or(where("name ILIKE ?", sql_like))
+      }
+
     alias_method :bookings, :events
 
     def availability
