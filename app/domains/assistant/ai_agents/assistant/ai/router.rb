@@ -3,8 +3,10 @@
 module Assistant
   module AI
     class Router
-      # Wired up incrementally as agents land. Empty initially.
-      TASK_MAP = {}.freeze
+      # Wired up incrementally as agents land. Other intents land in Plans 2-4.
+      TASK_MAP = {
+        walk_in_session: Agents::WalkInSessionAgent
+      }.freeze
 
       def initialize(chat)
         @chat    = chat

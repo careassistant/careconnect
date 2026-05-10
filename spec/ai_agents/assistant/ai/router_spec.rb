@@ -38,13 +38,13 @@ RSpec.describe Assistant::AI::Router do
     end
   end
 
-  describe "#route — single intent with empty TASK_MAP" do
+  describe "#route — single intent with unregistered intent" do
     before do
       allow(Assistant::AI::IntentClassifier).to receive(:classify)
-        .and_return(intent: :walk_in_session)
+        .and_return(intent: :unknown_intent)
     end
 
-    it "falls back to OutOfScope (no agent registered yet)" do
+    it "falls back to OutOfScope (no agent registered for intent)" do
       expect(Assistant::AI::Broadcaster).to receive(:assistant)
         .with(chat, Assistant::AI::OutOfScope.respond("anything"))
       described_class.new(chat).route("start a haircut session for Juan to John")
@@ -52,8 +52,38 @@ RSpec.describe Assistant::AI::Router do
   end
 
   describe "TASK_MAP" do
-    it "is empty initially (agents wired in their own tasks)" do
-      expect(described_class::TASK_MAP).to eq({})
+    it "contains the wired single-intent agents" do
+      expect(described_class::TASK_MAP).to eq(walk_in_session: Assistant::AI::Agents::WalkInSessionAgent)
+    end
+  end
+
+  describe "#route — walk_in_session wired" do
+    let!(:provider) { create(:provider_profile, name: "John Santos") }
+    let!(:service)  { create(:catalog_service, name: "Haircut", price: Money.new(250_00)) }
+    let!(:customer) { create(:customer_record, name: "Juan Dela Cruz") }
+
+    before do
+      allow(Assistant::AI::IntentClassifier).to receive(:classify).and_return(intent: :walk_in_session)
+      allow(Assistant::AI::FieldExtractor).to receive(:extract_session_fields)
+        .and_return(customer_name: "Juan", service_names: ["haircut"], provider_name: "John")
+    end
+
+    it "broadcasts the confirmation prompt and saves active_agent" do
+      described_class.new(chat).route("start a haircut session for Juan to John")
+
+      msg = chat.reload.assistant_messages.last
+      expect(msg.content).to match(/reply yes/i)
+      expect(chat.ai_session["active_agent"]).to eq("walk_in_session")
+      expect(chat.ai_session["agent_state"]["state"]).to eq("confirming")
+    end
+
+    it "executes ToolExecutor on yes confirmation" do
+      described_class.new(chat).route("start a haircut session for Juan to John")
+      expect {
+        described_class.new(chat.reload).route("yes")
+      }.to change(Commerce::Order, :count).by(1)
+
+      expect(chat.reload.ai_session).to eq({})
     end
   end
 
