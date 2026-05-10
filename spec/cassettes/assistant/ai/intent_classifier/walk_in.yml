@@ -1,0 +1,86 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user message into one or more intents from this list:\ncreate_customer
+        | update_customer | find_customer | queue_customer | walk_in_session | finish_session
+        | add_order | remove_order | issue_invoice | out_of_scope\n\nSingle intent:
+        return { \"intent\": \"<value>\" }\nMultiple intents: return { \"intent\":
+        \"multi\", \"intents\": [\"<value>\", \"<value>\"] }\nOut of scope (delete,
+        export, payment capture, etc.): { \"intent\": \"out_of_scope\" }\n\nRespond
+        with JSON only.\n"},{"role":"user","content":"start a haircut session for
+        Juan to John"}],"stream":false}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Sun, 10 May 2026 12:19:27 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e11d4-0245-75da-8bc0-37b7306a0ee6'
+      X-Kong-Request-Id:
+      - '019e11d4-0245-75da-8bc0-37b7306a0ee6'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999692'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '156'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3998'
+      X-Envoy-Upstream-Service-Time:
+      - '225'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '226'
+      X-Kong-Proxy-Latency:
+      - '22'
+      Set-Cookie:
+      - __cf_bm=Pf_L6ytiQ09m4nlmyG4zKbFlZvsG55DVL1vHuTjuua8-1778415567.3073258-1.0.1.1-QuIU1Z7KWKNGozEccfyYxU3V48E0hFVp7LC1ReUxQ.BWUXAsbCZdqM6edtIaAJEkRDi2ZocLTuOB.kMD3hrgeOuE54RqFeVXW3_LWKzyWMoSlB8SkJvPA5v1_uPKigoA;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 10 May 2026 12:49:27
+        GMT
+      - _cfuvid=B4hyl57zxrqF9vxxj4JXmGWJfV5Wo9iFlWeEzn9.6sM-1778415567.3073258-1.0.1.1-ZgZhQLfBMHBTPxG4LV8CDhFXF_Bvqu3a92TLeO__.4c;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9f98e46fab0adf9d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"4894676ab66649e8a5401f3948ffce39","created":1778415567,"model":"mistral-small-latest","usage":{"prompt_tokens":140,"total_tokens":156,"completion_tokens":16,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"```json\n{\n  \"intent\":
+        \"walk_in_session\"\n}\n```"}}]}'
+  recorded_at: Sun, 10 May 2026 12:19:27 GMT
+recorded_with: VCR 6.3.1
