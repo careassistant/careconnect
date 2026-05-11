@@ -70,4 +70,19 @@ RSpec.describe Assistant::AI::ToolExecutor do
       expect(result.error).to be_a(String)
     end
   end
+
+  describe "#create_customer" do
+    it "creates a Customer::Record and returns it as payload" do
+      result = described_class.run(:create_customer, name: "Juan Dela Cruz")
+      expect(result.ok?).to be true
+      expect(result.payload).to be_a(Customer::Record)
+      expect(result.payload.full_name).to eq("Juan Dela Cruz")
+    end
+
+    it "wraps RecordInvalid as Result(ok: false) when the email is invalid" do
+      result = described_class.run(:create_customer, name: "Juan", email: "not-an-email")
+      expect(result.ok?).to be false
+      expect(result.error).to be_a(String)
+    end
+  end
 end

@@ -15,4 +15,15 @@ RSpec.describe Assistant::AI::FieldExtractor do
       expect(result[:provider_name]).to match(/john/i)
     end
   end
+
+  describe ".extract_customer_fields (VCR — record manually)" do
+    it "extracts full_name and contact_number when provided",
+       vcr: { cassette_name: "assistant/ai/field_extractor/customer_create" } do
+      result = described_class.extract_customer_fields(
+        "create a new customer Juan Dela Cruz, phone +639171234567"
+      )
+      expect(result[:full_name]).to match(/juan/i)
+      expect(result[:contact_number]).to match(/9171234567|639171234567/)
+    end
+  end
 end

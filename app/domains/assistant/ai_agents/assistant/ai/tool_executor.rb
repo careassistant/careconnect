@@ -21,6 +21,11 @@ module Assistant
         payload = SessionOrchestrator.start!(customer: customer, provider: provider, services: services)
         Result.new(ok: true, payload: payload)
       end
+
+      def create_customer(**attrs)
+        record = Customer::Record.create!(attrs)
+        Result.new(ok: true, payload: record)
+      end
     end
   end
 end

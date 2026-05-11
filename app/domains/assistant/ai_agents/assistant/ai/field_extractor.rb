@@ -20,6 +20,18 @@ module Assistant
           required: false
       end
 
+      class CustomerCreateSchema < RubyLLM::Schema
+        string :full_name,
+          description: "Full name of the customer to create. Example: 'Juan Dela Cruz'.",
+          required: false
+        string :contact_number,
+          description: "Customer phone number if explicitly provided (digits, may include +country code and dashes).",
+          required: false
+        string :email,
+          description: "Customer email address if explicitly provided.",
+          required: false
+      end
+
       SYSTEM_PROMPT = <<~PROMPT
         You extract structured fields from a service-industry booking request
         (salon, barbershop, spa). The user message is a free-text command from
@@ -56,6 +68,31 @@ module Assistant
         end
 
         data
+      rescue JSON::ParserError
+        {}
+      end
+
+      def self.extract_customer_fields(user_message)
+        chat = RubyLLM.chat(
+          model: "mistral-small-latest",
+          provider: :mistral,
+          assume_model_exists: true
+        )
+        chat.add_message(role: :system, content: <<~PROMPT)
+          You extract fields from a request to create a new customer record at a
+          salon/barbershop/spa. The user message is from staff describing the
+          customer's name and optionally contact details.
+
+          Extract:
+            - full_name: the customer's name
+            - contact_number: phone if mentioned (any format)
+            - email: email if mentioned
+
+          Only include fields explicitly present in the message.
+        PROMPT
+        raw  = chat.with_schema(CustomerCreateSchema).ask(user_message).content
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
       rescue JSON::ParserError
         {}
       end

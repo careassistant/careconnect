@@ -5,6 +5,7 @@ module Assistant
     class Router
       # Wired up incrementally as agents land. Other intents land in Plans 2-4.
       TASK_MAP = {
+        create_customer: Agents::CreateCustomerAgent,
         walk_in_session: Agents::WalkInSessionAgent
       }.freeze
 

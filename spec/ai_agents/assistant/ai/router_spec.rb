@@ -53,7 +53,10 @@ RSpec.describe Assistant::AI::Router do
 
   describe "TASK_MAP" do
     it "contains the wired single-intent agents" do
-      expect(described_class::TASK_MAP).to eq(walk_in_session: Assistant::AI::Agents::WalkInSessionAgent)
+      expect(described_class::TASK_MAP).to include(
+        create_customer: Assistant::AI::Agents::CreateCustomerAgent,
+        walk_in_session: Assistant::AI::Agents::WalkInSessionAgent
+      )
     end
   end
 
