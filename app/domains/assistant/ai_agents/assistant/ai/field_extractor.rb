@@ -4,18 +4,36 @@ module Assistant
   module AI
     module FieldExtractor
       class SessionSchema < RubyLLM::Schema
-        string :customer_name, description: "Full name of the customer mentioned in the message", required: false
-        string :customer_code, description: "Customer code (e.g. C-ABC, CXYZ) if mentioned", required: false
-        array :service_names, description: "List of services requested (e.g. haircut, massage)", required: false do
+        string :customer_name,
+          description: "Full name of the customer who will receive the service. Examples: 'Juan Dela Cruz', 'Maria'.",
+          required: false
+        string :customer_code,
+          description: "Customer code if explicitly mentioned in the message (e.g. C-ABC, CXYZ).",
+          required: false
+        array :service_names,
+          description: "List of services or treatments mentioned in the message. Examples: 'haircut', 'massage', 'manicure', 'hair color', 'pedicure'. Always extract these even if only one is mentioned.",
+          required: false do
           string :service
         end
-        string :provider_name, description: "Name of the provider/staff member mentioned", required: false
+        string :provider_name,
+          description: "Full or partial name of the staff member, barber, masseuse, or provider who will perform the service. Examples: 'John', 'John Santos'.",
+          required: false
       end
 
       SYSTEM_PROMPT = <<~PROMPT
-        Extract session booking fields from the user message.
-        Return only the fields that are explicitly mentioned.
-        Leave fields empty if they are not mentioned in the message.
+        You extract structured fields from a service-industry booking request
+        (salon, barbershop, spa). The user message is a free-text command from
+        staff to book a session for a customer.
+
+        Identify and extract:
+          - customer_name: who is being served
+          - service_names: ALL services or treatments mentioned (haircut, massage,
+            manicure, hair color, etc.). Even one service must be returned as an
+            array element.
+          - provider_name: the staff member who will perform the service
+          - customer_code: a code like C-ABC if explicitly written in the message
+
+        Only include fields that are present in the message. Do not invent data.
       PROMPT
 
       def self.extract_session_fields(user_message)

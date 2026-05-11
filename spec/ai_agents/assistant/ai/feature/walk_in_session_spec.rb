@@ -23,16 +23,29 @@ RSpec.describe "v2 — walk-in session end-to-end", type: :feature do
     Assistant::ChatAskJob.new.perform(account.id, "message" => message)
   end
 
+  # ChatAskJob uses Assistant::ChatAI.find_or_create_by!(account: account) — a STI
+  # subclass of Assistant::Chat. Querying via Assistant::Chat would return a
+  # different (type=nil) row.
   def chat
-    Assistant::Chat.find_or_create_by!(account: account)
+    Assistant::ChatAI.find_or_create_by!(account: account)
   end
 
+  # v1's Assistant::Message::TransientSystemMessage stores assistant-role
+  # messages whose content is a JSON envelope ({"transient_system_messages":...}).
+  # The v2 Router emits plain text via Broadcaster. Filter to user-facing replies.
   def last_assistant_message
-    chat.assistant_messages.reorder(created_at: :desc).first
+    chat.assistant_messages
+        .where(role: "assistant")
+        .where.not("content LIKE ?", '{"transient_system_messages%')
+        .reorder(created_at: :desc)
+        .first
   end
 
   it "creates a customer, starts session, on confirmation",
      vcr: { cassette_name: "assistant/ai/feature/walk_in_session" } do
+    # Sanity-check the v2 flag is actually live before driving the job.
+    expect(Organization.current.care_connect_v2?).to eq(true)
+
     # Turn 1: free-text walk-in request
     perform_message("start a haircut session with Juan Dela Cruz for John")
     expect(last_assistant_message.content).to include("Juan Dela Cruz", "Haircut", "John Santos")

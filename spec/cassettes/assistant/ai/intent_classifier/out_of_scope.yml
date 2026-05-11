@@ -6,13 +6,26 @@ http_interactions:
     body:
       encoding: UTF-8
       string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
-        the user message into one or more intents from this list:\ncreate_customer
-        | update_customer | find_customer | queue_customer | walk_in_session | finish_session
-        | add_order | remove_order | issue_invoice | out_of_scope\n\nSingle intent:
-        return { \"intent\": \"<value>\" }\nMultiple intents: return { \"intent\":
-        \"multi\", \"intents\": [\"<value>\", \"<value>\"] }\nOut of scope (delete,
-        export, payment capture, etc.): { \"intent\": \"out_of_scope\" }\n\nRespond
-        with JSON only.\n"},{"role":"user","content":"delete customer C-JDC permanently"}],"stream":false}'
+        a staff message at a salon, barbershop, or spa into one or more\nintents from
+        this list:\ncreate_customer | update_customer | find_customer | queue_customer
+        | walk_in_session | finish_session | add_order | remove_order | issue_invoice
+        | out_of_scope\n\nIntent semantics:\n  - walk_in_session: starting a service
+        session for a walk-in customer.\n    Implies auto-creating the customer record
+        if they are new. Phrases\n    like \"start a haircut session for Juan\" or
+        \"start session with Maria\n    for John\" are SINGLE walk_in_session intents
+        — not multi.\n  - create_customer: explicit customer creation only (no session).\n    Phrases
+        like \"create a customer named Juan\" or \"register Maria as a\n    new customer\".
+        Do NOT classify as create_customer when a session is\n    being started in
+        the same message.\n  - queue_customer: add a customer to the waiting list
+        without starting\n    the session yet.\n  - finish_session: end a currently-running
+        session.\n  - add_order / remove_order: modify an existing order.\n  - issue_invoice:
+        generate an invoice for an order.\n  - find_customer / update_customer: look
+        up or edit a customer.\n  - out_of_scope: delete records, export data, capture
+        payment, refunds.\n\nSingle intent: return { \"intent\": \"<value>\" }\nMultiple
+        intents (truly independent operations in one message):\n  return { \"intent\":
+        \"multi\", \"intents\": [\"<value>\", \"<value>\"] }\nOut of scope: { \"intent\":
+        \"out_of_scope\" }\n\nOutput raw JSON only. Do NOT wrap in markdown code fences.\n"},{"role":"user","content":"delete
+        customer C-JDC permanently"}],"stream":false}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -30,7 +43,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 10 May 2026 12:38:35 GMT
+      - Mon, 11 May 2026 01:00:51 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -38,34 +51,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e11e5-878e-71d1-a4fe-9322980bf857'
+      - '019e148d-17c9-7701-8983-d55328f6e20c'
       X-Kong-Request-Id:
-      - '019e11e5-878e-71d1-a4fe-9322980bf857'
+      - '019e148d-17c9-7701-8983-d55328f6e20c'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3999774'
+      - '3999618'
       X-Ratelimit-Tokens-Query-Cost:
-      - '40'
+      - '382'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3996'
+      - '3999'
       X-Envoy-Upstream-Service-Time:
-      - '214'
+      - '259'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '215'
+      - '259'
       X-Kong-Proxy-Latency:
-      - '15'
+      - '12'
       Set-Cookie:
-      - __cf_bm=ulL.KZSBZFTWriOWMMwnRZWwFPkWfHOhzxUbix4kTqs-1778416715.5401247-1.0.1.1-oEQxtPMpeMwcQ8Bd0qPwrsOsOnwxXpSvlKwx6O027T_lRr_lgzjsfZXWD8VFF4TZcLn.wBB.SfFZc6Y9K_9tGyrVgUaMPa7xvRkIiNeH3ijDLEQYAW61dfiMTP6_Q5mp;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 10 May 2026 13:08:35
+      - __cf_bm=2BVCuUL9eavdhmlwO3szOMBaBvQgvTu2hU4dV8p2_3g-1778461251.4083216-1.0.1.1-dGx8th1ZRx6ixRmlWJ0kqPZr3Gy4hHKy_P1o27MiH6gZe3mB6UxBvyVmO7jyt.mXoxCPCE5KxPL8rnoQd15SNXai9bdaxsU0ODrTuy0SPQfJuAgySfRrSTThihK8AAhw;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 11 May 2026 01:30:51
         GMT
-      - _cfuvid=Lr0UpV4SODOGFzV4zZqFjmvSt5ZfkwLlqrSCiR5tkB8-1778416715.5401247-1.0.1.1-_gt7A0EmjTgfaD5XH3JX193COM8RsWZkbDjM9xHYROU;
+      - _cfuvid=aqadvHE7C6JpUUWsVfo7yHMQgZ1CfHkjUZb4eda63vg-1778461251.4083216-1.0.1.1-VAMz5PJ1Rui6DOoz3cxlkQJXqs8mQhHPif8yXeLpuro;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -74,12 +87,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9f9900781ac96ceb-HKG
+      - 9f9d3fc54ffb5dd5-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"573a4422295c40a9b34c68ce561fd5b8","created":1778416715,"model":"mistral-small-latest","usage":{"prompt_tokens":137,"total_tokens":152,"completion_tokens":15,"prompt_tokens_details":{"cached_tokens":112}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"```json\n{
-        \"intent\": \"out_of_scope\" }\n```"}}]}'
-  recorded_at: Sun, 10 May 2026 12:38:36 GMT
+      string: '{"id":"213acdd73e3f40bdac76c238d64227c9","created":1778461251,"model":"mistral-small-latest","usage":{"prompt_tokens":373,"total_tokens":382,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"intent\":
+        \"out_of_scope\"}"}}]}'
+  recorded_at: Mon, 11 May 2026 01:00:51 GMT
 recorded_with: VCR 6.3.1

@@ -24,6 +24,16 @@ RSpec.describe Assistant::AI::IntentClassifier, type: :llm_chat do
     it "degrades JSON parse errors to :out_of_scope" do
       expect(described_class.parse("not json at all")).to eq(intent: :out_of_scope)
     end
+
+    it "strips markdown code fences before parsing" do
+      fenced = "```json\n{\"intent\":\"walk_in_session\"}\n```"
+      expect(described_class.parse(fenced)).to eq(intent: :walk_in_session)
+    end
+
+    it "strips bare ``` fences without a language tag" do
+      fenced = "```\n{\"intent\":\"create_customer\"}\n```"
+      expect(described_class.parse(fenced)).to eq(intent: :create_customer)
+    end
   end
 
   describe ".classify (VCR — record manually)" do

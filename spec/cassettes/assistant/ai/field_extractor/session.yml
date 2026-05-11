@@ -5,15 +5,25 @@ http_interactions:
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Extract
-        session booking fields from the user message.\nReturn only the fields that
-        are explicitly mentioned.\nLeave fields empty if they are not mentioned in
-        the message.\n"},{"role":"user","content":"start a haircut session for Juan
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+        extract structured fields from a service-industry booking request\n(salon,
+        barbershop, spa). The user message is a free-text command from\nstaff to book
+        a session for a customer.\n\nIdentify and extract:\n  - customer_name: who
+        is being served\n  - service_names: ALL services or treatments mentioned (haircut,
+        massage,\n    manicure, hair color, etc.). Even one service must be returned
+        as an\n    array element.\n  - provider_name: the staff member who will perform
+        the service\n  - customer_code: a code like C-ABC if explicitly written in
+        the message\n\nOnly include fields that are present in the message. Do not
+        invent data.\n"},{"role":"user","content":"start a haircut session for Juan
         Dela Cruz to John"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__AI__FieldExtractor__SessionSchema","schema":{"type":"object","properties":{"customer_name":{"type":"string","description":"Full
-        name of the customer mentioned in the message"},"customer_code":{"type":"string","description":"Customer
-        code (e.g. C-ABC, CXYZ) if mentioned"},"service_names":{"type":"array","description":"List
-        of services requested (e.g. haircut, massage)","items":{"type":"string"}},"provider_name":{"type":"string","description":"Name
-        of the provider/staff member mentioned"}},"required":[],"additionalProperties":false},"strict":true}}}'
+        name of the customer who will receive the service. Examples: ''Juan Dela Cruz'',
+        ''Maria''."},"customer_code":{"type":"string","description":"Customer code
+        if explicitly mentioned in the message (e.g. C-ABC, CXYZ)."},"service_names":{"type":"array","description":"List
+        of services or treatments mentioned in the message. Examples: ''haircut'',
+        ''massage'', ''manicure'', ''hair color'', ''pedicure''. Always extract these
+        even if only one is mentioned.","items":{"type":"string"}},"provider_name":{"type":"string","description":"Full
+        or partial name of the staff member, barber, masseuse, or provider who will
+        perform the service. Examples: ''John'', ''John Santos''."}},"required":[],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -31,7 +41,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 10 May 2026 12:38:30 GMT
+      - Sun, 10 May 2026 13:00:15 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -39,34 +49,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e11e5-7088-75f5-8979-ffe7c1e20a3e'
+      - '019e11f9-5c4e-7f12-b085-543d6480f22f'
       X-Kong-Request-Id:
-      - '019e11e5-7088-75f5-8979-ffe7c1e20a3e'
+      - '019e11f9-5c4e-7f12-b085-543d6480f22f'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3999854'
+      - '3999815'
       X-Ratelimit-Tokens-Query-Cost:
-      - '35'
+      - '185'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3998'
+      - '3999'
       X-Envoy-Upstream-Service-Time:
-      - '254'
+      - '323'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '256'
+      - '324'
       X-Kong-Proxy-Latency:
-      - '11'
+      - '12'
       Set-Cookie:
-      - __cf_bm=73t4Ujwem68QZViQyQcN3kqL1QGhNObgjueqhV9ZHZM-1778416709.6289272-1.0.1.1-dnYOP5rP8V8jby.aWzPAVx24WCKaEp0S0TzyqWLltgxg0sAzW84ASluJzAjKf9uwoEObUApwh5sgGEua8ZipvY8ZNfQibnUdZPC9n31QPHATWVklvf4bFS12Mu2EQfz0;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 10 May 2026 13:08:30
+      - __cf_bm=mxp60eEyfEI8CnlooIeew3llhV0cnU5uBZw_VNUCPO8-1778418015.1775427-1.0.1.1-ygHPWvMt5lqRwc6sk3nncktwYyCRnZN7KQ7GHRNhjZQ3WzzXbq3r1aI2HFmsFLUfUd27VuVc18VfWdQG0pPC4z.YoTgSbzehpH.xnVMtVzV8g08VT8vgZgWKNy912R22;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 10 May 2026 13:30:15
         GMT
-      - _cfuvid=lgmcgTRKPBWVuOoGTzftAlw7Y6jxnllLyJ7LRuXQUxE-1778416709.6289272-1.0.1.1-hkaCDiUtJHlXZeb2QEzZT1jpQqJIUcL6HNFwCELxlb8;
+      - _cfuvid=wa3_lpfynClyY4SdGtZ1LBzb8uVCbVOOqd0_JDsfPis-1778418015.1775427-1.0.1.1-AqgBoyhyzEVtKx.UhVs5nVJNYHNDuj_nP8hO1H6HrAI;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -75,12 +85,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9f990053291afec5-MNL
+      - 9f992032d9adfedd-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"e7add4f9a50e4d2482261e67cc9118e1","created":1778416709,"model":"mistral-small-latest","usage":{"prompt_tokens":47,"total_tokens":65,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":30}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"customer_name\":
-        \"Juan Dela Cruz\", \"provider_name\": \"John\"}"}}]}'
-  recorded_at: Sun, 10 May 2026 12:38:30 GMT
+      string: '{"id":"98886a4b90734d65bd863b3d195cdc1d","created":1778418015,"model":"mistral-small-latest","usage":{"prompt_tokens":159,"total_tokens":185,"completion_tokens":26,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"customer_name\":
+        \"Juan Dela Cruz\", \"service_names\": [\"haircut\"], \"provider_name\": \"John\"}"}}]}'
+  recorded_at: Sun, 10 May 2026 13:00:15 GMT
 recorded_with: VCR 6.3.1
