@@ -6,7 +6,7 @@ module Assistant
       class QueueCustomerAgent < Assistant::BaseAgent
         def advance(user_message)
           case @state
-          when :resolving  then resolve_and_confirm(user_message)
+          when :resolving then resolve_and_confirm(user_message)
           when :confirming then handle_confirmation(user_message)
           else
             raise "QueueCustomerAgent in unexpected state: #{@state.inspect}"
@@ -21,26 +21,26 @@ module Assistant
           @provider  = resolve_provider
 
           @state = :confirming
-          { reply: confirmation_summary, agent_state: serialize }
+          {reply: confirmation_summary, agent_state: serialize}
         end
 
         def handle_confirmation(user_message)
           if affirmative?(user_message)
             @state = :done
             {
-              action:  :enqueue_customer,
-              params:  {
+              action: :enqueue_customer,
+              params: {
                 customer: Customer::Record.find(@customer[:id]),
                 provider: Provider::Profile.find(@provider[:id])
               },
-              done:    true,
+              done: true,
               summary: "#{@customer[:full_name]} queued with #{@provider[:full_name]}."
             }
           elsif negative?(user_message)
             @state = :resolving
-            { reply: "Okay, what should I change?", agent_state: serialize }
+            {reply: "Okay, what should I change?", agent_state: serialize}
           else
-            { reply: "I didn't catch that — reply yes or no.", agent_state: serialize }
+            {reply: "I didn't catch that — reply yes or no.", agent_state: serialize}
           end
         end
 
@@ -51,7 +51,7 @@ module Assistant
           name = @collected[:customer_name].to_s.strip
           if name.empty?
             raise NeedsClarification.new(
-              reply:       "Which customer? Give a code or a name.",
+              reply: "Which customer? Give a code or a name.",
               agent_state: serialize
             )
           end
@@ -63,7 +63,7 @@ module Assistant
           rec = Customer::Record.find_by(code: code)
           unless rec
             raise NeedsClarification.new(
-              reply:       "No customer with code #{code}.",
+              reply: "No customer with code #{code}.",
               agent_state: serialize
             )
           end
@@ -76,14 +76,14 @@ module Assistant
           case results.size
           when 0
             raise NeedsClarification.new(
-              reply:       "No customer matching '#{name}'.",
+              reply: "No customer matching '#{name}'.",
               agent_state: serialize
             )
           when 1
             serialize_customer(results.first)
           else
             raise NeedsClarification.new(
-              reply:       "Which customer? (multiple found)\n" +
+              reply: "Which customer? (multiple found)\n" +
                              results.each_with_index.map { |r, i| "  #{i + 1}. #{r.full_name} (#{r.code})" }.join("\n"),
               agent_state: serialize
             )
@@ -94,7 +94,7 @@ module Assistant
           name = @collected[:provider_name].to_s.strip
           if name.empty?
             raise NeedsClarification.new(
-              reply:       "Which provider/staff should they be queued with?",
+              reply: "Which provider/staff should they be queued with?",
               agent_state: serialize
             )
           end
@@ -103,18 +103,23 @@ module Assistant
           case results.size
           when 0
             raise NeedsClarification.new(
-              reply:       "No provider matching '#{name}'.",
+              reply: "No provider matching '#{name}'.",
               agent_state: serialize
             )
           when 1
-            { id: results.first.id, full_name: results.first.full_name }
+            {id: results.first.id, full_name: results.first.full_name}
           else
             raise NeedsClarification.new(
-              reply:       "Which provider/staff?\n" +
+              reply: "Which provider/staff?\n" +
                              results.each_with_index.map { |r, i| "  #{i + 1}. #{r.full_name}" }.join("\n"),
               agent_state: serialize
             )
           end
+        end
+
+        def resolve_entities!
+          @customer = resolve_customer
+          @provider = resolve_provider
         end
 
         def confirmation_summary
@@ -128,7 +133,7 @@ module Assistant
         end
 
         def serialize_customer(record)
-          { id: record.id, code: record.code, full_name: record.full_name }
+          {id: record.id, code: record.code, full_name: record.full_name}
         end
 
         def restore(state)
@@ -137,7 +142,7 @@ module Assistant
         end
 
         def extra_serialize
-          { customer: @customer, provider: @provider }
+          {customer: @customer, provider: @provider}
         end
       end
     end

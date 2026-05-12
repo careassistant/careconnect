@@ -1,0 +1,99 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+        break a multi-intent staff message at a salon/barbershop/spa\ninto an ordered
+        list of discrete tasks. Each task names one of the\nknown intents and includes
+        whatever fields are mentioned in the\nmessage.\n\nKnown intents (use ONLY
+        these — drop anything else):\nqueue_customer, walk_in_session\n\nFor each
+        task, return a flat object with:\n  - agent: the intent name (string, from
+        the list above)\n  - customer_name: customer''s name for that task (if mentioned)\n  -
+        full_name: customer full name for create_customer tasks (if mentioned)\n  -
+        provider_name: staff member name (if mentioned)\n  - service_names: array
+        of services for walk_in_session (if mentioned)\n  - customer_code: code like
+        C-ABC (if mentioned)\n  - item_name: product/service name for add_order/remove_order\n  -
+        item_kind: \"service\" or \"product\" for add_order\n  - quantity: how many
+        for add_order (default 1)\n  - attribute: which field to change for update_customer\n  -
+        value: new field value for update_customer\n  - session_code: session/queue
+        code for finish_session\n\nOnly include fields that are explicitly mentioned
+        for that task.\nReturn tasks in execution order — earlier tasks first.\nOutput
+        raw JSON only. Do NOT wrap in markdown code fences.\n"},{"role":"user","content":"queue
+        Juan and start Maria''s haircut session with John"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__AI__PlannerDecomposer__PlanSchema","schema":{"type":"object","properties":{"tasks":{"type":"array","description":"Ordered
+        list of tasks to perform.","items":{"type":"object","properties":{"agent":{"type":"string","description":"Intent
+        name. Must be one of the supported v2 intents."},"customer_name":{"type":"string"},"customer_code":{"type":"string"},"full_name":{"type":"string"},"contact_number":{"type":"string"},"email":{"type":"string"},"service_names":{"type":"array","items":{"type":"string"}},"provider_name":{"type":"string"},"attribute":{"type":"string"},"value":{"type":"string"},"item_name":{"type":"string"},"item_kind":{"type":"string"},"quantity":{"type":"string"},"order_id":{"type":"string"},"session_code":{"type":"string"}},"required":["agent"],"additionalProperties":false}}},"required":["tasks"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 12 May 2026 09:03:17 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e1b6d-20d6-7094-979b-c90afd7fdba9'
+      X-Kong-Request-Id:
+      - '019e1b6d-20d6-7094-979b-c90afd7fdba9'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999644'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '356'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '524'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '524'
+      X-Kong-Proxy-Latency:
+      - '14'
+      Set-Cookie:
+      - __cf_bm=O1H7z4s6jZgpePbssFKC.OnwjGDMLiKWRAVy22k5nxg-1778576597.0471008-1.0.1.1-SkCxWygJwaaF5OFl8IEba.yH9auL5dFEcqy3wA_9tCbkFg3gbp2MOL99SP0M8QyBAaHJgvrxpHES74yRKMMmvSW8GfhDvXkuWLnbWxGdsnHWFjIO_w12vQuQ1b3.v97k;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 12
+        May 2026 09:33:17 GMT
+      - _cfuvid=D01fpIrIsdMal6KnjDzMBRqTBcUtywbpuEl7c290ZKY-1778576597.0471008-1.0.1.1-gJLF1Psd5Z.q.9vOxbkXizFNf6jVHK3LQ.OflzprU8E;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9fa83fd38f6bcc15-CEB
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"97a6ac6a3da244eeaf6705196c635e8f","created":1778576597,"model":"mistral-small-latest","usage":{"prompt_tokens":298,"total_tokens":356,"completion_tokens":58,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"tasks\":
+        [{\"agent\": \"queue_customer\", \"customer_name\": \"Juan\"}, {\"agent\":
+        \"walk_in_session\", \"customer_name\": \"Maria\", \"provider_name\": \"John\",
+        \"item_name\": \"haircut\", \"item_kind\": \"service\"}]}"}}]}'
+  recorded_at: Tue, 12 May 2026 09:03:17 GMT
+recorded_with: VCR 6.3.1

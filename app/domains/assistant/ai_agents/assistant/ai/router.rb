@@ -24,8 +24,8 @@ module Assistant
       def route(user_message)
         assert_tenant!
 
-        # Phase 6 (Plan 4): return Planner.new(@chat).resume(user_message) if @session[:active_plan]
-        return resume_active_agent(user_message) if @session[:active_agent]
+        return Planner.new(@chat).resume(user_message) if @session[:active_plan]
+        return resume_active_agent(user_message)       if @session[:active_agent]
 
         classification = classify(user_message)
         dispatch(classification, user_message)
@@ -53,8 +53,7 @@ module Assistant
       def dispatch(classification, user_message)
         case classification[:intent]
         when :multi
-          # Phase 6 (Plan 4): Planner.new(@chat).plan(user_message, classification[:intents])
-          Broadcaster.assistant(@chat, "Multi-step requests aren't supported yet — try one at a time.")
+          Planner.new(@chat).plan(user_message, classification[:intents])
         when :out_of_scope
           Broadcaster.assistant(@chat, OutOfScope.respond(user_message))
         else

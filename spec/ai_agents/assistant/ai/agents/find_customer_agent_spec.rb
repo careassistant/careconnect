@@ -71,4 +71,18 @@ RSpec.describe Assistant::AI::Agents::FindCustomerAgent do
       }.to raise_error(Assistant::NeedsClarification, /search.+by/i)
     end
   end
+
+  describe "#advance_with_params" do
+    it "executes the lookup immediately without confirmation" do
+      result = described_class.new.advance_with_params(customer_name: "Juan")
+      expect(result[:done]).to be true
+      expect(result[:reply]).to include("Juan Dela Cruz", juan.code)
+    end
+
+    it "raises NeedsClarification with no search criteria" do
+      expect {
+        described_class.new.advance_with_params({})
+      }.to raise_error(Assistant::NeedsClarification)
+    end
+  end
 end

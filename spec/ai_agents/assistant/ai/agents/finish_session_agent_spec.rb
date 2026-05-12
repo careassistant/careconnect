@@ -70,4 +70,20 @@ RSpec.describe Assistant::AI::Agents::FinishSessionAgent do
       }.to raise_error(Assistant::NeedsClarification, /which one|multiple/i)
     end
   end
+
+  describe "#advance_with_params" do
+    it "executes the finish immediately when given a customer code" do
+      event  # build via let!
+      result = described_class.new.advance_with_params(customer_code: customer.code)
+      expect(result[:done]).to be true
+      expect(result[:action]).to eq(:finish_session)
+      expect(result[:params][:event]).to eq(event)
+    end
+
+    it "raises NeedsClarification when no identifier is given" do
+      expect {
+        described_class.new.advance_with_params({})
+      }.to raise_error(Assistant::NeedsClarification)
+    end
+  end
 end

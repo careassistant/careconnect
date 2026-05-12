@@ -124,6 +124,12 @@ module Assistant
           {id: record.id, code: record.code, full_name: record.full_name}
         end
 
+        def resolve_entities!
+          @customer    = resolve_customer
+          @attr_column = resolve_attribute
+          require_value!
+        end
+
         def restore(state)
           @customer    = state[:customer]
           @attr_column = state[:attr_column]&.to_sym

@@ -130,6 +130,11 @@ module Assistant
           MSG
         end
 
+        def resolve_entities!
+          @order = resolve_order
+          @item  = resolve_item_on_order
+        end
+
         def restore(state)
           @order = state[:order]
           @item  = state[:item]

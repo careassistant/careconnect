@@ -134,6 +134,12 @@ module Assistant
           MSG
         end
 
+        def resolve_entities!
+          @order    = resolve_order
+          @item     = resolve_item
+          @quantity = (@collected[:quantity] || 1).to_i
+        end
+
         def restore(state)
           @order    = state[:order]&.transform_keys(&:to_sym)
           @item     = state[:item]&.transform_keys(&:to_sym)

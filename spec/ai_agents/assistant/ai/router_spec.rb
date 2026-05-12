@@ -25,15 +25,19 @@ RSpec.describe Assistant::AI::Router do
     end
   end
 
-  describe "#route — multi intent (Planner not yet wired)" do
+  describe "#route — multi intent (Planner wired — delegates to Planner)" do
     before do
       allow(Assistant::AI::IntentClassifier).to receive(:classify)
         .and_return(intent: :multi, intents: [:walk_in_session, :issue_invoice])
     end
 
-    it "broadcasts a 'not yet supported' reply" do
-      expect(Assistant::AI::Broadcaster).to receive(:assistant)
-        .with(chat, /not.+supported|one at a time/i)
+    it "delegates to Planner" do
+      planner_double = instance_double(Assistant::AI::Planner, plan: nil)
+      expect(Assistant::AI::Planner).to receive(:new).with(chat).and_return(planner_double)
+      expect(planner_double).to receive(:plan).with(
+        "queue Juan and start Maria's session",
+        [:walk_in_session, :issue_invoice]
+      )
       described_class.new(chat).route("queue Juan and start Maria's session")
     end
   end
@@ -119,6 +123,49 @@ RSpec.describe Assistant::AI::Router do
       described_class.new(chat).route("create a customer named Juan")
       expect(chat.reload.ai_session["active_agent"]).to eq("create_customer")
       expect(chat.ai_session["agent_state"]).to include("state" => "resolving")
+    end
+  end
+
+  describe "#route — multi intent (Planner wired)" do
+    let!(:juan) { create(:customer_record, name: "Juan Dela Cruz") }
+    let!(:provider) { create(:provider_profile, name: "John Santos") }
+
+    before do
+      allow(Assistant::AI::IntentClassifier).to receive(:classify)
+        .and_return(intent: :multi, intents: [:queue_customer, :find_customer])
+      allow(Assistant::AI::PlannerDecomposer).to receive(:decompose)
+        .and_return([
+          { agent: :queue_customer, params: { customer_name: "Juan", provider_name: "John" } },
+          { agent: :find_customer,  params: { customer_name: "Juan" } }
+        ])
+    end
+
+    it "stores active_plan and broadcasts the plan summary" do
+      described_class.new(chat).route("queue Juan and find Juan again")
+      plan = chat.reload.ai_session["active_plan"]
+      expect(plan).to be_present
+      expect(plan["awaiting_confirm"]).to eq(true)
+    end
+  end
+
+  describe "#route — resumes active_plan before active_agent" do
+    before do
+      chat.update!(ai_session: {
+        "active_plan" => {
+          "tasks"            => [{ "agent" => "find_customer", "params" => { "customer_name" => "Juan" } }],
+          "current"          => 0,
+          "results"          => [],
+          "awaiting_confirm" => true
+        }
+      })
+    end
+
+    it "calls Planner.resume, not single-agent dispatch" do
+      planner_double = instance_double(Assistant::AI::Planner, resume: nil)
+      expect(Assistant::AI::Planner).to receive(:new).with(chat).and_return(planner_double)
+      expect(planner_double).to receive(:resume).with("yes")
+
+      described_class.new(chat).route("yes")
     end
   end
 end

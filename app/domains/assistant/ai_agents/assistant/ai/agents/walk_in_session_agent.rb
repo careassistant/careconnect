@@ -159,6 +159,12 @@ module Assistant
           "Session started — #{names} for #{@customer[:full_name]}."
         end
 
+        def resolve_entities!
+          @customer = resolve_customer(@collected[:customer_name], @collected[:customer_code])
+          @provider = resolve_provider(@collected[:provider_name])
+          @services = resolve_services(Array(@collected[:service_names]))
+        end
+
         def restore(state)
           @customer = state[:customer]&.transform_keys(&:to_sym)
           @provider = state[:provider]&.transform_keys(&:to_sym)

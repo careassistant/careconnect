@@ -100,6 +100,10 @@ module Assistant
           MSG
         end
 
+        def resolve_entities!
+          @order = resolve_order
+        end
+
         def restore(state)
           @order = state[:order]
         end

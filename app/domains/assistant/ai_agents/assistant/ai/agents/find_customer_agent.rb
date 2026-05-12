@@ -15,6 +15,16 @@ module Assistant
           {reply: format_results(results), done: true, summary: "Lookup complete."}
         end
 
+        def advance_with_params(params)
+          @collected = params.to_h.symbolize_keys
+          query      = build_query
+          raise_missing_query! if query.blank?
+
+          results = Customer::Record.search(query).to_a
+          @state  = :done
+          {reply: format_results(results), done: true, summary: "Lookup complete."}
+        end
+
         private
 
         def build_query

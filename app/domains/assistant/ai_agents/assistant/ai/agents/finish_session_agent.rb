@@ -17,6 +17,19 @@ module Assistant
           }
         end
 
+        def advance_with_params(params)
+          @collected = params.to_h.symbolize_keys
+          event      = resolve_event
+
+          @state = :done
+          {
+            action:  :finish_session,
+            params:  { event: event },
+            done:    true,
+            summary: "Session finished for #{event.customer.full_name}."
+          }
+        end
+
         private
 
         def resolve_event
