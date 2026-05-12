@@ -86,6 +86,30 @@ module Assistant
           required: false
       end
 
+      class QueueCustomerSchema < RubyLLM::Schema
+        string :customer_code,
+          description: "Customer code (e.g. C-ABC) if mentioned.",
+          required: false
+        string :customer_name,
+          description: "Customer name if the code is not given.",
+          required: false
+        string :provider_name,
+          description: "Provider/staff name the customer should be queued to.",
+          required: false
+      end
+
+      class FinishSessionSchema < RubyLLM::Schema
+        string :session_code,
+          description: "Event/session code (queue_id) if explicitly mentioned.",
+          required: false
+        string :customer_code,
+          description: "Customer code (e.g. C-ABC) if mentioned.",
+          required: false
+        string :customer_name,
+          description: "Customer name if neither session nor customer code is given.",
+          required: false
+      end
+
       class AddOrderSchema < RubyLLM::Schema
         string :order_id,
           description: "Order ID if explicitly mentioned (e.g. order #1042).",
@@ -252,6 +276,50 @@ module Assistant
             - order_id OR customer_code OR customer_name (one is required)
         PROMPT
         raw  = chat.with_schema(IssueInvoiceSchema).ask(user_message).content
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
+      rescue JSON::ParserError
+        {}
+      end
+
+      def self.extract_queue_fields(user_message)
+        chat = RubyLLM.chat(
+          model: "mistral-small-latest",
+          provider: :mistral,
+          assume_model_exists: true
+        )
+        chat.add_message(role: :system, content: <<~PROMPT)
+          You extract fields from a request to queue a customer at a
+          salon/barbershop/spa — adding them to the waiting list to be served
+          by a provider later. This is NOT starting a session immediately
+          (that's walk_in_session) — only queuing.
+
+          Extract:
+            - customer_code OR customer_name (one is required)
+            - provider_name: the staff member to queue them with (if mentioned)
+        PROMPT
+        raw  = chat.with_schema(QueueCustomerSchema).ask(user_message).content
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
+      rescue JSON::ParserError
+        {}
+      end
+
+      def self.extract_finish_fields(user_message)
+        chat = RubyLLM.chat(
+          model: "mistral-small-latest",
+          provider: :mistral,
+          assume_model_exists: true
+        )
+        chat.add_message(role: :system, content: <<~PROMPT)
+          You extract fields from a request to FINISH an in-progress session
+          at a salon/barbershop/spa. The user wants to end the current session
+          for a customer.
+
+          Extract:
+            - session_code OR customer_code OR customer_name (one is required)
+        PROMPT
+        raw  = chat.with_schema(FinishSessionSchema).ask(user_message).content
         data = raw.is_a?(String) ? JSON.parse(raw) : raw
         data.transform_keys(&:to_sym)
       rescue JSON::ParserError

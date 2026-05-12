@@ -83,4 +83,23 @@ RSpec.describe Assistant::AI::FieldExtractor do
       expect(result[:customer_code]).to match(/C-?ABC123/i)
     end
   end
+
+  describe ".extract_queue_fields (VCR — record manually)" do
+    it "extracts customer name and provider name",
+       vcr: { cassette_name: "assistant/ai/field_extractor/queue_customer" } do
+      result = described_class.extract_queue_fields(
+        "queue Juan Dela Cruz with John"
+      )
+      expect(result[:customer_name]).to match(/juan/i)
+      expect(result[:provider_name]).to match(/john/i)
+    end
+  end
+
+  describe ".extract_finish_fields (VCR — record manually)" do
+    it "extracts customer code",
+       vcr: { cassette_name: "assistant/ai/field_extractor/finish_session" } do
+      result = described_class.extract_finish_fields("finish session for C-ABC123")
+      expect(result[:customer_code]).to match(/C-?ABC123/i)
+    end
+  end
 end

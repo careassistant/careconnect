@@ -51,6 +51,16 @@ module Assistant
         Commerce::FinalizeOrderJob.new.perform(order_id: order.id)
         Result.new(ok: true, payload: { order: order.reload, invoice: order.reload.invoice })
       end
+
+      def enqueue_customer(customer:, provider:)
+        event = Calendar::Event.enqueue!(customer: customer, provider: provider)
+        Result.new(ok: true, payload: event)
+      end
+
+      def finish_session(event:)
+        payload = SessionOrchestrator.finish!(event: event)
+        Result.new(ok: true, payload: payload)
+      end
     end
   end
 end

@@ -151,6 +151,36 @@ RSpec.describe Assistant::AI::ToolExecutor do
     end
   end
 
+  describe "#enqueue_customer" do
+    let(:customer) { create(:customer_record, name: "Juan Dela Cruz") }
+    let(:provider) { create(:provider_profile) }
+
+    it "delegates to Calendar::Event.enqueue! and returns the event" do
+      result = described_class.run(:enqueue_customer, customer: customer, provider: provider)
+      expect(result.ok?).to be true
+      expect(result.payload).to be_a(Calendar::Event)
+      expect(result.payload).to be_status_upcoming
+      expect(result.payload.customer).to eq(customer)
+    end
+  end
+
+  describe "#finish_session" do
+    let(:customer) { create(:customer_record) }
+    let(:provider) { create(:provider_profile) }
+    let(:service)  { create(:catalog_service, name: "Haircut", price: Money.new(250_00)) }
+
+    let!(:result) do
+      Assistant::AI::SessionOrchestrator.start!(customer: customer, provider: provider, services: [service])
+    end
+
+    it "delegates to SessionOrchestrator.finish! and returns the payload" do
+      action_result = described_class.run(:finish_session, event: result[:event])
+      expect(action_result.ok?).to be true
+      expect(action_result.payload[:event]).to be_status_occured
+      expect(action_result.payload[:order].status.to_s).to eq("checking_out")
+    end
+  end
+
   describe "#issue_invoice" do
     let(:customer) { create(:customer_record, name: "Juan") }
     let(:provider) { create(:provider_profile) }

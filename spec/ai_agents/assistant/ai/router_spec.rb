@@ -57,7 +57,9 @@ RSpec.describe Assistant::AI::Router do
         add_order:       Assistant::AI::Agents::AddOrderAgent,
         create_customer: Assistant::AI::Agents::CreateCustomerAgent,
         find_customer:   Assistant::AI::Agents::FindCustomerAgent,
+        finish_session:  Assistant::AI::Agents::FinishSessionAgent,
         issue_invoice:   Assistant::AI::Agents::IssueInvoiceAgent,
+        queue_customer:  Assistant::AI::Agents::QueueCustomerAgent,
         remove_order:    Assistant::AI::Agents::RemoveOrderAgent,
         update_customer: Assistant::AI::Agents::UpdateCustomerAgent,
         walk_in_session: Assistant::AI::Agents::WalkInSessionAgent

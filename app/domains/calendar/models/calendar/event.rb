@@ -126,6 +126,16 @@ module Calendar
       # self.status      = :occured if (ends_at + 1.day).past?
     end
 
+    def self.enqueue!(customer:, provider:, title: nil, starts_at: Time.zone.now)
+      transaction do
+        resolved_title = title.presence || Customer.t(:appointment, name: customer.full_name)
+        event = new(customer: customer, owner: provider, starts_at: starts_at)
+        event.queue_with_details(title: resolved_title)
+        event.save!(context: :queue)
+        event
+      end
+    end
+
     def self.enqueue_and_start!(customer:, provider:, title:, starts_at: Time.zone.now)
       transaction do
         event = new(customer: customer, owner: provider, starts_at: starts_at)

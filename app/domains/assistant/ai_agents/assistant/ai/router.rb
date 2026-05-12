@@ -8,7 +8,9 @@ module Assistant
         add_order:       Agents::AddOrderAgent,
         create_customer: Agents::CreateCustomerAgent,
         find_customer:   Agents::FindCustomerAgent,
+        finish_session:  Agents::FinishSessionAgent,
         issue_invoice:   Agents::IssueInvoiceAgent,
+        queue_customer:  Agents::QueueCustomerAgent,
         remove_order:    Agents::RemoveOrderAgent,
         update_customer: Agents::UpdateCustomerAgent,
         walk_in_session: Agents::WalkInSessionAgent
