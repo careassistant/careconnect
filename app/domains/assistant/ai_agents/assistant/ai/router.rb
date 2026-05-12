@@ -5,7 +5,12 @@ module Assistant
     class Router
       # Wired up incrementally as agents land. Other intents land in Plans 2-4.
       TASK_MAP = {
+        add_order:       Agents::AddOrderAgent,
         create_customer: Agents::CreateCustomerAgent,
+        find_customer:   Agents::FindCustomerAgent,
+        issue_invoice:   Agents::IssueInvoiceAgent,
+        remove_order:    Agents::RemoveOrderAgent,
+        update_customer: Agents::UpdateCustomerAgent,
         walk_in_session: Agents::WalkInSessionAgent
       }.freeze
 
@@ -27,7 +32,7 @@ module Assistant
       private
 
       def classify(user_message)
-        # TODO Phase 7: embedding fast-path against v2-trained centroids.
+        # TODO: Phase 7: embedding fast-path against v2-trained centroids.
         # Per spec §5.4, Day 1 always falls through to the LLM classifier —
         # centroids today are trained on v1 domain labels, not v2 task intents.
         IntentClassifier.classify(user_message)

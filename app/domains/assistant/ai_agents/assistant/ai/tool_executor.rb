@@ -26,6 +26,31 @@ module Assistant
         record = Customer::Record.create!(attrs)
         Result.new(ok: true, payload: record)
       end
+
+      def find_customer(query:)
+        Result.new(ok: true, payload: Customer::Record.search(query).to_a)
+      end
+
+      def update_customer(code:, **attrs)
+        record = Customer::Record.find_by!(code: code)
+        record.update!(attrs)
+        Result.new(ok: true, payload: record)
+      end
+
+      def add_order_item(order:, catalog_item:, quantity: 1)
+        payload = OrderEditor.add!(order: order, catalog_item: catalog_item, quantity: quantity)
+        Result.new(ok: true, payload: payload)
+      end
+
+      def remove_order_item(order_item:)
+        payload = OrderEditor.remove!(order_item: order_item)
+        Result.new(ok: true, payload: payload)
+      end
+
+      def issue_invoice(order:)
+        Commerce::FinalizeOrderJob.new.perform(order_id: order.id)
+        Result.new(ok: true, payload: { order: order.reload, invoice: order.reload.invoice })
+      end
     end
   end
 end

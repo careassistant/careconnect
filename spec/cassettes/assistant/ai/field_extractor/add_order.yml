@@ -1,0 +1,91 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+        extract fields from a request to add a line item to an existing\norder at
+        a salon/barbershop/spa.\n\nExtract:\n  - order_id OR customer_code OR customer_name
+        (one is required)\n  - item_kind: ''service'' or ''product'' (defaults to
+        ''service'')\n  - item_name: the catalog item name to add\n  - quantity: defaults
+        to 1\n"},{"role":"user","content":"add 2 hair color to Juan Dela Cruz''s order
+        C-ABC123"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__AI__FieldExtractor__AddOrderSchema","schema":{"type":"object","properties":{"order_id":{"type":"string","description":"Order
+        ID if explicitly mentioned (e.g. order #1042)."},"customer_code":{"type":"string","description":"Customer
+        code if mentioned (e.g. C-ABC)."},"customer_name":{"type":"string","description":"Customer
+        name if the code is not given."},"item_kind":{"type":"string","description":"Either
+        ''service'' or ''product''. Default to service if not specified."},"item_name":{"type":"string","description":"The
+        service or product name to add (e.g. ''haircut'', ''shampoo'')."},"quantity":{"type":"string","description":"How
+        many to add. Default 1 if not mentioned."}},"required":[],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 11 May 2026 13:34:28 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e173f-0c2b-746d-b97e-8c5870ce41fe'
+      X-Kong-Request-Id:
+      - '019e173f-0c2b-746d-b97e-8c5870ce41fe'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999858'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '142'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '404'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '405'
+      X-Kong-Proxy-Latency:
+      - '17'
+      Set-Cookie:
+      - __cf_bm=LfNIbezELHvt_KXSoDPcUVLWImQaQHkrdV9iby9J4T8-1778506468.251493-1.0.1.1-UpXp.t5Ir2ITkGO49H_Qb0stdocM1KeXeApoi9oEO.VWesE.UYqYpzz74IPvn2YMl3eYqgiYh1cSHjfuQe31I7wspYLtW8DKax5OLHelNepdPywV6sBVmX283Qq7PtjA;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 11 May 2026 14:04:28
+        GMT
+      - _cfuvid=22aUkg7AH5YcGQ7Fx.BwvFpwLzefD_DutOqvT3BgUpc-1778506468.251493-1.0.1.1-YEHKQlkJDTbjFQDmFZB5RneFGTIgVDj27jM4MFqiGN8;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9fa18fb28ad804f9-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"9d2ae4969b8f4487b3dace609f3fa7c1","created":1778506468,"model":"mistral-small-latest","usage":{"prompt_tokens":107,"total_tokens":142,"completion_tokens":35,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"customer_code\":
+        \"C-ABC123\", \"item_kind\": \"service\", \"item_name\": \"hair color\", \"quantity\":
+        \"2\"}"}}]}'
+  recorded_at: Mon, 11 May 2026 13:34:29 GMT
+recorded_with: VCR 6.3.1

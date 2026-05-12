@@ -32,6 +32,81 @@ module Assistant
           required: false
       end
 
+      class CustomerQuerySchema < RubyLLM::Schema
+        string :customer_code,
+          description: "Customer code (e.g. C-ABC, CXYZ) if mentioned in the message.",
+          required: false
+        string :customer_name,
+          description: "Customer name or partial name to search by.",
+          required: false
+        string :contact_number,
+          description: "Phone number or partial number to search by.",
+          required: false
+      end
+
+      class CustomerUpdateSchema < RubyLLM::Schema
+        string :customer_code,
+          description: "Customer code (e.g. C-ABC) of the customer being updated, if mentioned.",
+          required: false
+        string :customer_name,
+          description: "Name of the customer being updated, if the code is not given.",
+          required: false
+        string :attribute,
+          description: "Which attribute to change. One of: name, email, contact_number.",
+          required: false
+        string :value,
+          description: "The new value for the attribute.",
+          required: false
+      end
+
+      class RemoveOrderSchema < RubyLLM::Schema
+        string :order_id,
+          description: "Order ID if mentioned.",
+          required: false
+        string :customer_code,
+          description: "Customer code if mentioned.",
+          required: false
+        string :customer_name,
+          description: "Customer name if code not given.",
+          required: false
+        string :item_name,
+          description: "Name of the item to remove from the order.",
+          required: false
+      end
+
+      class IssueInvoiceSchema < RubyLLM::Schema
+        string :order_id,
+          description: "Order ID if mentioned.",
+          required: false
+        string :customer_code,
+          description: "Customer code if mentioned.",
+          required: false
+        string :customer_name,
+          description: "Customer name if the code is not given.",
+          required: false
+      end
+
+      class AddOrderSchema < RubyLLM::Schema
+        string :order_id,
+          description: "Order ID if explicitly mentioned (e.g. order #1042).",
+          required: false
+        string :customer_code,
+          description: "Customer code if mentioned (e.g. C-ABC).",
+          required: false
+        string :customer_name,
+          description: "Customer name if the code is not given.",
+          required: false
+        string :item_kind,
+          description: "Either 'service' or 'product'. Default to service if not specified.",
+          required: false
+        string :item_name,
+          description: "The service or product name to add (e.g. 'haircut', 'shampoo').",
+          required: false
+        string :quantity,
+          description: "How many to add. Default 1 if not mentioned.",
+          required: false
+      end
+
       SYSTEM_PROMPT = <<~PROMPT
         You extract structured fields from a service-industry booking request
         (salon, barbershop, spa). The user message is a free-text command from
@@ -68,6 +143,117 @@ module Assistant
         end
 
         data
+      rescue JSON::ParserError
+        {}
+      end
+
+      def self.extract_customer_query(user_message)
+        chat = RubyLLM.chat(
+          model: "mistral-small-latest",
+          provider: :mistral,
+          assume_model_exists: true
+        )
+        chat.add_message(role: :system, content: <<~PROMPT)
+          You extract search criteria from a request to look up a customer at a
+          salon/barbershop/spa. The user message asks to find a customer by
+          code, name, or phone number.
+
+          Extract whichever of these is mentioned:
+            - customer_code: a code like C-ABC if explicitly written
+            - customer_name: a name or partial name
+            - contact_number: a phone number or partial number
+
+          Only include fields explicitly present.
+        PROMPT
+        raw  = chat.with_schema(CustomerQuerySchema).ask(user_message).content
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
+      rescue JSON::ParserError
+        {}
+      end
+
+      def self.extract_customer_update_fields(user_message)
+        chat = RubyLLM.chat(
+          model: "mistral-small-latest",
+          provider: :mistral,
+          assume_model_exists: true
+        )
+        chat.add_message(role: :system, content: <<~PROMPT)
+          You extract fields from a request to update an existing customer
+          record at a salon/barbershop/spa.
+
+          Extract:
+            - customer_code OR customer_name: who is being updated
+            - attribute: one of name, email, contact_number
+            - value: the new value
+        PROMPT
+        raw  = chat.with_schema(CustomerUpdateSchema).ask(user_message).content
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
+      rescue JSON::ParserError
+        {}
+      end
+
+      def self.extract_add_order_fields(user_message)
+        chat = RubyLLM.chat(
+          model: "mistral-small-latest",
+          provider: :mistral,
+          assume_model_exists: true
+        )
+        chat.add_message(role: :system, content: <<~PROMPT)
+          You extract fields from a request to add a line item to an existing
+          order at a salon/barbershop/spa.
+
+          Extract:
+            - order_id OR customer_code OR customer_name (one is required)
+            - item_kind: 'service' or 'product' (defaults to 'service')
+            - item_name: the catalog item name to add
+            - quantity: defaults to 1
+        PROMPT
+        raw  = chat.with_schema(AddOrderSchema).ask(user_message).content
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
+      rescue JSON::ParserError
+        {}
+      end
+
+      def self.extract_remove_order_fields(user_message)
+        chat = RubyLLM.chat(
+          model: "mistral-small-latest",
+          provider: :mistral,
+          assume_model_exists: true
+        )
+        chat.add_message(role: :system, content: <<~PROMPT)
+          You extract fields from a request to remove a line item from an
+          existing order at a salon/barbershop/spa.
+
+          Extract:
+            - order_id OR customer_code OR customer_name
+            - item_name: the line item to remove
+        PROMPT
+        raw  = chat.with_schema(RemoveOrderSchema).ask(user_message).content
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
+      rescue JSON::ParserError
+        {}
+      end
+
+      def self.extract_invoice_fields(user_message)
+        chat = RubyLLM.chat(
+          model: "mistral-small-latest",
+          provider: :mistral,
+          assume_model_exists: true
+        )
+        chat.add_message(role: :system, content: <<~PROMPT)
+          You extract fields from a request to issue an invoice / finalize an
+          order at a salon/barbershop/spa.
+
+          Extract:
+            - order_id OR customer_code OR customer_name (one is required)
+        PROMPT
+        raw  = chat.with_schema(IssueInvoiceSchema).ask(user_message).content
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
       rescue JSON::ParserError
         {}
       end
