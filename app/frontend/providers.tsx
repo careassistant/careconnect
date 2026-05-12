@@ -2,7 +2,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { useEffect } from "react";
 
 function ThemeWatcher() {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme("dark");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");

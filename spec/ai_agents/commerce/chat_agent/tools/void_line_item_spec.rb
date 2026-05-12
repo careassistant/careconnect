@@ -2,16 +2,7 @@
 
 require "rails_helper"
 
-# Commerce::ChatAgent files live in app/domains/commerce/ai_agents/ without a commerce/
-# subdirectory, so Zeitwerk maps them as ChatAgent rather than Commerce::ChatAgent.
-# Pre-define the namespace and load the files directly to work around the autoload mismatch.
-module Commerce
-  module ChatAgent
-    module Tools; end
-  end
-end
-
-# VoideLineItem uses the ruby_llm-schema `object` DSL at the class level (e.g.
+# VoidLineItem uses the ruby_llm-schema `object` DSL at the class level (e.g.
 # `object :order_items, ...`). This DSL method is available on RubyLLM::Schema
 # subclasses but not on RubyLLM::Tool in the current gem version. We stub it on
 # the Tool singleton class so the file can load — the DSL only defines parameter
@@ -21,7 +12,6 @@ RubyLLM::Tool.singleton_class.define_method(:object) { |*_args, **_kwargs, &_blo
 # ai_agents_dir = Rails.root.join("app/domains/commerce/ai_agents")
 # Kernel.load ai_agents_dir.join("chat_agent/tools/base.rb")
 # Kernel.load ai_agents_dir.join("chat_agent/tools/void_line_item.rb")
-
 
 RSpec.describe Commerce::ChatAgent::Tools::VoidLineItem, type: :model do
   let!(:account) { create(:account) }
@@ -67,8 +57,17 @@ RSpec.describe Commerce::ChatAgent::Tools::VoidLineItem, type: :model do
             order_receipt_number: order.receipt_number,
             order_items: {"service_codes" => [service.code]}
           )
-          expect(result).to include("Success")
-          expect(result).to include(order.receipt_number)
+          expect(result.content).to include("Success")
+          expect(result.content).to include(order.receipt_number)
+        end
+
+        it "returns status done in the halt payload" do
+          result  = tool.execute(
+            order_receipt_number: order.receipt_number,
+            order_items: {"service_codes" => [service.code]}
+          )
+          payload = JSON.parse(result.content)
+          expect(payload["status"]).to eq("done")
         end
       end
 
@@ -97,7 +96,7 @@ RSpec.describe Commerce::ChatAgent::Tools::VoidLineItem, type: :model do
             order_receipt_number: order.receipt_number,
             order_items: {"product_skus" => [product.sku]}
           )
-          expect(result).to include("Success")
+          expect(result.content).to include("Success")
         end
       end
 
@@ -198,9 +197,9 @@ RSpec.describe Commerce::ChatAgent::Tools::VoidLineItem, type: :model do
           order_receipt_number: draft_order.receipt_number,
           order_items: {"service_codes" => [service.code]}
         )
-        expect(result).to include("Failure")
-        expect(result).to include(draft_order.receipt_number)
-        expect(result).to include("checking_out")
+        expect(result.content).to include("Failure")
+        expect(result.content).to include(draft_order.receipt_number)
+        expect(result.content).to include("checking_out")
       end
 
       it "does not remove any line items" do
@@ -219,7 +218,7 @@ RSpec.describe Commerce::ChatAgent::Tools::VoidLineItem, type: :model do
           order_receipt_number: "ORD-0000-9999",
           order_items: {"service_codes" => [service.code]}
         )
-        expect(result).to include("Failure")
+        expect(result.content).to include("Failure")
       end
 
       it "does not raise" do

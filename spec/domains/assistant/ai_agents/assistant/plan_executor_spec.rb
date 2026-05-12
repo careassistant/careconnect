@@ -39,7 +39,7 @@ RSpec.describe Assistant::PlanExecutor do
   end
 
   def stub_tool_success(tool_class, message: "done")
-    halt     = RubyLLM::Tool::Halt.new(content: {status: "done", message: message}.to_json)
+    halt     = RubyLLM::Tool::Halt.new({status: "done", message: message}.to_json)
     instance = instance_double(tool_class, execute: halt)
     allow(tool_class).to receive(:new).and_return(instance)
     instance
@@ -49,6 +49,13 @@ RSpec.describe Assistant::PlanExecutor do
     instance = instance_double(tool_class)
     allow(tool_class).to receive(:new).and_return(instance)
     allow(instance).to receive(:execute).and_raise(StandardError, error)
+    instance
+  end
+
+  def stub_tool_status(tool_class, status:, message: "stubbed")
+    halt     = RubyLLM::Tool::Halt.new({status: status, message: message}.to_json)
+    instance = instance_double(tool_class, execute: halt)
+    allow(tool_class).to receive(:new).and_return(instance)
     instance
   end
 
@@ -116,6 +123,59 @@ RSpec.describe Assistant::PlanExecutor do
         .to change { chat.reload.assistant_messages.where(role: :assistant).count }.by(1)
       message = chat.reload.assistant_messages.where(role: :assistant).last.content
       expect(message).to include("retry")
+    end
+  end
+
+  describe "#run — sub-agent returns 'unfulfilled' status" do
+    before do
+      stub_tool_status(Customer::SubAgentTool, status: "unfulfilled", message: "no match")
+    end
+
+    it "pauses the plan instead of advancing" do
+      executor.run
+      expect(plan.reload).to be_paused
+    end
+
+    it "marks the unfulfilled step as :failed (not :completed)" do
+      executor.run
+      expect(plan.reload.step_by_id("step_1")["status"]).to eq("failed")
+    end
+
+    it "does NOT advance to the next step" do
+      executor.run
+      expect(plan.reload.step_by_id("step_2")["status"]).to eq("pending")
+    end
+
+    it "injects a pause message" do
+      expect { executor.run }
+        .to change { chat.reload.assistant_messages.where(role: :assistant).count }.by(1)
+    end
+  end
+
+  describe "#run — sub-agent returns non-terminal status (need feedback)" do
+    before do
+      stub_tool_status(Customer::SubAgentTool, status: "need feedback", message: "which Maria?")
+    end
+
+    it "pauses the plan" do
+      executor.run
+      expect(plan.reload).to be_paused
+    end
+
+    it "marks the step as :paused (not :completed, not :failed)" do
+      executor.run
+      expect(plan.reload.step_by_id("step_1")["status"]).to eq("paused")
+    end
+
+    it "does NOT advance to the next step" do
+      executor.run
+      expect(plan.reload.step_by_id("step_2")["status"]).to eq("pending")
+    end
+
+    it "stores the sub-agent message on the step result" do
+      executor.run
+      result_json = plan.reload.step_by_id("step_1")["result"]
+      expect(JSON.parse(result_json)["status"]).to eq("need feedback")
     end
   end
 

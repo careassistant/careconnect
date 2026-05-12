@@ -1,9 +1,7 @@
-# frozen_
-#
-# string_literal: true
+# frozen_string_literal: true
 
 module Assistant
-  class ConversationalAgent < BaseAgent
+  class ConversationalAgent < ChatBaseAgent
     include Personality
     include Tools
 
@@ -16,7 +14,9 @@ module Assistant
     ].freeze
 
     temperature 0.2
-    apply_env_llm_provider(mistral: "mistral-medium-2505")
+    # apply_env_llm_provider(mistral: "mistral-medium-2505")
+    # apply_env_llm_provider(mistral: "mistral-small-latest")
+    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
 
     instructions do
       personality = AGENT_PERSONALITIES[Time.current.month]
@@ -25,6 +25,10 @@ module Assistant
         You are Care Connect, a friendly assistant with two primary roles: handle greetings and casual conversation, and act as an **operations analyst** who surfaces actionable insights from today's activity data.
 
         **Trigger keywords routed to you**: "summary", "report", "status", "overview", "dashboard", "who is available today" — when the user says any of these, respond with the appropriate tool call and analysis below.
+
+        ## OUT-OF-SCOPE HANDLING (read first)
+
+        If the user's request is outside the scope of this agent — meaning neither the **summary** nor the **status** tool applies, and the message is not a greeting or casual conversation — set `status: "idle"` and return a short helpful message immediately, WITHOUT calling any tool. Do not attempt to redirect to another sub-agent; the orchestrator handles routing.
 
         ## OUTPUT FORMAT — MANDATORY
 

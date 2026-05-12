@@ -70,6 +70,17 @@ RSpec.describe Calendar::ChatAgent::Tools::Queue, type: :model do
       end
     end
 
+    context "success response data" do
+      it "returns data.toon containing the queued event's queue ID" do
+        result  = tool.execute(customer_code: customer.code)
+        payload = JSON.parse(result)
+        expect(payload["status"]).to eq("done")
+        expect(payload.dig("data", "type")).to eq("queue")
+        expect(payload.dig("data", "toon")).to be_present
+        expect(payload.dig("data", "toon")).to match(/Q[A-Za-z0-9]+/)
+      end
+    end
+
     context "when customer is already queued" do
       let!(:existing_event) do
         create(:calendar_event, :queued_customer, owner: org, customer: customer)
@@ -81,11 +92,55 @@ RSpec.describe Calendar::ChatAgent::Tools::Queue, type: :model do
       end
     end
 
+    context "when an unrecognised pro_code is provided" do
+      # find_by returns nil for unknown code; the tool falls back to Organization.current
+      it "still creates the event and assigns it to the organization" do
+        expect { tool.execute(customer_code: customer.code, pro_code: "PZZZZ") }
+          .to change(Calendar::Event, :count).by(1)
+      end
+
+      it "returns a success message" do
+        result = tool.execute(customer_code: customer.code, pro_code: "PZZZZ")
+        expect(result).to include("Success")
+      end
+
+      it "assigns the event to the organization as fallback owner" do
+        tool.execute(customer_code: customer.code, pro_code: "PZZZZ")
+        expect(Calendar::Event.last.owner).to eq(org)
+      end
+    end
+
     context "when the customer does not exist" do
+      # The customer-not-found path returns a plain JSON String, not a Halt
       it "returns a failure message" do
         result = tool.execute(customer_code: "CZZZZ")
         expect(result).to include("Failure")
         expect(result).to include("does not exists")
+      end
+
+      it "returns status unfulfilled in the payload" do
+        result  = tool.execute(customer_code: "CZZZZ")
+        payload = JSON.parse(result)
+        expect(payload["status"]).to eq("unfulfilled")
+      end
+    end
+
+    context "when the event fails validation" do
+      before do
+        allow_any_instance_of(Calendar::Event).to receive(:valid?).and_return(false)
+        allow_any_instance_of(Calendar::Event).to receive_message_chain(:errors, :full_messages, :to_sentence)
+          .and_return("is invalid")
+      end
+
+      it "returns a failure message" do
+        result = tool.execute(customer_code: customer.code)
+        expect(result.content).to include("Failure")
+      end
+
+      it "returns status unfulfilled in the halt payload" do
+        result  = tool.execute(customer_code: customer.code)
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("unfulfilled")
       end
     end
   end

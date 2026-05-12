@@ -34,7 +34,7 @@ module Customer
 
     to_string :ai,
       attributes: [
-        :code,
+        :hashid,
         :full_name,
         :full_address,
         :msisdn,
@@ -48,14 +48,14 @@ module Customer
     to_string :chat,
       locale: false,
       attributes: [
-        :code,
+        :hashid,
         :name,
         :created_at,
-        :bookings,
+        :bookings
       ]
 
     to_string :event,
-      attributes: [:code, :full_name]
+      attributes: [:hashid, :full_name]
 
     embedding_attributes(
       :code,
@@ -69,6 +69,7 @@ module Customer
       :updated_at
     )
 
+    has_many :booked_events, class_name: "Calendar::Event", as: :customer, dependent: :destroy
     validates :msisdn,
       length: {in: 6..256, allow_blank: true},
       phone: {
@@ -84,9 +85,15 @@ module Customer
 
     validate :require_last_name_for_duplicate_anonymous, if: :duplicate_anonymous?, unless: :last_name?
 
-    has_many :booked_events, class_name: "Calendar::Event", as: :customer, dependent: :destroy
+    scope :anonymous, -> { where(email: nil, msisdn: nil, created_at: Time.zone.today.all_day) }
+    scope :search,
+      lambda { |query|
+        q = query.to_s.strip
+        return none if q.empty?
 
-    scope :anonymous, -> { where(email: nil, msisdn: nil, created_at: Date.today.all_day) }
+        sql_like = "%#{sanitize_sql_like(q)}%"
+        where(code: q).or(where("name ILIKE ?", sql_like))
+      }
 
     def last_name_required?
       false
@@ -99,6 +106,8 @@ module Customer
     def bookings
       booked_events
     end
+
+    def hashid = code
 
     private
 

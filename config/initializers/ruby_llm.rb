@@ -18,24 +18,38 @@ RubyLLM.configure do |config|
 
   # config.default_model = 'qwen2.5-14b' # For RubyLLM.chat
   # config.default_embedding_model = 'text-embedding-3-large' # For RubyLLM.embed
-  # config.default_image_model = 'dall-e-3' # For RubyLLM.paint
-  config.logger = Rails.logger  # Overrides log_file and log_level
+  config.default_image_model = 'dall-e-3' # For RubyLLM.paint
+  # config.logger = Rails.logger  # Overrides log_file and log_level
+
+  # NOTE: debugging test env
+  # LOG_PROVIDER=mistral RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:7:1:7:2]'
+  # LOG_PROVIDER=deepseek RERECORD_CASSETTES=1 rspec './spec/ai_agents/assistant/chat_ai_spec.rb[1:8:1:7:2]'
+  if Rails.env.test? && ENV.fetch('RERECORD_CASSETTES', '0').to_s == '1' && ENV.fetch('LOG_PROVIDER', '').present?
+    logfile = Rails.root.join("log/#{ENV.fetch('LOG_PROVIDER', 'ruby_llm').downcase}.log")
+    File.open(logfile, 'w') { |file| file.truncate(0) }
+    config.log_file = logfile
+    config.log_level = :debug
+  end
 end
 
 # RubyLLM::Providers::Mistral.class_eval do
 #   def assume_models_exist? = true
 # end
 
-# # DeepSeek doesn't support json_schema structured output; downgrade to json_object so
-# # the schema constraint is enforced via prompt rather than API-level enforcement.
-# RubyLLM::Providers::DeepSeek.class_eval do
-#   private
-#
-#   def render_payload(messages, **options)
-#     payload = super
-#     if payload[:response_format]&.dig(:type) == "json_schema"
-#       payload[:response_format] = {type: "json_object"}
-#     end
-#     payload
-#   end
-# end
+# DeepSeek cannot handle tools and response_format simultaneously — when both are present
+# it ignores tool_calls and returns the "function call" as JSON content (finish_reason: "stop").
+# Strip response_format when tools are active; downgrade json_schema → json_object otherwise
+# since DeepSeek doesn't support json_schema structured output.
+RubyLLM::Providers::DeepSeek.class_eval do
+  private
+
+  def render_payload(messages, tools:, **options)
+    payload = super(messages, tools:, **options)
+    if tools.any?
+      payload.delete(:response_format)
+    elsif payload.dig(:response_format, :type) == "json_schema"
+      payload[:response_format] = { type: "json_object" }
+    end
+    payload
+  end
+end

@@ -1,16 +1,23 @@
 # frozen_string_literal: true
 
 module Provider
-  module ChatAgent::Tools
+  module ChatAgent::Tools # rubocop:disable Style/ClassAndModuleChildren
     class Find < Assistant::BaseTool
       description "Finds existing #{Provider.t(:term)} information"
 
-      params do  # the params DSL is only available in v1.9+. older versions should use the param helper instead
-        string :code, description: "#{Provider.t(:code)}", required: false
-        string :name, description: "#{Provider.t(:full_name)}", required: false
-        string :birth_date, description: "string date time in ISO8601 format, query when was the #{Provider.t(:term)} #{Provider.t(:birth_date)}", required: false
+      PROVIDER_FIND_LIMIT = 20
 
-        object :created_at, description: "An object of date range criteria for #{Provider.t(:term)} #{Provider.t(:created_at)}", required: false do
+      params do  # the params DSL is only available in v1.9+. older versions should use the param helper instead
+        string :code, description: Provider.t(:code).to_s, required: false
+        string :name, description: Provider.t(:full_name).to_s, required: false
+        string :birth_date,
+          description: "string date time in ISO8601 format, " \
+                       "query when was the #{Provider.t(:term)} #{Provider.t(:birth_date)}",
+          required: false
+
+        object :created_at,
+          description: "An object of date range criteria for #{Provider.t(:term)} #{Provider.t(:created_at)}",
+          required: false do
           string :date_start, description: "string starting date time in ISO8601 format"
           string :date_end, description: "string ending date time in ISO8601 format", required: false
         end
@@ -18,12 +25,12 @@ module Provider
 
       def execute(code: nil, name: nil, created_at: nil, birth_date: nil)
         profiles = Profile.browse
-        # return "Please select the search criteria for seaching #{Provider.t(:term)} record" if [
-        #   code,
-        #   name,
-        #   created_at,
-        #   birth_date
-        # ].compact.blank?
+
+        if [code, name, created_at, birth_date].compact.blank?
+          profiles = profiles.joins(:working_hours)
+            .merge(Calendar::WorkingHour.available_on(datetime: Time.zone.now))
+            .distinct
+        end
 
         profiles = search_profiles_by_date(created_at:, birth_date:) if [created_at, birth_date].compact.present?
 
@@ -34,10 +41,9 @@ module Provider
           profiles = profiles.hybrid_search(query, match: %w[name])
         end
 
-        profiles_output(profiles.limit(RESULT_LIMIT), query)
-
+        profiles_output(profiles.limit(PROVIDER_FIND_LIMIT), query)
       rescue => e
-        { tool: self.name, error: e.message }
+        {tool: self.name, error: e.message}
       end
 
       def profiles_output(profiles, query)
@@ -75,8 +81,8 @@ module Provider
         end
 
         if created_at.present?
-          date_start = created_at.fetch('date_start')
-          date_end   = created_at.fetch('date_end', nil)
+          date_start = created_at.fetch("date_start")
+          date_end   = created_at.fetch("date_end", nil)
 
           date_range = if date_end.blank?
                          Time.zone.parse(date_start).all_day..

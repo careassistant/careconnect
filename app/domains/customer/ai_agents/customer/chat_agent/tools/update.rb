@@ -30,12 +30,12 @@ module Customer
             }.to_json
           )
         else
-          halt({status: :done, message: "Failure: #{customer.errors.full_messages.to_sentence}"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: #{customer.errors.full_messages.to_sentence}"}.to_json)
         end
       rescue ActiveRecord::RecordNotFound
-        halt({status: :done, message: "Failure: Customer's #{Customer.t(:code)} #{code} does not exists"}.to_json)
+        halt({status: :unfulfilled, message: "Failure: Customer's #{Customer.t(:code)} #{code} does not exist"}.to_json)
       rescue => e
-        halt({status: :done, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       private

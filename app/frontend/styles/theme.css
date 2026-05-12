@@ -1,0 +1,104 @@
+/* theme.css — design tokens for Chat right-rail redesign.
+ * Values replicate today's palette exactly. Dark-mode variants declared under .dark
+ * (Tailwind v4 custom-variant; see tailwind.css). Tokens omitted from .dark inherit
+ * from :root.
+ */
+
+:root {
+  /* Rail */
+  --cc-rail-bg: theme(colors.zinc.50);
+  --cc-rail-border: theme(colors.zinc.200);
+  --cc-rail-icon: theme(colors.teal.500);
+  --cc-rail-icon-muted: theme(colors.zinc.400);
+  --cc-rail-icon-hover: theme(colors.teal.600);
+  --cc-rail-icon-hover-bg: theme(colors.zinc.100);
+  --cc-rail-icon-active: theme(colors.teal.600);
+  --cc-rail-icon-active-bg: theme(colors.teal.50);
+
+  /* Badges */
+  --cc-badge-bg: theme(colors.red.400);
+  --cc-badge-text: theme(colors.white);
+
+  /* Panels (aside) */
+  --cc-panel-bg: theme(colors.white);
+  --cc-panel-border: theme(colors.zinc.200);
+  --cc-panel-divider: theme(colors.zinc.200 / 60%);
+  --cc-panel-header-text: theme(colors.zinc.500);
+  --cc-panel-empty-text: theme(colors.zinc.400);
+
+  /* App shell (only what this spec touches) */
+  --cc-app-bg: theme(colors.zinc.50);
+
+  /* Input pill / ChatBox */
+  --cc-input-bg: theme(colors.zinc.100);
+  --cc-input-border: theme(colors.zinc.700);
+  --cc-input-border-focus: theme(colors.teal.500);
+  --cc-input-text: theme(colors.zinc.900);
+  --cc-input-placeholder: theme(colors.zinc.400);
+  --cc-input-icon-muted: theme(colors.zinc.400);
+  --cc-input-icon-hover-bg: theme(colors.zinc.200);
+
+  /* Accent — SendButton, focus-ring, submit-hold progress bar */
+  --cc-accent: theme(colors.emerald.500);
+  --cc-accent-hover: theme(colors.emerald.600);
+  --cc-accent-disabled: theme(colors.emerald.300);
+  --cc-accent-text: theme(colors.white);
+  --cc-focus-ring: theme(colors.emerald.500 / 40%);
+
+  /* Danger — clear-button hover, clear-hold progress bar */
+  --cc-danger: theme(colors.red.400);
+}
+
+.dark {
+  --cc-rail-bg: theme(colors.zinc.900);
+  --cc-rail-border: theme(colors.zinc.800);
+  --cc-rail-icon: theme(colors.teal.400);
+  --cc-rail-icon-muted: theme(colors.zinc.500);
+  --cc-rail-icon-hover: theme(colors.teal.300);
+  --cc-rail-icon-hover-bg: theme(colors.zinc.800);
+  --cc-rail-icon-active: theme(colors.teal.300);
+  --cc-rail-icon-active-bg: theme(colors.teal.900 / 40%);
+  --cc-panel-bg: theme(colors.zinc.800);
+  --cc-panel-border: theme(colors.zinc.700);
+  --cc-panel-divider: theme(colors.zinc.700 / 60%);
+  --cc-panel-header-text: theme(colors.zinc.400);
+  --cc-panel-empty-text: theme(colors.zinc.500);
+  --cc-app-bg: theme(colors.zinc.900);
+  --cc-input-bg: theme(colors.zinc.800);
+  --cc-input-border: theme(colors.zinc.700);
+  --cc-input-border-focus: theme(colors.teal.400);
+  --cc-input-text: theme(colors.white);
+  --cc-input-placeholder: theme(colors.zinc.500);
+  --cc-input-icon-muted: theme(colors.zinc.500);
+  --cc-input-icon-hover-bg: theme(colors.zinc.700 / 50%);
+  --cc-accent-hover: theme(colors.emerald.400);
+  --cc-accent-disabled: theme(colors.emerald.800);
+  --cc-focus-ring: theme(colors.emerald.400 / 50%);
+
+  /* Tokens omitted here inherit from :root:
+     --cc-badge-bg, --cc-badge-text, --cc-accent, --cc-accent-text, --cc-danger */
+}
+
+/* Reusable consumer classes.
+ * cc-input-pill: ChatBox outer flex container.
+ * cc-panel:      aside panel surface.
+ */
+
+/* stylelint-disable selector-class-pattern -- tokens use hyphenated names per spec */
+@layer components {
+  .cc-input-pill {
+    background: var(--cc-input-bg);
+    border: 1px solid var(--cc-input-border);
+    transition: border-color 150ms;
+  }
+
+  .cc-input-pill:focus-within {
+    border-color: var(--cc-input-border-focus);
+  }
+
+  .cc-panel {
+    background: var(--cc-panel-bg);
+    border: 1px solid var(--cc-panel-border);
+  }
+}
+/* stylelint-enable selector-class-pattern */

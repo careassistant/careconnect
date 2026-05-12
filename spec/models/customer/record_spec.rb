@@ -3,6 +3,26 @@
 require "rails_helper"
 
 RSpec.describe Customer::Record, type: :model do
+  describe ".search" do
+    it "matches by exact code" do
+      target = create(:customer_record)
+      _other = create(:customer_record)
+      expect(described_class.search(target.code)).to include(target)
+    end
+
+    it "matches by case-insensitive partial name" do
+      target = create(:customer_record, name: "Juan Dela Cruz")
+      other  = create(:customer_record, name: "Maria Santos")
+      expect(described_class.search("juan")).to include(target)
+      expect(described_class.search("juan")).not_to include(other)
+    end
+
+    it "returns none for empty query" do
+      create(:customer_record)
+      expect(described_class.search("")).to be_empty
+    end
+  end
+
   describe "duplicate anonymous validation" do
     context "when an anonymous record with the same name already exists today" do
       let!(:existing) { create(:customer_record, name: "John", email: nil, msisdn: nil) }

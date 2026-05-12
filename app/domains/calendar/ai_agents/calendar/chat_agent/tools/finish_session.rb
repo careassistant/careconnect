@@ -12,14 +12,20 @@ module Calendar
         required: true
 
       def execute(queue_id:)
-        event = Calendar::Event.find(queue_id)
+        event = Calendar::Event.find_by_hashid(queue_id)
+        if event.blank?
+          halt({
+            status: :unfulfilled,
+            message: "Failure: #{queue_id} not found"
+          })
+        end
 
         finish_event(event)
 
         unless event.valid?(:queue)
           return halt(
             {
-              status: :unfullfilled,
+              status: :unfulfilled,
               message: "Failure: #{event.errors.full_messages.to_sentence}"
             }.to_json
           )
@@ -27,9 +33,9 @@ module Calendar
 
         persist_finish(event)
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :unfullfilled, message: "Failure: #{e}"}.to_json)
+        halt({status: :unfulfilled, message: "Failure: #{e}"}.to_json)
       rescue => e
-        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       def complete_order_from(booking:)

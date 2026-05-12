@@ -1,9 +1,20 @@
 # PRD: Plan-Execute Multi-Agent Orchestration Layer
 
-**Status:** Draft  
-**Created:** 2026-04-12  
-**Domain:** `app/domains/assistant/`  
+**Status:** Superseded — see `docs/superpowers/specs/2026-05-08-care-connect-v2-design.md`
+**Created:** 2026-04-12
+**Superseded:** 2026-05-10
+**Domain:** `app/domains/assistant/`
 **Priority:** Post-MVP enhancement
+
+---
+
+> **Status: superseded** by `docs/superpowers/specs/2026-05-08-care-connect-v2-design.md`.
+> v2 uses an inline Planner with sequential execution and a single confirmation,
+> persisting only via the `ai_session` JSONB on `Assistant::Chat`. No `ExecutionPlan`
+> AR model, no `PlanExecutorJob`. The artifacts described in this document
+> (`PlannerTool`, `RetryPlanTool`, `PlanExecutor`, `PlanBuilder`, `PlanSchema`,
+> `Assistant::ExecutionPlan`, `PlanExecutorJob`) remain in the v1 supervisor
+> path. They will be removed when v1 is sunset (Phase 9 of the v2 spec).
 
 ---
 

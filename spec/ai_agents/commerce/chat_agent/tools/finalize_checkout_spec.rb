@@ -33,14 +33,20 @@ RSpec.describe Commerce::ChatAgent::Tools::FinalizeCheckout, type: :model do
 
       it "includes the order receipt number in the success message" do
         result = tool.execute(order_receipt_number: order.receipt_number)
-        expect(result).to include("Success")
-        expect(result).to include(order.receipt_number)
+        expect(result.content).to include("Success")
+        expect(result.content).to include(order.receipt_number)
       end
 
       it "includes the invoice receipt number in the success message" do
         result          = tool.execute(order_receipt_number: order.receipt_number)
         invoice_receipt = order.reload.invoice.receipt_number
-        expect(result).to include(invoice_receipt)
+        expect(result.content).to include(invoice_receipt)
+      end
+
+      it "returns status done in the halt payload" do
+        result  = tool.execute(order_receipt_number: order.receipt_number)
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("done")
       end
     end
 
@@ -53,9 +59,9 @@ RSpec.describe Commerce::ChatAgent::Tools::FinalizeCheckout, type: :model do
 
       it "returns a failure message" do
         result = tool.execute(order_receipt_number: draft_order.receipt_number)
-        expect(result).to include("Failure")
-        expect(result).to include(draft_order.receipt_number)
-        expect(result).to include("checking_out")
+        expect(result.content).to include("Failure")
+        expect(result.content).to include(draft_order.receipt_number)
+        expect(result.content).to include("checking_out")
       end
 
       it "does not create an invoice" do
@@ -68,7 +74,7 @@ RSpec.describe Commerce::ChatAgent::Tools::FinalizeCheckout, type: :model do
     context "when the order does not exist" do
       it "returns a failure message" do
         result = tool.execute(order_receipt_number: "ORD-0000-9999")
-        expect(result).to include("Failure")
+        expect(result.content).to include("Failure")
       end
     end
   end

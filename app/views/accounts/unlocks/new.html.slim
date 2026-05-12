@@ -1,14 +1,14 @@
-h2 Resend unlock instructions
+h2 class="text-2xl/8 font-semibold tracking-tight text-zinc-950 dark:text-white" Resend unlock instructions
 
-= form_for(resource, as: resource_name, url: unlock_path(resource_name), html: { method: :post }) do |f|
-  = render "accounts/shared/error_messages", resource: resource
+= form_for(resource, as: resource_name, url: unlock_path(resource_name), html: { method: :post, class: 'mt-8 space-y-6' }) do |f|
+  = render 'accounts/shared/error_messages', resource: resource
 
-  div class="field"
-    = f.label :email
-    br
-    = f.email_field :email, autofocus: true, autocomplete: "email"
+  div
+    = f.label :email, class: 'block text-sm/6 font-medium text-zinc-950 dark:text-white'
+    = f.email_field :email, autofocus: true, autocomplete: 'email',
+                    class: 'mt-2 block w-full rounded-lg border-0 bg-white px-3 py-1.5 text-base/6 sm:text-sm/6 text-zinc-950 placeholder:text-zinc-500 shadow-sm ring-1 ring-inset ring-zinc-950/10 hover:ring-zinc-950/20 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-400 dark:ring-white/10 dark:hover:ring-white/20 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500'
 
-  div class="actions"
-    = f.submit "Resend unlock instructions"
+  = f.submit 'Resend unlock instructions',
+             class: 'inline-flex w-full items-center justify-center gap-x-2 rounded-lg bg-zinc-950 px-3.5 py-2.5 text-sm/6 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50'
 
-= render "accounts/shared/links"
+= render 'accounts/shared/links'

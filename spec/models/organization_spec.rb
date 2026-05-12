@@ -31,4 +31,15 @@ RSpec.describe Organization, type: :model do
       end
     end
   end
+
+  describe "#care_connect_v2?" do
+    it "defaults to false" do
+      expect(build(:organization).care_connect_v2?).to eq(false)
+    end
+
+    it "is true when the flag is set" do
+      org = build(:organization, care_connect_v2_enabled: true)
+      expect(org.care_connect_v2?).to eq(true)
+    end
+  end
 end

@@ -1,89 +1,83 @@
-import { useCallback, useEffect, useRef, useState } from "react"
-import { LexicalComposer } from "@lexical/react/LexicalComposer"
-import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin"
-import { ContentEditable } from "@lexical/react/LexicalContentEditable"
-import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin"
-import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary"
-import { SubmitPlugin } from "./SubmitPlugin"
-import { FocusPlugin } from "./FocusPlugin"
-import { FocusTrackerPlugin } from "./FocusTrackerPlugin"
-import { Toolbar } from "./Toolbar"
-import { SendButton } from "./SendButton"
-import { AutocompletePlugin } from "./AutocompletePlugin"
-import { CyclingPlaceholder } from "./CyclingPlaceholder"
+import { useCallback, useRef } from "react";
+import { LexicalComposer } from "@lexical/react/LexicalComposer";
+import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
+import { ContentEditable } from "@lexical/react/LexicalContentEditable";
+import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
+import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
+import { SubmitPlugin } from "./SubmitPlugin";
+import { FocusPlugin } from "./FocusPlugin";
+import { SendButton } from "./SendButton";
+import { ClearButton } from "./ClearButton";
+import { HoldStateProvider } from "./HoldStateContext";
+import { HoldProgressBar } from "./HoldProgressBar";
+import { AutocompletePlugin } from "./AutocompletePlugin";
+import { CyclingPlaceholder } from "./CyclingPlaceholder";
 
 const initialConfig = {
   namespace: "ChatBox",
-  onError: (error) => { throw error },
-}
+  onError: (error) => {
+    throw error;
+  },
+};
 
 export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
-  const focusRef = useRef(null)
-  const blurRef = useRef(null)
-  const containerRef = useRef(null)
-  const justSubmittedRef = useRef(false)
-  const [showToolbar, setShowToolbar] = useState(false)
-  const placeholderRef = useRef(null)
+  const focusRef = useRef(null);
+  const placeholderRef = useRef(null);
 
-  const handleFocusChange = useCallback((isFocused) => {
-    if (isFocused && !justSubmittedRef.current) setShowToolbar(true)
-  }, [])
-
-  const handleSubmit = useCallback((text) => {
-    justSubmittedRef.current = true
-    setShowToolbar(false)
-    onSubmit(text)
-    requestAnimationFrame(() => {
-      blurRef.current?.()
-      justSubmittedRef.current = false
-    })
-  }, [onSubmit])
-
-  useEffect(() => {
-    if (!showToolbar) return
-
-    const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setShowToolbar(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [showToolbar])
+  const handleSubmit = useCallback(
+    (text) => {
+      onSubmit(text);
+    },
+    [onSubmit],
+  );
 
   return (
-    <div ref={containerRef} className={`sticky bottom-0 px-4 pb-3 bg-zinc-50 dark:bg-zinc-900 ${className}`}>
+    <div
+      className={`sticky bottom-0 px-4 pb-3 ${className}`}
+      style={{ background: "var(--cc-app-bg)" }}
+    >
       <LexicalComposer initialConfig={initialConfig}>
-        <div className="relative">
-          {showToolbar && <Toolbar />}
+        <HoldStateProvider>
           <div
-            className="flex items-end gap-2 rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800 border border-zinc-700 dark:border-zinc-700"
+            className="cc-input-pill relative flex items-end gap-2 rounded-2xl px-4 py-2"
             onClick={() => focusRef.current?.()}
           >
-            <div className="relative flex-1 overflow-y-auto text-sm text-zinc-900 dark:text-white" style={{ maxHeight: "240px", minHeight }}>
-              <AutocompletePlugin onActiveChange={(active) => {
-                if (placeholderRef.current) placeholderRef.current.style.display = active ? 'none' : ''
-              }} />
+            <HoldProgressBar />
+            <div
+              className="relative flex-1 overflow-y-auto text-sm"
+              style={{
+                color: "var(--cc-input-text)",
+                maxHeight: "240px",
+                minHeight,
+              }}
+            >
+              <AutocompletePlugin
+                onActiveChange={(active) => {
+                  if (placeholderRef.current)
+                    placeholderRef.current.style.display = active ? "none" : "";
+                }}
+              />
               <PlainTextPlugin
                 contentEditable={
                   <ContentEditable
                     className="outline-none [&>p]:m-0"
                     aria-placeholder="Type a message..."
-                    placeholder={<CyclingPlaceholder placeholderRef={placeholderRef} />}
+                    placeholder={
+                      <CyclingPlaceholder placeholderRef={placeholderRef} />
+                    }
                   />
                 }
                 ErrorBoundary={LexicalErrorBoundary}
               />
             </div>
             <HistoryPlugin />
-            <FocusPlugin focusRef={focusRef} blurRef={blurRef} />
-            <FocusTrackerPlugin onFocusChange={handleFocusChange} />
+            <FocusPlugin focusRef={focusRef} />
             <SubmitPlugin onSubmit={handleSubmit} />
+            <ClearButton />
             <SendButton onSubmit={handleSubmit} />
           </div>
-        </div>
+        </HoldStateProvider>
       </LexicalComposer>
     </div>
-  )
+  );
 }

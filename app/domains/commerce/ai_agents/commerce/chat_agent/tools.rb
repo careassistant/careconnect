@@ -9,7 +9,8 @@ module Commerce
         [
           AddLineItem.new(chat: chat),
           VoidLineItem.new(chat: chat),
-          FinalizeCheckout.new(chat: chat)
+          FinalizeCheckout.new(chat: chat),
+          VoidOrder.new(chat: chat)
         ]
       end
     end

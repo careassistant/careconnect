@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
+ActiveRecord::Schema[8.0].define(version: 2026_05_09_010400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -158,8 +158,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
     t.text "agent"
     t.bigint "parent_id"
     t.integer "status", default: 0
+    t.jsonb "ai_session", default: {}, null: false
     t.index ["account_id"], name: "index_assistant_chats_on_account_id"
     t.index ["agent"], name: "index_assistant_chats_on_agent"
+    t.index ["ai_session"], name: "index_assistant_chats_on_ai_session", using: :gin
     t.index ["assistant_ai_model_id"], name: "index_assistant_chats_on_assistant_ai_model_id"
     t.index ["parent_id"], name: "index_assistant_chats_on_parent_id"
     t.index ["status"], name: "index_assistant_chats_on_status"
@@ -375,11 +377,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
     t.string "orders_total_currency", default: "PHP", null: false
     t.integer "invoices_total_cents", default: 0, null: false
     t.string "invoices_total_currency", default: "PHP", null: false
+    t.datetime "opened_at"
+    t.datetime "closed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_commerce_cashiers_on_account_id"
     t.index ["branch_id"], name: "index_commerce_cashiers_on_branch_id"
+    t.index ["closed_at"], name: "index_commerce_cashiers_on_closed_at", where: "(closed_at IS NOT NULL)"
     t.index ["created_at"], name: "index_commerce_cashiers_on_created_at"
+    t.index ["opened_at"], name: "index_commerce_cashiers_on_opened_at", where: "(opened_at IS NOT NULL)"
     t.index ["state"], name: "index_commerce_cashiers_on_state"
   end
 
@@ -794,6 +800,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_13_000002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.tsvector "tsv_name"
+    t.boolean "care_connect_v2_enabled", default: false, null: false
     t.index ["addons"], name: "index_organizations_on_addons"
     t.index ["plan"], name: "index_organizations_on_plan"
     t.index ["status"], name: "index_organizations_on_status"

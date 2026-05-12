@@ -1,0 +1,88 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+        extract fields from a request to create a new customer record at a\nsalon/barbershop/spa.
+        The user message is from staff describing the\ncustomer''s name and optionally
+        contact details.\n\nExtract:\n  - full_name: the customer''s name\n  - contact_number:
+        phone if mentioned (any format)\n  - email: email if mentioned\n\nOnly include
+        fields explicitly present in the message.\n"},{"role":"user","content":"create
+        a new customer Juan Dela Cruz, phone +639171234567"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__AI__FieldExtractor__CustomerCreateSchema","schema":{"type":"object","properties":{"full_name":{"type":"string","description":"Full
+        name of the customer to create. Example: ''Juan Dela Cruz''."},"contact_number":{"type":"string","description":"Customer
+        phone number if explicitly provided (digits, may include +country code and
+        dashes)."},"email":{"type":"string","description":"Customer email address
+        if explicitly provided."}},"required":[],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 11 May 2026 04:05:56 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e1536-877d-7bd6-ba4d-596504287c42'
+      X-Kong-Request-Id:
+      - '019e1536-877d-7bd6-ba4d-596504287c42'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999860'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '140'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '365'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '367'
+      X-Kong-Proxy-Latency:
+      - '12'
+      Set-Cookie:
+      - __cf_bm=BMHo592uYRWen1rKN74H293Qefo1HjCT7dQYjCj8rp8-1778472355.5828815-1.0.1.1-1HwphFLiH7y5lN5QVllxcnf2u62mPslTslIb6NGnFqF7S4zYbf0HJH7drjoN73RmaSWjRDm9885xtfSLSB1JPuezVlPnz7zu2Apt93NANDw2nMp9vw.lFjmSjORFODwP;
+        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 11 May 2026 04:35:56
+        GMT
+      - _cfuvid=wHU05BCjt7ISeNzBzVu8ZIP2Sd8kfz2v5pXO0X26SEM-1778472355.5828815-1.0.1.1-ELHqo9cleog_SvqAhGOWo1bkhRDm9Fx1TffcQXwjHT4;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9f9e4ede6f69fee3-MNL
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"fbf87144a4df455599d3a932e202574e","created":1778472355,"model":"mistral-small-latest","usage":{"prompt_tokens":111,"total_tokens":140,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"full_name\":
+        \"Juan Dela Cruz\", \"contact_number\": \"+639171234567\"}"}}]}'
+  recorded_at: Mon, 11 May 2026 04:05:56 GMT
+recorded_with: VCR 6.3.1

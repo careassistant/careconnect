@@ -2,9 +2,9 @@
 
 FactoryBot.define do
   factory :calendar_working_hour, class: "Calendar::WorkingHour" do
-    wday { :mon }
+    wday { Calendar::WDAY[:mon] }
     opening { 9 }
     closing { 17 }
-    slot { 1 }
+    slots { 1 }
   end
 end

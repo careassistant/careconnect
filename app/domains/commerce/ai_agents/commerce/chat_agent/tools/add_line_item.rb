@@ -7,38 +7,45 @@ module Commerce
                   "#{Order.model_name.human} that is currently being checked out. " \
                   "Only works on orders in checking_out status."
 
-      params do
+      params do # rubocop:disable Metrics/BlockLength
         string :order_receipt_number, description: "Receipt number of the order (e.g. ORD-2026-0001)"
         object :order_items, description: "Order item to add" do
-
-          array :service_codes, required: false, of: :string,
+          array :service_codes,
+            required: false,
+            of: :string,
             description: "Service code's of the item to add, duplicated service code's indicates the unit qty to add"
 
-          array :product_skus, required: false, of: :string,
+          array :product_skus,
+            required: false,
+            of: :string,
             description: "Product sku's of the item to add, duplicated product sku's indicates the unit qty to add"
 
           array :line_items, required: false do
             object do
               string :kind, enum: %w[tax surcharge fee penalty tip discount voucher]
-              string :description, description: 'description of the item', required: false
+              string :description, description: "description of the item", required: false
               any_of :amount do
-                number :percent, minimum: 1, maximum: 100,
-                  description: 'percentage 1 to 100'
-                number :unit_price, minimum: 1_00, maximum: 1_000_000_00,
-                  description: 'unit price in cents' # in cents, 1M
+                number :percent,
+                  minimum: 1,
+                  maximum: 100,
+                  description: "percentage 1 to 100"
+                number :unit_price,
+                  minimum: 1_00,
+                  maximum: 1_000_000_00,
+                  description: "unit price in cents" # in cents, 1M
               end
             end
           end
         end
       end
 
-      def execute(order_receipt_number:, order_items:, line_items: [])
+      def execute(order_receipt_number:, order_items:) # rubocop:disable Metrics/MethodLength
         @order = Order.find_by!(receipt_number: order_receipt_number)
 
         unless order.checking_out?
           return halt(
             {
-              status: :unfullfilled,
+              status: :unfulfilled,
               message: "Failure: Order #{order_receipt_number} is not in checking_out status"
             }.to_json
           )
@@ -47,7 +54,7 @@ module Commerce
         if blank?(order_items)
           return halt(
             {
-              status: :unfullfilled,
+              status: :unfulfilled,
               message: "Failure: Empty line_items"
             }.to_json
           )
@@ -62,15 +69,15 @@ module Commerce
 
         halt(
           {
-            status: :unfullfilled,
+            status: :done,
             message: "Success: Items added to order #{order_receipt_number}",
             data: {type: "order", toon: order.to_string_hash_chat.to_toon}
           }.to_json
         )
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :unfullfilled, message: "Failure: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Failure: #{e.message}"}.to_json)
       rescue => e
-        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       def add_service_catalog_items(service_codes)
@@ -101,7 +108,7 @@ module Commerce
         [
           order_items.fetch("service_codes", []).blank?,
           order_items.fetch("product_skus", []).blank?,
-          order_items.fetch("line_items", []).blank?,
+          order_items.fetch("line_items", []).blank?
         ].all?
       end
     end

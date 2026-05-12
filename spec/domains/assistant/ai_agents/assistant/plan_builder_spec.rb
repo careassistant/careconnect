@@ -88,6 +88,54 @@ RSpec.describe Assistant::PlanBuilder do
       end
     end
 
+    context "when a step's intent is out of scope for its domain" do
+      let(:out_of_scope_steps) do
+        [
+          {
+            "id" => "step_1",
+            "domain" => "provider",
+            "intent" => "create provider for Dr. Cruz",
+            "query" => "Create provider Dr. Ana Cruz",
+            "dependencies" => []
+          }
+        ]
+      end
+
+      before { stub_llm(out_of_scope_steps) }
+
+      it "raises InvalidPlanError citing the domain" do
+        expect { builder.call }.to raise_error(
+          Assistant::PlanBuilder::InvalidPlanError, /provider/i
+        )
+      end
+
+      it "raises InvalidPlanError mentioning the out-of-scope intent" do
+        expect { builder.call }.to raise_error(
+          Assistant::PlanBuilder::InvalidPlanError, /out of scope/i
+        )
+      end
+    end
+
+    context "with an in-scope intent on a search-only domain" do
+      let(:in_scope_steps) do
+        [
+          {
+            "id" => "step_1",
+            "domain" => "provider",
+            "intent" => "find Dr. Cruz",
+            "query" => "Find provider named Dr. Cruz",
+            "dependencies" => []
+          }
+        ]
+      end
+
+      before { stub_llm(in_scope_steps) }
+
+      it "does not raise" do
+        expect { builder.call }.not_to raise_error
+      end
+    end
+
     context "when a step depends on a commerce step" do
       let(:violating_steps) do
         [

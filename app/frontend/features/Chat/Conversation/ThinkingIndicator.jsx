@@ -5,5 +5,5 @@ export function ThinkingIndicator() {
       <span className="size-2 rounded-full bg-zinc-400 animate-bounce [animation-delay:-0.15s]" />
       <span className="size-2 rounded-full bg-zinc-400 animate-bounce" />
     </div>
-  )
+  );
 }

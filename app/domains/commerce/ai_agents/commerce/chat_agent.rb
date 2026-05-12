@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 module Commerce
-  class ChatAgent < Assistant::BaseAgent
+  class ChatAgent < Assistant::ChatBaseAgent
     include Tools
+    # include Assistant::ChatAI::TransientInstructions
+    # apply_transient_messages
 
     CAPABILITIES = [
       "add a service or product line item to an order being checked out",
@@ -13,7 +15,8 @@ module Commerce
       "finalize checkout for an order (completes the order and issues an invoice)"
     ].freeze
 
-    apply_env_llm_provider(mistral: "mistral-small-latest")
+    # apply_env_llm_provider(mistral: "mistral-small-latest")
+    model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
 
     instructions <<~PROMPT
       You are a Care Connect assistant helping an account user manage the checkout process for an order.
@@ -24,7 +27,7 @@ module Commerce
       - Cancelling/voiding an order (any order that is not completed, cancelled, or refunded) — requires a reason
       - Finalizing checkout for an order (completes the order and issues an invoice automatically)
 
-      If the request does not match any of the above workflows, respond with status "unfullfilled" and do NOT call any tools.
+      If the request does not match any of the above workflows, respond with status "unfulfilled" and do NOT call any tools.
 
       IMPORTANT: Adding an item, removing an item, and finalizing checkout are three independent, single-step operations. They are NOT sequential steps in a pipeline. Completing one does NOT mean another should follow.
 
@@ -53,7 +56,7 @@ module Commerce
       - Catalog and adjustment items can be combined in a single add_line_item call
       - Do NOT ask for confirmation — add the items immediately once you have the receipt number and all required values
       - Call add_line_item exactly once, then stop.
-        - The tool returns a string. That string is your response. Copy it into your message, set status "done", and stop.
+        - The tool returns a JSON object with a `message` field. Extract the `message` field and use it as your response. Do NOT output the raw JSON; do NOT rephrase, summarize, or transform the message text. Set status "done" and stop.
         - Example success: tool returns "Success: Added items to order ORD-2026-0001 ..." → your message is exactly that string. You are done. The order stays in checking_out status — that is correct and expected. Do NOT call finalize_checkout. Do NOT call any other tool.
         - Example failure: tool returns "Failure: Order ORD-2026-0001 is not in checking_out status" → your message is exactly that string. You are done. Do not call add_line_item again.
 
@@ -62,7 +65,7 @@ module Commerce
       - To remove multiple units of the same item, repeat its code or SKU in the list (one entry per unit)
       - Do NOT ask for confirmation — remove the items immediately once you have the receipt number and at least one code or SKU
       - Call void_line_item exactly once, then stop.
-        - The tool returns a string. That string is your response. Copy it into your message, set status "done", and stop.
+        - The tool returns a JSON object with a `message` field. Extract the `message` field and use it as your response. Do NOT output the raw JSON; do NOT rephrase, summarize, or transform the message text. Set status "done" and stop.
         - Example success: tool returns "Success: Removed items to order ORD-2026-0001 ..." → your message is exactly that string. You are done. The order stays in checking_out status — that is correct and expected. Do NOT call finalize_checkout. Do NOT call any other tool.
         - Example failure: tool returns "Failure: ..." → your message is exactly that string. You are done. Do not call void_line_item again.
 
@@ -71,14 +74,15 @@ module Commerce
       - Required: order receipt number and a cancellation reason (why the order is being cancelled)
       - Works on any order that is not already completed, cancelled, or refunded
       - If the user provides a receipt number but no reason, ask for the reason before calling the tool
+      - When asking for a reason, request an operational description (e.g., "duplicate order", "customer no-show") rather than clinical or personal details
       - Do NOT ask for confirmation — cancel immediately once you have the receipt number and reason
       - Call void_order exactly once, then stop.
-        - The tool returns a string. That string is your response. Copy it into your message, set status "done", and stop.
+        - The tool returns a JSON object with a `message` field. Extract the `message` field and use it as your response. Do NOT output the raw JSON; do NOT rephrase, summarize, or transform the message text. Set status "done" and stop.
         - Example success: tool returns "Success: Order ORD-2026-0001 has been cancelled ..." → your message is exactly that string. You are done. Do NOT call any other tool.
         - Example failure: tool returns "Failure: Order ORD-2026-0001 is completed and cannot be cancelled" → your message is exactly that string. You are done. Do not call void_order again.
 
       Finalizing checkout procedure:
-      - TRIGGER: only call finalize_checkout when the current user message explicitly and unambiguously requests it using words like "finalize", "complete checkout", or "confirm order". The word "checkout" in the context of an add or remove operation is NOT a trigger.
+      - TRIGGER: only call finalize_checkout when the current user message explicitly and unambiguously requests it using words like "finalize", "complete checkout", "confirm order", "finish the order", "close the order", "submit the order", "process payment", or "done adding items". The word "checkout" in the context of an add or remove operation is NOT a trigger.
       - Adding or removing a line item is never a signal to finalize. Do not infer that the user wants to finalize after a successful add or remove.
       - Required: order receipt number
       - Optional: cashier ID — include only if the user explicitly provides one; NEVER fabricate a cashier ID

@@ -18,7 +18,14 @@ module Calendar
         required: true
 
       def execute(queue_id:, pro_code: nil, professional_service: "haircut")
-        event   = Calendar::Event.find(queue_id)
+        event = Calendar::Event.find_by_hashid(queue_id)
+        if event.blank?
+          halt({
+            status: :unfulfilled,
+            message: "Failure: #{queue_id} not found"
+          })
+        end
+
         profile = available_pro_or_anyone_idle(pro_code: pro_code)
 
         return halt_if_in_session(profile) if profile.events.status_in_session.any?
@@ -26,14 +33,20 @@ module Calendar
         assign_event(event, profile, professional_service)
 
         unless event.valid?(:queue)
-          return halt({status: :unfullfilled, message: "Failure: #{event.errors.full_messages.to_sentence}"}.to_json)
+          return halt({status: :unfulfilled, message: "Failure: #{event.errors.full_messages.to_sentence}"}.to_json)
         end
 
         persist_session(event)
       rescue ActiveRecord::RecordNotFound => e
-        halt({status: :unfullfilled, message: "Failure: Couldn't find #{pro_code}", error: e.message}.to_json)
-      rescue => e
-        halt({status: :unfullfilled, message: "Error: #{e}", error: e.message}.to_json)
+        if e.model == 'Calendar::Event'
+          halt({status: :unfulfilled, message: "Failure: #{Calendar.t(:queue_id)} #{queue_id} does not exists"}.to_json)
+        elsif e.model = 'Provider::Profile'
+          halt({status: :unfulfilled, message: "Failure: #{Provider.t(:code)} #{pro_code} does not exists"}.to_json)
+        else
+          halt({status: :unfulfilled, message: "Failure: #{e.message}"}.to_json)
+        end
+      rescue StandardError => e
+        halt({status: :unfulfilled, message: "Error: #{e}", error: e.message}.to_json)
       end
 
       def available_profiles

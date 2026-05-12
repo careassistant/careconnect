@@ -13,6 +13,9 @@ class CreateCommerceCashiers < ActiveRecord::Migration[8.0]
       t.monetize :orders_total
       t.monetize :invoices_total
 
+      t.datetime :opened_at, null: true, index: {where: "opened_at IS NOT NULL"}
+      t.datetime :closed_at, null: true, index: {where: "closed_at IS NOT NULL"}
+
       t.index [:created_at]
       t.timestamps
     end

@@ -1,12 +1,12 @@
-'use client'
+"use client";
 
-import { clsx } from 'clsx'
-import { motion } from 'framer-motion'
-import { Subheading } from './text'
+import { clsx } from "clsx";
+import { motion } from "framer-motion";
+import { Subheading } from "./text";
 
 export function BentoCard({
   dark = false,
-  className = '',
+  className = "",
   eyebrow,
   title,
   description,
@@ -18,20 +18,20 @@ export function BentoCard({
       initial="idle"
       whileHover="active"
       variants={{ idle: {}, active: {} }}
-      data-dark={dark ? 'true' : undefined}
+      data-dark={dark ? "true" : undefined}
       className={clsx(
         className,
-        'group relative flex flex-col overflow-hidden rounded-lg',
-        'bg-white shadow-xs ring-1 ring-black/5',
-        'data-dark:bg-gray-800 data-dark:ring-white/15',
+        "group relative flex flex-col overflow-hidden rounded-lg",
+        "bg-white shadow-xs ring-1 ring-black/5",
+        "data-dark:bg-gray-800 data-dark:ring-white/15",
       )}
     >
       <div className="relative h-80 shrink-0">
         {graphic}
-        {fade.includes('top') && (
+        {fade.includes("top") && (
           <div className="absolute inset-0 bg-linear-to-b from-white to-50% group-data-dark:from-gray-800 group-data-dark:from-[-25%]" />
         )}
-        {fade.includes('bottom') && (
+        {fade.includes("bottom") && (
           <div className="absolute inset-0 bg-linear-to-t from-white to-50% group-data-dark:from-gray-800 group-data-dark:from-[-25%]" />
         )}
       </div>
@@ -47,5 +47,5 @@ export function BentoCard({
         </p>
       </div>
     </motion.div>
-  )
+  );
 }

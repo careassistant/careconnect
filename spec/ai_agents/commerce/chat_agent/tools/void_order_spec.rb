@@ -58,6 +58,15 @@ RSpec.describe Commerce::ChatAgent::Tools::VoidOrder, type: :model do
           )
         end.to change { order.reload.cancelled_at }.from(nil)
       end
+
+      it "returns status done in the halt payload" do
+        result = tool.execute(
+          order_receipt_number: order.receipt_number,
+          cancellation_reason: "Customer changed their mind"
+        )
+        payload = JSON.parse(result.content)
+        expect(payload["status"]).to eq("done")
+      end
     end
 
     context "when cancelling a draft order" do

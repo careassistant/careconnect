@@ -73,6 +73,10 @@ module Assistant
       role == 'user'
     end
 
+    def system?
+      role == 'system'
+    end
+
     def parent_chat?
       assistant_chat.parent?
     end
@@ -98,7 +102,26 @@ module Assistant
         return content_raw.to_json
       end
 
-      super
+      transient_system_messages? ? resolve_transient_system_messages : super
+    end
+
+    def resolve_transient_system_messages
+      transient_system_messages.filter_map do |prompt|
+        if TransientSystemMessage.respond_to?(prompt) && TransientSystemMessage.send(prompt).present?
+          [prompt, TransientSystemMessage.send(prompt.to_sym)]
+        end
+      end.to_h.to_toon
+    end
+
+    def transient_system_messages?
+      system? && transient_system_messages.present?
+    end
+
+    def transient_system_messages
+      json = JSON.parse(content.to_s)
+      json['transient_system_messages'].present? ? json['transient_system_messages'] : nil
+    rescue JSON::ParserError
+      nil
     end
 
     def assign_message_status

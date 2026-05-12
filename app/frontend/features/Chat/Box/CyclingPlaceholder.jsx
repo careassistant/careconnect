@@ -9,7 +9,9 @@ const MESSAGES = [
 const INTERVAL_MS = 30000;
 
 export function CyclingPlaceholder({ placeholderRef }) {
-  const [index, setIndex] = useState(() => Math.floor(Math.random() * MESSAGES.length));
+  const [index, setIndex] = useState(() =>
+    Math.floor(Math.random() * MESSAGES.length),
+  );
   const intervalRef = useRef(null);
 
   useEffect(() => {

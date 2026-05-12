@@ -7,17 +7,17 @@ module Calendar
       def find_customer_event(customer)
         Organization.current.events
           .list(customer: customer).to_a
-          .concat(available_profiles(customer: customer))
+          .concat(find_customer_event_in_profiles(customer: customer))
           .compact.first
       end
 
-      def available_profiles(customer: nil)
-        events = Provider::Profile.available_on(datetime: Time.zone.now.all_day).includes(:events)
-        return events if customer.blank?
-        events.filter_map { |profile| profile.events.list(customer: customer) }.flatten
+      def find_customer_event_in_profiles(customer:)
+        Calendar.available_profiles
+                .filter_map { |profile| profile.events.list(customer: customer) }
+                .flatten
       end
 
-      def queue_list(events, success_header: 'Success:', blank_failure: "Failure: Empty list")
+      def queue_list(events, success_header: 'Success:', blank_failure: "Success: No records")
         return blank_failure if events.blank?
 
         [
@@ -26,7 +26,7 @@ module Calendar
         ].join("\n")
       end
 
-      def queue_owners_list(events, success_header: 'Success:', blank_failure: "Failure: Empty list")
+      def queue_owners_list(events, success_header: 'Success:', blank_failure: "Success: No records")
         return blank_failure if events.blank?
 
         output = Hash.new { |h, k| h[k] = [] }
@@ -48,7 +48,6 @@ module Calendar
           success_header,
           output.to_toon
         ].join("\n")
-
       end
 
       def list_output(events)
@@ -66,7 +65,7 @@ module Calendar
       def updated_waiting_list
         queue_list(
           Organization.current.events.browse.list.status_upcoming.to_a.concat(
-            available_profiles.filter_map do |profile|
+            Calendar.available_profiles.filter_map do |profile|
               profile.events.list.status_upcoming
             end.flatten
           ).compact,
@@ -79,7 +78,7 @@ module Calendar
         queue_list(
           Organization.current.events.browse.list
             .status_in_session.to_a.concat(
-              available_profiles.filter_map do |profile|
+              Calendar.available_profiles.filter_map do |profile|
                 profile.events.list.status_in_session
               end.flatten
             ).compact,

@@ -1,38 +1,36 @@
+import clsx from "clsx";
 import { Outlet, useOutlet } from "react-router-dom";
-import { HeroPattern } from "@/components/HeroPattern";
 import { Chat } from "@/features/Chat";
-import { CareAppProvider } from "@/features/Chat/CareAppContext";
-
-function ChatPageContent() {
-  const outlet = useOutlet();
-
-  return (
-    <>
-      <HeroPattern />
-
-      <article className="flex h-full flex-col pt-16">
-        <div className="flex flex-auto min-h-0">
-          <div className="prose dark:prose-invert flex-auto min-w-0 print:hidden">
-            <div className="[html_:where(&>*)]:mx-auto [html_:where(&>*)]:max-w-2xl lg:[html_:where(&>*)]:mx-[calc(50%-min(50%,var(--container-lg)))] lg:[html_:where(&>*)]:max-w-3xl">
-              <Chat />
-            </div>
-          </div>
-
-          {outlet && (
-            <div className="w-[360px] flex-shrink-0 p-4 sticky top-16 self-start h-[calc(90vh-5rem)] flex flex-col">
-              <Outlet />
-            </div>
-          )}
-        </div>
-      </article>
-    </>
-  );
-}
+import { RightRail } from "@/features/Chat/RightRail";
+import { useSidebarCollapse } from "@/layouts/AppSidebarLayout";
 
 export function ChatPage() {
+  const outlet = useOutlet();
+  const { collapsed } = useSidebarCollapse();
+
   return (
-    <CareAppProvider>
-      <ChatPageContent />
-    </CareAppProvider>
+    <article className="flex flex-col">
+      <div className="flex">
+        <div className="prose dark:prose-invert mx-auto w-full max-w-5xl flex-auto min-w-0 print:hidden">
+          <Chat />
+        </div>
+
+        {outlet && (
+          <aside
+            className={clsx(
+              "flex flex-col px-4 pt-4 pb-20",
+              "xl:w-[360px] xl:flex-shrink-0 xl:sticky xl:top-0 xl:self-start xl:h-screen",
+              "max-xl:fixed max-xl:inset-y-0 max-xl:right-14 max-xl:z-20",
+              "max-lg:left-0",
+              collapsed ? "lg:max-xl:left-16" : "lg:max-xl:left-64",
+            )}
+          >
+            <Outlet />
+          </aside>
+        )}
+
+        <RightRail />
+      </div>
+    </article>
   );
 }

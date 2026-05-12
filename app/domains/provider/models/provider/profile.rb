@@ -33,14 +33,14 @@ module Provider
     )
 
     to_string :event,
-      attributes: [:code, :full_name]
+      attributes: [:hashid, :full_name]
 
     to_string :queue,
-      attributes: [:code, :full_name]
+      attributes: [:hashid, :full_name]
 
     to_string :ai,
       attributes: [
-        :code,
+        :hashid,
         :full_name,
         :full_address,
         :msisdn,
@@ -53,11 +53,20 @@ module Provider
     to_string :chat,
       locale: false,
       attributes: [
-        :code,
+        :hashid,
         :name,
         :availability,
         :in_progress_queue
       ]
+
+    scope :search,
+      lambda { |query|
+        q = query.to_s.strip
+        return none if q.empty?
+
+        sql_like = "%#{sanitize_sql_like(q)}%"
+        where(code: q).or(where("name ILIKE ?", sql_like))
+      }
 
     alias_method :bookings, :events
 
@@ -92,5 +101,7 @@ module Provider
     def email
       contacts.email
     end
+
+    def hashid = code
   end
 end

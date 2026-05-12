@@ -47,12 +47,26 @@ RSpec.describe Calendar::ChatAgent::Tools::InSessionList, type: :model do
         result = tool.execute(customer_code: in_session_event.customer.code)
         expect(result).to include(in_session_event.customer.full_name)
       end
+
+      it "filters by customer_name" do
+        result = tool.execute(customer_name: in_session_event.customer.full_name)
+        expect(result).to include(in_session_event.customer.full_name)
+      end
     end
 
     context "when there are no in-session customers" do
       it "returns a failure message" do
         result = tool.execute
         expect(result).to include("Failure")
+      end
+    end
+
+    context "when an unknown customer_code is given" do
+      it "returns a Failure string and does not raise NameError" do
+        expect { tool.execute(customer_code: "C-DOES-NOT-EXIST") }.not_to raise_error
+        result = tool.execute(customer_code: "C-DOES-NOT-EXIST")
+        expect(result).to start_with("Failure:")
+        expect(result).to include("C-DOES-NOT-EXIST")
       end
     end
   end

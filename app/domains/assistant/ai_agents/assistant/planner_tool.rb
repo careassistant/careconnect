@@ -3,10 +3,10 @@
 
 module Assistant
   class PlannerTool < BaseTool
-    description "Multi-domain workflow planner. Use when the request requires 3 or more " \
-                "independent sub-agent operations across different domains, or a conditional " \
+    description "Multi-domain workflow planner. Use when the request requires 2 or more " \
+                "cross-domain operations that require sequential execution, or a conditional " \
                 "multi-step sequence that cannot be expressed as the existing " \
-                "queue-by-name workflow (Customer → Calendar)."
+                "queue-by-name or walk-in start-session workflows (Customer → Calendar)."
 
     param :query, desc: "The user's full original request", required: true
 
@@ -19,9 +19,9 @@ module Assistant
       @chat.add_message(role: :assistant, content: message)
       halt({status: :done, message:}.to_json)
     rescue PlanBuilder::InvalidPlanError => e
-      halt({status: :unfullfilled, message: "Could not plan your request: #{e.message}"}.to_json)
+      halt({status: :unfulfilled, message: "Could not plan your request: #{e.message}"}.to_json)
     rescue => e
-      halt({status: :unfullfilled, message: "Planning error: #{e.message}"}.to_json)
+      halt({status: :unfulfilled, message: "Planning error: #{e.message}"}.to_json)
     end
   end
 end

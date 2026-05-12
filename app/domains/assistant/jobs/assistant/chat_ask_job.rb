@@ -16,6 +16,11 @@ module Assistant
     end
 
     def ask(message)
+      if Current.organization&.care_connect_v2?
+        Assistant::AI::Router.new(chatai).route(message)
+        return
+      end
+
       router = Assistant::IntentRouter.new(chatai, message)
       if router.routed?
         router.execute

@@ -1,0 +1,87 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+        extract fields from a request to update an existing customer\nrecord at a
+        salon/barbershop/spa.\n\nExtract:\n  - customer_code OR customer_name: who
+        is being updated\n  - attribute: one of name, email, contact_number\n  - value:
+        the new value\n"},{"role":"user","content":"update customer C-ABC123 phone
+        to +639171234567"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__AI__FieldExtractor__CustomerUpdateSchema","schema":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. C-ABC) of the customer being updated, if mentioned."},"customer_name":{"type":"string","description":"Name
+        of the customer being updated, if the code is not given."},"attribute":{"type":"string","description":"Which
+        attribute to change. One of: name, email, contact_number."},"value":{"type":"string","description":"The
+        new value for the attribute."}},"required":[],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 11 May 2026 13:14:25 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e172c-adc4-7b9f-961d-bcfc928cee48'
+      X-Kong-Request-Id:
+      - '019e172c-adc4-7b9f-961d-bcfc928cee48'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999875'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '125'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '308'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '309'
+      X-Kong-Proxy-Latency:
+      - '15'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=5gvPO2YLdvRTdRHOErRyhUCoPw_wxgNiMiKGlY1iC.8-1778505263.8224452-1.0.1.1-2ya01PXe_b0qfSa9H6Z3272_T1CJtnv1XdU_F9E1hSDmXWlqPSCl6vLGKVgjixyknMJTKfvVLf1EEIlsfHDBvgQvz3mXu3K0lOKmVcXGgTuWu.rbb6LzBOlIPAnx2owD;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 11
+        May 2026 13:44:25 GMT
+      - _cfuvid=CaQen3F_T299NhAeaHByEmAF1hDuHFUHDHffyLDn_E4-1778505263.8224452-1.0.1.1-XVCeZl9IP_v04BV6xnJDCrPtCJwKP8q9aaoGIfaSaQc;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - 9fa1724ada77fec0-MNL
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"3ee76689e2dc42de95bb7b74761a3cc9","created":1778505264,"model":"mistral-small-latest","usage":{"prompt_tokens":88,"total_tokens":125,"completion_tokens":37,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"customer_code\":
+        \"C-ABC123\", \"attribute\": \"contact_number\", \"value\": \"+639171234567\"}"}}]}'
+  recorded_at: Mon, 11 May 2026 13:14:25 GMT
+recorded_with: VCR 6.3.1

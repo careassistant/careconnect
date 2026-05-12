@@ -7,17 +7,22 @@ module Assistant
                 "Capabilities: #{ConversationalAgent::CAPABILITIES.join("; ")}"
 
     param :query, desc: "instruction for conversational sub agent", required: true
-    param :query_state, desc: "query state: initialise, instruction, reply"
+    param :query_state,
+      desc: "query state: use 'initialise' to start a new sub-agent session " \
+            "(clears prior context); use 'reply' for all subsequent turns " \
+            "forwarding messages to the same sub-agent.",
+      required: true
 
     class SubAgentResponse < RubyLLM::Schema
       string :status,
-        description: "Sub agent task status: idle, need feedback, waiting confirmation, unfullfilled, done"
+        description: "Sub agent task status: idle, need feedback, waiting confirmation, unfulfilled, done"
       string :message, description: "Sub agent Response"
     end
 
     def execute(query:, query_state:)
       reset_sub_agent! if query_state == "initialise"
-      handle_terminal_halt(sub_agent.ask(query))
+      response = sub_agent.ask(query)
+      handle_terminal_halt(response)
     rescue => e
       reset_sub_agent!
       halt({tool: name, error: e.message}.to_json)

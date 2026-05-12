@@ -9,5 +9,5 @@ export function Header() {
         <p className="text-xs text-emerald-500">Online</p>
       </div>
     </div>
-  )
+  );
 }

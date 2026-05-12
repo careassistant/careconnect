@@ -2,8 +2,6 @@
 
 module Assistant
   class BaseTool < RubyLLM::Tool
-    RESULT_LIMIT = 20
-
     with_params cache_control: { type: 'ephemeral' }
 
     SUBAGENT_PROMPT = <<~PROMPT
@@ -13,15 +11,15 @@ module Assistant
       - "idle" — no task is in progress.
       - "need feedback" — you need more information from the user.
       - "waiting confirmation" — all data collected, asking user to confirm (yes/no).
-      - "unfullfilled" - task failed.
+      - "unfulfilled" - task failed.
       - "done" — task completed. Include the data returned by tools.
 
-      CRITICAL: When your status is "done" or "unfullfilled", your response is final.
-      Do NOT make any further tool calls after setting either of these statuses.
+      CRITICAL: When your status is "done", "unfulfilled", or "idle", your response is final.
+      Do NOT make any further tool calls after setting any of these statuses.
     PROMPT
 
     class SubAgentResponse < RubyLLM::Schema
-      string :status, description: "Sub agent task status: idle, need feedback, waiting confirmation, unfullfilled, done"
+      string :status, description: "Sub agent task status: idle, need feedback, waiting confirmation, unfulfilled, done"
       string :message, description: "Sub agent Response"
       object :data, description: "Sub agent Structured data returned by tools", required: false do
         string :type, description: "record type e.g. customer, provider, event, queue"
@@ -45,8 +43,10 @@ module Assistant
       end
     end
 
+    def reset_sub_agent? = true
+
     def reset_sub_agent!
-      return if @sub_agent.blank?
+      return if @sub_agent.blank? || !reset_sub_agent?
 
       @sub_agent.status_closed!
       @sub_agent = nil
@@ -71,8 +71,11 @@ module Assistant
     #
     # Use in SubAgentTools that are always the terminal step in a turn (Calendar, Commerce,
     # Conversational). Do NOT use in intermediate tools (Customer, Provider) that chain to Calendar.
+    # Non-standard success aliases that DeepSeek/Mistral-small emit instead of "done".
+    STATUS_ALIASES = { "fulfilled" => "done", "success" => "done", "completed" => "done" }.freeze
+
     def handle_terminal_halt(response)
-      content  = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
+      content = response.is_a?(RubyLLM::Tool::Halt) ? response.content : response.content.to_json
 
       parsed = begin
         JSON.parse(content)
@@ -80,7 +83,12 @@ module Assistant
         {}
       end
 
-      if %w[done unfullfilled].include?(parsed["status"])
+      if (canonical = STATUS_ALIASES[parsed["status"]])
+        parsed["status"] = canonical
+        content = parsed.to_json
+      end
+
+      if %w[done unfulfilled idle].include?(parsed["status"])
         @chat.add_message(role: :assistant, content: parsed["message"].presence || content, content_raw: parsed)
         halt(content)
       else

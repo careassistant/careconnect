@@ -1,21 +1,23 @@
-import { LineItem } from "./LineItem"
+import { LineItem } from "./LineItem";
 
-const CORE_KINDS = ["service", "product"]
+const CORE_KINDS = ["service", "product"];
 
 function groupLineItems(items) {
-  const core = []
-  const adjustments = []
+  const core = [];
+  const adjustments = [];
   for (const item of items) {
-    if (CORE_KINDS.includes(item.kind)) core.push(item)
-    else adjustments.push(item)
+    if (CORE_KINDS.includes(item.kind)) core.push(item);
+    else adjustments.push(item);
   }
-  adjustments.sort((a, b) => (a.direction === b.direction ? 0 : a.direction === "debit" ? -1 : 1))
-  return { core, adjustments }
+  adjustments.sort((a, b) =>
+    a.direction === b.direction ? 0 : a.direction === "debit" ? -1 : 1,
+  );
+  return { core, adjustments };
 }
 
 export function OrderRow({ order, onRemoveItem }) {
-  const { core, adjustments } = groupLineItems(order.line_items ?? [])
-  const hasItems = core.length > 0 || adjustments.length > 0
+  const { core, adjustments } = groupLineItems(order.line_items ?? []);
+  const hasItems = core.length > 0 || adjustments.length > 0;
 
   return (
     <div className="px-4 py-3 border-b border-zinc-100 dark:border-zinc-700/60 last:border-0">
@@ -29,7 +31,7 @@ export function OrderRow({ order, onRemoveItem }) {
       </div>
       {hasItems ? (
         <>
-          {core.map(item => (
+          {core.map((item) => (
             <LineItem
               key={item.id}
               item={item}
@@ -38,7 +40,7 @@ export function OrderRow({ order, onRemoveItem }) {
           ))}
           {adjustments.length > 0 && (
             <div className="mt-1 pt-1 border-t border-dashed border-zinc-200 dark:border-zinc-700/40">
-              {adjustments.map(item => (
+              {adjustments.map((item) => (
                 <LineItem
                   key={item.id}
                   item={item}
@@ -53,5 +55,5 @@ export function OrderRow({ order, onRemoveItem }) {
         <span className="text-xs text-zinc-400 italic">No line items</span>
       )}
     </div>
-  )
+  );
 }

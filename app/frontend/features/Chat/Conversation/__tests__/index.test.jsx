@@ -1,91 +1,97 @@
-import { render, screen } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Conversation } from '../index'
-import { mockVirtualizer } from '@tanstack/react-virtual'
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Conversation } from "../index";
+import { mockVirtualizer } from "@tanstack/react-virtual";
 
-const now = new Date().toISOString()
+const now = new Date().toISOString();
 const messages = [
-  { id: 1, role: 'ai', text: 'Hello there!', time: now },
-  { id: 2, role: 'user', text: 'Hi AI!', time: now },
-]
+  { id: 1, role: "ai", text: "Hello there!", time: now },
+  { id: 2, role: "user", text: "Hi AI!", time: now },
+];
 
 function renderConversation(props = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
-  })
+  });
   if (props.messages) {
-    queryClient.setQueryData(['assistant', 'messages'], {
+    queryClient.setQueryData(["assistant", "messages"], {
       pages: [props.messages],
       pageParams: [0],
-    })
+    });
   }
   return render(
     <QueryClientProvider client={queryClient}>
       <Conversation thinking={false} {...props} />
-    </QueryClientProvider>
-  )
+    </QueryClientProvider>,
+  );
 }
 
-describe('Conversation', () => {
+describe("Conversation", () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    mockVirtualizer.getVirtualItems.mockReturnValue([])
-    mockVirtualizer.getTotalSize.mockReturnValue(0)
-  })
+    jest.clearAllMocks();
+    mockVirtualizer.getVirtualItems.mockReturnValue([]);
+    mockVirtualizer.getTotalSize.mockReturnValue(0);
+  });
 
-  it('renders without crashing when messages is empty', () => {
-    renderConversation()
-  })
+  it("renders without crashing when messages is empty", () => {
+    renderConversation();
+  });
 
-  it('renders virtual items from the virtualizer', () => {
+  it("renders virtual items from the virtualizer", () => {
     mockVirtualizer.getVirtualItems.mockReturnValue([
       { key: 1, index: 0, start: 0 },
       { key: 2, index: 1, start: 80 },
-    ])
-    mockVirtualizer.getTotalSize.mockReturnValue(160)
+    ]);
+    mockVirtualizer.getTotalSize.mockReturnValue(160);
 
-    renderConversation({ messages })
+    renderConversation({ messages });
 
-    expect(screen.getByText('Hello there!')).toBeInTheDocument()
-    expect(screen.getByText('Hi AI!')).toBeInTheDocument()
-  })
+    expect(screen.getByText("Hello there!")).toBeInTheDocument();
+    expect(screen.getByText("Hi AI!")).toBeInTheDocument();
+  });
 
-  it('shows the thinking indicator when thinking is true', () => {
-    renderConversation({ thinking: true })
-    const dots = document.querySelectorAll('.animate-bounce')
-    expect(dots).toHaveLength(3)
-  })
+  it("shows the thinking indicator when thinking is true", () => {
+    renderConversation({ thinking: true });
+    const dots = document.querySelectorAll(".animate-bounce");
+    expect(dots).toHaveLength(3);
+  });
 
-  it('hides the thinking indicator when thinking is false', () => {
-    renderConversation({ thinking: false })
-    const dots = document.querySelectorAll('.animate-bounce')
-    expect(dots).toHaveLength(0)
-  })
+  it("hides the thinking indicator when thinking is false", () => {
+    renderConversation({ thinking: false });
+    const dots = document.querySelectorAll(".animate-bounce");
+    expect(dots).toHaveLength(0);
+  });
 
-  it('renders ai messages with AIMessage component', () => {
-    mockVirtualizer.getVirtualItems.mockReturnValue([{ key: 1, index: 0, start: 0 }])
+  it("renders ai messages with AIMessage component", () => {
+    mockVirtualizer.getVirtualItems.mockReturnValue([
+      { key: 1, index: 0, start: 0 },
+    ]);
 
-    renderConversation({ messages: [messages[0]] })
-    expect(screen.getByText('Hello there!')).toBeInTheDocument()
-    expect(screen.getByText(/ago|just now/i)).toBeInTheDocument()
-  })
+    renderConversation({ messages: [messages[0]] });
+    expect(screen.getByText("Hello there!")).toBeInTheDocument();
+    expect(screen.getByText(/ago|just now/i)).toBeInTheDocument();
+  });
 
-  it('renders user messages with UserMessage component', () => {
-    mockVirtualizer.getVirtualItems.mockReturnValue([{ key: 2, index: 0, start: 0 }])
+  it("renders user messages with UserMessage component", () => {
+    mockVirtualizer.getVirtualItems.mockReturnValue([
+      { key: 2, index: 0, start: 0 },
+    ]);
 
-    renderConversation({ messages: [messages[1]] })
-    expect(screen.getByText('Hi AI!')).toBeInTheDocument()
-  })
+    renderConversation({ messages: [messages[1]] });
+    expect(screen.getByText("Hi AI!")).toBeInTheDocument();
+  });
 
-  it('shows a sending indicator with the message text', () => {
-    renderConversation({ sending: "Booking appointment..." })
-    expect(screen.getByText('Booking appointment...')).toBeInTheDocument()
-    const dots = document.querySelectorAll('.animate-bounce')
-    expect(dots).toHaveLength(3)
-  })
+  it("shows a sending indicator with the message text", () => {
+    renderConversation({ sending: "Booking appointment..." });
+    expect(screen.getByText("Booking appointment...")).toBeInTheDocument();
+    const dots = document.querySelectorAll(".animate-bounce");
+    expect(dots).toHaveLength(3);
+  });
 
-  it('does not show sending indicator when sending is falsy', () => {
-    renderConversation()
-    expect(screen.queryByText('Booking appointment...')).not.toBeInTheDocument()
-  })
-})
+  it("does not show sending indicator when sending is falsy", () => {
+    renderConversation();
+    expect(
+      screen.queryByText("Booking appointment..."),
+    ).not.toBeInTheDocument();
+  });
+});

@@ -38,7 +38,7 @@ RSpec.describe Calendar::ChatAgent::Tools::WaitingList, type: :model do
 
       it "shows all queued customers" do
         result = tool.execute
-        expect(result).to include("Success")
+        # WaitingList passes success_header: '' so there is no "Success:" prefix
         expect(result).to include(queued_to_org.customer.code)
         expect(result).to include(queued_to_pro.customer.code)
       end
@@ -58,6 +58,14 @@ RSpec.describe Calendar::ChatAgent::Tools::WaitingList, type: :model do
       it "returns a failure message" do
         result = tool.execute
         expect(result).to include("Failure")
+      end
+    end
+
+    context "when an unknown customer_code is given" do
+      it "returns a Failure string referencing the customer_code value" do
+        result = tool.execute(customer_code: "C-NOPE-1234")
+        expect(result).to be_a(String).and start_with("Failure:")
+        expect(result).to include("C-NOPE-1234")
       end
     end
   end

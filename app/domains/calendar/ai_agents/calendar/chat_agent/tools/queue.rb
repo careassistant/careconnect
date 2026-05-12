@@ -23,12 +23,18 @@ module Calendar
         if event.valid?(:queue) && event.save(context: :queue)
           on_queue_success(event, customer, to_owner, activity)
         else
-          halt({status: :unfullfilled, message: "Failure: Invalid queue: #{event.errors.full_messages.to_sentence}"}.to_json)
+          halt({status: :unfulfilled, message: "Failure: Invalid queue: #{event.errors.full_messages.to_sentence}"}.to_json)
         end
-      rescue ActiveRecord::RecordNotFound
-        halt({status: :unfullfilled, message: "Failure: #{Customer.t(:code)} #{customer_code} does not exists"}.to_json)
+      rescue ActiveRecord::RecordNotFound => e
+        if e.model == 'Customer::Record'
+          ({status: :unfulfilled, message: "Failure: #{Customer.t(:code)} #{customer_code} does not exists"}.to_json)
+        elsif e.model = 'Provider::Profile'
+          halt({status: :unfulfilled, message: "Failure: #{Provider.t(:code)} #{pro_code} does not exists"}.to_json)
+        else
+          halt({status: :unfulfilled, message: "Failure: #{e.message}"}.to_json)
+        end
       rescue => e
-        halt({status: :unfullfilled, message: "Error: #{e.message}"}.to_json)
+        halt({status: :unfulfilled, message: "Error: #{e.message}"}.to_json)
       end
 
       private
@@ -42,7 +48,7 @@ module Calendar
       def on_queue_success(event, customer, to_owner, activity)
         event.create_activity(activity, owner: @chat.account, recipient: to_owner)
         broadcast_customers_today([customer.id])
-        halt(
+        (
           {
             status: :done,
             message: "Success: #{customer.full_name} queued",

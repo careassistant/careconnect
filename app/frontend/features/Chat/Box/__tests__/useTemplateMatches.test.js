@@ -1,12 +1,12 @@
-import { renderHook } from "@testing-library/react"
-import { useTemplateMatches } from "../useTemplateMatches"
+import { renderHook } from "@testing-library/react";
+import { useTemplateMatches } from "../useTemplateMatches";
 
 // Convenience: run the hook with the given arguments and return the result array.
 function match(rawText, simpleSuggestions = [], templates = []) {
   const { result } = renderHook(() =>
     useTemplateMatches(rawText, simpleSuggestions, templates),
-  )
-  return result.current
+  );
+  return result.current;
 }
 
 // --- Template fixtures ---
@@ -16,7 +16,7 @@ const SIMPLE_TEMPLATE = {
     { type: "literal", text: "hello " },
     { type: "slot", name: "name", options: ["Alice", "Bob", "Carol"] },
   ],
-}
+};
 
 // A template that exercises a free-text (no options) slot followed by a literal.
 const FREEFORM_NO_OPTIONS_TEMPLATE = {
@@ -24,7 +24,7 @@ const FREEFORM_NO_OPTIONS_TEMPLATE = {
     { type: "literal", text: "queue a new customer " },
     { type: "slot", name: "name", options: [] },
   ],
-}
+};
 
 // A template with a freeform slot that also has preset options — like the qty slot.
 const FREEFORM_WITH_OPTIONS_TEMPLATE = {
@@ -34,7 +34,7 @@ const FREEFORM_WITH_OPTIONS_TEMPLATE = {
     { type: "literal", text: " to " },
     { type: "slot", name: "order", options: ["ORD-001 John"] },
   ],
-}
+};
 
 // Non-freeform slot for regression checks.
 const NON_FREEFORM_TEMPLATE = {
@@ -44,7 +44,7 @@ const NON_FREEFORM_TEMPLATE = {
     { type: "literal", text: " for " },
     { type: "slot", name: "customer", options: ["Alice Smith"] },
   ],
-}
+};
 
 describe("useTemplateMatches", () => {
   describe("empty input — command palette mode", () => {
@@ -52,105 +52,109 @@ describe("useTemplateMatches", () => {
       const simple = [
         { label: "show customers", value: "show customers" },
         { label: "list providers", value: "list providers" },
-      ]
-      const results = match("", simple, [])
-      expect(results).toHaveLength(2)
-      expect(results[0].label).toBe("show customers")
-    })
+      ];
+      const results = match("", simple, []);
+      expect(results).toHaveLength(2);
+      expect(results[0].label).toBe("show customers");
+    });
 
     it("returns one entry per template when rawText is empty", () => {
-      const results = match("", [], [SIMPLE_TEMPLATE, NON_FREEFORM_TEMPLATE])
-      expect(results).toHaveLength(2)
-    })
+      const results = match("", [], [SIMPLE_TEMPLATE, NON_FREEFORM_TEMPLATE]);
+      expect(results).toHaveLength(2);
+    });
 
     it("labels each template by its full display form in palette mode", () => {
-      const results = match("", [], [SIMPLE_TEMPLATE])
-      expect(results[0].label).toBe("hello [name]")
-    })
+      const results = match("", [], [SIMPLE_TEMPLATE]);
+      expect(results[0].label).toBe("hello [name]");
+    });
 
     it("sets value to the first literal segment text in palette mode", () => {
-      const results = match("", [], [SIMPLE_TEMPLATE])
-      expect(results[0].value).toBe("hello ")
-    })
-  })
+      const results = match("", [], [SIMPLE_TEMPLATE]);
+      expect(results[0].value).toBe("hello ");
+    });
+  });
 
   describe("simple suggestions — prefix matching", () => {
     const simple = [
       { label: "show customers", value: "show customers" },
       { label: "show providers", value: "show providers" },
-    ]
+    ];
 
     it("returns a match when the input is a prefix of the suggestion label", () => {
-      const results = match("show", simple, [])
-      expect(results).toHaveLength(2)
-    })
+      const results = match("show", simple, []);
+      expect(results).toHaveLength(2);
+    });
 
     it("excludes suggestions whose label exactly equals the input", () => {
-      const results = match("show customers", simple, [])
-      const showCustomers = results.find((r) => r.label === "show customers")
-      expect(showCustomers).toBeUndefined()
-    })
+      const results = match("show customers", simple, []);
+      const showCustomers = results.find((r) => r.label === "show customers");
+      expect(showCustomers).toBeUndefined();
+    });
 
     it("excludes suggestions whose label does not start with the input", () => {
-      const results = match("list", simple, [])
-      expect(results).toHaveLength(0)
-    })
-  })
+      const results = match("list", simple, []);
+      expect(results).toHaveLength(0);
+    });
+  });
 
   describe("literal segment matching", () => {
     it("returns a ghost for a partial literal match", () => {
-      const results = match("hel", [], [SIMPLE_TEMPLATE])
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toBe("hello [name]")
-      expect(results[0].value).toBe("hello ")
-    })
+      const results = match("hel", [], [SIMPLE_TEMPLATE]);
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toBe("hello [name]");
+      expect(results[0].value).toBe("hello ");
+    });
 
     it("returns no result when input does not match the literal prefix", () => {
-      const results = match("xyz", [], [SIMPLE_TEMPLATE])
-      expect(results).toHaveLength(0)
-    })
-  })
+      const results = match("xyz", [], [SIMPLE_TEMPLATE]);
+      expect(results).toHaveLength(0);
+    });
+  });
 
   describe("slot with preset options (non-freeform)", () => {
     it("shows all options when the literal prefix is fully typed", () => {
-      const results = match("hello ", [], [SIMPLE_TEMPLATE])
-      expect(results).toHaveLength(3)
-      expect(results.map((r) => r.label)).toEqual([
-        "hello Alice[name]",
-        "hello Bob[name]",
-        "hello Carol[name]",
-      ].map((_, i) => ["hello Alice", "hello Bob", "hello Carol"][i]))
-    })
+      const results = match("hello ", [], [SIMPLE_TEMPLATE]);
+      expect(results).toHaveLength(3);
+      expect(results.map((r) => r.label)).toEqual(
+        ["hello Alice[name]", "hello Bob[name]", "hello Carol[name]"].map(
+          (_, i) => ["hello Alice", "hello Bob", "hello Carol"][i],
+        ),
+      );
+    });
 
     it("filters options by partial input inside the slot", () => {
-      const results = match("hello A", [], [SIMPLE_TEMPLATE])
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toBe("hello Alice")
-    })
+      const results = match("hello A", [], [SIMPLE_TEMPLATE]);
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toBe("hello Alice");
+    });
 
     it("returns no match when the partial input matches no option", () => {
-      const results = match("hello Z", [], [SIMPLE_TEMPLATE])
-      expect(results).toHaveLength(0)
-    })
+      const results = match("hello Z", [], [SIMPLE_TEMPLATE]);
+      expect(results).toHaveLength(0);
+    });
 
     it("ghosts the next separator when a slot option is typed in full", () => {
-      const results = match("start a haircut", [], [NON_FREEFORM_TEMPLATE])
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toBe("start a haircut for [customer]")
-      expect(results[0].value).toBe("start a haircut for ")
-    })
-  })
+      const results = match("start a haircut", [], [NON_FREEFORM_TEMPLATE]);
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toBe("start a haircut for [customer]");
+      expect(results[0].value).toBe("start a haircut for ");
+    });
+  });
 
   describe("freeform slot with options", () => {
     it("shows option suggestions when remaining text is a prefix of an option", () => {
       // Typing "1" should match option "1" — but since "1" exactly equals the
       // option text it would be an exact match rather than a partial. Use a
       // non-matching prefix that is still a prefix of an option.
-      const results = match("add product Shampoo x 1", [], [FREEFORM_WITH_OPTIONS_TEMPLATE])
+      const results = match(
+        "add product Shampoo x 1",
+        [],
+        [FREEFORM_WITH_OPTIONS_TEMPLATE],
+      );
       // "1" is an exact option — expect ghost of next separator
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toContain(" to ")
-    })
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toContain(" to ");
+    });
 
     it("shows option completions when user has typed a partial match of an option", () => {
       // No option starts with "1x" in a freeform slot — but if we make the
@@ -158,91 +162,116 @@ describe("useTemplateMatches", () => {
       const template = {
         segments: [
           { type: "literal", text: "add x " },
-          { type: "slot", name: "qty", options: ["10", "20", "30"], freeform: true },
+          {
+            type: "slot",
+            name: "qty",
+            options: ["10", "20", "30"],
+            freeform: true,
+          },
           { type: "literal", text: " to " },
           { type: "slot", name: "order", options: ["ORD-001"] },
         ],
-      }
-      const results = match("add x 1", [], [template])
+      };
+      const results = match("add x 1", [], [template]);
       // "1" is a prefix of "10" but not "20" or "30"
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toBe("add x 10 to [order]")
-      expect(results[0].value).toBe("add x 10 to ")
-    })
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toBe("add x 10 to [order]");
+      expect(results[0].value).toBe("add x 10 to ");
+    });
 
     it("ghosts the next separator when the input is free text that matches no option", () => {
       // User typed "5" — not in ["1", "2", "3"]. Should ghost " to ".
-      const results = match("add product Shampoo x 5", [], [FREEFORM_WITH_OPTIONS_TEMPLATE])
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toBe("add product Shampoo x 5 to [order]")
-      expect(results[0].value).toBe("add product Shampoo x 5 to ")
-    })
+      const results = match(
+        "add product Shampoo x 5",
+        [],
+        [FREEFORM_WITH_OPTIONS_TEMPLATE],
+      );
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toBe("add product Shampoo x 5 to [order]");
+      expect(results[0].value).toBe("add product Shampoo x 5 to ");
+    });
 
     it("proceeds past the separator when free text followed by separator is typed", () => {
       // User typed "5 to " — the freeform slot consumed "5", then the literal
       // " to " was found and consumed, so we recurse into the order slot.
-      const results = match("add product Shampoo x 5 to ", [], [FREEFORM_WITH_OPTIONS_TEMPLATE])
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toBe("add product Shampoo x 5 to ORD-001 John")
-    })
+      const results = match(
+        "add product Shampoo x 5 to ",
+        [],
+        [FREEFORM_WITH_OPTIONS_TEMPLATE],
+      );
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toBe("add product Shampoo x 5 to ORD-001 John");
+    });
 
     it("proceeds past the separator when a preset option followed by separator is typed", () => {
-      const results = match("add product Shampoo x 2 to ", [], [FREEFORM_WITH_OPTIONS_TEMPLATE])
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toBe("add product Shampoo x 2 to ORD-001 John")
-    })
-  })
+      const results = match(
+        "add product Shampoo x 2 to ",
+        [],
+        [FREEFORM_WITH_OPTIONS_TEMPLATE],
+      );
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toBe("add product Shampoo x 2 to ORD-001 John");
+    });
+  });
 
   describe("free-text slot with no options", () => {
     it("returns no suggestions when free text is entered into a terminal no-options slot (command is complete)", () => {
       // "queue a new customer alice" — the free-text slot is the last segment
       // and matchTemplateAt returns [] (base case: matched, nothing to ghost).
       // useTemplateMatches treats this as no completions to show.
-      const results = match("queue a new customer alice", [], [FREEFORM_NO_OPTIONS_TEMPLATE])
-      expect(results).toHaveLength(0)
-    })
+      const results = match(
+        "queue a new customer alice",
+        [],
+        [FREEFORM_NO_OPTIONS_TEMPLATE],
+      );
+      expect(results).toHaveLength(0);
+    });
 
     it("returns no result for the free-text template when nothing has been typed after the literal", () => {
       // "queue a new customer " — the slot has no options and no text yet;
       // with no next segment and remaining.length === 0 the hook returns null.
-      const results = match("queue a new customer ", [], [FREEFORM_NO_OPTIONS_TEMPLATE])
-      expect(results).toHaveLength(0)
-    })
-  })
+      const results = match(
+        "queue a new customer ",
+        [],
+        [FREEFORM_NO_OPTIONS_TEMPLATE],
+      );
+      expect(results).toHaveLength(0);
+    });
+  });
 
   describe("non-freeform slot regression (existing behaviour preserved)", () => {
     it("shows multiple partial matches for 'start a h' (haircut, massage filtered to haircut)", () => {
-      const results = match("start a h", [], [NON_FREEFORM_TEMPLATE])
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toContain("haircut")
-    })
+      const results = match("start a h", [], [NON_FREEFORM_TEMPLATE]);
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toContain("haircut");
+    });
 
     it("shows two options when 'start a ' is typed (all service options)", () => {
-      const results = match("start a ", [], [NON_FREEFORM_TEMPLATE])
-      expect(results).toHaveLength(2)
-    })
+      const results = match("start a ", [], [NON_FREEFORM_TEMPLATE]);
+      expect(results).toHaveLength(2);
+    });
 
     it("ghosts ' for [customer]' after a complete service option", () => {
-      const results = match("start a haircut", [], [NON_FREEFORM_TEMPLATE])
-      expect(results[0].value).toBe("start a haircut for ")
-    })
-  })
+      const results = match("start a haircut", [], [NON_FREEFORM_TEMPLATE]);
+      expect(results[0].value).toBe("start a haircut for ");
+    });
+  });
 
   describe("combined simple and template results", () => {
     it("interleaves simple suggestions before template suggestions", () => {
-      const simple = [{ label: "show customers", value: "show customers" }]
-      const results = match("s", simple, [SIMPLE_TEMPLATE])
+      const simple = [{ label: "show customers", value: "show customers" }];
+      const results = match("s", simple, [SIMPLE_TEMPLATE]);
       // simple "show customers" matches "s"; SIMPLE_TEMPLATE starts with "hello" — no match
-      expect(results).toHaveLength(1)
-      expect(results[0].label).toBe("show customers")
-    })
+      expect(results).toHaveLength(1);
+      expect(results[0].label).toBe("show customers");
+    });
 
     it("includes both simple and template matches when both apply", () => {
-      const simple = [{ label: "hello world", value: "hello world" }]
-      const results = match("hello", simple, [SIMPLE_TEMPLATE])
+      const simple = [{ label: "hello world", value: "hello world" }];
+      const results = match("hello", simple, [SIMPLE_TEMPLATE]);
       // simple: "hello world" starts with "hello" (not exact) → matches
       // template: "hello " partial literal match → matches
-      expect(results.length).toBeGreaterThanOrEqual(2)
-    })
-  })
-})
+      expect(results.length).toBeGreaterThanOrEqual(2);
+    });
+  });
+});
