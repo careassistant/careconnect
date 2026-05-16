@@ -16,11 +16,11 @@ module Assistant
     end
 
     def ask(message)
-      Assistant::AI::Router.new(chatai).route(message)
+      AI::Router.new(chatai).route(message)
     end
 
     def chatai
-      @chatai ||= Assistant::Chat.find_or_create_by!(account: account)
+      @chatai ||= Chat.find_or_create_by!(account: account)
     end
 
     def open_new_chatai
