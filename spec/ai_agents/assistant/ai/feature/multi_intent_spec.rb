@@ -11,7 +11,6 @@ RSpec.describe "v2 — multi-intent end-to-end", type: :feature do
   let!(:maria)    { create(:customer_record, name: "Maria Santos") }
 
   before do
-    organization.update!(care_connect_v2_enabled: true)
     Current.account      = account
     Current.organization = organization
   end
@@ -41,8 +40,6 @@ RSpec.describe "v2 — multi-intent end-to-end", type: :feature do
 
   it "queues Juan and starts Maria's session on a single confirmation",
      vcr: { cassette_name: "assistant/ai/feature/multi_intent" } do
-    expect(Organization.current.care_connect_v2?).to eq(true)
-
     # Turn 1: multi-intent free-text request
     perform_message("queue Juan with John and start a haircut session with Maria Santos for John")
     reply = last_assistant_message.content

@@ -9,7 +9,6 @@ RSpec.describe "v2 — walk-in session end-to-end", type: :feature do
   let!(:service)      { create(:catalog_service, name: "Haircut", price: Money.new(250_00)) }
 
   before do
-    organization.update!(care_connect_v2_enabled: true)
     Current.account      = account
     Current.organization = organization
   end
@@ -43,9 +42,6 @@ RSpec.describe "v2 — walk-in session end-to-end", type: :feature do
 
   it "creates a customer, starts session, on confirmation",
      vcr: { cassette_name: "assistant/ai/feature/walk_in_session" } do
-    # Sanity-check the v2 flag is actually live before driving the job.
-    expect(Organization.current.care_connect_v2?).to eq(true)
-
     # Turn 1: free-text walk-in request
     perform_message("start a haircut session with Juan Dela Cruz for John")
     expect(last_assistant_message.content).to include("Juan Dela Cruz", "Haircut", "John Santos")
