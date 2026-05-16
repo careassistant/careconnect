@@ -22,11 +22,8 @@ RSpec.describe "v2 — walk-in session end-to-end", type: :feature do
     Assistant::ChatAskJob.new.perform(account.id, "message" => message)
   end
 
-  # ChatAskJob uses Assistant::ChatAI.find_or_create_by!(account: account) — a STI
-  # subclass of Assistant::Chat. Querying via Assistant::Chat would return a
-  # different (type=nil) row.
   def chat
-    Assistant::ChatAI.find_or_create_by!(account: account)
+    Assistant::Chat.find_or_create_by!(account: account)
   end
 
   # v1's Assistant::Message::TransientSystemMessage stores assistant-role

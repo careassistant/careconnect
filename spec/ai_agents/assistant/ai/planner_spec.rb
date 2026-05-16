@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe Assistant::AI::Planner do
   let!(:account) { create(:account) }
   let(:ai_model) { Assistant::AIModel.create!(model_id: "test-model", provider: "mistral", name: "Test") }
-  let(:chat)     { Assistant::ChatAI.find_or_create_by!(account: account, assistant_ai_model: ai_model) }
+  let(:chat)     { Assistant::Chat.find_or_create_by!(account: account, assistant_ai_model: ai_model) }
 
   let!(:provider) { create(:provider_profile, name: "John Santos") }
   let!(:service)  { create(:catalog_service, name: "Haircut", price: Money.new(250_00)) }

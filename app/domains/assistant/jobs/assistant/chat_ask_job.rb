@@ -20,7 +20,7 @@ module Assistant
     end
 
     def chatai
-      @chatai ||= Assistant::ChatAI.find_or_create_by!(account: account)
+      @chatai ||= Assistant::Chat.find_or_create_by!(account: account)
     end
 
     def open_new_chatai

@@ -25,7 +25,7 @@ RSpec.describe "v2 — multi-intent end-to-end", type: :feature do
   end
 
   def chat
-    Assistant::ChatAI.find_or_create_by!(account: account)
+    Assistant::Chat.find_or_create_by!(account: account)
   end
 
   # v1's transient_system_messages emit assistant-role JSON envelopes.

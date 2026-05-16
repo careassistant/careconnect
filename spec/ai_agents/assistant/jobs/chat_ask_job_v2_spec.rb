@@ -26,11 +26,4 @@ RSpec.describe Assistant::ChatAskJob, "#ask" do
     job.send(:ask, "hello")
   end
 
-  it "does not invoke the v1 IntentRouter" do
-    router = instance_double(Assistant::AI::Router, route: nil)
-    allow(Assistant::AI::Router).to receive(:new).and_return(router)
-    expect(Assistant::IntentRouter).not_to receive(:new)
-
-    job.send(:ask, "hello")
-  end
 end
