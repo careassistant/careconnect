@@ -7,10 +7,19 @@ module Assistant
     module IntentClassifier
       module_function
 
+      # Strip Markdown code fences (```json ... ```) the LLM may wrap output in.
+      FENCE_RE = /\A\s*```(?:json)?\s*\n?(.*?)\n?\s*```\s*\z/m
+
       INTENTS = %i[
-        create_customer update_customer find_customer
-        queue_customer  walk_in_session finish_session
-        add_order       remove_order    issue_invoice
+        create_customer
+        update_customer
+        find_customer
+        queue_customer
+        walk_in_session
+        finish_session
+        add_order
+        remove_order
+        issue_invoice
         out_of_scope
       ].freeze
 
@@ -37,10 +46,9 @@ module Assistant
             - find_customer / update_customer: look up or edit a customer.
             - out_of_scope: delete records, export data, capture payment, refunds.
 
-          Single intent: return { "intent": "<value>" }
-          Multiple intents (truly independent operations in one message):
-            return { "intent": "multi", "intents": ["<value>", "<value>"] }
-          Out of scope: { "intent": "out_of_scope" }
+          Single intent: json return { "intent": "<value>" }
+          Multiple intents (truly independent operations in one message): json return { "intent": "multi", "intents": ["<value>", "<value>"] }
+          Out of scope: json return { "intent": "out_of_scope" }
 
           Output raw JSON only. Do NOT wrap in markdown code fences.
         PROMPT
@@ -51,22 +59,19 @@ module Assistant
         parse(response.content)
       end
 
-      # Strip Markdown code fences (```json ... ```) the LLM may wrap output in.
-      FENCE_RE = /\A\s*```(?:json)?\s*\n?(.*?)\n?\s*```\s*\z/m.freeze
-
       def parse(content)
         unfenced = content.to_s.match(FENCE_RE) { |m| m[1] } || content.to_s
         data     = JSON.parse(unfenced)
 
         if data["intent"] == "multi"
           valid = (Array(data["intents"]).map(&:to_sym) & INTENTS) - [:out_of_scope]
-          { intent: :multi, intents: valid }
+          {intent: :multi, intents: valid}
         else
           intent = data["intent"].to_s.to_sym
-          { intent: INTENTS.include?(intent) ? intent : :out_of_scope }
+          {intent: INTENTS.include?(intent) ? intent : :out_of_scope}
         end
       rescue JSON::ParserError
-        { intent: :out_of_scope }
+        {intent: :out_of_scope}
       end
     end
   end

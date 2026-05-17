@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Assistant
   module AI
     module FieldExtractor
@@ -13,9 +15,11 @@ module Assistant
         string :order_id,
           description: "Order ID if mentioned.",
           required: false
+
         string :customer_code,
           description: "Customer code if mentioned.",
           required: false
+
         string :customer_name,
           description: "Customer name if the code is not given.",
           required: false

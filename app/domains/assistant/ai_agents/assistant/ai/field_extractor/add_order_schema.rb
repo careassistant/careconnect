@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Assistant
   module AI
     module FieldExtractor
@@ -16,18 +18,23 @@ module Assistant
         string :order_id,
           description: "Order ID if explicitly mentioned (e.g. order #1042).",
           required: false
+
         string :customer_code,
           description: "Customer code if mentioned (e.g. C-ABC).",
           required: false
+
         string :customer_name,
           description: "Customer name if the code is not given.",
           required: false
+
         string :item_kind,
           description: "Either 'service' or 'product'. Default to service if not specified.",
           required: false
+
         string :item_name,
           description: "The service or product name to add (e.g. 'haircut', 'shampoo').",
           required: false
+
         string :quantity,
           description: "How many to add. Default 1 if not mentioned.",
           required: false

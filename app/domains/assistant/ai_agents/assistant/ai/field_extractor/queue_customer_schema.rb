@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Assistant
   module AI
     module FieldExtractor
@@ -16,9 +18,11 @@ module Assistant
         string :customer_code,
           description: "Customer code (e.g. C-ABC) if mentioned.",
           required: false
+
         string :customer_name,
           description: "Customer name if the code is not given.",
           required: false
+
         string :provider_name,
           description: "Provider/staff name the customer should be queued to.",
           required: false
