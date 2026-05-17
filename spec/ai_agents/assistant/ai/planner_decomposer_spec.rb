@@ -35,8 +35,8 @@ RSpec.describe Assistant::AI::PlannerDecomposer do
         ] }.to_json)
 
       allow(RubyLLM).to receive(:chat).and_return(chat_double)
+      allow(chat_double).to receive(:with_instructions).and_return(chat_double)
       allow(chat_double).to receive(:with_schema).and_return(chat_double)
-      allow(chat_double).to receive(:add_message)
       allow(chat_double).to receive(:ask).and_return(response)
 
       tasks = described_class.decompose("anything", %i[walk_in_session])
@@ -48,8 +48,8 @@ RSpec.describe Assistant::AI::PlannerDecomposer do
       response    = instance_double(RubyLLM::Message, content: "not json at all")
 
       allow(RubyLLM).to receive(:chat).and_return(chat_double)
+      allow(chat_double).to receive(:with_instructions).and_return(chat_double)
       allow(chat_double).to receive(:with_schema).and_return(chat_double)
-      allow(chat_double).to receive(:add_message)
       allow(chat_double).to receive(:ask).and_return(response)
 
       expect(described_class.decompose("anything", %i[walk_in_session])).to eq([])

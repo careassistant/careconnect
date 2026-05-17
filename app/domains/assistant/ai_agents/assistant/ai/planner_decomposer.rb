@@ -17,11 +17,8 @@ module Assistant
       ].freeze
 
       def decompose(user_message, intents)
-        chat = llm_chat
-        chat.add_message(role: :system, content: system_prompt(intents))
-        raw   = chat.with_schema(PlanSchema).ask(user_message).content
-        data  = raw.is_a?(String) ? JSON.parse(raw) : raw
-        tasks = Array(data["tasks"] || data[:tasks])
+        data  = llm_chat(user_message, intents)
+        tasks = Array(data[:tasks])
 
         tasks.filter_map { |t| normalize_task(t) }
       rescue JSON::ParserError
@@ -70,8 +67,17 @@ module Assistant
         { agent: agent, params: params }
       end
 
-      def llm_chat
-        RubyLLM.chat
+      def llm_chat(user_message, intents)
+        raw = RubyLLM.chat
+          .with_instructions(system_prompt(intents))
+          .with_schema(PlanSchema)
+          .ask(user_message)
+          .content
+
+        data = raw.is_a?(String) ? JSON.parse(raw) : raw
+        data.transform_keys(&:to_sym)
+      rescue JSON::ParserError
+        {}
       end
     end
   end
