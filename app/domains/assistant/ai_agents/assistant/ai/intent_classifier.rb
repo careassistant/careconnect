@@ -44,8 +44,8 @@ module Assistant
 
       def self.classify(user_message)
         llm = RubyLLM.chat(
-          model: "mistral-small-latest",
-          provider: :mistral,
+          # model: "mistral-small-latest",
+          # provider: :mistral,
           assume_model_exists: true
         )
         llm.add_message(role: :system, content: SYSTEM_PROMPT)

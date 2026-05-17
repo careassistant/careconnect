@@ -45,8 +45,8 @@ module Assistant
 
       def self.decompose(user_message, intents)
         chat = RubyLLM.chat(
-          model: "mistral-small-latest",
-          provider: :mistral,
+          # model: "mistral-small-latest",
+          # provider: :mistral,
           assume_model_exists: true
         )
         chat.add_message(role: :system, content: system_prompt(intents))
