@@ -6,27 +6,7 @@ module Assistant
       module_function
 
       def extract_session_fields(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract structured fields from a service-industry booking request
-          (salon, barbershop, spa). The user message is a free-text command from
-          staff to book a session for a customer.
-
-          Identify and extract:
-            - customer_name: who is being served
-            - service_names: ALL services or treatments mentioned (haircut, massage,
-              manicure, hair color, etc.). Even one service must be returned as an
-              array element.
-            - provider_name: the staff member who will perform the service
-            - customer_code: a code like C-ABC if explicitly written in the message
-
-          Only include fields that are present in the message. Do not invent data.
-        PROMPT
-
-        raw  = chat.with_schema(SessionSchema).ask(user_message).content
-
-        data = raw.is_a?(String) ? JSON.parse(raw) : raw
-        data = data.transform_keys(&:to_sym)
+        data = llm_chat(schema: SessionSchema, ask: user_message)
 
         # Flatten service_names: schema returns array of objects [{service: "haircut"}]
         if data[:service_names].is_a?(Array)
@@ -36,160 +16,51 @@ module Assistant
         end
 
         data
-      rescue JSON::ParserError
-        {}
       end
 
       def extract_customer_query(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract search criteria from a request to look up a customer at a
-          salon/barbershop/spa. The user message asks to find a customer by
-          code, name, or phone number.
-
-          Extract whichever of these is mentioned:
-            - customer_code: a code like C-ABC if explicitly written
-            - customer_name: a name or partial name
-            - contact_number: a phone number or partial number
-
-          Only include fields explicitly present.
-        PROMPT
-        raw  = chat.with_schema(CustomerQuerySchema).ask(user_message).content
-        data = raw.is_a?(String) ? JSON.parse(raw) : raw
-        data.transform_keys(&:to_sym)
-      rescue JSON::ParserError
-        {}
+        llm_chat(schema: CustomerQuerySchema, ask: user_message)
       end
 
       def extract_customer_update_fields(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract fields from a request to update an existing customer
-          record at a salon/barbershop/spa.
-
-          Extract:
-            - customer_code OR customer_name: who is being updated
-            - attribute: one of name, email, contact_number
-            - value: the new value
-        PROMPT
-        raw  = chat.with_schema(CustomerUpdateSchema).ask(user_message).content
-        data = raw.is_a?(String) ? JSON.parse(raw) : raw
-        data.transform_keys(&:to_sym)
-      rescue JSON::ParserError
-        {}
+        llm_chat(schema: CustomerUpdateSchema, ask: user_message)
       end
 
       def extract_add_order_fields(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract fields from a request to add a line item to an existing
-          order at a salon/barbershop/spa.
-
-          Extract:
-            - order_id OR customer_code OR customer_name (one is required)
-            - item_kind: 'service' or 'product' (defaults to 'service')
-            - item_name: the catalog item name to add
-            - quantity: defaults to 1
-        PROMPT
-        raw  = chat.with_schema(AddOrderSchema).ask(user_message).content
-        data = raw.is_a?(String) ? JSON.parse(raw) : raw
-        data.transform_keys(&:to_sym)
-      rescue JSON::ParserError
-        {}
+        llm_chat(schema: AddOrderSchema, ask: user_message)
       end
 
       def extract_remove_order_fields(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract fields from a request to remove a line item from an
-          existing order at a salon/barbershop/spa.
-
-          Extract:
-            - order_id OR customer_code OR customer_name
-            - item_name: the line item to remove
-        PROMPT
-        raw  = chat.with_schema(RemoveOrderSchema).ask(user_message).content
-        data = raw.is_a?(String) ? JSON.parse(raw) : raw
-        data.transform_keys(&:to_sym)
-      rescue JSON::ParserError
-        {}
+        llm_chat(schema: RemoveOrderSchema, ask: user_message)
       end
 
       def extract_invoice_fields(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract fields from a request to issue an invoice / finalize an
-          order at a salon/barbershop/spa.
-
-          Extract:
-            - order_id OR customer_code OR customer_name (one is required)
-        PROMPT
-        raw  = chat.with_schema(IssueInvoiceSchema).ask(user_message).content
-        data = raw.is_a?(String) ? JSON.parse(raw) : raw
-        data.transform_keys(&:to_sym)
-      rescue JSON::ParserError
-        {}
+        llm_chat(schema: IssueInvoiceSchema, ask: user_message)
       end
 
       def extract_queue_fields(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract fields from a request to queue a customer at a
-          salon/barbershop/spa — adding them to the waiting list to be served
-          by a provider later. This is NOT starting a session immediately
-          (that's walk_in_session) — only queuing.
-
-          Extract:
-            - customer_code OR customer_name (one is required)
-            - provider_name: the staff member to queue them with (if mentioned)
-        PROMPT
-        raw  = chat.with_schema(QueueCustomerSchema).ask(user_message).content
-        data = raw.is_a?(String) ? JSON.parse(raw) : raw
-        data.transform_keys(&:to_sym)
-      rescue JSON::ParserError
-        {}
+        llm_chat(schema: QueueCustomerSchema, ask: user_message)
       end
 
       def extract_finish_fields(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract fields from a request to FINISH an in-progress session
-          at a salon/barbershop/spa. The user wants to end the current session
-          for a customer.
-
-          Extract:
-            - session_code OR customer_code OR customer_name (one is required)
-        PROMPT
-        raw  = chat.with_schema(FinishSessionSchema).ask(user_message).content
-        data = raw.is_a?(String) ? JSON.parse(raw) : raw
-        data.transform_keys(&:to_sym)
-      rescue JSON::ParserError
-        {}
+        llm_chat(schema: FinishSessionSchema, ask: user_message)
       end
 
       def extract_customer_fields(user_message)
-        chat = llm_chat
-        chat.add_message(role: :system, content: <<~PROMPT)
-          You extract fields from a request to create a new customer record at a
-          salon/barbershop/spa. The user message is from staff describing the
-          customer's name and optionally contact details.
+        llm_chat(schema: CustomerCreateSchema, ask: user_message)
+      end
 
-          Extract:
-            - full_name: the customer's name
-            - contact_number: phone if mentioned (any format)
-            - email: email if mentioned
+      def llm_chat(schema:, ask:)
+        raw = RubyLLM.chat
+          .with_instructions(schema::SYSTEM_PROMPT)
+          .with_schema(schema)
+          .ask(ask)
+          .content
 
-          Only include fields explicitly present in the message.
-        PROMPT
-        raw  = chat.with_schema(CustomerCreateSchema).ask(user_message).content
         data = raw.is_a?(String) ? JSON.parse(raw) : raw
         data.transform_keys(&:to_sym)
       rescue JSON::ParserError
         {}
-      end
-
-      def llm_chat
-        RubyLLM.chat
       end
     end
   end

@@ -2,6 +2,15 @@ module Assistant
   module AI
     module FieldExtractor
       class FinishSessionSchema < RubyLLM::Schema
+        SYSTEM_PROMPT = <<~PROMPT
+          You extract fields from a request to FINISH an in-progress session
+          at a salon/barbershop/spa. The user wants to end the current session
+          for a customer.
+
+          Extract:
+            - session_code OR customer_code OR customer_name (one is required)
+        PROMPT
+
         string :session_code,
           description: "Event/session code (queue_id) if explicitly mentioned.",
           required: false

@@ -2,6 +2,16 @@ module Assistant
   module AI
     module FieldExtractor
       class CustomerUpdateSchema < RubyLLM::Schema
+        SYSTEM_PROMPT = <<~PROMPT
+          You extract fields from a request to update an existing customer
+          record at a salon/barbershop/spa.
+
+          Extract:
+            - customer_code OR customer_name: who is being updated
+            - attribute: one of name, email, contact_number
+            - value: the new value
+        PROMPT
+
         string :customer_code,
           description: "Customer code (e.g. C-ABC) of the customer being updated, if mentioned.",
           required: false

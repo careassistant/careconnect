@@ -2,6 +2,22 @@ module Assistant
   module AI
     module FieldExtractor
       class SessionSchema < RubyLLM::Schema
+        SYSTEM_PROMPT = <<~PROMPT
+          You extract structured fields from a service-industry booking request
+          (salon, barbershop, spa). The user message is a free-text command from
+          staff to book a session for a customer.
+
+          Identify and extract:
+            - customer_name: who is being served
+            - service_names: ALL services or treatments mentioned (haircut, massage,
+              manicure, hair color, etc.). Even one service must be returned as an
+              array element.
+            - provider_name: the staff member who will perform the service
+            - customer_code: a code like C-ABC if explicitly written in the message
+
+          Only include fields that are present in the message. Do not invent data.
+        PROMPT
+
         string :customer_name,
           description: "Full name of the customer who will receive the service. Examples: 'Juan Dela Cruz', 'Maria'.",
           required: false
