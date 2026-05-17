@@ -189,10 +189,7 @@ module Assistant
       end
 
       def llm_chat
-        RubyLLM.chat(
-          provider: :mistral,
-          assume_model_exists: true
-        )
+        RubyLLM.chat
       end
     end
   end

@@ -5,7 +5,9 @@ module Assistant
     # LLM service: break a multi-intent message into an ordered task list
     # with pre-extracted params per task. The Planner consumes the output
     # and runs each task via the agent's advance_with_params entry point.
-    class PlannerDecomposer
+    module PlannerDecomposer
+      module_function
+
       KNOWN_PARAM_KEYS = %i[
         customer_name customer_code full_name contact_number email
         provider_name service_names
@@ -14,41 +16,8 @@ module Assistant
         session_code
       ].freeze
 
-      class TaskItemSchema < RubyLLM::Schema
-        string :agent,
-          description: "Intent name. Must be one of the supported v2 intents.",
-          required: true
-        string :customer_name,  required: false
-        string :customer_code,  required: false
-        string :full_name,      required: false
-        string :contact_number, required: false
-        string :email,          required: false
-        array  :service_names,  required: false do
-          string :service
-        end
-        string :provider_name,  required: false
-        string :attribute,      required: false
-        string :value,          required: false
-        string :item_name,      required: false
-        string :item_kind,      required: false
-        string :quantity,       required: false
-        string :order_id,       required: false
-        string :session_code,   required: false
-      end
-
-      class PlanSchema < RubyLLM::Schema
-        array :tasks,
-          description: "Ordered list of tasks to perform.",
-          required: true,
-          of: TaskItemSchema
-      end
-
-      def self.decompose(user_message, intents)
-        chat = RubyLLM.chat(
-          # model: "mistral-small-latest",
-          # provider: :mistral,
-          assume_model_exists: true
-        )
+      def decompose(user_message, intents)
+        chat = llm_chat
         chat.add_message(role: :system, content: system_prompt(intents))
         raw   = chat.with_schema(PlanSchema).ask(user_message).content
         data  = raw.is_a?(String) ? JSON.parse(raw) : raw
@@ -59,7 +28,7 @@ module Assistant
         []
       end
 
-      def self.system_prompt(intents)
+      def system_prompt(intents)
         <<~PROMPT
           You break a multi-intent staff message at a salon/barbershop/spa
           into an ordered list of discrete tasks. Each task names one of the
@@ -89,7 +58,7 @@ module Assistant
         PROMPT
       end
 
-      def self.normalize_task(raw_task)
+      def normalize_task(raw_task)
         raw_task = raw_task.deep_symbolize_keys if raw_task.respond_to?(:deep_symbolize_keys)
         return nil unless raw_task[:agent]
 
@@ -99,6 +68,10 @@ module Assistant
         params = raw_task.slice(*KNOWN_PARAM_KEYS).reject { |_, v| v.nil? || v == "" }
 
         { agent: agent, params: params }
+      end
+
+      def llm_chat
+        RubyLLM.chat
       end
     end
   end

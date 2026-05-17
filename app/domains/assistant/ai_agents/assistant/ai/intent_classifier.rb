@@ -4,7 +4,9 @@ require "json"
 
 module Assistant
   module AI
-    class IntentClassifier
+    module IntentClassifier
+      module_function
+
       INTENTS = %i[
         create_customer update_customer find_customer
         queue_customer  walk_in_session finish_session
@@ -42,12 +44,8 @@ module Assistant
         Output raw JSON only. Do NOT wrap in markdown code fences.
       PROMPT
 
-      def self.classify(user_message)
-        llm = RubyLLM.chat(
-          # model: "mistral-small-latest",
-          # provider: :mistral,
-          assume_model_exists: true
-        )
+      def classify(user_message)
+        llm = llm_chat
         llm.add_message(role: :system, content: SYSTEM_PROMPT)
         response = llm.ask(user_message)
         parse(response.content)
@@ -56,7 +54,7 @@ module Assistant
       # Strip Markdown code fences (```json ... ```) the LLM may wrap output in.
       FENCE_RE = /\A\s*```(?:json)?\s*\n?(.*?)\n?\s*```\s*\z/m.freeze
 
-      def self.parse(content)
+      def parse(content)
         unfenced = content.to_s.match(FENCE_RE) { |m| m[1] } || content.to_s
         data     = JSON.parse(unfenced)
 
@@ -69,6 +67,10 @@ module Assistant
         end
       rescue JSON::ParserError
         { intent: :out_of_scope }
+      end
+
+      def llm_chat
+        RubyLLM.chat
       end
     end
   end
