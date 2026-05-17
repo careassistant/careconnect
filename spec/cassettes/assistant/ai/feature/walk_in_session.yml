@@ -9,10 +9,10 @@ http_interactions:
         a staff message at a salon, barbershop, or spa into one or more\nintents from
         this list:\ncreate_customer | update_customer | find_customer | queue_customer
         | walk_in_session | finish_session | add_order | remove_order | issue_invoice
-        | out_of_scope\n\nIntent semantics:\n  - walk_in_session: starting a service
-        session for a walk-in customer.\n    Implies auto-creating the customer record
-        if they are new. Phrases\n    like \"start a haircut session for Juan\" or
-        \"start session with Maria\n    for John\" are SINGLE walk_in_session intents
+        | overview | out_of_scope\n\nIntent semantics:\n  - walk_in_session: starting
+        a service session for a walk-in customer.\n    Implies auto-creating the customer
+        record if they are new. Phrases\n    like \"start a haircut session for Juan\"
+        or \"start session with Maria\n    for John\" are SINGLE walk_in_session intents
         — not multi.\n  - create_customer: explicit customer creation only (no session).\n    Phrases
         like \"create a customer named Juan\" or \"register Maria as a\n    new customer\".
         Do NOT classify as create_customer when a session is\n    being started in
@@ -20,11 +20,15 @@ http_interactions:
         without starting\n    the session yet.\n  - finish_session: end a currently-running
         session.\n  - add_order / remove_order: modify an existing order.\n  - issue_invoice:
         generate an invoice for an order.\n  - find_customer / update_customer: look
-        up or edit a customer.\n  - out_of_scope: delete records, export data, capture
-        payment, refunds.\n\nSingle intent: return { \"intent\": \"<value>\" }\nMultiple
-        intents (truly independent operations in one message):\n  return { \"intent\":
-        \"multi\", \"intents\": [\"<value>\", \"<value>\"] }\nOut of scope: { \"intent\":
-        \"out_of_scope\" }\n\nOutput raw JSON only. Do NOT wrap in markdown code fences.\n"},{"role":"user","content":"start
+        up or edit a customer.\n  - overview: a request for a daily operational summary
+        or dashboard\n    snapshot. Phrases like \"how''s today going\", \"show today''s
+        summary\",\n    \"what''s the queue\", \"daily overview\", \"what''s happening
+        today\" all\n    classify as overview.\n  - out_of_scope: delete records,
+        export data, capture payment, refunds.\n\nSingle intent: json return { \"intent\":
+        \"<value>\" }\nMultiple intents (truly independent operations in one message):
+        json return { \"intent\": \"multi\", \"intents\": [\"<value>\", \"<value>\"]
+        }\nOut of scope: json return { \"intent\": \"out_of_scope\" }\n\nOutput raw
+        JSON only. Do NOT wrap in markdown code fences.\n"},{"role":"user","content":"start
         a haircut session with Juan Dela Cruz for John"}],"stream":false}'
     headers:
       User-Agent:
@@ -43,7 +47,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Mon, 11 May 2026 01:00:56 GMT
+      - Sun, 17 May 2026 12:42:03 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -51,34 +55,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e148d-2aa5-7122-a257-67694b44e660'
+      - '019e35f5-35a8-7328-a784-8f466fa2d07b'
       X-Kong-Request-Id:
-      - '019e148d-2aa5-7122-a257-67694b44e660'
+      - '019e35f5-35a8-7328-a784-8f466fa2d07b'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3998845'
+      - '3999549'
       X-Ratelimit-Tokens-Query-Cost:
-      - '388'
+      - '451'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3997'
+      - '3999'
       X-Envoy-Upstream-Service-Time:
-      - '226'
+      - '647'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '227'
+      - '647'
       X-Kong-Proxy-Latency:
-      - '14'
+      - '17'
       Set-Cookie:
-      - __cf_bm=t7G0Wj2RFsgB6C9koj2JQ9KAXbRzAor8Bp9qF64ZM60-1778461256.2308998-1.0.1.1-ngInXAXHb3Oj9TzCr7aDEqS8VfoO22dLDYBErhG5upm3Iy1dR94kOrgoyuuAAZDhBcRyF9uYlg2vwKticbHE4ZpZT5PLAXbEut.dYNY3HMN3lUP5ktH0Hw0R7j_JiwNr;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 11 May 2026 01:30:56
-        GMT
-      - _cfuvid=CR3.pbSsgvSu9G9UCMc3aFQAtEdwU..1UPm.n5JgFxw-1778461256.2308998-1.0.1.1-hV6ZxbfdGwOCKIAkwQyIhXfc.Yl4ZnG42tsGhME0jEk;
+      - __cf_bm=IkJgPHXLBoLoJBFEb6wVhb1RxeGD4zMEXln5z97IdnA-1779021722.9198089-1.0.1.1-zHL7mcMWK4IzT8f8_4erSOKy7RapgNuO2c9eNwrRivk_PqaV5isluIBCSwdfUu0L78rBB1k0n0DKdjRS0VnWllOy5agu.Ee__jfo8c.wToW2p5z2sy8Xa5XxcJx3OLNa;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 17
+        May 2026 13:12:03 GMT
+      - _cfuvid=QeyTGB_f.pRCSgQgeO674an7sGePAAaVytAJhcOOt48-1779021722.9198089-1.0.1.1-9dvE9IKK58N.J02f2J7jc5u9Fl2VD.So3HYN44AFpbw;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -87,14 +91,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9f9d3fe36bb1fee7-MNL
+      - 9fd2b32838858518-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"5618a8fea00e4f7588856582478d80ac","created":1778461256,"model":"mistral-small-latest","usage":{"prompt_tokens":379,"total_tokens":388,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"intent\":
+      string: '{"id":"4d253a0d343947dcb07b82bcce3b9e5b","created":1779021723,"model":"mistral-small-latest","usage":{"prompt_tokens":442,"total_tokens":451,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"intent\":
         \"walk_in_session\"}"}}]}'
-  recorded_at: Mon, 11 May 2026 01:00:56 GMT
+  recorded_at: Sun, 17 May 2026 12:42:03 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -136,7 +140,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Mon, 11 May 2026 01:00:57 GMT
+      - Sun, 17 May 2026 12:42:04 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -144,34 +148,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e148d-2cf1-7795-a2c8-be73594567b1'
+      - '019e35f5-39ce-796c-8c01-ccc711095723'
       X-Kong-Request-Id:
-      - '019e148d-2cf1-7795-a2c8-be73594567b1'
+      - '019e35f5-39ce-796c-8c01-ccc711095723'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3998660'
+      - '3999364'
       X-Ratelimit-Tokens-Query-Cost:
       - '185'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3996'
+      - '3998'
       X-Envoy-Upstream-Service-Time:
-      - '326'
+      - '428'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '327'
+      - '429'
       X-Kong-Proxy-Latency:
-      - '13'
+      - '12'
       Set-Cookie:
-      - __cf_bm=qgaQglnazwoZm9T2QoiBYYTsAwOO2KhHZ3.83KkqzGQ-1778461256.8139653-1.0.1.1-qU6BgwkPyvv.Bct3M3Am3oKFso3Uf.dKKFNkvuox3YH0pofCn_GtHoY7pguih_Yqec9w63aqFFztMjG3Dxn2FJr1ugvtxHuQBt2GukILIJtjOzYqGRoDCoWUUVjhZ0Pi;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 11 May 2026 01:30:57
-        GMT
-      - _cfuvid=2ZgEyVLl0UdbWKTnZ4IhZ17kOITC9s27V5x5UcFUm0I-1778461256.8139653-1.0.1.1-JecRvp0Dxr6UGZHDntsUztonFNDiO38DGhpEtaJSzzA;
+      - __cf_bm=5ClHZ9H50JngUwVkWXgU4oTZN_BUb3LjuWUuf5OyjX4-1779021723.9774213-1.0.1.1-XnRENgAr1m2ZgshEiniOy9PsPJY.KAscS1ZElevekJQ_BQTfEHk3fkg.uxNql8C9E_0fF.fsC4HNSPvBxL7WMSV3meS6mxRTsZrfCDkiKEEFdr2IrzML1u42mT9w1CDr;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 17
+        May 2026 13:12:04 GMT
+      - _cfuvid=eRpT9Ok9YayZNWEkkD0qrP0IEV6lTUmQDAOmHQqIius-1779021723.9774213-1.0.1.1-CJIUdtCOf0wFfStOZJppnO9kxyIveJQl_6iUOeFZyZw;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -180,12 +184,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9f9d3fe71abbfc92-MNL
+      - 9fd2b32edf63fec4-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"1488273409064c7a9f4fc16fa2f8eb46","created":1778461256,"model":"mistral-small-latest","usage":{"prompt_tokens":159,"total_tokens":185,"completion_tokens":26,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"customer_name\":
+      string: '{"id":"d2bb75a2aece4af4a83513291df676e3","created":1779021724,"model":"mistral-small-latest","usage":{"prompt_tokens":159,"total_tokens":185,"completion_tokens":26,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"customer_name\":
         \"Juan Dela Cruz\", \"service_names\": [\"haircut\"], \"provider_name\": \"John\"}"}}]}'
-  recorded_at: Mon, 11 May 2026 01:00:57 GMT
+  recorded_at: Sun, 17 May 2026 12:42:04 GMT
 recorded_with: VCR 6.3.1

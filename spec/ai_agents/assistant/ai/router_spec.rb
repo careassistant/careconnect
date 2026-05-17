@@ -168,4 +168,31 @@ RSpec.describe Assistant::AI::Router do
       described_class.new(chat).route("yes")
     end
   end
+
+  describe "#route — overview" do
+    before do
+      allow(Assistant::AI::IntentClassifier).to receive(:classify)
+        .and_return(intent: :overview)
+      allow(Assistant::AI::Overview).to receive(:report).and_return("Today: nothing yet.")
+    end
+
+    it "broadcasts the Overview report" do
+      expect(Assistant::AI::Broadcaster).to receive(:assistant)
+        .with(chat, "Today: nothing yet.")
+      described_class.new(chat).route("how's today going?")
+    end
+
+    it "preserves an in-flight active_agent (read-only)" do
+      chat.update!(ai_session: {
+        "active_agent" => "walk_in_session",
+        "agent_state"  => { "state" => "confirming" }
+      })
+
+      allow(Assistant::AI::Broadcaster).to receive(:assistant)
+      described_class.new(chat).route("how's today going?")
+
+      expect(chat.reload.ai_session["active_agent"]).to eq("walk_in_session")
+      expect(chat.reload.ai_session["agent_state"]).to include("state" => "confirming")
+    end
+  end
 end

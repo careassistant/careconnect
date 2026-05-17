@@ -1,0 +1,97 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+        are summarizing a salon''s daily operations for a busy manager who is\nglancing
+        at their chat. The user just asked \"how''s today going?\" and you\nreceive
+        an exact data snapshot below.\n\nWrite a 3-5 sentence summary that:\n  1.
+        States the headline numbers VERBATIM. Do not paraphrase counts.\n     \"5
+        new customers\" not \"a handful\". \"₱42,500 in orders\" not \"around\n     forty
+        thousand\".\n  2. Flags anything notable:\n     - Wait times over 20 minutes\n     -
+        Today''s new customers above or below the 7-day average by >50%\n     - Empty
+        queue or zero orders today\n     - High in_progress order count (>5) suggesting
+        busy floor\n  3. Uses an informational tone. No greetings, no closing pleasantries.\n     No
+        emoji. No markdown. Plain text only.\n  4. Mentions monetary totals in pesos
+        (₱) — convert the cents value\n     provided.\n\nIf the data is essentially
+        zero (no waiting, no walk-ins, no orders),\nsay so in one sentence.\n\nOutput
+        JSON with a single key \"narrative\" whose value is the summary.\n"},{"role":"user","content":"Data:
+        {\"date\":\"2026-05-17\",\"waiting\":{\"count\":3,\"longest_wait_minutes\":28,\"customers\":[{\"code\":\"C-JDC\",\"name\":\"Juan
+        Dela Cruz\",\"waiting_for_minutes\":28},{\"code\":\"C-MRA\",\"name\":\"Maria
+        Santos\",\"waiting_for_minutes\":12},{\"code\":\"C-PED\",\"name\":\"Pedro
+        Reyes\",\"waiting_for_minutes\":5}]},\"walk_ins_today\":7,\"new_customers\":{\"today\":5,\"last_7_days_avg\":3.2},\"orders\":{\"today_count\":12,\"by_status\":{\"in_progress\":3,\"checking_out\":2,\"completed\":7},\"total_revenue_cents\":4250000}}"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__AI__Overview__NarrativeSchema","schema":{"type":"object","properties":{"narrative":{"type":"string","description":"3-5
+        sentence operational summary written for a busy salon manager. Plain text,
+        no markdown."}},"required":["narrative"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Sun, 17 May 2026 12:20:17 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e35e1-461f-70bc-9dd2-eed8f9510bff'
+      X-Kong-Request-Id:
+      - '019e35e1-461f-70bc-9dd2-eed8f9510bff'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999499'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '501'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '719'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '720'
+      X-Kong-Proxy-Latency:
+      - '12'
+      Set-Cookie:
+      - __cf_bm=Y7wICppYPzyxl.GWEnUnEbEL9LJFxz6zQpJjLw9RCaY-1779020416.413701-1.0.1.1-XvQQ2LWORxPWdJRq.dSv3di8OZmFECcaI3cfXOMIk0ejfmLZzCuIe7LHZas4AyJkN.DX1bbJUyr6tScFHDZe9q2sHcYwmSwlHUw1fvD_XhwFBwqhATfLw.55NLnSZnwB;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 17
+        May 2026 12:50:17 GMT
+      - _cfuvid=vHdCPe_wZ2UHnpiSCV8QPXsJGZ4KEcur_MYJ_BDcERA-1779020416.413701-1.0.1.1-1yL_MRppD6Pfd9AWcb3bIYIUxSp7HAWd9GkF4HcKl4s;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9fd293429ba68481-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjhiYjI0ODNlN2M4YzRiNjlhZmNhOWMyNjhjN2VmOGUxIiwiY3JlYXRlZCI6MTc3OTAyMDQxNiwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjQzMCwidG90YWxfdG9rZW5zIjo1MDEsImNvbXBsZXRpb25fdG9rZW5zIjo3MSwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjB9fSwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImZpbmlzaF9yZWFzb24iOiJzdG9wIiwibWVzc2FnZSI6eyJyb2xlIjoiYXNzaXN0YW50IiwidG9vbF9jYWxscyI6bnVsbCwiY29udGVudCI6IntcIm5hcnJhdGl2ZVwiOiBcIlRvZGF5IHNob3dzIDUgbmV3IGN1c3RvbWVycywgdXAgZnJvbSB0aGUgNy1kYXkgYXZlcmFnZSBvZiAzLjIuIFRoZXJlIGFyZSAzIGN1c3RvbWVycyBjdXJyZW50bHkgd2FpdGluZywgd2l0aCB0aGUgbG9uZ2VzdCB3YWl0IGF0IDI4IG1pbnV0ZXMuIDEyIG9yZGVycyB3ZXJlIHByb2Nlc3NlZCB0b2RheSB0b3RhbGluZyDigrE0Miw1MDAuIFRocmVlIG9yZGVycyBhcmUgc3RpbGwgaW4gcHJvZ3Jlc3MuXCJ9In19XX0=
+  recorded_at: Sun, 17 May 2026 12:20:17 GMT
+recorded_with: VCR 6.3.1

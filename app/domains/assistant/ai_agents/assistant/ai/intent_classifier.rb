@@ -20,6 +20,7 @@ module Assistant
         add_order
         remove_order
         issue_invoice
+        overview
         out_of_scope
       ].freeze
 
@@ -44,6 +45,10 @@ module Assistant
             - add_order / remove_order: modify an existing order.
             - issue_invoice: generate an invoice for an order.
             - find_customer / update_customer: look up or edit a customer.
+            - overview: a request for a daily operational summary or dashboard
+              snapshot. Phrases like "how's today going", "show today's summary",
+              "what's the queue", "daily overview", "what's happening today" all
+              classify as overview.
             - out_of_scope: delete records, export data, capture payment, refunds.
 
           Single intent: json return { "intent": "<value>" }

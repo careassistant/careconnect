@@ -54,6 +54,8 @@ module Assistant
         case classification[:intent]
         when :multi
           Planner.new(@chat).plan(user_message, classification[:intents])
+        when :overview
+          Broadcaster.assistant(@chat, Overview.report(@chat))
         when :out_of_scope
           Broadcaster.assistant(@chat, OutOfScope.respond(user_message))
         else

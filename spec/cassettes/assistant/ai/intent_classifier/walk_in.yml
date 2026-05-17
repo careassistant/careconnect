@@ -9,10 +9,10 @@ http_interactions:
         a staff message at a salon, barbershop, or spa into one or more\nintents from
         this list:\ncreate_customer | update_customer | find_customer | queue_customer
         | walk_in_session | finish_session | add_order | remove_order | issue_invoice
-        | out_of_scope\n\nIntent semantics:\n  - walk_in_session: starting a service
-        session for a walk-in customer.\n    Implies auto-creating the customer record
-        if they are new. Phrases\n    like \"start a haircut session for Juan\" or
-        \"start session with Maria\n    for John\" are SINGLE walk_in_session intents
+        | overview | out_of_scope\n\nIntent semantics:\n  - walk_in_session: starting
+        a service session for a walk-in customer.\n    Implies auto-creating the customer
+        record if they are new. Phrases\n    like \"start a haircut session for Juan\"
+        or \"start session with Maria\n    for John\" are SINGLE walk_in_session intents
         — not multi.\n  - create_customer: explicit customer creation only (no session).\n    Phrases
         like \"create a customer named Juan\" or \"register Maria as a\n    new customer\".
         Do NOT classify as create_customer when a session is\n    being started in
@@ -20,11 +20,15 @@ http_interactions:
         without starting\n    the session yet.\n  - finish_session: end a currently-running
         session.\n  - add_order / remove_order: modify an existing order.\n  - issue_invoice:
         generate an invoice for an order.\n  - find_customer / update_customer: look
-        up or edit a customer.\n  - out_of_scope: delete records, export data, capture
-        payment, refunds.\n\nSingle intent: return { \"intent\": \"<value>\" }\nMultiple
-        intents (truly independent operations in one message):\n  return { \"intent\":
-        \"multi\", \"intents\": [\"<value>\", \"<value>\"] }\nOut of scope: { \"intent\":
-        \"out_of_scope\" }\n\nOutput raw JSON only. Do NOT wrap in markdown code fences.\n"},{"role":"user","content":"start
+        up or edit a customer.\n  - overview: a request for a daily operational summary
+        or dashboard\n    snapshot. Phrases like \"how''s today going\", \"show today''s
+        summary\",\n    \"what''s the queue\", \"daily overview\", \"what''s happening
+        today\" all\n    classify as overview.\n  - out_of_scope: delete records,
+        export data, capture payment, refunds.\n\nSingle intent: json return { \"intent\":
+        \"<value>\" }\nMultiple intents (truly independent operations in one message):
+        json return { \"intent\": \"multi\", \"intents\": [\"<value>\", \"<value>\"]
+        }\nOut of scope: json return { \"intent\": \"out_of_scope\" }\n\nOutput raw
+        JSON only. Do NOT wrap in markdown code fences.\n"},{"role":"user","content":"start
         a haircut session for Juan to John"}],"stream":false}'
     headers:
       User-Agent:
@@ -43,7 +47,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 17 May 2026 03:12:19 GMT
+      - Sun, 17 May 2026 12:42:37 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -51,48 +55,48 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e33eb-98c8-7916-9159-7f6dbc539089'
+      - '019e35f5-b8d9-7da8-9b6a-edb5de3bdf4a'
       X-Kong-Request-Id:
-      - '019e33eb-98c8-7916-9159-7f6dbc539089'
+      - '019e35f5-b8d9-7da8-9b6a-edb5de3bdf4a'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3999615'
+      - '3997652'
       X-Ratelimit-Tokens-Query-Cost:
-      - '385'
+      - '448'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3999'
+      - '3994'
       X-Envoy-Upstream-Service-Time:
-      - '301'
+      - '347'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '302'
+      - '347'
       X-Kong-Proxy-Latency:
       - '16'
-      Cf-Cache-Status:
-      - DYNAMIC
       Set-Cookie:
-      - __cf_bm=52JPD1Kq_hgpZKqtctuBq5P0Va.4hTYBFrl2SXcbDDw-1778987538.5032737-1.0.1.1-o2OrP_VJ3PIowbOqx_zKQtTKY1wljOzkQs_dcQdk.dIxAkvjE2dFOUzAmTLhroY1yb2E0IYgJJf5U_ORLhfimvvWX7MhH5fEue5jWNapTcY.fC3uSdenhWhDM9jWZhiP;
+      - __cf_bm=YOlID0R2VwBKY6K1qZCsbLae7.twpRjFS.iy25ist9Q-1779021756.5010414-1.0.1.1-ae1nEVTO15Lx3IGZyRpss5uWQrWZOFAncmGxnvSlzMeIxPmXYXzuUVnHmjX3AKQbQBGMJPLmmi2wAduRMCAgOQ5eu43bwUe2e7xQsKHdYEfBZc2GATuy7cZYIysiZyX7;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 17
-        May 2026 03:42:19 GMT
-      - _cfuvid=GDO3DbOm4BbcJME9Tmghe85eqFR.wuYVBq7hSMWQE4Y-1778987538.5032737-1.0.1.1-4cDjixOd89fy51n2oJddCjDmoE9xyMVFT2iMbiMZcsc;
+        May 2026 13:12:37 GMT
+      - _cfuvid=cm6HDnS7dJESyVeZ40oikNKRCmywaLWcRJiNFQZYPdU-1779021756.5010414-1.0.1.1-ZDOczl1dOdGchtkxuBUSvBUkazBh9kX88ycDdmXk3Us;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9fcf7093afd4855d-HKG
+      - 9fd2b3fa1fc5feeb-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"e7556fbf8b65481381ec641c55cd4acc","created":1778987538,"model":"mistral-small-latest","usage":{"prompt_tokens":376,"total_tokens":385,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"intent\":
+      string: '{"id":"542324ddf7674029867f2466ceabe67e","created":1779021756,"model":"mistral-small-latest","usage":{"prompt_tokens":439,"total_tokens":448,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"intent\":
         \"walk_in_session\"}"}}]}'
-  recorded_at: Sun, 17 May 2026 03:12:18 GMT
+  recorded_at: Sun, 17 May 2026 12:42:37 GMT
 recorded_with: VCR 6.3.1
