@@ -1,0 +1,708 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user''s request into ONE category:\n\n- customer_ops:  Create / update
+        / find customers.\n                 Examples: \"add John\", \"update Alice''s
+        phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
+        services, viewing queue.\n                 Examples: \"walk-in John with Alice\",
+        \"finish S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\"\n-
+        multi:         Spans both customer_ops AND session_ops.\n                 Examples:
+        \"add John and queue him\",\n                           \"create Bob and start
+        session with Alice\"\n- out_of_scope:  Delete, payment capture, export, refund,
+        anything else.\n\nReturn ONLY the category via structured output.\n"},{"role":"user","content":"walk-in
+        John with Alice for haircut"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Wed, 20 May 2026 11:46:54 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e4535-cd10-79e2-a0b5-e4009beb4da0'
+      X-Kong-Request-Id:
+      - '019e4535-cd10-79e2-a0b5-e4009beb4da0'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999837'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '163'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '258'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '258'
+      X-Kong-Proxy-Latency:
+      - '15'
+      Set-Cookie:
+      - __cf_bm=PxoW4Rh2VnzrHT1FSu6sxC04_qlMRw_eRDZrq2eZFrY-1779277614.2357874-1.0.1.1-QXkslm4XXCTsf3Dpd6ho6C_z5C5nz2n5ZGsjgKvkjvHLnrwohjpIpriJAIk5a9L3Ap2s2MoLhYGmcWHMgB9BgcVqPjp9eEMs1S2thrdOtpVqoqL6ULs9UFNStqSUL1kc;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 20
+        May 2026 12:16:54 GMT
+      - _cfuvid=A1UVhUCjJqatcnyvyrDceTV1eUVH5QrCAl3Ba.GrFKw-1779277614.2357874-1.0.1.1-1QaczGNnvVR5DmsoVjbXr8P_pQoyqovbQztrBX6yiXU;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9feb1a80fb91a67c-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"0b988da4e43d4e3ca8e3f25031a99913","created":1779277614,"model":"mistral-small-latest","usage":{"prompt_tokens":155,"total_tokens":163,"completion_tokens":8,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+        \"session_ops\"}"}}]}'
+  recorded_at: Wed, 20 May 2026 11:46:54 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nYou CAN help with: creating,
+        updating, and finding customers; starting,\nfinishing, and queueing walk-in
+        sessions; looking up providers and\nservices. The write tools (create / update
+        / queue / start / finish)\nare not always advertised — they unlock only after
+        the user confirms.\nTrust that they exist and proceed with the confirm flow.\n\nRules:\n-
+        Use the conversation history to remember IDs, codes, and prior context.\n-
+        For WRITE actions (create, update, queue, start session, finish\n  session):
+        ALWAYS summarize what you''ll do and ask the user to confirm\n  with \"yes\"
+        before calling the tool. Never write without confirm.\n  Do NOT say a tool
+        is unavailable — say you will perform the action\n  once the user confirms.\n-
+        READ tools (find_*, list_*) can be called freely without confirmation.\n-
+        If the request is out of scope (deletion, payment capture, exports,\n  refunds),
+        refuse politely and explain what you CAN help with.\n- Be concise. Use customer/provider
+        codes (C-XYZ, P-ABC) in replies.\n- End your confirmation request with the
+        word \"confirm\" or \"yes/no\".\n"},{"role":"user","content":"walk-in John
+        with Alice for haircut"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:46:55 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - e40a053a22f89418b3e74d515b487b3e
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 a6246c317a94fd0dafe8b84b4ada84e0.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P2
+      X-Amz-Cf-Id:
+      - aHsaxhpnH9m9qRBYauyyLtkpSPBeXboaCuxED4JlqtluJ0GHep7xWA==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjRhMGZlYTFkLWIyNjMtNDdmNS05Mjk0LWFkN2E1MzAxZTMyOSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzkyNzc2MTUsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJMZXQgbWUgbG9vayB1cCBhbGwgdGhyZWUg4oCUIEpvaG4gKGN1c3RvbWVyKSwgQWxpY2UgKHByb3ZpZGVyKSwgYW5kIHRoZSBoYWlyY3V0IHNlcnZpY2Ug4oCUIGF0IG9uY2UuIiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgdXNlciB3YW50cyB0byBjcmVhdGUgYSB3YWxrLWluIHNlc3Npb24gZm9yIEpvaG4gd2l0aCBwcm92aWRlciBBbGljZSBmb3IgYSBoYWlyY3V0IHNlcnZpY2UuIEJlZm9yZSBJIGNhbiBkbyBhbnl0aGluZywgSSBuZWVkIHRvOlxuXG4xLiBGaW5kIHRoZSBjdXN0b21lciBcIkpvaG5cIlxuMi4gRmluZCB0aGUgcHJvdmlkZXIgXCJBbGljZVwiXG4zLiBGaW5kIHRoZSBzZXJ2aWNlIFwiaGFpcmN1dFwiXG5cbkxldCBtZSBsb29rIGFsbCB0aHJlZSB1cCBzaW11bHRhbmVvdXNseSBzaW5jZSB0aGV5J3JlIGFsbCByZWFkIG9wZXJhdGlvbnMgYW5kIGNhbiBiZSBkb25lIHdpdGhvdXQgY29uZmlybWF0aW9uLiIsInRvb2xfY2FsbHMiOlt7ImluZGV4IjowLCJpZCI6ImNhbGxfMDBfV3FnZjRwZENjM1VFUWk4M1Z5bm0xMjk5IiwidHlwZSI6ImZ1bmN0aW9uIiwiZnVuY3Rpb24iOnsibmFtZSI6ImZpbmRfY3VzdG9tZXIiLCJhcmd1bWVudHMiOiJ7XCJxdWVyeVwiOiBcIkpvaG5cIn0ifX0seyJpbmRleCI6MSwiaWQiOiJjYWxsXzAxX3lYT0NVQXVnMmZQeDRIcmRhSEFQMDk5MSIsInR5cGUiOiJmdW5jdGlvbiIsImZ1bmN0aW9uIjp7Im5hbWUiOiJmaW5kX3Byb3ZpZGVyIiwiYXJndW1lbnRzIjoie1wicXVlcnlcIjogXCJBbGljZVwifSJ9fSx7ImluZGV4IjoyLCJpZCI6ImNhbGxfMDJfQ1JPWFBrcGFmQlFvU2pJc1Z2bGgwNjA2IiwidHlwZSI6ImZ1bmN0aW9uIiwiZnVuY3Rpb24iOnsibmFtZSI6ImZpbmRfc2VydmljZSIsImFyZ3VtZW50cyI6IntcInF1ZXJ5XCI6IFwiaGFpcmN1dFwifSJ9fV19LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMifV0sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjgxMCwiY29tcGxldGlvbl90b2tlbnMiOjIwNSwidG90YWxfdG9rZW5zIjoxMDE1LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NTEyfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjo3NX0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjo1MTIsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6Mjk4fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
+  recorded_at: Wed, 20 May 2026 11:47:02 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nYou CAN help with: creating,
+        updating, and finding customers; starting,\nfinishing, and queueing walk-in
+        sessions; looking up providers and\nservices. The write tools (create / update
+        / queue / start / finish)\nare not always advertised — they unlock only after
+        the user confirms.\nTrust that they exist and proceed with the confirm flow.\n\nRules:\n-
+        Use the conversation history to remember IDs, codes, and prior context.\n-
+        For WRITE actions (create, update, queue, start session, finish\n  session):
+        ALWAYS summarize what you''ll do and ask the user to confirm\n  with \"yes\"
+        before calling the tool. Never write without confirm.\n  Do NOT say a tool
+        is unavailable — say you will perform the action\n  once the user confirms.\n-
+        READ tools (find_*, list_*) can be called freely without confirmation.\n-
+        If the request is out of scope (deletion, payment capture, exports,\n  refunds),
+        refuse politely and explain what you CAN help with.\n- Be concise. Use customer/provider
+        codes (C-XYZ, P-ABC) in replies.\n- End your confirmation request with the
+        word \"confirm\" or \"yes/no\".\n"},{"role":"user","content":"walk-in John
+        with Alice for haircut"},{"role":"assistant","content":"Let me look up all
+        three — John (customer), Alice (provider), and the haircut service — at once.","tool_calls":[{"id":"call_00_Wqgf4pdCc3UEQi83Vynm1299","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"John\"}"}},{"id":"call_01_yXOCUAug2fPx4HrdaHAP0991","type":"function","function":{"name":"find_provider","arguments":"{\"query\":\"Alice\"}"}},{"id":"call_02_CROXPkpafBQoSjIsVvlh0606","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"haircut\"}"}}],"reasoning":"The
+        user wants to create a walk-in session for John with provider Alice for a
+        haircut service. Before I can do anything, I need to:\n\n1. Find the customer
+        \"John\"\n2. Find the provider \"Alice\"\n3. Find the service \"haircut\"\n\nLet
+        me look all three up simultaneously since they''re all read operations and
+        can be done without confirmation.","reasoning_content":"The user wants to
+        create a walk-in session for John with provider Alice for a haircut service.
+        Before I can do anything, I need to:\n\n1. Find the customer \"John\"\n2.
+        Find the provider \"Alice\"\n3. Find the service \"haircut\"\n\nLet me look
+        all three up simultaneously since they''re all read operations and can be
+        done without confirmation."},{"role":"tool","content":"{:error=>\"Model tried
+        to call unavailable tool `find_customer`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_00_Wqgf4pdCc3UEQi83Vynm1299"},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `find_provider`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_01_yXOCUAug2fPx4HrdaHAP0991"},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `find_service`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_02_CROXPkpafBQoSjIsVvlh0606"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:47:03 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 7e82702434c42a27fcbb63e7fa251979
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 4b4a5fb2c68f5e0e56383e9d37b90da0.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P2
+      X-Amz-Cf-Id:
+      - abFumw3kCwzlSYn5XnjaUtQtGq2Y2yoackM9q7hNof2aDHMMyq-76Q==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6ImI2MDU5MTk3LTM4MTAtNGMzOC05N2IyLThjNmUxYThkZTFlOSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzkyNzc2MjMsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJJdCBsb29rcyBsaWtlIHRoZSB0b29sIG5hbWVzIG5lZWQgdGhlIGZ1bGwgcHJlZml4LiBMZXQgbWUgcmV0cnk6IiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgZXJyb3IgbWVzc2FnZXMgYXJlIGNvbmZ1c2luZyDigJQgdGhleSBzYXkgdGhlIHRvb2xzIGFyZSB1bmF2YWlsYWJsZSBidXQgdGhlbiBsaXN0IHRoZW0gYXMgYXZhaWxhYmxlLiBJdCBzZWVtcyBsaWtlIGEgZm9ybWF0dGluZyBpc3N1ZSB3aXRoIHRoZSB0b29sIG5hbWVzLiBMZXQgbWUgbG9vayBhdCB0aGUgZXhhY3QgdG9vbCBuYW1lczogdGhlIGF2YWlsYWJsZSB0b29scyBhcmUgbGlzdGVkIHdpdGggdGhlIHByZWZpeCBgYXNzaXN0YW50LS10b29scy0tYC4gQnV0IHRoZSBmdW5jdGlvbiBkZWZpbml0aW9ucyBzaG93IHRoZSBuYW1lcyB3aXRob3V0IHRoYXQgcHJlZml4LiBMZXQgbWUgdHJ5IHVzaW5nIHRoZSBmdWxsIG5hbWVzIHdpdGggdGhlIHByZWZpeC5cblxuV2FpdCwgYWN0dWFsbHkgbG9va2luZyBtb3JlIGNhcmVmdWxseTogdGhlIGVycm9yIHNheXMgXCJNb2RlbCB0cmllZCB0byBjYWxsIHVuYXZhaWxhYmxlIHRvb2wgYGZpbmRfY3VzdG9tZXJgXCIgYnV0IHRoZW4gbGlzdHMgYXZhaWxhYmxlIHRvb2xzIGluY2x1ZGluZyBgYXNzaXN0YW50LS10b29scy0tZmluZF9jdXN0b21lcmAuIFNvIGl0IHNlZW1zIHRoZSB0b29sIG5hbWVzIGhhdmUgdGhlIGBhc3Npc3RhbnQtLXRvb2xzLS1gIHByZWZpeC4gTGV0IG1lIHRyeSB3aXRoIHRoZSBmdWxsIG5hbWVzLiIsInRvb2xfY2FsbHMiOlt7ImluZGV4IjowLCJpZCI6ImNhbGxfMDBfWG9ScEl0NzA4S1NqZ2Y0Um1BbXQ4MDgwIiwidHlwZSI6ImZ1bmN0aW9uIiwiZnVuY3Rpb24iOnsibmFtZSI6ImFzc2lzdGFudC0tdG9vbHMtLWZpbmRfY3VzdG9tZXIiLCJhcmd1bWVudHMiOiJ7XCJxdWVyeVwiOiBcIkpvaG5cIn0ifX0seyJpbmRleCI6MSwiaWQiOiJjYWxsXzAxX1c1bGJnVkN6RUp5eEtMNVhyWTNHOTg4NyIsInR5cGUiOiJmdW5jdGlvbiIsImZ1bmN0aW9uIjp7Im5hbWUiOiJhc3Npc3RhbnQtLXRvb2xzLS1maW5kX3Byb3ZpZGVyIiwiYXJndW1lbnRzIjoie1wicXVlcnlcIjogXCJBbGljZVwifSJ9fSx7ImluZGV4IjoyLCJpZCI6ImNhbGxfMDJfMDA1ZW45Y0YzR09SekNWVTRnNDQ0MTEwIiwidHlwZSI6ImZ1bmN0aW9uIiwiZnVuY3Rpb24iOnsibmFtZSI6ImFzc2lzdGFudC0tdG9vbHMtLWZpbmRfc2VydmljZSIsImFyZ3VtZW50cyI6IntcInF1ZXJ5XCI6IFwiaGFpcmN1dFwifSJ9fV19LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMifV0sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjEyMTksImNvbXBsZXRpb25fdG9rZW5zIjoyNzcsInRvdGFsX3Rva2VucyI6MTQ5NiwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjg5Nn0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6MTQwfSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjg5NiwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjozMjN9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF85OTU0YjMxY2E3X3Byb2QwODIwX2ZwOF9rdmNhY2hlXzIwMjYwNDAyIn0=
+  recorded_at: Wed, 20 May 2026 11:47:12 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nYou CAN help with: creating,
+        updating, and finding customers; starting,\nfinishing, and queueing walk-in
+        sessions; looking up providers and\nservices. The write tools (create / update
+        / queue / start / finish)\nare not always advertised — they unlock only after
+        the user confirms.\nTrust that they exist and proceed with the confirm flow.\n\nRules:\n-
+        Use the conversation history to remember IDs, codes, and prior context.\n-
+        For WRITE actions (create, update, queue, start session, finish\n  session):
+        ALWAYS summarize what you''ll do and ask the user to confirm\n  with \"yes\"
+        before calling the tool. Never write without confirm.\n  Do NOT say a tool
+        is unavailable — say you will perform the action\n  once the user confirms.\n-
+        READ tools (find_*, list_*) can be called freely without confirmation.\n-
+        If the request is out of scope (deletion, payment capture, exports,\n  refunds),
+        refuse politely and explain what you CAN help with.\n- Be concise. Use customer/provider
+        codes (C-XYZ, P-ABC) in replies.\n- End your confirmation request with the
+        word \"confirm\" or \"yes/no\".\n"},{"role":"user","content":"walk-in John
+        with Alice for haircut"},{"role":"assistant","content":"Let me look up all
+        three — John (customer), Alice (provider), and the haircut service — at once.","tool_calls":[{"id":"call_00_Wqgf4pdCc3UEQi83Vynm1299","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"John\"}"}},{"id":"call_01_yXOCUAug2fPx4HrdaHAP0991","type":"function","function":{"name":"find_provider","arguments":"{\"query\":\"Alice\"}"}},{"id":"call_02_CROXPkpafBQoSjIsVvlh0606","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"haircut\"}"}}],"reasoning":"The
+        user wants to create a walk-in session for John with provider Alice for a
+        haircut service. Before I can do anything, I need to:\n\n1. Find the customer
+        \"John\"\n2. Find the provider \"Alice\"\n3. Find the service \"haircut\"\n\nLet
+        me look all three up simultaneously since they''re all read operations and
+        can be done without confirmation.","reasoning_content":"The user wants to
+        create a walk-in session for John with provider Alice for a haircut service.
+        Before I can do anything, I need to:\n\n1. Find the customer \"John\"\n2.
+        Find the provider \"Alice\"\n3. Find the service \"haircut\"\n\nLet me look
+        all three up simultaneously since they''re all read operations and can be
+        done without confirmation."},{"role":"tool","content":"{:error=>\"Model tried
+        to call unavailable tool `find_customer`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_00_Wqgf4pdCc3UEQi83Vynm1299"},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `find_provider`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_01_yXOCUAug2fPx4HrdaHAP0991"},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `find_service`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_02_CROXPkpafBQoSjIsVvlh0606"},{"role":"assistant","content":"It
+        looks like the tool names need the full prefix. Let me retry:","tool_calls":[{"id":"call_00_XoRpIt708KSjgf4RmAmt8080","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}},{"id":"call_01_W5lbgVCzEJyxKL5XrY3G9887","type":"function","function":{"name":"assistant--tools--find_provider","arguments":"{\"query\":\"Alice\"}"}},{"id":"call_02_005en9cF3GORzCVU4g444110","type":"function","function":{"name":"assistant--tools--find_service","arguments":"{\"query\":\"haircut\"}"}}],"reasoning":"The
+        error messages are confusing — they say the tools are unavailable but then
+        list them as available. It seems like a formatting issue with the tool names.
+        Let me look at the exact tool names: the available tools are listed with the
+        prefix `assistant--tools--`. But the function definitions show the names without
+        that prefix. Let me try using the full names with the prefix.\n\nWait, actually
+        looking more carefully: the error says \"Model tried to call unavailable tool
+        `find_customer`\" but then lists available tools including `assistant--tools--find_customer`.
+        So it seems the tool names have the `assistant--tools--` prefix. Let me try
+        with the full names.","reasoning_content":"The error messages are confusing
+        — they say the tools are unavailable but then list them as available. It seems
+        like a formatting issue with the tool names. Let me look at the exact tool
+        names: the available tools are listed with the prefix `assistant--tools--`.
+        But the function definitions show the names without that prefix. Let me try
+        using the full names with the prefix.\n\nWait, actually looking more carefully:
+        the error says \"Model tried to call unavailable tool `find_customer`\" but
+        then lists available tools including `assistant--tools--find_customer`. So
+        it seems the tool names have the `assistant--tools--` prefix. Let me try with
+        the full names."},{"role":"tool","content":"{:matches=>[{:id=>815, :code=>\"CY7JV\",
+        :full_name=>\"John Smith\", :phone=>\"+18164027408\", :email=>\"john_smith@feest.test\"}],
+        :truncated=>false}","tool_call_id":"call_00_XoRpIt708KSjgf4RmAmt8080"},{"role":"tool","content":"{:matches=>[{:id=>463,
+        :code=>\"P26LQ\", :full_name=>\"Alice Cruz\", :currently_busy=>false, :next_free_at=>nil}]}","tool_call_id":"call_01_W5lbgVCzEJyxKL5XrY3G9887"},{"role":"tool","content":"{:matches=>[{:id=>406,
+        :code=>\"HAIRCUT\", :name=>\"Haircut\", :price_cents=>15000, :currency=>\"PHP\"}]}","tool_call_id":"call_02_005en9cF3GORzCVU4g444110"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:47:13 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 4344342632d8fc33a164fa1e0ccd01dc
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 ec96cbaf9c68b37a3d3f5ee9599c7098.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - bCRjE7-kxpDAVp6Si7LvFV24EG4vnti5AdybNQmWlLLvpsGVaYEAlw==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjQ3NDcwNmRhLTZjZTUtNDQ0NS1hNzU3LWM0MWQyOGM5MTc1NyIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzkyNzc2MzMsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJIZXJlJ3Mgd2hhdCBJIGZvdW5kOlxuXG4tICoqQ3VzdG9tZXIqKjogSm9obiBTbWl0aCDigJQgKipDLUNZN0pWKipcbi0gKipQcm92aWRlcioqOiBBbGljZSBDcnV6IOKAlCAqKlAtUDI2TFEqKiAoYXZhaWxhYmxlIG5vdywgbm90IGJ1c3kpXG4tICoqU2VydmljZSoqOiBIYWlyY3V0IOKAlCDigrExNTAuMDBcblxuSSdsbCBzdGFydCBhIHdhbGstaW4gc2Vzc2lvbiBmb3IgKipKb2huIFNtaXRoIChDLUNZN0pWKSoqIHdpdGggKipBbGljZSBDcnV6IChQLVAyNkxRKSoqIGZvciBhICoqSGFpcmN1dCAo4oKxMTUwLjAwKSoqLiBTaW5jZSBBbGljZSBpcyBmcmVlIHJpZ2h0IG5vdywgdGhlIHNlc3Npb24gY2FuIGJlZ2luIGltbWVkaWF0ZWx5LlxuXG5TaGFsbCBJIGdvIGFoZWFkPyBQbGVhc2UgY29uZmlybSB3aXRoICoqeWVzKiouIiwicmVhc29uaW5nX2NvbnRlbnQiOiJJIGZvdW5kIGFsbCB0aHJlZTpcblxuLSBDdXN0b21lcjogSm9obiBTbWl0aCAoQy1DWTdKVilcbi0gUHJvdmlkZXI6IEFsaWNlIENydXogKFAtUDI2TFEpIOKAlCBjdXJyZW50bHkgbm90IGJ1c3ksIGF2YWlsYWJsZSBub3dcbi0gU2VydmljZTogSGFpcmN1dCAoSEFJUkNVVCkg4oCUIOKCsTE1MC4wMFxuXG5Ob3csIHRvIGNyZWF0ZSBhIHdhbGstaW4gc2Vzc2lvbiwgSSBuZWVkIHRvIHVzZSBhIHRvb2wuIEJ1dCB3YWl0IOKAlCB0aGUgYXZhaWxhYmxlIHRvb2xzIGRvbid0IGluY2x1ZGUgYSBcImNyZWF0ZV93YWxrX2luX3Nlc3Npb25cIiBvciBcInN0YXJ0X3Nlc3Npb25cIiB0b29sIGV4cGxpY2l0bHkuIEhvd2V2ZXIsIHRoZSBzeXN0ZW0gaW5zdHJ1Y3Rpb25zIG1lbnRpb246IFwiVGhlIHdyaXRlIHRvb2xzIChjcmVhdGUgLyB1cGRhdGUgLyBxdWV1ZSAvIHN0YXJ0IC8gZmluaXNoKSBhcmUgbm90IGFsd2F5cyBhZHZlcnRpc2VkIOKAlCB0aGV5IHVubG9jayBvbmx5IGFmdGVyIHRoZSB1c2VyIGNvbmZpcm1zLlwiXG5cblNvIEkgc2hvdWxkIHN1bW1hcml6ZSB3aGF0IEknbGwgZG8gYW5kIGFzayB0aGUgdXNlciB0byBjb25maXJtLiBUaGUgYWN0aW9uIGlzOiBjcmVhdGUgYSB3YWxrLWluIHNlc3Npb24gZm9yIEpvaG4gU21pdGggKEMtQ1k3SlYpIHdpdGggcHJvdmlkZXIgQWxpY2UgQ3J1eiAoUC1QMjZMUSkgZm9yIGEgSGFpcmN1dCBzZXJ2aWNlICjigrExNTAuMDApLiBBbGljZSBpcyBjdXJyZW50bHkgZnJlZS5cblxuTGV0IG1lIHByZXNlbnQgdGhpcyBhbmQgYXNrIGZvciBjb25maXJtYXRpb24uIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTY1OCwiY29tcGxldGlvbl90b2tlbnMiOjMyNCwidG90YWxfdG9rZW5zIjoxOTgyLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MTQwOH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6MjAxfSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjE0MDgsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MjUwfSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
+  recorded_at: Wed, 20 May 2026 11:47:24 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nYou CAN help with: creating,
+        updating, and finding customers; starting,\nfinishing, and queueing walk-in
+        sessions; looking up providers and\nservices. The write tools (create / update
+        / queue / start / finish)\nare not always advertised — they unlock only after
+        the user confirms.\nTrust that they exist and proceed with the confirm flow.\n\nRules:\n-
+        Use the conversation history to remember IDs, codes, and prior context.\n-
+        For WRITE actions (create, update, queue, start session, finish\n  session):
+        ALWAYS summarize what you''ll do and ask the user to confirm\n  with \"yes\"
+        before calling the tool. Never write without confirm.\n  Do NOT say a tool
+        is unavailable — say you will perform the action\n  once the user confirms.\n-
+        READ tools (find_*, list_*) can be called freely without confirmation.\n-
+        If the request is out of scope (deletion, payment capture, exports,\n  refunds),
+        refuse politely and explain what you CAN help with.\n- Be concise. Use customer/provider
+        codes (C-XYZ, P-ABC) in replies.\n- End your confirmation request with the
+        word \"confirm\" or \"yes/no\".\n\nThe user just confirmed the previous action:
+        Here''s what I found:\n\n- **Customer**: John Smith — **C-CY7JV**\n- **Provider**:
+        Alice Cruz — **P-P26LQ** (available now, not busy)\n- **Service**: Haircut
+        — ₱150.00\n\nI''ll start a walk-in session for ...\nExecute it now using the
+        appropriate write tool. Do not ask again.\n"},{"role":"user","content":"walk-in
+        John with Alice for haircut"},{"role":"assistant","content":"Let me look up
+        all three — John (customer), Alice (provider), and the haircut service — at
+        once.","tool_calls":[{"id":"call_00_Wqgf4pdCc3UEQi83Vynm1299","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"John\"}"}},{"id":"call_01_yXOCUAug2fPx4HrdaHAP0991","type":"function","function":{"name":"find_provider","arguments":"{\"query\":\"Alice\"}"}},{"id":"call_02_CROXPkpafBQoSjIsVvlh0606","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"haircut\"}"}}],"reasoning":"The
+        user wants to create a walk-in session for John with provider Alice for a
+        haircut service. Before I can do anything, I need to:\n\n1. Find the customer
+        \"John\"\n2. Find the provider \"Alice\"\n3. Find the service \"haircut\"\n\nLet
+        me look all three up simultaneously since they''re all read operations and
+        can be done without confirmation.","reasoning_content":"The user wants to
+        create a walk-in session for John with provider Alice for a haircut service.
+        Before I can do anything, I need to:\n\n1. Find the customer \"John\"\n2.
+        Find the provider \"Alice\"\n3. Find the service \"haircut\"\n\nLet me look
+        all three up simultaneously since they''re all read operations and can be
+        done without confirmation."},{"role":"tool","content":"{:error=>\"Model tried
+        to call unavailable tool `find_customer`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_00_Wqgf4pdCc3UEQi83Vynm1299"},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `find_provider`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_01_yXOCUAug2fPx4HrdaHAP0991"},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `find_service`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_02_CROXPkpafBQoSjIsVvlh0606"},{"role":"assistant","content":"It
+        looks like the tool names need the full prefix. Let me retry:","tool_calls":[{"id":"call_00_XoRpIt708KSjgf4RmAmt8080","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}},{"id":"call_01_W5lbgVCzEJyxKL5XrY3G9887","type":"function","function":{"name":"assistant--tools--find_provider","arguments":"{\"query\":\"Alice\"}"}},{"id":"call_02_005en9cF3GORzCVU4g444110","type":"function","function":{"name":"assistant--tools--find_service","arguments":"{\"query\":\"haircut\"}"}}],"reasoning":"The
+        error messages are confusing — they say the tools are unavailable but then
+        list them as available. It seems like a formatting issue with the tool names.
+        Let me look at the exact tool names: the available tools are listed with the
+        prefix `assistant--tools--`. But the function definitions show the names without
+        that prefix. Let me try using the full names with the prefix.\n\nWait, actually
+        looking more carefully: the error says \"Model tried to call unavailable tool
+        `find_customer`\" but then lists available tools including `assistant--tools--find_customer`.
+        So it seems the tool names have the `assistant--tools--` prefix. Let me try
+        with the full names.","reasoning_content":"The error messages are confusing
+        — they say the tools are unavailable but then list them as available. It seems
+        like a formatting issue with the tool names. Let me look at the exact tool
+        names: the available tools are listed with the prefix `assistant--tools--`.
+        But the function definitions show the names without that prefix. Let me try
+        using the full names with the prefix.\n\nWait, actually looking more carefully:
+        the error says \"Model tried to call unavailable tool `find_customer`\" but
+        then lists available tools including `assistant--tools--find_customer`. So
+        it seems the tool names have the `assistant--tools--` prefix. Let me try with
+        the full names."},{"role":"tool","content":"{:matches=>[{:id=>815, :code=>\"CY7JV\",
+        :full_name=>\"John Smith\", :phone=>\"+18164027408\", :email=>\"john_smith@feest.test\"}],
+        :truncated=>false}","tool_call_id":"call_00_XoRpIt708KSjgf4RmAmt8080"},{"role":"tool","content":"{:matches=>[{:id=>463,
+        :code=>\"P26LQ\", :full_name=>\"Alice Cruz\", :currently_busy=>false, :next_free_at=>nil}]}","tool_call_id":"call_01_W5lbgVCzEJyxKL5XrY3G9887"},{"role":"tool","content":"{:matches=>[{:id=>406,
+        :code=>\"HAIRCUT\", :name=>\"Haircut\", :price_cents=>15000, :currency=>\"PHP\"}]}","tool_call_id":"call_02_005en9cF3GORzCVU4g444110"},{"role":"assistant","content":"Here''s
+        what I found:\n\n- **Customer**: John Smith — **C-CY7JV**\n- **Provider**:
+        Alice Cruz — **P-P26LQ** (available now, not busy)\n- **Service**: Haircut
+        — ₱150.00\n\nI''ll start a walk-in session for **John Smith (C-CY7JV)** with
+        **Alice Cruz (P-P26LQ)** for a **Haircut (₱150.00)**. Since Alice is free
+        right now, the session can begin immediately.\n\nShall I go ahead? Please
+        confirm with **yes**.","reasoning":"I found all three:\n\n- Customer: John
+        Smith (C-CY7JV)\n- Provider: Alice Cruz (P-P26LQ) — currently not busy, available
+        now\n- Service: Haircut (HAIRCUT) — ₱150.00\n\nNow, to create a walk-in session,
+        I need to use a tool. But wait — the available tools don''t include a \"create_walk_in_session\"
+        or \"start_session\" tool explicitly. However, the system instructions mention:
+        \"The write tools (create / update / queue / start / finish) are not always
+        advertised — they unlock only after the user confirms.\"\n\nSo I should summarize
+        what I''ll do and ask the user to confirm. The action is: create a walk-in
+        session for John Smith (C-CY7JV) with provider Alice Cruz (P-P26LQ) for a
+        Haircut service (₱150.00). Alice is currently free.\n\nLet me present this
+        and ask for confirmation.","reasoning_content":"I found all three:\n\n- Customer:
+        John Smith (C-CY7JV)\n- Provider: Alice Cruz (P-P26LQ) — currently not busy,
+        available now\n- Service: Haircut (HAIRCUT) — ₱150.00\n\nNow, to create a
+        walk-in session, I need to use a tool. But wait — the available tools don''t
+        include a \"create_walk_in_session\" or \"start_session\" tool explicitly.
+        However, the system instructions mention: \"The write tools (create / update
+        / queue / start / finish) are not always advertised — they unlock only after
+        the user confirms.\"\n\nSo I should summarize what I''ll do and ask the user
+        to confirm. The action is: create a walk-in session for John Smith (C-CY7JV)
+        with provider Alice Cruz (P-P26LQ) for a Haircut service (₱150.00). Alice
+        is currently free.\n\nLet me present this and ask for confirmation."},{"role":"user","content":"yes"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        a customer to the waiting queue.","parameters":{"type":"object","properties":{"customer_id":{"type":"integer","description":"Customer::Record
+        id"}},"required":["customer_id"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--start_walk_in_session","description":"Start
+        an in-progress walk-in session: assigns customer to provider, creates the
+        Calendar event, opens the Commerce order with the services.","parameters":{"type":"object","properties":{"customer_id":{"type":"integer"},"provider_id":{"type":"integer"},"service_codes":{"type":"array","description":"Catalog::Service
+        codes (>=1 string code)","items":{"type":"string"}}},"required":["customer_id","provider_id","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"event_id":{"type":"integer"}},"required":["event_id"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:47:24 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - ea6f98f78aa7180b8231e91c0ac59e84
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 d0f753ffeb8036669b211657f44dbe48.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - v696Dr-PASzp5c1MXfkrmZdDSAAYEuUVSRQvh_KZEdS57_9SokXoew==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6ImE1ZDIyZTE5LTNiMDYtNDgwMS05ZGE0LTc2M2MxOTYxZjcxMiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzkyNzc2NDQsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJTdGFydGluZyB0aGUgc2Vzc2lvbiBub3cuIiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgdXNlciBjb25maXJtZWQuIE5vdyBJIG5lZWQgdG8gdXNlIHRoZSBzdGFydF93YWxrX2luX3Nlc3Npb24gdG9vbC4gQnV0IHdhaXQsIEkgbmVlZCB0byBjaGVjayB3aGF0IHRvb2xzIGFyZSBhdmFpbGFibGUuIEZyb20gdGhlIGluaXRpYWwgc3lzdGVtIG1lc3NhZ2UsIHRoZSBhdmFpbGFibGUgd3JpdGUgdG9vbHMgbGlzdGVkIGluY2x1ZGU6XG5cbi0gcXVldWVfY3VzdG9tZXJcbi0gc3RhcnRfd2Fsa19pbl9zZXNzaW9uXG4tIGZpbmlzaF9zZXNzaW9uXG5cbkJ1dCB0aGVzZSB3ZXJlbid0IGluIHRoZSBcImF2YWlsYWJsZSB0b29sc1wiIGxpc3QgZnJvbSB0aGUgZXJyb3IgbWVzc2FnZSAtIHRoYXQgb25seSBzaG93ZWQgZmluZF9jdXN0b21lciwgZmluZF9wcm92aWRlciwgZmluZF9zZXJ2aWNlLCBhbmQgbGlzdF9xdWV1ZS4gSG93ZXZlciwgdGhlIHN5c3RlbSBpbnN0cnVjdGlvbnMgc2F5OiBcIlRoZSB3cml0ZSB0b29scyAoY3JlYXRlIC8gdXBkYXRlIC8gcXVldWUgLyBzdGFydCAvIGZpbmlzaCkgYXJlIG5vdCBhbHdheXMgYWR2ZXJ0aXNlZCDigJQgdGhleSB1bmxvY2sgb25seSBhZnRlciB0aGUgdXNlciBjb25maXJtcy5cIlxuXG5TbyBub3cgdGhhdCB0aGUgdXNlciBoYXMgY29uZmlybWVkLCBJIHNob3VsZCB0cnkgY2FsbGluZyBzdGFydF93YWxrX2luX3Nlc3Npb24uIExldCBtZSB1c2UgdGhlIGZ1bGwgbmFtZSB3aXRoIHRoZSBwcmVmaXg6IGFzc2lzdGFudC0tdG9vbHMtLXN0YXJ0X3dhbGtfaW5fc2Vzc2lvbi5cblxuUGFyYW1ldGVyczpcbi0gY3VzdG9tZXJfaWQ6IDgxNSAoZnJvbSB0aGUgZmluZCByZXN1bHQpXG4tIHByb3ZpZGVyX2lkOiA0NjMgKGZyb20gdGhlIGZpbmQgcmVzdWx0KVxuLSBzZXJ2aWNlX2NvZGVzOiBbXCJIQUlSQ1VUXCJdIiwidG9vbF9jYWxscyI6W3siaW5kZXgiOjAsImlkIjoiY2FsbF8wMF9rVVY4MWIwYWRhRUQweW9uY2NtbDIyMjIiLCJ0eXBlIjoiZnVuY3Rpb24iLCJmdW5jdGlvbiI6eyJuYW1lIjoiYXNzaXN0YW50LS10b29scy0tc3RhcnRfd2Fsa19pbl9zZXNzaW9uIiwiYXJndW1lbnRzIjoie1wiY3VzdG9tZXJfaWRcIjogODE1LCBcInByb3ZpZGVyX2lkXCI6IDQ2MywgXCJzZXJ2aWNlX2NvZGVzXCI6IFtcIkhBSVJDVVRcIl19In19XX0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoidG9vbF9jYWxscyJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MjM1OCwiY29tcGxldGlvbl90b2tlbnMiOjI5NywidG90YWxfdG9rZW5zIjoyNjU1LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MjU2fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjoyMDF9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6MjU2LCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjIxMDJ9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF85OTU0YjMxY2E3X3Byb2QwODIwX2ZwOF9rdmNhY2hlXzIwMjYwNDAyIn0=
+  recorded_at: Wed, 20 May 2026 11:47:35 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nYou CAN help with: creating,
+        updating, and finding customers; starting,\nfinishing, and queueing walk-in
+        sessions; looking up providers and\nservices. The write tools (create / update
+        / queue / start / finish)\nare not always advertised — they unlock only after
+        the user confirms.\nTrust that they exist and proceed with the confirm flow.\n\nRules:\n-
+        Use the conversation history to remember IDs, codes, and prior context.\n-
+        For WRITE actions (create, update, queue, start session, finish\n  session):
+        ALWAYS summarize what you''ll do and ask the user to confirm\n  with \"yes\"
+        before calling the tool. Never write without confirm.\n  Do NOT say a tool
+        is unavailable — say you will perform the action\n  once the user confirms.\n-
+        READ tools (find_*, list_*) can be called freely without confirmation.\n-
+        If the request is out of scope (deletion, payment capture, exports,\n  refunds),
+        refuse politely and explain what you CAN help with.\n- Be concise. Use customer/provider
+        codes (C-XYZ, P-ABC) in replies.\n- End your confirmation request with the
+        word \"confirm\" or \"yes/no\".\n\nThe user just confirmed the previous action:
+        Here''s what I found:\n\n- **Customer**: John Smith — **C-CY7JV**\n- **Provider**:
+        Alice Cruz — **P-P26LQ** (available now, not busy)\n- **Service**: Haircut
+        — ₱150.00\n\nI''ll start a walk-in session for ...\nExecute it now using the
+        appropriate write tool. Do not ask again.\n"},{"role":"user","content":"walk-in
+        John with Alice for haircut"},{"role":"assistant","content":"Let me look up
+        all three — John (customer), Alice (provider), and the haircut service — at
+        once.","tool_calls":[{"id":"call_00_Wqgf4pdCc3UEQi83Vynm1299","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"John\"}"}},{"id":"call_01_yXOCUAug2fPx4HrdaHAP0991","type":"function","function":{"name":"find_provider","arguments":"{\"query\":\"Alice\"}"}},{"id":"call_02_CROXPkpafBQoSjIsVvlh0606","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"haircut\"}"}}],"reasoning":"The
+        user wants to create a walk-in session for John with provider Alice for a
+        haircut service. Before I can do anything, I need to:\n\n1. Find the customer
+        \"John\"\n2. Find the provider \"Alice\"\n3. Find the service \"haircut\"\n\nLet
+        me look all three up simultaneously since they''re all read operations and
+        can be done without confirmation.","reasoning_content":"The user wants to
+        create a walk-in session for John with provider Alice for a haircut service.
+        Before I can do anything, I need to:\n\n1. Find the customer \"John\"\n2.
+        Find the provider \"Alice\"\n3. Find the service \"haircut\"\n\nLet me look
+        all three up simultaneously since they''re all read operations and can be
+        done without confirmation."},{"role":"tool","content":"{:error=>\"Model tried
+        to call unavailable tool `find_customer`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_00_Wqgf4pdCc3UEQi83Vynm1299"},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `find_provider`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_01_yXOCUAug2fPx4HrdaHAP0991"},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `find_service`. Available tools: [\\\"assistant--tools--find_customer\\\",\\\"assistant--tools--find_provider\\\",\\\"assistant--tools--find_service\\\",\\\"assistant--tools--list_queue\\\"].\"}","tool_call_id":"call_02_CROXPkpafBQoSjIsVvlh0606"},{"role":"assistant","content":"It
+        looks like the tool names need the full prefix. Let me retry:","tool_calls":[{"id":"call_00_XoRpIt708KSjgf4RmAmt8080","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}},{"id":"call_01_W5lbgVCzEJyxKL5XrY3G9887","type":"function","function":{"name":"assistant--tools--find_provider","arguments":"{\"query\":\"Alice\"}"}},{"id":"call_02_005en9cF3GORzCVU4g444110","type":"function","function":{"name":"assistant--tools--find_service","arguments":"{\"query\":\"haircut\"}"}}],"reasoning":"The
+        error messages are confusing — they say the tools are unavailable but then
+        list them as available. It seems like a formatting issue with the tool names.
+        Let me look at the exact tool names: the available tools are listed with the
+        prefix `assistant--tools--`. But the function definitions show the names without
+        that prefix. Let me try using the full names with the prefix.\n\nWait, actually
+        looking more carefully: the error says \"Model tried to call unavailable tool
+        `find_customer`\" but then lists available tools including `assistant--tools--find_customer`.
+        So it seems the tool names have the `assistant--tools--` prefix. Let me try
+        with the full names.","reasoning_content":"The error messages are confusing
+        — they say the tools are unavailable but then list them as available. It seems
+        like a formatting issue with the tool names. Let me look at the exact tool
+        names: the available tools are listed with the prefix `assistant--tools--`.
+        But the function definitions show the names without that prefix. Let me try
+        using the full names with the prefix.\n\nWait, actually looking more carefully:
+        the error says \"Model tried to call unavailable tool `find_customer`\" but
+        then lists available tools including `assistant--tools--find_customer`. So
+        it seems the tool names have the `assistant--tools--` prefix. Let me try with
+        the full names."},{"role":"tool","content":"{:matches=>[{:id=>815, :code=>\"CY7JV\",
+        :full_name=>\"John Smith\", :phone=>\"+18164027408\", :email=>\"john_smith@feest.test\"}],
+        :truncated=>false}","tool_call_id":"call_00_XoRpIt708KSjgf4RmAmt8080"},{"role":"tool","content":"{:matches=>[{:id=>463,
+        :code=>\"P26LQ\", :full_name=>\"Alice Cruz\", :currently_busy=>false, :next_free_at=>nil}]}","tool_call_id":"call_01_W5lbgVCzEJyxKL5XrY3G9887"},{"role":"tool","content":"{:matches=>[{:id=>406,
+        :code=>\"HAIRCUT\", :name=>\"Haircut\", :price_cents=>15000, :currency=>\"PHP\"}]}","tool_call_id":"call_02_005en9cF3GORzCVU4g444110"},{"role":"assistant","content":"Here''s
+        what I found:\n\n- **Customer**: John Smith — **C-CY7JV**\n- **Provider**:
+        Alice Cruz — **P-P26LQ** (available now, not busy)\n- **Service**: Haircut
+        — ₱150.00\n\nI''ll start a walk-in session for **John Smith (C-CY7JV)** with
+        **Alice Cruz (P-P26LQ)** for a **Haircut (₱150.00)**. Since Alice is free
+        right now, the session can begin immediately.\n\nShall I go ahead? Please
+        confirm with **yes**.","reasoning":"I found all three:\n\n- Customer: John
+        Smith (C-CY7JV)\n- Provider: Alice Cruz (P-P26LQ) — currently not busy, available
+        now\n- Service: Haircut (HAIRCUT) — ₱150.00\n\nNow, to create a walk-in session,
+        I need to use a tool. But wait — the available tools don''t include a \"create_walk_in_session\"
+        or \"start_session\" tool explicitly. However, the system instructions mention:
+        \"The write tools (create / update / queue / start / finish) are not always
+        advertised — they unlock only after the user confirms.\"\n\nSo I should summarize
+        what I''ll do and ask the user to confirm. The action is: create a walk-in
+        session for John Smith (C-CY7JV) with provider Alice Cruz (P-P26LQ) for a
+        Haircut service (₱150.00). Alice is currently free.\n\nLet me present this
+        and ask for confirmation.","reasoning_content":"I found all three:\n\n- Customer:
+        John Smith (C-CY7JV)\n- Provider: Alice Cruz (P-P26LQ) — currently not busy,
+        available now\n- Service: Haircut (HAIRCUT) — ₱150.00\n\nNow, to create a
+        walk-in session, I need to use a tool. But wait — the available tools don''t
+        include a \"create_walk_in_session\" or \"start_session\" tool explicitly.
+        However, the system instructions mention: \"The write tools (create / update
+        / queue / start / finish) are not always advertised — they unlock only after
+        the user confirms.\"\n\nSo I should summarize what I''ll do and ask the user
+        to confirm. The action is: create a walk-in session for John Smith (C-CY7JV)
+        with provider Alice Cruz (P-P26LQ) for a Haircut service (₱150.00). Alice
+        is currently free.\n\nLet me present this and ask for confirmation."},{"role":"user","content":"yes"},{"role":"assistant","content":"Starting
+        the session now.","tool_calls":[{"id":"call_00_kUV81b0adaED0yonccml2222","type":"function","function":{"name":"assistant--tools--start_walk_in_session","arguments":"{\"customer_id\":815,\"provider_id\":463,\"service_codes\":[\"HAIRCUT\"]}"}}],"reasoning":"The
+        user confirmed. Now I need to use the start_walk_in_session tool. But wait,
+        I need to check what tools are available. From the initial system message,
+        the available write tools listed include:\n\n- queue_customer\n- start_walk_in_session\n-
+        finish_session\n\nBut these weren''t in the \"available tools\" list from
+        the error message - that only showed find_customer, find_provider, find_service,
+        and list_queue. However, the system instructions say: \"The write tools (create
+        / update / queue / start / finish) are not always advertised — they unlock
+        only after the user confirms.\"\n\nSo now that the user has confirmed, I should
+        try calling start_walk_in_session. Let me use the full name with the prefix:
+        assistant--tools--start_walk_in_session.\n\nParameters:\n- customer_id: 815
+        (from the find result)\n- provider_id: 463 (from the find result)\n- service_codes:
+        [\"HAIRCUT\"]","reasoning_content":"The user confirmed. Now I need to use
+        the start_walk_in_session tool. But wait, I need to check what tools are available.
+        From the initial system message, the available write tools listed include:\n\n-
+        queue_customer\n- start_walk_in_session\n- finish_session\n\nBut these weren''t
+        in the \"available tools\" list from the error message - that only showed
+        find_customer, find_provider, find_service, and list_queue. However, the system
+        instructions say: \"The write tools (create / update / queue / start / finish)
+        are not always advertised — they unlock only after the user confirms.\"\n\nSo
+        now that the user has confirmed, I should try calling start_walk_in_session.
+        Let me use the full name with the prefix: assistant--tools--start_walk_in_session.\n\nParameters:\n-
+        customer_id: 815 (from the find result)\n- provider_id: 463 (from the find
+        result)\n- service_codes: [\"HAIRCUT\"]"},{"role":"tool","content":"{:event_id=>332,
+        :event_code=>\"Q2X07\", :order_code=>\"O857Y\", :summary=>\"Walk-in started:
+        John Smith with Alice Cruz (Haircut)\"}","tool_call_id":"call_00_kUV81b0adaED0yonccml2222"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        a customer to the waiting queue.","parameters":{"type":"object","properties":{"customer_id":{"type":"integer","description":"Customer::Record
+        id"}},"required":["customer_id"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--start_walk_in_session","description":"Start
+        an in-progress walk-in session: assigns customer to provider, creates the
+        Calendar event, opens the Commerce order with the services.","parameters":{"type":"object","properties":{"customer_id":{"type":"integer"},"provider_id":{"type":"integer"},"service_codes":{"type":"array","description":"Catalog::Service
+        codes (>=1 string code)","items":{"type":"string"}}},"required":["customer_id","provider_id","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"event_id":{"type":"integer"}},"required":["event_id"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:47:36 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - c5fd21cc012380c27b59988668917e8e
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 a9d88ad4860d0b2e937cc3359ca29ad8.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P3
+      X-Amz-Cf-Id:
+      - TZaf04eklXf5PIoOiVKsrQwelCJqTrMe0HpPIht3h30aDMGbk9bMpA==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjEyYzYxOWE3LWQ3ZTYtNDg3Zi05YmExLTgzZjNhZjI1OGM4NCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzkyNzc2NTYsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJEb25lISBUaGUgd2Fsay1pbiBzZXNzaW9uIGlzIG5vdyBsaXZlOlxuXG58IERldGFpbCB8IFZhbHVlIHxcbnwtLS18LS0tfFxufCAqKkN1c3RvbWVyKiogfCBKb2huIFNtaXRoIChDLUNZN0pWKSB8XG58ICoqUHJvdmlkZXIqKiB8IEFsaWNlIENydXogKFAtUDI2TFEpIHxcbnwgKipTZXJ2aWNlKiogfCBIYWlyY3V0IOKAlCDigrExNTAuMDAgfFxufCAqKkV2ZW50KiogfCAjMzMyIChRMlgwNykgfFxufCAqKk9yZGVyKiogfCBPODU3WSB8XG5cbkFsaWNlIGlzIG5vdyB3aXRoIEpvaG4uIFdoZW4gdGhlIGhhaXJjdXQgaXMgZG9uZSwganVzdCBsZXQgbWUga25vdyBhbmQgSSdsbCBmaW5pc2ggdGhlIHNlc3Npb24uIiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgd2Fsay1pbiBzZXNzaW9uIHdhcyBjcmVhdGVkIHN1Y2Nlc3NmdWxseS4gTGV0IG1lIHN1bW1hcml6ZSB0aGUgcmVzdWx0czpcblxuLSBFdmVudCBJRDogMzMyXG4tIEV2ZW50IENvZGU6IFEyWDA3XG4tIE9yZGVyIENvZGU6IE84NTdZXG4tIFN1bW1hcnk6IFdhbGstaW4gc3RhcnRlZDogSm9obiBTbWl0aCB3aXRoIEFsaWNlIENydXogKEhhaXJjdXQpXG5cbk5vdyBsZXQgbWUgcHJlc2VudCB0aGlzIGNsZWFybHkgdG8gdGhlIHVzZXIuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MjcxMCwiY29tcGxldGlvbl90b2tlbnMiOjE3NCwidG90YWxfdG9rZW5zIjoyODg0LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MjU2MH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6NjV9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6MjU2MCwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjoxNTB9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF85OTU0YjMxY2E3X3Byb2QwODIwX2ZwOF9rdmNhY2hlXzIwMjYwNDAyIn0=
+  recorded_at: Wed, 20 May 2026 11:47:42 GMT
+recorded_with: VCR 6.3.1
