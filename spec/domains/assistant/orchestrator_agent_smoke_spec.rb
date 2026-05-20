@@ -59,10 +59,55 @@ RSpec.describe Assistant::OrchestratorAgent, :deepseek do
   end
 
   describe "re-instantiation safety (LEAK detection)" do
-    # Marked pending — ruby_llm 1.14.1 has a known leak via @chat ||= cache + apply_tools
-    # early-return on empty list. Task 20's Orchestrator uses .find instead of .new to
-    # work around this. Flip this to `it` once ruby_llm fixes the underlying issue.
-    pending "should NOT leak tools when re-instantiated with different gate on same chat"
+    # Watchdog test for the ruby_llm 1.14.1 tool-cache leak.
+    #
+    # Mechanism (verified via Task 1 spike):
+    #   - Assistant::Chat#to_llm memoizes the RubyLLM::Chat via `@chat ||= ...`
+    #     (ruby_llm/active_record/chat_methods.rb:78-94). `reset_messages!` is
+    #     called per turn but `@tools` is NOT cleared.
+    #   - RubyLLM::Agent#apply_tools (ruby_llm/agent.rb:192-195) calls
+    #     `llm_chat.with_tools(*tools_to_apply)` WITHOUT `replace: true`, AND
+    #     early-returns when `tools_to_apply.empty?`. So a turn that should
+    #     load zero tools doesn't clear the previous turn's set.
+    #
+    # Task 20's `Assistant::Orchestrator` works around this by using
+    # `OrchestratorAgent.find(chat.id, ...)` (fresh AR load → fresh @chat)
+    # instead of `OrchestratorAgent.new(chat: record, ...)`. This test
+    # demonstrates the leak using `.new` so that:
+    #   - While the upstream bug exists, RSpec marks this PENDING (yellow,
+    #     suite stays green).
+    #   - If a ruby_llm upgrade fixes the bug, the assertion will pass and
+    #     RSpec raises PendingExampleFixedError → suite goes RED. That's the
+    #     signal to flip `.find` back to `.new` in Orchestrator and drop the
+    #     `pending` call here.
+    it "should NOT leak tools when re-instantiated with different gate on same chat" do
+      pending("ruby_llm 1.14.1 leaks tools across Agent.new on the same chat — " \
+              "see Task 20 / ADR 0014. Delete this `pending` if it starts passing.")
+
+      # Turn 1: gate :open → all 3 customer_ops tools loaded.
+      first = described_class.new(
+        chat: chat,
+        category: :customer_ops, gate: :open,
+        pending_summary: "create John",
+        persist_instructions: false
+      )
+      expect(extract_tool_classes(first.chat.to_llm.tools)).to contain_exactly(
+        Assistant::Tools::FindCustomer,
+        Assistant::Tools::CreateCustomer,
+        Assistant::Tools::UpdateCustomer
+      )
+
+      # Turn 2 on the SAME chat: :out_of_scope → ToolRegistry returns [].
+      # Expectation under "no leak": second.chat.to_llm.tools is empty.
+      # Reality on ruby_llm 1.14.1: all 3 tools from turn 1 persist.
+      second = described_class.new(
+        chat: chat,
+        category: :out_of_scope, gate: :closed,
+        pending_summary: nil,
+        persist_instructions: false
+      )
+      expect(extract_tool_classes(second.chat.to_llm.tools)).to be_empty
+    end
   end
 
   def extract_tool_classes(tools)
