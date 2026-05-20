@@ -160,18 +160,19 @@ Calendar::Event — scheduling, queue management, attendees
 Conversation::Record — chat sessions with AI assistant
 ```
 
-### AI Agents (`app/domains/assistant/ai_agents/assistant/ai/`)
+### AI Agents (`app/domains/assistant/services/assistant/`)
 
-Task-scoped architecture (v2 — v1's supervisor pattern was removed in the Phase 9 sunset). See `app/domains/assistant/ARCHITECTURE.md` for the full layered diagram. Key entry points:
+v3 LLM-orchestrator architecture. v2 (state-machine agents) was removed in the v3 sunset. See `app/domains/assistant/ARCHITECTURE.md` for the full diagram.
 
-- `Assistant::AI::Router` — receives every message, classifies via `Assistant::AI::IntentClassifier` (Mistral Small), dispatches to one of 9 task agents OR a short-circuit module.
-- `Assistant::AI::Agents::*` — 9 state-machine agents (`CreateCustomerAgent`, `UpdateCustomerAgent`, `FindCustomerAgent`, `QueueCustomerAgent`, `WalkInSessionAgent`, `FinishSessionAgent`, `AddOrderAgent`, `RemoveOrderAgent`, `IssueInvoiceAgent`). Each inherits from the plain-Ruby `Assistant::BaseAgent` (NOT a `RubyLLM::Agent`) and runs `:resolving → :confirming → :done`.
-- `Assistant::AI::ToolExecutor` — keyword-dispatch table → ActiveRecord, no LLM.
-- `Assistant::AI::Planner` — multi-intent decomposition with a single plan-level confirmation.
-- `Assistant::AI::OutOfScope` — fixed refusal for unsupported intents (delete, payment capture, etc.).
-- `Assistant::AI::Overview` — daily operational dashboard (waiting customers, walk-in volume, new-customer trends, orders summary). Router short-circuit, read-only, LLM-narrated with deterministic fallback.
+- `Assistant::Orchestrator` — turn driver: classify (Mistral) → confirm gate → instantiate agent via `.find` → ask → post-process.
+- `Assistant::OrchestratorAgent` — `RubyLLM::Agent` subclass driving DeepSeek v4 Pro (`assume_model_exists: true`). Per-turn dynamic `instructions do...end` + `tools do...end` blocks.
+- `Assistant::Tools::*` — 9 atomic `RubyLLM::Tool` subclasses (4 read + 5 write). No state machines. Read tools use `VectorEmbedding#hybrid_search` (BM25 + pgvector RRF).
+- `Assistant::CategoryClassifier` — Mistral structured output → :customer_ops | :session_ops | :multi | :out_of_scope.
+- `Assistant::ConfirmGate` — regex-anchored gate; `:open` only when prior turn set pending AND current user message is bare affirmative.
+- `Assistant::SessionStore` — `ai_session.pending_action` writer (one-turn-sticky).
+- `Assistant::SessionOrchestrator` — transactional walk-in session creator (reused from v2). `start!` and `finish!`.
 
-LLM usage is bounded to three jobs: intent classification, structured field extraction (`Assistant::AI::FieldExtractor`), and multi-intent plan decomposition (`Assistant::AI::PlannerDecomposer`). Confirmation is regex-matched in `Assistant::BaseAgent.affirmative?` — never LLM-decided. Session state lives in the `ai_session` JSONB column on `Assistant::Chat` via `Assistant::AI::SessionStore`.
+Two LLM providers: Mistral Small (classifier), DeepSeek v4 Pro (orchestrator tool-use). Confirmation is regex-matched in `Assistant::ConfirmGate.affirmative?` — never LLM-decided. Orchestrator uses `OrchestratorAgent.find(chat.id, ...)` (not `.new`) to dodge a ruby_llm 1.14.1 tool-cache leak on re-instantiation.
 
 **AI prompts use the `Translation` module** — attribute names in instructions come from `Customer.t(:full_name)`, `Provider.t(:term)`, etc., which look up locale keys under `care_connect.*` in YAML files. This makes prompts locale-aware.
 

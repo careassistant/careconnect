@@ -1,5 +1,8 @@
 # ADR 0013: Task-Scoped Agent Architecture (v2)
 
+> **Status: SUPERSEDED by [ADR 0014](./0014-llm-orchestrator-architecture.md) on 2026-05-20.**
+> The task-scoped agent architecture has been replaced by an LLM-orchestrator + atomic tools model.
+
 **Status:** Accepted
 **Date:** 2026-05-16
 **Supersedes:** ADR 0011
