@@ -106,6 +106,7 @@ RSpec.describe Assistant::OrchestratorAgent, :deepseek do
         pending_summary: nil,
         persist_instructions: false
       )
+      # WARN: this is the problem, tools should be empty but its NOT
       expect(extract_tool_classes(second.chat.to_llm.tools)).to be_empty
     end
   end
