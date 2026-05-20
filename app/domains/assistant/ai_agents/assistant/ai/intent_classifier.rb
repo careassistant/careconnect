@@ -47,7 +47,7 @@ module Assistant
             - find_customer / update_customer: look up or edit a customer.
             - overview: a request for a daily operational summary or dashboard
               snapshot. Phrases like "how's today going", "show today's summary",
-              "what's the queue", "daily overview", "what's happening today" all
+              "what's the queue", "daily overview", "what's happening today", "report" all
               classify as overview.
             - out_of_scope: delete records, export data, capture payment, refunds.
 
