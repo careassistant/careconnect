@@ -1,36 +1,34 @@
 # frozen_string_literal: true
 
 module Assistant
+  # Entry point for user chat turns.
+  #
+  # Called from Assistant::ChatChannel#ask with the account id and a payload
+  # hash like {"message" => "..."} from the frontend. Locates the account's
+  # chat, switches into the account's organization tenant, then delegates the
+  # turn to Assistant::Orchestrator.
   class ChatAskJob < BaseJob
     def perform(account_id, data)
-      @account             = Account.find(account_id)
-      Current.account      = @account
-      Current.organization = Organization.current
-      audited_current_account do
-        open_new_chatai if chatai.idle_chat?(since: 1.hour.ago)
-        ask(data["message"])
+      account              = Account.find(account_id)
+      organization         = account.current_tenant
+      Current.account      = account
+      Current.organization = organization
+
+      organization.switch do
+        chat    = Chat.find_or_create_by!(account: account)
+        message = extract_message(data)
+
+        Orchestrator.call(chat: chat, message: message)
       end
-    rescue RubyLLM::BadRequestError => e
-      @chatai&.status_error!
-      raise e
     end
 
-    def ask(message)
-      AI::Router.new(chatai).route(message)
-    end
+    private
 
-    def chatai
-      @chatai ||= Chat.find_or_create_by!(account: account)
-    end
+    def extract_message(data)
+      return data if data.is_a?(String)
+      return data[:message] || data["message"] if data.is_a?(Hash)
 
-    def open_new_chatai
-      chatai.status_closed!
-      @chatai = nil
-      chatai
-    end
-
-    def last_message
-      chatai.assistant_messages.assistant_user_conversations.last
+      data.to_s
     end
   end
 end

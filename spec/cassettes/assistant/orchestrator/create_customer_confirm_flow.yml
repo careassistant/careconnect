@@ -1,0 +1,367 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user''s request into ONE category:\n\n- customer_ops:  Create / update
+        / find customers.\n                 Examples: \"add John\", \"update Alice''s
+        phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
+        services, viewing queue.\n                 Examples: \"walk-in John with Alice\",
+        \"finish S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\"\n-
+        multi:         Spans both customer_ops AND session_ops.\n                 Examples:
+        \"add John and queue him\",\n                           \"create Bob and start
+        session with Alice\"\n- out_of_scope:  Delete, payment capture, export, refund,
+        anything else.\n\nReturn ONLY the category via structured output.\n"},{"role":"user","content":"add
+        Jane Doe with phone +639171234567"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Wed, 20 May 2026 11:39:47 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e452f-4760-7db1-bbfd-bbb3363679d0'
+      X-Kong-Request-Id:
+      - '019e452f-4760-7db1-bbfd-bbb3363679d0'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999742'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '173'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '342'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '343'
+      X-Kong-Proxy-Latency:
+      - '25'
+      Set-Cookie:
+      - __cf_bm=0Tufd8jc_qZSAJORrkTCFQpBbadZL65EtImPZPWsxFA-1779277186.7961178-1.0.1.1-Y9KbgcREbbOw_jA5qs4IjP3rsvqVeeTdiEV4hWIMZpMylRk.5ALGtQkPyeYhMaOixvqLmRG3QUyCLr8v_qcPFUGhyI96Tyq_9UXGgZ2WlAcWCmeXnNg7X4BmvDaQuhm.;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 20
+        May 2026 12:09:47 GMT
+      - _cfuvid=AigP6TCLGOEjSqb1DFhkBW5wNh56BEz2D4gERtPeEec-1779277186.7961178-1.0.1.1-EMw90jT2ItHljpGtqTl9jx6ey5MxdbDTBPMsMPc_Tn4;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9feb101179e0fed8-MNL
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"c7f894f1e3914e83934b1d79cf7edc42","created":1779277186,"model":"mistral-small-latest","usage":{"prompt_tokens":165,"total_tokens":173,"completion_tokens":8,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+        \"customer_ops\"}"}}]}'
+  recorded_at: Wed, 20 May 2026 11:39:47 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nYou CAN help with: creating,
+        updating, and finding customers; starting,\nfinishing, and queueing walk-in
+        sessions; looking up providers and\nservices. The write tools (create / update
+        / queue / start / finish)\nare not always advertised — they unlock only after
+        the user confirms.\nTrust that they exist and proceed with the confirm flow.\n\nRules:\n-
+        Use the conversation history to remember IDs, codes, and prior context.\n-
+        For WRITE actions (create, update, queue, start session, finish\n  session):
+        ALWAYS summarize what you''ll do and ask the user to confirm\n  with \"yes\"
+        before calling the tool. Never write without confirm.\n  Do NOT say a tool
+        is unavailable — say you will perform the action\n  once the user confirms.\n-
+        READ tools (find_*, list_*) can be called freely without confirmation.\n-
+        If the request is out of scope (deletion, payment capture, exports,\n  refunds),
+        refuse politely and explain what you CAN help with.\n- Be concise. Use customer/provider
+        codes (C-XYZ, P-ABC) in replies.\n- End your confirmation request with the
+        word \"confirm\" or \"yes/no\".\n"},{"role":"user","content":"add Jane Doe
+        with phone +639171234567"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:39:47 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 3b5d2e77599c360d59f0516e6ef534fc
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 394459ad279c6eecbfd085b3cb2820be.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - vpwuuc85_x6NvCOVjoN9oCY_YJ1juadE6bQ3L7ighuP6hv3f79xdyg==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"e0c8aa58-3277-48f5-ba73-bff90e115b52","object":"chat.completion","created":1779277187,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"Here''s
+        what I''ll do:\n\n**Create a new customer** with the following details:\n-
+        **Name:** Jane Doe\n- **Phone:** +639171234567\n\nPlease confirm with **yes**
+        to proceed.","reasoning_content":"The user wants to create a new customer
+        named \"Jane Doe\" with phone \"+639171234567\". \n\nBefore I can create a
+        customer, I need to follow the rules: for WRITE actions (like creating a customer),
+        I must summarize what I''ll do and ask the user to confirm with \"yes\" before
+        proceeding.\n\nLet me summarize what I''ll do and ask for confirmation."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":603,"completion_tokens":123,"total_tokens":726,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":78},"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":603},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Wed, 20 May 2026 11:39:52 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nYou CAN help with: creating,
+        updating, and finding customers; starting,\nfinishing, and queueing walk-in
+        sessions; looking up providers and\nservices. The write tools (create / update
+        / queue / start / finish)\nare not always advertised — they unlock only after
+        the user confirms.\nTrust that they exist and proceed with the confirm flow.\n\nRules:\n-
+        Use the conversation history to remember IDs, codes, and prior context.\n-
+        For WRITE actions (create, update, queue, start session, finish\n  session):
+        ALWAYS summarize what you''ll do and ask the user to confirm\n  with \"yes\"
+        before calling the tool. Never write without confirm.\n  Do NOT say a tool
+        is unavailable — say you will perform the action\n  once the user confirms.\n-
+        READ tools (find_*, list_*) can be called freely without confirmation.\n-
+        If the request is out of scope (deletion, payment capture, exports,\n  refunds),
+        refuse politely and explain what you CAN help with.\n- Be concise. Use customer/provider
+        codes (C-XYZ, P-ABC) in replies.\n- End your confirmation request with the
+        word \"confirm\" or \"yes/no\".\n\nThe user just confirmed the previous action:
+        Here''s what I''ll do:\n\n**Create a new customer** with the following details:\n-
+        **Name:** Jane Doe\n- **Phone:** +639171234567\n\nPlease confirm with **yes**
+        to proceed.\nExecute it now using the appropriate write tool. Do not ask again.\n"},{"role":"user","content":"add
+        Jane Doe with phone +639171234567"},{"role":"assistant","content":"Here''s
+        what I''ll do:\n\n**Create a new customer** with the following details:\n-
+        **Name:** Jane Doe\n- **Phone:** +639171234567\n\nPlease confirm with **yes**
+        to proceed.","reasoning":"The user wants to create a new customer named \"Jane
+        Doe\" with phone \"+639171234567\". \n\nBefore I can create a customer, I
+        need to follow the rules: for WRITE actions (like creating a customer), I
+        must summarize what I''ll do and ask the user to confirm with \"yes\" before
+        proceeding.\n\nLet me summarize what I''ll do and ask for confirmation.","reasoning_content":"The
+        user wants to create a new customer named \"Jane Doe\" with phone \"+639171234567\".
+        \n\nBefore I can create a customer, I need to follow the rules: for WRITE
+        actions (like creating a customer), I must summarize what I''ll do and ask
+        the user to confirm with \"yes\" before proceeding.\n\nLet me summarize what
+        I''ll do and ask for confirmation."},{"role":"user","content":"yes"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--create_customer","description":"Create
+        a new customer. ALWAYS confirm with the user before calling.","parameters":{"type":"object","properties":{"full_name":{"type":"string","description":"Customer
+        full name"},"phone":{"type":"string","description":"Optional phone number
+        (E.164, e.g. +639171234567)"},"email":{"type":"string","description":"Optional
+        email"}},"required":["full_name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--update_customer","description":"Update
+        an existing customer''s fields. ALWAYS confirm with the user.","parameters":{"type":"object","properties":{"customer_id":{"type":"integer","description":"Customer
+        ID, typically returned from find_customer"},"full_name":{"type":"string"},"phone":{"type":"string"},"email":{"type":"string"}},"required":["customer_id"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:39:53 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - afdf664d5b9609af859b6513e7fa705b
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 fa6f604be9930a6e48b8819685a4669c.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - fMnOlDZA6BM6HCCTnsfkGhsmukWqx3d983GK6MIw94L8zvUI4JSPwA==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"8bd0eede-f453-48aa-9ed7-c6f857b14ace","object":"chat.completion","created":1779277193,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user confirmed with \"yes\". I''ll now create the customer using the create_customer
+        tool.","tool_calls":[{"index":0,"id":"call_00_GfDlahlzzXenBE274IYb9197","type":"function","function":{"name":"assistant--tools--create_customer","arguments":"{\"full_name\":
+        \"Jane Doe\", \"phone\": \"+639171234567\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":958,"completion_tokens":92,"total_tokens":1050,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":20},"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":958},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Wed, 20 May 2026 11:39:57 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nYou CAN help with: creating,
+        updating, and finding customers; starting,\nfinishing, and queueing walk-in
+        sessions; looking up providers and\nservices. The write tools (create / update
+        / queue / start / finish)\nare not always advertised — they unlock only after
+        the user confirms.\nTrust that they exist and proceed with the confirm flow.\n\nRules:\n-
+        Use the conversation history to remember IDs, codes, and prior context.\n-
+        For WRITE actions (create, update, queue, start session, finish\n  session):
+        ALWAYS summarize what you''ll do and ask the user to confirm\n  with \"yes\"
+        before calling the tool. Never write without confirm.\n  Do NOT say a tool
+        is unavailable — say you will perform the action\n  once the user confirms.\n-
+        READ tools (find_*, list_*) can be called freely without confirmation.\n-
+        If the request is out of scope (deletion, payment capture, exports,\n  refunds),
+        refuse politely and explain what you CAN help with.\n- Be concise. Use customer/provider
+        codes (C-XYZ, P-ABC) in replies.\n- End your confirmation request with the
+        word \"confirm\" or \"yes/no\".\n\nThe user just confirmed the previous action:
+        Here''s what I''ll do:\n\n**Create a new customer** with the following details:\n-
+        **Name:** Jane Doe\n- **Phone:** +639171234567\n\nPlease confirm with **yes**
+        to proceed.\nExecute it now using the appropriate write tool. Do not ask again.\n"},{"role":"user","content":"add
+        Jane Doe with phone +639171234567"},{"role":"assistant","content":"Here''s
+        what I''ll do:\n\n**Create a new customer** with the following details:\n-
+        **Name:** Jane Doe\n- **Phone:** +639171234567\n\nPlease confirm with **yes**
+        to proceed.","reasoning":"The user wants to create a new customer named \"Jane
+        Doe\" with phone \"+639171234567\". \n\nBefore I can create a customer, I
+        need to follow the rules: for WRITE actions (like creating a customer), I
+        must summarize what I''ll do and ask the user to confirm with \"yes\" before
+        proceeding.\n\nLet me summarize what I''ll do and ask for confirmation.","reasoning_content":"The
+        user wants to create a new customer named \"Jane Doe\" with phone \"+639171234567\".
+        \n\nBefore I can create a customer, I need to follow the rules: for WRITE
+        actions (like creating a customer), I must summarize what I''ll do and ask
+        the user to confirm with \"yes\" before proceeding.\n\nLet me summarize what
+        I''ll do and ask for confirmation."},{"role":"user","content":"yes"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_GfDlahlzzXenBE274IYb9197","type":"function","function":{"name":"assistant--tools--create_customer","arguments":"{\"full_name\":\"Jane
+        Doe\",\"phone\":\"+639171234567\"}"}}],"reasoning":"The user confirmed with
+        \"yes\". I''ll now create the customer using the create_customer tool.","reasoning_content":"The
+        user confirmed with \"yes\". I''ll now create the customer using the create_customer
+        tool."},{"role":"tool","content":"{:id=>774, :code=>\"CKKE9\", :summary=>\"Created
+        Jane Doe (CKKE9)\"}","tool_call_id":"call_00_GfDlahlzzXenBE274IYb9197"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--create_customer","description":"Create
+        a new customer. ALWAYS confirm with the user before calling.","parameters":{"type":"object","properties":{"full_name":{"type":"string","description":"Customer
+        full name"},"phone":{"type":"string","description":"Optional phone number
+        (E.164, e.g. +639171234567)"},"email":{"type":"string","description":"Optional
+        email"}},"required":["full_name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--update_customer","description":"Update
+        an existing customer''s fields. ALWAYS confirm with the user.","parameters":{"type":"object","properties":{"customer_id":{"type":"integer","description":"Customer
+        ID, typically returned from find_customer"},"full_name":{"type":"string"},"phone":{"type":"string"},"email":{"type":"string"}},"required":["customer_id"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:39:58 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - b7b09a56a42ee2116e6f34abb1f84d59
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 4f983f58f1bbb0974863dba7d57efe76.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P2
+      X-Amz-Cf-Id:
+      - OapzasipH3dQNTiHXpEjYO19v5V6dWuo336WyhmtuUExootcuEObww==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"666db495-9efd-4b09-8a00-3b78532c9601","object":"chat.completion","created":1779277198,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"Done!
+        **Jane Doe** has been created with code **CKKE9** and phone **+639171234567**.
+        \n\nAnything else you''d like to do with this customer?","reasoning_content":"The
+        customer was created successfully. Let me summarize the result."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":1087,"completion_tokens":50,"total_tokens":1137,"prompt_tokens_details":{"cached_tokens":1024},"completion_tokens_details":{"reasoning_tokens":12},"prompt_cache_hit_tokens":1024,"prompt_cache_miss_tokens":63},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Wed, 20 May 2026 11:40:01 GMT
+recorded_with: VCR 6.3.1

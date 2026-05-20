@@ -1,0 +1,224 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nRules:\n- Use the conversation
+        history to remember IDs, codes, and prior context.\n- For WRITE actions: always
+        summarize what you''ll do and ask the user to\n  confirm with \"yes\" before
+        calling the tool. Never write without confirm.\n- READ tools (find_*, list_*)
+        can be called freely without confirmation.\n- If the request is out of scope
+        (deletion, payment capture, exports,\n  refunds), refuse politely and explain
+        what you CAN help with.\n- Be concise. Use customer/provider codes (C-XYZ,
+        P-ABC) in replies.\n"},{"role":"user","content":"find John"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:13:02 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - e73b124c3a14e1eb96013a20f42850d2
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 6f49472322bb292bbdd743221b50eb6a.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL51-P1
+      X-Amz-Cf-Id:
+      - hzETnHJeZZNy9iJN_MgG0hIi8PQDUnho4Yxqzj5bvV3u7XL34vKsdg==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"5bdf76ba-d821-4411-a6bb-5291e3304786","object":"chat.completion","created":1779275582,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user is asking me to find a customer named \"John\". Let me use the find_customer
+        tool to look up this customer.","tool_calls":[{"index":0,"id":"call_00_hJqtXLak9GzOglvAQZQA6884","type":"function","function":{"name":"find_customer","arguments":"{\"query\":
+        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":471,"completion_tokens":72,"total_tokens":543,"prompt_tokens_details":{"cached_tokens":384},"completion_tokens_details":{"reasoning_tokens":27},"prompt_cache_hit_tokens":384,"prompt_cache_miss_tokens":87},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Wed, 20 May 2026 11:13:05 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nRules:\n- Use the conversation
+        history to remember IDs, codes, and prior context.\n- For WRITE actions: always
+        summarize what you''ll do and ask the user to\n  confirm with \"yes\" before
+        calling the tool. Never write without confirm.\n- READ tools (find_*, list_*)
+        can be called freely without confirmation.\n- If the request is out of scope
+        (deletion, payment capture, exports,\n  refunds), refuse politely and explain
+        what you CAN help with.\n- Be concise. Use customer/provider codes (C-XYZ,
+        P-ABC) in replies.\n"},{"role":"user","content":"find John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_hJqtXLak9GzOglvAQZQA6884","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        user is asking me to find a customer named \"John\". Let me use the find_customer
+        tool to look up this customer.","reasoning_content":"The user is asking me
+        to find a customer named \"John\". Let me use the find_customer tool to look
+        up this customer."},{"role":"tool","content":"{:error=>\"Model tried to call
+        unavailable tool `find_customer`. Available tools: [\\\"assistant--tools--find_customer\\\"].\"}","tool_call_id":"call_00_hJqtXLak9GzOglvAQZQA6884"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:13:05 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 3fcf5bfa9e9d4085a1f9bcbb37fb430c
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 2116a6ff49e8f0bf054556dbc1bef2ca.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P3
+      X-Amz-Cf-Id:
+      - 1g9d7p3sstrlpeGIuC_iodQubaxsToocaPyTC2VtHbn2VT_GJwLZlw==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"d1f06095-976b-43fd-9e1d-0f9758d24979","object":"chat.completion","created":1779275585,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        error message is a bit confusing - it says the tool is unavailable, but then
+        lists it as available. Let me try again with the exact tool name from the
+        available tools list: \"assistant--tools--find_customer\".","tool_calls":[{"index":0,"id":"call_00_dD4Mu20yodx2mv9URlUx7532","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
+        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":586,"completion_tokens":97,"total_tokens":683,"prompt_tokens_details":{"cached_tokens":512},"completion_tokens_details":{"reasoning_tokens":47},"prompt_cache_hit_tokens":512,"prompt_cache_miss_tokens":74},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Wed, 20 May 2026 11:13:09 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nRules:\n- Use the conversation
+        history to remember IDs, codes, and prior context.\n- For WRITE actions: always
+        summarize what you''ll do and ask the user to\n  confirm with \"yes\" before
+        calling the tool. Never write without confirm.\n- READ tools (find_*, list_*)
+        can be called freely without confirmation.\n- If the request is out of scope
+        (deletion, payment capture, exports,\n  refunds), refuse politely and explain
+        what you CAN help with.\n- Be concise. Use customer/provider codes (C-XYZ,
+        P-ABC) in replies.\n"},{"role":"user","content":"find John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_hJqtXLak9GzOglvAQZQA6884","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        user is asking me to find a customer named \"John\". Let me use the find_customer
+        tool to look up this customer.","reasoning_content":"The user is asking me
+        to find a customer named \"John\". Let me use the find_customer tool to look
+        up this customer."},{"role":"tool","content":"{:error=>\"Model tried to call
+        unavailable tool `find_customer`. Available tools: [\\\"assistant--tools--find_customer\\\"].\"}","tool_call_id":"call_00_hJqtXLak9GzOglvAQZQA6884"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_dD4Mu20yodx2mv9URlUx7532","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        error message is a bit confusing - it says the tool is unavailable, but then
+        lists it as available. Let me try again with the exact tool name from the
+        available tools list: \"assistant--tools--find_customer\".","reasoning_content":"The
+        error message is a bit confusing - it says the tool is unavailable, but then
+        lists it as available. Let me try again with the exact tool name from the
+        available tools list: \"assistant--tools--find_customer\"."},{"role":"tool","content":"{:matches=>[{:id=>763,
+        :code=>\"CY7JV\", :full_name=>\"John Smith\", :phone=>\"+12123616164\", :email=>\"smith.john@quitzon.test\"}],
+        :truncated=>false}","tool_call_id":"call_00_dD4Mu20yodx2mv9URlUx7532"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Wed, 20 May 2026 11:13:10 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - e6da5689bd8deb36c2d29e7456fd13b9
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 99cb2d66006e30a31c324742ead42212.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P2
+      X-Amz-Cf-Id:
+      - joeMTs6TVHKCV3eF2zeF5bNsGezlLhejAnFNOYFQYM9rbF4arnXkRg==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjNlOGFjYmJiLTQzODktNDg1Ni1hY2FjLTBmOGIyMWE3OGQ4NSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzkyNzU1OTAsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJIZXJlJ3Mgd2hhdCBJIGZvdW5kOlxuXG58IEZpZWxkICAgICAgIHwgRGV0YWlsICAgICAgICAgICAgICAgICAgICAgICB8XG58LS0tLS0tLS0tLS0tLXwtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18XG58ICoqQ29kZSoqICAgIHwgKipDWTdKVioqICAgICAgICAgICAgICAgICAgICB8XG58ICoqTmFtZSoqICAgIHwgSm9obiBTbWl0aCAgICAgICAgICAgICAgICAgICB8XG58ICoqUGhvbmUqKiAgIHwgKzEgKDIxMikgMzYxLTYxNjQgICAgICAgICAgICB8XG58ICoqRW1haWwqKiAgIHwgc21pdGguam9obkBxdWl0em9uLnRlc3QgICAgICB8XG5cblRoZXJlIHdhcyBqdXN0IG9uZSBtYXRjaCBmb3IgXCJKb2huLlwiIExldCBtZSBrbm93IGlmIHlvdSdkIGxpa2UgdG8gZG8gYW55dGhpbmcgd2l0aCB0aGlzIGN1c3RvbWVyIOKAlCBzdWNoIGFzIGxvb2sgdXAgcHJvdmlkZXJzLCBjaGVjayB3YWxrLWluIHNlc3Npb25zLCBvciB1cGRhdGUgdGhlaXIgaW5mbyEiLCJyZWFzb25pbmdfY29udGVudCI6IldlIGZvdW5kIG9uZSBtYXRjaCBmb3IgXCJKb2huXCIg4oCUIEpvaG4gU21pdGggd2l0aCBjb2RlIENZN0pWLiBMZXQgbWUgcHJlc2VudCB0aGlzIGNsZWFybHkgdG8gdGhlIHVzZXIuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6NzQ5LCJjb21wbGV0aW9uX3Rva2VucyI6MTQzLCJ0b3RhbF90b2tlbnMiOjg5MiwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjY0MH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6MjZ9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6NjQwLCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjEwOX0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+  recorded_at: Wed, 20 May 2026 11:13:15 GMT
+recorded_with: VCR 6.3.1

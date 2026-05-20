@@ -1,0 +1,121 @@
+# frozen_string_literal: true
+
+module Assistant
+  # Turn driver for v3.
+  #
+  # Pipeline:
+  #   1. Short-circuit on bare "no" when a pending action exists.
+  #   2. Classify the message (Mistral). On :out_of_scope short-circuit
+  #      with the fixed refusal — no DeepSeek call.
+  #   3. If a pending action exists and the user replied affirmatively,
+  #      inherit the pending category (skip classifier ambiguity on
+  #      bare "yes") and open the gate.
+  #   4. Instantiate the OrchestratorAgent via `.find(chat.id, ...)`
+  #      (NOT `.new`) to work around the ruby_llm 1.14.1 tool-leak bug:
+  #      `Assistant::Chat#to_llm` caches the `RubyLLM::Chat` and
+  #      `apply_tools` early-returns on empty lists. `.find` reloads
+  #      the AR record fresh so `apply_configuration` runs cleanly.
+  #   5. Post-process the response: clear pending if a write tool fired
+  #      or the gate just executed; set pending if the assistant asked
+  #      for confirmation; otherwise clear.
+  #   6. Broadcast the assistant reply.
+  class Orchestrator
+    NEGATIVE_REPLY = "Okay, cancelled."
+
+    def self.call(chat:, message:)
+      new.call(chat: chat, message: message)
+    end
+
+    def call(chat:, message:)
+      if ConfirmGate.negative?(message) && SessionStore.pending?(chat)
+        SessionStore.clear_pending(chat)
+        return Broadcaster.push(chat, NEGATIVE_REPLY)
+      end
+
+      category = resolve_category(chat, message)
+      if category == :out_of_scope
+        SessionStore.clear_pending(chat)
+        return Broadcaster.push(chat, PromptBuilder::OUT_OF_SCOPE_REPLY)
+      end
+
+      gate    = ConfirmGate.evaluate(chat, message)
+      pending = pending_summary(chat)
+
+      agent    = OrchestratorAgent.find(
+        chat.id,
+        category: category,
+        gate: gate,
+        pending_summary: pending
+      )
+      response = agent.ask(message)
+
+      update_pending(chat: chat, response: response, category: category, gate: gate)
+      response
+    end
+
+    private
+
+    # Skip the classifier on bare affirmatives when a pending action exists —
+    # inherit the pending category so "yes" continues the prior flow.
+    def resolve_category(chat, message)
+      pending_cat = pending_category(chat)
+      return pending_cat if pending_cat && ConfirmGate.affirmative?(message)
+
+      CategoryClassifier.classify(message)
+    end
+
+    def pending_summary(chat)
+      return nil unless chat.ai_session.is_a?(Hash)
+
+      chat.ai_session.dig("pending_action", "summary")
+    end
+
+    def pending_category(chat)
+      return nil unless chat.ai_session.is_a?(Hash)
+
+      raw = chat.ai_session.dig("pending_action", "category")
+      raw.present? ? raw.to_sym : nil
+    end
+
+    def update_pending(chat:, response:, category:, gate:)
+      if write_tool_fired?(response)
+        SessionStore.clear_pending(chat)
+      elsif gate == :open
+        SessionStore.clear_pending(chat)
+      elsif ConfirmGate.confirmation_request?(response.content.to_s)
+        SessionStore.set_pending(chat, summary: response.content.to_s, category: category.to_s)
+      else
+        SessionStore.clear_pending(chat)
+      end
+    end
+
+    def write_tool_fired?(response)
+      tool_calls = extract_tool_calls(response)
+      return false if tool_calls.empty?
+
+      tool_calls.any? do |tc|
+        name  = extract_tool_name(tc)
+        klass = name && ToolRegistry::TOOL_CLASSES[name.to_sym]
+        klass&.write?
+      end
+    end
+
+    def extract_tool_calls(response)
+      if response.respond_to?(:assistant_tool_calls)
+        Array(response.assistant_tool_calls)
+      elsif response.respond_to?(:tool_calls)
+        Array(response.tool_calls)
+      else
+        []
+      end
+    end
+
+    def extract_tool_name(tool_call)
+      return tool_call.name if tool_call.respond_to?(:name) && !tool_call.is_a?(Hash)
+      return tool_call["name"] if tool_call.is_a?(Hash) && tool_call["name"]
+      return tool_call[:name] if tool_call.is_a?(Hash) && tool_call[:name]
+
+      nil
+    end
+  end
+end
