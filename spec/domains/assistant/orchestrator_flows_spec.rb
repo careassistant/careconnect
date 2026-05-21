@@ -79,4 +79,110 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
   end
+
+  describe "Queue a customer end-to-end" do
+    let!(:carl) { create(:customer_record, name: "Carl Queue") }
+
+    it "queues Carl in the generic line after confirmation",
+      vcr: {
+        cassette_name: "features/assistant/v3_queue_customer",
+        match_requests_on: %i[method uri]
+      } do
+      # See sibling specs for the find_by stub pattern — apply if cassette uses LLM-emitted IDs.
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? carl : orig.call(**args)
+      end
+
+      Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
+      expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+      expect do
+        Assistant::Orchestrator.call(chat: chat, message: "yes")
+      end.to change(Calendar::Event.status_upcoming, :count).by(1)
+
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "Start a queued customer's session end-to-end" do
+    let!(:john) { create(:customer_record, name: "John Queued") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:queued_event) do
+      # Put John in the generic queue first.
+      event = Calendar::Event.new(
+        customer: john,
+        owner: Organization.current,
+        starts_at: Time.current
+      )
+      event.queue_with_details(title: Customer.t(:appointment, name: john.full_name))
+      event.save!(context: :queue)
+      event
+    end
+
+    it "promotes the queued customer to an in-session walk-in",
+      vcr: {
+        cassette_name: "features/assistant/v3_start_queued_session",
+        match_requests_on: %i[method uri]
+      } do
+      pending(
+        "Promotion from queue → in_session is not supported by current tools. " \
+        "Calendar::Event.verify_customer_uniqueness blocks creating an in_session " \
+        "event when the customer has an upcoming event same-day. " \
+        "Future work: add a `start_queued_session(event_id, provider_id)` tool that " \
+        "transitions the existing event in-place."
+      )
+
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? john : orig.call(**args)
+      end
+      allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? alice : orig.call(**args)
+      end
+
+      Assistant::Orchestrator.call(chat: chat, message: "start session for John with Alice for haircut")
+      expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+      expect do
+        Assistant::Orchestrator.call(chat: chat, message: "yes")
+      end.to change(Calendar::Event.status_in_session, :count).by(1)
+
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "Finish in-session customer end-to-end" do
+    let!(:john) { create(:customer_record, name: "John Active") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:session) do
+      Assistant::SessionOrchestrator.start!(customer: john, provider: alice, services: [haircut])
+    end
+
+    it "finishes John's session after confirmation",
+      vcr: {
+        cassette_name: "features/assistant/v3_finish_session",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? john : orig.call(**args)
+      end
+      allow(Calendar::Event).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? session[:event] : orig.call(**args)
+      end
+
+      Assistant::Orchestrator.call(chat: chat, message: "finish John's session")
+      expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+      event = session[:event]
+      expect do
+        Assistant::Orchestrator.call(chat: chat, message: "yes")
+      end.to change { event.reload.status.to_s }.from("in_session").to("occured")
+
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
 end
