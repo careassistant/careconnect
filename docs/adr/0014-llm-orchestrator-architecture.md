@@ -29,6 +29,16 @@ Scope of the v3 POC: customer ops (find/create/update) + walk-in flows (find pro
 - **Customer/Provider models use derived `full_name` from `PersonalDetails`** — the DB column is `name`, parsed via `Nameable.parse`. Tools set `customer.name = "John Smith"`, not `customer.full_name = ...`.
 - **Catalog::Service has no duration column** — duration omitted from `find_service` payload.
 - **`Calendar::Event` queue semantics:** `:upcoming` status means queued/waiting; `:in_session` means active. Verified via existing model comments and `enqueue!` helper.
+- **Lifecycle completion (2026-05-21):** Two lifecycle gaps surfaced after
+  the initial v3 ship — queued customers couldn't be promoted to in_session
+  (verify_customer_uniqueness rejected start_walk_in_session's fresh-event
+  approach), and finish_session was unreachable because no read tool
+  exposed the in-session event_id. Resolved by removing start_walk_in_session
+  + SessionOrchestrator.start! entirely; sessions now always flow through
+  :upcoming → :in_session → :occured via composition of queue_customer →
+  start_queued_session → finish_session. Added find_active_session(customer_id)
+  for the finish lookup. Net tool count 10 → 11. See
+  docs/superpowers/specs/2026-05-21-v3-lifecycle-completion-design.md.
 
 ## Consequences
 

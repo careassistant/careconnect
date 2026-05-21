@@ -166,7 +166,13 @@ v3 LLM-orchestrator architecture. v2 (state-machine agents) was removed in the v
 
 - `Assistant::Orchestrator` — turn driver: classify (Mistral) → confirm gate → instantiate agent via `.find` → ask → post-process.
 - `Assistant::OrchestratorAgent` — `RubyLLM::Agent` subclass driving DeepSeek v4 Pro (`assume_model_exists: true`). Per-turn dynamic `instructions do...end` + `tools do...end` blocks.
-- `Assistant::Tools::*` — 9 atomic `RubyLLM::Tool` subclasses (4 read + 5 write). No state machines. Read tools use `VectorEmbedding#hybrid_search` (BM25 + pgvector RRF).
+- `Assistant::Tools::*` — 11 atomic `RubyLLM::Tool` subclasses (6 read + 5 write).
+  Reads: find_customer, find_provider, find_service, list_queue,
+  list_available_providers, find_active_session. Writes: create_customer,
+  update_customer, queue_customer, start_queued_session, finish_session.
+  Sessions flow through queue first — no direct walk-in tool; the LLM
+  composes queue_customer → start_queued_session in one confirmed turn.
+  No state machines. Read tools use `VectorEmbedding#hybrid_search` (BM25 + pgvector RRF).
 - `Assistant::CategoryClassifier` — Mistral structured output → :customer_ops | :session_ops | :multi | :out_of_scope.
 - `Assistant::ConfirmGate` — regex-anchored gate; `:open` only when prior turn set pending AND current user message is bare affirmative.
 - `Assistant::SessionStore` — `ai_session.pending_action` writer (one-turn-sticky).

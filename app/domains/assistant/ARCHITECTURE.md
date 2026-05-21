@@ -45,26 +45,42 @@ Assistant::Orchestrator (turn driver)
 | `Assistant::ToolRegistry` | category × gate → tool classes. |
 | `Assistant::SessionStore` | `ai_session.pending_action` writer (one-turn-sticky). |
 | `Assistant::Broadcaster` | Short-circuit broadcasts (negative, out-of-scope). LLM-path broadcasting is automatic via `Assistant::Message#after_commit`. |
-| `Assistant::SessionOrchestrator` | Transactional walk-in session creator (reused from v2, renamed). Methods: `start!(customer:, provider:, services:)` and `finish!(event:)`. |
-| `Assistant::Tools::*` | Nine `RubyLLM::Tool` subclasses (4 read, 5 write). |
+| `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
+| `Assistant::Tools::*` | Eleven `RubyLLM::Tool` subclasses (6 read, 5 write). |
 
 ## Tool inventory
 
 **Reads (always available within category):**
-- `find_customer`, `find_provider`, `find_service`, `list_queue`
+- `find_customer`, `find_provider`, `find_service`, `list_queue`,
+  `list_available_providers`, `find_active_session`
 
 **Writes (only when `ConfirmGate` is `:open`):**
 - `create_customer`, `update_customer`, `queue_customer`,
-  `start_walk_in_session`, `finish_session`
+  `start_queued_session`, `finish_session`
 
 ## Category → tools
 
 | Category | Tools loaded |
 |---|---|
 | `:customer_ops` | find_customer + (writes: create/update_customer) |
-| `:session_ops`  | find_customer, find_provider, find_service, list_queue + (writes: queue/start_walk_in/finish) |
-| `:multi`        | all 9 tools |
+| `:session_ops`  | find_customer, find_provider, find_service, list_queue, list_available_providers, find_active_session + (writes: queue_customer, start_queued_session, finish_session) |
+| `:multi`        | all 11 tools |
 | `:out_of_scope` | none (short-circuit before LLM call) |
+
+## Session lifecycle
+
+Sessions flow through a single canonical state machine:
+
+```
+   (none) ──queue_customer──> :upcoming ──start_queued_session──> :in_session ──finish_session──> :occured
+```
+
+There is no "create a fresh in-session" path. The LLM composes
+`queue_customer` → `start_queued_session` as two tool_use blocks in one
+confirmed turn for walk-ins, or calls `start_queued_session` alone to
+promote a customer who's already queued. To finish a session,
+`find_active_session(customer_id)` returns the event_id needed by
+`finish_session`.
 
 ## Session state
 
