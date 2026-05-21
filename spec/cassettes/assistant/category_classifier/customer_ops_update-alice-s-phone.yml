@@ -9,13 +9,17 @@ http_interactions:
         the user''s request into ONE category:\n\n- customer_ops:  Create / update
         / find customers.\n                 Examples: \"add John\", \"update Alice''s
         phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
-        services, viewing queue.\n                 Examples: \"walk-in John with Alice\",
+        services, finishing.\n                 Examples: \"walk-in John with Alice\",
         \"finish S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\"\n-
-        multi:         Spans both customer_ops AND session_ops.\n                 Examples:
-        \"add John and queue him\",\n                           \"create Bob and start
-        session with Alice\"\n- out_of_scope:  Delete, payment capture, export, refund,
-        anything else.\n\nReturn ONLY the category via structured output.\n"},{"role":"user","content":"update
-        Alice''s phone"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+        report:        Operational status, summary, \"how''s today going\", stats,\n                 daily
+        report, dashboard. Read-only — never writes.\n                 Examples: \"report\",
+        \"status update\", \"how''s today going\",\n                           \"give
+        me today''s stats\", \"summary\"\n- multi:         Spans both customer_ops
+        AND session_ops AND/OR report.\n                 Examples: \"add John and
+        queue him\",\n                           \"create Bob and give me today''s
+        stats\"\n- out_of_scope:  Delete, payment capture, export, refund, anything
+        else.\n\nReturn ONLY the category via structured output.\n"},{"role":"user","content":"update
+        Alice''s phone"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -33,7 +37,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 20 May 2026 10:36:10 GMT
+      - Thu, 21 May 2026 10:03:59 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -41,34 +45,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e44f5-0be0-757f-9c5f-16050d1478fc'
+      - '019e49fd-ef96-74fb-a716-44708956becb'
       X-Kong-Request-Id:
-      - '019e44f5-0be0-757f-9c5f-16050d1478fc'
+      - '019e49fd-ef96-74fb-a716-44708956becb'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3999063'
+      - '3997206'
       X-Ratelimit-Tokens-Query-Cost:
-      - '29'
+      - '219'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3990'
+      - '3981'
       X-Envoy-Upstream-Service-Time:
-      - '185'
+      - '270'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '186'
+      - '270'
       X-Kong-Proxy-Latency:
-      - '15'
+      - '46'
       Set-Cookie:
-      - __cf_bm=ItZFPxpyf9B7ERbxytnFAnP_.Z.gNuD7JR2.1oWGGSE-1779273370.476832-1.0.1.1-SY4zUdpC.zTTvr9M.zJCVvFOfKAbuLQ3NYikOysf951KgZkzgf6reQow1shWn3eeDxJJxlxHLh9anEGOH.FGPekEHSp77VWTrdJQ7zrK7pzZ9_sALjqTdSbHGOU9dTyh;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 20
-        May 2026 11:06:10 GMT
-      - _cfuvid=KxGIkhfq_QH7OydIXPSS_qATdj.8QDLdKkI2oSxU0S8-1779273370.476832-1.0.1.1-83q._SgDi52e72nsapUIyvaardie1Qh4GAuMfc2949E;
+      - __cf_bm=1zJG6ZHtTT8IKHTb8XAFNlkPrcXS7vE9M6MIQIr7LSA-1779357839.1229036-1.0.1.1-Q7.M3nftS3Iuvs0BP9vmpwBby6KKf7KcSeC7fKrYalhLNUe8IVHw19sca.0esJ6Su9r._.oEOeFr9EZ_fxA9ukdh2YZYweob74cd3LtTYui7yLuCOt8vf2WbN.UoFu6l;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 21
+        May 2026 10:33:59 GMT
+      - _cfuvid=uYHxSrNQ245sf1jI5dT.4Cjh05avzVph8RG4YthTY18-1779357839.1229036-1.0.1.1-PLVibE8WzxRWDLP1NI4.2UuNTvv.D9wg.3pIOsta8R4;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -77,12 +81,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9feab2e57c18dd59-HKG
+      - 9ff2c11e8c42fed7-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"ccb2c641a2eb45f6ba30b44a51bd62f0","created":1779273370,"model":"mistral-small-latest","usage":{"prompt_tokens":151,"total_tokens":159,"completion_tokens":8,"prompt_tokens_details":{"cached_tokens":130}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+      string: '{"id":"7bbf0cb724ac42a9bda525ef9d61184d","created":1779357839,"model":"mistral-small-latest","usage":{"prompt_tokens":211,"total_tokens":219,"completion_tokens":8,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
         \"customer_ops\"}"}}]}'
-  recorded_at: Wed, 20 May 2026 10:36:10 GMT
+  recorded_at: Thu, 21 May 2026 10:03:59 GMT
 recorded_with: VCR 6.3.1

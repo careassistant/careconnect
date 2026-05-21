@@ -2,19 +2,23 @@
 
 module Assistant
   class CategoryClassifier
-    CATEGORIES = %i[customer_ops session_ops multi out_of_scope].freeze
+    CATEGORIES = %i[customer_ops session_ops report multi out_of_scope].freeze
 
     SYSTEM_PROMPT = <<~PROMPT
       Classify the user's request into ONE category:
 
       - customer_ops:  Create / update / find customers.
                        Examples: "add John", "update Alice's phone", "find Bob"
-      - session_ops:   Walk-in sessions, queue, providers, services, viewing queue.
+      - session_ops:   Walk-in sessions, queue, providers, services, finishing.
                        Examples: "walk-in John with Alice", "finish S-ABC",
                                  "queue Carl", "who's waiting?"
-      - multi:         Spans both customer_ops AND session_ops.
+      - report:        Operational status, summary, "how's today going", stats,
+                       daily report, dashboard. Read-only — never writes.
+                       Examples: "report", "status update", "how's today going",
+                                 "give me today's stats", "summary"
+      - multi:         Spans both customer_ops AND session_ops AND/OR report.
                        Examples: "add John and queue him",
-                                 "create Bob and start session with Alice"
+                                 "create Bob and give me today's stats"
       - out_of_scope:  Delete, payment capture, export, refund, anything else.
 
       Return ONLY the category via structured output.
