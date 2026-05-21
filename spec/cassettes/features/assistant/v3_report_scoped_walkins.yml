@@ -1,0 +1,335 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user''s request into ONE category:\n\n- customer_ops:  Create / update
+        / find customers.\n                 Examples: \"add John\", \"update Alice''s
+        phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
+        services, finishing.\n                 Examples: \"walk-in John with Alice\",
+        \"finish S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\"\n-
+        report:        Operational status, summary, \"how''s today going\", stats,\n                 daily
+        report, dashboard. Read-only — never writes.\n                 Examples: \"report\",
+        \"status update\", \"how''s today going\",\n                           \"give
+        me today''s stats\", \"summary\"\n- multi:         Spans both customer_ops
+        AND session_ops AND/OR report.\n                 Examples: \"add John and
+        queue him\",\n                           \"create Bob and give me today''s
+        stats\"\n- out_of_scope:  Delete, payment capture, export, refund, anything
+        else.\n\nReturn ONLY the category via structured output.\n"},{"role":"user","content":"how
+        many walk-ins today?"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 21 May 2026 10:09:51 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e4a03-4dfb-7622-8d1e-7fa5256d4571'
+      X-Kong-Request-Id:
+      - '019e4a03-4dfb-7622-8d1e-7fa5256d4571'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999780'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '220'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '250'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '251'
+      X-Kong-Proxy-Latency:
+      - '18'
+      Set-Cookie:
+      - __cf_bm=gakBaPy4DkkLjdbHaoIKkSgPxGRvhb0Iepdlz.YxunY-1779358190.9636059-1.0.1.1-63VIr_LGdpPdhbdpplBEIw1oRrwrUC78BQhYR7lFqUK.w.FpdztcgCwepMWIIkQaCFc2vb7bB.D.RThyvJbgO7tEyizcGE1B3tSaoTCRwBGykI22Hc0g_WuH3stzZnOy;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 21
+        May 2026 10:39:51 GMT
+      - _cfuvid=Ttmc0jY7VVtKnd61G99oVoLullz8Zgjj.VHYynRMm1g-1779358190.9636059-1.0.1.1-EnmHavudjFcGlOpUtRj2Iosl2tYVYTGU2U5K_hud7lQ;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9ff2c9b58d6ffebd-MNL
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"476e19197b384e118177314c0e4fdf2a","created":1779358191,"model":"mistral-small-latest","usage":{"prompt_tokens":213,"total_tokens":220,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+        \"report\"}"}}]}'
+  recorded_at: Thu, 21 May 2026 10:09:51 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nRules:\n- Use the conversation
+        history to remember IDs, codes, and prior context.\n- For WRITE actions: always
+        summarize what you''ll do and ask the user to\n  confirm with \"yes\" before
+        calling the tool. Never write without confirm.\n- READ tools (find_*, list_*)
+        can be called freely without confirmation.\n- If the request is out of scope
+        (deletion, payment capture, exports,\n  refunds), refuse politely and explain
+        what you CAN help with.\n- Be concise. Use customer/provider codes (C-XYZ,
+        P-ABC) in replies.\n\nSession lifecycle:\n- Sessions always flow through queue
+        first. There is NO single \"start\n  walk-in\" tool. To start a session, ALWAYS
+        chain two write tools after\n  confirmation, in this exact order:\n    1.
+        queue_customer(customer_id, provider_id, service_codes)\n       → returns
+        event_id of the new :upcoming event\n    2. start_queued_session(event_id,
+        provider_id, service_codes)\n       → promotes that event to :in_session,
+        creates the order\n  Emit BOTH tool_use blocks in the same response. start_queued_session\n  takes
+        the event_id from queue_customer''s return value.\n\n- When staff requests
+        a session start (\"walk-in John with Alice\", \"start\n  session for John
+        with Alice\"):\n  * Always look up the customer (find_customer or create_customer)
+        and\n    provider (find_provider). Check the provider''s currently_busy flag.\n  *
+        ALWAYS also check whether the customer is ALREADY queued — call\n    list_queue
+        and look for an :upcoming event for this customer. If\n    one exists, SKIP
+        queue_customer entirely and propose ONLY\n    start_queued_session(event_id=<that
+        event''s id>, provider_id,\n    service_codes). Do not try to queue again
+        — it will fail.\n  * If provider is NOT currently_busy AND customer is NOT
+        already\n    queued: propose the queue+start chain (queue_customer then\n    start_queued_session).
+        Ask \"Confirm? (yes/no)\".\n  * If provider IS currently_busy: present numbered
+        options. Use exactly\n    this format (no markdown bold, no asterisks):\n      (1)
+        Queue <customer> for <provider>\n      (2) Queue <customer> (any provider)\n      (3)
+        Cancel\n    On \"1\": call queue_customer with provider_id set (do NOT chain\n    start_queued_session
+        — provider is busy).\n    On \"2\": call queue_customer with no provider_id.\n    On
+        \"3\": reply \"Cancelled.\" and do nothing.\n\n- When the customer is ALREADY
+        queued and a provider becomes free\n  (\"start John''s session with Alice
+        now\"), skip queue_customer. Look up\n  John''s existing queue event via list_queue
+        and call start_queued_session\n  directly with that event_id and the now-available
+        provider.\n\n- To finish a session: first call find_active_session(customer_id)
+        to get\n  the event_id. Then propose finish_session and ask for confirmation.\n\n-
+        If staff asks to queue with no session start intent (\"queue John\"),\n  call
+        only queue_customer (single write tool, ask for confirm).\n\nCRITICAL — Tool
+        selection for session starts:\n  Some tool schemas you see may look like they
+        start a walk-in directly\n  in a single call. IGNORE THEM. They are deprecated
+        and will break.\n  The ONLY supported way to start a session is the two-tool
+        chain:\n  queue_customer → start_queued_session. Never use any other tool
+        to\n  start, begin, or open a session.\n\n  Example: user says \"walk-in John
+        with Alice for haircut\". After the\n  user confirms, emit EXACTLY these two
+        tool_use blocks in the same\n  response, in this order:\n    queue_customer(customer_id,
+        provider_id, service_codes=[\"HAIRCUT\"])\n    start_queued_session(event_id=<from
+        queue_customer>, provider_id,\n                         service_codes=[\"HAIRCUT\"])\n\nReports
+        / status:\n- When staff asks for a \"report\", \"status update\", \"summary\",
+        or \"how''s\n  today going\", classify as :report and call the report tools.\n-
+        For a FULL report, call all four read tools (in any order is fine):\n    list_queue\n    count_walk_ins_today\n    count_new_customers_today\n    orders_summary_today\n  Then
+        narrate the results in 3-5 lines: waiting + walk-ins + new customers\n  trend
+        + revenue. Use the codes (C-XYZ, P-ABC) where relevant.\n- For SCOPED questions
+        (e.g. \"how many walk-ins today?\", \"what''s our\n  revenue?\"), call only
+        the relevant tool, narrate the single answer\n  concisely.\n- Reports are
+        READ-ONLY. There''s no confirm/yes/no step — answer\n  immediately from the
+        tool results.\n- Mention \"as of HH:MM\" in the narration if the staff might
+        wonder how\n  fresh the data is.\n"},{"role":"user","content":"how many walk-ins
+        today?"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Thu, 21 May 2026 10:09:52 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - f754bbdb893ec5a59e1fdd7526392f85
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 33f0a70bdff1888c75243b3242622ace.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - wqFScLjTJJwBqquk52K7Aib0pNvlc6l7uijDbemyTF6HPo08OXEYfQ==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"a929c9ea-d913-40d9-b6fb-de0e7f3ed98b","object":"chat.completion","created":1779358191,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user is asking a scoped question: \"how many walk-ins today?\" I should call
+        only the relevant tool: `count_walk_ins_today`. No confirmation is needed
+        since this is a read-only report.","tool_calls":[{"index":0,"id":"call_00_3h2g9RtUXQCmXwLcoLgR7664","type":"function","function":{"name":"assistant--tools--count_walk_ins_today","arguments":"{}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1592,"completion_tokens":83,"total_tokens":1675,"prompt_tokens_details":{"cached_tokens":896},"completion_tokens_details":{"reasoning_tokens":45},"prompt_cache_hit_tokens":896,"prompt_cache_miss_tokens":696},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Thu, 21 May 2026 10:09:55 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant. You help staff manage customers,\nproviders,
+        and walk-in sessions in a salon/barbershop/spa.\n\nRules:\n- Use the conversation
+        history to remember IDs, codes, and prior context.\n- For WRITE actions: always
+        summarize what you''ll do and ask the user to\n  confirm with \"yes\" before
+        calling the tool. Never write without confirm.\n- READ tools (find_*, list_*)
+        can be called freely without confirmation.\n- If the request is out of scope
+        (deletion, payment capture, exports,\n  refunds), refuse politely and explain
+        what you CAN help with.\n- Be concise. Use customer/provider codes (C-XYZ,
+        P-ABC) in replies.\n\nSession lifecycle:\n- Sessions always flow through queue
+        first. There is NO single \"start\n  walk-in\" tool. To start a session, ALWAYS
+        chain two write tools after\n  confirmation, in this exact order:\n    1.
+        queue_customer(customer_id, provider_id, service_codes)\n       → returns
+        event_id of the new :upcoming event\n    2. start_queued_session(event_id,
+        provider_id, service_codes)\n       → promotes that event to :in_session,
+        creates the order\n  Emit BOTH tool_use blocks in the same response. start_queued_session\n  takes
+        the event_id from queue_customer''s return value.\n\n- When staff requests
+        a session start (\"walk-in John with Alice\", \"start\n  session for John
+        with Alice\"):\n  * Always look up the customer (find_customer or create_customer)
+        and\n    provider (find_provider). Check the provider''s currently_busy flag.\n  *
+        ALWAYS also check whether the customer is ALREADY queued — call\n    list_queue
+        and look for an :upcoming event for this customer. If\n    one exists, SKIP
+        queue_customer entirely and propose ONLY\n    start_queued_session(event_id=<that
+        event''s id>, provider_id,\n    service_codes). Do not try to queue again
+        — it will fail.\n  * If provider is NOT currently_busy AND customer is NOT
+        already\n    queued: propose the queue+start chain (queue_customer then\n    start_queued_session).
+        Ask \"Confirm? (yes/no)\".\n  * If provider IS currently_busy: present numbered
+        options. Use exactly\n    this format (no markdown bold, no asterisks):\n      (1)
+        Queue <customer> for <provider>\n      (2) Queue <customer> (any provider)\n      (3)
+        Cancel\n    On \"1\": call queue_customer with provider_id set (do NOT chain\n    start_queued_session
+        — provider is busy).\n    On \"2\": call queue_customer with no provider_id.\n    On
+        \"3\": reply \"Cancelled.\" and do nothing.\n\n- When the customer is ALREADY
+        queued and a provider becomes free\n  (\"start John''s session with Alice
+        now\"), skip queue_customer. Look up\n  John''s existing queue event via list_queue
+        and call start_queued_session\n  directly with that event_id and the now-available
+        provider.\n\n- To finish a session: first call find_active_session(customer_id)
+        to get\n  the event_id. Then propose finish_session and ask for confirmation.\n\n-
+        If staff asks to queue with no session start intent (\"queue John\"),\n  call
+        only queue_customer (single write tool, ask for confirm).\n\nCRITICAL — Tool
+        selection for session starts:\n  Some tool schemas you see may look like they
+        start a walk-in directly\n  in a single call. IGNORE THEM. They are deprecated
+        and will break.\n  The ONLY supported way to start a session is the two-tool
+        chain:\n  queue_customer → start_queued_session. Never use any other tool
+        to\n  start, begin, or open a session.\n\n  Example: user says \"walk-in John
+        with Alice for haircut\". After the\n  user confirms, emit EXACTLY these two
+        tool_use blocks in the same\n  response, in this order:\n    queue_customer(customer_id,
+        provider_id, service_codes=[\"HAIRCUT\"])\n    start_queued_session(event_id=<from
+        queue_customer>, provider_id,\n                         service_codes=[\"HAIRCUT\"])\n\nReports
+        / status:\n- When staff asks for a \"report\", \"status update\", \"summary\",
+        or \"how''s\n  today going\", classify as :report and call the report tools.\n-
+        For a FULL report, call all four read tools (in any order is fine):\n    list_queue\n    count_walk_ins_today\n    count_new_customers_today\n    orders_summary_today\n  Then
+        narrate the results in 3-5 lines: waiting + walk-ins + new customers\n  trend
+        + revenue. Use the codes (C-XYZ, P-ABC) where relevant.\n- For SCOPED questions
+        (e.g. \"how many walk-ins today?\", \"what''s our\n  revenue?\"), call only
+        the relevant tool, narrate the single answer\n  concisely.\n- Reports are
+        READ-ONLY. There''s no confirm/yes/no step — answer\n  immediately from the
+        tool results.\n- Mention \"as of HH:MM\" in the narration if the staff might
+        wonder how\n  fresh the data is.\n"},{"role":"user","content":"how many walk-ins
+        today?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_3h2g9RtUXQCmXwLcoLgR7664","type":"function","function":{"name":"assistant--tools--count_walk_ins_today","arguments":"{}"}}],"reasoning":"The
+        user is asking a scoped question: \"how many walk-ins today?\" I should call
+        only the relevant tool: `count_walk_ins_today`. No confirmation is needed
+        since this is a read-only report.","reasoning_content":"The user is asking
+        a scoped question: \"how many walk-ins today?\" I should call only the relevant
+        tool: `count_walk_ins_today`. No confirmation is needed since this is a read-only
+        report."},{"role":"tool","content":"{:today=>1, :hour_breakdown=>{\"18-19\"=>1},
+        :recorded_at=>\"2026-05-21T18:09:55+08:00\"}","tool_call_id":"call_00_3h2g9RtUXQCmXwLcoLgR7664"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Thu, 21 May 2026 10:09:55 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - c2418ad72f9dccff0bcb1c179d50530f
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 05bf78b33175b1ebdb8a942714d24a2a.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL51-P1
+      X-Amz-Cf-Id:
+      - bZ8zqb3tFPKkDKHhBcOwGRnQvgtkybJJQdCIMrQiXplpoDrL0ETReA==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjQ3ZGNiODI4LTNmZTYtNDZiYS1hODBiLWZhZjk3MWRiYWZiNCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3NzkzNTgxOTUsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJKdXN0ICoqMSB3YWxrLWluKiogc28gZmFyIHRvZGF5LCBkdXJpbmcgdGhlIDY6MDDigJM3OjAwIFBNIGhvdXIuIChBcyBvZiAxODowOS4pIiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgcmVzdWx0IHNob3dzIDEgd2Fsay1pbiB0b2RheSwgd2l0aCB0aGUgaG91cmx5IGJyZWFrZG93biBzaG93aW5nIGl0IG9jY3VycmVkIGR1cmluZyB0aGUgMTg6MDAtMTk6MDAgaG91ci4gVGhlIHJlY29yZGVkIHRpbWUgaXMgMTg6MDkuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTcyOCwiY29tcGxldGlvbl90b2tlbnMiOjY5LCJ0b3RhbF90b2tlbnMiOjE3OTcsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjoxNTM2fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjozN30sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjoxNTM2LCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjE5Mn0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+  recorded_at: Thu, 21 May 2026 10:09:58 GMT
+recorded_with: VCR 6.3.1

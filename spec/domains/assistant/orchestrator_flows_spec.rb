@@ -232,4 +232,64 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       expect(last).to match(/in[\s-]?session|active|session/i)
     end
   end
+
+  describe "Report / status update end-to-end" do
+    let!(:waiting_customer) { create(:customer_record, name: "Carl Queue") }
+    let!(:walk_in_customer) { create(:customer_record, name: "John WalkIn") }
+    let!(:new_customer_today) { create(:customer_record, name: "Fresh Today") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:queued) do
+      e = Calendar::Event.new(
+        customer: waiting_customer,
+        owner: Organization.current,
+        starts_at: 20.minutes.ago
+      )
+      e.queue_with_details(title: Customer.t(:appointment, name: waiting_customer.full_name))
+      e.save!(context: :queue)
+      e
+    end
+    let!(:in_session) do
+      queued_for_walk_in = Calendar::Event.new(
+        customer: walk_in_customer,
+        owner: Organization.current,
+        starts_at: Time.current
+      )
+      queued_for_walk_in.queue_with_details(
+        title: Customer.t(:appointment, name: walk_in_customer.full_name)
+      )
+      queued_for_walk_in.save!(context: :queue)
+      Assistant::SessionOrchestrator.start_from_queue!(
+        event: queued_for_walk_in, provider: alice, services: [haircut]
+      )
+    end
+
+    it "returns a full report covering waiting, walk-ins, new customers, and orders",
+      vcr: {
+        cassette_name: "features/assistant/v3_report_full",
+        match_requests_on: %i[method uri]
+      } do
+      Assistant::Orchestrator.call(chat: chat, message: "give me today's report")
+
+      reply = chat.reload.assistant_messages.where(role: "assistant").last.content
+      # The 4 facts the LLM should narrate, in some form:
+      expect(reply).to match(/Carl|waiting|queue/i)                  # waiting bucket
+      expect(reply).to match(/walk[\s-]?in|John|session/i)            # walk-in bucket
+      expect(reply).to match(/Fresh|new customer/i)                   # new-customer bucket
+      expect(reply).to match(/order|revenue|₱|PHP/i)                  # orders bucket
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+
+    it "answers a scoped 'how many walk-ins today?' with just the count",
+      vcr: {
+        cassette_name: "features/assistant/v3_report_scoped_walkins",
+        match_requests_on: %i[method uri]
+      } do
+      Assistant::Orchestrator.call(chat: chat, message: "how many walk-ins today?")
+      reply = chat.reload.assistant_messages.where(role: "assistant").last.content
+      expect(reply).to match(/1|one/)                                 # John is the 1 walk-in
+      expect(reply).to match(/walk[\s-]?in|session/i)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
 end
