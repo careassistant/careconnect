@@ -12,8 +12,9 @@ module Assistant
         find_service
         list_queue
         list_available_providers
+        find_active_session
         queue_customer
-        start_walk_in_session
+        start_queued_session
         finish_session
       ],
       multi: %i[
@@ -24,8 +25,9 @@ module Assistant
         find_service
         list_queue
         list_available_providers
+        find_active_session
         queue_customer
-        start_walk_in_session
+        start_queued_session
         finish_session
       ],
       out_of_scope: []
@@ -39,8 +41,9 @@ module Assistant
       find_service: Assistant::Tools::FindService,
       list_queue: Assistant::Tools::ListQueue,
       list_available_providers: Assistant::Tools::ListAvailableProviders,
+      find_active_session: Assistant::Tools::FindActiveSession,
       queue_customer: Assistant::Tools::QueueCustomer,
-      start_walk_in_session: Assistant::Tools::StartWalkInSession,
+      start_queued_session: Assistant::Tools::StartQueuedSession,
       finish_session: Assistant::Tools::FinishSession
     }.freeze
 

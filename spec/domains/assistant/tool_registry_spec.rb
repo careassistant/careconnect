@@ -23,20 +23,21 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     context "category :session_ops, gate :closed" do
-      it "returns read-side session tools including list_available_providers" do
+      it "returns read-side session tools including find_active_session" do
         tools = described_class.for(category: :session_ops, gate: :closed)
         expect(tools).to contain_exactly(
           Assistant::Tools::FindCustomer,
           Assistant::Tools::FindProvider,
           Assistant::Tools::FindService,
           Assistant::Tools::ListQueue,
-          Assistant::Tools::ListAvailableProviders
+          Assistant::Tools::ListAvailableProviders,
+          Assistant::Tools::FindActiveSession
         )
       end
     end
 
     context "category :session_ops, gate :open" do
-      it "returns all 8 session_ops tools" do
+      it "returns 9 session_ops tools" do
         tools = described_class.for(category: :session_ops, gate: :open)
         expect(tools).to contain_exactly(
           Assistant::Tools::FindCustomer,
@@ -44,17 +45,18 @@ RSpec.describe Assistant::ToolRegistry do
           Assistant::Tools::FindService,
           Assistant::Tools::ListQueue,
           Assistant::Tools::ListAvailableProviders,
+          Assistant::Tools::FindActiveSession,
           Assistant::Tools::QueueCustomer,
-          Assistant::Tools::StartWalkInSession,
+          Assistant::Tools::StartQueuedSession,
           Assistant::Tools::FinishSession
         )
       end
     end
 
     context "category :multi, gate :open" do
-      it "returns all 10 tools" do
+      it "returns all 11 tools" do
         tools = described_class.for(category: :multi, gate: :open)
-        expect(tools.size).to eq(10)
+        expect(tools.size).to eq(11)
       end
     end
 
