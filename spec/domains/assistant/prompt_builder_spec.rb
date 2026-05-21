@@ -54,6 +54,24 @@ RSpec.describe Assistant::PromptBuilder do
     end
   end
 
+  describe "BASE_PROMPT reports section" do
+    it "instructs to call count_walk_ins_today for reports" do
+      expect(described_class::BASE_PROMPT).to match(/count_walk_ins_today/i)
+    end
+
+    it "instructs to call count_new_customers_today for reports" do
+      expect(described_class::BASE_PROMPT).to match(/count_new_customers_today/i)
+    end
+
+    it "instructs to call orders_summary_today for reports" do
+      expect(described_class::BASE_PROMPT).to match(/orders_summary_today/i)
+    end
+
+    it "describes reports as read-only (no confirm)" do
+      expect(described_class::BASE_PROMPT).to match(/read[\s-]?only/i)
+    end
+  end
+
   describe "CONFIRMED_NUDGE" do
     it "has a %<summary>s format placeholder" do
       expect(described_class::CONFIRMED_NUDGE).to include("%<summary>s")

@@ -72,6 +72,24 @@ module Assistant
           queue_customer(customer_id, provider_id, service_codes=["HAIRCUT"])
           start_queued_session(event_id=<from queue_customer>, provider_id,
                                service_codes=["HAIRCUT"])
+
+      Reports / status:
+      - When staff asks for a "report", "status update", "summary", or "how's
+        today going", classify as :report and call the report tools.
+      - For a FULL report, call all four read tools (in any order is fine):
+          list_queue
+          count_walk_ins_today
+          count_new_customers_today
+          orders_summary_today
+        Then narrate the results in 3-5 lines: waiting + walk-ins + new customers
+        trend + revenue. Use the codes (C-XYZ, P-ABC) where relevant.
+      - For SCOPED questions (e.g. "how many walk-ins today?", "what's our
+        revenue?"), call only the relevant tool, narrate the single answer
+        concisely.
+      - Reports are READ-ONLY. There's no confirm/yes/no step — answer
+        immediately from the tool results.
+      - Mention "as of HH:MM" in the narration if the staff might wonder how
+        fresh the data is.
     PROMPT
 
     CONFIRMED_NUDGE = <<~TEXT

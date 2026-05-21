@@ -29,6 +29,15 @@ module Assistant
         queue_customer
         start_queued_session
         finish_session
+        count_walk_ins_today
+        count_new_customers_today
+        orders_summary_today
+      ],
+      report: %i[
+        list_queue
+        count_walk_ins_today
+        count_new_customers_today
+        orders_summary_today
       ],
       out_of_scope: []
     }.freeze
@@ -44,7 +53,10 @@ module Assistant
       find_active_session: Assistant::Tools::FindActiveSession,
       queue_customer: Assistant::Tools::QueueCustomer,
       start_queued_session: Assistant::Tools::StartQueuedSession,
-      finish_session: Assistant::Tools::FinishSession
+      finish_session: Assistant::Tools::FinishSession,
+      count_walk_ins_today: Assistant::Tools::CountWalkInsToday,
+      count_new_customers_today: Assistant::Tools::CountNewCustomersToday,
+      orders_summary_today: Assistant::Tools::OrdersSummaryToday
     }.freeze
 
     def for(category:, gate:)

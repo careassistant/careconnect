@@ -19,12 +19,8 @@ module Assistant
   #      or the gate just executed; set pending if the assistant asked
   #      for confirmation; otherwise clear.
   #   6. Broadcast the assistant reply.
-  class Orchestrator
+  class Orchestrator < ApplicationBase
     NEGATIVE_REPLY = "Okay, cancelled."
-
-    def self.call(chat:, message:)
-      new.call(chat: chat, message: message)
-    end
 
     def call(chat:, message:)
       if ConfirmGate.negative?(message) && SessionStore.pending?(chat)
@@ -38,7 +34,11 @@ module Assistant
         return Broadcaster.push(chat, PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
-      gate    = ConfirmGate.evaluate(chat, message)
+      gate    = if category == :report
+                  :closed   # reports are read-only; gate evaluation is unnecessary
+                else
+                  ConfirmGate.evaluate(chat, message)
+                end
       pending = pending_summary(chat)
 
       agent    = OrchestratorAgent.find(

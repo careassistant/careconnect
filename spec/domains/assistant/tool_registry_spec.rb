@@ -54,9 +54,23 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     context "category :multi, gate :open" do
-      it "returns all 11 tools" do
+      it "returns all 14 tools (existing 11 + 3 report tools)" do
         tools = described_class.for(category: :multi, gate: :open)
-        expect(tools.size).to eq(11)
+        expect(tools.size).to eq(14)
+      end
+    end
+
+    context "category :report" do
+      it "returns 4 read tools regardless of gate (read-only category)" do
+        [:closed, :open].each do |gate|
+          tools = described_class.for(category: :report, gate: gate)
+          expect(tools).to contain_exactly(
+            Assistant::Tools::ListQueue,
+            Assistant::Tools::CountWalkInsToday,
+            Assistant::Tools::CountNewCustomersToday,
+            Assistant::Tools::OrdersSummaryToday
+          )
+        end
       end
     end
 
