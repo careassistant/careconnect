@@ -41,5 +41,32 @@ RSpec.describe Assistant::Tools::QueueCustomer do
       result = described_class.new.execute(customer_id: 0)
       expect(result).to include(error: "not_found")
     end
+
+    context "with provider_id" do
+      let!(:carl) { create(:customer_record, name: "Carl Queue") }
+      let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+      let!(:bob) { create(:provider_profile, name: "Bob Tan") }
+
+      it "queues the customer with the provider as owner" do
+        described_class.new.execute(customer_id: carl.id, provider_id: alice.id)
+        expect(Calendar::Event.order(:created_at).last.owner).to eq(alice)
+      end
+
+      it "returns the provider_code in the payload" do
+        result = described_class.new.execute(customer_id: carl.id, provider_id: alice.id)
+        expect(result[:provider_code]).to eq(alice.code)
+      end
+
+      it "returns provider_not_found when provider_id is invalid" do
+        result = described_class.new.execute(customer_id: carl.id, provider_id: 0)
+        expect(result).to include(error: "provider_not_found")
+      end
+
+      it "blocks duplicate queueing under the SAME provider" do
+        described_class.new.execute(customer_id: carl.id, provider_id: alice.id)
+        result = described_class.new.execute(customer_id: carl.id, provider_id: alice.id)
+        expect(result).to include(error: "already_queued")
+      end
+    end
   end
 end
