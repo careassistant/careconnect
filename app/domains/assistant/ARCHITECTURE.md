@@ -16,7 +16,7 @@ ChatAskJob (GoodJob)
 Assistant::Orchestrator (turn driver)
      │
      ├── 1. Assistant::ConfirmGate.negative? + pending → short-circuit "Okay, cancelled."
-     ├── 2. Assistant::CategoryClassifier (Mistral Small) → 4 categories
+     ├── 2. Assistant::CategoryClassifier (Mistral Small) → 5 categories
      │        (skipped on bare affirmative + pending — inherits prior category)
      ├── 3. :out_of_scope → short-circuit fixed refusal
      ├── 4. Assistant::ConfirmGate.evaluate → :open | :closed
@@ -39,24 +39,23 @@ Assistant::Orchestrator (turn driver)
 |---|---|
 | `Assistant::Orchestrator` | Turn driver. Classify → eval gate → resolve agent → ask → update pending → broadcast. |
 | `Assistant::OrchestratorAgent` | `RubyLLM::Agent` subclass — model "deepseek-v4-pro" (assume_model_exists), `instructions do ... end`, `tools do ... end`, inputs(category, gate, pending_summary). |
-| `Assistant::CategoryClassifier` | Mistral Small structured-output classifier (4 categories). |
+| `Assistant::CategoryClassifier` | Mistral Small structured-output classifier (5 categories). |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. |
 | `Assistant::PromptBuilder` | `BASE_PROMPT`, `CONFIRMED_NUDGE`, `OUT_OF_SCOPE_REPLY` constants. |
 | `Assistant::ToolRegistry` | category × gate → tool classes. |
 | `Assistant::SessionStore` | `ai_session.pending_action` writer (one-turn-sticky). |
 | `Assistant::Broadcaster` | Short-circuit broadcasts (negative, out-of-scope). LLM-path broadcasting is automatic via `Assistant::Message#after_commit`. |
 | `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
-| `Assistant::Tools::*` | Eleven `RubyLLM::Tool` subclasses (6 read, 5 write). |
+| `Assistant::Tools::*` | Fourteen `RubyLLM::Tool` subclasses (9 read, 5 write). |
 
 ## Tool inventory
 
-**Reads (always available within category):**
-- `find_customer`, `find_provider`, `find_service`, `list_queue`,
-  `list_available_providers`, `find_active_session`
+**Reads (9):** find_customer, find_provider, find_service, list_queue,
+list_available_providers, find_active_session, count_walk_ins_today,
+count_new_customers_today, orders_summary_today
 
-**Writes (only when `ConfirmGate` is `:open`):**
-- `create_customer`, `update_customer`, `queue_customer`,
-  `start_queued_session`, `finish_session`
+**Writes (5):** create_customer, update_customer, queue_customer,
+start_queued_session, finish_session
 
 ## Category → tools
 
@@ -64,7 +63,8 @@ Assistant::Orchestrator (turn driver)
 |---|---|
 | `:customer_ops` | find_customer + (writes: create/update_customer) |
 | `:session_ops`  | find_customer, find_provider, find_service, list_queue, list_available_providers, find_active_session + (writes: queue_customer, start_queued_session, finish_session) |
-| `:multi`        | all 11 tools |
+| `:report`       | list_queue + count_walk_ins_today + count_new_customers_today + orders_summary_today (read-only; gate forced :closed) |
+| `:multi`        | all 14 tools |
 | `:out_of_scope` | none (short-circuit before LLM call) |
 
 ## Session lifecycle
@@ -81,6 +81,14 @@ confirmed turn for walk-ins, or calls `start_queued_session` alone to
 promote a customer who's already queued. To finish a session,
 `find_active_session(customer_id)` returns the event_id needed by
 `finish_session`.
+
+## Report intent
+
+Pure-read operational snapshot. Triggered by phrasings like "report",
+"status update", "how's today going", "summary". The `:report` category
+loads 4 read tools (list_queue + 3 today-scoped aggregate tools). The
+LLM composes them — all four for a full report, just one for scoped
+queries. Gate stays `:closed` permanently; no writes, no confirmation.
 
 ## Session state
 

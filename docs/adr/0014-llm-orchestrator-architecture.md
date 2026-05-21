@@ -39,6 +39,13 @@ Scope of the v3 POC: customer ops (find/create/update) + walk-in flows (find pro
   start_queued_session → finish_session. Added find_active_session(customer_id)
   for the finish lookup. Net tool count 10 → 11. See
   docs/superpowers/specs/2026-05-21-v3-lifecycle-completion-design.md.
+- **Report intent (2026-05-21):** Re-added the v2 Overview capability
+  decomposed into atomic read tools rather than a single aggregator. New
+  :report category in CategoryClassifier loads list_queue +
+  count_walk_ins_today + count_new_customers_today + orders_summary_today.
+  LLM composes them — full report or scoped query. Tool count 11 → 14;
+  category count 4 → 5 (active). Spec:
+  docs/superpowers/specs/2026-05-21-v3-report-intent-design.md.
 
 ## Consequences
 
