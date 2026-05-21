@@ -7,19 +7,14 @@ module Assistant
   # Returns a hash with :event, :order, :customer, :provider so callers
   # (ToolExecutor, WalkInSessionAgent) can forward context downstream.
   class SessionOrchestrator
-    def self.start!(customer:, provider:, services:)
+    # rubocop:disable Metrics/MethodLength, Metrics/BlockLength
+    def self.start_from_queue!(event:, provider:, services:)
       ActiveRecord::Base.transaction do
-        title = services.map(&:name).join(", ")
-
-        event = Calendar::Event.enqueue_and_start!(
-          customer: customer,
-          provider: provider,
-          title: title
-        )
+        event.update!(owner: provider, status: :in_session, starts_at: Time.zone.now)
 
         order = Commerce::Order.create!(
           created_by: event,
-          customer: customer,
+          customer: event.customer,
           attendant: provider,
           status: :draft
         )
@@ -42,11 +37,12 @@ module Assistant
         {
           event: event.reload,
           order: order.reload,
-          customer: customer,
+          customer: event.customer,
           provider: provider
         }
       end
     end
+    # rubocop:enable Metrics/MethodLength, Metrics/BlockLength
 
     def self.finish!(event:)
       ActiveRecord::Base.transaction do
