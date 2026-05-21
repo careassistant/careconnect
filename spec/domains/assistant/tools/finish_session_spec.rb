@@ -14,8 +14,11 @@ RSpec.describe Assistant::Tools::FinishSession do
     let!(:service) { create(:catalog_service, name: "Haircut", code: "HAIRCUT") }
 
     let(:session) do
-      Assistant::SessionOrchestrator.start!(
-        customer: customer,
+      queued = Calendar::Event.new(customer: customer, owner: provider, starts_at: Time.current)
+      queued.queue_with_details(title: Customer.t(:appointment, name: customer.full_name))
+      queued.save!(context: :queue)
+      Assistant::SessionOrchestrator.start_from_queue!(
+        event: queued,
         provider: provider,
         services: [service]
       )
