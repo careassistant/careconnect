@@ -11,6 +11,7 @@ module Assistant
         find_provider
         find_service
         list_queue
+        list_available_providers
         queue_customer
         start_walk_in_session
         finish_session
@@ -22,6 +23,7 @@ module Assistant
         find_provider
         find_service
         list_queue
+        list_available_providers
         queue_customer
         start_walk_in_session
         finish_session
@@ -36,6 +38,7 @@ module Assistant
       find_provider: Assistant::Tools::FindProvider,
       find_service: Assistant::Tools::FindService,
       list_queue: Assistant::Tools::ListQueue,
+      list_available_providers: Assistant::Tools::ListAvailableProviders,
       queue_customer: Assistant::Tools::QueueCustomer,
       start_walk_in_session: Assistant::Tools::StartWalkInSession,
       finish_session: Assistant::Tools::FinishSession
