@@ -20,5 +20,12 @@ end
 # v3 will reintroduce a console entry point once the OrchestratorAgent lands.
 
 def chat_all_messages
-  chat.assistant_messages.order(:created_at)
+  chat.reload.assistant_messages.order(:created_at)
+end
+
+def ask(message)
+  Assistant::Orchestrator.call(
+    chat: chat,
+    message: message
+  )
 end
