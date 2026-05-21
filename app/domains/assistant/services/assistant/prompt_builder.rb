@@ -10,7 +10,10 @@ module Assistant
       - Use the conversation history to remember IDs, codes, and prior context.
       - For WRITE actions: always summarize what you'll do and ask the user to
         confirm with "yes" before calling the tool. Never write without confirm.
-      - READ tools (find_*, list_*) can be called freely without confirmation.
+        Write tools include: create_customer, update_customer, queue_customer,
+        start_queued_session, finish_session, add_item_to_order.
+      - READ tools (find_*, list_*, count_*, orders_summary_today) can be called
+        freely without confirmation.
       - If the request is out of scope (deletion, payment capture, exports,
         refunds), refuse politely and explain what you CAN help with.
       - Be concise. Use customer/provider codes (C-XYZ, P-ABC) in replies.
@@ -73,6 +76,18 @@ module Assistant
           start_queued_session(event_id=<from queue_customer>, provider_id,
                                service_codes=["HAIRCUT"])
 
+      Order items:
+      - Staff may ask to add a product or service to an in-progress order:
+        "add hair gel x 2 to order O-xxx" or "add PRD-GEL x 2 to John's order".
+      - Treat this as a WRITE action. Do NOT call add_item_to_order immediately.
+        Instead:
+          1. Confirm you understood: summarize the product code(s), quantity, and
+             order code from the message.
+          2. Ask "Confirm? (yes/no)" before executing.
+          3. After the user confirms with "yes", call add_item_to_order with the
+             order_code, product_codes (or service_codes), and unit_qty.
+      - To find the order code, check the conversation history or ask.
+
       Reports / status:
       - When staff asks for a "report", "status update", "summary", or "how's
         today going", classify as :report and call the report tools.
@@ -100,8 +115,9 @@ module Assistant
 
     OUT_OF_SCOPE_REPLY = <<~TEXT
       I can't help with that. I can create / update / find customers, manage
-      walk-in sessions, and the waiting queue. For other operations (delete,
-      refunds, exports, payments), please use the admin panel.
+      walk-in sessions, the waiting queue, and add items to in-progress orders.
+      For other operations (delete, refunds, exports, payments), please use the
+      admin panel.
     TEXT
   end
 end

@@ -9,9 +9,11 @@ module Assistant
 
       - customer_ops:  Create / update / find customers.
                        Examples: "add John", "update Alice's phone", "find Bob"
-      - session_ops:   Walk-in sessions, queue, providers, services, finishing.
+      - session_ops:   Walk-in sessions, queue, providers, services, finishing,
+                       adding items/products to in-progress orders.
                        Examples: "walk-in John with Alice", "finish S-ABC",
-                                 "queue Carl", "who's waiting?"
+                                 "queue Carl", "who's waiting?",
+                                 "add hair gel x2 to order O-ABC"
       - report:        Operational status, summary, "how's today going", stats,
                        daily report, dashboard. Read-only — never writes.
                        Examples: "report", "status update", "how's today going",

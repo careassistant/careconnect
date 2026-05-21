@@ -16,6 +16,7 @@ module Assistant
         queue_customer
         start_queued_session
         finish_session
+        add_item_to_order
       ],
       multi: %i[
         find_customer
@@ -29,6 +30,7 @@ module Assistant
         queue_customer
         start_queued_session
         finish_session
+        add_item_to_order
         count_walk_ins_today
         count_new_customers_today
         orders_summary_today
@@ -43,20 +45,21 @@ module Assistant
     }.freeze
 
     TOOL_CLASSES = {
-      find_customer: Assistant::Tools::FindCustomer,
-      create_customer: Assistant::Tools::CreateCustomer,
-      update_customer: Assistant::Tools::UpdateCustomer,
-      find_provider: Assistant::Tools::FindProvider,
-      find_service: Assistant::Tools::FindService,
-      list_queue: Assistant::Tools::ListQueue,
-      list_available_providers: Assistant::Tools::ListAvailableProviders,
-      find_active_session: Assistant::Tools::FindActiveSession,
-      queue_customer: Assistant::Tools::QueueCustomer,
-      start_queued_session: Assistant::Tools::StartQueuedSession,
-      finish_session: Assistant::Tools::FinishSession,
-      count_walk_ins_today: Assistant::Tools::CountWalkInsToday,
-      count_new_customers_today: Assistant::Tools::CountNewCustomersToday,
-      orders_summary_today: Assistant::Tools::OrdersSummaryToday
+      find_customer: Tools::FindCustomer,
+      create_customer: Tools::CreateCustomer,
+      update_customer: Tools::UpdateCustomer,
+      find_provider: Tools::FindProvider,
+      find_service: Tools::FindService,
+      list_queue: Tools::ListQueue,
+      list_available_providers: Tools::ListAvailableProviders,
+      find_active_session: Tools::FindActiveSession,
+      queue_customer: Tools::QueueCustomer,
+      start_queued_session: Tools::StartQueuedSession,
+      finish_session: Tools::FinishSession,
+      add_item_to_order: Tools::AddItemToOrder,
+      count_walk_ins_today: Tools::CountWalkInsToday,
+      count_new_customers_today: Tools::CountNewCustomersToday,
+      orders_summary_today: Tools::OrdersSummaryToday
     }.freeze
 
     def for(category:, gate:)
