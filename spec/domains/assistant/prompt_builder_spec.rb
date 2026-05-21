@@ -28,6 +28,20 @@ RSpec.describe Assistant::PromptBuilder do
     it "is frozen" do
       expect(described_class::BASE_PROMPT).to be_frozen
     end
+
+    it "instructs to check provider availability for walk-ins" do
+      expect(described_class::BASE_PROMPT).to match(/currently_busy/i)
+    end
+
+    it "instructs to present numbered options when provider is busy" do
+      expect(described_class::BASE_PROMPT).to match(/\(1\) Queue/i)
+      expect(described_class::BASE_PROMPT).to match(/\(2\) Queue/i)
+      expect(described_class::BASE_PROMPT).to match(/\(3\) Cancel/i)
+    end
+
+    it "instructs to use list_available_providers when no provider was named" do
+      expect(described_class::BASE_PROMPT).to match(/list_available_providers/i)
+    end
   end
 
   describe "CONFIRMED_NUDGE" do

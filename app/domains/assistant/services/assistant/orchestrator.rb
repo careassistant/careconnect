@@ -55,11 +55,14 @@ module Assistant
 
     private
 
-    # Skip the classifier on bare affirmatives when a pending action exists —
-    # inherit the pending category so "yes" continues the prior flow.
+    # Skip the classifier on bare affirmatives or numbered option picks when a
+    # pending action exists — inherit the pending category so "yes" or "1"
+    # continues the prior flow rather than being misclassified.
     def resolve_category(chat, message)
       pending_cat = pending_category(chat)
-      return pending_cat if pending_cat && ConfirmGate.affirmative?(message)
+      if pending_cat && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message))
+        return pending_cat
+      end
 
       CategoryClassifier.classify(message)
     end
