@@ -233,6 +233,49 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "Add item to existing order end-to-end" do
+    let!(:john)   { create(:customer_record, name: "John Active") }
+    let!(:alice)  { create(:provider_profile, name: "Alice Cruz") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:gel)    { create(:catalog_product, code: "PRD-GEL", name: "Hair Gel", price: Money.new(1500)) }
+    let!(:session) do
+      queued = Calendar::Event.new(customer: john, owner: alice, starts_at: Time.current)
+      queued.queue_with_details(title: Customer.t(:appointment, name: john.full_name))
+      queued.save!(context: :queue)
+      Assistant::SessionOrchestrator.start_from_queue!(
+        event: queued, provider: alice, services: [haircut]
+      )
+    end
+
+    it "adds a product to John's in-progress order after confirmation",
+      vcr: {
+        cassette_name: "features/assistant/v3_add_item_to_order",
+        match_requests_on: %i[method uri]
+      } do
+      order = session[:order]
+
+      # At cassette replay the LLM emits the order_code it saw at recording time;
+      # that hashid won't decode to this run's order id, so redirect to our order.
+      allow(Commerce::Order).to receive(:find_by_hashid).and_return(order)
+
+      Assistant::Orchestrator.call(
+        chat: chat,
+        message: "add hair gel PRD-GEL x 2 to order #{order.hashid}"
+      )
+      expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+      expect do
+        Assistant::Orchestrator.call(chat: chat, message: "yes")
+      end.to change(Commerce::OrderItem, :count).by(1)
+
+      new_item = order.reload.line_items.find_by(catalog_item: gel)
+      expect(new_item).to be_present
+      expect(new_item.unit_qty).to eq(2)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
   describe "Report / status update end-to-end" do
     let!(:waiting_customer) { create(:customer_record, name: "Carl Queue") }
     let!(:walk_in_customer) { create(:customer_record, name: "John WalkIn") }

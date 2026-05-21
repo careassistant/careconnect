@@ -9,17 +9,18 @@ http_interactions:
         the user''s request into ONE category:\n\n- customer_ops:  Create / update
         / find customers.\n                 Examples: \"add John\", \"update Alice''s
         phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
-        services, finishing.\n                 Examples: \"walk-in John with Alice\",
-        \"finish S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\"\n-
-        report:        Operational status, summary, \"how''s today going\", stats,\n                 daily
-        report, dashboard. Read-only — never writes.\n                 Examples: \"report\",
-        \"status update\", \"how''s today going\",\n                           \"give
-        me today''s stats\", \"summary\"\n- multi:         Spans both customer_ops
-        AND session_ops AND/OR report.\n                 Examples: \"add John and
-        queue him\",\n                           \"create Bob and give me today''s
-        stats\"\n- out_of_scope:  Delete, payment capture, export, refund, anything
-        else.\n\nReturn ONLY the category via structured output.\n"},{"role":"user","content":"give
-        me today''s stats"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+        services, finishing,\n                 adding items/products to in-progress
+        orders.\n                 Examples: \"walk-in John with Alice\", \"finish
+        S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\",\n                           \"add
+        hair gel x2 to order O-ABC\"\n- report:        Operational status, summary,
+        \"how''s today going\", stats,\n                 daily report, dashboard.
+        Read-only — never writes.\n                 Examples: \"report\", \"status
+        update\", \"how''s today going\",\n                           \"give me today''s
+        stats\", \"summary\"\n- multi:         Spans both customer_ops AND session_ops
+        AND/OR report.\n                 Examples: \"add John and queue him\",\n                           \"create
+        Bob and give me today''s stats\"\n- out_of_scope:  Delete, payment capture,
+        export, refund, anything else.\n\nReturn ONLY the category via structured
+        output.\n"},{"role":"user","content":"give me today''s stats"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -37,7 +38,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Thu, 21 May 2026 10:03:51 GMT
+      - Thu, 21 May 2026 21:58:32 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -45,34 +46,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e49fd-d021-756c-9602-0fe98126aafa'
+      - '019e4c8c-1e0a-7928-84e8-854a51db3bb7'
       X-Kong-Request-Id:
-      - '019e49fd-d021-756c-9602-0fe98126aafa'
+      - '019e4c8c-1e0a-7928-84e8-854a51db3bb7'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3998768'
+      - '3998386'
       X-Ratelimit-Tokens-Query-Cost:
-      - '219'
+      - '35'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3993'
+      - '3989'
       X-Envoy-Upstream-Service-Time:
-      - '299'
+      - '332'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '301'
+      - '333'
       X-Kong-Proxy-Latency:
-      - '14'
+      - '16'
       Set-Cookie:
-      - __cf_bm=VqpZUWen42Wnyd4agTpWwik5ENcB24QSBPVpFfrgtQA-1779357831.0698693-1.0.1.1-ZsJm4IyVkIl1ZWyqS85rwLCvKtdLQkxmSurAqpzdV8REhfkQwBDhpzXpDSA5SLhFGR37gIPdCCZRgvLYvdi9NdowLd4RYhUSon4vNvVm91hSVvzQBE7Ed0j904mQJST_;
+      - __cf_bm=J070MIgPAZasTKQ4YoRR8Lb4uIBcCVGoBeRekXWhP54-1779400711.5613263-1.0.1.1-2Bp.RddbvBhbTmjk6yj6L9S9U3bX93DLnQQsafrDzPN1PpARW5c6euBUvaRRvRqpJwpvEwoX8gcngfpalcYJhthPOKZKgOkAYAlfCiy9aWBzg13HhAqCpEX0tICeVl55;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 21
-        May 2026 10:33:51 GMT
-      - _cfuvid=nvbGT6LyIMlsO33eVugf9hjMdhZhNhYPEsLFi_ZQE_w-1779357831.0698693-1.0.1.1-Q6b3HTxsi89qZcyFJlv4tfqNvk527zkXNs0fdxULVTk;
+        May 2026 22:28:32 GMT
+      - _cfuvid=oyiAwVHZLbL_Ak4uCUb90vLtPTzDDlFzdTd2tpcN_8Q-1779400711.5613263-1.0.1.1-c54S_FymF_0_7iX.ntWVUT_ib4g7g27MH3cofoWeKPI;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -81,12 +82,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9ff2c0ec2f4cfec8-MNL
+      - 9ff6d7cf3d95fec5-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"ff104e038c75420a866d448c8f63bd8b","created":1779357831,"model":"mistral-small-latest","usage":{"prompt_tokens":212,"total_tokens":219,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+      string: '{"id":"0f75676dd37648ba8060953be2275790","created":1779400711,"model":"mistral-small-latest","usage":{"prompt_tokens":235,"total_tokens":242,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":207}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
         \"report\"}"}}]}'
-  recorded_at: Thu, 21 May 2026 10:03:51 GMT
+  recorded_at: Thu, 21 May 2026 21:58:32 GMT
 recorded_with: VCR 6.3.1
