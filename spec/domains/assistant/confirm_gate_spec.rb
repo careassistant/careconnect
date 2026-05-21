@@ -88,4 +88,42 @@ RSpec.describe Assistant::ConfirmGate do
       expect(described_class.evaluate(chat_with_pending, "no")).to eq(:closed)
     end
   end
+
+  describe ".option_pick?" do
+    it("matches '1'") { expect(described_class.option_pick?("1")).to be true }
+    it("matches '(2)'") { expect(described_class.option_pick?("(2)")).to be true }
+    it("matches '3.'") { expect(described_class.option_pick?("3.")).to be true }
+    it("does NOT match '1 queue alice'") { expect(described_class.option_pick?("1 queue alice")).to be false }
+    it("does NOT match '0'") { expect(described_class.option_pick?("0")).to be false }
+    it("does NOT match '12'") { expect(described_class.option_pick?("12")).to be false }
+  end
+
+  describe ".option_pick" do
+    it("returns the integer") { expect(described_class.option_pick("(2)")).to eq(2) }
+    it("returns nil on miss") { expect(described_class.option_pick("yes")).to be_nil }
+  end
+
+  describe ".confirmation_request? with enumerated options" do
+    it "matches '(1) Queue Alice (2) Queue any (3) Cancel'" do
+      expect(described_class.confirmation_request?("(1) Queue Alice (2) Queue any (3) Cancel")).to be true
+    end
+  end
+
+  describe ".evaluate with option pick" do
+    let(:chat_with_pending) do
+      build_stubbed(
+        :assistant_chat,
+        ai_session: {"pending_action" => {"summary" => "options...", "category" => "session_ops"}}
+      )
+    end
+    let(:chat_idle) { build_stubbed(:assistant_chat, ai_session: {}) }
+
+    it "opens gate when message is a digit and pending exists" do
+      expect(described_class.evaluate(chat_with_pending, "1")).to eq(:open)
+    end
+
+    it "stays closed when digit but no pending" do
+      expect(described_class.evaluate(chat_idle, "1")).to eq(:closed)
+    end
+  end
 end
