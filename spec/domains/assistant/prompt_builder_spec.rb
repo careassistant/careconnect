@@ -28,19 +28,29 @@ RSpec.describe Assistant::PromptBuilder do
     it "is frozen" do
       expect(described_class::BASE_PROMPT).to be_frozen
     end
+  end
 
-    it "instructs to check provider availability for walk-ins" do
-      expect(described_class::BASE_PROMPT).to match(/currently_busy/i)
+  describe "BASE_PROMPT session lifecycle guidance" do
+    it "describes the two-step queue+start chain" do
+      expect(described_class::BASE_PROMPT).to match(/queue_customer/i)
+      expect(described_class::BASE_PROMPT).to match(/start_queued_session/i)
     end
 
-    it "instructs to present numbered options when provider is busy" do
-      expect(described_class::BASE_PROMPT).to match(/\(1\) Queue/i)
-      expect(described_class::BASE_PROMPT).to match(/\(2\) Queue/i)
-      expect(described_class::BASE_PROMPT).to match(/\(3\) Cancel/i)
+    it "does NOT reference the removed start_walk_in_session tool" do
+      expect(described_class::BASE_PROMPT).not_to match(/start_walk_in_session/i)
     end
 
-    it "instructs to use list_available_providers when no provider was named" do
-      expect(described_class::BASE_PROMPT).to match(/list_available_providers/i)
+    it "instructs to use find_active_session before finish" do
+      expect(described_class::BASE_PROMPT).to match(/find_active_session/i)
+    end
+
+    it "still describes the busy-provider numbered options" do
+      expect(described_class::BASE_PROMPT).to match(/\(1\) Queue/)
+      expect(described_class::BASE_PROMPT).to match(/\(3\) Cancel/)
+    end
+
+    it "still describes currently_busy check" do
+      expect(described_class::BASE_PROMPT).to match(/currently_busy/)
     end
   end
 

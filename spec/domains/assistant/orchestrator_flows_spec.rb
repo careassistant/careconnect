@@ -6,7 +6,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   let(:chat) { create(:assistant_chat) }
 
   describe "Walk-in session end-to-end" do
-    # IDs are pinned so the recorded cassette's start_walk_in_session args
+    # IDs are pinned so the recorded cassette's tool args
     # (which echo back the find_* tool results) match on replay.
     let!(:john) { create(:customer_record, id: 815, name: "John Smith") }
     let!(:alice) { create(:provider_profile, id: 463, name: "Alice Cruz") }
@@ -18,6 +18,16 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         # Tool results echo back generated codes/IDs; match on method+uri to keep replay stable.
         match_requests_on: %i[method uri]
       } do
+      # On replay, the LLM emits start_queued_session with the event_id it saw
+      # at recording time; map any Calendar::Event lookup to the queue event
+      # that queue_customer just created in this run.
+      allow(Calendar::Event).to receive(:find_by).and_wrap_original do |orig, **args|
+        next orig.call(**args) if args[:id].blank?
+
+        Calendar::Event.status_upcoming.where(customer: john).order(:created_at).last ||
+          orig.call(**args)
+      end
+
       Assistant::Orchestrator.call(chat: chat, message: "walk-in John with Alice for haircut")
       expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
       expect(Assistant::SessionStore.pending?(chat.reload)).to be true
@@ -126,19 +136,14 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_start_queued_session",
         match_requests_on: %i[method uri]
       } do
-      pending(
-        "Promotion from queue → in_session is not supported by current tools. " \
-        "Calendar::Event.verify_customer_uniqueness blocks creating an in_session " \
-        "event when the customer has an upcoming event same-day. " \
-        "Future work: add a `start_queued_session(event_id, provider_id)` tool that " \
-        "transitions the existing event in-place."
-      )
-
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:id].present? ? john : orig.call(**args)
       end
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:id].present? ? alice : orig.call(**args)
+      end
+      allow(Calendar::Event).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? queued_event : orig.call(**args)
       end
 
       Assistant::Orchestrator.call(chat: chat, message: "start session for John with Alice for haircut")
@@ -148,6 +153,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       expect do
         Assistant::Orchestrator.call(chat: chat, message: "yes")
       end.to change(Calendar::Event.status_in_session, :count).by(1)
+        .and change(Commerce::Order, :count).by(1)
 
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
@@ -158,7 +164,12 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
     let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
     let!(:session) do
-      Assistant::SessionOrchestrator.start!(customer: john, provider: alice, services: [haircut])
+      queued = Calendar::Event.new(customer: john, owner: alice, starts_at: Time.current)
+      queued.queue_with_details(title: Customer.t(:appointment, name: john.full_name))
+      queued.save!(context: :queue)
+      Assistant::SessionOrchestrator.start_from_queue!(
+        event: queued, provider: alice, services: [haircut]
+      )
     end
 
     it "finishes John's session after confirmation",
@@ -169,6 +180,9 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:id].present? ? john : orig.call(**args)
       end
+      # The LLM emits finish_session with the event_id it saw at recording
+      # time (via find_active_session); on replay that id is stale, so map any
+      # Calendar::Event lookup to the in-session event this spec set up.
       allow(Calendar::Event).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:id].present? ? session[:event] : orig.call(**args)
       end
@@ -183,6 +197,39 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       end.to change { event.reload.status.to_s }.from("in_session").to("occured")
 
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "Find active session end-to-end" do
+    let!(:john) { create(:customer_record, name: "John Active") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:session) do
+      queued = Calendar::Event.new(
+        customer: john,
+        owner: Organization.current,
+        starts_at: Time.current
+      )
+      queued.queue_with_details(title: Customer.t(:appointment, name: john.full_name))
+      queued.save!(context: :queue)
+      Assistant::SessionOrchestrator.start_from_queue!(
+        event: queued, provider: alice, services: [haircut]
+      )
+    end
+
+    it "looks up John's active session via find_active_session",
+      vcr: {
+        cassette_name: "features/assistant/v3_find_active_session",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? john : orig.call(**args)
+      end
+
+      Assistant::Orchestrator.call(chat: chat, message: "is John still in session?")
+      last = chat.reload.assistant_messages.where(role: "assistant").last.content
+      expect(last).to match(/Alice/i)
+      expect(last).to match(/in[\s-]?session|active|session/i)
     end
   end
 end
