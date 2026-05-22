@@ -6,7 +6,7 @@ module Assistant
 
     chat_model Chat
     model "mistral-small-latest", provider: :mistral, assume_model_exists: true
-    inputs :category
+    inputs :category, :tool_whitelist
 
     instructions do
       <<~PROMPT
@@ -99,7 +99,7 @@ module Assistant
     end
 
     tools do
-      Assistant::ToolRegistry.for(category: category, gate: :open)
+      Array(tool_whitelist)
     end
   end
 end
