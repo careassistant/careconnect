@@ -306,6 +306,38 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "ActorAgent tool whitelist" do
+    let!(:carl) { create(:customer_record, name: "Carl Whitelist") }
+
+    it "passes a constrained tool_whitelist to ActorAgent matching dispatch's tool_names",
+      vcr: {
+        cassette_name: "features/assistant/v3_queue_customer",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? carl : orig.call(**args)
+      end
+
+      whitelist_captured = nil
+      original_create    = Assistant::ActorAgent.method(:create_agent!)
+      allow(Assistant::ActorAgent).to receive(:create_agent!) do |**kwargs|
+        whitelist_captured = kwargs[:tool_whitelist]
+        original_create.call(**kwargs)
+      end
+
+      Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
+      Assistant::Orchestrator.call(chat: chat, message: "yes")
+
+      expect(whitelist_captured).to be_an(Array)
+      expect(whitelist_captured).not_to be_empty
+      # The whitelist for a "queue Carl" flow should contain queue_customer (write)
+      # since the prior turn was confirmation and the user said yes.
+      expect(whitelist_captured).to include(Assistant::Tools::QueueCustomer)
+      # And it should NOT contain unrelated writes the dispatch didn't name.
+      expect(whitelist_captured).not_to include(Assistant::Tools::FinishSession)
+    end
+  end
+
   describe "Dispatch parse failure" do
     it "broadcasts the parse-failure reply and does not raise when dispatch returns garbage" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:customer_ops)
