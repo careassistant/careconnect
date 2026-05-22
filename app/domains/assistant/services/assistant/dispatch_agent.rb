@@ -101,7 +101,7 @@ module Assistant
           I     → invoice
           Q     → calendar event (e.g. #Qabc123 → start_queued_session / finish_session)
           SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service, use code directly)
-          PRD-  → catalog product
+          PRD-  → catalog product (e.g. #PRD-GEN → skip find_product, use code directly)
 
         Never confuse a provider code (P…) for a customer code (C…) or vice versa.
 
