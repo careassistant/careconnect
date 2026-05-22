@@ -32,10 +32,18 @@ module Assistant
     end
 
     def evaluate(chat, user_message)
-      return :closed unless chat.ai_session.is_a?(Hash) && chat.ai_session["pending_action"].present?
+      return :closed unless pending_signal?(chat)
       return :open if affirmative?(user_message) || option_pick?(user_message)
 
       :closed
+    end
+
+    # A "pending" signal exists when either:
+    #   - legacy ai_session has a pending_action (v2 / pre-v3 paths), OR
+    #   - v3 dispatch child chat is still open (SessionStore.pending?).
+    def pending_signal?(chat)
+      legacy = chat.ai_session.is_a?(Hash) && chat.ai_session["pending_action"].present?
+      legacy || SessionStore.pending?(chat)
     end
   end
 end

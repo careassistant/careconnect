@@ -246,7 +246,10 @@ module Assistant
       msg = chat_dispatch.assistant_messages.where(role: "assistant").order(:created_at).last
       return nil unless msg
 
-      parsed = Assistant::ParsedDispatchResponse.from_content(msg.content)
+      # ruby_llm structured-output responses store the JSON Hash in content_raw;
+      # msg.content can be blank in that case. Prefer content_raw when it's a Hash.
+      payload = msg.content_raw.is_a?(Hash) ? msg.content_raw : msg.content
+      parsed  = Assistant::ParsedDispatchResponse.from_content(payload)
       return nil unless %w[confirmation pending done].include?(parsed.status)
 
       parsed.status
