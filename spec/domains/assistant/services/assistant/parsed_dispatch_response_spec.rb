@@ -38,14 +38,14 @@ RSpec.describe Assistant::ParsedDispatchResponse do
       expect(result.tool_names).to eq(["finish_session"])
     end
 
-    it "returns EMPTY for invalid JSON" do
+    it "returns the empty singleton for invalid JSON" do
       result = described_class.from_content("not json{")
 
       expect(result.status).to be_nil
       expect(result.tool_names).to eq([])
     end
 
-    it "returns EMPTY for nil" do
+    it "returns the empty singleton for nil" do
       result = described_class.from_content(nil)
 
       expect(result.status).to be_nil
@@ -79,6 +79,17 @@ RSpec.describe Assistant::ParsedDispatchResponse do
 
     it "handles a nil response" do
       expect(described_class.from(nil).status).to be_nil
+    end
+  end
+
+  describe ".empty" do
+    it "returns the same frozen singleton on each call" do
+      expect(described_class.empty).to be(described_class.empty)
+      expect(described_class.empty).to be_frozen
+    end
+
+    it "freezes the tool_names array so callers cannot mutate the singleton" do
+      expect { described_class.empty.tool_names << "injected" }.to raise_error(FrozenError)
     end
   end
 end

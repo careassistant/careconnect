@@ -3,7 +3,7 @@
 module Assistant
   ParsedDispatchResponse = Struct.new(:status, :confirmation_message, :prompt, :tool_names) do
     def self.empty
-      @empty ||= new(nil, "", "", []).freeze
+      @empty ||= new(nil, "", "", [].freeze).freeze
     end
 
     def self.from(response)
