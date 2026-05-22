@@ -306,6 +306,31 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "Dispatch parse failure" do
+    it "broadcasts the parse-failure reply and does not raise when dispatch returns garbage" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:customer_ops)
+      garbage_response = double("response", content: "not even close to json{{{")
+
+      # DispatchAgent.create_agent! returns an Assistant::Chat AR record (not a
+      # DispatchAgent instance). Stub ask on that returned record directly.
+      fake_dispatch = instance_double(Assistant::Chat)
+      allow(fake_dispatch).to receive(:ask).and_return(garbage_response)
+      allow(fake_dispatch).to receive(:assistant_messages).and_return(
+        Assistant::Message.none
+      )
+      allow(fake_dispatch).to receive(:update!).and_return(true)
+      allow(fake_dispatch).to receive(:ai_session).and_return({})
+      allow(Assistant::DispatchAgent).to receive(:create_agent!).and_return(fake_dispatch)
+
+      expect do
+        Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
+      end.not_to raise_error
+
+      reply = chat.reload.assistant_messages.where(role: "assistant").last.content
+      expect(reply).to eq(Assistant::Orchestrator::PARSE_FAILURE_REPLY)
+    end
+  end
+
   describe "Safety invariant — bare 'yes' with no prior confirmation" do
     let!(:john) { create(:customer_record, name: "John Smith") }
 
