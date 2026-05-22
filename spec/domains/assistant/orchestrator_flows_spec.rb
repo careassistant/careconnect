@@ -91,20 +91,24 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   end
 
   describe "Queue a customer end-to-end" do
-    let!(:carl) { create(:customer_record, name: "Carl Queue") }
+    let!(:carl)    { create(:customer_record, name: "Carl Queue") }
+    let!(:alice)   { create(:provider_profile, name: "Alice Cruz") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
 
     it "queues Carl in the generic line after confirmation",
       vcr: {
         cassette_name: "features/assistant/v3_queue_customer",
         match_requests_on: %i[method uri]
       } do
-      # See sibling specs for the find_by stub pattern — apply if cassette uses LLM-emitted IDs.
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:id].present? ? carl : orig.call(**args)
       end
+      allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? alice : orig.call(**args)
+      end
 
-      Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
-      expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
+      Assistant::Orchestrator.call(chat: chat, message: "queue Carl for a haircut with Alice")
+      expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm|good to go/i)
       expect(Assistant::SessionStore.pending?(chat.reload)).to be true
 
       expect do
