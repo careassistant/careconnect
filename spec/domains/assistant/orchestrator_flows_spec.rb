@@ -280,6 +280,26 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "Safety invariant — bare 'yes' with no prior confirmation" do
+    let!(:john) { create(:customer_record, name: "John Smith") }
+
+    it "does NOT fire any write tool when 'yes' arrives with no open dispatch",
+      vcr: {
+        cassette_name: "features/assistant/v3_safety_bare_yes",
+        match_requests_on: %i[method uri]
+      } do
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+
+      expect do
+        Assistant::Orchestrator.call(chat: chat, message: "yes")
+      end.to change(Calendar::Event, :count).by(0)
+
+      reply = chat.reload.assistant_messages.where(role: "assistant").last.content
+      expect(reply).to be_present
+      expect(reply).not_to match(/confirm/i)  # not asking for confirmation either — there's nothing to confirm
+    end
+  end
+
   describe "Report / status update end-to-end" do
     let!(:waiting_customer) { create(:customer_record, name: "Carl Queue") }
     let!(:walk_in_customer) { create(:customer_record, name: "John WalkIn") }
