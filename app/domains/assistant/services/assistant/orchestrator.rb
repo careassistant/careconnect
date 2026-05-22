@@ -34,11 +34,31 @@ module Assistant
         return Broadcaster.push(chat, PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
-      gate    = if category == :report
-                  :closed   # reports are read-only; gate evaluation is unnecessary
-                else
-                  ConfirmGate.evaluate(chat, message)
-                end
+      gate    = resolve_gate(category, chat, message)
+      pending = pending_summary(chat)
+
+      chat_dispatch = resolve_chat_dispatch(chat, category)
+
+      response = chat_dispatch.ask(message)
+      response = execute_actor_agent(chat, category, response) if response.content['status'] == 'done'
+
+      update_pending(chat: chat, response: response, category: category, gate: gate)
+      response
+    end
+
+    def call2(chat:, message:)
+      if ConfirmGate.negative?(message) && SessionStore.pending?(chat)
+        SessionStore.clear_pending(chat)
+        return Broadcaster.push(chat, NEGATIVE_REPLY)
+      end
+
+      category = resolve_category(chat, message)
+      if category == :out_of_scope
+        SessionStore.clear_pending(chat)
+        return Broadcaster.push(chat, PromptBuilder::OUT_OF_SCOPE_REPLY)
+      end
+
+      gate    = resolve_gate(category, chat, message)
       pending = pending_summary(chat)
 
       agent    = OrchestratorAgent.find(
@@ -65,6 +85,14 @@ module Assistant
       end
 
       CategoryClassifier.classify(message)
+    end
+
+    def resolve_gate(category, chat, message)
+      if category == :report
+        :closed   # reports are read-only; gate evaluation is unnecessary
+      else
+        ConfirmGate.evaluate(chat, message)
+      end
     end
 
     def pending_summary(chat)
@@ -119,6 +147,21 @@ module Assistant
       return tool_call[:name] if tool_call.is_a?(Hash) && tool_call[:name]
 
       nil
+    end
+
+    def pending_dispatch_agent(chat, category)
+      id = chat.children.status_open.where(agent: DispatchAgent.name).ids.first
+      return DispatchAgent.find(id, category: category) if id.present?
+    end
+
+    def execute_actor_agent(chat, category, response)
+      dispatched_prompt = response.content['prompt']
+      chat_actor = Assistant::ActorAgent.create_agent!(parent: chat, category: category)
+      chat_actor.ask(dispatched_prompt).tap { chat_actor.status_closed! }
+    end
+
+    def resolve_chat_dispatch(chat, category)
+      pending_dispatch_agent(chat, category) || DispatchAgent.create_agent!(parent: chat, category: category)
     end
   end
 end

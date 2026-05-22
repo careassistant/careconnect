@@ -22,7 +22,7 @@ module Assistant
 
     def clear_pending(chat)
       return unless pending?(chat)
-
+      chat.children.status_open.map(&:status_closed!)
       chat.update!(ai_session: chat.ai_session.except(PENDING_KEY))
     end
   end

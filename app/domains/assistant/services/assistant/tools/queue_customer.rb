@@ -33,6 +33,7 @@ module Assistant
         event = create_queue_event(customer, owner)
 
         {
+          event_id: event.id,
           customer_code: customer.code,
           provider_code: provider_id ? owner.code : nil,
           queue_position: position_of(event),

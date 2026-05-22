@@ -2,8 +2,10 @@
 
 module Assistant
   class OrchestratorAgent < RubyLLM::Agent
-    chat_model "Assistant::Chat"
-    model "deepseek-v4-pro", assume_model_exists: true
+    include BaseAgent
+
+    chat_model Chat
+    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
     inputs :category, :gate, :pending_summary
 
     instructions do

@@ -8,19 +8,21 @@ Organization.last.switch! if Rails.env.development?
 Current.account      = Account.first
 Current.organization = Organization.current
 
-@chat = Assistant::Chat.find_or_create_by!(account: Account.first)
+@chat = Assistant::Chat.status_open.find_or_create_by!(account: Account.first)
 
 def chat = @chat # rubocop:disable Style/TrivialAccessors
 
 def reset_chat
-  @chat = Assistant::Chat.find_or_create_by!(account: Account.first)
+  @chat.status_closed!
+  @chat = Assistant::Chat.status_open.find_or_create_by!(account: Account.first)
 end
 
 # NOTE: v2 router/send_message helpers removed in Task 2 of the v3 plan.
 # v3 will reintroduce a console entry point once the OrchestratorAgent lands.
 
-def chat_all_messages
-  chat.reload.assistant_messages.order(:created_at)
+def all_messages_and_tool_calls
+  chat.reload
+  chat.all_messages_and_tool_calls
 end
 
 def ask(message)
@@ -28,4 +30,9 @@ def ask(message)
     chat: chat,
     message: message
   )
+end
+
+def close_all_open_chat
+  Assistant::Chat.status_open.map(&:status_closed!)
+  reset_chat
 end

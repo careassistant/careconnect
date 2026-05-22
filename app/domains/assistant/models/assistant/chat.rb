@@ -66,7 +66,7 @@ module Assistant
         [
           m.id,
           m.assistant_chat.parent? ? nil : :SUBAGENT,
-          m.assistant_chat.agent.constantize,
+          m.assistant_chat.agent,
           m.role.to_sym,
           m.send(:extract_content), # content,
           m.assistant_tool_calls

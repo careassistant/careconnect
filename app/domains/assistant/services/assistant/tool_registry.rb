@@ -8,6 +8,7 @@ module Assistant
       customer_ops: %i[find_customer create_customer update_customer],
       session_ops: %i[
         find_customer
+        create_customer
         find_provider
         find_service
         list_queue
