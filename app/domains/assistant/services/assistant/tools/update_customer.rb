@@ -4,10 +4,10 @@ module Assistant
   module Tools
     class UpdateCustomer < RubyLLM::Tool
       description "Update an existing customer's fields. ALWAYS confirm with the user."
-      param :customer_id,
-        type: :integer,
+      param :customer_code,
+        type: :string,
         required: true,
-        desc: "Customer ID, typically returned from find_customer"
+        desc: "Customer code (e.g. C-ABC1), typically returned from find_customer"
       param :full_name, type: :string, required: false
       param :phone, type: :string, required: false
       param :email, type: :string, required: false
@@ -16,8 +16,8 @@ module Assistant
 
       def self.write? = true
 
-      def execute(customer_id:, full_name: nil, phone: nil, email: nil)
-        customer = Customer::Record.find_by(id: customer_id)
+      def execute(customer_code:, full_name: nil, phone: nil, email: nil)
+        customer = Customer::Record.find_by(code: customer_code)
         return {error: "not_found"} unless customer
 
         changed = []
@@ -39,7 +39,6 @@ module Assistant
         customer.save!
 
         {
-          id: customer.id,
           code: customer.code,
           changed_fields: changed,
           summary: summarize(customer, changed, phone, email)

@@ -3,11 +3,11 @@
 module Assistant
   module Tools
     class QueueCustomer < RubyLLM::Tool
-      description "Add a customer to the waiting queue. If provider_id is given, " \
+      description "Add a customer to the waiting queue. If provider_code is given, " \
                   "queue under that provider's line; otherwise queue in the generic line."
-      param :customer_id, type: :integer, required: true, desc: "Customer::Record id"
-      param :provider_id,
-        type: :integer,
+      param :customer_code, type: :string, required: true, desc: "Customer code (e.g. C-ABC1)"
+      param :provider_code,
+        type: :string,
         required: false,
         desc: "If provided, customer joins this provider's queue. " \
               "Omit for a generic queue entry."
@@ -16,16 +16,17 @@ module Assistant
 
       def self.write? = true
 
-      def execute(customer_id:, provider_id: nil)
-        customer = Customer::Record.find_by(id: customer_id)
+      def execute(customer_code:, provider_code: nil)
+        customer = Customer::Record.find_by(code: customer_code)
         return {error: "not_found"} unless customer
 
-        owner = resolve_owner(provider_id)
-        return {error: "provider_not_found"} if provider_id && owner.nil?
+        owner = resolve_owner(provider_code)
+        return {error: "provider_not_found"} if provider_code && owner.nil?
 
-        if (existing = existing_queued_event_for(customer, owner))
+        if (existing = existing_queued_event_for(customer))
           return {
             error: "already_queued",
+            event_code: existing.hashid,
             queue_position: position_of(existing)
           }
         end
@@ -33,9 +34,9 @@ module Assistant
         event = create_queue_event(customer, owner)
 
         {
-          event_id: event.id,
+          event_code: event.hashid,
           customer_code: customer.code,
-          provider_code: provider_id ? owner.code : nil,
+          provider_code: provider_code ? owner.code : nil,
           queue_position: position_of(event),
           summary: "#{customer.full_name} queued at position #{position_of(event)}"
         }.compact
@@ -43,23 +44,19 @@ module Assistant
 
       private
 
-      def resolve_owner(provider_id)
-        return Organization.current unless provider_id
+      def resolve_owner(provider_code)
+        return Organization.current unless provider_code
 
-        Provider::Profile.find_by(id: provider_id)
+        Provider::Profile.find_by(code: provider_code)
       end
 
-      def existing_queued_event_for(customer, owner)
+      def existing_queued_event_for(customer)
         Calendar::Event.status_upcoming
-          .where(customer: customer, owner: owner)
+          .where(customer: customer)
           .order(:starts_at)
           .first
       end
 
-      # Queue entries are owned by either a specific Provider::Profile (when
-      # provider_id is given) or the current Organization for a generic queue
-      # entry. Saved with context: :queue to engage queue-specific validations
-      # and skip schedule-availability checks.
       def create_queue_event(customer, owner)
         event = Calendar::Event.new(
           customer: customer,

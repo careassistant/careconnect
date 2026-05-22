@@ -7,14 +7,14 @@ module Assistant
                   "Use after queue_customer when the chosen provider is available. " \
                   "Returns event_code, order_code, summary."
 
-      param :event_id,
-        type: :integer,
+      param :event_code,
+        type: :string,
         required: true,
-        desc: "id of the :upcoming Calendar::Event to promote"
-      param :provider_id,
-        type: :integer,
+        desc: "code of the :upcoming Calendar::Event to promote (e.g. Qabc123)"
+      param :provider_code,
+        type: :string,
         required: true,
-        desc: "provider who will serve this session (may differ from queue's original owner)"
+        desc: "code of the provider who will serve this session (e.g. PABC1)"
       param :service_codes,
         type: :array,
         required: true,
@@ -23,14 +23,15 @@ module Assistant
       def self.read?  = false
       def self.write? = true
 
-      def execute(event_id:, provider_id:, service_codes:)
-        event = Calendar::Event.find_by(id: event_id)
+      def execute(event_code:, provider_code:, service_codes:)
+        event = find_event(event_code)
         return {error: "not_found"} unless event
+
         unless event.status.to_s == "upcoming"
           return {error: "not_queued", current_status: event.status.to_s}
         end
 
-        provider = Provider::Profile.find_by(id: provider_id)
+        provider = Provider::Profile.find_by(code: provider_code)
         return {error: "provider_not_found"} unless provider
 
         services = Catalog::Service.where(code: service_codes)
@@ -46,7 +47,6 @@ module Assistant
         )
 
         {
-          event_id: result[:event].id,
           event_code: result[:event].hashid,
           order_code: result[:order].hashid,
           summary: "Session #{result[:event].hashid} started: " \
@@ -56,6 +56,13 @@ module Assistant
       end
 
       private
+
+      def find_event(event_code)
+        result = Calendar::Event.find_by_hashid(event_code)
+        result.is_a?(Array) ? nil : result
+      rescue ActiveRecord::RecordNotFound, ArgumentError
+        nil
+      end
 
       def busy_event_for(provider, exclude:)
         Calendar::Event.status_in_session

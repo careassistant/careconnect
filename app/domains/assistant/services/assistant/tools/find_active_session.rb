@@ -4,22 +4,21 @@ module Assistant
   module Tools
     class FindActiveSession < RubyLLM::Tool
       description "Return the customer's active in-session event, if any. " \
-                  "Use before finish_session to look up the event_id."
-      param :customer_id, type: :integer, required: true
+                  "Use before finish_session to look up the event_code."
+      param :customer_code, type: :string, required: true, desc: "Customer code (e.g. C-ABC1)"
 
       def self.read? = true
 
       def self.write? = false
 
-      def execute(customer_id:)
-        customer = Customer::Record.find_by(id: customer_id)
+      def execute(customer_code:)
+        customer = Customer::Record.find_by(code: customer_code)
         return {error: "customer_not_found"} unless customer
 
         event = Calendar::Event.status_in_session.where(customer: customer).first
         return {error: "no_active_session"} unless event
 
         {
-          event_id: event.id,
           event_code: event.hashid,
           provider_code: event.owner.respond_to?(:code) ? event.owner.code : nil,
           provider_name: event.owner.respond_to?(:full_name) ? event.owner.full_name : nil,

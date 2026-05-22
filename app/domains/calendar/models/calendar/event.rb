@@ -260,6 +260,7 @@ module Calendar
 
     def event_id = hashid
     def queue_id = hashid
+    def code = hashid
 
     def organizer
       return nil unless owner.respond_to?(:full_name)

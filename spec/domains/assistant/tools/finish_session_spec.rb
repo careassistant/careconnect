@@ -18,34 +18,32 @@ RSpec.describe Assistant::Tools::FinishSession do
       queued.queue_with_details(title: Customer.t(:appointment, name: customer.full_name))
       queued.save!(context: :queue)
       Assistant::SessionOrchestrator.start_from_queue!(
-        event: queued,
-        provider: provider,
-        services: [service]
+        event: queued, provider: provider, services: [service]
       )
     end
 
     it "transitions the event to :occured" do
       event = session[:event]
-      described_class.new.execute(event_id: event.id)
+      described_class.new.execute(event_code: event.hashid)
       expect(event.reload.status.to_s).to eq("occured")
     end
 
     it "returns event_code, order_code, summary" do
       event  = session[:event]
-      result = described_class.new.execute(event_id: event.id)
+      result = described_class.new.execute(event_code: event.hashid)
       expect(result[:event_code]).to eq(event.hashid)
       expect(result[:summary]).to match(/finished|closed/i)
     end
 
-    it "returns not_found for unknown event_id" do
-      result = described_class.new.execute(event_id: 0)
+    it "returns not_found for unknown event_code" do
+      result = described_class.new.execute(event_code: "QINVALID")
       expect(result).to include(error: "not_found")
     end
 
     it "returns not_in_session when event is not in_session" do
       event  = session[:event]
       event.update!(status: :upcoming)
-      result = described_class.new.execute(event_id: event.id)
+      result = described_class.new.execute(event_code: event.hashid)
       expect(result).to include(error: "not_in_session")
       expect(result[:current_status]).to eq("upcoming")
     end

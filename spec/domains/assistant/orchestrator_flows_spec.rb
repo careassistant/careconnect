@@ -21,11 +21,9 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       # On replay, the LLM emits start_queued_session with the event_id it saw
       # at recording time; map any Calendar::Event lookup to the queue event
       # that queue_customer just created in this run.
-      allow(Calendar::Event).to receive(:find_by).and_wrap_original do |orig, **args|
-        next orig.call(**args) if args[:id].blank?
-
+      allow(Calendar::Event).to receive(:find_by_hashid).and_wrap_original do |orig, code|
         Calendar::Event.status_upcoming.where(customer: john).order(:created_at).last ||
-          orig.call(**args)
+          orig.call(code)
       end
 
       Assistant::Orchestrator.call(chat: chat, message: "walk-in John with Alice for haircut")
@@ -64,10 +62,10 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       # customer_id / provider_id present at recording time. On replay those
       # AR ids differ, so map any lookup back to the records this spec creates.
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? john : orig.call(**args)
+        args[:code].present? ? john : orig.call(**args)
       end
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? alice : orig.call(**args)
+        args[:code].present? ? alice : orig.call(**args)
       end
 
       Assistant::Orchestrator.call(chat: chat, message: "walk-in John with Alice for haircut")
@@ -101,10 +99,10 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         match_requests_on: %i[method uri]
       } do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? carl : orig.call(**args)
+        args[:code].present? ? carl : orig.call(**args)
       end
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? alice : orig.call(**args)
+        args[:code].present? ? alice : orig.call(**args)
       end
 
       Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
@@ -141,14 +139,12 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         match_requests_on: %i[method uri]
       } do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? john : orig.call(**args)
+        args[:code].present? ? john : orig.call(**args)
       end
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? alice : orig.call(**args)
+        args[:code].present? ? alice : orig.call(**args)
       end
-      allow(Calendar::Event).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? queued_event : orig.call(**args)
-      end
+      allow(Calendar::Event).to receive(:find_by_hashid).and_return(queued_event)
 
       Assistant::Orchestrator.call(chat: chat, message: "start session for John with Alice for haircut")
       expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
@@ -182,14 +178,12 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         match_requests_on: %i[method uri]
       } do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? john : orig.call(**args)
+        args[:code].present? ? john : orig.call(**args)
       end
-      # The LLM emits finish_session with the event_id it saw at recording
-      # time (via find_active_session); on replay that id is stale, so map any
+      # The LLM emits finish_session with the event_code it saw at recording
+      # time (via find_active_session); on replay that code is stale, so map any
       # Calendar::Event lookup to the in-session event this spec set up.
-      allow(Calendar::Event).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? session[:event] : orig.call(**args)
-      end
+      allow(Calendar::Event).to receive(:find_by_hashid).and_return(session[:event])
 
       Assistant::Orchestrator.call(chat: chat, message: "finish John's session")
       expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
@@ -227,7 +221,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         match_requests_on: %i[method uri]
       } do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? john : orig.call(**args)
+        args[:code].present? ? john : orig.call(**args)
       end
 
       Assistant::Orchestrator.call(chat: chat, message: "is John still in session?")
@@ -289,7 +283,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         match_requests_on: %i[method uri]
       } do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? carl : orig.call(**args)
+        args[:code].present? ? carl : orig.call(**args)
       end
 
       Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
@@ -315,7 +309,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         match_requests_on: %i[method uri]
       } do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? carl : orig.call(**args)
+        args[:code].present? ? carl : orig.call(**args)
       end
 
       whitelist_captured = nil
@@ -388,7 +382,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         match_requests_on: %i[method uri]
       } do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? carl : orig.call(**args)
+        args[:code].present? ? carl : orig.call(**args)
       end
 
       Assistant::Orchestrator.call(chat: chat, message: "queue Carl")

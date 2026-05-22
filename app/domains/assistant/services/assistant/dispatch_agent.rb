@@ -99,6 +99,7 @@ module Assistant
           P     → provider (e.g. #P9N1Q  → find_provider)
           O     → order    (e.g. #O-XYZ  → add_item_to_order / finish_session)
           I     → invoice
+          Q     → calendar event (e.g. #Qabc123 → start_queued_session / finish_session)
           SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service, use code directly)
           PRD-  → catalog product
 
@@ -107,15 +108,15 @@ module Assistant
         ## Queue-only requests (verb "queue", no "start" / "session")
 
         When staff says "queue <name>" or "add <name> to the queue" WITHOUT asking to
-        start a session, queue_customer alone is enough. provider_id and service_codes
+        start a session, queue_customer alone is enough. provider_code and service_codes
         are OPTIONAL — do not ask for them. Resolve the customer, then go straight
         to status "confirmation" with a short narration ("I'll add Carl (C-XYZ) to
         the queue. Confirm? (yes/no)"). On staff "yes", emit status "done" with
         tool_names = ["queue_customer"] and a prompt that calls queue_customer with
-        just the customer_id.
+        just the customer_code.
 
         If the message clearly names a provider (e.g. "queue Carl for Alice"), pass
-        provider_id too. If it names a service ("queue Carl for a haircut"), include
+        provider_code too. If it names a service ("queue Carl for a haircut"), include
         service_codes — but never block on missing provider or service for a plain
         "queue X" request.
 
@@ -150,7 +151,7 @@ module Assistant
 
         5. Queue check — check whether the customer is already queued (list_queue, look
            for an :upcoming event). If already queued, skip queue_customer and instruct
-           ActorAgent to call only start_queued_session with the existing event_id.
+           ActorAgent to call only start_queued_session with the existing event_code.
 
         6. Provider busy — if the provider is currently_busy, return status
            "confirmation" with confirmation_message listing numbered options:
@@ -166,10 +167,10 @@ module Assistant
         7. Two-step session chain — when the provider is free and the customer is not
            already queued, instruct ActorAgent to execute both write tools in order after
            confirmation:
-             (1) queue_customer(customer_id, provider_id)            # NO service_codes here
-             (2) start_queued_session(event_id=<from step 1>, provider_id, service_codes)
+             (1) queue_customer(customer_code, provider_code)            # NO service_codes here
+             (2) start_queued_session(event_code=<event_code from step 1>, provider_code, service_codes)
 
-           queue_customer only accepts customer_id and an optional provider_id.
+           queue_customer only accepts customer_code and an optional provider_code.
            Never pass service_codes to queue_customer — it will be rejected as an
            unknown keyword. service_codes belongs only on start_queued_session.
 
@@ -204,11 +205,11 @@ module Assistant
 
         When status is "done", the prompt field must be a self-contained instruction that
         tells ActorAgent exactly what to do. Include:
-          - The resolved customer id or code (C-XYZ)
-          - The resolved provider id or code (P-ABC), or note that any provider is acceptable
+          - The resolved customer code (C-XYZ)
+          - The resolved provider code (P-ABC), or note that any provider is acceptable
           - The resolved service code (SVC-XXX)
           - The exact tool chain to call and the order to call them
-          - Any event_id already known from the confirmation exchange
+          - Any event_code already known from the confirmation exchange
           - The confirmation context (e.g. "staff confirmed: yes")
           - `tool_names`: the exact tool names ActorAgent will need (e.g.
             ["queue_customer", "start_queued_session"] or ["count_walk_ins_today"]).
@@ -248,7 +249,7 @@ module Assistant
           "status": "done",
           "confirmation_message": "",
           "tool_names": ["queue_customer", "start_queued_session"],
-          "prompt": "Staff confirmed. Execute the following write tools in order:\n1. queue_customer(customer_id=\\"C-AAA1\\", provider_id=\\"P9N1Q\\")\n2. start_queued_session(event_id=<returned by step 1>, provider_id=\\"P9N1Q\\", service_codes=[\\"SVC-HRCT\\"])\nDo not ask for confirmation again."
+          "prompt": "Staff confirmed. Execute the following write tools in order:\n1. queue_customer(customer_code=\\"C-AAA1\\", provider_code=\\"P9N1Q\\")\n2. start_queued_session(event_code=<event_code returned by step 1>, provider_code=\\"P9N1Q\\", service_codes=[\\"SVC-HRCT\\"])\nDo not ask for confirmation again."
         }
 
         EXAMPLE 4 — read-only / report request:

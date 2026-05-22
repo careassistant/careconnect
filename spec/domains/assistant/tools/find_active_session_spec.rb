@@ -12,11 +12,11 @@ RSpec.describe Assistant::Tools::FindActiveSession do
   describe "#execute" do
     let!(:john) { create(:customer_record, name: "John Smith") }
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
-    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:haircut) { create(:catalog_service, code: "SVC-HAIRCUT", name: "Haircut") }
 
     context "with no active session" do
       it "returns no_active_session error" do
-        result = described_class.new.execute(customer_id: john.id)
+        result = described_class.new.execute(customer_code: john.code)
         expect(result).to include(error: "no_active_session")
       end
     end
@@ -31,24 +31,24 @@ RSpec.describe Assistant::Tools::FindActiveSession do
         )
       end
 
-      it "returns event_id, event_code, provider info, started_at" do
-        result = described_class.new.execute(customer_id: john.id)
-        expect(result[:event_id]).to eq(session[:event].id)
+      it "returns event_code, provider info, started_at — no event_id" do
+        result = described_class.new.execute(customer_code: john.code)
         expect(result[:event_code]).to eq(session[:event].hashid)
         expect(result[:provider_name]).to eq("Alice Cruz")
         expect(result[:provider_code]).to eq(alice.code)
         expect(result[:started_at]).to be_present
+        expect(result).not_to have_key(:event_id)
       end
 
       it "does not return :error key on success" do
-        result = described_class.new.execute(customer_id: john.id)
+        result = described_class.new.execute(customer_code: john.code)
         expect(result).not_to have_key(:error)
       end
     end
 
-    context "with unknown customer_id" do
+    context "with unknown customer_code" do
       it "returns customer_not_found" do
-        result = described_class.new.execute(customer_id: 0)
+        result = described_class.new.execute(customer_code: "CZZZZZ")
         expect(result).to include(error: "customer_not_found")
       end
     end

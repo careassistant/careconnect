@@ -14,7 +14,7 @@ RSpec.describe Assistant::Tools::QueueCustomer do
 
     it "creates an upcoming Calendar::Event for the customer" do
       expect do
-        described_class.new.execute(customer_id: carl.id)
+        described_class.new.execute(customer_code: carl.code)
       end.to change(Calendar::Event, :count).by(1)
 
       created = Calendar::Event.order(:created_at).last
@@ -22,49 +22,49 @@ RSpec.describe Assistant::Tools::QueueCustomer do
       expect(created.status.to_s).to eq("upcoming")
     end
 
-    it "returns the customer code + queue_position + summary" do
-      result = described_class.new.execute(customer_id: carl.id)
+    it "returns event_code, customer_code, queue_position, summary" do
+      result = described_class.new.execute(customer_code: carl.code)
+      expect(result[:event_code]).to be_present
       expect(result[:customer_code]).to eq(carl.code)
       expect(result[:queue_position]).to be_a(Integer)
       expect(result[:queue_position]).to be >= 1
       expect(result[:summary]).to match(/Carl Queue/)
     end
 
-    it "returns already_queued when the customer is already in queue" do
-      described_class.new.execute(customer_id: carl.id)
-      result = described_class.new.execute(customer_id: carl.id)
+    it "returns already_queued with event_code when the customer is already in queue" do
+      described_class.new.execute(customer_code: carl.code)
+      result = described_class.new.execute(customer_code: carl.code)
       expect(result).to include(error: "already_queued")
+      expect(result[:event_code]).to be_present
       expect(result[:queue_position]).to be_a(Integer)
     end
 
-    it "returns not_found for unknown customer_id" do
-      result = described_class.new.execute(customer_id: 0)
+    it "returns not_found for unknown customer_code" do
+      result = described_class.new.execute(customer_code: "CZZZZZ")
       expect(result).to include(error: "not_found")
     end
 
-    context "with provider_id" do
-      let!(:carl) { create(:customer_record, name: "Carl Queue") }
+    context "with provider_code" do
       let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
-      let!(:bob) { create(:provider_profile, name: "Bob Tan") }
 
       it "queues the customer with the provider as owner" do
-        described_class.new.execute(customer_id: carl.id, provider_id: alice.id)
+        described_class.new.execute(customer_code: carl.code, provider_code: alice.code)
         expect(Calendar::Event.order(:created_at).last.owner).to eq(alice)
       end
 
       it "returns the provider_code in the payload" do
-        result = described_class.new.execute(customer_id: carl.id, provider_id: alice.id)
+        result = described_class.new.execute(customer_code: carl.code, provider_code: alice.code)
         expect(result[:provider_code]).to eq(alice.code)
       end
 
-      it "returns provider_not_found when provider_id is invalid" do
-        result = described_class.new.execute(customer_id: carl.id, provider_id: 0)
+      it "returns provider_not_found when provider_code is invalid" do
+        result = described_class.new.execute(customer_code: carl.code, provider_code: "PZZZZZ")
         expect(result).to include(error: "provider_not_found")
       end
 
       it "blocks duplicate queueing under the SAME provider" do
-        described_class.new.execute(customer_id: carl.id, provider_id: alice.id)
-        result = described_class.new.execute(customer_id: carl.id, provider_id: alice.id)
+        described_class.new.execute(customer_code: carl.code, provider_code: alice.code)
+        result = described_class.new.execute(customer_code: carl.code, provider_code: alice.code)
         expect(result).to include(error: "already_queued")
       end
     end

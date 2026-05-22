@@ -4,14 +4,14 @@ module Assistant
   module Tools
     class FinishSession < RubyLLM::Tool
       description "Mark an in-progress session as completed and close its order."
-      param :event_id, type: :integer, required: true
+      param :event_code, type: :string, required: true, desc: "Calendar::Event code (e.g. Qabc123)"
 
       def self.read? = false
 
       def self.write? = true
 
-      def execute(event_id:)
-        event = Calendar::Event.find_by(id: event_id)
+      def execute(event_code:)
+        event = find_event(event_code)
         return {error: "not_found"} unless event
 
         unless event.status.to_s == "in_session"
@@ -29,6 +29,15 @@ module Assistant
           summary: "Session #{finished_event.hashid} finished" \
                    "#{finished_order ? ", order #{finished_order.hashid} closed" : ""}"
         }.compact
+      end
+
+      private
+
+      def find_event(event_code)
+        result = Calendar::Event.find_by_hashid(event_code)
+        result.is_a?(Array) ? nil : result
+      rescue ActiveRecord::RecordNotFound, Hashids::InputError
+        nil
       end
     end
   end

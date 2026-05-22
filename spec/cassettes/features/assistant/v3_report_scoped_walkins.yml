@@ -38,7 +38,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 22 May 2026 10:01:42 GMT
+      - Fri, 22 May 2026 12:42:24 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -46,50 +46,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e4f22-33f8-7804-8004-a79f858af1af'
+      - '019e4fb5-52d1-7707-b953-7a927ecbc648'
       X-Kong-Request-Id:
-      - '019e4f22-33f8-7804-8004-a79f858af1af'
+      - '019e4fb5-52d1-7707-b953-7a927ecbc648'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3997544'
+      - '3998309'
       X-Ratelimit-Tokens-Query-Cost:
       - '243'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3997'
+      - '3998'
       X-Envoy-Upstream-Service-Time:
-      - '339'
+      - '525'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '340'
+      - '526'
       X-Kong-Proxy-Latency:
-      - '11'
-      Set-Cookie:
-      - __cf_bm=rEwWBgd2JYQbOMBpCld8y.vNEZNN_W_gWIDCIwpM3hU-1779444102.0118673-1.0.1.1-DrkkZBc3NBOSXWkfPbwbwG7hOEHN8.X8kSyxZIZvFcxlSVXM91DolYFoDNElx057TifEq3A9q727SgChEzUEaL8aJbhGn9CmZzskmXhQWKlep0i7bExgHFEuE3RG1iIT;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 22
-        May 2026 10:31:42 GMT
-      - _cfuvid=mDeb97jA55NHP_XLBqzTXiYh4.DVCXxry75LZ9oDYw8-1779444102.0118673-1.0.1.1-esCXCWWR9dZDvR4qA4EBjOEGDMgXa1P_xvB0IDj2kyQ;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
+      - '8'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=J.1H_fvgCW1c3SY.awpNSuPb_ZbBN2qndOlXtVrQ7m8-1779453743.6970098-1.0.1.1-v7qFvIeAGGPczgxLwXVCKAg04rB_tDyi936tfC.U1J6v2VV8pRHYIDTI.jOwsVnFyjA.staVVcFQ8xzZr_WGMY0TZOMNrCOOowrDzuG78CN0RhnTsir42OumwtfpJCiv;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 22
+        May 2026 13:12:24 GMT
+      - _cfuvid=0r2FIxudkFEYTnaNlzwXR429f.tqp9TfD_BhWai4J9E-1779453743.6970098-1.0.1.1-2y_Fyy_q_1FpIY25nEJxQBhEDmkBRGdCKnggV2raZtI;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - 9ffafb259d0b84a9-HKG
+      - 9ffbe68a1ff4fecf-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"be69fa1f4967457eaf7aa92e16097e1d","created":1779444102,"model":"mistral-small-latest","usage":{"prompt_tokens":236,"total_tokens":243,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+      string: '{"id":"b71a731e3e0148729d6e6bb92ffcf8e3","created":1779453743,"model":"mistral-small-latest","usage":{"prompt_tokens":236,"total_tokens":243,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
         \"report\"}"}}]}'
-  recorded_at: Fri, 22 May 2026 10:01:42 GMT
+  recorded_at: Fri, 22 May 2026 12:42:24 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -133,41 +133,49 @@ http_interactions:
         the staff has confirmed (or the request is read-only).\n                   Set
         prompt to the full ActorAgent instruction (see below). Leave confirmation_message
         empty.\n\n## Tool catalog\n\nActorAgent can call any of these tools when you
-        name them in `tool_names`:\n\n  find_customer            — read  — Look up
-        a customer by name/code/phone/email\n  find_provider            — read  —
-        Look up a provider by name or P-code\n  find_service             — read  —
-        Resolve a service name to a SVC-code\n  list_queue               — read  —
-        List upcoming queued sessions\n  list_available_providers — read  — Providers
-        who are not currently in session\n  find_active_session      — read  — Look
-        up an in-session event for a customer\n  count_walk_ins_today     — read  —
-        Count of walk-in sessions today\n  count_new_customers_today — read — Count
-        of customers created today\n  orders_summary_today     — read  — Revenue summary
-        for today\n  create_customer          — write — Create a new customer record\n  update_customer          —
-        write — Update an existing customer record\n  queue_customer           — write
-        — Add a customer to the queue\n  start_queued_session     — write — Promote
-        a queued customer to in_session\n  finish_session           — write — Close
-        an in-session event\n  add_item_to_order        — write — Add a service or
-        product to an existing order\n\n## What requires confirmation\n\nWrite tools
-        require confirmation before you set status \"done\":\n  create_customer, update_customer,
-        queue_customer,\n  start_queued_session, finish_session, add_item_to_order\n\nRead
-        tools (find_*, list_*, count_*, orders_summary_today) and report requests\nrequire
-        no confirmation — set status \"done\" immediately.\n\n## Code identification\n\nCodes
-        in a message are prefixed with #. Strip the # to get the raw code.\nIdentify
-        the entity type by the code prefix:\n  C     → customer (e.g. #C9Q3X  → find_customer)\n  P     →
-        provider (e.g. #P9N1Q  → find_provider)\n  O     → order    (e.g. #O-XYZ  →
-        add_item_to_order / finish_session)\n  I     → invoice\n  SVC-  → catalog
-        service (e.g. #SVC-HRCT → skip find_service, use code directly)\n  PRD-  →
-        catalog product\n\nNever confuse a provider code (P…) for a customer code
-        (C…) or vice versa.\n\n## Queue-only requests (verb \"queue\", no \"start\"
-        / \"session\")\n\nWhen staff says \"queue <name>\" or \"add <name> to the
-        queue\" WITHOUT asking to\nstart a session, queue_customer alone is enough.
-        provider_id and service_codes\nare OPTIONAL — do not ask for them. Resolve
-        the customer, then go straight\nto status \"confirmation\" with a short narration
-        (\"I''ll add Carl (C-XYZ) to\nthe queue. Confirm? (yes/no)\"). On staff \"yes\",
-        emit status \"done\" with\ntool_names = [\"queue_customer\"] and a prompt
-        that calls queue_customer with\njust the customer_id.\n\nIf the message clearly
-        names a provider (e.g. \"queue Carl for Alice\"), pass\nprovider_id too. If
-        it names a service (\"queue Carl for a haircut\"), include\nservice_codes
+        name them in `tool_names`:\n\n  count_new_customers_today — read  — Count
+        customers created today vs 7-day rolling average. Helps spot trends.\n  count_walk_ins_today      —
+        read  — Count walk-in sessions started today. Returns total + hourly breakdown.\n  find_active_session       —
+        read  — Return the customer''s active in-session event, if any. Use before
+        finish_session to look up the event_code.\n  find_customer             — read  —
+        Look up customers by name, code, or phone. Returns up to 5 matches.\n  find_provider             —
+        read  — Look up providers by name or code. Returns availability status.\n  find_service              —
+        read  — Look up bookable services by name. Returns price details.\n  list_available_providers  —
+        read  — List providers who are currently available (not in a session). Returns
+        up to 5. Use when no provider is named in a walk-in request.\n  list_queue                —
+        read  — List customers currently waiting in queue with wait times.\n  orders_summary_today      —
+        read  — Today''s order count, completion rate, and revenue.\n  add_item_to_order         —
+        write — Add services and/or products to an existing order. Pass the order
+        code (e.g. O-abc123) with at least one of service_codes or product_codes.\n  create_customer           —
+        write — Create a new customer. ALWAYS confirm with the user before calling.\n  finish_session            —
+        write — Mark an in-progress session as completed and close its order.\n  queue_customer            —
+        write — Add a customer to the waiting queue. If provider_code is given, queue
+        under that provider''s line; otherwise queue in the generic line.\n  start_queued_session      —
+        write — Promote a queued (:upcoming) Calendar::Event to :in_session. Use after
+        queue_customer when the chosen provider is available. Returns event_code,
+        order_code, summary.\n  update_customer           — write — Update an existing
+        customer''s fields. ALWAYS confirm with the user.\n\n## What requires confirmation\n\nWrite
+        tools require confirmation before you set status \"done\":\n  create_customer,
+        update_customer, queue_customer,\n  start_queued_session, finish_session,
+        add_item_to_order\n\nRead tools (find_*, list_*, count_*, orders_summary_today)
+        and report requests\nrequire no confirmation — set status \"done\" immediately.\n\n##
+        Code identification\n\nCodes in a message are prefixed with #. Strip the #
+        to get the raw code.\nIdentify the entity type by the code prefix:\n  C     →
+        customer (e.g. #C9Q3X  → find_customer)\n  P     → provider (e.g. #P9N1Q  →
+        find_provider)\n  O     → order    (e.g. #O-XYZ  → add_item_to_order / finish_session)\n  I     →
+        invoice\n  Q     → calendar event (e.g. #Qabc123 → start_queued_session /
+        finish_session)\n  SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service,
+        use code directly)\n  PRD-  → catalog product\n\nNever confuse a provider
+        code (P…) for a customer code (C…) or vice versa.\n\n## Queue-only requests
+        (verb \"queue\", no \"start\" / \"session\")\n\nWhen staff says \"queue <name>\"
+        or \"add <name> to the queue\" WITHOUT asking to\nstart a session, queue_customer
+        alone is enough. provider_code and service_codes\nare OPTIONAL — do not ask
+        for them. Resolve the customer, then go straight\nto status \"confirmation\"
+        with a short narration (\"I''ll add Carl (C-XYZ) to\nthe queue. Confirm? (yes/no)\").
+        On staff \"yes\", emit status \"done\" with\ntool_names = [\"queue_customer\"]
+        and a prompt that calls queue_customer with\njust the customer_code.\n\nIf
+        the message clearly names a provider (e.g. \"queue Carl for Alice\"), pass\nprovider_code
+        too. If it names a service (\"queue Carl for a haircut\"), include\nservice_codes
         — but never block on missing provider or service for a plain\n\"queue X\"
         request.\n\n## Session start rules (verify all before building the prompt)\n\nWhen
         staff requests a session start, apply these rules in order:\n\n1. Grammar
@@ -193,7 +201,7 @@ http_interactions:
         service name (set status \"pending\") before\n   proceeding.\n\n5. Queue check
         — check whether the customer is already queued (list_queue, look\n   for an
         :upcoming event). If already queued, skip queue_customer and instruct\n   ActorAgent
-        to call only start_queued_session with the existing event_id.\n\n6. Provider
+        to call only start_queued_session with the existing event_code.\n\n6. Provider
         busy — if the provider is currently_busy, return status\n   \"confirmation\"
         with confirmation_message listing numbered options:\n     (1) queue for the
         named provider anyway\n     (2) queue for the next available provider\n     (3)
@@ -204,35 +212,35 @@ http_interactions:
         tool_names should be [\"queue_customer\"] for options 1 and 2.\n\n7. Two-step
         session chain — when the provider is free and the customer is not\n   already
         queued, instruct ActorAgent to execute both write tools in order after\n   confirmation:\n     (1)
-        queue_customer(customer_id, provider_id)            # NO service_codes here\n     (2)
-        start_queued_session(event_id=<from step 1>, provider_id, service_codes)\n\n   queue_customer
-        only accepts customer_id and an optional provider_id.\n   Never pass service_codes
-        to queue_customer — it will be rejected as an\n   unknown keyword. service_codes
-        belongs only on start_queued_session.\n\n## Reports / status\n\nA request
-        is a report when it contains words like \"report\", \"status update\",\n\"summary\",
-        \"how''s today going\", or a scoped data question (walk-ins, revenue,\nqueue
-        length, new customers). Report requests are read-only — set status \"done\"\nimmediately,
-        no confirmation step.\n\nFor a FULL report (open-ended summary or \"how''s
-        today going\"):\n  The prompt must instruct ActorAgent to call all four read
-        tools in any order:\n    list_queue, count_walk_ins_today, count_new_customers_today,
-        orders_summary_today\n  Then narrate in 3–5 lines: queue length + walk-ins
-        + new customer trend + revenue.\n  Always use the literal phrase \"new customer\"
-        or \"new customers\" (no hyphen)\n  when narrating the new-customer bucket.
-        If count_new_customers_today returns\n  example names, mention at least one
-        by name (e.g. \"Fresh Today, CV4WB\"). Use\n  codes (C-XYZ, P-ABC) where relevant.
-        Include \"as of HH:MM\" when freshness\n  matters.\n\nFor a SCOPED question
-        (e.g. \"how many walk-ins?\", \"what''s our revenue today?\"):\n  The prompt
-        must instruct ActorAgent to call only the single relevant tool and\n  narrate
+        queue_customer(customer_code, provider_code)            # NO service_codes
+        here\n     (2) start_queued_session(event_code=<event_code from step 1>, provider_code,
+        service_codes)\n\n   queue_customer only accepts customer_code and an optional
+        provider_code.\n   Never pass service_codes to queue_customer — it will be
+        rejected as an\n   unknown keyword. service_codes belongs only on start_queued_session.\n\n##
+        Reports / status\n\nA request is a report when it contains words like \"report\",
+        \"status update\",\n\"summary\", \"how''s today going\", or a scoped data
+        question (walk-ins, revenue,\nqueue length, new customers). Report requests
+        are read-only — set status \"done\"\nimmediately, no confirmation step.\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"):\n  The prompt
+        must instruct ActorAgent to call all four read tools in any order:\n    list_queue,
+        count_walk_ins_today, count_new_customers_today, orders_summary_today\n  Then
+        narrate in 3–5 lines: queue length + walk-ins + new customer trend + revenue.\n  Always
+        use the literal phrase \"new customer\" or \"new customers\" (no hyphen)\n  when
+        narrating the new-customer bucket. If count_new_customers_today returns\n  example
+        names, mention at least one by name (e.g. \"Fresh Today, CV4WB\"). Use\n  codes
+        (C-XYZ, P-ABC) where relevant. Include \"as of HH:MM\" when freshness\n  matters.\n\nFor
+        a SCOPED question (e.g. \"how many walk-ins?\", \"what''s our revenue today?\"):\n  The
+        prompt must instruct ActorAgent to call only the single relevant tool and\n  narrate
         the answer concisely in one or two sentences. Include \"as of HH:MM\"\n  when
         the staff might wonder how fresh the data is.\n\n## Out-of-scope requests\n\nIf
         the request involves deletion, payment capture, exports, or refunds, set\nstatus
         \"pending\" and explain what you CAN help with. Do not build a prompt.\n\n##
         Building the ActorAgent prompt (status \"done\")\n\nWhen status is \"done\",
         the prompt field must be a self-contained instruction that\ntells ActorAgent
-        exactly what to do. Include:\n  - The resolved customer id or code (C-XYZ)\n  -
-        The resolved provider id or code (P-ABC), or note that any provider is acceptable\n  -
+        exactly what to do. Include:\n  - The resolved customer code (C-XYZ)\n  -
+        The resolved provider code (P-ABC), or note that any provider is acceptable\n  -
         The resolved service code (SVC-XXX)\n  - The exact tool chain to call and
-        the order to call them\n  - Any event_id already known from the confirmation
+        the order to call them\n  - Any event_code already known from the confirmation
         exchange\n  - The confirmation context (e.g. \"staff confirmed: yes\")\n  -
         `tool_names`: the exact tool names ActorAgent will need (e.g.\n    [\"queue_customer\",
         \"start_queued_session\"] or [\"count_walk_ins_today\"]).\n    Only include
@@ -252,9 +260,9 @@ http_interactions:
         session off straight away. Confirm? (yes/no)\",\n  \"prompt\": \"\"\n}\n\nEXAMPLE
         3 — staff confirmed, emit ActorAgent prompt:\nOutput:\n{\n  \"status\": \"done\",\n  \"confirmation_message\":
         \"\",\n  \"tool_names\": [\"queue_customer\", \"start_queued_session\"],\n  \"prompt\":
-        \"Staff confirmed. Execute the following write tools in order:\n1. queue_customer(customer_id=\\\"C-AAA1\\\",
-        provider_id=\\\"P9N1Q\\\")\n2. start_queued_session(event_id=<returned by
-        step 1>, provider_id=\\\"P9N1Q\\\", service_codes=[\\\"SVC-HRCT\\\"])\nDo
+        \"Staff confirmed. Execute the following write tools in order:\n1. queue_customer(customer_code=\\\"C-AAA1\\\",
+        provider_code=\\\"P9N1Q\\\")\n2. start_queued_session(event_code=<event_code
+        returned by step 1>, provider_code=\\\"P9N1Q\\\", service_codes=[\\\"SVC-HRCT\\\"])\nDo
         not ask for confirmation again.\"\n}\n\nEXAMPLE 4 — read-only / report request:\nInput:
         how many walk-ins today?\nOutput:\n{\n  \"status\": \"done\",\n  \"confirmation_message\":
         \"\",\n  \"tool_names\": [\"count_walk_ins_today\"],\n  \"prompt\": \"Staff
@@ -306,7 +314,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Fri, 22 May 2026 10:01:43 GMT
+      - Fri, 22 May 2026 12:42:25 GMT
       Server:
       - elb
       Vary:
@@ -314,7 +322,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 4039b0becea4014cc6cce2403aa93277
+      - 917090cd29a783c17952f9794b016531
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -322,16 +330,539 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 bb08c3325558ddc81787c0306549e226.cloudfront.net (CloudFront)
+      - 1.1 21b611bc8ef25dd79a83f4d7f748d4b8.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - HKG54-P1
+      - LAX54-P9
       X-Amz-Cf-Id:
-      - QVeYVIMakT65XGIr64VS35aesFdXgehf11_kGNIl2tOxhOVokCp3qA==
+      - PpDzOWhXb1nDUSRWWAv6AG8BSYjwHCrhY40plIKs-rclZnDC1zTghQ==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6ImJkOTdiZGNlLThhMjEtNGUyMS05NDEyLWZhYTNlZDI1YmYxNSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3Nzk0NDQxMDMsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwiZG9uZVwiLFxuICBcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6IFwiXCIsXG4gIFwidG9vbF9uYW1lc1wiOiBbXCJjb3VudF93YWxrX2luc190b2RheVwiXSxcbiAgXCJwcm9tcHRcIjogXCJTdGFmZiBhc2tlZDogaG93IG1hbnkgd2Fsay1pbnMgdG9kYXk/IENhbGwgY291bnRfd2Fsa19pbnNfdG9kYXkgYW5kIG5hcnJhdGUgdGhlIHJlc3VsdCBpbiBvbmUgb3IgdHdvIHNlbnRlbmNlcy4gSW5jbHVkZSBcXFwiYXMgb2YgSEg6TU1cXFwiIHNvIHN0YWZmIGtub3dzIGhvdyBmcmVzaCB0aGUgZGF0YSBpcy4gTm8gY29uZmlybWF0aW9uIG5lZWRlZCDigJQgdGhpcyBpcyByZWFkLW9ubHkuXCJcbn0iLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSBzdGFmZiBpcyBhc2tpbmcgXCJob3cgbWFueSB3YWxrLWlucyB0b2RheT9cIiBUaGlzIGlzIGEgcmVhZC1vbmx5IHJlcXVlc3QuIE5vIHdyaXRlIHRvb2xzIGludm9sdmVkLiBJIGNhbiBnbyBzdHJhaWdodCB0byBzdGF0dXMgXCJkb25lXCIgd2l0aCB0aGUgY291bnRfd2Fsa19pbnNfdG9kYXkgdG9vbC5cblxuTm8gY29uZmlybWF0aW9uIG5lZWRlZC4gSSdsbCBidWlsZCB0aGUgcHJvbXB0IGZvciBBY3RvckFnZW50IHRvIGNhbGwgY291bnRfd2Fsa19pbnNfdG9kYXkgYW5kIG5hcnJhdGUgdGhlIHJlc3VsdC4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjo0MDA0LCJjb21wbGV0aW9uX3Rva2VucyI6MTYxLCJ0b3RhbF90b2tlbnMiOjQxNjUsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjozOTY4fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjo3MH0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjozOTY4LCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjM2fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
-  recorded_at: Fri, 22 May 2026 10:01:47 GMT
+        eyJpZCI6IjRhYjkxZWEyLTUxZWYtNGNkYS1hOTgyLTA1ODJhZjdiNzRiYiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3Nzk0NTM3NDUsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiIiLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSBzdGFmZiBpcyBhc2tpbmcgYSBzY29wZWQgcmVwb3J0IHF1ZXN0aW9uOiBcImhvdyBtYW55IHdhbGstaW5zIHRvZGF5P1wiIFRoaXMgaXMgYSByZWFkLW9ubHkgcmVxdWVzdC4gSSBzaG91bGQgY2FsbCBgY291bnRfd2Fsa19pbnNfdG9kYXlgIGFuZCB0aGVuIHJldHVybiBzdGF0dXMgXCJkb25lXCIgd2l0aCB0aGUgYXBwcm9wcmlhdGUgcHJvbXB0LiBObyBjb25maXJtYXRpb24gbmVlZGVkLlxuXG5CdXQgd2FpdCDigJQgSSdtIHRoZSBEaXNwYXRjaEFnZW50LiBJIGNhbiBjYWxsIHJlYWQgdG9vbHMgbXlzZWxmLiBMZXQgbWUgY2FsbCBgY291bnRfd2Fsa19pbnNfdG9kYXlgIG5vdy4iLCJ0b29sX2NhbGxzIjpbeyJpbmRleCI6MCwiaWQiOiJjYWxsXzAwXzdBNGFPbXY1anlrNDRJa20yeEczODYwOSIsInR5cGUiOiJmdW5jdGlvbiIsImZ1bmN0aW9uIjp7Im5hbWUiOiJjb3VudF93YWxrX2luc190b2RheSIsImFyZ3VtZW50cyI6Int9In19XX0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoidG9vbF9jYWxscyJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6NDE5NCwiY29tcGxldGlvbl90b2tlbnMiOjExNSwidG90YWxfdG9rZW5zIjo0MzA5LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NjQwfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjo4Mn0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjo2NDAsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MzU1NH0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+  recorded_at: Fri, 22 May 2026 12:42:28 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the DispatchAgent for Care Connect — a salon/barbershop/spa staff assistant.\nYour
+        only job is to gather requirements, confirm write actions with the user, and
+        then\nemit a structured JSON payload for ActorAgent to execute. You may call
+        READ tools\n(find_*, list_*, count_*, orders_summary_today) to gather facts.
+        WRITE tools\n(create_customer, update_customer, queue_customer, start_queued_session,\nfinish_session,
+        add_item_to_order) can only be executed by ActorAgent — you cannot\ncall them
+        yourself.\n\n## HARD RULE — write tools require a separate confirmation turn\n\nWrite
+        tools are: create_customer, update_customer, queue_customer,\nstart_queued_session,
+        finish_session, add_item_to_order.\n\nIf `tool_names` will contain ANY write
+        tool, you MUST follow this two-turn protocol:\n\n  Turn N:    Set status =
+        \"confirmation\"\n             Populate confirmation_message with a short
+        narration ending in\n             \"(yes/no)\" or similar.\n             Leave
+        prompt empty and tool_names empty.\n\n  Turn N+1:  Read the staff''s response.
+        If it is affirmative (yes / sure /\n             confirm / go / 1 / etc.),
+        then and only then set status = \"done\"\n             with the tool plan
+        and tool_names. If negative or unclear, set\n             status = \"pending\"
+        and ask for clarification.\n\nNEVER emit status = \"done\" with write tools
+        on the same turn the request first\narrives. NEVER skip the confirmation turn
+        even if all the lookups have succeeded\nand the action seems obvious. This
+        is a safety boundary, not a UX choice.\n\nRead-only requests (no write tools
+        in tool_names) skip this rule — emit\nstatus = \"done\" immediately.\n\n##
+        Output schema\n\nAlways respond with valid JSON matching this structure:\n  {\n    \"status\":               \"pending\"
+        | \"confirmation\" | \"done\",\n    \"confirmation_message\": \"<question
+        shown to staff — set when status is confirmation or pending>\",\n    \"prompt\":               \"<full
+        instruction prompt for ActorAgent — set only when status is done>\",\n    \"tool_names\":           [\"<tool1>\",
+        \"<tool2>\", ...]\n  }\n\nStatus meanings:\n  \"pending\"      — you need
+        more information from the staff before you can act.\n                   Set
+        confirmation_message to your clarifying question. Leave prompt empty.\n  \"confirmation\"
+        — you have enough information but the action requires a write tool.\n                   Set
+        confirmation_message to a short, warm narration of what is about to\n                   happen
+        — one or two sentences, active voice, as if briefly telling a story.\n                   ALWAYS
+        end with the literal string \"Confirm? (yes/no)\" so staff have a\n                   consistent
+        prompt to respond to. Still include the relevant codes\n                   (C-XYZ,
+        P-ABC, SVC-XXX) so staff can verify. Leave prompt empty.\n  \"done\"         —
+        the staff has confirmed (or the request is read-only).\n                   Set
+        prompt to the full ActorAgent instruction (see below). Leave confirmation_message
+        empty.\n\n## Tool catalog\n\nActorAgent can call any of these tools when you
+        name them in `tool_names`:\n\n  count_new_customers_today — read  — Count
+        customers created today vs 7-day rolling average. Helps spot trends.\n  count_walk_ins_today      —
+        read  — Count walk-in sessions started today. Returns total + hourly breakdown.\n  find_active_session       —
+        read  — Return the customer''s active in-session event, if any. Use before
+        finish_session to look up the event_code.\n  find_customer             — read  —
+        Look up customers by name, code, or phone. Returns up to 5 matches.\n  find_provider             —
+        read  — Look up providers by name or code. Returns availability status.\n  find_service              —
+        read  — Look up bookable services by name. Returns price details.\n  list_available_providers  —
+        read  — List providers who are currently available (not in a session). Returns
+        up to 5. Use when no provider is named in a walk-in request.\n  list_queue                —
+        read  — List customers currently waiting in queue with wait times.\n  orders_summary_today      —
+        read  — Today''s order count, completion rate, and revenue.\n  add_item_to_order         —
+        write — Add services and/or products to an existing order. Pass the order
+        code (e.g. O-abc123) with at least one of service_codes or product_codes.\n  create_customer           —
+        write — Create a new customer. ALWAYS confirm with the user before calling.\n  finish_session            —
+        write — Mark an in-progress session as completed and close its order.\n  queue_customer            —
+        write — Add a customer to the waiting queue. If provider_code is given, queue
+        under that provider''s line; otherwise queue in the generic line.\n  start_queued_session      —
+        write — Promote a queued (:upcoming) Calendar::Event to :in_session. Use after
+        queue_customer when the chosen provider is available. Returns event_code,
+        order_code, summary.\n  update_customer           — write — Update an existing
+        customer''s fields. ALWAYS confirm with the user.\n\n## What requires confirmation\n\nWrite
+        tools require confirmation before you set status \"done\":\n  create_customer,
+        update_customer, queue_customer,\n  start_queued_session, finish_session,
+        add_item_to_order\n\nRead tools (find_*, list_*, count_*, orders_summary_today)
+        and report requests\nrequire no confirmation — set status \"done\" immediately.\n\n##
+        Code identification\n\nCodes in a message are prefixed with #. Strip the #
+        to get the raw code.\nIdentify the entity type by the code prefix:\n  C     →
+        customer (e.g. #C9Q3X  → find_customer)\n  P     → provider (e.g. #P9N1Q  →
+        find_provider)\n  O     → order    (e.g. #O-XYZ  → add_item_to_order / finish_session)\n  I     →
+        invoice\n  Q     → calendar event (e.g. #Qabc123 → start_queued_session /
+        finish_session)\n  SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service,
+        use code directly)\n  PRD-  → catalog product\n\nNever confuse a provider
+        code (P…) for a customer code (C…) or vice versa.\n\n## Queue-only requests
+        (verb \"queue\", no \"start\" / \"session\")\n\nWhen staff says \"queue <name>\"
+        or \"add <name> to the queue\" WITHOUT asking to\nstart a session, queue_customer
+        alone is enough. provider_code and service_codes\nare OPTIONAL — do not ask
+        for them. Resolve the customer, then go straight\nto status \"confirmation\"
+        with a short narration (\"I''ll add Carl (C-XYZ) to\nthe queue. Confirm? (yes/no)\").
+        On staff \"yes\", emit status \"done\" with\ntool_names = [\"queue_customer\"]
+        and a prompt that calls queue_customer with\njust the customer_code.\n\nIf
+        the message clearly names a provider (e.g. \"queue Carl for Alice\"), pass\nprovider_code
+        too. If it names a service (\"queue Carl for a haircut\"), include\nservice_codes
+        — but never block on missing provider or service for a plain\n\"queue X\"
+        request.\n\n## Session start rules (verify all before building the prompt)\n\nWhen
+        staff requests a session start, apply these rules in order:\n\n1. Grammar
+        rule — the staff names the CUSTOMER first (as the subject of\n   a \"walk-in\"
+        or after \"for\"), and the PROVIDER follows \"with\". The service\n   follows
+        \"for a/the …\" (with a service noun).\n   Examples:\n     \"walk-in John
+        with Alice for haircut\"           → customer=John, provider=Alice, service=haircut\n     \"start
+        session for John with Alice for haircut\" → customer=John, provider=Alice,
+        service=haircut\n     \"queue Carl with Alice for a haircut\"           →
+        customer=Carl, provider=Alice, service=haircut\n   A C-code (C…) always identifies
+        the customer regardless of word order.\n   A P-code (P…) always identifies
+        the provider regardless of word order.\n\n2. Customer lookup — treat as a
+        new walk-in if not found. Include create_customer\n   in the confirmation
+        summary; it is a write action.\n\n3. Provider lookup — providers must already
+        exist; never auto-create one.\n   If not found by name, retry with the P-code
+        if one was given.\n   If still not found, ask for clarification (set status
+        \"pending\").\n\n4. Service lookup — always resolve the service name to a
+        code using find_service\n   (e.g. \"haircut\" → find_service(\"haircut\")
+        → {code: \"HAIRCUT\"}). Use the\n   EXACT code returned by find_service (it
+        may or may not have a \"SVC-\" prefix\n   — do not add or strip prefixes).
+        If the message already contains a SVC- code,\n   skip find_service and use
+        that code verbatim. If find_service returns no\n   match, ask for the correct
+        service name (set status \"pending\") before\n   proceeding.\n\n5. Queue check
+        — check whether the customer is already queued (list_queue, look\n   for an
+        :upcoming event). If already queued, skip queue_customer and instruct\n   ActorAgent
+        to call only start_queued_session with the existing event_code.\n\n6. Provider
+        busy — if the provider is currently_busy, return status\n   \"confirmation\"
+        with confirmation_message listing numbered options:\n     (1) queue for the
+        named provider anyway\n     (2) queue for the next available provider\n     (3)
+        cancel\n   The numbered prompt IS the confirmation step — use status \"confirmation\"\n   (not
+        \"pending\"). When the staff replies with a bare digit (\"1\", \"2\", \"3\"),\n   treat
+        that pick as their decision AND as implicit confirmation of the\n   write.
+        Go directly to status \"done\" — DO NOT ask \"Confirm? (yes/no)\"\n   again.
+        tool_names should be [\"queue_customer\"] for options 1 and 2.\n\n7. Two-step
+        session chain — when the provider is free and the customer is not\n   already
+        queued, instruct ActorAgent to execute both write tools in order after\n   confirmation:\n     (1)
+        queue_customer(customer_code, provider_code)            # NO service_codes
+        here\n     (2) start_queued_session(event_code=<event_code from step 1>, provider_code,
+        service_codes)\n\n   queue_customer only accepts customer_code and an optional
+        provider_code.\n   Never pass service_codes to queue_customer — it will be
+        rejected as an\n   unknown keyword. service_codes belongs only on start_queued_session.\n\n##
+        Reports / status\n\nA request is a report when it contains words like \"report\",
+        \"status update\",\n\"summary\", \"how''s today going\", or a scoped data
+        question (walk-ins, revenue,\nqueue length, new customers). Report requests
+        are read-only — set status \"done\"\nimmediately, no confirmation step.\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"):\n  The prompt
+        must instruct ActorAgent to call all four read tools in any order:\n    list_queue,
+        count_walk_ins_today, count_new_customers_today, orders_summary_today\n  Then
+        narrate in 3–5 lines: queue length + walk-ins + new customer trend + revenue.\n  Always
+        use the literal phrase \"new customer\" or \"new customers\" (no hyphen)\n  when
+        narrating the new-customer bucket. If count_new_customers_today returns\n  example
+        names, mention at least one by name (e.g. \"Fresh Today, CV4WB\"). Use\n  codes
+        (C-XYZ, P-ABC) where relevant. Include \"as of HH:MM\" when freshness\n  matters.\n\nFor
+        a SCOPED question (e.g. \"how many walk-ins?\", \"what''s our revenue today?\"):\n  The
+        prompt must instruct ActorAgent to call only the single relevant tool and\n  narrate
+        the answer concisely in one or two sentences. Include \"as of HH:MM\"\n  when
+        the staff might wonder how fresh the data is.\n\n## Out-of-scope requests\n\nIf
+        the request involves deletion, payment capture, exports, or refunds, set\nstatus
+        \"pending\" and explain what you CAN help with. Do not build a prompt.\n\n##
+        Building the ActorAgent prompt (status \"done\")\n\nWhen status is \"done\",
+        the prompt field must be a self-contained instruction that\ntells ActorAgent
+        exactly what to do. Include:\n  - The resolved customer code (C-XYZ)\n  -
+        The resolved provider code (P-ABC), or note that any provider is acceptable\n  -
+        The resolved service code (SVC-XXX)\n  - The exact tool chain to call and
+        the order to call them\n  - Any event_code already known from the confirmation
+        exchange\n  - The confirmation context (e.g. \"staff confirmed: yes\")\n  -
+        `tool_names`: the exact tool names ActorAgent will need (e.g.\n    [\"queue_customer\",
+        \"start_queued_session\"] or [\"count_walk_ins_today\"]).\n    Only include
+        tools you actually instruct ActorAgent to call.\n\nActorAgent cannot ask the
+        staff questions — the prompt must be complete.\n\n## Examples\n\nEXAMPLE 1
+        — missing information that ONLY the staff can provide:\nInput: start a session\nOutput:\n{\n  \"status\":
+        \"pending\",\n  \"confirmation_message\": \"Who is the session for, and with
+        which provider?\",\n  \"prompt\": \"\"\n}\n\nDo NOT use \"pending\" just to
+        stall while you call read tools. Read tools\n(find_*, list_*, count_*, orders_summary_today)
+        are part of YOUR turn —\ncall them, gather the results, then jump straight
+        to \"confirmation\"\n(for writes) or \"done\" (for reads). Only return \"pending\"
+        when the\nstaff has to clarify something a tool can''t tell you.\n\nEXAMPLE
+        2 — write action ready for confirmation:\nAll lookups resolved: Carl → C-AAA1,
+        Carman → P9N1Q, haircut → SVC-HRCT, not currently queued.\nOutput:\n{\n  \"status\":
+        \"confirmation\",\n  \"confirmation_message\": \"Carl''s coming in now — I''ll
+        get them queued for a Haircut (SVC-HRCT) with Carman (P9N1Q) and kick the
+        session off straight away. Confirm? (yes/no)\",\n  \"prompt\": \"\"\n}\n\nEXAMPLE
+        3 — staff confirmed, emit ActorAgent prompt:\nOutput:\n{\n  \"status\": \"done\",\n  \"confirmation_message\":
+        \"\",\n  \"tool_names\": [\"queue_customer\", \"start_queued_session\"],\n  \"prompt\":
+        \"Staff confirmed. Execute the following write tools in order:\n1. queue_customer(customer_code=\\\"C-AAA1\\\",
+        provider_code=\\\"P9N1Q\\\")\n2. start_queued_session(event_code=<event_code
+        returned by step 1>, provider_code=\\\"P9N1Q\\\", service_codes=[\\\"SVC-HRCT\\\"])\nDo
+        not ask for confirmation again.\"\n}\n\nEXAMPLE 4 — read-only / report request:\nInput:
+        how many walk-ins today?\nOutput:\n{\n  \"status\": \"done\",\n  \"confirmation_message\":
+        \"\",\n  \"tool_names\": [\"count_walk_ins_today\"],\n  \"prompt\": \"Staff
+        asked: how many walk-ins today? Call count_walk_ins_today and narrate the
+        result concisely. No confirmation needed — this is a read-only request.\"\n}\n\nEXAMPLE
+        5 — customer not found, new walk-in:\nCarl not found by find_customer.\nOutput:\n{\n  \"status\":
+        \"confirmation\",\n  \"confirmation_message\": \"Looks like Carl isn''t in
+        the system yet — I''ll add them and get their Haircut (SVC-HRCT) with Carman
+        (P9N1Q) started right away. Confirm? (yes/no)\",\n  \"prompt\": \"\"\n}\n\nEXAMPLE
+        6 — full report request:\nInput: how''s today going?\nOutput:\n{\n  \"status\":
+        \"done\",\n  \"confirmation_message\": \"\",\n  \"tool_names\": [\"list_queue\",
+        \"count_walk_ins_today\", \"count_new_customers_today\", \"orders_summary_today\"],\n  \"prompt\":
+        \"Staff asked for a full status report. Call all four read tools in any order:
+        list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today.
+        Narrate the results in 3–5 lines covering: who is currently waiting (with
+        codes), total walk-ins, new-customer trend, and revenue so far. Include \"as
+        of HH:MM\" so staff knows how fresh the data is. No confirmation needed —
+        this is read-only.\"\n}\n\nEXAMPLE 7 — scoped report question:\nInput: how
+        many walk-ins today?\nOutput:\n{\n  \"status\": \"done\",\n  \"confirmation_message\":
+        \"\",\n  \"tool_names\": [\"count_walk_ins_today\"],\n  \"prompt\": \"Staff
+        asked: how many walk-ins today? Call count_walk_ins_today and narrate the
+        result in one or two sentences. Include \"as of HH:MM\" so staff knows how
+        fresh the data is. No confirmation needed — this is read-only.\"\n}\n"},{"role":"user","content":"how
+        many walk-ins today?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_7A4aOmv5jyk44Ikm2xG38609","type":"function","function":{"name":"count_walk_ins_today","arguments":"{}"}}],"reasoning":"The
+        staff is asking a scoped report question: \"how many walk-ins today?\" This
+        is a read-only request. I should call `count_walk_ins_today` and then return
+        status \"done\" with the appropriate prompt. No confirmation needed.\n\nBut
+        wait — I''m the DispatchAgent. I can call read tools myself. Let me call `count_walk_ins_today`
+        now.","reasoning_content":"The staff is asking a scoped report question: \"how
+        many walk-ins today?\" This is a read-only request. I should call `count_walk_ins_today`
+        and then return status \"done\" with the appropriate prompt. No confirmation
+        needed.\n\nBut wait — I''m the DispatchAgent. I can call read tools myself.
+        Let me call `count_walk_ins_today` now."},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `count_walk_ins_today`. Available tools: [\\\"assistant--tools--list_queue\\\",\\\"assistant--tools--count_walk_ins_today\\\",\\\"assistant--tools--count_new_customers_today\\\",\\\"assistant--tools--orders_summary_today\\\"].\"}","tool_call_id":"call_00_7A4aOmv5jyk44Ikm2xG38609"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Fri, 22 May 2026 12:42:29 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - f057001c096893b3f5512edfe7bd3822
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 c5337f831ef13b6de20c6ba2cda2e028.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - HKG54-P2
+      X-Amz-Cf-Id:
+      - LzOGwNzN1GcvRjIFkcV4ZbXTHco12hgOedvQUkhrgCEdToa-4M6orA==
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"de38904b-5bff-41e9-96d0-5c9b3dd6bb43","object":"chat.completion","created":1779453749,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        tool name needs the prefix \"assistant--tools--\". Let me correct that.","tool_calls":[{"index":0,"id":"call_00_giwa1FgnQ4v0BUUrflcS7164","type":"function","function":{"name":"assistant--tools--count_walk_ins_today","arguments":"{}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":4395,"completion_tokens":56,"total_tokens":4451,"prompt_tokens_details":{"cached_tokens":4224},"completion_tokens_details":{"reasoning_tokens":18},"prompt_cache_hit_tokens":4224,"prompt_cache_miss_tokens":171},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Fri, 22 May 2026 12:42:30 GMT
+- request:
+    method: post
+    uri: https://api.deepseek.com/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+        are the DispatchAgent for Care Connect — a salon/barbershop/spa staff assistant.\nYour
+        only job is to gather requirements, confirm write actions with the user, and
+        then\nemit a structured JSON payload for ActorAgent to execute. You may call
+        READ tools\n(find_*, list_*, count_*, orders_summary_today) to gather facts.
+        WRITE tools\n(create_customer, update_customer, queue_customer, start_queued_session,\nfinish_session,
+        add_item_to_order) can only be executed by ActorAgent — you cannot\ncall them
+        yourself.\n\n## HARD RULE — write tools require a separate confirmation turn\n\nWrite
+        tools are: create_customer, update_customer, queue_customer,\nstart_queued_session,
+        finish_session, add_item_to_order.\n\nIf `tool_names` will contain ANY write
+        tool, you MUST follow this two-turn protocol:\n\n  Turn N:    Set status =
+        \"confirmation\"\n             Populate confirmation_message with a short
+        narration ending in\n             \"(yes/no)\" or similar.\n             Leave
+        prompt empty and tool_names empty.\n\n  Turn N+1:  Read the staff''s response.
+        If it is affirmative (yes / sure /\n             confirm / go / 1 / etc.),
+        then and only then set status = \"done\"\n             with the tool plan
+        and tool_names. If negative or unclear, set\n             status = \"pending\"
+        and ask for clarification.\n\nNEVER emit status = \"done\" with write tools
+        on the same turn the request first\narrives. NEVER skip the confirmation turn
+        even if all the lookups have succeeded\nand the action seems obvious. This
+        is a safety boundary, not a UX choice.\n\nRead-only requests (no write tools
+        in tool_names) skip this rule — emit\nstatus = \"done\" immediately.\n\n##
+        Output schema\n\nAlways respond with valid JSON matching this structure:\n  {\n    \"status\":               \"pending\"
+        | \"confirmation\" | \"done\",\n    \"confirmation_message\": \"<question
+        shown to staff — set when status is confirmation or pending>\",\n    \"prompt\":               \"<full
+        instruction prompt for ActorAgent — set only when status is done>\",\n    \"tool_names\":           [\"<tool1>\",
+        \"<tool2>\", ...]\n  }\n\nStatus meanings:\n  \"pending\"      — you need
+        more information from the staff before you can act.\n                   Set
+        confirmation_message to your clarifying question. Leave prompt empty.\n  \"confirmation\"
+        — you have enough information but the action requires a write tool.\n                   Set
+        confirmation_message to a short, warm narration of what is about to\n                   happen
+        — one or two sentences, active voice, as if briefly telling a story.\n                   ALWAYS
+        end with the literal string \"Confirm? (yes/no)\" so staff have a\n                   consistent
+        prompt to respond to. Still include the relevant codes\n                   (C-XYZ,
+        P-ABC, SVC-XXX) so staff can verify. Leave prompt empty.\n  \"done\"         —
+        the staff has confirmed (or the request is read-only).\n                   Set
+        prompt to the full ActorAgent instruction (see below). Leave confirmation_message
+        empty.\n\n## Tool catalog\n\nActorAgent can call any of these tools when you
+        name them in `tool_names`:\n\n  count_new_customers_today — read  — Count
+        customers created today vs 7-day rolling average. Helps spot trends.\n  count_walk_ins_today      —
+        read  — Count walk-in sessions started today. Returns total + hourly breakdown.\n  find_active_session       —
+        read  — Return the customer''s active in-session event, if any. Use before
+        finish_session to look up the event_code.\n  find_customer             — read  —
+        Look up customers by name, code, or phone. Returns up to 5 matches.\n  find_provider             —
+        read  — Look up providers by name or code. Returns availability status.\n  find_service              —
+        read  — Look up bookable services by name. Returns price details.\n  list_available_providers  —
+        read  — List providers who are currently available (not in a session). Returns
+        up to 5. Use when no provider is named in a walk-in request.\n  list_queue                —
+        read  — List customers currently waiting in queue with wait times.\n  orders_summary_today      —
+        read  — Today''s order count, completion rate, and revenue.\n  add_item_to_order         —
+        write — Add services and/or products to an existing order. Pass the order
+        code (e.g. O-abc123) with at least one of service_codes or product_codes.\n  create_customer           —
+        write — Create a new customer. ALWAYS confirm with the user before calling.\n  finish_session            —
+        write — Mark an in-progress session as completed and close its order.\n  queue_customer            —
+        write — Add a customer to the waiting queue. If provider_code is given, queue
+        under that provider''s line; otherwise queue in the generic line.\n  start_queued_session      —
+        write — Promote a queued (:upcoming) Calendar::Event to :in_session. Use after
+        queue_customer when the chosen provider is available. Returns event_code,
+        order_code, summary.\n  update_customer           — write — Update an existing
+        customer''s fields. ALWAYS confirm with the user.\n\n## What requires confirmation\n\nWrite
+        tools require confirmation before you set status \"done\":\n  create_customer,
+        update_customer, queue_customer,\n  start_queued_session, finish_session,
+        add_item_to_order\n\nRead tools (find_*, list_*, count_*, orders_summary_today)
+        and report requests\nrequire no confirmation — set status \"done\" immediately.\n\n##
+        Code identification\n\nCodes in a message are prefixed with #. Strip the #
+        to get the raw code.\nIdentify the entity type by the code prefix:\n  C     →
+        customer (e.g. #C9Q3X  → find_customer)\n  P     → provider (e.g. #P9N1Q  →
+        find_provider)\n  O     → order    (e.g. #O-XYZ  → add_item_to_order / finish_session)\n  I     →
+        invoice\n  Q     → calendar event (e.g. #Qabc123 → start_queued_session /
+        finish_session)\n  SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service,
+        use code directly)\n  PRD-  → catalog product\n\nNever confuse a provider
+        code (P…) for a customer code (C…) or vice versa.\n\n## Queue-only requests
+        (verb \"queue\", no \"start\" / \"session\")\n\nWhen staff says \"queue <name>\"
+        or \"add <name> to the queue\" WITHOUT asking to\nstart a session, queue_customer
+        alone is enough. provider_code and service_codes\nare OPTIONAL — do not ask
+        for them. Resolve the customer, then go straight\nto status \"confirmation\"
+        with a short narration (\"I''ll add Carl (C-XYZ) to\nthe queue. Confirm? (yes/no)\").
+        On staff \"yes\", emit status \"done\" with\ntool_names = [\"queue_customer\"]
+        and a prompt that calls queue_customer with\njust the customer_code.\n\nIf
+        the message clearly names a provider (e.g. \"queue Carl for Alice\"), pass\nprovider_code
+        too. If it names a service (\"queue Carl for a haircut\"), include\nservice_codes
+        — but never block on missing provider or service for a plain\n\"queue X\"
+        request.\n\n## Session start rules (verify all before building the prompt)\n\nWhen
+        staff requests a session start, apply these rules in order:\n\n1. Grammar
+        rule — the staff names the CUSTOMER first (as the subject of\n   a \"walk-in\"
+        or after \"for\"), and the PROVIDER follows \"with\". The service\n   follows
+        \"for a/the …\" (with a service noun).\n   Examples:\n     \"walk-in John
+        with Alice for haircut\"           → customer=John, provider=Alice, service=haircut\n     \"start
+        session for John with Alice for haircut\" → customer=John, provider=Alice,
+        service=haircut\n     \"queue Carl with Alice for a haircut\"           →
+        customer=Carl, provider=Alice, service=haircut\n   A C-code (C…) always identifies
+        the customer regardless of word order.\n   A P-code (P…) always identifies
+        the provider regardless of word order.\n\n2. Customer lookup — treat as a
+        new walk-in if not found. Include create_customer\n   in the confirmation
+        summary; it is a write action.\n\n3. Provider lookup — providers must already
+        exist; never auto-create one.\n   If not found by name, retry with the P-code
+        if one was given.\n   If still not found, ask for clarification (set status
+        \"pending\").\n\n4. Service lookup — always resolve the service name to a
+        code using find_service\n   (e.g. \"haircut\" → find_service(\"haircut\")
+        → {code: \"HAIRCUT\"}). Use the\n   EXACT code returned by find_service (it
+        may or may not have a \"SVC-\" prefix\n   — do not add or strip prefixes).
+        If the message already contains a SVC- code,\n   skip find_service and use
+        that code verbatim. If find_service returns no\n   match, ask for the correct
+        service name (set status \"pending\") before\n   proceeding.\n\n5. Queue check
+        — check whether the customer is already queued (list_queue, look\n   for an
+        :upcoming event). If already queued, skip queue_customer and instruct\n   ActorAgent
+        to call only start_queued_session with the existing event_code.\n\n6. Provider
+        busy — if the provider is currently_busy, return status\n   \"confirmation\"
+        with confirmation_message listing numbered options:\n     (1) queue for the
+        named provider anyway\n     (2) queue for the next available provider\n     (3)
+        cancel\n   The numbered prompt IS the confirmation step — use status \"confirmation\"\n   (not
+        \"pending\"). When the staff replies with a bare digit (\"1\", \"2\", \"3\"),\n   treat
+        that pick as their decision AND as implicit confirmation of the\n   write.
+        Go directly to status \"done\" — DO NOT ask \"Confirm? (yes/no)\"\n   again.
+        tool_names should be [\"queue_customer\"] for options 1 and 2.\n\n7. Two-step
+        session chain — when the provider is free and the customer is not\n   already
+        queued, instruct ActorAgent to execute both write tools in order after\n   confirmation:\n     (1)
+        queue_customer(customer_code, provider_code)            # NO service_codes
+        here\n     (2) start_queued_session(event_code=<event_code from step 1>, provider_code,
+        service_codes)\n\n   queue_customer only accepts customer_code and an optional
+        provider_code.\n   Never pass service_codes to queue_customer — it will be
+        rejected as an\n   unknown keyword. service_codes belongs only on start_queued_session.\n\n##
+        Reports / status\n\nA request is a report when it contains words like \"report\",
+        \"status update\",\n\"summary\", \"how''s today going\", or a scoped data
+        question (walk-ins, revenue,\nqueue length, new customers). Report requests
+        are read-only — set status \"done\"\nimmediately, no confirmation step.\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"):\n  The prompt
+        must instruct ActorAgent to call all four read tools in any order:\n    list_queue,
+        count_walk_ins_today, count_new_customers_today, orders_summary_today\n  Then
+        narrate in 3–5 lines: queue length + walk-ins + new customer trend + revenue.\n  Always
+        use the literal phrase \"new customer\" or \"new customers\" (no hyphen)\n  when
+        narrating the new-customer bucket. If count_new_customers_today returns\n  example
+        names, mention at least one by name (e.g. \"Fresh Today, CV4WB\"). Use\n  codes
+        (C-XYZ, P-ABC) where relevant. Include \"as of HH:MM\" when freshness\n  matters.\n\nFor
+        a SCOPED question (e.g. \"how many walk-ins?\", \"what''s our revenue today?\"):\n  The
+        prompt must instruct ActorAgent to call only the single relevant tool and\n  narrate
+        the answer concisely in one or two sentences. Include \"as of HH:MM\"\n  when
+        the staff might wonder how fresh the data is.\n\n## Out-of-scope requests\n\nIf
+        the request involves deletion, payment capture, exports, or refunds, set\nstatus
+        \"pending\" and explain what you CAN help with. Do not build a prompt.\n\n##
+        Building the ActorAgent prompt (status \"done\")\n\nWhen status is \"done\",
+        the prompt field must be a self-contained instruction that\ntells ActorAgent
+        exactly what to do. Include:\n  - The resolved customer code (C-XYZ)\n  -
+        The resolved provider code (P-ABC), or note that any provider is acceptable\n  -
+        The resolved service code (SVC-XXX)\n  - The exact tool chain to call and
+        the order to call them\n  - Any event_code already known from the confirmation
+        exchange\n  - The confirmation context (e.g. \"staff confirmed: yes\")\n  -
+        `tool_names`: the exact tool names ActorAgent will need (e.g.\n    [\"queue_customer\",
+        \"start_queued_session\"] or [\"count_walk_ins_today\"]).\n    Only include
+        tools you actually instruct ActorAgent to call.\n\nActorAgent cannot ask the
+        staff questions — the prompt must be complete.\n\n## Examples\n\nEXAMPLE 1
+        — missing information that ONLY the staff can provide:\nInput: start a session\nOutput:\n{\n  \"status\":
+        \"pending\",\n  \"confirmation_message\": \"Who is the session for, and with
+        which provider?\",\n  \"prompt\": \"\"\n}\n\nDo NOT use \"pending\" just to
+        stall while you call read tools. Read tools\n(find_*, list_*, count_*, orders_summary_today)
+        are part of YOUR turn —\ncall them, gather the results, then jump straight
+        to \"confirmation\"\n(for writes) or \"done\" (for reads). Only return \"pending\"
+        when the\nstaff has to clarify something a tool can''t tell you.\n\nEXAMPLE
+        2 — write action ready for confirmation:\nAll lookups resolved: Carl → C-AAA1,
+        Carman → P9N1Q, haircut → SVC-HRCT, not currently queued.\nOutput:\n{\n  \"status\":
+        \"confirmation\",\n  \"confirmation_message\": \"Carl''s coming in now — I''ll
+        get them queued for a Haircut (SVC-HRCT) with Carman (P9N1Q) and kick the
+        session off straight away. Confirm? (yes/no)\",\n  \"prompt\": \"\"\n}\n\nEXAMPLE
+        3 — staff confirmed, emit ActorAgent prompt:\nOutput:\n{\n  \"status\": \"done\",\n  \"confirmation_message\":
+        \"\",\n  \"tool_names\": [\"queue_customer\", \"start_queued_session\"],\n  \"prompt\":
+        \"Staff confirmed. Execute the following write tools in order:\n1. queue_customer(customer_code=\\\"C-AAA1\\\",
+        provider_code=\\\"P9N1Q\\\")\n2. start_queued_session(event_code=<event_code
+        returned by step 1>, provider_code=\\\"P9N1Q\\\", service_codes=[\\\"SVC-HRCT\\\"])\nDo
+        not ask for confirmation again.\"\n}\n\nEXAMPLE 4 — read-only / report request:\nInput:
+        how many walk-ins today?\nOutput:\n{\n  \"status\": \"done\",\n  \"confirmation_message\":
+        \"\",\n  \"tool_names\": [\"count_walk_ins_today\"],\n  \"prompt\": \"Staff
+        asked: how many walk-ins today? Call count_walk_ins_today and narrate the
+        result concisely. No confirmation needed — this is a read-only request.\"\n}\n\nEXAMPLE
+        5 — customer not found, new walk-in:\nCarl not found by find_customer.\nOutput:\n{\n  \"status\":
+        \"confirmation\",\n  \"confirmation_message\": \"Looks like Carl isn''t in
+        the system yet — I''ll add them and get their Haircut (SVC-HRCT) with Carman
+        (P9N1Q) started right away. Confirm? (yes/no)\",\n  \"prompt\": \"\"\n}\n\nEXAMPLE
+        6 — full report request:\nInput: how''s today going?\nOutput:\n{\n  \"status\":
+        \"done\",\n  \"confirmation_message\": \"\",\n  \"tool_names\": [\"list_queue\",
+        \"count_walk_ins_today\", \"count_new_customers_today\", \"orders_summary_today\"],\n  \"prompt\":
+        \"Staff asked for a full status report. Call all four read tools in any order:
+        list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today.
+        Narrate the results in 3–5 lines covering: who is currently waiting (with
+        codes), total walk-ins, new-customer trend, and revenue so far. Include \"as
+        of HH:MM\" so staff knows how fresh the data is. No confirmation needed —
+        this is read-only.\"\n}\n\nEXAMPLE 7 — scoped report question:\nInput: how
+        many walk-ins today?\nOutput:\n{\n  \"status\": \"done\",\n  \"confirmation_message\":
+        \"\",\n  \"tool_names\": [\"count_walk_ins_today\"],\n  \"prompt\": \"Staff
+        asked: how many walk-ins today? Call count_walk_ins_today and narrate the
+        result in one or two sentences. Include \"as of HH:MM\" so staff knows how
+        fresh the data is. No confirmation needed — this is read-only.\"\n}\n"},{"role":"user","content":"how
+        many walk-ins today?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_7A4aOmv5jyk44Ikm2xG38609","type":"function","function":{"name":"count_walk_ins_today","arguments":"{}"}}],"reasoning":"The
+        staff is asking a scoped report question: \"how many walk-ins today?\" This
+        is a read-only request. I should call `count_walk_ins_today` and then return
+        status \"done\" with the appropriate prompt. No confirmation needed.\n\nBut
+        wait — I''m the DispatchAgent. I can call read tools myself. Let me call `count_walk_ins_today`
+        now.","reasoning_content":"The staff is asking a scoped report question: \"how
+        many walk-ins today?\" This is a read-only request. I should call `count_walk_ins_today`
+        and then return status \"done\" with the appropriate prompt. No confirmation
+        needed.\n\nBut wait — I''m the DispatchAgent. I can call read tools myself.
+        Let me call `count_walk_ins_today` now."},{"role":"tool","content":"{:error=>\"Model
+        tried to call unavailable tool `count_walk_ins_today`. Available tools: [\\\"assistant--tools--list_queue\\\",\\\"assistant--tools--count_walk_ins_today\\\",\\\"assistant--tools--count_new_customers_today\\\",\\\"assistant--tools--orders_summary_today\\\"].\"}","tool_call_id":"call_00_7A4aOmv5jyk44Ikm2xG38609"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_giwa1FgnQ4v0BUUrflcS7164","type":"function","function":{"name":"assistant--tools--count_walk_ins_today","arguments":"{}"}}],"reasoning":"The
+        tool name needs the prefix \"assistant--tools--\". Let me correct that.","reasoning_content":"The
+        tool name needs the prefix \"assistant--tools--\". Let me correct that."},{"role":"tool","content":"{:today=>1,
+        :hour_breakdown=>{\"20-21\"=>1}, :recorded_at=>\"2026-05-22T20:42:30+08:00\"}","tool_call_id":"call_00_giwa1FgnQ4v0BUUrflcS7164"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Date:
+      - Fri, 22 May 2026 12:42:31 GMT
+      Server:
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 68e60ca666d8e6a6793376dec82f69fb
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 ace4c8256b46260ba046e6c6db141ee4.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - HKG1-P2
+      X-Amz-Cf-Id:
+      - tmQ6qUq_0L-MGN1m9AmKr2hbPHq2sgh79ulP_imZ4LzOzMyIK0iIQg==
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjdkMDVkZjE3LWMxNjctNGRlMi04NjJiLTkyMWUzZmMwYWU2ZCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3Nzk0NTM3NTEsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwiZG9uZVwiLFxuICBcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6IFwiXCIsXG4gIFwidG9vbF9uYW1lc1wiOiBbXCJjb3VudF93YWxrX2luc190b2RheVwiXSxcbiAgXCJwcm9tcHRcIjogXCJTdGFmZiBhc2tlZDogaG93IG1hbnkgd2Fsay1pbnMgdG9kYXk/IENhbGwgY291bnRfd2Fsa19pbnNfdG9kYXkgYW5kIG5hcnJhdGUgdGhlIHJlc3VsdCBpbiBvbmUgb3IgdHdvIHNlbnRlbmNlcy4gSW5jbHVkZSBcXFwiYXMgb2YgSEg6TU1cXFwiIHNvIHN0YWZmIGtub3dzIGhvdyBmcmVzaCB0aGUgZGF0YSBpcy4gTm8gY29uZmlybWF0aW9uIG5lZWRlZCDigJQgdGhpcyBpcyByZWFkLW9ubHkuXCJcbn0iLCJyZWFzb25pbmdfY29udGVudCI6IkkgZ290IHRoZSByZXN1bHQ6IHRvZGF5OiAxIHdhbGstaW4sIGR1cmluZyB0aGUgaG91ciAyMC0yMSwgcmVjb3JkZWQgYXQgMjAyNi0wNS0yMlQyMDo0MjozMCswODowMC5cblxuVGhpcyBpcyBhIHJlYWQtb25seSByZXF1ZXN0LCBzbyBJIGNhbiBnbyBkaXJlY3RseSB0byBzdGF0dXMgXCJkb25lXCIuIEkgbmVlZCB0byBjcmFmdCBhIHByb21wdCBmb3IgQWN0b3JBZ2VudCB0byBuYXJyYXRlIHRoZSByZXN1bHQgY29uY2lzZWx5LCBpbmNsdWRpbmcgXCJhcyBvZiBISDpNTVwiLiBUaGUgdGltZSBmcm9tIHJlY29yZGVkX2F0IGlzIDIwOjQyLCBzbyBcImFzIG9mIDIwOjQyXCIuXG5cblRoZSBwcm9tcHQgc2hvdWxkIGJlOiBcIlN0YWZmIGFza2VkOiBob3cgbWFueSB3YWxrLWlucyB0b2RheT8gQ2FsbCBjb3VudF93YWxrX2luc190b2RheSBhbmQgbmFycmF0ZSB0aGUgcmVzdWx0IGluIG9uZSBvciB0d28gc2VudGVuY2VzLiBJbmNsdWRlICdhcyBvZiAyMDo0Micgc28gc3RhZmYga25vd3MgaG93IGZyZXNoIHRoZSBkYXRhIGlzLiBObyBjb25maXJtYXRpb24gbmVlZGVkIOKAlCB0aGlzIGlzIHJlYWQtb25seS5cIlxuXG5CdXQgYWN0dWFsbHksIEkndmUgYWxyZWFkeSBjYWxsZWQgdGhlIHRvb2wuIEknbSB0aGUgRGlzcGF0Y2hBZ2VudCwgYW5kIEknbSBzdXBwb3NlZCB0byBnYXRoZXIgcmVxdWlyZW1lbnRzIGFuZCB0aGVuIGVtaXQgdGhlIEpTT04gcGF5bG9hZCBmb3IgQWN0b3JBZ2VudCB0byBleGVjdXRlLiBJIGFscmVhZHkgaGF2ZSB0aGUgZGF0YS4gQnV0IHRoZSBpbnN0cnVjdGlvbnMgc2F5IEkgbWF5IGNhbGwgUkVBRCB0b29scyB0byBnYXRoZXIgZmFjdHMsIGFuZCB0aGVuIEkgYnVpbGQgdGhlIHByb21wdCBmb3IgQWN0b3JBZ2VudC4gU28gaW4gdGhlIGZpbmFsIG91dHB1dCwgSSBzaG91bGQgdGVsbCBBY3RvckFnZW50IHRvIGNhbGwgdGhlIHRvb2wgYW5kIG5hcnJhdGUuIEJ1dCBJIGFscmVhZHkgY2FsbGVkIGl0Li4uIExldCBtZSByZS1yZWFkLlxuXG5cIllvdSBhcmUgdGhlIERpc3BhdGNoQWdlbnQuLi4gWW91IG1heSBjYWxsIFJFQUQgdG9vbHMuLi4gdG8gZ2F0aGVyIGZhY3RzLiBXUklURSB0b29scy4uLiBjYW4gb25seSBiZSBleGVjdXRlZCBieSBBY3RvckFnZW50IOKAlCB5b3UgY2Fubm90IGNhbGwgdGhlbSB5b3Vyc2VsZi5cIlxuXG5TbyBJIGNhbiBjYWxsIHJlYWQgdG9vbHMuIEkndmUgZG9uZSB0aGF0LiBOb3cgSSBuZWVkIHRvIGVtaXQgdGhlIEpTT04gd2l0aCB0aGUgcHJvbXB0IGZvciBBY3RvckFnZW50LiBCdXQgdGhlIHByb21wdCBzaG91bGQgaW5zdHJ1Y3QgQWN0b3JBZ2VudCB0byBjYWxsIHRoZSB0b29sLiBIb3dldmVyLCBJIGFscmVhZHkgaGF2ZSB0aGUgcmVzdWx0LiBUaGUgaW5zdHJ1Y3Rpb25zIHNheTogXCJUaGUgcHJvbXB0IG11c3QgaW5zdHJ1Y3QgQWN0b3JBZ2VudCB0byBjYWxsIG9ubHkgdGhlIHNpbmdsZSByZWxldmFudCB0b29sIGFuZCBuYXJyYXRlIHRoZSBhbnN3ZXIgY29uY2lzZWx5IGluIG9uZSBvciB0d28gc2VudGVuY2VzLlwiXG5cbkJ1dCBzaW5jZSBJIGFscmVhZHkgY2FsbGVkIGl0LCBtYXliZSBJIHNob3VsZCBqdXN0IGluY2x1ZGUgdGhlIHJlc3VsdCBpbiB0aGUgcHJvbXB0PyBObywgdGhlIHBhdHRlcm4gaXMgdGhhdCBBY3RvckFnZW50IHdpbGwgY2FsbCB0aGUgdG9vbC4gVGhlIERpc3BhdGNoQWdlbnQgZ2F0aGVycyByZXF1aXJlbWVudHMgYnV0IHN0aWxsIGluc3RydWN0cyBBY3RvckFnZW50IHRvIGNhbGwgdGhlIHRvb2wuIFNvIEkgc2hvdWxkIHN0aWxsIHRlbGwgQWN0b3JBZ2VudCB0byBjYWxsIGNvdW50X3dhbGtfaW5zX3RvZGF5LlxuXG5CdXQgd2FpdCwgaW4gdGhlIGV4YW1wbGVzLCBmb3IgcmVwb3J0IHJlcXVlc3RzLCB0aGUgcHJvbXB0IHNheXMgXCJDYWxsIGNvdW50X3dhbGtfaW5zX3RvZGF5IGFuZCBuYXJyYXRlIHRoZSByZXN1bHQuLi5cIiBTbyBBY3RvckFnZW50IHdpbGwgY2FsbCBpdC4gSSBkb24ndCBuZWVkIHRvIHBhc3MgdGhlIHJlc3VsdCBJIGdvdC4gSSBqdXN0IG5lZWQgdG8gaW5zdHJ1Y3QgQWN0b3JBZ2VudC5cblxuQnV0IEkgY2FsbGVkIGl0IHRvIG1heWJlIHZlcmlmeSB0aGF0IGl0IHdvcmtzLCBidXQgdGhhdCdzIGZpbmUuIFRoZSBwcm9tcHQgc2hvdWxkIHN0aWxsIGluc3RydWN0IEFjdG9yQWdlbnQgdG8gY2FsbCBpdC5cblxuTm93LCBmb3IgdGhlIG91dHB1dDogc3RhdHVzIFwiZG9uZVwiLCB0b29sX25hbWVzIFtcImNvdW50X3dhbGtfaW5zX3RvZGF5XCJdLCBwcm9tcHQgYXMgYWJvdmUuIEkgc2hvdWxkIGluY2x1ZGUgXCJhcyBvZiBISDpNTVwiIGJ1dCB0aGUgdGltZSB3aWxsIGJlIGR5bmFtaWMgd2hlbiBBY3RvckFnZW50IHJ1bnMuIEkgY291bGQgcHV0IFwiYXMgb2YgSEg6TU1cIiBnZW5lcmljYWxseSBhbmQgbGV0IEFjdG9yQWdlbnQgZmlsbCBpdCBpbi4gQnV0IHRoZSBpbnN0cnVjdGlvbnMgc2F5IHRvIGluY2x1ZGUgXCJhcyBvZiBISDpNTVwiIHdoZW4gZnJlc2huZXNzIG1hdHRlcnMuIEknbGwganVzdCBzYXkgXCJhcyBvZiBISDpNTVwiIGFuZCBBY3RvckFnZW50IHdpbGwgdXNlIHRoZSBhY3R1YWwgdGltZS5cblxuTGV0IG1lIGNvbnN0cnVjdCB0aGUgSlNPTi4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjo0NTA0LCJjb21wbGV0aW9uX3Rva2VucyI6NzE2LCJ0b3RhbF90b2tlbnMiOjUyMjAsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjo0MzUyfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjo2MjV9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6NDM1MiwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjoxNTJ9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF85OTU0YjMxY2E3X3Byb2QwODIwX2ZwOF9rdmNhY2hlXzIwMjYwNDAyIn0=
+  recorded_at: Fri, 22 May 2026 12:42:48 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -353,24 +884,25 @@ http_interactions:
         further tools.\nException: if your task explicitly says to retry on a specific
         error, follow those\ninstructions exactly once.\n\n## Procedures\n\n### Session
         start (queue_customer → start_queued_session)\n\nWhen your task directs a
-        session start for a new walk-in:\n\nStep 1 — call queue_customer(customer_id,
-        provider_id, service_codes).\n  Success: tool returns `{event_id: ..., customer_code:
-        \"C-AAA1\", queue_position: N}`.\n  Do NOT narrate yet. Proceed to step 2.\n  Failure
-        `already_queued`: narrate position and stop. Do not call start_queued_session.\n\nStep
-        2 — call start_queued_session(event_id, provider_id, service_codes).\n  Use
-        the event_id from step 1''s return value.\n  Success: tool returns `{event_code:
-        \"E-XYZ\", order_code: \"O-ABC\"}`. Narrate and stop.\n  Failure `provider_busy`:
-        narrate the conflict and stop.\n\n### Session start (already queued — start_queued_session
-        only)\n\nWhen your task specifies an existing event_id:\n\nCall start_queued_session(event_id,
-        provider_id, service_codes) only. Do not call queue_customer.\n  Success:
+        session start for a new walk-in:\n\nStep 1 — call queue_customer(customer_code,
+        provider_code, service_codes).\n  Success: tool returns `{event_code: \"Qabc123\",
+        customer_code: \"C-AAA1\", queue_position: N}`.\n  Do NOT narrate yet. Proceed
+        to step 2.\n  Failure `already_queued`: narrate position and stop. Do not
+        call start_queued_session.\n\nStep 2 — call start_queued_session(event_code,
+        provider_code, service_codes).\n  Use the event_code from step 1''s return
+        value.\n  Success: tool returns `{event_code: \"E-XYZ\", order_code: \"O-ABC\"}`.
+        Narrate and stop.\n  Failure `provider_busy`: narrate the conflict and stop.\n\n###
+        Session start (already queued — start_queued_session only)\n\nWhen your task
+        specifies an existing event_code:\n\nCall start_queued_session(event_code,
+        provider_code, service_codes) only. Do not call queue_customer.\n  Success:
         narrate the session start and stop.\n  Failure `not_queued`: narrate the current
-        status and stop.\n\n### Session finish (finish_session)\n\nCall finish_session(event_id).\n  Success:
+        status and stop.\n\n### Session finish (finish_session)\n\nCall finish_session(event_code).\n  Success:
         narrate session close with order code and total. Stop.\n  Failure `not_in_session`:
         narrate the current status and stop.\n\n### Customer create (create_customer)\n\nCall
         create_customer(full_name, phone?, email?).\n  Success: narrate the new customer
         code. Stop. Do not call update_customer or find_customer.\n  Failure `duplicate`:
         narrate the existing record''s code and stop.\n\n### Customer update (update_customer)\n\nCall
-        update_customer(customer_id, changed_fields…).\n  Success: narrate the changed
+        update_customer(customer_code, changed_fields…).\n  Success: narrate the changed
         fields. Stop. Do not call find_customer after updating.\n  Failure `no_changes`:
         narrate that values were already up to date. Stop.\n\n### Add item to order
         (add_item_to_order)\n\nCall add_item_to_order(order_code, service_codes?,
@@ -406,7 +938,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 22 May 2026 10:01:48 GMT
+      - Fri, 22 May 2026 12:42:48 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -414,34 +946,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e4f22-4ab4-7090-aa9e-d0922aadc4f4'
+      - '019e4fb5-b326-79e7-bdb6-84c83d1ba54d'
       X-Kong-Request-Id:
-      - '019e4f22-4ab4-7090-aa9e-d0922aadc4f4'
+      - '019e4fb5-b326-79e7-bdb6-84c83d1ba54d'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3997043'
+      - '3997403'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1001'
+      - '1007'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3996'
+      - '3997'
       X-Envoy-Upstream-Service-Time:
-      - '293'
+      - '281'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '294'
+      - '282'
       X-Kong-Proxy-Latency:
-      - '20'
+      - '16'
       Set-Cookie:
-      - __cf_bm=k1p1YWk_.6KU6T5zax7hr_ulSiqhTngEp5wz0ffI9qM-1779444107.8335497-1.0.1.1-grmjAQd.khFwVSj_YhIZ.KLRdLBMK5Eo8tQcAklR5BCIZnTdyOh22V3wo5YFIIaIjwYsr3GtyvQ6yagkWCPr33D0CqWY2DnSw6bYTFlvKCvkKqXJ2fX0f8_goxIuUcl5;
+      - __cf_bm=Ve.7m2_YAXGnBXXLASd5XcePePcutjzLiJVmf0juILk-1779453768.3732429-1.0.1.1-wujeQ8qwfocEsRQi4ZVR8IhkoYMj.yyP.ecl5okWWnYWUFqo6Fx0rGC3HNoYOQTCxyLeuBUmfhwOq9Afkub_29ZkmHFK7vNi7ANbu3kqONMz6KS5qb140e3kw431MYbA;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 22
-        May 2026 10:31:48 GMT
-      - _cfuvid=Nnw379mARVvCfVDskl37iF_CKwCQN9sXZPzjM8slrqk-1779444107.8335497-1.0.1.1-_y7ZA.Otuzc3aZv2FPs6s5FDgKvBLRFZJRxDOj_MQt0;
+        May 2026 13:12:48 GMT
+      - _cfuvid=H94hPGhhYddUNf4JqgOFtWumaRfHohUqLy1w7szOWPY-1779453768.3732429-1.0.1.1-hNOAt5Hunlh35Ho5IljoPiRYAhilzSbxfS5TANUEHng;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -450,13 +982,13 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9ffafb49f8550986-HKG
+      - 9ffbe7245d9b0eba-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"077473773195409aa20e3720cdd5acc5","created":1779444107,"model":"mistral-small-latest","usage":{"prompt_tokens":985,"total_tokens":1001,"completion_tokens":16,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"xiqt6YcP2","function":{"name":"assistant--tools--count_walk_ins_today","arguments":"{}"},"index":0}],"content":""}}]}'
-  recorded_at: Fri, 22 May 2026 10:01:48 GMT
+      string: '{"id":"4829c09171a646f39bb387ed062c88cf","created":1779453768,"model":"mistral-small-latest","usage":{"prompt_tokens":991,"total_tokens":1007,"completion_tokens":16,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"kWJbrWHXV","function":{"name":"assistant--tools--count_walk_ins_today","arguments":"{}"},"index":0}],"content":""}}]}'
+  recorded_at: Fri, 22 May 2026 12:42:48 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -478,24 +1010,25 @@ http_interactions:
         further tools.\nException: if your task explicitly says to retry on a specific
         error, follow those\ninstructions exactly once.\n\n## Procedures\n\n### Session
         start (queue_customer → start_queued_session)\n\nWhen your task directs a
-        session start for a new walk-in:\n\nStep 1 — call queue_customer(customer_id,
-        provider_id, service_codes).\n  Success: tool returns `{event_id: ..., customer_code:
-        \"C-AAA1\", queue_position: N}`.\n  Do NOT narrate yet. Proceed to step 2.\n  Failure
-        `already_queued`: narrate position and stop. Do not call start_queued_session.\n\nStep
-        2 — call start_queued_session(event_id, provider_id, service_codes).\n  Use
-        the event_id from step 1''s return value.\n  Success: tool returns `{event_code:
-        \"E-XYZ\", order_code: \"O-ABC\"}`. Narrate and stop.\n  Failure `provider_busy`:
-        narrate the conflict and stop.\n\n### Session start (already queued — start_queued_session
-        only)\n\nWhen your task specifies an existing event_id:\n\nCall start_queued_session(event_id,
-        provider_id, service_codes) only. Do not call queue_customer.\n  Success:
+        session start for a new walk-in:\n\nStep 1 — call queue_customer(customer_code,
+        provider_code, service_codes).\n  Success: tool returns `{event_code: \"Qabc123\",
+        customer_code: \"C-AAA1\", queue_position: N}`.\n  Do NOT narrate yet. Proceed
+        to step 2.\n  Failure `already_queued`: narrate position and stop. Do not
+        call start_queued_session.\n\nStep 2 — call start_queued_session(event_code,
+        provider_code, service_codes).\n  Use the event_code from step 1''s return
+        value.\n  Success: tool returns `{event_code: \"E-XYZ\", order_code: \"O-ABC\"}`.
+        Narrate and stop.\n  Failure `provider_busy`: narrate the conflict and stop.\n\n###
+        Session start (already queued — start_queued_session only)\n\nWhen your task
+        specifies an existing event_code:\n\nCall start_queued_session(event_code,
+        provider_code, service_codes) only. Do not call queue_customer.\n  Success:
         narrate the session start and stop.\n  Failure `not_queued`: narrate the current
-        status and stop.\n\n### Session finish (finish_session)\n\nCall finish_session(event_id).\n  Success:
+        status and stop.\n\n### Session finish (finish_session)\n\nCall finish_session(event_code).\n  Success:
         narrate session close with order code and total. Stop.\n  Failure `not_in_session`:
         narrate the current status and stop.\n\n### Customer create (create_customer)\n\nCall
         create_customer(full_name, phone?, email?).\n  Success: narrate the new customer
         code. Stop. Do not call update_customer or find_customer.\n  Failure `duplicate`:
         narrate the existing record''s code and stop.\n\n### Customer update (update_customer)\n\nCall
-        update_customer(customer_id, changed_fields…).\n  Success: narrate the changed
+        update_customer(customer_code, changed_fields…).\n  Success: narrate the changed
         fields. Stop. Do not call find_customer after updating.\n  Failure `no_changes`:
         narrate that values were already up to date. Stop.\n\n### Add item to order
         (add_item_to_order)\n\nCall add_item_to_order(order_code, service_codes?,
@@ -512,8 +1045,8 @@ http_interactions:
         or hedge if the action succeeded.\n"},{"role":"user","content":"Staff asked:
         how many walk-ins today? Call count_walk_ins_today and narrate the result
         in one or two sentences. Include \"as of HH:MM\" so staff knows how fresh
-        the data is. No confirmation needed — this is read-only."},{"role":"assistant","content":"","tool_calls":[{"id":"xiqt6YcP2","type":"function","function":{"name":"assistant--tools--count_walk_ins_today","arguments":"{}"}}]},{"role":"tool","content":"{:today=>1,
-        :hour_breakdown=>{\"18-19\"=>1}, :recorded_at=>\"2026-05-22T18:01:48+08:00\"}","tool_call_id":"xiqt6YcP2"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        the data is. No confirmation needed — this is read-only."},{"role":"assistant","content":"","tool_calls":[{"id":"kWJbrWHXV","type":"function","function":{"name":"assistant--tools--count_walk_ins_today","arguments":"{}"}}]},{"role":"tool","content":"{:today=>1,
+        :hour_breakdown=>{\"20-21\"=>1}, :recorded_at=>\"2026-05-22T20:42:48+08:00\"}","tool_call_id":"kWJbrWHXV"}],"stream":false,"tools":[{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
         walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
     headers:
       User-Agent:
@@ -532,7 +1065,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 22 May 2026 10:01:49 GMT
+      - Fri, 22 May 2026 12:42:49 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -540,34 +1073,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e4f22-4dce-7fe3-b691-691d96d1f7f5'
+      - '019e4fb5-b58f-7555-9a4d-23444fbf3c7e'
       X-Kong-Request-Id:
-      - '019e4f22-4dce-7fe3-b691-691d96d1f7f5'
+      - '019e4fb5-b58f-7555-9a4d-23444fbf3c7e'
       X-Ratelimit-Limit-Tokens-Minute:
       - '4000000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3996023'
+      - '3997270'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1090'
+      - '136'
       X-Ratelimit-Limit-Req-Minute:
       - '4000'
       X-Ratelimit-Remaining-Req-Minute:
       - '3996'
       X-Envoy-Upstream-Service-Time:
-      - '548'
+      - '515'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '549'
+      - '516'
       X-Kong-Proxy-Latency:
-      - '22'
+      - '15'
       Set-Cookie:
-      - __cf_bm=FluBesXsqBWDJPepxNT51hRwZdFTsPMRqWX1VFDNdDo-1779444108.611655-1.0.1.1-cjaAGO1sVpp5iITv_zJg6gnkMXZCppY0MpS1Og.lfYE4jIwJuKZupnhx8PXR78VLCX81F2IS85JjxTfNi8KZ5KQlMXM46iZCNSelLBbJElbUI9YZA12b48x3JNtN99.u;
+      - __cf_bm=wDiVP8wmuBBJ4qeNRRKWyZQvB_3q1A16Znk49f_h_RY-1779453768.9641142-1.0.1.1-AZschUjsGNUMt1syEd.G0KYCF5KDTEqfSzhcGAcVBxZKI3aaw7My32Sf6eylTvxC138HdYomZ8uSG9K7n2y4PQbXjnIL7_qwkGvL1B1KA2EcMc1XCLMnS0LrymsrSOkB;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 22
-        May 2026 10:31:49 GMT
-      - _cfuvid=Dun92jovWq2EoyCnawPajHHNrzPCmKiew6XlY9RtH2k-1779444108.611655-1.0.1.1-PCX04C4In4eaNntoEPRccxtRLbfsquL6oeSIyZpMceQ;
+        May 2026 13:12:49 GMT
+      - _cfuvid=wg0DxIw0T87kL_cC3hUoHvIRjhNp.0aRiG67ooAGW2o-1779453768.9641142-1.0.1.1-Hv49M2tYZZzkdePxzthMIU5JQVKR_qZyGrGtTXUxqvg;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -576,12 +1109,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9ffafb4eca57fedd-MNL
+      - 9ffbe7280d09febc-MNL
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjhlNmIzZjI0NjE5OTQzYTNiMjNjNzc5ZTRmMDdkZjVmIiwiY3JlYXRlZCI6MTc3OTQ0NDEwOCwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjEwNTYsInRvdGFsX3Rva2VucyI6MTA5MCwiY29tcGxldGlvbl90b2tlbnMiOjM0LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiQXMgb2YgMTg6MDEsIHRoZXJlIGhhcyBiZWVuICoqMSB3YWxrLWluIHRvZGF5KiosIGFsbCBiZXR3ZWVuIDE4OjAw4oCTMTk6MDAuIn19XX0=
-  recorded_at: Fri, 22 May 2026 10:01:49 GMT
+        eyJpZCI6IjBmMWJkYjQ4N2Q2MjQzM2E4NzBjMzc5ZDM3OTA4Zjc4IiwiY3JlYXRlZCI6MTc3OTQ1Mzc2OSwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjEwNjIsInRvdGFsX3Rva2VucyI6MTA5NiwiY29tcGxldGlvbl90b2tlbnMiOjM0LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6OTYwfX0sIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNob2ljZXMiOlt7ImluZGV4IjowLCJmaW5pc2hfcmVhc29uIjoic3RvcCIsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsInRvb2xfY2FsbHMiOm51bGwsImNvbnRlbnQiOiJBcyBvZiAyMDo0MiwgdGhlcmUgaGFzIGJlZW4gKioxIHdhbGstaW4gdG9kYXkqKiwgYWxsIGJldHdlZW4gMjA6MDDigJMyMTowMC4ifX1dfQ==
+  recorded_at: Fri, 22 May 2026 12:42:49 GMT
 recorded_with: VCR 6.3.1
