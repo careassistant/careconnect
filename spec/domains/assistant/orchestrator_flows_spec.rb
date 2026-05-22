@@ -91,8 +91,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   end
 
   describe "Queue a customer end-to-end" do
-    let!(:carl)    { create(:customer_record, name: "Carl Queue") }
-    let!(:alice)   { create(:provider_profile, name: "Alice Cruz") }
+    let!(:carl) { create(:customer_record, name: "Carl Queue") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
     let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
 
     it "queues Carl in the generic line after confirmation",
@@ -107,8 +107,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         args[:id].present? ? alice : orig.call(**args)
       end
 
-      Assistant::Orchestrator.call(chat: chat, message: "queue Carl for a haircut with Alice")
-      expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm|good to go/i)
+      Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
+      expect(chat.reload.assistant_messages.where(role: "assistant").last.content).to match(/confirm/i)
       expect(Assistant::SessionStore.pending?(chat.reload)).to be true
 
       expect do
@@ -238,10 +238,10 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   end
 
   describe "Add item to existing order end-to-end" do
-    let!(:john)   { create(:customer_record, name: "John Active") }
-    let!(:alice)  { create(:provider_profile, name: "Alice Cruz") }
+    let!(:john) { create(:customer_record, name: "John Active") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
     let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
-    let!(:gel)    { create(:catalog_product, code: "PRD-GEL", name: "Hair Gel", price: Money.new(1500)) }
+    let!(:gel) { create(:catalog_product, code: "PRD-GEL", name: "Hair Gel", price: Money.new(1500)) }
     let!(:session) do
       queued = Calendar::Event.new(customer: john, owner: alice, starts_at: Time.current)
       queued.queue_with_details(title: Customer.t(:appointment, name: john.full_name))
