@@ -34,13 +34,12 @@ module Assistant
         return Broadcaster.push(chat, PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
-      gate    = resolve_gate(category, chat, message)
-      pending = pending_summary(chat)
+      gate = resolve_gate(category, chat, message)
 
       chat_dispatch = resolve_chat_dispatch(chat, category)
 
       response = chat_dispatch.ask(message)
-      response = execute_actor_agent(chat, category, response) if response.content['status'] == 'done'
+      response = execute_actor_agent(chat, category, response) if response.content["status"] == "done"
 
       update_pending(chat: chat, response: response, category: category, gate: gate)
       response
@@ -151,17 +150,43 @@ module Assistant
 
     def pending_dispatch_agent(chat, category)
       id = chat.children.status_open.where(agent: DispatchAgent.name).ids.first
-      return DispatchAgent.find(id, category: category) if id.present?
+      DispatchAgent.find(id, category: category) if id.present?
     end
 
     def execute_actor_agent(chat, category, response)
-      dispatched_prompt = response.content['prompt']
-      chat_actor = Assistant::ActorAgent.create_agent!(parent: chat, category: category)
+      dispatched_prompt = response.content["prompt"]
+      chat_actor        = Assistant::ActorAgent.create_agent!(parent: chat, category: category)
       chat_actor.ask(dispatched_prompt).tap { chat_actor.status_closed! }
     end
 
     def resolve_chat_dispatch(chat, category)
       pending_dispatch_agent(chat, category) || DispatchAgent.create_agent!(parent: chat, category: category)
+    end
+
+    # Returns the tool classes ActorAgent is allowed to call for this turn.
+    #
+    # Safety floor: write tools are only included when BOTH of the following
+    # hold simultaneously:
+    #   1. prior_status == "confirmation" — the prior dispatch turn asked the
+    #      user to confirm a write action.
+    #   2. gate == :open — the current user message is regex-affirmative
+    #      (i.e. ConfirmGate.evaluate returned :open).
+    #
+    # In all other cases writes are stripped, leaving only the read tools
+    # from the named intersection.
+    #
+    # Additionally, only tools explicitly named by the dispatch response
+    # (the `named` array) are returned, intersected with the category
+    # whitelist. Unknown tool names are silently ignored.
+    def compute_allowed_writes(named:, category:, gate:, prior_status:)
+      full         = Assistant::ToolRegistry.for(category: category, gate: :open)
+      named_syms   = Array(named).to_set(&:to_sym)
+      class_to_sym = Assistant::ToolRegistry::TOOL_CLASSES.invert
+      named_set    = full.select { |klass| named_syms.include?(class_to_sym[klass]) }
+
+      return named_set.reject(&:write?) unless prior_status == "confirmation" && gate == :open
+
+      named_set
     end
   end
 end

@@ -1,0 +1,77 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Assistant::Orchestrator do
+  describe "#compute_allowed_writes" do
+    subject(:orchestrator) { described_class.new }
+
+    let(:full_session_ops) { Assistant::ToolRegistry.for(category: :session_ops, gate: :open) }
+    let(:queue_class) { Assistant::Tools::QueueCustomer }
+    let(:start_class) { Assistant::Tools::StartQueuedSession }
+    let(:find_customer) { Assistant::Tools::FindCustomer }
+
+    it "returns named writes when both invariants hold" do
+      result = orchestrator.send(
+        :compute_allowed_writes,
+        named: %w[queue_customer start_queued_session],
+        category: :session_ops,
+        gate: :open,
+        prior_status: "confirmation"
+      )
+
+      expect(result).to include(queue_class, start_class)
+    end
+
+    it "strips writes when prior_status is not confirmation" do
+      result = orchestrator.send(
+        :compute_allowed_writes,
+        named: %w[queue_customer start_queued_session find_customer],
+        category: :session_ops,
+        gate: :open,
+        prior_status: nil
+      )
+
+      expect(result).to include(find_customer)
+      expect(result).not_to include(queue_class)
+      expect(result).not_to include(start_class)
+    end
+
+    it "strips writes when gate is closed" do
+      result = orchestrator.send(
+        :compute_allowed_writes,
+        named: %w[queue_customer find_customer],
+        category: :session_ops,
+        gate: :closed,
+        prior_status: "confirmation"
+      )
+
+      expect(result).to include(find_customer)
+      expect(result).not_to include(queue_class)
+    end
+
+    it "filters tools not in the category whitelist" do
+      result = orchestrator.send(
+        :compute_allowed_writes,
+        named: %w[queue_customer count_walk_ins_today],
+        category: :customer_ops,
+        gate: :open,
+        prior_status: "confirmation"
+      )
+
+      expect(result).to be_empty
+    end
+
+    it "tolerates unknown tool names by ignoring them" do
+      result = orchestrator.send(
+        :compute_allowed_writes,
+        named: %w[queue_customer ghost_tool],
+        category: :session_ops,
+        gate: :open,
+        prior_status: "confirmation"
+      )
+
+      expect(result).to include(queue_class)
+    end
+  end
+end
