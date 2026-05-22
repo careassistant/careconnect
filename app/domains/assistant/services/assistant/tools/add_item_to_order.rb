@@ -13,7 +13,7 @@ module Assistant
       param :service_codes,
         type: :array,
         required: false,
-        desc: "Service codes to add (e.g. [\"HAIRCUT\"])"
+        desc: "Service codes to add (e.g. [\"SVC-HAIRCUT\"])"
       param :product_codes,
         type: :array,
         required: false,

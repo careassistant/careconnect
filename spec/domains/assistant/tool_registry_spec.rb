@@ -29,6 +29,7 @@ RSpec.describe Assistant::ToolRegistry do
           Assistant::Tools::FindCustomer,
           Assistant::Tools::FindProvider,
           Assistant::Tools::FindService,
+          Assistant::Tools::FindProduct,
           Assistant::Tools::ListQueue,
           Assistant::Tools::ListAvailableProviders,
           Assistant::Tools::FindActiveSession
@@ -37,13 +38,14 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     context "category :session_ops, gate :open" do
-      it "returns 11 session_ops tools including create_customer and add_item_to_order" do
+      it "returns 12 session_ops tools including create_customer and add_item_to_order" do
         tools = described_class.for(category: :session_ops, gate: :open)
         expect(tools).to contain_exactly(
           Assistant::Tools::FindCustomer,
           Assistant::Tools::CreateCustomer,
           Assistant::Tools::FindProvider,
           Assistant::Tools::FindService,
+          Assistant::Tools::FindProduct,
           Assistant::Tools::ListQueue,
           Assistant::Tools::ListAvailableProviders,
           Assistant::Tools::FindActiveSession,
@@ -56,9 +58,9 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     context "category :multi, gate :open" do
-      it "returns all 15 tools" do
+      it "returns all 16 tools" do
         tools = described_class.for(category: :multi, gate: :open)
-        expect(tools.size).to eq(15)
+        expect(tools.size).to eq(16)
       end
     end
 

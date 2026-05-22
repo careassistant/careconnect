@@ -11,6 +11,7 @@ module Assistant
         create_customer
         find_provider
         find_service
+        find_product
         list_queue
         list_available_providers
         find_active_session
@@ -25,6 +26,7 @@ module Assistant
         update_customer
         find_provider
         find_service
+        find_product
         list_queue
         list_available_providers
         find_active_session
@@ -51,6 +53,7 @@ module Assistant
       update_customer: Tools::UpdateCustomer,
       find_provider: Tools::FindProvider,
       find_service: Tools::FindService,
+      find_product: Tools::FindProduct,
       list_queue: Tools::ListQueue,
       list_available_providers: Tools::ListAvailableProviders,
       find_active_session: Tools::FindActiveSession,
@@ -70,9 +73,8 @@ module Assistant
     end
 
     def tool_catalogs
-      name_w = TOOL_CLASSES.keys.map { |name| name.length }.max
       tools.map do |name, type, desc|
-        "  #{name.ljust(name_w)} — #{type.ljust(5)} — #{desc}"
+        "  #{name.ljust(30)} — #{type.ljust(5)} — #{desc}"
       end.join("\n")
     end
 
