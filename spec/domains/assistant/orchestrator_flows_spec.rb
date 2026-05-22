@@ -379,6 +379,32 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "Dispatch chat lifecycle" do
+    let!(:carl) { create(:customer_record, name: "Carl Lifecycle") }
+
+    it "closes the dispatch child chat after status: done completes",
+      vcr: {
+        cassette_name: "features/assistant/v3_queue_customer",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? carl : orig.call(**args)
+      end
+
+      Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
+      open_dispatches = chat.reload.children.status_open.where(agent: "Assistant::DispatchAgent")
+      expect(open_dispatches.count).to eq(1)
+
+      Assistant::Orchestrator.call(chat: chat, message: "yes")
+      open_dispatches = chat.reload.children.status_open.where(agent: "Assistant::DispatchAgent")
+      expect(open_dispatches.count).to eq(0)
+
+      closed_dispatches = chat.reload.children.where(agent: "Assistant::DispatchAgent")
+        .where(status: Assistant::Chat.statuses[:closed])
+      expect(closed_dispatches.count).to be >= 1
+    end
+  end
+
   describe "Safety invariant — bare 'yes' with no prior confirmation" do
     let!(:john) { create(:customer_record, name: "John Smith") }
 
