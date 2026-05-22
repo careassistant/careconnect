@@ -331,6 +331,22 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "Dispatch iteration cap" do
+    it "force-closes the dispatch and broadcasts the cap reply after 10 user turns" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:customer_ops)
+
+      # Stage a dispatch chat with 10 user messages already.
+      dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :customer_ops)
+      10.times { dispatch.assistant_messages.create!(role: :user, content: "hi") }
+
+      Assistant::Orchestrator.call(chat: chat, message: "hi again")
+
+      reply = chat.reload.assistant_messages.where(role: "assistant").last.content
+      expect(reply).to eq(Assistant::Orchestrator::ITERATION_CAP_REPLY)
+      expect(dispatch.reload.status_closed?).to be true
+    end
+  end
+
   describe "Safety invariant — bare 'yes' with no prior confirmation" do
     let!(:john) { create(:customer_record, name: "John Smith") }
 
