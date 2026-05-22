@@ -280,6 +280,32 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "Dispatch cancellation on 'no'" do
+    let!(:carl) { create(:customer_record, name: "Carl Cancel") }
+
+    it "closes the dispatch chat and creates no Calendar::Event when staff says 'no'",
+      vcr: {
+        cassette_name: "features/assistant/v3_dispatch_cancel",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? carl : orig.call(**args)
+      end
+
+      Assistant::Orchestrator.call(chat: chat, message: "queue Carl")
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+      expect do
+        Assistant::Orchestrator.call(chat: chat, message: "no")
+      end.to change(Calendar::Event, :count).by(0)
+
+      reply = chat.reload.assistant_messages.where(role: "assistant").last.content
+      expect(reply).to match(/cancel/i)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+      expect(chat.reload.children.where(agent: "Assistant::DispatchAgent").status_closed.count).to be >= 1
+    end
+  end
+
   describe "Safety invariant — bare 'yes' with no prior confirmation" do
     let!(:john) { create(:customer_record, name: "John Smith") }
 
