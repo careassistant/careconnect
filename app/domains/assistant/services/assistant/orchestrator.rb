@@ -163,6 +163,28 @@ module Assistant
       pending_dispatch_agent(chat, category) || DispatchAgent.create_agent!(parent: chat, category: category)
     end
 
+    def dispatch_open?(chat)
+      chat.children.status_open.exists?(agent: DispatchAgent.name)
+    end
+
+    def close_dispatch!(chat)
+      chat.children.status_open.where(agent: DispatchAgent.name).find_each(&:status_closed!)
+    end
+
+    def dispatch_user_turns(chat_dispatch)
+      chat_dispatch.assistant_messages.where(role: "user").count
+    end
+
+    def previous_dispatch_status(chat_dispatch)
+      msg = chat_dispatch.assistant_messages.where(role: "assistant").order(:created_at).last
+      return nil unless msg
+
+      parsed = Assistant::ParsedDispatchResponse.from_content(msg.content)
+      return nil unless %w[confirmation pending done].include?(parsed.status)
+
+      parsed.status
+    end
+
     # Returns the tool classes ActorAgent is allowed to call for this turn.
     #
     # Safety floor: write tools are only included when BOTH of the following
