@@ -68,5 +68,19 @@ module Assistant
       classes = names.map { |n| TOOL_CLASSES.fetch(n) }
       gate == :open ? classes : classes.select(&:read?)
     end
+
+    def tool_catalogs
+      name_w = TOOL_CLASSES.keys.map { |name| name.length }.max
+      tools.map do |name, type, desc|
+        "  #{name.ljust(name_w)} — #{type.ljust(5)} — #{desc}"
+      end.join("\n")
+    end
+
+    def tools
+      TOOL_CLASSES
+        .map { |sym, klass| [sym.to_s, klass.read? ? "read" : "write", klass.description.to_s] }
+        # reads first, then writes — matches the existing prompt convention
+        .sort_by! { |name, type, _desc| [type == "write" ? 1 : 0, name] }
+    end
   end
 end

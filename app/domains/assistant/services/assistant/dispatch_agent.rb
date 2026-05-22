@@ -80,21 +80,7 @@ module Assistant
 
         ActorAgent can call any of these tools when you name them in `tool_names`:
 
-          find_customer            — read  — Look up a customer by name/code/phone/email
-          find_provider            — read  — Look up a provider by name or P-code
-          find_service             — read  — Resolve a service name to a SVC-code
-          list_queue               — read  — List upcoming queued sessions
-          list_available_providers — read  — Providers who are not currently in session
-          find_active_session      — read  — Look up an in-session event for a customer
-          count_walk_ins_today     — read  — Count of walk-in sessions today
-          count_new_customers_today — read — Count of customers created today
-          orders_summary_today     — read  — Revenue summary for today
-          create_customer          — write — Create a new customer record
-          update_customer          — write — Update an existing customer record
-          queue_customer           — write — Add a customer to the queue
-          start_queued_session     — write — Promote a queued customer to in_session
-          finish_session           — write — Close an in-session event
-          add_item_to_order        — write — Add a service or product to an existing order
+        #{ToolRegistry.tool_catalogs}
 
         ## What requires confirmation
 

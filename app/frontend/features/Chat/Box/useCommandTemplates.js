@@ -16,25 +16,25 @@ function waitingCustomersCommandTemplates({
   const walk_in_customers = [
     {
       segments: [
-        { type: "literal", text: "start a " },
-        {
-          type: "slot",
-          name: "service",
-          options: services.map((service) => [service.name].join(" ")).toJS(),
-        },
-        { type: "literal", text: " session with " },
+        { type: "literal", text: "start " },
         {
           type: "slot",
           name: "new customer name",
           options: [],
           freeform: true,
         },
-        { type: "literal", text: " for " },
+        { type: "literal", text: " " },
+        {
+          type: "slot",
+          name: "service",
+          options: services.map((service) => [service.name].join(" ")).toJS(),
+        },
+        { type: "literal", text: " with " },
         {
           type: "slot",
           name: "provider",
           options: available_providers,
-        },
+        }
       ],
     },
   ];
@@ -45,24 +45,24 @@ function waitingCustomersCommandTemplates({
     ...walk_in_customers,
     {
       segments: [
-        { type: "literal", text: "start a " },
-        {
-          type: "slot",
-          name: "service",
-          options: services.map((service) => [service.name].join(" ")).toJS(),
-        },
-        { type: "literal", text: " session with " },
+        { type: "literal", text: "start " },
         {
           type: "slot",
           name: "customer",
           options: waiting_customers,
         },
-        { type: "literal", text: " for " },
+        { type: "literal", text: " " },
+        {
+          type: "slot",
+          name: "service",
+          options: services.map((service) => [service.name].join(" ")).toJS(),
+        },
+        { type: "literal", text: " with " },
         {
           type: "slot",
           name: "provider",
           options: available_providers,
-        },
+        }
       ],
     },
   ];
