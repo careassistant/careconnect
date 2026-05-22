@@ -73,5 +73,17 @@ RSpec.describe Assistant::Orchestrator do
 
       expect(result).to include(queue_class)
     end
+
+    it "tolerates nil entries inside named by skipping them" do
+      result = orchestrator.send(
+        :compute_allowed_writes,
+        named: [nil, "queue_customer", nil],
+        category: :session_ops,
+        gate: :open,
+        prior_status: "confirmation"
+      )
+
+      expect(result).to include(queue_class)
+    end
   end
 end

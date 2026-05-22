@@ -180,7 +180,7 @@ module Assistant
     # whitelist. Unknown tool names are silently ignored.
     def compute_allowed_writes(named:, category:, gate:, prior_status:)
       full         = Assistant::ToolRegistry.for(category: category, gate: :open)
-      named_syms   = Array(named).to_set(&:to_sym)
+      named_syms   = Array(named).filter_map { |n| n&.to_s&.to_sym }.to_set
       class_to_sym = Assistant::ToolRegistry::TOOL_CLASSES.invert
       named_set    = full.select { |klass| named_syms.include?(class_to_sym[klass]) }
 
