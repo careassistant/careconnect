@@ -20,29 +20,13 @@ module Assistant
   #      for confirmation; otherwise clear.
   #   6. Broadcast the assistant reply.
   class Orchestrator < ApplicationBase
-    NEGATIVE_REPLY = "Okay, cancelled."
+    NEGATIVE_REPLY      = "Okay, cancelled."
+    MAX_DISPATCH_TURNS  = 10
+    ITERATION_CAP_REPLY = "I'm having trouble narrowing this down — could you restate the request?"
+    PARSE_FAILURE_REPLY = "I didn't catch that — could you restate the request?"
 
     def call(chat:, message:)
-      if ConfirmGate.negative?(message) && SessionStore.pending?(chat)
-        SessionStore.clear_pending(chat)
-        return Broadcaster.push(chat, NEGATIVE_REPLY)
-      end
-
-      category = resolve_category(chat, message)
-      if category == :out_of_scope
-        SessionStore.clear_pending(chat)
-        return Broadcaster.push(chat, PromptBuilder::OUT_OF_SCOPE_REPLY)
-      end
-
-      gate = resolve_gate(category, chat, message)
-
-      chat_dispatch = resolve_chat_dispatch(chat, category)
-
-      response = chat_dispatch.ask(message)
-      response = execute_actor_agent(chat, category, response) if response.content["status"] == "done"
-
-      update_pending(chat: chat, response: response, category: category, gate: gate)
-      response
+      ActiveRecord::Base.transaction { run_pipeline(chat: chat, message: message) }
     end
 
     def call2(chat:, message:)
@@ -74,16 +58,95 @@ module Assistant
 
     private
 
-    # Skip the classifier on bare affirmatives or numbered option picks when a
-    # pending action exists — inherit the pending category so "yes" or "1"
-    # continues the prior flow rather than being misclassified.
-    def resolve_category(chat, message)
-      pending_cat = pending_category(chat)
-      if pending_cat && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message))
-        return pending_cat
+    # rubocop:disable Metrics/MethodLength
+    def run_pipeline(chat:, message:)
+      if ConfirmGate.negative?(message) && dispatch_open?(chat)
+        close_dispatch!(chat)
+        return chat.add_message(role: :assistant, content: NEGATIVE_REPLY)
       end
 
-      CategoryClassifier.classify(message)
+      category = resolve_category(chat, message)
+      if category == :out_of_scope
+        close_dispatch!(chat)
+        return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
+      end
+
+      gate          = ConfirmGate.evaluate(chat, message)
+      chat_dispatch = resolve_chat_dispatch(chat, category)
+
+      if dispatch_user_turns(chat_dispatch) >= MAX_DISPATCH_TURNS
+        chat_dispatch.status_closed!
+        return chat.add_message(role: :assistant, content: ITERATION_CAP_REPLY)
+      end
+
+      prior_status  = previous_dispatch_status(chat_dispatch)
+      dispatch_resp = chat_dispatch.ask(message)
+      parsed        = ParsedDispatchResponse.from(dispatch_resp)
+
+      route_dispatch(
+        chat: chat,
+        category: category,
+        gate: gate,
+        prior_status: prior_status,
+        parsed: parsed,
+        chat_dispatch: chat_dispatch
+      )
+    end
+    # rubocop:enable Metrics/MethodLength
+
+    def route_dispatch(chat:, category:, gate:, prior_status:, parsed:, chat_dispatch:)
+      case parsed.status
+      when "done"
+        run_actor(
+          chat: chat,
+          category: category,
+          gate: gate,
+          prior_status: prior_status,
+          parsed: parsed,
+          chat_dispatch: chat_dispatch
+        )
+      when "confirmation", "pending"
+        chat.add_message(role: :assistant, content: parsed.confirmation_message)
+      else
+        chat.add_message(role: :assistant, content: PARSE_FAILURE_REPLY)
+      end
+    end
+
+    def run_actor(chat:, category:, gate:, prior_status:, parsed:, chat_dispatch:)
+      allowed    = compute_allowed_writes(
+        named: parsed.tool_names,
+        category: category,
+        gate: gate,
+        prior_status: prior_status
+      )
+      actor_chat = ActorAgent.create_agent!(
+        parent: chat,
+        category: category,
+        tool_whitelist: allowed
+      )
+      actor_resp = actor_chat.ask(parsed.prompt)
+      actor_chat.status_closed!
+      chat_dispatch.status_closed!
+      chat.add_message(role: :assistant, content: actor_resp.content)
+    end
+
+    # Skip the classifier on bare affirmatives or numbered option picks when a
+    # dispatch is in progress — inherit the dispatch category so "yes" or "1"
+    # continues the prior flow rather than being misclassified.
+    def resolve_category(chat, message)
+      if dispatch_open?(chat) && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message))
+        dispatch_category(chat) || CategoryClassifier.classify(message)
+      else
+        CategoryClassifier.classify(message)
+      end
+    end
+
+    def dispatch_category(chat)
+      id  = chat.children.status_open.where(agent: DispatchAgent.name).ids.first
+      return nil unless id
+
+      raw = Assistant::Chat.find(id).ai_session["category"]
+      raw.present? ? raw.to_sym : nil
     end
 
     def resolve_gate(category, chat, message)
@@ -160,7 +223,11 @@ module Assistant
     end
 
     def resolve_chat_dispatch(chat, category)
-      pending_dispatch_agent(chat, category) || DispatchAgent.create_agent!(parent: chat, category: category)
+      pending_dispatch_agent(chat, category) || begin
+        agent = DispatchAgent.create_agent!(parent: chat, category: category)
+        agent.update!(ai_session: agent.ai_session.merge("category" => category.to_s))
+        agent
+      end
     end
 
     def dispatch_open?(chat)
