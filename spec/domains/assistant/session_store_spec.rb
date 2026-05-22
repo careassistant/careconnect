@@ -6,59 +6,67 @@ RSpec.describe Assistant::SessionStore do
   let(:chat) { create(:assistant_chat) }
 
   describe ".pending?" do
-    it "is false when ai_session is empty" do
-      chat.update!(ai_session: {})
+    it "is false when no open dispatch children exist" do
       expect(described_class.pending?(chat)).to be false
     end
 
-    it "is true when pending_action is set" do
-      chat.update!(ai_session: {"pending_action" => {"summary" => "..."}})
+    it "is true when an open dispatch child chat exists" do
+      chat.children.create!(
+        agent: Assistant::DispatchAgent.name,
+        status: :open,
+        assistant_ai_model: chat.assistant_ai_model
+      )
       expect(described_class.pending?(chat)).to be true
+    end
+
+    it "is false when the dispatch child is closed" do
+      chat.children.create!(
+        agent: Assistant::DispatchAgent.name,
+        status: :closed,
+        assistant_ai_model: chat.assistant_ai_model
+      )
+      expect(described_class.pending?(chat)).to be false
     end
   end
 
   describe ".set_pending" do
-    it "writes summary, category, and set_at to ai_session" do
-      freeze_time = Time.utc(2026, 5, 20, 14, 23, 0)
-      travel_to(freeze_time) do
-        described_class.set_pending(chat, summary: "Create John", category: "customer_ops")
-      end
-
-      payload = chat.reload.ai_session["pending_action"]
-      expect(payload["summary"]).to eq("Create John")
-      expect(payload["category"]).to eq("customer_ops")
-      expect(payload["set_at"]).to eq(freeze_time.iso8601)
-    end
-
-    it "truncates very long summaries to 200 chars" do
-      long_text = "x" * 500
-      described_class.set_pending(chat, summary: long_text, category: "customer_ops")
-      expect(chat.reload.ai_session.dig("pending_action", "summary").length).to eq(200)
-    end
-
-    it "overwrites any prior pending_action" do
-      chat.update!(ai_session: {"pending_action" => {"summary" => "old"}})
-      described_class.set_pending(chat, summary: "new", category: "customer_ops")
-      expect(chat.reload.ai_session.dig("pending_action", "summary")).to eq("new")
+    it "is a no-op (legacy stub — pending state lives in dispatch children)" do
+      expect { described_class.set_pending(chat, summary: "anything", category: "customer_ops") }
+        .not_to raise_error
     end
   end
 
   describe ".clear_pending" do
-    it "removes pending_action from ai_session" do
-      chat.update!(ai_session: {"pending_action" => {"summary" => "..."}})
+    it "closes all open dispatch children" do
+      child = chat.children.create!(
+        agent: Assistant::DispatchAgent.name,
+        status: :open,
+        assistant_ai_model: chat.assistant_ai_model
+      )
       described_class.clear_pending(chat)
-      expect(chat.reload.ai_session).not_to have_key("pending_action")
+      expect(child.reload.status).to eq("closed")
+      expect(described_class.pending?(chat.reload)).to be false
     end
 
-    it "is a no-op when there's no pending" do
-      chat.update!(ai_session: {})
-      expect { described_class.clear_pending(chat) }.not_to change { chat.reload.ai_session }
+    it "is a no-op when there are no open dispatch children" do
+      expect { described_class.clear_pending(chat) }.not_to raise_error
+      expect(described_class.pending?(chat)).to be false
     end
 
-    it "preserves other ai_session keys" do
-      chat.update!(ai_session: {"pending_action" => {"summary" => "..."}, "other_key" => "kept"})
+    it "only closes dispatch children, not other children" do
+      dispatch_child = chat.children.create!(
+        agent: Assistant::DispatchAgent.name,
+        status: :open,
+        assistant_ai_model: chat.assistant_ai_model
+      )
+      actor_child    = chat.children.create!(
+        agent: Assistant::ActorAgent.name,
+        status: :open,
+        assistant_ai_model: chat.assistant_ai_model
+      )
       described_class.clear_pending(chat)
-      expect(chat.reload.ai_session).to eq({"other_key" => "kept"})
+      expect(dispatch_child.reload.status).to eq("closed")
+      expect(actor_child.reload.status).to eq("open")
     end
   end
 end

@@ -37,10 +37,11 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     context "category :session_ops, gate :open" do
-      it "returns 10 session_ops tools including add_item_to_order" do
+      it "returns 11 session_ops tools including create_customer and add_item_to_order" do
         tools = described_class.for(category: :session_ops, gate: :open)
         expect(tools).to contain_exactly(
           Assistant::Tools::FindCustomer,
+          Assistant::Tools::CreateCustomer,
           Assistant::Tools::FindProvider,
           Assistant::Tools::FindService,
           Assistant::Tools::ListQueue,
