@@ -85,4 +85,31 @@ RSpec.describe Assistant::ToolRegistry do
       end
     end
   end
+
+  describe ".tools" do
+    it "labels trusted write tools as 'auto'" do
+      auto_tools = described_class.tools.select { |_name, type, _desc| type == "auto" }
+      auto_names = auto_tools.map(&:first).to_set
+      expect(auto_names).to include("create_customer", "queue_customer",
+                                    "start_queued_session", "add_item_to_order")
+    end
+
+    it "labels non-trusted write tools as 'write'" do
+      write_tools = described_class.tools.select { |_name, type, _desc| type == "write" }
+      write_names = write_tools.map(&:first).to_set
+      expect(write_names).to include("finish_session", "update_customer")
+      expect(write_names).not_to include("create_customer", "queue_customer",
+                                         "start_queued_session", "add_item_to_order")
+    end
+
+    it "sorts read tools before auto before write" do
+      types = described_class.tools.map { |_name, type, _desc| type }
+      read_last   = types.rindex("read")  || -1
+      auto_first  = types.index("auto")   || types.size
+      auto_last   = types.rindex("auto")  || -1
+      write_first = types.index("write")  || types.size
+      expect(read_last).to be < auto_first
+      expect(auto_last).to be < write_first
+    end
+  end
 end

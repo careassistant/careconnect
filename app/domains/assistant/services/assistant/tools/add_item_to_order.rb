@@ -23,8 +23,9 @@ module Assistant
         required: false,
         desc: "Quantity applied to every item in this call (default: 1)"
 
-      def self.read?  = false
-      def self.write? = true
+      def self.read?    = false
+      def self.write?   = true
+      def self.trusted? = true
 
       def execute(order_code:, service_codes: [], product_codes: [], unit_qty: 1)
         order = find_order(order_code)

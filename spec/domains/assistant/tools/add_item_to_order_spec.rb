@@ -6,6 +6,7 @@ RSpec.describe Assistant::Tools::AddItemToOrder do
   describe "metadata" do
     it { expect(described_class.read?).to be false }
     it { expect(described_class.write?).to be true }
+    it { expect(described_class.trusted?).to be true }
   end
 
   describe "#execute" do

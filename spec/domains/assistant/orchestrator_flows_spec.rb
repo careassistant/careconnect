@@ -520,4 +520,29 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
   end
+
+  describe "Queue customer — trusted write, no confirmation turn" do
+    let!(:maria) { create(:customer_record, name: "Maria Trusted") }
+
+    it "adds two assistant messages in one turn: announcement then result",
+      vcr: {
+        cassette_name: "features/assistant/v3_queue_trusted",
+        match_requests_on: %i[method uri]
+      } do
+      messages_before = chat.reload.assistant_messages.where(role: "assistant").count
+
+      Assistant::Orchestrator.call(chat: chat, message: "queue Maria Trusted")
+
+      messages = chat.reload.assistant_messages.where(role: "assistant").order(:created_at).last(2)
+      expect(chat.reload.assistant_messages.where(role: "assistant").count).to eq(messages_before + 2)
+
+      announcement = messages.first.content
+      result       = messages.last.content
+
+      expect(announcement).to match(/maria|queuing/i)
+      expect(result).to match(/queue|position/i)
+      expect(Calendar::Event.where(customer: maria).count).to eq(1)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
 end

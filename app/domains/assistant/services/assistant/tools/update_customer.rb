@@ -12,9 +12,9 @@ module Assistant
       param :phone, type: :string, required: false
       param :email, type: :string, required: false
 
-      def self.read? = false
-
-      def self.write? = true
+      def self.read?    = false
+      def self.write?   = true
+      def self.trusted? = false
 
       def execute(customer_code:, full_name: nil, phone: nil, email: nil)
         customer = Customer::Record.find_by(code: customer_code)

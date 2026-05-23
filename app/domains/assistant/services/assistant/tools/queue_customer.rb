@@ -12,9 +12,9 @@ module Assistant
         desc: "If provided, customer joins this provider's queue. " \
               "Omit for a generic queue entry."
 
-      def self.read? = false
-
-      def self.write? = true
+      def self.read?    = false
+      def self.write?   = true
+      def self.trusted? = true
 
       def execute(customer_code:, provider_code: nil)
         customer = Customer::Record.find_by(code: customer_code)

@@ -20,18 +20,20 @@ module Assistant
     PARSE_FAILURE_REPLY = "I didn't catch that — could you restate the request?"
 
     def call(chat:, message:)
-      ActiveRecord::Base.transaction { run_pipeline(chat: chat, message: message) }
+      chat.add_message(role: :user, content: message)
+
+      if ConfirmGate.negative?(message) && dispatch_open?(chat)
+        close_dispatch!(chat)
+        return chat.add_message(role: :assistant, content: NEGATIVE_REPLY)
+      end
+
+      run_pipeline(chat: chat, message: message)
     end
 
     private
 
     # rubocop:disable Metrics/MethodLength
     def run_pipeline(chat:, message:)
-      if ConfirmGate.negative?(message) && dispatch_open?(chat)
-        close_dispatch!(chat)
-        return chat.add_message(role: :assistant, content: NEGATIVE_REPLY)
-      end
-
       category = resolve_category(chat, message)
       if category == :out_of_scope
         close_dispatch!(chat)
@@ -72,6 +74,22 @@ module Assistant
           parsed: parsed,
           chat_dispatch: chat_dispatch
         )
+      when "auto"
+        chat.add_message(
+          role: :assistant,
+          content: {
+            message: parsed.confirmation_message,
+            status: :ephemeral
+          }.to_json
+        )
+        run_actor(
+          chat: chat,
+          category: category,
+          gate: gate,
+          prior_status: prior_status,
+          parsed: parsed,
+          chat_dispatch: chat_dispatch
+        )
       when "confirmation", "pending"
         chat.add_message(role: :assistant, content: parsed.confirmation_message)
       else
@@ -80,21 +98,23 @@ module Assistant
     end
 
     def run_actor(chat:, category:, gate:, prior_status:, parsed:, chat_dispatch:)
-      allowed    = compute_allowed_writes(
-        named: parsed.tool_names,
-        category: category,
-        gate: gate,
-        prior_status: prior_status
-      )
-      actor_chat = ActorAgent.create_agent!(
-        parent: chat,
-        category: category,
-        tool_whitelist: allowed
-      )
-      actor_resp = actor_chat.ask(parsed.prompt)
-      actor_chat.status_closed!
-      chat_dispatch.status_closed!
-      chat.add_message(role: :assistant, content: actor_resp.content)
+      transaction do
+        allowed    = compute_allowed_writes(
+          named: parsed.tool_names,
+          category: category,
+          gate: gate,
+          prior_status: prior_status
+        )
+        actor_chat = ActorAgent.create_agent!(
+          parent: chat,
+          category: category,
+          tool_whitelist: allowed
+        )
+        actor_resp = actor_chat.ask(parsed.prompt)
+        actor_chat.status_closed!
+        chat_dispatch.status_closed!
+        chat.add_message(role: :assistant, content: actor_resp.content)
+      end
     end
 
     # Skip the classifier on bare affirmatives or numbered option picks when a
@@ -156,28 +176,33 @@ module Assistant
 
     # Returns the tool classes ActorAgent is allowed to call for this turn.
     #
-    # Safety floor: write tools are only included when BOTH of the following
-    # hold simultaneously:
+    # Trusted write tools (trusted? == true) always pass through — no gate needed.
+    # Non-trusted write tools require BOTH of the following simultaneously:
     #   1. prior_status == "confirmation" — the prior dispatch turn asked the
     #      user to confirm a write action.
     #   2. gate == :open — the current user message is regex-affirmative
     #      (i.e. ConfirmGate.evaluate returned :open).
     #
-    # In all other cases writes are stripped, leaving only the read tools
-    # from the named intersection.
+    # In all other cases non-trusted writes are stripped, leaving only read
+    # tools and any trusted writes from the named intersection.
     #
-    # Additionally, only tools explicitly named by the dispatch response
-    # (the `named` array) are returned, intersected with the category
-    # whitelist. Unknown tool names are silently ignored.
+    # Only tools explicitly named by the dispatch response (the `named` array)
+    # are returned, intersected with the category whitelist. Unknown tool names
+    # are silently ignored.
     def compute_allowed_writes(named:, category:, gate:, prior_status:)
       full         = Assistant::ToolRegistry.for(category: category, gate: :open)
       named_syms   = Array(named).filter_map { |n| n&.to_s&.to_sym }.to_set
       class_to_sym = Assistant::ToolRegistry::TOOL_CLASSES.invert
       named_set    = full.select { |klass| named_syms.include?(class_to_sym[klass]) }
 
-      return named_set.reject(&:write?) unless prior_status == "confirmation" && gate == :open
+      gate_open = prior_status == "confirmation" && gate == :open
+      return named_set.reject { |klass| klass.write? && !klass.trusted? } unless gate_open
 
       named_set
+    end
+
+    def transaction(...)
+      ActiveRecord::Base.transaction(...)
     end
   end
 end

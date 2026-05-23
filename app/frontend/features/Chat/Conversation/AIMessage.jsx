@@ -15,7 +15,7 @@ import { MessageTime } from "./MessageTime";
 import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.jsx";
 import { create_console_log } from "@/console_log";
 
-const console_log = create_console_log(false, "ai-message");
+const console_log = create_console_log(true, "ai-message");
 
 const STATUS_CONFIG = {
   idle: {
@@ -27,6 +27,10 @@ const STATUS_CONFIG = {
     color: "text-amber-500 dark:text-amber-400",
   },
   "waiting confirmation": {
+    icon: ClockIcon,
+    color: "text-sky-500 dark:text-sky-400",
+  },
+  in_progress: {
     icon: ClockIcon,
     color: "text-sky-500 dark:text-sky-400",
   },
@@ -55,7 +59,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
   }, [message.content?.data?.toon]);
 
   const isStale = useCallback(
-    (ms = minutes(60)) => Date.now() - message.time > ms,
+    (ms = minutes(1)) => Date.now() - message.time > ms,
     [message.time],
   );
 
@@ -90,7 +94,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
   const status = message.content?.status || "idle";
   const statusConfig = STATUS_CONFIG[status];
 
-  console_log({ data, stale: isStale() });
+  console_log({ message, data, stale: isStale() });
   const bubbleClass = [
     "overflow-hidden rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-sm text-zinc-800 shadow-sm ring-1 ring-zinc-200",
     "dark:bg-zinc-800 dark:text-zinc-100 dark:ring-zinc-700",

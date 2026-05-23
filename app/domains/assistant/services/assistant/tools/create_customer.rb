@@ -3,14 +3,14 @@
 module Assistant
   module Tools
     class CreateCustomer < RubyLLM::Tool
-      description "Create a new customer. ALWAYS confirm with the user before calling."
+      description "Create a new customer."
       param :full_name, type: :string, required: true, desc: "Customer full name"
       param :phone, type: :string, required: false, desc: "Optional phone number (E.164, e.g. +639171234567)"
       param :email, type: :string, required: false, desc: "Optional email"
 
-      def self.read? = false
-
-      def self.write? = true
+      def self.read?    = false
+      def self.write?   = true
+      def self.trusted? = true
 
       def execute(full_name:, phone: nil, email: nil)
         if (dup = find_duplicate(phone: phone))

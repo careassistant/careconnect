@@ -6,9 +6,9 @@ module Assistant
       description "Mark an in-progress session as completed and close its order."
       param :event_code, type: :string, required: true, desc: "Calendar::Event code (e.g. Qabc123)"
 
-      def self.read? = false
-
-      def self.write? = true
+      def self.read?    = false
+      def self.write?   = true
+      def self.trusted? = false
 
       def execute(event_code:)
         event = find_event(event_code)

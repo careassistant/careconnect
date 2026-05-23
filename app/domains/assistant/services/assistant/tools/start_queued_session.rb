@@ -20,8 +20,9 @@ module Assistant
         required: true,
         desc: "service codes (>=1)"
 
-      def self.read?  = false
-      def self.write? = true
+      def self.read?    = false
+      def self.write?   = true
+      def self.trusted? = true
 
       def execute(event_code:, provider_code:, service_codes:)
         event = find_event(event_code)

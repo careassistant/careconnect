@@ -24,6 +24,9 @@ module Assistant
         - Do NOT call a tool unless your task explicitly requires it.
         - If your task specifies a tool chain, execute every tool in the chain before narrating.
           Do not narrate between tool calls.
+        - When your task arrives via an "auto" dispatch, the write tools it specifies are
+          pre-approved — do NOT re-confirm or announce what you are about to do. Execute the
+          tools and narrate the result only.
 
         ## Error handling
 

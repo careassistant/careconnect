@@ -79,10 +79,17 @@ module Assistant
     end
 
     def tools
-      TOOL_CLASSES
-        .map { |sym, klass| [sym.to_s, klass.read? ? "read" : "write", klass.description.to_s] }
-        # reads first, then writes — matches the existing prompt convention
-        .sort_by! { |name, type, _desc| [type == "write" ? 1 : 0, name] }
+      rows = TOOL_CLASSES.map do |sym, klass|
+        type = if klass.read?
+                 "read"
+               elsif klass.trusted?
+                 "auto"
+               else
+                 "write"
+               end
+        [sym.to_s, type, klass.description.to_s]
+      end
+      rows.sort_by! { |_name, type, _desc| %w[read auto write].index(type) }
     end
   end
 end

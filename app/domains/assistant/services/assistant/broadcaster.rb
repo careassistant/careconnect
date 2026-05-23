@@ -9,7 +9,8 @@ module Assistant
     module_function
 
     def push(chat, text)
-      chat.add_message(role: :assistant, content: text)
+      # chat.add_message(role: :assistant, content: text)
+      # ChatChannel.broadcast_to(chat.account, text)
     end
   end
 end

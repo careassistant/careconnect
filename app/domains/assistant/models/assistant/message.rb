@@ -25,6 +25,7 @@ module Assistant
     scope :parent_chat, -> { joins(:assistant_chat).where(assistant_chat: { parent_id: nil }) }
     scope :by, -> (role) { where(role:) }
     scope :with_statuses, -> (statuses) { where(status: statuses) }
+    scope :exclude_ephemeral, -> { where.not(status: :ephemeral).or(where(status: nil)) }
 
     before_save  :assign_message_status
     after_commit :broadcast_to_account, if: [:assistant?, :text_present?, :parent_chat?]
@@ -42,8 +43,8 @@ module Assistant
         json.thinking false if assistant?
         json.reply do
           json.extract!(self, :id, :role, :created_at)
-          json.content content.presence || content_raw
-          json.text resolve_text.presence || content || content_raw
+          json.content hash_content(content.presence || content_raw)
+          json.text resolve_text.presence
           json.time (created_at.to_f * 1000).to_i
         end
       end.attributes!.with_indifferent_access
@@ -54,7 +55,7 @@ module Assistant
         fetch_content('message').compact.last, # NOTE: prioritize value in content
         content,
         content_raw
-      ].compact.last
+      ].compact.first
     end
 
     def text_present?
@@ -86,6 +87,12 @@ module Assistant
         resolve_content_from(content_raw, fetch: key),
         resolve_content_from(content, fetch: key)
       ]
+    end
+
+    def hash_content(value)
+      JSON.parse(value)
+    rescue JSON::ParserError
+      value
     end
 
     private

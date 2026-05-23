@@ -6,54 +6,65 @@ RSpec.describe Assistant::Orchestrator do
   describe "#compute_allowed_writes" do
     subject(:orchestrator) { described_class.new }
 
-    let(:full_session_ops) { Assistant::ToolRegistry.for(category: :session_ops, gate: :open) }
-    let(:queue_class) { Assistant::Tools::QueueCustomer }
-    let(:start_class) { Assistant::Tools::StartQueuedSession }
+    let(:queue_class)   { Assistant::Tools::QueueCustomer }
+    let(:start_class)   { Assistant::Tools::StartQueuedSession }
+    let(:finish_class)  { Assistant::Tools::FinishSession }
     let(:find_customer) { Assistant::Tools::FindCustomer }
 
-    it "returns named writes when both invariants hold" do
+    it "returns named writes when both invariants hold (gate open + prior confirmation)" do
       result = orchestrator.send(
         :compute_allowed_writes,
-        named: %w[queue_customer start_queued_session],
+        named: %w[finish_session find_customer],
         category: :session_ops,
         gate: :open,
         prior_status: "confirmation"
       )
 
-      expect(result).to include(queue_class, start_class)
+      expect(result).to include(finish_class, find_customer)
     end
 
-    it "strips writes when prior_status is not confirmation" do
+    it "passes trusted writes through regardless of gate or prior_status" do
       result = orchestrator.send(
         :compute_allowed_writes,
         named: %w[queue_customer start_queued_session find_customer],
+        category: :session_ops,
+        gate: :closed,
+        prior_status: nil
+      )
+
+      expect(result).to include(find_customer, queue_class, start_class)
+    end
+
+    it "strips non-trusted writes when prior_status is not confirmation" do
+      result = orchestrator.send(
+        :compute_allowed_writes,
+        named: %w[finish_session find_customer],
         category: :session_ops,
         gate: :open,
         prior_status: nil
       )
 
       expect(result).to include(find_customer)
-      expect(result).not_to include(queue_class)
-      expect(result).not_to include(start_class)
+      expect(result).not_to include(finish_class)
     end
 
-    it "strips writes when gate is closed" do
+    it "strips non-trusted writes when gate is closed" do
       result = orchestrator.send(
         :compute_allowed_writes,
-        named: %w[queue_customer find_customer],
+        named: %w[finish_session find_customer],
         category: :session_ops,
         gate: :closed,
         prior_status: "confirmation"
       )
 
       expect(result).to include(find_customer)
-      expect(result).not_to include(queue_class)
+      expect(result).not_to include(finish_class)
     end
 
     it "filters tools not in the category whitelist" do
       result = orchestrator.send(
         :compute_allowed_writes,
-        named: %w[queue_customer count_walk_ins_today],
+        named: %w[finish_session count_walk_ins_today],
         category: :customer_ops,
         gate: :open,
         prior_status: "confirmation"

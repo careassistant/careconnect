@@ -7,6 +7,7 @@ RSpec.describe Assistant::Tools::QueueCustomer do
     it { expect(described_class.read?).to be false }
     it { expect(described_class.write?).to be true }
     it { expect(described_class < RubyLLM::Tool).to be true }
+    it { expect(described_class.trusted?).to be true }
   end
 
   describe "#execute" do

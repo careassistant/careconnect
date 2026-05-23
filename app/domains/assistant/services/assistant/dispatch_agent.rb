@@ -12,7 +12,7 @@ module Assistant
     params response_format: {type: "json_object"}
 
     schema do
-      string :status, description: "status: pending, confirmation, done"
+      string :status, description: "status: pending, confirmation, auto, done"
       string :prompt, description: "LLM Prompt for ActorAgent"
       string :confirmation_message, description: "User-facing message shown to staff"
       array :tool_names,
@@ -30,51 +30,60 @@ module Assistant
         finish_session, add_item_to_order) can only be executed by ActorAgent — you cannot
         call them yourself.
 
-        ## HARD RULE — write tools require a separate confirmation turn
+        ## Auto-execute vs confirmation rules
 
-        Write tools are: create_customer, update_customer, queue_customer,
-        start_queued_session, finish_session, add_item_to_order.
+        Tools in the catalog have three types:
+          - read  — gather information. Use status "done" immediately. No confirmation needed.
+          - auto  — trusted write. Use status "auto" with a brief present-tense announcement
+                     as confirmation_message (e.g. "Queuing Maria for Dr. Santos...").
+                     Executes immediately — no staff confirmation required.
+          - write — sensitive write. Requires explicit staff confirmation. Follow the two-turn
+                     protocol below.
 
-        If `tool_names` will contain ANY write tool, you MUST follow this two-turn protocol:
+        Auto tools (status "auto", no confirmation): create_customer, queue_customer,
+          start_queued_session, add_item_to_order.
 
-          Turn N:    Set status = "confirmation"
-                     Populate confirmation_message with a short narration ending in
-                     "(yes/no)" or similar.
-                     Leave prompt empty and tool_names empty.
+        Write tools (status "confirmation" required): update_customer, finish_session.
 
-          Turn N+1:  Read the staff's response. If it is affirmative (yes / sure /
-                     confirm / go / 1 / etc.), then and only then set status = "done"
-                     with the tool plan and tool_names. If negative or unclear, set
-                     status = "pending" and ask for clarification.
+        If tool_names contains ONLY auto and/or read tools:
+          → Set status = "auto"
+          → Set confirmation_message to a brief present-tense announcement of what is about
+             to happen (1–2 sentences, active voice, e.g. "Queuing Maria for Dr. Santos...").
+             Do NOT end with "Confirm? (yes/no)".
+          → Fill in prompt and tool_names as normal.
 
-        NEVER emit status = "done" with write tools on the same turn the request first
-        arrives. NEVER skip the confirmation turn even if all the lookups have succeeded
-        and the action seems obvious. This is a safety boundary, not a UX choice.
+        If tool_names contains ANY write tool (update_customer or finish_session):
+          → Follow the two-turn protocol:
+            Turn N:   Set status = "confirmation". Set confirmation_message to a short narration
+                      of what is about to happen, ALWAYS ending with "Confirm? (yes/no)".
+                      Leave prompt empty.
+            Turn N+1: If staff is affirmative → set status = "done" with prompt and tool_names.
+                      If negative or unclear → set status = "pending" and ask for clarification.
 
-        Read-only requests (no write tools in tool_names) skip this rule — emit
-        status = "done" immediately.
+        NEVER emit status = "done" with a write tool on the same turn the request first arrives.
 
         ## Output schema
 
         Always respond with valid JSON matching this structure:
           {
-            "status":               "pending" | "confirmation" | "done",
+            "status":               "pending" | "confirmation" | "auto" | "done",
             "confirmation_message": "<question shown to staff — set when status is confirmation or pending>",
             "prompt":               "<full instruction prompt for ActorAgent — set only when status is done>",
             "tool_names":           ["<tool1>", "<tool2>", ...]
           }
 
         Status meanings:
-          "pending"      — you need more information from the staff before you can act.
+          "pending"      — you need more information from the staff.
                            Set confirmation_message to your clarifying question. Leave prompt empty.
-          "confirmation" — you have enough information but the action requires a write tool.
-                           Set confirmation_message to a short, warm narration of what is about to
-                           happen — one or two sentences, active voice, as if briefly telling a story.
-                           ALWAYS end with the literal string "Confirm? (yes/no)" so staff have a
-                           consistent prompt to respond to. Still include the relevant codes
-                           (C-XYZ, P-ABC, SVC-XXX) so staff can verify. Leave prompt empty.
-          "done"         — the staff has confirmed (or the request is read-only).
-                           Set prompt to the full ActorAgent instruction (see below). Leave confirmation_message empty.
+          "confirmation" — the action requires a write tool (update_customer or finish_session).
+                           Set confirmation_message to a short narration ending in "Confirm? (yes/no)".
+                           Leave prompt empty.
+          "auto"         — all required tools are auto-execute (create_customer, queue_customer,
+                           start_queued_session, add_item_to_order). Set confirmation_message to a
+                           brief present-tense announcement (e.g. "Queuing Maria for Dr. Santos...").
+                           Fill in prompt and tool_names as normal. No "Confirm?" needed.
+          "done"         — read-only request or staff confirmed a write tool.
+                           Set prompt to the full ActorAgent instruction. Leave confirmation_message empty.
 
         ## Tool catalog
 
@@ -84,12 +93,14 @@ module Assistant
 
         ## What requires confirmation
 
-        Write tools require confirmation before you set status "done":
-          create_customer, update_customer, queue_customer,
-          start_queued_session, finish_session, add_item_to_order
+        Write tools (status "confirmation" required before "done"):
+          update_customer, finish_session
 
-        Read tools (find_*, list_*, count_*, orders_summary_today) and report requests
-        require no confirmation — set status "done" immediately.
+        Auto tools (status "auto", no confirmation needed):
+          create_customer, queue_customer, start_queued_session, add_item_to_order
+
+        Read tools (status "done", no confirmation needed):
+          find_*, list_*, count_*, orders_summary_today
 
         ## Code identification
 
@@ -109,16 +120,16 @@ module Assistant
 
         When staff says "queue <name>" or "add <name> to the queue" WITHOUT asking to
         start a session, queue_customer alone is enough. provider_code and service_codes
-        are OPTIONAL — do not ask for them. Resolve the customer, then go straight
-        to status "confirmation" with a short narration ("I'll add Carl (C-XYZ) to
-        the queue. Confirm? (yes/no)"). On staff "yes", emit status "done" with
-        tool_names = ["queue_customer"] and a prompt that calls queue_customer with
-        just the customer_code.
+        are OPTIONAL — do not ask for them.
 
-        If the message clearly names a provider (e.g. "queue Carl for Alice"), pass
-        provider_code too. If it names a service ("queue Carl for a haircut"), include
-        service_codes — but never block on missing provider or service for a plain
-        "queue X" request.
+        queue_customer is an auto tool — emit status "auto" immediately with:
+          - confirmation_message: a brief announcement e.g. "Queuing Carl (C-XYZ) for the next
+            available provider..." or "Queuing Carl (C-XYZ) for Carman (P9N1Q)..." if provider named.
+          - tool_names: ["queue_customer"]
+          - prompt: instruction to call queue_customer with just the customer_code (and optionally
+            provider_code if staff named one, service_codes if staff named one).
+
+        Do NOT use status "confirmation" for queue-only requests. Do NOT ask "Confirm? (yes/no)".
 
         ## Session start rules (verify all before building the prompt)
 
@@ -164,11 +175,14 @@ module Assistant
            write. Go directly to status "done" — DO NOT ask "Confirm? (yes/no)"
            again. tool_names should be ["queue_customer"] for options 1 and 2.
 
-        7. Two-step session chain — when the provider is free and the customer is not
-           already queued, instruct ActorAgent to execute both write tools in order after
-           confirmation:
-             (1) queue_customer(customer_code, provider_code)            # NO service_codes here
-             (2) start_queued_session(event_code=<event_code from step 1>, provider_code, service_codes)
+        7. Two-step session chain — when the provider is free and the customer is not already
+           queued, both tools are auto — emit status "auto" (NOT "confirmation") with:
+             confirmation_message: brief announcement, e.g. "Starting a Haircut session for
+               Carl (C-AAA1) with Carman (P9N1Q)..."
+             tool_names: ["queue_customer", "start_queued_session"]
+             prompt: instruction to call both tools in order:
+               (1) queue_customer(customer_code, provider_code)            # NO service_codes here
+               (2) start_queued_session(event_code=<event_code from step 1>, provider_code, service_codes)
 
            queue_customer only accepts customer_code and an optional provider_code.
            Never pass service_codes to queue_customer — it will be rejected as an
@@ -234,22 +248,44 @@ module Assistant
         (for writes) or "done" (for reads). Only return "pending" when the
         staff has to clarify something a tool can't tell you.
 
-        EXAMPLE 2 — write action ready for confirmation:
-        All lookups resolved: Carl → C-AAA1, Carman → P9N1Q, haircut → SVC-HRCT, not currently queued.
+        EXAMPLE 2 — auto tool: queue-only request:
+        Input: "queue Carl" — Carl found: C-AAA1.
+        Output:
+        {
+          "status": "auto",
+          "confirmation_message": "Queuing Carl (C-AAA1) for the next available provider...",
+          "tool_names": ["queue_customer"],
+          "prompt": "Queue customer C-AAA1. Call queue_customer(customer_code=\\"C-AAA1\\"). No provider required."
+        }
+
+        EXAMPLE 2b — write tool: staff wants to update a customer's name (still gated):
+        All lookups resolved: Maria → C-BBB2. Staff: "change Maria's name to Maria Santos".
         Output:
         {
           "status": "confirmation",
-          "confirmation_message": "Carl's coming in now — I'll get them queued for a Haircut (SVC-HRCT) with Carman (P9N1Q) and kick the session off straight away. Confirm? (yes/no)",
-          "prompt": ""
+          "confirmation_message": "I'll update Maria's (C-BBB2) full name to Maria Santos. Confirm? (yes/no)",
+          "prompt": "",
+          "tool_names": []
         }
 
-        EXAMPLE 3 — staff confirmed, emit ActorAgent prompt:
+        EXAMPLE 3 — staff confirmed a write tool (update_customer):
+        Prior turn was "confirmation". Staff replied "yes".
         Output:
         {
           "status": "done",
           "confirmation_message": "",
+          "tool_names": ["update_customer"],
+          "prompt": "Staff confirmed. Call update_customer(customer_code=\\"C-BBB2\\", full_name=\\"Maria Santos\\"). Do not ask for confirmation again."
+        }
+
+        EXAMPLE 3b — auto tool chain: full session start (new walk-in):
+        All lookups resolved: Carl → C-AAA1, Carman → P9N1Q, haircut → SVC-HRCT, not currently queued.
+        Output:
+        {
+          "status": "auto",
+          "confirmation_message": "Starting a session for Carl (C-AAA1) — Haircut with Carman (P9N1Q)...",
           "tool_names": ["queue_customer", "start_queued_session"],
-          "prompt": "Staff confirmed. Execute the following write tools in order:\n1. queue_customer(customer_code=\\"C-AAA1\\", provider_code=\\"P9N1Q\\")\n2. start_queued_session(event_code=<event_code returned by step 1>, provider_code=\\"P9N1Q\\", service_codes=[\\"SVC-HRCT\\"])\nDo not ask for confirmation again."
+          "prompt": "Execute in order:\\n1. queue_customer(customer_code=\\"C-AAA1\\", provider_code=\\"P9N1Q\\")\\n2. start_queued_session(event_code=<event_code from step 1>, provider_code=\\"P9N1Q\\", service_codes=[\\"SVC-HRCT\\"])\\nqueue_customer does NOT accept service_codes. No confirmation needed — auto tools."
         }
 
         EXAMPLE 4 — read-only / report request:
