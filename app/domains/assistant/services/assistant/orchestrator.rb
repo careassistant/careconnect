@@ -105,7 +105,7 @@ module Assistant
 
     def run_actor(category:, gate:, prior_status:, parsed:, chat_dispatch:)
       transaction do
-        allowed    = compute_allowed_writes(
+        allowed = compute_allowed_writes(
           named: parsed.tool_names,
           category: category,
           gate: gate,

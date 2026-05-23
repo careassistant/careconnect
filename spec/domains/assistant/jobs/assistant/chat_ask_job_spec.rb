@@ -10,21 +10,19 @@ RSpec.describe Assistant::ChatAskJob do
   before do
     # Ensure the chat is reachable via account.chats; assistant_chat factory wires this.
     chat
-    allow(Assistant::Orchestrator).to receive(:call)
+    allow_any_instance_of(Assistant::Orchestrator).to receive(:call)
   end
 
   it "delegates to Assistant::Orchestrator with chat + message" do
-    described_class.new.perform(account.id, {"message" => "find John"})
-
-    expect(Assistant::Orchestrator).to have_received(:call).with(
-      chat: an_instance_of(Assistant::Chat),
+    expect_any_instance_of(Assistant::Orchestrator).to receive(:call).with(
       message: "find John"
     )
+    described_class.new.perform(account.id, {"message" => "find John"})
   end
 
   it "switches to the chat's organization tenant before delegating" do
     captured_tenant = nil
-    allow(Assistant::Orchestrator).to receive(:call) do
+    allow_any_instance_of(Assistant::Orchestrator).to receive(:call) do
       captured_tenant = Apartment::Tenant.current
     end
 
@@ -34,11 +32,10 @@ RSpec.describe Assistant::ChatAskJob do
   end
 
   it "accepts a symbol-keyed message hash" do
-    described_class.new.perform(account.id, {message: "hello"})
-
-    expect(Assistant::Orchestrator).to have_received(:call).with(
-      chat: an_instance_of(Assistant::Chat),
+    expect_any_instance_of(Assistant::Orchestrator).to receive(:call).with(
       message: "hello"
     )
+
+    described_class.new.perform(account.id, {message: "hello"})
   end
 end
