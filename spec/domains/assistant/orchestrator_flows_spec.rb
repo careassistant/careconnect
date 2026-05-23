@@ -552,4 +552,43 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
   end
+
+  describe "Customer disambiguation on ambiguous find_customer match" do
+    let!(:john_smith) { create(:customer_record, name: "John Smith") }
+    let!(:john_doe) { create(:customer_record, name: "John Doe") }
+
+    it "asks for clarification on turn 1, queues John Smith on turn 2 pick '1'",
+      vcr: {
+        cassette_name: "features/assistant/v3_customer_disambiguation",
+        match_requests_on: %i[method uri]
+      } do
+      # find_customer returns multiple by-name matches; stub id-based lookups to
+      # consistently resolve to john_smith for the post-pick path.
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:id].present? ? john_smith : orig.call(**args)
+      end
+
+      # Turn 1: ambiguous request.
+      Assistant::Orchestrator.new(chat: chat).call(message: "queue John")
+
+      reply1 = chat.reload.assistant_messages.where(role: "assistant").last.content
+      expect(reply1).to match(/John Smith/i)
+      expect(reply1).to match(/John Doe/i)
+
+      dispatch_child = chat.children.where(agent: "Assistant::DispatchAgent").order(:created_at).last
+      dispatch_last1 = dispatch_child.assistant_messages.where(role: "assistant").order(:created_at).last
+      options1       = dispatch_last1.content_raw["options"]
+      expect(options1).to be_an(Array)
+      expect(options1.size).to eq(3)
+      expect(options1.map { |o| o["value"] }).to eq(%w[1 2 3])
+
+      # Turn 2: pick option 1 → proceed with John Smith.
+      expect do
+        Assistant::Orchestrator.new(chat: chat).call(message: "1")
+      end.to change(Calendar::Event.status_upcoming, :count).by(1)
+
+      queued_event = Calendar::Event.status_upcoming.order(:created_at).last
+      expect(queued_event.customer_id).to eq(john_smith.id)
+    end
+  end
 end
