@@ -98,16 +98,16 @@ flowchart LR
         COTU[Commerce tools]
     end
 
-    subgraph DB[(Postgres / Tenant schema)]
-        CR[(Customer::Record)]
-        PP[(Provider::Profile)]
-        EV[(Calendar::Event)]
-        ORD[(Commerce::Order)]
+    subgraph DB["(Postgres / Tenant schema)"]
+        CR["(Customer::Record)"]
+        PP["(Provider::Profile)"]
+        EV["(Calendar::Event)"]
+        ORD["(Commerce::Order)"]
     end
 
     subgraph LLM
-        MISTRAL[Mistral provider<br/>small / medium]
-        DEEPSEEK[DeepSeek<br/>optional via ENV]
+        MISTRAL["Mistral provider<br/>small / medium"]
+        DEEPSEEK["DeepSeek<br/>optional via ENV"]
     end
 
     UI -- ask(payload) --> CH
