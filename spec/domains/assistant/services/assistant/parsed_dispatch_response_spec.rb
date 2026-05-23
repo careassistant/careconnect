@@ -68,6 +68,61 @@ RSpec.describe Assistant::ParsedDispatchResponse do
 
       expect(result.tool_names).to eq(%w[queue_customer start_queued_session])
     end
+
+    it "parses a well-formed options array" do
+      result = described_class.from_content(
+        "status" => "pending",
+        "options" => [
+          {"label" => "Option A", "value" => "1"},
+          {"label" => "Option B", "value" => "2"}
+        ]
+      )
+
+      expect(result.options).to eq(
+        [
+          {label: "Option A", value: "1"},
+          {label: "Option B", value: "2"}
+        ]
+      )
+    end
+
+    it "drops malformed options entries (missing label, missing value, non-Hash)" do
+      result = described_class.from_content(
+        "options" => [
+          {"label" => "Good", "value" => "1"},
+          {"label" => "Missing value"},
+          {"value" => "no label"},
+          "not a hash",
+          nil,
+          {"label" => "", "value" => "3"},
+          {"label" => "Empty value", "value" => ""}
+        ]
+      )
+
+      expect(result.options).to eq([{label: "Good", value: "1"}])
+    end
+
+    it "defaults options to an empty array when absent" do
+      result = described_class.from_content("status" => "done")
+
+      expect(result.options).to eq([])
+    end
+
+    it "coerces symbol-keyed option Hashes via with_indifferent_access" do
+      result = described_class.from_content(
+        options: [{label: "Sym", value: "1"}]
+      )
+
+      expect(result.options).to eq([{label: "Sym", value: "1"}])
+    end
+
+    it "coerces non-string option values to strings" do
+      result = described_class.from_content(
+        "options" => [{"label" => :tag, "value" => 1}]
+      )
+
+      expect(result.options).to eq([{label: "tag", value: "1"}])
+    end
   end
 
   describe ".from" do
@@ -90,6 +145,10 @@ RSpec.describe Assistant::ParsedDispatchResponse do
 
     it "freezes the tool_names array so callers cannot mutate the singleton" do
       expect { described_class.empty.tool_names << "injected" }.to raise_error(FrozenError)
+    end
+
+    it "freezes the options array so callers cannot mutate the singleton" do
+      expect { described_class.empty.options << {label: "x", value: "y"} }.to raise_error(FrozenError)
     end
   end
 end
