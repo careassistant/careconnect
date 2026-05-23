@@ -55,12 +55,12 @@ flowchart LR
         PDR[ParsedDispatchResponse]
     end
 
-    subgraph DB[(Postgres / Tenant schema)]
-        CHAT[(assistant_chats)]
-        MSG[(assistant_messages)]
-        CUST[(customers)]
-        EV[(calendar_events)]
-        ORD[(orders)]
+    subgraph DB["(Postgres / Tenant schema)"]
+        CHAT["(assistant_chats)"]
+        MSG["(assistant_messages)"]
+        CUST["(customers)"]
+        EV["(calendar_events)"]
+        ORD["(orders)"]
     end
 
     subgraph LLM_Providers
