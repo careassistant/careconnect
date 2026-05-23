@@ -553,6 +553,32 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "Orchestrator embedder failure path" do
+    it "broadcasts INVALID_ANSWER_REPLY and leaves dispatch open when option_pick? raises Embedder::Error" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:customer_ops)
+      allow(Assistant::ConfirmGate).to receive(:option_pick?).and_raise(Assistant::Embedder::Error, "model failed")
+
+      # Stage an open dispatch chat so dispatch_open? is true and resolve_category's
+      # ConfirmGate.option_pick? branch is taken. The dispatch needs at least one
+      # assistant message so previous_dispatch_status doesn't blow up.
+      dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :customer_ops)
+      dispatch.update!(ai_session: dispatch.ai_session.merge("category" => "customer_ops"))
+      dispatch.assistant_messages.create!(role: :assistant, content: '{"status":"confirmation","options":[{"label":"X","value":"1"}]}')
+
+      # Stage the parent chat's last assistant message to have options so
+      # previous_message.options is non-empty (triggering the cosine branch).
+      chat.assistant_messages.create!(role: :assistant, content: '{"status":"confirmation","options":[{"label":"X","value":"1"}]}')
+
+      Assistant::Orchestrator.new(chat: chat).call(message: "donnie")
+
+      reply = chat.reload.assistant_messages.where(role: "assistant").last.content
+      expect(reply).to eq(Assistant::Orchestrator::INVALID_ANSWER_REPLY)
+
+      # Dispatch chat is NOT closed — staff can retry.
+      expect(chat.children.status_open.where(agent: "Assistant::DispatchAgent").count).to eq(1)
+    end
+  end
+
   describe "Customer disambiguation on ambiguous find_customer match" do
     let!(:john_smith) { create(:customer_record, name: "John Smith") }
     let!(:john_doe) { create(:customer_record, name: "John Doe") }

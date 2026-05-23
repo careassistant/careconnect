@@ -19,6 +19,9 @@ module Assistant
     ITERATION_CAP_REPLY = "I'm having trouble narrowing this down — could you restate the request?"
     PARSE_FAILURE_REPLY = "I didn't catch that — could you restate the request?"
 
+    INVALID_ANSWER_REPLY =
+      "I couldn't make sense of that reply — could you rephrase or pick one of the options I showed?"
+
     option :chat
     option :previous_message, default: -> { chat.assistant_messages.by(:assistant).last }
     option :run_at, default: -> { Time.current.to_f }
@@ -37,6 +40,7 @@ module Assistant
 
     private
 
+    # rubocop:disable Metrics/MethodLength
     def run_pipeline(message:)
       category = resolve_category(message)
       if category == :out_of_scope
@@ -66,7 +70,11 @@ module Assistant
         parsed: parsed,
         chat_dispatch: chat_dispatch
       )
+    rescue Assistant::Embedder::Error => e
+      Rails.logger.error("[Orchestrator] Embedder failure: #{e.message}")
+      chat.add_message(role: :assistant, content: INVALID_ANSWER_REPLY)
     end
+    # rubocop:enable Metrics/MethodLength
 
     # rubocop:disable Metrics/MethodLength
     def route_dispatch(category:, gate:, prior_status:, parsed:, chat_dispatch:)
