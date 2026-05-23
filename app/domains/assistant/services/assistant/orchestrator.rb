@@ -131,11 +131,21 @@ module Assistant
           category: category,
           tool_whitelist: allowed
         )
-        actor_resp = actor_chat.ask(parsed.prompt)
         actor_chat.status_closed!
         chat_dispatch.status_closed!
+        actor_resp = actor_chat.ask(parsed.prompt)
         chat.add_message(role: :assistant, content: actor_resp.content)
       end
+    rescue => e
+      chat.add_message(
+        role: :assistant,
+        content: {
+          status: :unfulfilled,
+          message: 'General failure encountered',
+          error: e.message,
+          parsed: parsed
+        }.to_json
+      )
     end
 
     # Skip the classifier on bare affirmatives or numbered option picks when a
