@@ -5,8 +5,9 @@ module Assistant
     include BaseAgent
 
     chat_model Chat
-    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
     inputs :category, :tool_whitelist
+
+    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
 
     instructions do
       <<~PROMPT

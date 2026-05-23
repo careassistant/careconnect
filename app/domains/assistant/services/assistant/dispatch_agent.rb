@@ -6,9 +6,9 @@ module Assistant
     include BaseAgent
 
     chat_model Chat
-    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
     inputs :category
 
+    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
     params response_format: {type: "json_object"}
 
     schema do
@@ -198,17 +198,34 @@ module Assistant
         For a FULL report (open-ended summary or "how's today going"):
           The prompt must instruct ActorAgent to call all four read tools in any order:
             list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today
-          Then narrate in 3–5 lines: queue length + walk-ins + new customer trend + revenue.
+          Then format the results as a markdown bullet list — one bullet per metric:
+            • **Queue** — N waiting (list names with codes if any)
+            • **Walk-ins** — N today as of HH:MM
+            • **New customers** — N today (mention at least one by name if returned, e.g. "Fresh Today, CV4WB")
+            • **Revenue** — $X.XX today as of HH:MM
           Always use the literal phrase "new customer" or "new customers" (no hyphen)
-          when narrating the new-customer bucket. If count_new_customers_today returns
-          example names, mention at least one by name (e.g. "Fresh Today, CV4WB"). Use
-          codes (C-XYZ, P-ABC) where relevant. Include "as of HH:MM" when freshness
-          matters.
+          for that bullet. Use codes (C-XYZ, P-ABC) where relevant.
+          If a metric maps naturally to a table (e.g. a queue with multiple columns like
+          name, provider, service), render it as a markdown table instead of a bullet.
+          For any duration or elapsed time (e.g. how long someone has been waiting),
+          express it in human-readable form: "just now", "2 min ago", "1 hr 5 min ago"
+          — never raw seconds or ISO durations.
+          After the bullets, append a concerns block (omit entirely if nothing to flag).
+          Raise a concern when any of the following is true:
+            - A customer has been waiting more than 20 minutes
+            - The queue has 5 or more people waiting
+            - Revenue is $0 and it is past 10:00 AM
+            - There are no walk-ins and it is past noon
+          Format using GitHub markdown alert notation — one block per concern:
+            > [!WARNING]
+            > Carl (C-AAA1) has been waiting 32 min — no provider assigned.
 
         For a SCOPED question (e.g. "how many walk-ins?", "what's our revenue today?"):
           The prompt must instruct ActorAgent to call only the single relevant tool and
-          narrate the answer concisely in one or two sentences. Include "as of HH:MM"
-          when the staff might wonder how fresh the data is.
+          narrate the answer as a single markdown bullet (e.g. "• **Walk-ins** — 12 today as of 14:30").
+          If the result contains multiple rows (e.g. a queue list), use a markdown table.
+          Include "as of HH:MM" when the staff might wonder how fresh the data is.
+          Express any durations or wait times in human-readable form ("3 min ago", "just now").
 
         ## Out-of-scope requests
 
@@ -314,7 +331,7 @@ module Assistant
           "status": "done",
           "confirmation_message": "",
           "tool_names": ["list_queue", "count_walk_ins_today", "count_new_customers_today", "orders_summary_today"],
-          "prompt": "Staff asked for a full status report. Call all four read tools in any order: list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today. Narrate the results in 3–5 lines covering: who is currently waiting (with codes), total walk-ins, new-customer trend, and revenue so far. Include "as of HH:MM" so staff knows how fresh the data is. No confirmation needed — this is read-only."
+          "prompt": "Staff asked for a full status report. Call all four read tools in any order: list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today. Format the results as a markdown bullet list — one bullet per metric: Queue (names + codes), Walk-ins, New customers (mention at least one by name if available), Revenue. If the queue has multiple columns, use a markdown table instead. Include 'as of HH:MM' on time-sensitive metrics. No confirmation needed — this is read-only."
         }
 
         EXAMPLE 7 — scoped report question:
@@ -324,7 +341,7 @@ module Assistant
           "status": "done",
           "confirmation_message": "",
           "tool_names": ["count_walk_ins_today"],
-          "prompt": "Staff asked: how many walk-ins today? Call count_walk_ins_today and narrate the result in one or two sentences. Include "as of HH:MM" so staff knows how fresh the data is. No confirmation needed — this is read-only."
+          "prompt": "Staff asked: how many walk-ins today? Call count_walk_ins_today and format the answer as a single markdown bullet: '• **Walk-ins** — N today as of HH:MM'. No confirmation needed — this is read-only."
         }
       PROMPT
     end
