@@ -154,11 +154,13 @@ export const Conversation = forwardRef(function Conversation(
         {showScrollBottom && <ScrollToBottom onClick={scrollToBottom} />}
       </div>
 
-      <div className="px-4 py-2 relative w-[95%] mx-auto">
-        {ephemeralMsg && <EphemeralMessage message={ephemeralMsg} />}
-        {sending && <SendingMessage text={sending} />}
-        {thinking && <ThinkingIndicator />}
-      </div>
+      { (ephemeralMsg || sending || thinking) && (
+        <div className="px-4 py-2 relative w-[95%] mx-auto">
+          {ephemeralMsg && <EphemeralMessage message={ephemeralMsg} />}
+          {sending && <SendingMessage text={sending} />}
+          {thinking && <ThinkingIndicator />}
+        </div>
+      ) }
     </>
   );
 });

@@ -19,29 +19,33 @@ module Assistant
     ITERATION_CAP_REPLY = "I'm having trouble narrowing this down — could you restate the request?"
     PARSE_FAILURE_REPLY = "I didn't catch that — could you restate the request?"
 
-    def call(chat:, message:)
+    option :chat
+    option :run_at, default: -> { Time.current.to_f }
+
+    def call(message:)
       chat.add_message(role: :user, content: message)
 
-      if ConfirmGate.negative?(message) && dispatch_open?(chat)
-        close_dispatch!(chat)
+      if ConfirmGate.negative?(message) && dispatch_open?
+        close_dispatch!
+        force_abort!
         return chat.add_message(role: :assistant, content: NEGATIVE_REPLY)
       end
 
-      run_pipeline(chat: chat, message: message)
+      run_pipeline(message: message)
     end
 
     private
 
     # rubocop:disable Metrics/MethodLength
-    def run_pipeline(chat:, message:)
-      category = resolve_category(chat, message)
+    def run_pipeline(message:)
+      category = resolve_category(message)
       if category == :out_of_scope
-        close_dispatch!(chat)
+        close_dispatch!
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
       gate          = ConfirmGate.evaluate(chat, message)
-      chat_dispatch = resolve_chat_dispatch(chat, category)
+      chat_dispatch = resolve_chat_dispatch(category)
 
       if dispatch_user_turns(chat_dispatch) >= MAX_DISPATCH_TURNS
         chat_dispatch.status_closed!
@@ -52,8 +56,10 @@ module Assistant
       dispatch_resp = chat_dispatch.ask(message)
       parsed        = ParsedDispatchResponse.from(dispatch_resp)
 
+      sleep 1 # NOTE: delay for 1s for abort
+      return close_dispatch! if force_abort?
+
       route_dispatch(
-        chat: chat,
         category: category,
         gate: gate,
         prior_status: prior_status,
@@ -63,17 +69,17 @@ module Assistant
     end
     # rubocop:enable Metrics/MethodLength
 
-    def route_dispatch(chat:, category:, gate:, prior_status:, parsed:, chat_dispatch:)
+    def route_dispatch(category:, gate:, prior_status:, parsed:, chat_dispatch:)
       case parsed.status
       when "done"
         run_actor(
-          chat: chat,
           category: category,
           gate: gate,
           prior_status: prior_status,
           parsed: parsed,
           chat_dispatch: chat_dispatch
         )
+
       when "auto"
         chat.add_message(
           role: :assistant,
@@ -83,13 +89,13 @@ module Assistant
           }.to_json
         )
         run_actor(
-          chat: chat,
           category: category,
           gate: gate,
           prior_status: prior_status,
           parsed: parsed,
           chat_dispatch: chat_dispatch
         )
+
       when "confirmation", "pending"
         chat.add_message(role: :assistant, content: parsed.confirmation_message)
       else
@@ -97,7 +103,7 @@ module Assistant
       end
     end
 
-    def run_actor(chat:, category:, gate:, prior_status:, parsed:, chat_dispatch:)
+    def run_actor(category:, gate:, prior_status:, parsed:, chat_dispatch:)
       transaction do
         allowed    = compute_allowed_writes(
           named: parsed.tool_names,
@@ -120,41 +126,55 @@ module Assistant
     # Skip the classifier on bare affirmatives or numbered option picks when a
     # dispatch is in progress — inherit the dispatch category so "yes" or "1"
     # continues the prior flow rather than being misclassified.
-    def resolve_category(chat, message)
-      if dispatch_open?(chat) && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message))
-        dispatch_category(chat) || CategoryClassifier.classify(message)
+    def resolve_category(message)
+      if dispatch_open? && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message))
+        dispatch_category || CategoryClassifier.classify(message)
       else
         CategoryClassifier.classify(message)
       end
     end
 
-    def dispatch_category(chat)
-      id  = chat.children.status_open.where(agent: DispatchAgent.name).ids.first
-      return nil unless id
+    def dispatch_category
+      ai_session = chat.children.status_open.where(agent: DispatchAgent.name).pick :ai_session
+      return nil unless ai_session
 
-      raw = Assistant::Chat.find(id).ai_session["category"]
+      raw = ai_session["category"]
       raw.present? ? raw.to_sym : nil
     end
 
-    def pending_dispatch_agent(chat, category)
+    def pending_dispatch_agent(category)
       id = chat.children.status_open.where(agent: DispatchAgent.name).ids.first
       DispatchAgent.find(id, category: category) if id.present?
     end
 
-    def resolve_chat_dispatch(chat, category)
-      pending_dispatch_agent(chat, category) || begin
+    def resolve_chat_dispatch(category)
+      pending_dispatch_agent(category) || begin
         agent = DispatchAgent.create_agent!(parent: chat, category: category)
         agent.update!(ai_session: agent.ai_session.merge("category" => category.to_s))
         agent
       end
     end
 
-    def dispatch_open?(chat)
+    def dispatch_open?
       chat.children.status_open.exists?(agent: DispatchAgent.name)
     end
 
-    def close_dispatch!(chat)
+    def close_dispatch!
       chat.children.status_open.where(agent: DispatchAgent.name).find_each(&:status_closed!)
+    end
+
+    def force_abort!
+      Rails.cache.write(chat.to_gid(abort: :orchestrator).to_param, Time.current.to_f, expires_in: 30.minutes)
+    end
+
+    def clear_abort!
+      Rails.cache.delete(chat.to_gid(abort: :orchestrator).to_param)
+    end
+
+    def force_abort?
+      return false unless Rails.cache.exist?(chat.to_gid(abort: :orchestrator).to_param)
+      abort_at = Rails.cache.read(chat.to_gid(abort: :orchestrator).to_param)
+      run_at <= abort_at
     end
 
     def dispatch_user_turns(chat_dispatch)

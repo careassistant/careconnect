@@ -26,8 +26,8 @@ def all_messages_and_tool_calls
 end
 
 def ask(message)
-  Assistant::Orchestrator
-    .call(chat: chat, message: message)
+  Assistant::Orchestrator.new(chat: chat)
+    .call(message: message)
     .message_record.tap { |r| puts [ "\n", r.dig('reply', 'text').to_s.purple, "\n\n" ].join }
 end
 

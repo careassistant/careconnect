@@ -18,7 +18,7 @@ module Assistant
         chat    = Chat.find_or_create_by!(account: account)
         message = extract_message(data)
 
-        Orchestrator.call(chat: chat, message: message)
+        Orchestrator.new(chat: chat).call(message: message)
       end
     end
 
