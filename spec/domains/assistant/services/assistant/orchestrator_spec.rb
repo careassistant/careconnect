@@ -4,11 +4,11 @@ require "rails_helper"
 
 RSpec.describe Assistant::Orchestrator do
   describe "#compute_allowed_writes" do
-    subject(:orchestrator) { described_class.new }
+    subject(:orchestrator) { described_class.new(chat: double("chat")) }
 
-    let(:queue_class)   { Assistant::Tools::QueueCustomer }
-    let(:start_class)   { Assistant::Tools::StartQueuedSession }
-    let(:finish_class)  { Assistant::Tools::FinishSession }
+    let(:queue_class) { Assistant::Tools::QueueCustomer }
+    let(:start_class) { Assistant::Tools::StartQueuedSession }
+    let(:finish_class) { Assistant::Tools::FinishSession }
     let(:find_customer) { Assistant::Tools::FindCustomer }
 
     it "returns named writes when both invariants hold (gate open + prior confirmation)" do
