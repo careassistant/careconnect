@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { remarkAlert } from "remark-github-blockquote-alert";
 import { decode } from "@toon-format/toon";
 import {
   ChatBubbleOvalLeftIcon,
@@ -16,6 +17,7 @@ import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.
 import { create_console_log } from "@/console_log";
 
 const console_log = create_console_log(false, "ai-message");
+
 
 const STATUS_CONFIG = {
   idle: {
@@ -91,7 +93,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
       <div className="flex items-end gap-2">
         {avatar && <AIAvatar />}
         <div className={bubbleClass}>
-          <Markdown remarkPlugins={[remarkGfm]}>{message.text}</Markdown>
+          <Markdown remarkPlugins={[remarkGfm, remarkAlert]}>{message.text}</Markdown>
           {/* {data && <DataTable data={data} />} */}
         </div>
       </div>
