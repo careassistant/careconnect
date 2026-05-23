@@ -20,7 +20,7 @@ module Assistant
     PARSE_FAILURE_REPLY = "I didn't catch that — could you restate the request?"
 
     option :chat
-    option :previous_message, default: { chat.assistant_messages.by(:assistant).last }
+    option :previous_message, default: -> { chat.assistant_messages.by(:assistant).last }
     option :run_at, default: -> { Time.current.to_f }
 
     def call(message:)
@@ -37,7 +37,6 @@ module Assistant
 
     private
 
-    # rubocop:disable Metrics/MethodLength
     def run_pipeline(message:)
       category = resolve_category(message)
       if category == :out_of_scope
@@ -68,8 +67,8 @@ module Assistant
         chat_dispatch: chat_dispatch
       )
     end
-    # rubocop:enable Metrics/MethodLength
 
+    # rubocop:disable Metrics/MethodLength
     def route_dispatch(category:, gate:, prior_status:, parsed:, chat_dispatch:)
       case parsed.status
       when "done"
@@ -109,10 +108,11 @@ module Assistant
         chat.add_message(role: :assistant, content: PARSE_FAILURE_REPLY)
       end
     end
+    # rubocop:enable Metrics/MethodLength
 
     def run_actor(category:, gate:, prior_status:, parsed:, chat_dispatch:)
       transaction do
-        allowed = compute_allowed_writes(
+        allowed    = compute_allowed_writes(
           named: parsed.tool_names,
           category: category,
           gate: gate,
@@ -134,7 +134,10 @@ module Assistant
     # dispatch is in progress — inherit the dispatch category so "yes" or "1"
     # continues the prior flow rather than being misclassified.
     def resolve_category(message)
-      if dispatch_open? && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message, previous_message.options))
+      if dispatch_open? && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(
+        message,
+        previous_message.options
+      ))
         dispatch_category || CategoryClassifier.classify(message)
       else
         CategoryClassifier.classify(message)
@@ -180,6 +183,7 @@ module Assistant
 
     def force_abort?
       return false unless Rails.cache.exist?(chat.to_gid(abort: :orchestrator).to_param)
+
       abort_at = Rails.cache.read(chat.to_gid(abort: :orchestrator).to_param)
       run_at <= abort_at
     end
