@@ -71,8 +71,17 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       Assistant::Orchestrator.new(chat: chat).call(message: "walk-in John with Alice for haircut")
 
       reply_after_turn1 = chat.reload.assistant_messages.where(role: "assistant").last.content
-      expect(reply_after_turn1).to include("(1)")
-      expect(reply_after_turn1).to include("(3)")
+      expect(reply_after_turn1).to match(/^\s*1\./m)
+      expect(reply_after_turn1).to match(/^\s*3\./m)
+
+      # Also assert the structured options field is populated on the dispatch child.
+      dispatch_child = chat.children.where(agent: "Assistant::DispatchAgent").order(:created_at).last
+      dispatch_last  = dispatch_child.assistant_messages.where(role: "assistant").order(:created_at).last
+      options        = dispatch_last.content_raw["options"]
+      expect(options).to be_an(Array)
+      expect(options.size).to eq(3)
+      expect(options.map { |o| o["value"] }).to eq(%w[1 2 3])
+      expect(options.first["label"]).to be_present
       expect(Assistant::SessionStore.pending?(chat.reload)).to be true
 
       upcoming_for_alice = -> { Calendar::Event.status_upcoming.where(owner: alice).count }
