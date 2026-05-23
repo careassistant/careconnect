@@ -15,7 +15,7 @@ import { MessageTime } from "./MessageTime";
 import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.jsx";
 import { create_console_log } from "@/console_log";
 
-const console_log = create_console_log(true, "ai-message");
+const console_log = create_console_log(false, "ai-message");
 
 const STATUS_CONFIG = {
   idle: {

@@ -50,6 +50,10 @@ module Assistant
       end.attributes!.with_indifferent_access
     end
 
+    def not_ephemeral?
+      status.to_s != 'ephemeral'
+    end
+
     def resolve_text
       @resolve_text ||= [
         fetch_content('message').compact.last, # NOTE: prioritize value in content

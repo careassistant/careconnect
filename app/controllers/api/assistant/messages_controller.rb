@@ -24,6 +24,7 @@ module Api
           .messages
           .parent_chat
           .assistant_user_conversations
+          .exclude_ephemeral
           .created(created_at)
           .limit(page_size)
           .chronological
