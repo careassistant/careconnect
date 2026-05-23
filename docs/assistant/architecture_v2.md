@@ -108,14 +108,14 @@ flowchart LR
         end
     end
 
-    subgraph DB[(Tenant Postgres schema)]
-        CR[(Customer::Record)]
-        PP[(Provider::Profile)]
-        EV[(Calendar::Event)]
-        ORD[(Commerce::Order)]
-        OI[(Commerce::OrderItem)]
-        CS[(Catalog::Service)]
-        CP[(Catalog::Product)]
+    subgraph DB["(Tenant Postgres schema)"]
+        CR["(Customer::Record)"]
+        PP["(Provider::Profile)"]
+        EV["(Calendar::Event)"]
+        ORD["(Commerce::Order)"]
+        OI["(Commerce::OrderItem)"]
+        CS["(Catalog::Service)"]
+        CP["(Catalog::Product)"]
     end
 
     subgraph LLM[LLM provider]
