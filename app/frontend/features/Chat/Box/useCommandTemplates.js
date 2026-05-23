@@ -42,7 +42,6 @@ function waitingCustomersCommandTemplates({
   if (waiting_customers.length == 0) return walk_in_customers;
 
   return [
-    ...walk_in_customers,
     {
       segments: [
         { type: "literal", text: "start " },
@@ -65,6 +64,7 @@ function waitingCustomersCommandTemplates({
         }
       ],
     },
+    ...walk_in_customers,
   ];
 }
 

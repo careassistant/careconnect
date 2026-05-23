@@ -7,7 +7,8 @@ module Assistant
     chat_model Chat
     inputs :category, :tool_whitelist
 
-    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
 
     instructions do
       <<~PROMPT
