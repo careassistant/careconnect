@@ -14,7 +14,7 @@ RSpec.describe Assistant::Orchestrator do
         assistant_ai_model: chat.assistant_ai_model
       )
 
-      expect { described_class.call(chat: chat, message: "no") }
+      expect { described_class.new(chat: chat).call(message: "no") }
         .to change { chat.reload.assistant_messages.where(role: "assistant").count }.by(1)
 
       expect(chat.assistant_messages.where(role: "assistant").last.content).to match(/cancelled/i)

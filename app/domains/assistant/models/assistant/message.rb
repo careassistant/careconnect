@@ -94,7 +94,7 @@ module Assistant
     end
 
     def hash_content(value)
-      JSON.parse(value)
+      JSON.parse(value.to_s)
     rescue JSON::ParserError
       value
     end

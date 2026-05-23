@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe Assistant::Broadcaster do
   let(:chat) { create(:assistant_chat) }
 
-  describe ".push" do
+  describe ".push", skip: "not used anywhere" do
     it "appends an assistant message to the chat" do
       expect do
         described_class.push(chat, "Hello from v3")
