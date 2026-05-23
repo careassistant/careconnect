@@ -15,7 +15,7 @@ module Assistant
       Current.organization = organization
 
       organization.switch do
-        chat    = Chat.find_or_create_by!(account: account)
+        chat    = Chat.status_open.find_or_create_by!(account: account)
         message = extract_message(data)
 
         Orchestrator.new(chat: chat).call(message: message)

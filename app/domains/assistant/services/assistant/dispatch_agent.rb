@@ -7,6 +7,7 @@ module Assistant
 
     chat_model Chat
     inputs :category
+    temperature 0.0
 
     model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
     params response_format: {type: "json_object"}

@@ -18,7 +18,6 @@ import { create_console_log } from "@/console_log";
 
 const console_log = create_console_log(false, "ai-message");
 
-
 const STATUS_CONFIG = {
   idle: {
     icon: ChatBubbleOvalLeftIcon,
@@ -81,7 +80,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
   const stale = isStale();
   const bubbleClass = [
     "overflow-hidden rounded-2xl rounded-bl-sm shadow-sm px-4 py-2.5 text-sm text-zinc-800",
-    stale ? "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700" : "animate-spin-border",
+    isLast && !stale ? "animate-spin-border" : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
     "dark:text-zinc-100",
     "prose prose-sm dark:prose-invert prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
     "min-w-[50%] ",

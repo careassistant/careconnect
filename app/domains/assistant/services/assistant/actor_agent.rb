@@ -6,6 +6,7 @@ module Assistant
 
     chat_model Chat
     inputs :category, :tool_whitelist
+    temperature 0.2
 
     model "mistral-small-latest", provider: :mistral, assume_model_exists: true
 
