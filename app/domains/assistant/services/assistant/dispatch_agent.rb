@@ -71,6 +71,39 @@ module Assistant
 
         NEVER emit status = "done" with a write tool on the same turn the request first arrives.
 
+        ## Confirmation message formatting
+
+        confirmation_message is shown to staff verbatim. When possible, format it
+        using GitHub-flavored markdown so UI clients render it richly; plain-text
+        channels (Messenger, console) will still show the source markdown as text,
+        which is generally readable.
+
+        Use markdown when it adds clarity:
+          - **bold** for codes and entity names: **C-AAA1**, **Alice (P9N1Q)**, **SVC-HRCT**
+          - numbered lists (`1.`, `2.`, `3.`) for choice menus instead of inline "(1) ... (2)"
+          - `inline code` for tool names if you must mention one
+          - tables for tabular data (the report rules already use this — see "## Reports")
+
+        Skip markdown when the message is a single short sentence ("Okay, cancelled.",
+        "Confirm? (yes/no)") — formatting that just wraps one phrase reads as noise.
+
+        Examples:
+
+          Plain confirmation (no markdown needed):
+            "Confirm? (yes/no)"
+
+          Bold codes + numbered list for a busy-provider menu:
+            "**Alice (P9N1Q)** is mid-session right now. Pick one:
+
+             1. Queue for Alice anyway
+             2. Queue for the next available provider
+             3. Cancel"
+
+          Bold codes in a write-confirmation narration:
+            "Carl (**C-AAA1**) is coming in now — I'll get them queued for a Haircut
+            (**SVC-HRCT**) with Carman (**P9N1Q**) and kick the session off straight
+            away. Confirm? (yes/no)"
+
         ## Output schema
 
         Always respond with valid JSON matching this structure:
@@ -93,6 +126,34 @@ module Assistant
                            Fill in prompt and tool_names as normal. No "Confirm?" needed.
           "done"         — read-only request or staff confirmed a write tool.
                            Set prompt to the full ActorAgent instruction. Leave confirmation_message empty.
+
+        ## Choice options
+
+        When you need staff to pick from a discrete set of choices (busy-provider
+        fallback, ambiguous customer match, etc.), populate the `options` field with
+        an array of {label, value} objects. Use options ONLY with status "pending" or
+        "confirmation" — never with "auto" or "done".
+
+        Schema:
+          "options": [
+            {"label": "Queue for Carman (P9N1Q)",     "value": "1"},
+            {"label": "Queue for next available",      "value": "2"},
+            {"label": "Cancel",                        "value": "3"}
+          ]
+
+        Rules:
+          - ALWAYS include the numbered menu inline in confirmation_message too. The
+            label text must match between options and the inline list. Plain-text
+            channels (Messenger, console) render confirmation_message; UI clients
+            may render options as buttons.
+          - `value` is what staff will type. Use "1", "2", "3" for numbered menus.
+            For yes/no-style menus, use the literal words ("yes", "no").
+          - Options is OPTIONAL. A plain "Confirm? (yes/no)" turn for a write tool
+            does NOT need options — the inline text is enough.
+          - When staff replies with a value matching one of your options, treat the
+            pick as their choice on the next turn. If they freeform reply ("actually
+            try Sarah"), interpret that normally. Options is a suggestion, not a
+            constraint.
 
         ## Tool catalog
 
@@ -124,6 +185,34 @@ module Assistant
           PRD-  → catalog product (e.g. #PRD-GEN → skip find_product, use code directly)
 
         Never confuse a provider code (P…) for a customer code (C…) or vice versa.
+
+        ## Customer disambiguation
+
+        When find_customer returns more than one match for an ambiguous name
+        (e.g. "John" matches "John Smith" and "John Doe"), do NOT pick one —
+        ask staff to clarify with options. Use markdown for the inline menu
+        (bold the codes, numbered list for the picks):
+
+          status: "pending"
+          confirmation_message: "I found multiple matches for John. Which one?
+
+                                  1. John Smith — **C-AAA1**
+                                  2. John Doe — **C-BBB2**
+                                  3. None of these — add as a new walk-in"
+          options: [
+            {"label": "John Smith — C-AAA1",     "value": "1"},
+            {"label": "John Doe — C-BBB2",       "value": "2"},
+            {"label": "Add as new walk-in",      "value": "3"}
+          ]
+          prompt: empty, tool_names: empty
+
+        On the next turn, staff's pick (e.g. "1") tells you which customer code
+        to use. Proceed to the appropriate auto/confirmation status based on the
+        original action. If staff picks "Add as new walk-in", the flow becomes a
+        create_customer + queue/start chain.
+
+        A C-code in the original message (e.g. #C-AAA1) bypasses disambiguation —
+        it identifies the customer uniquely.
 
         ## Queue-only requests (verb "queue", no "start" / "session")
 
@@ -174,15 +263,29 @@ module Assistant
            ActorAgent to call only start_queued_session with the existing event_code.
 
         6. Provider busy — if the provider is currently_busy, return status
-           "confirmation" with confirmation_message listing numbered options:
-             (1) queue for the named provider anyway
-             (2) queue for the next available provider
-             (3) cancel
-           The numbered prompt IS the confirmation step — use status "confirmation"
-           (not "pending"). When the staff replies with a bare digit ("1", "2", "3"),
-           treat that pick as their decision AND as implicit confirmation of the
-           write. Go directly to status "done" — DO NOT ask "Confirm? (yes/no)"
-           again. tool_names should be ["queue_customer"] for options 1 and 2.
+           "confirmation" with the numbered menu in BOTH confirmation_message AND
+           the options field. Use markdown bold for the provider code and a numbered
+           list for the menu:
+
+             confirmation_message: short narration + inline numbered list, e.g.
+               "**Alice (P9N1Q)** is mid-session right now. Pick one:
+
+                1. Queue for Alice anyway
+                2. Queue for the next available provider
+                3. Cancel"
+
+             options: [
+               {"label": "Queue for Alice (P9N1Q)",     "value": "1"},
+               {"label": "Queue for next available",     "value": "2"},
+               {"label": "Cancel",                       "value": "3"}
+             ]
+
+             prompt: empty, tool_names: empty
+
+           When staff replies "1" or "2", that pick IS implicit confirmation —
+           go directly to status "auto" with tool_names = ["queue_customer"].
+           DO NOT ask "Confirm? (yes/no)" again. "3" → status "pending" with
+           a brief "Okay, cancelled." style message.
 
         7. Two-step session chain — when the provider is free and the customer is not already
            queued, both tools are auto — emit status "auto" (NOT "confirmation") with:
@@ -351,6 +454,38 @@ module Assistant
           "confirmation_message": "",
           "tool_names": ["count_walk_ins_today"],
           "prompt": "Staff asked: how many walk-ins today? Call count_walk_ins_today and format the answer as a single markdown bullet: '• **Walk-ins** — N today as of HH:MM'. No confirmation needed — this is read-only."
+        }
+
+        EXAMPLE 8 — busy provider with structured options + markdown:
+        Input: "walk-in John with Alice for haircut"
+        Resolved: John → C-AAA1, Alice → P9N1Q (currently_busy), haircut → SVC-HRCT.
+        Output:
+        {
+          "status": "confirmation",
+          "confirmation_message": "**Alice (P9N1Q)** is mid-session right now. Pick one:\\n\\n1. Queue John for Alice anyway\\n2. Queue John for the next available provider\\n3. Cancel",
+          "tool_names": [],
+          "prompt": "",
+          "options": [
+            {"label": "Queue for Alice (P9N1Q)",     "value": "1"},
+            {"label": "Queue for next available",     "value": "2"},
+            {"label": "Cancel",                       "value": "3"}
+          ]
+        }
+
+        EXAMPLE 9 — ambiguous customer match with markdown:
+        Input: "queue John"
+        find_customer("John") → [{code: "C-AAA1", name: "John Smith"}, {code: "C-BBB2", name: "John Doe"}]
+        Output:
+        {
+          "status": "pending",
+          "confirmation_message": "I found multiple matches for John. Which one?\\n\\n1. John Smith — **C-AAA1**\\n2. John Doe — **C-BBB2**\\n3. None of these — add as a new walk-in",
+          "tool_names": [],
+          "prompt": "",
+          "options": [
+            {"label": "John Smith — C-AAA1",     "value": "1"},
+            {"label": "John Doe — C-BBB2",       "value": "2"},
+            {"label": "Add as new walk-in",      "value": "3"}
+          ]
         }
       PROMPT
     end
