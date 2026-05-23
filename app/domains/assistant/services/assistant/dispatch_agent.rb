@@ -19,6 +19,14 @@ module Assistant
       array :tool_names,
         of: :string,
         description: "Tool names ActorAgent should be allowed to call (e.g. ['queue_customer','start_queued_session'])"
+      array :options,
+        description: "Optional choice menu — {label,value} objects when staff picks from discrete options. " \
+                     "Empty/omitted on status auto/done." do
+        object do
+          string :label, description: "Human-readable option text shown to staff"
+          string :value, description: "Token staff types/picks to choose this option (e.g. '1', '2', 'yes', 'cancel')"
+        end
+      end
     end
 
     instructions do
