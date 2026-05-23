@@ -8,7 +8,6 @@ module Assistant
     chat_model Chat
     inputs :category
 
-    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
     model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
     params response_format: {type: "json_object"}
 
