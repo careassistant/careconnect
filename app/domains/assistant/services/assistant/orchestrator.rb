@@ -20,6 +20,7 @@ module Assistant
     PARSE_FAILURE_REPLY = "I didn't catch that — could you restate the request?"
 
     option :chat
+    option :previous_message, default: { chat.assistant_messages.by(:assistant).last }
     option :run_at, default: -> { Time.current.to_f }
 
     def call(message:)
@@ -97,7 +98,13 @@ module Assistant
         )
 
       when "confirmation", "pending"
-        chat.add_message(role: :assistant, content: parsed.confirmation_message)
+        chat.add_message(
+          role: :assistant,
+          content: {
+            message: parsed.confirmation_message,
+            options: parsed.options
+          }.to_json
+        )
       else
         chat.add_message(role: :assistant, content: PARSE_FAILURE_REPLY)
       end
@@ -127,7 +134,7 @@ module Assistant
     # dispatch is in progress — inherit the dispatch category so "yes" or "1"
     # continues the prior flow rather than being misclassified.
     def resolve_category(message)
-      if dispatch_open? && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message))
+      if dispatch_open? && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message, previous_message.options))
         dispatch_category || CategoryClassifier.classify(message)
       else
         CategoryClassifier.classify(message)

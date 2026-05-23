@@ -22,7 +22,7 @@ module Assistant
       CONFIRM_REQUEST.match?(text.to_s) || OPTION_REQUEST.match?(text.to_s)
     end
 
-    def option_pick?(message)
+    def option_pick?(message, options)
       OPTION_PICK.match?(message.to_s)
     end
 

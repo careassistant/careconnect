@@ -99,6 +99,10 @@ module Assistant
       value
     end
 
+    def options
+      hash_content(content.presence || content_raw).fetch('options', [])
+    end
+
     private
 
     def inherit_account_from_chat
