@@ -47,6 +47,7 @@ module Assistant
           event: event, provider: provider, services: services.to_a
         )
         broadcast_sessions event
+        broadcast_providers provider
 
         {
           session_code: result[:event].hashid,

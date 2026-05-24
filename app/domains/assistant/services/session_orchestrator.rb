@@ -54,7 +54,12 @@ module Assistant
         Calendar::CheckoutOrderJob.new.perform(event_booking_id: event.id)
         order = Commerce::Order.find_by!(created_by: event)
 
-        {event: event.reload, order: order.reload, customer: event.customer}
+        {
+          event: event.reload,
+          order: order.reload,
+          customer: event.customer,
+          provider: event.owner
+        }
       end
     end
   end

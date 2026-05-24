@@ -35,9 +35,11 @@ module Assistant
     # options whose values are %w[1 2 3] returns false.
     #
     # Raises Assistant::Embedder::Error if the embedding model fails.
-    def option_pick?(message, options = [])
+    def option_pick?(message, previous_message)
       msg  = message.to_s.strip
-      opts = Array(options)
+      opts = Array(previous_message&.options || [])
+
+      return true if previous_message.present? && opts.empty? # NOTE: free form confirmation
 
       return OPTION_PICK.match?(msg) if opts.empty?
 
@@ -51,9 +53,9 @@ module Assistant
       m && m[1].to_i
     end
 
-    def evaluate(chat, user_message)
+    def evaluate(chat, user_message, previous_message)
       return :closed unless pending_signal?(chat)
-      return :open if affirmative?(user_message) || option_pick?(user_message)
+      return :open if affirmative?(user_message) || option_pick?(user_message, previous_message)
 
       :closed
     end

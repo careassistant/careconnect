@@ -22,6 +22,9 @@ module Assistant
     INVALID_ANSWER_REPLY =
       "I couldn't make sense of that reply — could you rephrase or pick one of the options I showed?"
 
+    SLOW_RESPONSE_THRESHOLD = 45
+    SLOW_RESPONSE_MESSAGE   = "Still working on it, hang tight…"
+
     AbortError = Class.new(StandardError)
 
     option :chat
@@ -43,6 +46,7 @@ module Assistant
         )
       end
 
+      # TODO: add timeout here
       run_pipeline(message: message)
     end
 
@@ -56,7 +60,7 @@ module Assistant
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
-      gate          = ConfirmGate.evaluate(chat, message)
+      gate          = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
 
       if dispatch_user_turns(chat_dispatch) >= MAX_DISPATCH_TURNS
@@ -65,7 +69,7 @@ module Assistant
       end
 
       prior_status  = previous_dispatch_status(chat_dispatch)
-      dispatch_resp = chat_dispatch.ask(message)
+      dispatch_resp = with_slow_response_warning { chat_dispatch.ask(message) }
       parsed        = ParsedDispatchResponse.from(dispatch_resp)
 
       sleep 1 # NOTE: delay for 1s for abort
@@ -79,7 +83,7 @@ module Assistant
         chat_dispatch: chat_dispatch
       )
     rescue Assistant::Embedder::Error => e
-      Rails.logger.error("[Orchestrator] Embedder failure: #{e.message}")
+      log_error("Embedder failure", e)
       chat.add_message(
         role: :assistant,
         content: {
@@ -167,6 +171,7 @@ module Assistant
       end
 
     rescue => e
+      log_error("Actor failure", e)
       chat.add_message(
         role: :assistant,
         content: {
@@ -187,16 +192,16 @@ module Assistant
     # dispatch is in progress — inherit the dispatch category so "yes" or "1"
     # continues the prior flow rather than being misclassified.
     def resolve_category(message)
-      if dispatch_open? && confirm_gate_answered_confirmation?(message)
+      if dispatch_open? && answered_confirmation?(message)
         dispatch_category || CategoryClassifier.classify(message)
       else
         CategoryClassifier.classify(message)
       end
     end
 
-    def confirm_gate_answered_confirmation?(message)
+    def answered_confirmation?(message)
       ConfirmGate.affirmative?(message) \
-        || ConfirmGate.option_pick?(message, previous_message&.options || [])
+        || ConfirmGate.option_pick?(message, previous_message)
     end
 
     def dispatch_category
@@ -289,6 +294,33 @@ module Assistant
       return named_set.reject { |klass| klass.write? && !klass.trusted? } unless gate_open
 
       named_set
+    end
+
+    def with_slow_response_warning(threshold: SLOW_RESPONSE_THRESHOLD)
+      task = Concurrent::ScheduledTask.execute(threshold) do
+        chat.add_message(
+          role: :assistant,
+          content: {
+            status: :ephemeral,
+            message: SLOW_RESPONSE_MESSAGE
+          }.to_json
+        )
+      end
+
+      yield
+    ensure
+      task.cancel
+    end
+
+    def log_error(label, error)
+      root      = Rails.root.to_s
+      backtrace = Array(error.backtrace).select { |l| l.start_with?(root) }.first(10).join("\n    ")
+      Rails.logger.tagged("Assistant::Orchestrator", "chat=#{chat.id}") do
+        Rails.logger.error(<<~MSG.strip)
+          #{label} — #{error.class}: #{error.message}
+            #{backtrace}
+        MSG
+      end
     end
 
     def transaction(...)

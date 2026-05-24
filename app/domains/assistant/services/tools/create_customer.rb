@@ -38,6 +38,7 @@ module Assistant
         customer.msisdn = phone if phone.present?
         customer.email  = email if email.present?
         customer.save!
+        customer
       ensure
         broadcast_customers customer
       end

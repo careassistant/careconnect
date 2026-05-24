@@ -24,7 +24,9 @@ module Assistant
       Jbuilder.new do |json|
         json.orders persisted_orders.map(&:to_string_hash_chat) if persisted_orders.any?
         json.customers persisted_customers.map(&:to_string_hash_chat) if persisted_customers.any?
-        json.providers persisted_providers.map(&:to_string_hash_chat) if persisted_providers.any?
+        if persisted_providers.any?
+          json.providers Provider.available_today.map(&:to_string_hash_chat)
+        end
       end.attributes!.with_indifferent_access
     end
 

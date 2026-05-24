@@ -16,7 +16,7 @@ module Assistant
       end
 
       def broadcast_orders(order)
-        Broadcaster.providers << order
+        Broadcaster.orders << order
       end
     end
   end
