@@ -31,9 +31,9 @@ RSpec.describe Assistant::Tools::FindActiveSession do
         )
       end
 
-      it "returns event_code, provider info, started_at — no event_id" do
+      it "returns session_code, provider info, started_at — no event_id" do
         result = described_class.new.execute(customer_code: john.code)
-        expect(result[:event_code]).to eq(session[:event].hashid)
+        expect(result[:session_code]).to eq(session[:event].hashid)
         expect(result[:provider_name]).to eq("Alice Cruz")
         expect(result[:provider_code]).to eq(alice.code)
         expect(result[:started_at]).to be_present

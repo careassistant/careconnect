@@ -23,20 +23,20 @@ RSpec.describe Assistant::Tools::QueueCustomer do
       expect(created.status.to_s).to eq("upcoming")
     end
 
-    it "returns event_code, customer_code, queue_position, summary" do
+    it "returns session_code, customer_code, queue_position, summary" do
       result = described_class.new.execute(customer_code: carl.code)
-      expect(result[:event_code]).to be_present
+      expect(result[:session_code]).to be_present
       expect(result[:customer_code]).to eq(carl.code)
       expect(result[:queue_position]).to be_a(Integer)
       expect(result[:queue_position]).to be >= 1
       expect(result[:summary]).to match(/Carl Queue/)
     end
 
-    it "returns already_queued with event_code when the customer is already in queue" do
+    it "returns already_queued with session_code when the customer is already in queue" do
       described_class.new.execute(customer_code: carl.code)
       result = described_class.new.execute(customer_code: carl.code)
       expect(result).to include(error: "already_queued")
-      expect(result[:event_code]).to be_present
+      expect(result[:session_code]).to be_present
       expect(result[:queue_position]).to be_a(Integer)
     end
 

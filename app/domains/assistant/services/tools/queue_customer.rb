@@ -26,7 +26,7 @@ module Assistant
         if (existing = existing_queued_event_for(customer))
           return {
             error: "already_queued",
-            event_code: existing.hashid,
+            session_code: existing.hashid,
             queue_position: position_of(existing)
           }
         end
@@ -34,7 +34,7 @@ module Assistant
         event = create_queue_event(customer, owner)
 
         {
-          event_code: event.hashid,
+          session_code: event.hashid,
           customer_code: customer.code,
           provider_code: provider_code ? owner.code : nil,
           queue_position: position_of(event),

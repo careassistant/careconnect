@@ -27,27 +27,27 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
 
     it "promotes the queued event to :in_session" do
       described_class.new.execute(
-        event_code: queued_event.hashid,
+        session_code: queued_event.hashid,
         provider_code: alice.code,
         service_codes: ["SVC-HAIRCUT"]
       )
       expect(queued_event.reload.status.to_s).to eq("in_session")
     end
 
-    it "returns event_code, order_code, summary" do
+    it "returns session_code, order_code, summary" do
       result = described_class.new.execute(
-        event_code: queued_event.hashid,
+        session_code: queued_event.hashid,
         provider_code: alice.code,
         service_codes: ["SVC-HAIRCUT"]
       )
-      expect(result[:event_code]).to be_present
+      expect(result[:session_code]).to be_present
       expect(result[:order_code]).to be_present
       expect(result[:summary]).to match(/Session.*started/i)
     end
 
     it "does not return event_id in the payload" do
       result = described_class.new.execute(
-        event_code: queued_event.hashid,
+        session_code: queued_event.hashid,
         provider_code: alice.code,
         service_codes: ["SVC-HAIRCUT"]
       )
@@ -57,16 +57,16 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
     it "returns not_queued when event is already in_session" do
       queued_event.update!(status: :in_session, owner: bob)
       result = described_class.new.execute(
-        event_code: queued_event.hashid,
+        session_code: queued_event.hashid,
         provider_code: alice.code,
         service_codes: ["SVC-HAIRCUT"]
       )
       expect(result).to include(error: "not_queued", current_status: "in_session")
     end
 
-    it "returns not_found when event_code is invalid" do
+    it "returns not_found when session_code is invalid" do
       result = described_class.new.execute(
-        event_code: "QINVALID",
+        session_code: "QINVALID",
         provider_code: alice.code,
         service_codes: ["SVC-HAIRCUT"]
       )
@@ -75,7 +75,7 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
 
     it "returns provider_not_found when provider_code is invalid" do
       result = described_class.new.execute(
-        event_code: queued_event.hashid,
+        session_code: queued_event.hashid,
         provider_code: "PZZZZZ",
         service_codes: ["SVC-HAIRCUT"]
       )
@@ -84,7 +84,7 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
 
     it "returns service_unavailable for an unknown service code" do
       result = described_class.new.execute(
-        event_code: queued_event.hashid,
+        session_code: queued_event.hashid,
         provider_code: alice.code,
         service_codes: ["SVC-NOSUCH"]
       )
@@ -100,7 +100,7 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
         title: Customer.t(:appointment, name: other_customer.full_name)
       )
       result         = described_class.new.execute(
-        event_code: queued_event.hashid,
+        session_code: queued_event.hashid,
         provider_code: alice.code,
         service_codes: ["SVC-HAIRCUT"]
       )

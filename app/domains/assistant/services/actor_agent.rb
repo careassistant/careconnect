@@ -46,26 +46,26 @@ module Assistant
         When your task directs a session start for a new walk-in:
 
         Step 1 — call queue_customer(customer_code, provider_code, service_codes).
-          Success: tool returns `{event_code: "Qabc123", customer_code: "C-AAA1", queue_position: N}`.
+          Success: tool returns `{session_code: "Qabc123", customer_code: "C-AAA1", queue_position: N}`.
           Do NOT narrate yet. Proceed to step 2.
           Failure `already_queued`: narrate position and stop. Do not call start_queued_session.
 
-        Step 2 — call start_queued_session(event_code, provider_code, service_codes).
-          Use the event_code from step 1's return value.
-          Success: tool returns `{event_code: "E-XYZ", order_code: "O-ABC"}`. Narrate and stop.
+        Step 2 — call start_queued_session(session_code, provider_code, service_codes).
+          Use the session_code from step 1's return value.
+          Success: tool returns `{session_code: "E-XYZ", order_code: "O-ABC"}`. Narrate and stop.
           Failure `provider_busy`: narrate the conflict and stop.
 
         ### Session start (already queued — start_queued_session only)
 
-        When your task specifies an existing event_code:
+        When your task specifies an existing session_code:
 
-        Call start_queued_session(event_code, provider_code, service_codes) only. Do not call queue_customer.
+        Call start_queued_session(session_code, provider_code, service_codes) only. Do not call queue_customer.
           Success: narrate the session start and stop.
           Failure `not_queued`: narrate the current status and stop.
 
         ### Session finish (finish_session)
 
-        Call finish_session(event_code).
+        Call finish_session(session_code).
           Success: narrate session close with order code and total. Stop.
           Failure `not_in_session`: narrate the current status and stop.
 

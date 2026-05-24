@@ -3,8 +3,8 @@
 module Assistant
   module Tools
     class FindActiveSession < Base
-      description "Return the customer's active in-session event, if any. " \
-                  "Use before finish_session to look up the event_code."
+      description "Return the customer's active session, if any. " \
+                  "Use before finish_session to look up the session_code."
       param :customer_code, type: :string, required: true, desc: "Customer code (e.g. C-ABC1)"
 
       def self.read? = true
@@ -19,7 +19,7 @@ module Assistant
         return {error: "no_active_session"} unless event
 
         {
-          event_code: event.hashid,
+          session_code: event.hashid,
           provider_code: event.owner.respond_to?(:code) ? event.owner.code : nil,
           provider_name: event.owner.respond_to?(:full_name) ? event.owner.full_name : nil,
           started_at: event.starts_at.iso8601,

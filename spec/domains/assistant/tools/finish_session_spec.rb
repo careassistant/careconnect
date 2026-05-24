@@ -25,26 +25,26 @@ RSpec.describe Assistant::Tools::FinishSession do
 
     it "transitions the event to :occured" do
       event = session[:event]
-      described_class.new.execute(event_code: event.hashid)
+      described_class.new.execute(session_code: event.hashid)
       expect(event.reload.status.to_s).to eq("occured")
     end
 
-    it "returns event_code, order_code, summary" do
+    it "returns session_code, order_code, summary" do
       event  = session[:event]
-      result = described_class.new.execute(event_code: event.hashid)
-      expect(result[:event_code]).to eq(event.hashid)
+      result = described_class.new.execute(session_code: event.hashid)
+      expect(result[:session_code]).to eq(event.hashid)
       expect(result[:summary]).to match(/finished|closed/i)
     end
 
-    it "returns not_found for unknown event_code" do
-      result = described_class.new.execute(event_code: "QINVALID")
+    it "returns not_found for unknown session_code" do
+      result = described_class.new.execute(session_code: "QINVALID")
       expect(result).to include(error: "not_found")
     end
 
     it "returns not_in_session when event is not in_session" do
       event  = session[:event]
       event.update!(status: :upcoming)
-      result = described_class.new.execute(event_code: event.hashid)
+      result = described_class.new.execute(session_code: event.hashid)
       expect(result).to include(error: "not_in_session")
       expect(result[:current_status]).to eq("upcoming")
     end

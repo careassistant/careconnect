@@ -180,7 +180,7 @@ module Assistant
           P     → provider (e.g. #P9N1Q  → find_provider)
           O     → order    (e.g. #O-XYZ  → add_item_to_order / finish_session)
           I     → invoice
-          Q     → calendar event (e.g. #Qabc123 → start_queued_session / finish_session)
+          Q     → session (e.g. #Qabc123 → start_queued_session / finish_session)
           SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service, use code directly)
           PRD-  → catalog product (e.g. #PRD-GEN → skip find_product, use code directly)
 
@@ -259,8 +259,8 @@ module Assistant
            proceeding.
 
         5. Queue check — check whether the customer is already queued (list_queue, look
-           for an :upcoming event). If already queued, skip queue_customer and instruct
-           ActorAgent to call only start_queued_session with the existing event_code.
+           for an :upcoming session). If already queued, skip queue_customer and instruct
+           ActorAgent to call only start_queued_session with the existing session_code.
 
         6. Provider busy — if the provider is currently_busy, return status
            "confirmation" with the numbered menu in BOTH confirmation_message AND
@@ -294,7 +294,7 @@ module Assistant
              tool_names: ["queue_customer", "start_queued_session"]
              prompt: instruction to call both tools in order:
                (1) queue_customer(customer_code, provider_code)            # NO service_codes here
-               (2) start_queued_session(event_code=<event_code from step 1>, provider_code, service_codes)
+               (2) start_queued_session(session_code=<session_code from step 1>, provider_code, service_codes)
 
            queue_customer only accepts customer_code and an optional provider_code.
            Never pass service_codes to queue_customer — it will be rejected as an
@@ -352,7 +352,7 @@ module Assistant
           - The resolved provider code (P-ABC), or note that any provider is acceptable
           - The resolved service code (SVC-XXX)
           - The exact tool chain to call and the order to call them
-          - Any event_code already known from the confirmation exchange
+          - Any session_code already known from the confirmation exchange
           - The confirmation context (e.g. "staff confirmed: yes")
           - `tool_names`: the exact tool names ActorAgent will need (e.g.
             ["queue_customer", "start_queued_session"] or ["count_walk_ins_today"]).
@@ -414,7 +414,7 @@ module Assistant
           "status": "auto",
           "confirmation_message": "Starting a session for Carl (C-AAA1) — Haircut with Carman (P9N1Q)...",
           "tool_names": ["queue_customer", "start_queued_session"],
-          "prompt": "Execute in order:\\n1. queue_customer(customer_code=\\"C-AAA1\\", provider_code=\\"P9N1Q\\")\\n2. start_queued_session(event_code=<event_code from step 1>, provider_code=\\"P9N1Q\\", service_codes=[\\"SVC-HRCT\\"])\\nqueue_customer does NOT accept service_codes. No confirmation needed — auto tools."
+          "prompt": "Execute in order:\\n1. queue_customer(customer_code=\\"C-AAA1\\", provider_code=\\"P9N1Q\\")\\n2. start_queued_session(session_code=<session_code from step 1>, provider_code=\\"P9N1Q\\", service_codes=[\\"SVC-HRCT\\"])\\nqueue_customer does NOT accept service_codes. No confirmation needed — auto tools."
         }
 
         EXAMPLE 4 — read-only / report request:

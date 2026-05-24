@@ -3,14 +3,14 @@
 module Assistant
   module Tools
     class StartQueuedSession < Base
-      description "Promote a queued (:upcoming) Calendar::Event to :in_session. " \
+      description "Promote a queued (:upcoming) session to :in_session. " \
                   "Use after queue_customer when the chosen provider is available. " \
-                  "Returns event_code, order_code, summary."
+                  "Returns session_code, order_code, summary."
 
-      param :event_code,
+      param :session_code,
         type: :string,
         required: true,
-        desc: "code of the :upcoming Calendar::Event to promote (e.g. Qabc123)"
+        desc: "code of the :upcoming queued session to promote (e.g. Qabc123)"
       param :provider_code,
         type: :string,
         required: true,
@@ -24,8 +24,8 @@ module Assistant
       def self.write?   = true
       def self.trusted? = true
 
-      def execute(event_code:, provider_code:, service_codes:)
-        event = find_event(event_code)
+      def execute(session_code:, provider_code:, service_codes:)
+        event = find_event(session_code)
         return {error: "not_found"} unless event
 
         unless event.status.to_s == "upcoming"
@@ -40,7 +40,7 @@ module Assistant
         return {error: "service_unavailable", codes: missing} if missing.any?
 
         if (busy = busy_event_for(provider, exclude: event))
-          return {error: "provider_busy", current_event_code: busy.hashid}
+          return {error: "provider_busy", current_session_code: busy.hashid}
         end
 
         result = Assistant::SessionOrchestrator.start_from_queue!(
@@ -48,7 +48,7 @@ module Assistant
         )
 
         {
-          event_code: result[:event].hashid,
+          session_code: result[:event].hashid,
           order_code: result[:order].hashid,
           summary: "Session #{result[:event].hashid} started: " \
                    "#{event.customer.full_name} with #{provider.full_name} " \
@@ -58,8 +58,8 @@ module Assistant
 
       private
 
-      def find_event(event_code)
-        result = Calendar::Event.find_by_hashid(event_code)
+      def find_event(session_code)
+        result = Calendar::Event.find_by_hashid(session_code)
         result.is_a?(Array) ? nil : result
       rescue ActiveRecord::RecordNotFound, ArgumentError
         nil

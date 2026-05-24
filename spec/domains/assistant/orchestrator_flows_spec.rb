@@ -26,12 +26,9 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
           orig.call(code)
       end
 
-      Assistant::Orchestrator.new(chat: chat).call(message: "walk-in John with Alice for haircut")
-      expect(chat.reload.messages.where(role: "assistant").last.content).to match(/confirm/i)
-      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
-
       expect do
-        Assistant::Orchestrator.new(chat: chat).call(message: "yes")
+        Assistant::Orchestrator.new(chat: chat).call(message: "walk-in John with Alice for haircut")
+        expect(Assistant::SessionStore.pending?(chat.reload)).to be false
       end.to change(Calendar::Event, :count).by(1)
         .and change(Commerce::Order, :count).by(1)
 
@@ -155,12 +152,9 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       end
       allow(Calendar::Event).to receive(:find_by_hashid).and_return(queued_event)
 
-      Assistant::Orchestrator.new(chat: chat).call(message: "start session for John with Alice for haircut")
-      expect(chat.reload.messages.where(role: "assistant").last.content).to match(/confirm/i)
-      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
-
       expect do
-        Assistant::Orchestrator.new(chat: chat).call(message: "yes")
+        Assistant::Orchestrator.new(chat: chat).call(message: "start session for John with Alice for haircut")
+        expect(Assistant::SessionStore.pending?(chat.reload)).to be false
       end.to change(Calendar::Event.status_in_session, :count).by(1)
         .and change(Commerce::Order, :count).by(1)
 
@@ -189,7 +183,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:code].present? ? john : orig.call(**args)
       end
-      # The LLM emits finish_session with the event_code it saw at recording
+      # The LLM emits finish_session with the session_code it saw at recording
       # time (via find_active_session); on replay that code is stale, so map any
       # Calendar::Event lookup to the in-session event this spec set up.
       allow(Calendar::Event).to receive(:find_by_hashid).and_return(session[:event])

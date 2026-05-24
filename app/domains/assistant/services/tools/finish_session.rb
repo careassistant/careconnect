@@ -4,14 +4,14 @@ module Assistant
   module Tools
     class FinishSession < Base
       description "Mark an in-progress session as completed and close its order."
-      param :event_code, type: :string, required: true, desc: "Calendar::Event code (e.g. Qabc123)"
+      param :session_code, type: :string, required: true, desc: "Session code (e.g. Qabc123)"
 
       def self.read?    = false
       def self.write?   = true
       def self.trusted? = false
 
-      def execute(event_code:)
-        event = find_event(event_code)
+      def execute(session_code:)
+        event = find_event(session_code)
         return {error: "not_found"} unless event
 
         unless event.status.to_s == "in_session"
@@ -23,7 +23,7 @@ module Assistant
         finished_order = result[:order]
 
         {
-          event_code: finished_event.hashid,
+          session_code: finished_event.hashid,
           order_code: finished_order&.hashid,
           total_cents: finished_order&.total_cents,
           summary: "Session #{finished_event.hashid} finished" \
@@ -33,8 +33,8 @@ module Assistant
 
       private
 
-      def find_event(event_code)
-        result = Calendar::Event.find_by_hashid(event_code)
+      def find_event(session_code)
+        result = Calendar::Event.find_by_hashid(session_code)
         result.is_a?(Array) ? nil : result
       rescue ActiveRecord::RecordNotFound, Hashids::InputError
         nil
