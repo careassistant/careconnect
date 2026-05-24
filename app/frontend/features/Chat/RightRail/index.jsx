@@ -43,7 +43,7 @@ export function RightRail() {
 
   return (
     <nav
-      className="sticky top-0 flex h-screen w-14 flex-col border-l"
+      className="fixed top-0 right-0 flex h-screen w-14 flex-col border-l"
       style={{
         background: "var(--cc-rail-bg)",
         borderColor: "var(--cc-rail-border)",

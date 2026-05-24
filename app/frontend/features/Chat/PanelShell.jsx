@@ -1,6 +1,6 @@
 export function PanelShell({ title, count, footer, children }) {
   return (
-    <div className="cc-panel flex h-full w-full flex-col overflow-hidden rounded-2xl">
+    <div className="cc-panel flex h-full w-full flex-col overflow-hidden xrounded-2xl">
       <div
         className="flex items-center justify-between px-4 py-2.5 border-b"
         style={{ borderColor: "var(--cc-panel-divider)" }}

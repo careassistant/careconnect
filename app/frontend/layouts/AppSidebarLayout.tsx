@@ -130,11 +130,11 @@ export function AppSidebarLayout({
 
         <main
           className={clsx(
-            "flex flex-1 flex-col pb-2 lg:min-w-0 lg:pt-2 lg:pr-2 transition-[padding] duration-200",
+            "flex flex-1 flex-col p-0 lg:min-w-0 lg:pr-2 transition-[padding] duration-200",
             collapsed ? "lg:pl-16" : "lg:pl-64",
           )}
         >
-          <div className="grow px-6 lg:rounded-lg lg:bg-white lg:shadow-xs lg:ring-1 lg:ring-zinc-950/5 dark:lg:bg-zinc-900 dark:lg:ring-white/10">
+          <div className="grow px-6 xlg:rounded-lg lg:bg-white lg:shadow-xs lg:ring-1 lg:ring-zinc-950/5 dark:lg:bg-zinc-900 dark:lg:ring-white/10">
             {children}
           </div>
         </main>
