@@ -116,7 +116,7 @@ export function AppSidebarLayout({
           {sidebar}
         </MobileSidebar>
 
-        <header className="flex items-center px-4 lg:hidden">
+        <header className="flex items-center px-4 lg:hidden print:hidden">
           <div className="py-2.5">
             <NavbarItem
               onClick={() => setShowMobileSidebar(true)}

@@ -11,14 +11,14 @@ export function ChatPage() {
       <div
         className={clsx(
           "prose dark:prose-invert min-w-0 print:hidden",
-          outlet ? "w-1/2" : "mx-auto w-full max-w-5xl flex-auto",
+          outlet ? "w-3/5" : "mx-auto w-full max-w-5xl flex-auto",
         )}
       >
         <Chat />
       </div>
 
       {outlet && (
-        <aside className="fixed top-0 right-14 w-[calc(50%-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700">
+        <aside className="fixed top-0 right-14 w-[calc(40%-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700 print:static print:w-full print:h-auto print:overflow-visible print:border-none">
           <Outlet />
         </aside>
       )}
