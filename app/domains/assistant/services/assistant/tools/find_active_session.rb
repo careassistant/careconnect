@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class FindActiveSession < RubyLLM::Tool
+    class FindActiveSession < Base
       description "Return the customer's active in-session event, if any. " \
                   "Use before finish_session to look up the event_code."
       param :customer_code, type: :string, required: true, desc: "Customer code (e.g. C-ABC1)"

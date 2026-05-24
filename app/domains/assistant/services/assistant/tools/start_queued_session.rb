@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class StartQueuedSession < RubyLLM::Tool
+    class StartQueuedSession < Base
       description "Promote a queued (:upcoming) Calendar::Event to :in_session. " \
                   "Use after queue_customer when the chosen provider is available. " \
                   "Returns event_code, order_code, summary."

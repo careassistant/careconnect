@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class QueueCustomer < RubyLLM::Tool
+    class QueueCustomer < Base
       description "Add a customer to the waiting queue. If provider_code is given, " \
                   "queue under that provider's line; otherwise queue in the generic line."
       param :customer_code, type: :string, required: true, desc: "Customer code (e.g. C-ABC1)"

@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class FinishSession < RubyLLM::Tool
+    class FinishSession < Base
       description "Mark an in-progress session as completed and close its order."
       param :event_code, type: :string, required: true, desc: "Calendar::Event code (e.g. Qabc123)"
 

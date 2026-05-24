@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class UpdateCustomer < RubyLLM::Tool
+    class UpdateCustomer < Base
       description "Update an existing customer's fields. ALWAYS confirm with the user."
       param :customer_code,
         type: :string,

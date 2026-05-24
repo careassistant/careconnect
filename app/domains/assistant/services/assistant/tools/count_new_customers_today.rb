@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class CountNewCustomersToday < RubyLLM::Tool
+    class CountNewCustomersToday < Base
       description "Count customers created today vs 7-day rolling average. " \
                   "Helps spot trends."
 

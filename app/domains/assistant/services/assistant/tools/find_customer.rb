@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class FindCustomer < RubyLLM::Tool
+    class FindCustomer < Base
       description "Look up customers by name, code, or phone. Returns up to 5 matches."
       param :query,
         type: :string,

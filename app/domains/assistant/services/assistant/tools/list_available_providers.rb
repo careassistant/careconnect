@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class ListAvailableProviders < RubyLLM::Tool
+    class ListAvailableProviders < Base
       description "List providers who are currently available (not in a session). " \
                   "Returns up to 5. Use when no provider is named in a walk-in request."
 

@@ -23,9 +23,13 @@ const STATUS_CONFIG = {
     icon: ChatBubbleOvalLeftIcon,
     color: "text-zinc-400 dark:text-zinc-500",
   },
-  "need feedback": {
+  confirmation: {
     icon: QuestionMarkCircleIcon,
     color: "text-amber-500 dark:text-amber-400",
+  },
+  invalid: {
+    icon: QuestionMarkCircleIcon,
+    color: "text-red-500 dark:text-red-400",
   },
   "waiting confirmation": {
     icon: ClockIcon,
@@ -35,7 +39,11 @@ const STATUS_CONFIG = {
     icon: ClockIcon,
     color: "text-sky-500 dark:text-sky-400",
   },
-  unfulfilled: {
+  abort: {
+    icon: ExclamationCircleIcon,
+    color: "text-amber-500 dark:text-amber-400",
+  },
+  failure: {
     icon: ExclamationCircleIcon,
     color: "text-red-500 dark:text-red-400",
   },

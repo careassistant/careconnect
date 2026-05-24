@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class CountWalkInsToday < RubyLLM::Tool
+    class CountWalkInsToday < Base
       description "Count walk-in sessions started today. " \
                   "Returns total + hourly breakdown."
 

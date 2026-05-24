@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class ListQueue < RubyLLM::Tool
+    class ListQueue < Base
       description "List customers currently waiting in queue with wait times."
 
       def self.read?  = true

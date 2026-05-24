@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class FindService < RubyLLM::Tool
+    class FindService < Base
       description "Look up bookable services by name. Returns price details."
       param :query,
         type: :string,

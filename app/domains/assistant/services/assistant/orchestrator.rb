@@ -22,6 +22,8 @@ module Assistant
     INVALID_ANSWER_REPLY =
       "I couldn't make sense of that reply — could you rephrase or pick one of the options I showed?"
 
+    AbortError = Class.new(StandardError)
+
     option :chat
     option :previous_message, default: -> { chat.assistant_messages.by(:assistant).last }
     option :run_at, default: -> { Time.current.to_f }
@@ -32,7 +34,13 @@ module Assistant
       if ConfirmGate.negative?(message) && dispatch_open?
         close_dispatch!
         force_abort!
-        return chat.add_message(role: :assistant, content: NEGATIVE_REPLY)
+        return chat.add_message(
+          role: :assistant,
+          content: {
+            status: :abort,
+            message: NEGATIVE_REPLY
+          }.to_json
+        )
       end
 
       run_pipeline(message: message)
@@ -72,7 +80,13 @@ module Assistant
       )
     rescue Assistant::Embedder::Error => e
       Rails.logger.error("[Orchestrator] Embedder failure: #{e.message}")
-      chat.add_message(role: :assistant, content: INVALID_ANSWER_REPLY)
+      chat.add_message(
+        role: :assistant,
+        content: {
+          status: :invalid,
+          message: INVALID_ANSWER_REPLY
+        }
+      )
     end
     # rubocop:enable Metrics/MethodLength
 
@@ -92,8 +106,8 @@ module Assistant
         chat.add_message(
           role: :assistant,
           content: {
-            message: parsed.confirmation_message,
-            status: :ephemeral
+            status: :ephemeral,
+            message: parsed.confirmation_message
           }.to_json
         )
         run_actor(
@@ -108,12 +122,18 @@ module Assistant
         chat.add_message(
           role: :assistant,
           content: {
+            status: :confirmation,
             message: parsed.confirmation_message,
             options: parsed.options
           }.to_json
         )
       else
-        chat.add_message(role: :assistant, content: PARSE_FAILURE_REPLY)
+        chat.add_message(
+          role: :assistant,
+          content: {
+            status: :failure,
+            message: PARSE_FAILURE_REPLY
+          }.to_json)
       end
     end
     # rubocop:enable Metrics/MethodLength
@@ -134,18 +154,31 @@ module Assistant
         actor_chat.status_closed!
         chat_dispatch.status_closed!
         actor_resp = actor_chat.ask(parsed.prompt)
-        chat.add_message(role: :assistant, content: actor_resp.content)
+
+        raise_abort! if force_abort?
+
+        chat.add_message(
+          role: :assistant,
+          content: {
+            status: :done,
+            message: actor_resp.content
+          }
+        )
       end
+
     rescue => e
       chat.add_message(
         role: :assistant,
         content: {
-          status: :unfulfilled,
+          status: :failure,
           message: 'General failure encountered',
           error: e.message,
           parsed: parsed
         }.to_json
       )
+
+    rescue AbortError
+      chat_dispatch.status_closed!
     end
 
     # Skip the classifier on bare affirmatives or numbered option picks when a
@@ -204,6 +237,10 @@ module Assistant
 
       abort_at = Rails.cache.read(chat.to_gid(abort: :orchestrator).to_param)
       run_at <= abort_at
+    end
+
+    def raise_abort!
+      raise AbortError, "aborted operation #{Time.current.to_f}"
     end
 
     def dispatch_user_turns(chat_dispatch)

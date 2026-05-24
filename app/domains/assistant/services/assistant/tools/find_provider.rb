@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class FindProvider < RubyLLM::Tool
+    class FindProvider < Base
       description "Look up providers by name or code. Returns availability status."
       param :query,
         type: :string,

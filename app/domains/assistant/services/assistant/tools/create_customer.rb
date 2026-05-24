@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class CreateCustomer < RubyLLM::Tool
+    class CreateCustomer < Base
       description "Create a new customer."
       param :full_name, type: :string, required: true, desc: "Customer full name"
       param :phone, type: :string, required: false, desc: "Optional phone number (E.164, e.g. +639171234567)"

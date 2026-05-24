@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class OrdersSummaryToday < RubyLLM::Tool
+    class OrdersSummaryToday < Base
       description "Today's order count, completion rate, and revenue."
 
       def self.read?  = true

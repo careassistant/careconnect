@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class FindProduct < RubyLLM::Tool
+    class FindProduct < Base
       description "Look up available catalog products by name, code, or SKU. " \
                   "Returns up to 5 matches with pricing details."
       param :query,

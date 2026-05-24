@@ -2,7 +2,7 @@
 
 module Assistant
   module Tools
-    class AddItemToOrder < RubyLLM::Tool
+    class AddItemToOrder < Base
       description "Add services and/or products to an existing order. " \
                   "Pass the order code (e.g. O-abc123) with at least one of service_codes or product_codes."
 
