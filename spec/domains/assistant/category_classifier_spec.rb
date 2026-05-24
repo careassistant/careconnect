@@ -4,9 +4,9 @@ require "rails_helper"
 
 RSpec.describe Assistant::CategoryClassifier, :mistral do
   describe "CATEGORIES" do
-    it "contains the five category symbols" do
+    it "contains the six category symbols" do
       expect(described_class::CATEGORIES).to contain_exactly(
-        :customer_ops, :session_ops, :report, :multi, :out_of_scope
+        :customer_ops, :session_ops, :report, :multi, :meta, :out_of_scope
       )
     end
   end
@@ -26,6 +26,8 @@ RSpec.describe Assistant::CategoryClassifier, :mistral do
       "give me today's stats" => :report,
       "summary" => :report,
       "add John and queue him" => :multi,
+      "what can you do?" => :meta,
+      "help" => :meta,
       "delete customer" => :out_of_scope,
       "export today's sales" => :out_of_scope
     }

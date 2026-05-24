@@ -60,6 +60,10 @@ module Assistant
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
+      if category == :meta
+        return chat.add_message(role: :assistant, content: PromptBuilder::META_REPLY)
+      end
+
       gate          = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
 

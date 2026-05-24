@@ -2,7 +2,7 @@
 
 module Assistant
   class CategoryClassifier
-    CATEGORIES = %i[customer_ops session_ops report multi out_of_scope].freeze
+    CATEGORIES = %i[customer_ops session_ops report multi meta out_of_scope].freeze
 
     SYSTEM_PROMPT = <<~PROMPT
       Classify the user's request into ONE category:
@@ -21,6 +21,9 @@ module Assistant
       - multi:         Spans both customer_ops AND session_ops AND/OR report.
                        Examples: "add John and queue him",
                                  "create Bob and give me today's stats"
+      - meta:          Questions about the assistant itself — capabilities, help,
+                       what it can do, how it works.
+                       Examples: "what can you do?", "help", "what are your capabilities?"
       - out_of_scope:  Delete, payment capture, export, refund, anything else.
 
       Return ONLY the category via structured output.
