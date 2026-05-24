@@ -37,6 +37,7 @@ module Assistant
         return {error: "no_changes"} if changed.empty?
 
         customer.save!
+        broadcast_customers customer
 
         {
           code: customer.code,

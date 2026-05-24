@@ -57,6 +57,7 @@ module Assistant
       def build_response(order, records, qty)
         added = records.map { |r| order.line_items.add_catalog_item(r, unit_qty: qty) }
         order.save!
+        broadcast_orders order
         {
           order_code: order.hashid,
           added: added.map { |li| {name: li.description, qty: li.unit_qty, amount_cents: li.amount_cents} },

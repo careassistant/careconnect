@@ -66,6 +66,8 @@ module Assistant
         event.queue_with_details(title: Customer.t(:appointment, name: customer.full_name))
         event.save!(context: :queue)
         event
+      ensure
+        broadcast_sessions event
       end
 
       def position_of(event)

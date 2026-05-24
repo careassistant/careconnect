@@ -46,6 +46,7 @@ module Assistant
         result = Assistant::SessionOrchestrator.start_from_queue!(
           event: event, provider: provider, services: services.to_a
         )
+        broadcast_sessions event
 
         {
           session_code: result[:event].hashid,

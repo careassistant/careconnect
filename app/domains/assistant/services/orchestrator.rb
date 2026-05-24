@@ -179,6 +179,8 @@ module Assistant
 
     rescue AbortError
       chat_dispatch.status_closed!
+    ensure
+      Broadcaster.push
     end
 
     # Skip the classifier on bare affirmatives or numbered option picks when a

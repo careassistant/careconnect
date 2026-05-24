@@ -22,6 +22,9 @@ module Assistant
         finished_event = result[:event]
         finished_order = result[:order]
 
+        broadcast_sessions result[:event]
+        broadcast_orders result[:order]
+
         {
           session_code: finished_event.hashid,
           order_code: finished_order&.hashid,

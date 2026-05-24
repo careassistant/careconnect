@@ -1,16 +1,37 @@
 # frozen_string_literal: true
 
 module Assistant
-  # Single seam for v3 to emit user-visible assistant messages.
-  # Delegates to ruby_llm's acts_as_chat DSL on Assistant::Chat.
-  # Assistant::Message#after_commit :broadcast_to_account fans the
-  # message out via ChatChannel.
-  module Broadcaster
-    module_function
+  class Broadcaster < ActiveSupport::CurrentAttributes
+    attribute :customers, default: []
+    attribute :providers, default: []
+    attribute :sessions, default: []
+    attribute :orders, default: []
+    attribute :current_tenat, default: [ ]
 
-    def push(chat, text)
-      # chat.add_message(role: :assistant, content: text)
-      # ChatChannel.broadcast_to(chat.account, text)
+    def push
+      broadcast(
+        build_json(
+          orders.select(&:persisted?),
+          customers.select(&:persisted?),
+          providers.select(&:persisted?)
+        )
+      )
+    end
+
+    private
+
+    def build_json(persisted_orders, persisted_customers, persisted_providers)
+      Jbuilder.new do |json|
+        json.orders persisted_orders.map(&:to_string_hash_chat) if persisted_orders.any?
+        json.customers persisted_customers.map(&:to_string_hash_chat) if persisted_customers.any?
+        json.providers persisted_providers.map(&:to_string_hash_chat) if persisted_providers.any?
+      end.attributes!.with_indifferent_access
+    end
+
+    def broadcast(message)
+      return unless message.compact.present?
+
+      ChatChannel.broadcast_to(Organization.current, message)
     end
   end
 end

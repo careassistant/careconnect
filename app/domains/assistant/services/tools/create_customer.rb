@@ -20,10 +20,7 @@ module Assistant
           }
         end
 
-        customer        = Customer::Record.new(name: full_name)
-        customer.msisdn = phone if phone.present?
-        customer.email  = email if email.present?
-        customer.save!
+        customer = create_customer(full_name: full_name, phone: phone, email: email)
 
         {
           id: customer.id,
@@ -35,6 +32,15 @@ module Assistant
       end
 
       private
+
+      def create_customer(full_name:, phone: nil, email: nil)
+        customer        = Customer::Record.new(name: full_name)
+        customer.msisdn = phone if phone.present?
+        customer.email  = email if email.present?
+        customer.save!
+      ensure
+        broadcast_customers customer
+      end
 
       def find_duplicate(phone:)
         return nil if phone.blank?
