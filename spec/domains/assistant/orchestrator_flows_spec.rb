@@ -70,7 +70,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
       Assistant::Orchestrator.new(chat: chat).call(message: "walk-in John with Alice for haircut")
 
-      reply_after_turn1 = chat.reload.messages.where(role: "assistant").last.content
+      reply_after_turn1 = chat.reload.messages.where(role: "assistant").last.message_record.dig('reply', 'text')
       expect(reply_after_turn1).to match(/^\s*1\./m)
       expect(reply_after_turn1).to match(/^\s*3\./m)
 
@@ -201,7 +201,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       event = session[:event]
       expect do
         Assistant::Orchestrator.new(chat: chat).call(message: "yes")
-      end.to change { event.reload.status.to_s }.from("in_session").to("occured")
+        event.reload
+      end.to change { event.status.to_s }.from("in_session").to("occured")
 
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
@@ -360,7 +361,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         Assistant::Orchestrator.new(chat: chat).call(message: "queue Carl")
       end.not_to raise_error
 
-      reply = chat.reload.messages.where(role: "assistant").last.content
+      reply = chat.reload.messages.where(role: "assistant").last.message_record.dig('reply', 'text')
       expect(reply).to eq(Assistant::Orchestrator::PARSE_FAILURE_REPLY)
     end
   end
@@ -375,8 +376,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
       Assistant::Orchestrator.new(chat: chat).call(message: "hi again")
 
-      reply = chat.reload.messages.where(role: "assistant").last.content
-      expect(reply).to eq(Assistant::Orchestrator::ITERATION_CAP_REPLY)
+      reply = chat.reload.messages.where(role: "assistant").last.message_record['reply']
+      expect(reply['text']).to eq(Assistant::Orchestrator::ITERATION_CAP_REPLY)
       expect(dispatch.reload.status_closed?).to be true
     end
   end
@@ -571,7 +572,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
       Assistant::Orchestrator.new(chat: chat).call(message: "donnie")
 
-      reply = chat.reload.messages.where(role: "assistant").last.content
+      reply = chat.reload.messages.where(role: "assistant").last.message_record.dig('reply', 'text')
       expect(reply).to eq(Assistant::Orchestrator::INVALID_ANSWER_REPLY)
 
       # Dispatch chat is NOT closed — staff can retry.

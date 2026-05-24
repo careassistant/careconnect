@@ -6,7 +6,7 @@ RSpec.describe Assistant::Orchestrator do
   describe "#compute_allowed_writes" do
     subject(:orchestrator) do
       msgs = double("messages", by: double("scoped", last: nil))
-      described_class.new(chat: double("chat", assistant_messages: msgs))
+      described_class.new(chat: double("chat", messages: msgs))
     end
 
     let(:queue_class) { Assistant::Tools::QueueCustomer }

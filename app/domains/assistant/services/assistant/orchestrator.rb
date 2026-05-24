@@ -85,7 +85,7 @@ module Assistant
         content: {
           status: :invalid,
           message: INVALID_ANSWER_REPLY
-        }
+        }.to_json
       )
     end
     # rubocop:enable Metrics/MethodLength
@@ -162,7 +162,7 @@ module Assistant
           content: {
             status: :done,
             message: actor_resp.content
-          }
+          }.to_json
         )
       end
 
@@ -185,14 +185,16 @@ module Assistant
     # dispatch is in progress — inherit the dispatch category so "yes" or "1"
     # continues the prior flow rather than being misclassified.
     def resolve_category(message)
-      if dispatch_open? && (ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(
-        message,
-        previous_message.options
-      ))
+      if dispatch_open? && confirm_gate_answered_confirmation?(message)
         dispatch_category || CategoryClassifier.classify(message)
       else
         CategoryClassifier.classify(message)
       end
+    end
+
+    def confirm_gate_answered_confirmation?(message)
+      ConfirmGate.affirmative?(message) \
+        || ConfirmGate.option_pick?(message, previous_message&.options || [])
     end
 
     def dispatch_category

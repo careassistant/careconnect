@@ -10,15 +10,7 @@ module Assistant
       def self.write? = false
 
       def execute
-        today_range = Time.zone.now.beginning_of_day..Time.zone.now
-        events      = Calendar::Event
-          .where(status: [
-            Calendar::Event.statuses[:in_session],
-            Calendar::Event.statuses[:occured]
-          ])
-          .where(starts_at: today_range)
-          .to_a
-
+        events = sessions_today
         {
           today: events.size,
           hour_breakdown: bucket_by_hour(events),
@@ -27,6 +19,13 @@ module Assistant
       end
 
       private
+
+      def sessions_today
+        today_range = Time.zone.now.beginning_of_day..Time.zone.now.end_of_day
+        Calendar::Event
+          .with_statuses([:in_session, :occured])
+          .where(starts_at: today_range)
+      end
 
       def bucket_by_hour(events)
         events.each_with_object({}) do |event, acc|
