@@ -90,4 +90,5 @@ Commerce::Order
   )
   .issue_invoice(recipient: create(:customer_record))
   .dispatch_inbound
-  .payments.in_full_cash!
+  .payments
+  .in_full_cash!

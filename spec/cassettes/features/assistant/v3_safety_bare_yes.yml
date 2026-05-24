@@ -1,0 +1,93 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user''s request into ONE category:\n\n- customer_ops:  Create / update
+        / find customers.\n                 Examples: \"add John\", \"update Alice''s
+        phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
+        services, finishing,\n                 adding items/products to in-progress
+        orders.\n                 Examples: \"walk-in John with Alice\", \"finish
+        S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\",\n                           \"add
+        hair gel x2 to order O-ABC\"\n- report:        Operational status, summary,
+        \"how''s today going\", stats,\n                 daily report, dashboard.
+        Read-only — never writes.\n                 Examples: \"report\", \"status
+        update\", \"how''s today going\",\n                           \"give me today''s
+        stats\", \"summary\"\n- multi:         Spans both customer_ops AND session_ops
+        AND/OR report.\n                 Examples: \"add John and queue him\",\n                           \"create
+        Bob and give me today''s stats\"\n- out_of_scope:  Delete, payment capture,
+        export, refund, anything else.\n\nReturn ONLY the category via structured
+        output.\n"},{"role":"user","content":"yes"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Fri, 22 May 2026 12:43:05 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e4fb5-f2e1-720f-bb55-23e88e53cf0e'
+      X-Kong-Request-Id:
+      - '019e4fb5-f2e1-720f-bb55-23e88e53cf0e'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3995138'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '240'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3993'
+      X-Envoy-Upstream-Service-Time:
+      - '271'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '273'
+      X-Kong-Proxy-Latency:
+      - '15'
+      Set-Cookie:
+      - __cf_bm=XyF_y0fDZpQVXR7MeJIbLkLp9JvdrtZfLWjgEOCqPAE-1779453784.6522279-1.0.1.1-Sp6VeAmCURC4FJHoMpEXD4uKfBU0s6stnvimRL0gcxtETvGLc3Vl2cs_oTQnKaJJ54nbL.WEo_zLUxGBiYuo1DEUVwGqP_Ee.mT2aHFzFlSEsrUqUwzxslyi8Pef5HHA;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 22
+        May 2026 13:13:05 GMT
+      - _cfuvid=GMpfqVOJ83n51hTJBMRa5Gy_B7m3DQ9cojFaN_nBsvc-1779453784.6522279-1.0.1.1-l7U5hX_gsxA4m2Lf_c37WMYiojQFYIImuERNGC7ulug;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9ffbe78a1b84febf-MNL
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"8c3749b0bfb34ff28849e85499d32728","created":1779453784,"model":"mistral-small-latest","usage":{"prompt_tokens":231,"total_tokens":240,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+        \"out_of_scope\"}"}}]}'
+  recorded_at: Fri, 22 May 2026 12:43:05 GMT
+recorded_with: VCR 6.3.1

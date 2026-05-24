@@ -1,5 +1,13 @@
 # ADR 0011: SubAgentTool Inject-then-Halt Pattern
 
+> **Status: superseded** by `docs/adr/0013-task-scoped-agent-architecture.md`.
+> The SubAgentTool inject-then-halt pattern only applied to the v1
+> supervisor (`Assistant::ChatAI` + `*::SubAgentTool`). All of those
+> classes were removed in the Phase 9 sunset (2026-05-16). v2's
+> `Assistant::AI::Router` uses a different mechanism — deterministic
+> state-machine agents with the `done:` return shape replacing
+> inject-halt.
+
 **Status:** Accepted  
 **Date:** 2026-04-12  
 **Domain:** `app/domains/assistant/ai_agents/`

@@ -2,6 +2,7 @@
 @plugin '@tailwindcss/typography';
 @config '../typography.ts';
 @custom-variant dark (&:where(.dark, .dark *));
+@import 'remark-github-blockquote-alert/alert.css';
 
 @import './theme.css';
 
@@ -43,6 +44,20 @@
   --container-5xl: 66rem;
 }
 
+.dark .markdown-alert {
+  --color-border-default: #30363d;
+  --color-accent-fg: #58a6ff;
+  --color-accent-emphasis: #1f6feb;
+  --color-danger-fg: #f85149;
+  --color-danger-emphasis: #da3633;
+  --color-attention-fg: #d29922;
+  --color-attention-emphasis: #9e6a03;
+  --color-done-fg: #a371f7;
+  --color-done-emphasis: #8957e5;
+  --color-success-fg: #3fb950;
+  --color-success-emphasis: #238636;
+}
+
 @layer base {
   :root {
     --shiki-color-text: var(--color-white);
@@ -63,6 +78,44 @@
   [inert] ::-webkit-scrollbar {
     display: none;
   }
+}
+
+@property --border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes spin-border {
+  to { --border-angle: 360deg; }
+}
+
+.animate-spin-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(rgb(255 255 255), rgb(255 255 255)) padding-box,
+    conic-gradient(
+      from var(--border-angle),
+      rgb(228 228 231) 0%,
+      rgb(228 228 231) 70%,
+      rgb(16 185 129) 85%,
+      rgb(110 231 183) 92%,
+      rgb(228 228 231) 100%
+    ) border-box;
+  animation: spin-border 3s linear infinite;
+}
+
+.dark .animate-spin-border {
+  background:
+    linear-gradient(rgb(39 39 42), rgb(39 39 42)) padding-box,
+    conic-gradient(
+      from var(--border-angle),
+      rgb(63 63 70) 0%,
+      rgb(63 63 70) 70%,
+      rgb(52 211 153) 85%,
+      rgb(110 231 183) 92%,
+      rgb(63 63 70) 100%
+    ) border-box;
 }
 
 @keyframes shimmer-text {

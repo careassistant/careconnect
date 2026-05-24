@@ -14,11 +14,13 @@ FactoryBot.define do
     trait :service do
       kind { :service }
       sequence(:description) { |n| "Service #{n}" }
+      catalog_item { Catalog::Service.all&.sample  }
     end
 
     trait :product do
       kind { :product }
       sequence(:description) { |n| "Product #{n}" }
+      catalog_item { Catalog::Product.all&.sample  }
     end
 
     trait :discount do

@@ -13,16 +13,21 @@ module Api
       private
 
       def account_messages
+        query_account_messages
+          .filter_map do |message|
+            message.message_record['reply'] if message.text_present?
+          end
+      end
+
+      def query_account_messages
         current_account
           .messages
           .parent_chat
           .assistant_user_conversations
+          .exclude_statuses(['ephemeral', 'failure'])
           .created(created_at)
           .limit(page_size)
           .chronological
-          .filter_map do |message|
-            message.message_record['reply'] if message.text_present?
-          end
       end
 
       def created_at

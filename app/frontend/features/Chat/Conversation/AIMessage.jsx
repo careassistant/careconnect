@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { remarkAlert } from "remark-github-blockquote-alert";
 import { decode } from "@toon-format/toon";
 import {
   ChatBubbleOvalLeftIcon,
@@ -22,15 +23,27 @@ const STATUS_CONFIG = {
     icon: ChatBubbleOvalLeftIcon,
     color: "text-zinc-400 dark:text-zinc-500",
   },
-  "need feedback": {
+  confirmation: {
     icon: QuestionMarkCircleIcon,
     color: "text-amber-500 dark:text-amber-400",
+  },
+  invalid: {
+    icon: QuestionMarkCircleIcon,
+    color: "text-red-500 dark:text-red-400",
   },
   "waiting confirmation": {
     icon: ClockIcon,
     color: "text-sky-500 dark:text-sky-400",
   },
-  unfulfilled: {
+  in_progress: {
+    icon: ClockIcon,
+    color: "text-sky-500 dark:text-sky-400",
+  },
+  abort: {
+    icon: ExclamationCircleIcon,
+    color: "text-amber-500 dark:text-amber-400",
+  },
+  failure: {
     icon: ExclamationCircleIcon,
     color: "text-red-500 dark:text-red-400",
   },
@@ -55,47 +68,30 @@ export function AIMessage({ message, isLast, avatar = false }) {
   }, [message.content?.data?.toon]);
 
   const isStale = useCallback(
-    (ms = minutes(60)) => Date.now() - message.time > ms,
+    (ms = minutes(1)) => Date.now() - message.time > ms,
     [message.time],
   );
-
-  // const resolveSuggestions = useCallback(() => {
-  //   const suggests = []
-  //
-  //   if (data?.customers && !isStale()) {
-  //     data.customers.forEach((c) => suggests.push({
-  //       label: `queue customer ${c.name} ${c.code}`,
-  //       value: `queue customer ${c.name} ${c.code}`
-  //     }))
-  //   }
-  //
-  //   if (data?.queue && !isStale()) {
-  //     data.queue.forEach((q) => suggests.push({
-  //       label: `start haircut session ${q['customer.name']}`,
-  //       value: `start haircut session ${q['customer.name']} ${q.event_ref}`
-  //     }))
-  //   }
-  //
-  //   if (data?.in_session && !isStale(minutes(60))) {
-  //     data.in_session.forEach((q) => suggests.push({
-  //       label: `finish session ${q['customer.name']}`,
-  //       value: `finish session ${q['customer.name']} ${q.event_ref}`
-  //     }))
-  //   }
-  //
-  //   setSuggestions(suggests)
-  // }, [data, isStale, setSuggestions])
-  // useEffect(resolveSuggestions, [resolveSuggestions])
 
   const status = message.content?.status || "idle";
   const statusConfig = STATUS_CONFIG[status];
 
-  console_log({ data, stale: isStale() });
+  const [, forceUpdate] = useState(0);
+
+  useEffect(() => {
+    const remaining = minutes(1) - (Date.now() - message.time);
+    if (remaining <= 0) return;
+    const id = setTimeout(() => forceUpdate((n) => n + 1), remaining);
+    return () => clearTimeout(id);
+  }, [message.time]);
+
+  console_log({ message, data, stale: isStale() });
+  const stale = isStale();
   const bubbleClass = [
-    "overflow-hidden rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-sm text-zinc-800 shadow-sm ring-1 ring-zinc-200",
-    "dark:bg-zinc-800 dark:text-zinc-100 dark:ring-zinc-700",
+    "overflow-hidden rounded-2xl rounded-bl-sm shadow-sm px-4 py-2.5 text-sm text-zinc-800",
+    isLast && !stale ? "animate-spin-border" : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
+    "dark:text-zinc-100",
     "prose prose-sm dark:prose-invert prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
-    "min-w-[50%]",
+    "min-w-[50%] ",
     data ? "max-w-full" : "max-w-[50%]",
   ].join(" ");
 
@@ -104,8 +100,8 @@ export function AIMessage({ message, isLast, avatar = false }) {
       <div className="flex items-end gap-2">
         {avatar && <AIAvatar />}
         <div className={bubbleClass}>
-          <Markdown remarkPlugins={[remarkGfm]}>{message.text}</Markdown>
-          {data && <DataTable data={data} />}
+          <Markdown remarkPlugins={[remarkGfm, remarkAlert]}>{message.text}</Markdown>
+          {/* {data && <DataTable data={data} />} */}
         </div>
       </div>
       <MessageTime time={message.time} className={avatar ? "pl-10" : ""}>

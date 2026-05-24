@@ -6,10 +6,10 @@ module Assistant
   RSpec.describe MessageLoadJob, type: :job do
     let!(:account) { create(:account) }
     let!(:ai_model) { Assistant::AIModel.create!(model_id: "test-model", provider: "mistral", name: "Test") }
-    let!(:chat) { Assistant::Chat.create!(assistant_ai_model: ai_model, account: account) }
+    let!(:chat) { Assistant::Chat.create!(ai_model: ai_model, account: account) }
 
     def create_message(content:, role: "assistant")
-      chat.assistant_messages.create!(role: role, content: content)
+      chat.messages.create!(role: role, content: content)
     end
 
     describe "#perform" do

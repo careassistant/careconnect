@@ -29,7 +29,7 @@ The domain also supports traditional time-based scheduling through `Calendar::Sc
 - **Session lifecycle**: Transition events through statuses (upcoming, in_session, occured, cancelled) with timestamps and duration tracking.
 - **Availability calculation**: Determine which providers are available on a given date/time, accounting for working hours, holidays, schedule exceptions, and active sessions.
 - **Slot capacity enforcement**: Limit how many customers can be booked into a single working-hour block.
-- **AI-driven operations**: Expose all queue operations as LLM tools through `Calendar::ChatAgent`, invoked by the supervisory `Assistant::ChatAI`.
+- **AI-driven operations**: Expose all queue operations as LLM tools through `Calendar::ChatAgent::Tools`, invoked by `Assistant::AI::ToolExecutor` via `Assistant::AI::Router`.
 - **Activity logging and auditing**: Record every queue action, session start, and session end via `public_activity` and `audited`.
 
 ### Boundaries
@@ -37,7 +37,7 @@ The domain also supports traditional time-based scheduling through `Calendar::Sc
 The Calendar domain does **not** own:
 - Customer records (`Customer::Record` -- belongs to the Customer domain)
 - Provider profiles (`Provider::Profile` -- belongs to the Provider domain)
-- The supervisory AI routing logic (`Assistant::ChatAI` -- belongs to the Assistant domain)
+- The AI routing logic (`Assistant::AI::Router` -- belongs to the Assistant domain)
 - Organization management (`Organization` -- public schema model)
 
 It **does** own all `calendar_*` database tables and the `WorkingHourSchedule` concern (which is mixed into models from other domains).
@@ -58,7 +58,7 @@ It **does** own all `calendar_*` database tables and the `WorkingHourSchedule` c
 
 **AI tool pattern** -- Each queue operation is a standalone tool class under `Calendar::ChatAgent::Tools`, inheriting from a shared `Base` that provides helper methods (`find_customer_event`, `queue_list`, `updated_waiting_list`). Tools receive a `chat` reference for activity logging and return plain strings (success with TOON data or failure messages).
 
-**Sub-agent delegation** -- `Calendar::SubAgentTool` acts as the bridge between the supervisory `Assistant::ChatAI` and the domain-specific `Calendar::ChatAgent`. It manages sub-agent lifecycle (find or create, reset on re-initialization) and forwards queries as natural language instructions.
+**Direct tool dispatch** -- `Assistant::AI::ToolExecutor` calls `Calendar::ChatAgent::Tools::*` directly by action key (e.g. `:queue_customer`, `:walk_in_session`). There is no intermediate sub-agent or natural language relay; the executor passes structured params extracted by `Assistant::AI::FieldExtractor`.
 
 ### Key Gems and Libraries
 
@@ -72,7 +72,7 @@ It **does** own all `calendar_*` database tables and the `WorkingHourSchedule` c
 | `chronic` | Natural language date/time parsing for weekday resolution |
 | `neighbor` (pgvector) | Vector similarity search on event embeddings |
 | `informers` | Local embedding model (`intfloat/multilingual-e5-large`) for generating pgvector embeddings |
-| `ruby_llm` | AI agent framework -- `Calendar::ChatAgent` extends `RubyLLM::Agent`, tools extend `RubyLLM::Tool` |
+| `ruby_llm` | AI framework -- used by `Assistant::AI::*` LLM service objects; Calendar tools are plain Ruby, not `RubyLLM::Tool` subclasses |
 | `dry-monads` | `Success`/`Failure` result types used by `AvailableSchedule` and `BlockedSchedule` |
 | `dry-initializer` | Option DSL for service objects (via `ApplicationBase`) |
 | `audited` | Audit trail on events, schedules, and working hours |
@@ -228,9 +228,9 @@ A polymorphic join between events and participants. **Currently unused** -- the 
 
 ```mermaid
 flowchart TD
-    U([User chat message]) --> A[Assistant::ChatAI\nsupervisory agent]
-    A -- routes via SubAgentTool --> B[Calendar::ChatAgent\nMistral Large]
-    B -- selects tool --> TL
+    U([User chat message]) --> A[Assistant::AI::Router\nintent dispatch]
+    A -- ToolExecutor --> B[Calendar::ChatAgent::Tools\nplain Ruby]
+    B -- executes --> TL
 
     subgraph TL[Tool Layer]
         T1[Queue\ncreates / reassigns Event]
@@ -276,8 +276,8 @@ stateDiagram-v2
 ### Queue Tool -- Step by Step
 
 1. **Entry**: User sends a chat message like "queue C23NQ" or "queue C23NQ to P5MX8".
-2. **Routing**: `Assistant::ChatAI` identifies this as a Calendar action and calls `Calendar::SubAgentTool`, which delegates to `Calendar::ChatAgent`.
-3. **Tool selection**: The LLM selects `Calendar::ChatAgent::Tools::Queue` and extracts `customer_code` and optional `pro_code`.
+2. **Routing**: `Assistant::AI::Router` classifies intent as `:queue_customer` and dispatches to `Assistant::AI::Agents::QueueCustomerAgent`. Once confirmed, `Assistant::AI::ToolExecutor` calls `Calendar::ChatAgent::Tools::Queue` directly.
+3. **Params**: `customer_code` and optional `pro_code` are extracted by `Assistant::AI::FieldExtractor` during the `:resolving` state, not by a second LLM tool-call.
 4. **Customer lookup**: `Customer::Record.browse.find_by!(code: customer_code)` -- raises `RecordNotFound` on failure.
 5. **Owner resolution**: If `pro_code` is given, finds `Provider::Profile`; otherwise defaults to `Organization.current`.
 6. **Duplicate check**: `find_customer_event(customer)` searches existing events for today across the org and all available providers. If the customer is already queued, the existing event is reassigned rather than duplicated.
@@ -374,9 +374,7 @@ flowchart TD
 
 | Class | File | Responsibility |
 |---|---|---|
-| `Calendar::ChatAgent` | `app/domains/calendar/ai_agents/calendar/chat_agent.rb` | Domain-specific AI sub-agent (Mistral Large). Defines LLM instructions for queue management with locale-aware terminology. Includes five tools via the `Tools` concern. |
-| `Calendar::SubAgentTool` | `app/domains/calendar/ai_agents/calendar/sub_agent_tool.rb` | Bridge tool called by `Assistant::ChatAI` to delegate to `Calendar::ChatAgent`. Manages sub-agent lifecycle (find/create, reset). |
-| `Calendar::ChatAgent::Tools::Base` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/base.rb` | Shared base class for all Calendar tools. Provides `find_customer_event`, `queue_list`, `updated_waiting_list`, `updated_in_session_list` helpers. |
+| `Calendar::ChatAgent::Tools::Base` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/base.rb` | Shared base class for all Calendar tools. Provides `find_customer_event`, `queue_list`, `updated_waiting_list`, `updated_in_session_list` helpers. Called directly by `Assistant::AI::ToolExecutor`. |
 | `Calendar::ChatAgent::Tools::Queue` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/queue.rb` | Queues a customer to a provider or the organization pool. Handles duplicate detection and reassignment. |
 | `Calendar::ChatAgent::Tools::WaitingList` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/waiting_list.rb` | Lists today's queued (upcoming) events. Supports filtering by customer code or name. |
 | `Calendar::ChatAgent::Tools::StartSession` | `app/domains/calendar/ai_agents/calendar/chat_agent/tools/start_session.rb` | Transitions a queued event to in-session. Resolves provider (specific or auto-assign idle). Prevents double-booking a provider. |
@@ -407,15 +405,15 @@ flowchart TD
 
 ### Assistant Domain (AI Agents)
 
-The Calendar domain participates in a **supervisor-sub-agent architecture**:
+The Calendar domain participates in the v2 **task-scoped agent architecture**:
 
-1. `Assistant::ChatAI` (supervisor) receives all user messages.
-2. It reads `Calendar::SubAgentTool`'s description (derived from `Calendar::ChatAgent::CAPABILITIES`) to decide routing.
-3. `Calendar::SubAgentTool.execute(query:, query_state:)` finds or creates a `Calendar::ChatAgent` conversation and forwards the query.
-4. The `Calendar::ChatAgent` selects one of its five tools and returns results as TOON-formatted strings.
-5. Results flow back through the sub-agent tool to the supervisor, which presents them to the user.
+1. `Assistant::AI::Router` classifies the user message into a calendar intent (`:queue_customer`, `:walk_in_session`, `:finish_session`).
+2. The matching `Assistant::AI::Agents::*` state machine resolves required fields via `Assistant::AI::FieldExtractor` and collects user confirmation.
+3. On confirmation, `Assistant::AI::ToolExecutor` calls the appropriate `Calendar::ChatAgent::Tools::*` class directly with structured params.
+4. The tool performs the ActiveRecord operation and returns a plain string result.
+5. `Assistant::AI::Broadcaster` appends the result as an assistant `Message` and pushes it to `ChatChannel`.
 
-The sub-agent maintains its own `Assistant::Chat` record (with `parent` pointing to the supervisor's chat) for conversation context.
+There is no intermediate LLM call between the Router and the Calendar tools — all routing is deterministic once the intent and params are resolved.
 
 ### Organization (Multi-Tenancy)
 

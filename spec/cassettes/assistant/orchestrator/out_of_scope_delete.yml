@@ -1,0 +1,88 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user''s request into ONE category:\n\n- customer_ops:  Create / update
+        / find customers.\n                 Examples: \"add John\", \"update Alice''s
+        phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
+        services, viewing queue.\n                 Examples: \"walk-in John with Alice\",
+        \"finish S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\"\n-
+        multi:         Spans both customer_ops AND session_ops.\n                 Examples:
+        \"add John and queue him\",\n                           \"create Bob and start
+        session with Alice\"\n- out_of_scope:  Delete, payment capture, export, refund,
+        anything else.\n\nReturn ONLY the category via structured output.\n"},{"role":"user","content":"delete
+        customer John"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Wed, 20 May 2026 11:40:02 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019e452f-8242-7ba0-80f0-34333de4a910'
+      X-Kong-Request-Id:
+      - '019e452f-8242-7ba0-80f0-34333de4a910'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '4000000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '3999669'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '159'
+      X-Ratelimit-Limit-Req-Minute:
+      - '4000'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '3999'
+      X-Envoy-Upstream-Service-Time:
+      - '843'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '844'
+      X-Kong-Proxy-Latency:
+      - '19'
+      Set-Cookie:
+      - __cf_bm=s17AZwsIMRy6.MFgoDl.iEOQLFKv7UGIj5pYCzJ8Ucw-1779277201.8498614-1.0.1.1-WjSgvl2Mzp5S0HSYpjnU8a0kpDQ3MCBrl6occIwCzvQr_Oem3kV39Ni0aQyQqdcsUfLhrhWy5kfr.FDJbze8Yc75bQHC2ecLF61L8nyoqxznssShagYDVCYX0h5_WUwM;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 20
+        May 2026 12:10:02 GMT
+      - _cfuvid=m4jD81G95wBq0IYsipRW3pZR.nOu8F2mJdvcLGfWAKE-1779277201.8498614-1.0.1.1-6X18pwo60YYnW3Zmxe33jEzu3mE3NilzH7M_rwIt67k;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - 9feb106f8e3ffecf-MNL
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"d410775b42734ae5bac8382437b03f22","created":1779277202,"model":"mistral-small-latest","usage":{"prompt_tokens":150,"total_tokens":159,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+        \"out_of_scope\"}"}}]}'
+  recorded_at: Wed, 20 May 2026 11:40:02 GMT
+recorded_with: VCR 6.3.1

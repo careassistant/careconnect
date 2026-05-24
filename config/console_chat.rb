@@ -5,54 +5,33 @@ include FactoryBot::Syntax::Methods # NOTE: Include FactoryBot methods
 
 Organization.last.switch! if Rails.env.development?
 
-Current.account = Account.first
+Current.account      = Account.first
+Current.organization = Organization.current
 
-@chat_agent = Assistant::ChatAI
+@chat = Assistant::Chat.status_open.find_or_create_by!(account: Account.first)
 
-def response = @response
-def content = @content
+def chat = @chat # rubocop:disable Style/TrivialAccessors
 
 def reset_chat
-  @chat = @chat_agent.create_agent(account: Account.first)
+  @chat.status_closed!
+  @chat = Assistant::Chat.status_open.find_or_create_by!(account: Account.first)
 end
 
-def chat_all_messages_and_tool_calls
+# NOTE: v2 router/send_message helpers removed in Task 2 of the v3 plan.
+# v3 will reintroduce a console entry point once the OrchestratorAgent lands.
+
+def all_messages_and_tool_calls
+  chat.reload
   chat.all_messages_and_tool_calls
 end
 
-def chat!
-  @chat&.status_closed!
-  @chat = nil
-  chat
-end
-
-def chat
-  @chat ||= @chat_agent.find_or_create_by!(account: Account.first)
-end
-
 def ask(message)
-  start_at = Time.current
-  @response = chat.ask(message)
-  seconds = Time.current - start_at
-  if @response.content.present?
-    @content = JSON.parse(@response.content) rescue @response.content
-    puts "\n#{@content['message']}\n"
-    puts "> #{@content['status']&.purple} #{seconds}"
-  else
-    puts "\n#{@response.content}\n#{seconds}"
-  end
-rescue RubyLLM::Error => e
-  e.message
-  binding.pry
-rescue => e
-  e.message
+  Assistant::Orchestrator.new(chat: chat)
+    .call(message: message)
+    .message_record.tap { |r| puts [ "\n", r.dig('reply', 'text').to_s.purple, "\n\n" ].join }
 end
 
 def close_all_open_chat
-  @chat = nil
   Assistant::Chat.status_open.map(&:status_closed!)
-end
-
-def last_message
-  chat.assistant_messages.last
+  reset_chat
 end

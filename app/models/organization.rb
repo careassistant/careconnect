@@ -138,8 +138,6 @@ class Organization < ApplicationRecord
     @address ||= contacts.address!
   end
 
-  def care_connect_v2? = care_connect_v2_enabled?
-
   def available_assistants
     %w[
       business_operation

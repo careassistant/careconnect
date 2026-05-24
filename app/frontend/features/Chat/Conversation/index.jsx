@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { EphemeralMessage } from "./EphemeralMessage";
 import { SendingMessage } from "./SendingMessage";
 import { ThinkingIndicator } from "./ThinkingIndicator";
 import { Header } from "../Header";
@@ -26,6 +27,8 @@ export const Conversation = forwardRef(function Conversation(
   const scrollMarginRef = useRef(0);
   const lastMessageIdRef = useRef(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [ephemeralMsg, setEphemeralMsg] = useState(null);
+  // const [ephemeralMsg, setEphemeralMsg] = useState({ text: "Adding Mario as a new customer and queuing them for the next available provider..." });
   const queryClient = useQueryClient();
 
   const {
@@ -55,6 +58,11 @@ export const Conversation = forwardRef(function Conversation(
     ref,
     () => ({
       addMessage(msg) {
+        if (msg.content?.status === "ephemeral") {
+          setEphemeralMsg(msg);
+          return;
+        }
+        setEphemeralMsg(null);
         queryClient.setQueryData(["assistant", "messages"], (old) => {
           if (!old) return { pages: [[msg]], pageParams: [0] };
           const pages = [...old.pages];
@@ -63,7 +71,7 @@ export const Conversation = forwardRef(function Conversation(
         });
       },
     }),
-    [queryClient],
+    [queryClient, setEphemeralMsg],
   );
 
   const loadOlder = useCallback(() => {
@@ -146,10 +154,13 @@ export const Conversation = forwardRef(function Conversation(
         {showScrollBottom && <ScrollToBottom onClick={scrollToBottom} />}
       </div>
 
-      <div className="px-4 py-2 relative w-[95%] mx-auto">
-        {sending && <SendingMessage text={sending} />}
-        {thinking && <ThinkingIndicator />}
-      </div>
+      { (ephemeralMsg || sending || thinking) && (
+        <div className="px-4 py-2 relative w-[95%] mx-auto">
+          {ephemeralMsg && <EphemeralMessage message={ephemeralMsg} />}
+          {sending && <SendingMessage text={sending} />}
+          {thinking && <ThinkingIndicator />}
+        </div>
+      ) }
     </>
   );
 });

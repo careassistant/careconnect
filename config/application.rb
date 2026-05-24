@@ -45,11 +45,40 @@ module CareConnect
     # Don't generate system test files.
     config.generators.system_tests = nil
 
-    # config.autoload_paths += %W[#{config.root}/app/ai]
-    config.autoload_paths += Dir[Rails.root.join("app/domains/*/*/")]
+    # Domain layout — each domain lives under app/domains/<domain>/ with
+    # standard Rails-style subdirectories (models/, services/, jobs/, ...).
+    # The namespace module is defined in app/domains/<domain>/<domain>.rb
+    # and each subdirectory is treated as the autoload root for that
+    # namespace, so files inside them resolve as <Namespace>::Klass (no
+    # redundant inner <domain>/ folder needed).
 
-    Rails.autoloaders.each do |autoloader|
-      autoloader.collapse(Rails.root.glob("app/domains/*/models/*/concerns"))
+    # Shared concerns that domain namespace modules may `include` at
+    # module-definition time. Loaded eagerly before the domain files because
+    # Zeitwerk autoloading isn't active yet at this point.
+    require Rails.root.join("app/care_connect/translation.rb")
+
+    Dir[Rails.root.join("app/domains/*")].each do |domain_path|
+      next unless File.directory?(domain_path)
+
+      domain_name = File.basename(domain_path)
+      module_file = File.join(domain_path, "#{domain_name}.rb")
+
+      # Eagerly require the namespace module so the constant exists before
+      # push_dir references it. Trade-off: edits to this file require a
+      # server restart to take effect.
+      require module_file if File.exist?(module_file)
+
+      namespace_const = domain_name.camelize.safe_constantize
+      next unless namespace_const
+
+      Dir[File.join(domain_path, "*/")].each do |subdir|
+        Rails.autoloaders.main.push_dir(subdir, namespace: namespace_const)
+
+        # Collapse concerns/ so models/concerns/foo.rb resolves to
+        # <Namespace>::Foo instead of <Namespace>::Concerns::Foo.
+        concerns_dir = File.join(subdir, "concerns")
+        Rails.autoloaders.main.collapse(concerns_dir) if Dir.exist?(concerns_dir)
+      end
     end
 
     config.active_job.queue_adapter = :good_job

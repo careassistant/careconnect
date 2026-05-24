@@ -1,0 +1,372 @@
+# frozen_string_literal: true
+
+module Calendar
+  # rubocop:disable Metrics/ClassLength
+  class Event < ApplicationRecord
+    include VectorEmbedding
+    include PublicActivity::Common
+    include HashID
+
+    audited except: %i[embedding]
+
+    acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
+
+    hashid(
+      salt: 'Booking',
+      code_charset: CODE_CHARSET,
+      prefix: 'Q'
+    )
+
+    to_string :event,
+      attributes: [
+        :event_id,
+        :title,
+        :schedule,
+        :description
+      ]
+
+    to_string :queue,
+      attributes: [
+        :position,
+        :queue_id,
+        :customer_full_name,
+        :customer_code,
+        :pro_code,
+        :pro_full_name,
+        :waiting_since,
+        :in_session_since,
+        :finished_at,
+        :service,
+        :session_duration,
+        :queue_status,
+        :updated_at
+      ]
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :position,
+        :queue_id,
+        :customer_full_name,
+        :customer_code,
+        :pro_code,
+        :pro_full_name,
+        :waiting_since,
+        :in_session_since,
+        :finished_at,
+        :service,
+        :session_duration,
+        :queue_status,
+        :updated_at
+      ]
+
+    embedding_attributes(
+      :event_id,
+      :title,
+      :organizer,
+      :start_date,
+      :start_time,
+      :description
+    )
+
+    enum :status,
+      {
+        upcoming: 0, # NOTE:queued, checked in
+        cancelled: 1,
+        occured: 2,
+        in_session: 3,
+        tentative: 4 # NOTE: scheduled not yet checked in
+      },
+      prefix: true
+
+    attribute :duration, type: :integer # seconds
+
+    belongs_to :owner, polymorphic: true
+    belongs_to :customer, polymorphic: true, optional: true # NOTE: uuid requirement
+    belongs_to :working_hour, optional: true
+
+    # NOTE: not sure if we need this
+    # has_many :attendees
+
+    validates :starts_at, presence: true
+    validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
+    validates :ends_at, presence: true, comparison: {greater_than: :starts_at}
+    validates :duration, presence: {unless: :ends_at?}
+    validate :verify_schedule_availability,
+      unless: lambda {
+        [:create_overlapping_event, :queue].include?(validation_context)
+      }
+
+    with_options unless: -> { validation_context == :create_overlapping_event } do
+      validate :verify_booked_slot_availability, on: [:queue]
+    end
+
+    validate :verify_customer_uniqueness, on: [:queue]
+
+    after_initialize do
+      if new_record?
+        self.duration ||= 1.hour.to_i
+      else
+        self.duration = (ends_at - starts_at).to_i
+      end
+    end
+
+    before_validation do
+      self.ends_at ||= starts_at + duration
+
+      if new_record? && customer.present?
+        self.title       ||= customer.full_name
+        self.description ||= customer.full_name if title?
+      end
+    end
+
+    before_save do
+      self.list_date ||= starts_at.to_date
+      self.status    ||= :upcoming if starts_at.future?
+      # self.status      = :occured if (ends_at + 1.day).past?
+    end
+
+    def self.enqueue!(customer:, provider:, title: nil, starts_at: Time.zone.now)
+      transaction do
+        resolved_title = title.presence || Customer.t(:appointment, name: customer.full_name)
+        event = new(customer: customer, owner: provider, starts_at: starts_at)
+        event.queue_with_details(title: resolved_title)
+        event.save!(context: :queue)
+        event
+      end
+    end
+
+    def self.enqueue_and_start!(customer:, provider:, title:, starts_at: Time.zone.now)
+      transaction do
+        event = new(customer: customer, owner: provider, starts_at: starts_at)
+        event.queue_with_details(title: title)
+        event.save!(context: :queue)
+        event.status_in_session!
+        event
+      end
+    end
+
+    scope :on,
+      lambda { |datetime|
+        where(
+          arel_table[:starts_at].gteq(datetime)
+            .or(arel_table[:ends_at].lteq(datetime))
+        )
+      }
+
+    scope :between,
+      lambda { |datetime_range|
+        where(starts_at: datetime_range).or(where(ends_at: datetime_range))
+      }
+
+    scope :ascending_event, -> { order(starts_at: :asc) }
+    scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
+    scope :not_done, -> { not_status_cancelled.or(not_status_occured) }
+    scope :list_today, -> { where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc) }
+    scope :with_statuses, -> (values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
+
+    def date
+      starts_at.to_date
+    end
+
+    def slot?
+      duration <= 1.hour
+    end
+
+    def covered_days
+      (starts_at.to_date..ends_at.to_date).map { |d| WDAY.key(d.wday) }
+    end
+
+    def for(customer)
+      tap { self.customer = customer }
+    end
+
+    def to_range
+      (starts_at.to_time..ends_at.to_time)
+    end
+
+    def to_range_for(wday)
+      return nil if covered_days.exclude?(wday.to_sym)
+
+      return to_range if covered_days.one? && starts_at.wday == WDAY[wday.to_sym] && ends_at.wday == WDAY[wday.to_sym]
+
+      all_day = case WDAY[wday.to_sym]
+                when starts_at.wday
+                  starts_at..starts_at.end_of_day
+                when ends_at.wday
+                  ends_at.beginning_of_day..ends_at
+                else
+                  Chronic.parse(wday, now: starts_at.to_time).all_day
+                end
+
+      wday_start = [to_range.begin, all_day.begin].max
+      wday_end   = [to_range.end, all_day.end].min
+
+      wday_start..wday_end
+    end
+
+    def queue_with_details(...)
+      self.status = :upcoming
+      with_details(...)
+    end
+
+    def with_details(title:, description: nil)
+      tap do
+        self.title       = title
+        self.description = description
+      end
+    end
+
+    def verify_schedule_availability
+      errors.add(:ends_at, :blocked) if owner.events.blocked?(ends_at)
+    end
+
+    def verify_booked_slot_availability
+      case owner.events.booked_slot_availability(starts_at)
+      in Failure[:scheduled_slot_limit, _datetime, working_hour]
+        errors.add(
+          :starts_at,
+          :slot_limit,
+          count: working_hour.slots,
+          hour_slot: working_hour.hours(format: "%-l%P").to_a.flatten.join(" - ")
+        )
+
+      in Failure(*)
+        errors.add(:starts_at, :blocked)
+
+      in Success[:scheduled_slot_available, datetime, working_hour]
+        if working_hour.blank?
+          errors.add(
+            :working_hour,
+            :unavailable,
+            datetime: datetime,
+          )
+        end
+        self.working_hour = working_hour
+      end
+    end
+
+    def verify_customer_uniqueness
+      events_not_done_today = self.class.not_done.on(Time.zone.now.beginning_of_day)
+      events_not_done_today = events_not_done_today.where.not(id: id) if persisted? && id?
+      if events_not_done_today.exists?(customer: customer)
+        errors.add(
+          :customer,
+          :already_booked,
+          name: customer.name,
+          status: queue_status
+        )
+      end
+    end
+
+    def event_id = hashid
+    def queue_id = hashid
+    def code = hashid
+
+    def organizer
+      return nil unless owner.respond_to?(:full_name)
+
+      owner.full_name
+    end
+
+    def start_date
+      I18n.l(starts_at, format: :date)
+    end
+
+    def start_time
+      I18n.l(starts_at, format: :time_12hour)
+    end
+
+    def schedule
+      output = []
+      output << I18n.l(starts_at, format: :date)
+      output << I18n.l(starts_at, format: :time_12hour)
+      output << "-"
+
+      output << I18n.l(ends_at, format: :date) if covered_days.many?
+      output << I18n.l(ends_at, format: :time_12hour)
+
+      output.join(" ")
+    end
+
+    def queue_status
+      self.class.human_attribute_name(["queue", status].join("."))
+    end
+
+    def customer_record
+      return nil unless customer.respond_to?(:to_string_hash_event)
+
+      customer.to_string_hash_event
+    end
+
+    def customer_full_name
+      return nil unless customer.respond_to?(:to_string_hash_event)
+
+      customer.full_name
+    end
+
+    def customer_code
+      return nil unless customer.respond_to?(:to_string_hash_event)
+
+      customer.code
+    end
+
+    def waiting_since
+      return nil unless status_upcoming?
+
+      # output = []
+      # output << I18n.l(starts_at, format: :date) unless starts_at.to_date.today?
+      # output << I18n.l(starts_at, format: :time_12hour)
+      # output.join(" ")
+      created_at.iso8601
+    end
+
+    def in_session_since
+      return nil if status_upcoming?
+
+      # output = []
+      # output << I18n.l(starts_at, format: :date)
+      # output << I18n.l(starts_at, format: :time_12hour)
+      # output.join(" ")
+      starts_at.iso8601
+    end
+
+    def finished_at
+      return nil unless status_occured?
+
+      output = []
+      output << I18n.l(ends_at, format: :date)
+      output << I18n.l(ends_at, format: :time_12hour)
+      output.join(" ")
+    end
+
+    def session_duration
+      return nil unless status_occured?
+
+      duration
+    end
+
+    def pro_record
+      return nil unless owner.respond_to?(:to_string_hash_event)
+
+      owner.to_string_hash_event
+    end
+
+    def pro_code
+      return nil unless owner.respond_to?(:to_string_hash_event)
+
+      owner.code
+    end
+
+    def pro_full_name
+      return nil unless owner.respond_to?(:to_string_hash_event)
+
+      owner.full_name
+    end
+
+    def service
+      title
+    end
+  end
+  # rubocop:enable Metrics/ClassLength
+end

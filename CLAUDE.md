@@ -160,15 +160,26 @@ Calendar::Event — scheduling, queue management, attendees
 Conversation::Record — chat sessions with AI assistant
 ```
 
-### AI Agents (`app/ai_agents/`)
-Built on `ruby_llm`. Each agent extends `Assistant::BaseAgent` (which extends `RubyLLM::Agent`).
+### AI Agents (`app/domains/assistant/services/assistant/`)
 
-- `Assistant::ChatAI` — supervisory routing agent that delegates to domain-specific sub-agents
-- `Provider::ChatAgent` — manages provider/professional records
-- `Customer::ChatAgent` — manages customer records
-- `Calendar::ChatAgent` — manages queue and appointments
+v3 LLM-orchestrator architecture. v2 (state-machine agents) was removed in the v3 sunset. See `app/domains/assistant/ARCHITECTURE.md` for the full diagram.
 
-Tools extend `Assistant::BaseTool` (which extends `RubyLLM::Tool`).
+- `Assistant::Orchestrator` — turn driver: classify (Mistral) → confirm gate → instantiate agent via `.find` → ask → post-process.
+- `Assistant::OrchestratorAgent` — `RubyLLM::Agent` subclass driving DeepSeek v4 Pro (`assume_model_exists: true`). Per-turn dynamic `instructions do...end` + `tools do...end` blocks.
+- `Assistant::Tools::*` — 14 atomic `RubyLLM::Tool` subclasses (9 read + 5 write).
+  Reads: find_customer, find_provider, find_service, list_queue,
+  list_available_providers, find_active_session, count_walk_ins_today,
+  count_new_customers_today, orders_summary_today. Writes: create_customer,
+  update_customer, queue_customer, start_queued_session, finish_session.
+  Sessions flow through queue first — no direct walk-in tool. Reports
+  ("how's today going?", "summary") are read-only; LLM composes the
+  4 :report tools.
+- `Assistant::CategoryClassifier` — Mistral structured output → :customer_ops | :session_ops | :report | :multi | :out_of_scope.
+- `Assistant::ConfirmGate` — regex-anchored gate; `:open` only when prior turn set pending AND current user message is bare affirmative.
+- `Assistant::SessionStore` — `ai_session.pending_action` writer (one-turn-sticky).
+- `Assistant::SessionOrchestrator` — transactional walk-in session creator (reused from v2). `start!` and `finish!`.
+
+Two LLM providers: Mistral Small (classifier), DeepSeek v4 Pro (orchestrator tool-use). Confirmation is regex-matched in `Assistant::ConfirmGate.affirmative?` — never LLM-decided. Orchestrator uses `OrchestratorAgent.find(chat.id, ...)` (not `.new`) to dodge a ruby_llm 1.14.1 tool-cache leak on re-instantiation.
 
 **AI prompts use the `Translation` module** — attribute names in instructions come from `Customer.t(:full_name)`, `Provider.t(:term)`, etc., which look up locale keys under `care_connect.*` in YAML files. This makes prompts locale-aware.
 
@@ -213,3 +224,71 @@ RAILS_ENV=test bundle exec rails db:schema:load
 ### Important Constraints
 - Models with `uuid` primary keys (like `Customer::Record`) **cannot use** `public_activity` or `audited` directly — those gems require integer IDs. Use `Customer::Record` as the `subject` in associated audits/activities instead.
 - `public_activity` and `audited` are safe to use on tenant models with integer PKs.
+
+---
+
+## Karpathy Coding Guidelines
+
+Behavioral guidelines to reduce common LLM coding mistakes. Source: [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills), derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876).
+
+**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+
+### 1. Think Before Coding
+
+**Don't assume. Don't hide confusion. Surface tradeoffs.**
+
+Before implementing:
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them - don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
+
+### 2. Simplicity First
+
+**Minimum code that solves the problem. Nothing speculative.**
+
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+
+### 3. Surgical Changes
+
+**Touch only what you must. Clean up only your own mess.**
+
+When editing existing code:
+- Don't "improve" adjacent code, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it - don't delete it.
+
+When your changes create orphans:
+- Remove imports/variables/functions that YOUR changes made unused.
+- Don't remove pre-existing dead code unless asked.
+
+The test: Every changed line should trace directly to the user's request.
+
+### 4. Goal-Driven Execution
+
+**Define success criteria. Loop until verified.**
+
+Transform tasks into verifiable goals:
+- "Add validation" → "Write tests for invalid inputs, then make them pass"
+- "Fix the bug" → "Write a test that reproduces it, then make it pass"
+- "Refactor X" → "Ensure tests pass before and after"
+
+For multi-step tasks, state a brief plan:
+```
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
+```
+
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+---
+
+**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.

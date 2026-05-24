@@ -1,0 +1,115 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Assistant::ToolRegistry do
+  describe ".for" do
+    context "category :customer_ops, gate :closed" do
+      it "returns only the find_customer read tool" do
+        tools = described_class.for(category: :customer_ops, gate: :closed)
+        expect(tools).to contain_exactly(Assistant::Tools::FindCustomer)
+      end
+    end
+
+    context "category :customer_ops, gate :open" do
+      it "returns find + create + update customer tools" do
+        tools = described_class.for(category: :customer_ops, gate: :open)
+        expect(tools).to contain_exactly(
+          Assistant::Tools::FindCustomer,
+          Assistant::Tools::CreateCustomer,
+          Assistant::Tools::UpdateCustomer
+        )
+      end
+    end
+
+    context "category :session_ops, gate :closed" do
+      it "returns read-side session tools including find_active_session" do
+        tools = described_class.for(category: :session_ops, gate: :closed)
+        expect(tools).to contain_exactly(
+          Assistant::Tools::FindCustomer,
+          Assistant::Tools::FindProvider,
+          Assistant::Tools::FindService,
+          Assistant::Tools::FindProduct,
+          Assistant::Tools::ListQueue,
+          Assistant::Tools::ListAvailableProviders,
+          Assistant::Tools::FindActiveSession
+        )
+      end
+    end
+
+    context "category :session_ops, gate :open" do
+      it "returns 12 session_ops tools including create_customer and add_item_to_order" do
+        tools = described_class.for(category: :session_ops, gate: :open)
+        expect(tools).to contain_exactly(
+          Assistant::Tools::FindCustomer,
+          Assistant::Tools::CreateCustomer,
+          Assistant::Tools::FindProvider,
+          Assistant::Tools::FindService,
+          Assistant::Tools::FindProduct,
+          Assistant::Tools::ListQueue,
+          Assistant::Tools::ListAvailableProviders,
+          Assistant::Tools::FindActiveSession,
+          Assistant::Tools::QueueCustomer,
+          Assistant::Tools::StartQueuedSession,
+          Assistant::Tools::FinishSession,
+          Assistant::Tools::AddItemToOrder
+        )
+      end
+    end
+
+    context "category :multi, gate :open" do
+      it "returns all 16 tools" do
+        tools = described_class.for(category: :multi, gate: :open)
+        expect(tools.size).to eq(16)
+      end
+    end
+
+    context "category :report" do
+      it "returns 4 read tools regardless of gate (read-only category)" do
+        [:closed, :open].each do |gate|
+          tools = described_class.for(category: :report, gate: gate)
+          expect(tools).to contain_exactly(
+            Assistant::Tools::ListQueue,
+            Assistant::Tools::CountWalkInsToday,
+            Assistant::Tools::CountNewCustomersToday,
+            Assistant::Tools::OrdersSummaryToday
+          )
+        end
+      end
+    end
+
+    context "category :out_of_scope" do
+      it "returns an empty list regardless of gate" do
+        expect(described_class.for(category: :out_of_scope, gate: :open)).to eq([])
+        expect(described_class.for(category: :out_of_scope, gate: :closed)).to eq([])
+      end
+    end
+  end
+
+  describe ".tools" do
+    it "labels trusted write tools as 'auto'" do
+      auto_tools = described_class.tools.select { |_name, type, _desc| type == "auto" }
+      auto_names = auto_tools.map(&:first).to_set
+      expect(auto_names).to include("create_customer", "queue_customer",
+                                    "start_queued_session", "add_item_to_order")
+    end
+
+    it "labels non-trusted write tools as 'write'" do
+      write_tools = described_class.tools.select { |_name, type, _desc| type == "write" }
+      write_names = write_tools.map(&:first).to_set
+      expect(write_names).to include("finish_session", "update_customer")
+      expect(write_names).not_to include("create_customer", "queue_customer",
+                                         "start_queued_session", "add_item_to_order")
+    end
+
+    it "sorts read tools before auto before write" do
+      types = described_class.tools.map { |_name, type, _desc| type }
+      read_last   = types.rindex("read")  || -1
+      auto_first  = types.index("auto")   || types.size
+      auto_last   = types.rindex("auto")  || -1
+      write_first = types.index("write")  || types.size
+      expect(read_last).to be < auto_first
+      expect(auto_last).to be < write_first
+    end
+  end
+end
