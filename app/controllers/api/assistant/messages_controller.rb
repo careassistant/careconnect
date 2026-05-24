@@ -24,7 +24,7 @@ module Api
           .messages
           .parent_chat
           .assistant_user_conversations
-          .exclude_ephemeral
+          .exclude_statuses(['ephemeral', 'failure'])
           .created(created_at)
           .limit(page_size)
           .chronological

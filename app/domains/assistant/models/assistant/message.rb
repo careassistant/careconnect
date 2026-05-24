@@ -33,7 +33,7 @@ module Assistant
     scope :parent_chat, -> { joins(:chat).where(chat: { parent_id: nil }) }
     scope :by, -> (role) { where(role:) }
     scope :with_statuses, -> (statuses) { where(status: statuses) }
-    scope :exclude_ephemeral, -> { where.not(status: :ephemeral).or(where(status: nil)) }
+    scope :exclude_statuses, -> (statuses) { where.not(status: statuses).or(where(status: nil)) }
 
     before_save  :assign_message_status
     after_commit :broadcast_to_account, if: [:assistant?, :text_present?, :parent_chat?]
