@@ -5,10 +5,10 @@ require "rails_helper"
 RSpec.describe Assistant::Chat, type: :model do
   let!(:account) { create(:account) }
   let(:ai_model) { Assistant::AIModel.create!(model_id: "test-model", provider: "mistral", name: "Test") }
-  let(:chat) { described_class.create!(assistant_ai_model: ai_model, account: account) }
+  let(:chat) { described_class.create!(ai_model: ai_model, account: account) }
 
   def create_message(role:, content: "msg", chat_record: chat)
-    chat_record.assistant_messages.create!(role: role, content: content)
+    chat_record.messages.create!(role: role, content: content)
   end
 
   def create_messages(roles, chat_record: chat)
@@ -16,7 +16,7 @@ RSpec.describe Assistant::Chat, type: :model do
   end
 
   describe "#order_messages_for_llm (private)" do
-    subject(:ordered) { chat.send(:order_messages_for_llm, chat.assistant_messages.to_a) }
+    subject(:ordered) { chat.send(:order_messages_for_llm, chat.messages.to_a) }
 
     context "when messages are within CONTEXT_WINDOW" do
       before do
@@ -54,7 +54,7 @@ RSpec.describe Assistant::Chat, type: :model do
 
       it "keeps the most recent messages" do
         recent = ordered.reject { |m| m.role.to_s == "system" }
-        expect(recent.last).to eq(chat.assistant_messages.where.not(role: :system).order(:id).last)
+        expect(recent.last).to eq(chat.messages.where.not(role: :system).order(:id).last)
       end
     end
 
@@ -116,7 +116,7 @@ RSpec.describe Assistant::Chat, type: :model do
     context "when messages are within the window" do
       let(:messages) do
         create_messages(%i[user assistant user assistant])
-        chat.assistant_messages.where.not(role: :system).order(:id).to_a
+        chat.messages.where.not(role: :system).order(:id).to_a
       end
 
       it "returns all messages unchanged" do
@@ -129,7 +129,7 @@ RSpec.describe Assistant::Chat, type: :model do
 
       let(:messages) do
         create_messages(%i[user assistant user assistant user assistant user assistant])
-        chat.assistant_messages.where.not(role: :system).order(:id).to_a
+        chat.messages.where.not(role: :system).order(:id).to_a
       end
 
       it "returns the last CONTEXT_WINDOW messages" do
@@ -145,7 +145,7 @@ RSpec.describe Assistant::Chat, type: :model do
       let(:messages) do
         stub_const("Assistant::Chat::CONTEXT_WINDOW", 2)
         create_messages(%i[user assistant user assistant])
-        chat.assistant_messages.where.not(role: :system).order(:id).to_a
+        chat.messages.where.not(role: :system).order(:id).to_a
       end
 
       it "returns that index" do
@@ -159,7 +159,7 @@ RSpec.describe Assistant::Chat, type: :model do
         stub_const("Assistant::Chat::CONTEXT_WINDOW", 3)
         # assistant at index 1 is the cut point (5 - 3 = 2, but index 1 is assistant)
         create_messages(%i[user assistant tool user assistant])
-        chat.assistant_messages.where.not(role: :system).order(:id).to_a
+        chat.messages.where.not(role: :system).order(:id).to_a
       end
 
       it "advances to the next user message" do
@@ -184,7 +184,7 @@ RSpec.describe Assistant::Chat, type: :model do
       before { create_messages(%i[user assistant user assistant]) }
 
       it "does not create a summary" do
-        expect { chat.compact! }.not_to change { chat.assistant_messages.where(role: :summary).count }
+        expect { chat.compact! }.not_to change { chat.messages.where(role: :summary).count }
       end
     end
 
@@ -192,12 +192,12 @@ RSpec.describe Assistant::Chat, type: :model do
       before { create_messages(%i[user assistant user assistant user assistant user assistant]) }
 
       it "creates a summary message" do
-        expect { chat.compact! }.to change { chat.assistant_messages.where(role: :summary).count }.by(1)
+        expect { chat.compact! }.to change { chat.messages.where(role: :summary).count }.by(1)
       end
 
       it "stores the LLM-generated summary" do
         chat.compact!
-        summary = chat.assistant_messages.where(role: :summary).last
+        summary = chat.messages.where(role: :summary).last
         expect(summary.content).to eq("Summary: user queued customer C-ABC")
       end
 

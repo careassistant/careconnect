@@ -14,7 +14,7 @@ RSpec.describe Assistant::SessionStore do
       chat.children.create!(
         agent: Assistant::DispatchAgent.name,
         status: :open,
-        assistant_ai_model: chat.assistant_ai_model
+        ai_model: chat.ai_model
       )
       expect(described_class.pending?(chat)).to be true
     end
@@ -23,7 +23,7 @@ RSpec.describe Assistant::SessionStore do
       chat.children.create!(
         agent: Assistant::DispatchAgent.name,
         status: :closed,
-        assistant_ai_model: chat.assistant_ai_model
+        ai_model: chat.ai_model
       )
       expect(described_class.pending?(chat)).to be false
     end
@@ -41,7 +41,7 @@ RSpec.describe Assistant::SessionStore do
       child = chat.children.create!(
         agent: Assistant::DispatchAgent.name,
         status: :open,
-        assistant_ai_model: chat.assistant_ai_model
+        ai_model: chat.ai_model
       )
       described_class.clear_pending(chat)
       expect(child.reload.status).to eq("closed")
@@ -57,12 +57,12 @@ RSpec.describe Assistant::SessionStore do
       dispatch_child = chat.children.create!(
         agent: Assistant::DispatchAgent.name,
         status: :open,
-        assistant_ai_model: chat.assistant_ai_model
+        ai_model: chat.ai_model
       )
       actor_child    = chat.children.create!(
         agent: Assistant::ActorAgent.name,
         status: :open,
-        assistant_ai_model: chat.assistant_ai_model
+        ai_model: chat.ai_model
       )
       described_class.clear_pending(chat)
       expect(dispatch_child.reload.status).to eq("closed")

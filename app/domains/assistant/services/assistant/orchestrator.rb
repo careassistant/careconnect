@@ -25,7 +25,7 @@ module Assistant
     AbortError = Class.new(StandardError)
 
     option :chat
-    option :previous_message, default: -> { chat.assistant_messages.by(:assistant).last }
+    option :previous_message, default: -> { chat.messages.by(:assistant).last }
     option :run_at, default: -> { Time.current.to_f }
 
     def call(message:)
@@ -244,11 +244,11 @@ module Assistant
     end
 
     def dispatch_user_turns(chat_dispatch)
-      chat_dispatch.assistant_messages.where(role: "user").count
+      chat_dispatch.messages.where(role: "user").count
     end
 
     def previous_dispatch_status(chat_dispatch)
-      msg = chat_dispatch.assistant_messages.where(role: "assistant").order(:created_at).last
+      msg = chat_dispatch.messages.where(role: "assistant").order(:created_at).last
       return nil unless msg
 
       # ruby_llm structured-output responses store the JSON Hash in content_raw;

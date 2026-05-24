@@ -2,15 +2,23 @@
 
 module Assistant
   class Message < ApplicationRecord
-    acts_as_message chat: :assistant_chat,
+    acts_as_message chat: :chat,
       chat_class: 'Assistant::Chat',
       chat_foreign_key: :assistant_chat_id,
-      tool_calls: :assistant_tool_calls,
+      tool_calls: :tool_calls,
       tool_call_class: 'Assistant::ToolCall',
       tool_calls_foreign_key: :assistant_message_id,
-      model: :assistant_ai_model,
+      model: :ai_model,
       model_class: 'Assistant::AIModel',
       model_foreign_key: :assistant_ai_model_id
+
+    # NOTE: acts_as_message auto-derives parent_tool_call's FK from the
+    # tool_calls association name (here -> "tool_call_id"), which doesn't
+    # match our column (assistant_tool_call_id). Redeclare to override.
+    belongs_to :parent_tool_call,
+      class_name: 'Assistant::ToolCall',
+      foreign_key: :assistant_tool_call_id,
+      optional: true
 
     belongs_to :account, optional: true
 
@@ -22,7 +30,7 @@ module Assistant
     scope :chronological, -> { order(created_at: :asc, id: :asc) }
     scope :created, -> (date) { where(created_at: date) }
     scope :assistant_user_conversations, -> { where(role: %w[user assistant]) }
-    scope :parent_chat, -> { joins(:assistant_chat).where(assistant_chat: { parent_id: nil }) }
+    scope :parent_chat, -> { joins(:chat).where(chat: { parent_id: nil }) }
     scope :by, -> (role) { where(role:) }
     scope :with_statuses, -> (statuses) { where(status: statuses) }
     scope :exclude_ephemeral, -> { where.not(status: :ephemeral).or(where(status: nil)) }
@@ -83,7 +91,7 @@ module Assistant
     end
 
     def parent_chat?
-      assistant_chat.parent?
+      chat.parent?
     end
 
     def fetch_content(key)
@@ -106,7 +114,7 @@ module Assistant
     private
 
     def inherit_account_from_chat
-      self.account_id ||= assistant_chat&.account_id
+      self.account_id ||= chat&.account_id
     end
 
     # NOTE: Workaround > ruby_llm stores schema (structured output) responses as Hash in

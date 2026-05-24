@@ -9,12 +9,12 @@ RSpec.describe Assistant::Broadcaster do
     it "appends an assistant message to the chat" do
       expect do
         described_class.push(chat, "Hello from v3")
-      end.to change { chat.reload.assistant_messages.count }.by(1)
+      end.to change { chat.reload.messages.count }.by(1)
     end
 
     it "stores the role as :assistant" do
       described_class.push(chat, "Hello")
-      expect(chat.assistant_messages.last.role.to_s).to eq("assistant")
+      expect(chat.messages.last.role.to_s).to eq("assistant")
     end
 
     it "returns the created message" do

@@ -11,13 +11,13 @@ RSpec.describe Assistant::Orchestrator do
       chat.children.create!(
         agent: Assistant::DispatchAgent.name,
         status: :open,
-        assistant_ai_model: chat.assistant_ai_model
+        ai_model: chat.ai_model
       )
 
       expect { described_class.new(chat: chat).call(message: "no") }
-        .to change { chat.reload.assistant_messages.where(role: "assistant").count }.by(1)
+        .to change { chat.reload.messages.where(role: "assistant").count }.by(1)
 
-      expect(chat.assistant_messages.where(role: "assistant").last.content).to match(/cancelled/i)
+      expect(chat.messages.where(role: "assistant").last.content).to match(/cancelled/i)
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
   end

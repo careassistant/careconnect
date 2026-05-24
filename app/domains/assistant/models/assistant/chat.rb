@@ -2,10 +2,10 @@
 
 module Assistant
   class Chat < ApplicationRecord
-    acts_as_chat messages: :assistant_messages,
+    acts_as_chat messages: :messages,
       message_class: "Assistant::Message",
       messages_foreign_key: :assistant_chat_id,
-      model: :assistant_ai_model,
+      model: :ai_model,
       model_class: "Assistant::AIModel",
       model_foreign_key: :assistant_ai_model_id
 
@@ -42,13 +42,13 @@ module Assistant
     def all_messages
       ids = children.ids + [id]
       Message.where(assistant_chat_id: ids)
-        .includes(:assistant_chat, :assistant_tool_calls)
+        .includes(:chat, :tool_calls)
         .reorder(created_at: :asc, id: :asc)
     end
 
     def all_tool_calls
-      ToolCall.where(assistant_message: all_messages)
-        .includes(assistant_message: [ :assistant_chat ])
+      ToolCall.where(message: all_messages)
+        .includes(message: [ :chat ])
         .reorder(created_at: :asc, id: :asc)
     end
 
@@ -65,31 +65,31 @@ module Assistant
         # end
         [
           m.id,
-          m.assistant_chat.parent? ? nil : :SUBAGENT,
-          m.assistant_chat.agent,
+          m.chat.parent? ? nil : :SUBAGENT,
+          m.chat.agent,
           m.role.to_sym,
           m.send(:extract_content), # content,
-          m.assistant_tool_calls
+          m.tool_calls
            .map { |t| ['tool_call', t.name, t.arguments] }
         ].flatten.select(&:present?)
       end
     end
 
     def compact_needed?
-      assistant_messages.where.not(role: %w[system app summary]).count > COMPACT_THRESHOLD
+      messages.where.not(role: %w[system app summary]).count > COMPACT_THRESHOLD
     end
 
     def compact!
-      conversation = assistant_messages.where.not(role: %w[system app summary]).order(:id).to_a
+      conversation = messages.where.not(role: %w[system app summary]).order(:id).to_a
       return if conversation.size <= CONTEXT_WINDOW
 
       boundary     = find_context_boundary(conversation)
       old_messages = conversation[0...boundary]
       return if old_messages.empty?
 
-      prior   = assistant_messages.where(role: :summary).order(:id).last
+      prior   = messages.where(role: :summary).order(:id).last
       summary = generate_summary(old_messages, previous_summary: prior&.content)
-      assistant_messages.create!(role: :summary, content: summary)
+      messages.create!(role: :summary, content: summary)
     end
 
     def parent?
@@ -97,7 +97,7 @@ module Assistant
     end
 
     def idle_chat?(since: 24.hours.ago)
-      last_at = assistant_messages.by('assistant').maximum(:created_at)
+      last_at = messages.by('assistant').maximum(:created_at)
       last_at.nil? || last_at < since
     end
 

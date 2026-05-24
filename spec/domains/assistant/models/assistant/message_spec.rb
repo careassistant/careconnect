@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe Assistant::Message, type: :model do
   let!(:account) { create(:account) }
   let(:ai_model) { Assistant::AIModel.create!(model_id: "test-model", provider: "mistral", name: "Test") }
-  let(:chat) { Assistant::Chat.create!(assistant_ai_model: ai_model, account: account) }
+  let(:chat) { Assistant::Chat.create!(ai_model: ai_model, account: account) }
 
   after do
     Assistant::TransientSystemMessage.reset
@@ -14,7 +14,7 @@ RSpec.describe Assistant::Message, type: :model do
   describe "#to_llm" do
     context "with a plain system message" do
       let(:message) do
-        chat.assistant_messages.create!(role: :system, content: "You are an assistant")
+        chat.messages.create!(role: :system, content: "You are an assistant")
       end
 
       it "returns the raw content string via super" do
@@ -24,7 +24,7 @@ RSpec.describe Assistant::Message, type: :model do
 
     context "with a user message" do
       let(:message) do
-        chat.assistant_messages.create!(role: :user, content: "Queue Maria")
+        chat.messages.create!(role: :user, content: "Queue Maria")
       end
 
       it "returns the raw content string" do
@@ -34,7 +34,7 @@ RSpec.describe Assistant::Message, type: :model do
 
     context "when content_raw is a Hash" do
       let(:message) do
-        msg             = chat.assistant_messages.build(role: :assistant, content: nil)
+        msg             = chat.messages.build(role: :assistant, content: nil)
         msg.content_raw = {"status" => "done", "message" => "Session started"}
         msg.save!
         msg
@@ -61,7 +61,7 @@ RSpec.describe Assistant::Message, type: :model do
       end
 
       let(:message) do
-        chat.assistant_messages.create!(role: :system, content: transient_content)
+        chat.messages.create!(role: :system, content: transient_content)
       end
 
       context "when provider data is set" do
@@ -97,7 +97,7 @@ RSpec.describe Assistant::Message, type: :model do
         end
 
         let(:message) do
-          chat.assistant_messages.create!(role: :system, content: multi_transient_content)
+          chat.messages.create!(role: :system, content: multi_transient_content)
         end
 
         before do
@@ -114,7 +114,7 @@ RSpec.describe Assistant::Message, type: :model do
 
       context "when the content is not valid JSON" do
         let(:message) do
-          chat.assistant_messages.create!(role: :system, content: "plain system text")
+          chat.messages.create!(role: :system, content: "plain system text")
         end
 
         it "falls through to super and returns the plain content" do
@@ -124,7 +124,7 @@ RSpec.describe Assistant::Message, type: :model do
 
       context "when transient_system_messages key is absent from the JSON" do
         let(:message) do
-          chat.assistant_messages.create!(role: :system, content: '{"other_key":"value"}')
+          chat.messages.create!(role: :system, content: '{"other_key":"value"}')
         end
 
         it "falls through to super and returns the raw content" do
