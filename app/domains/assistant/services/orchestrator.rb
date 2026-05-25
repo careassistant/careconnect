@@ -76,7 +76,6 @@ module Assistant
       dispatch_resp = with_slow_response_warning { chat_dispatch.ask(message) }
       parsed        = ParsedDispatchResponse.from(dispatch_resp)
 
-      sleep 1 # NOTE: delay for 1s for abort
       return close_dispatch! if force_abort?
 
       route_dispatch(
