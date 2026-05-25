@@ -21,11 +21,15 @@ const initialConfig = {
 
 function Pill({ focusRef, placeholderRef, onSubmit, minHeight }) {
   const { active } = useHoldState();
-  const holding = active !== "idle";
+
+  const pillClass =
+    active === "submit" ? "animate-spin-border-success"
+    : active === "clear" ? "animate-spin-border-red"
+    : "cc-input-pill";
 
   return (
     <div
-      className={`relative flex items-end gap-2 rounded-2xl px-4 py-2 ${holding ? "animate-spin-border-red" : "cc-input-pill"}`}
+      className={`relative flex items-end gap-2 rounded-2xl px-4 py-2 ${pillClass}`}
       onClick={() => focusRef.current?.()}
     >
       <div
