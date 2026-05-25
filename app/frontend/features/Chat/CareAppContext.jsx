@@ -1,5 +1,6 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { List } from "immutable";
+import { useChannel } from "@/hooks/useChannel";
 import { create_console_log } from "@/console_log";
 
 const console_log = create_console_log(false, "care-app-context");
@@ -53,6 +54,35 @@ export function CareAppProvider({ children }) {
   const [services, setServices] = useState(new List([]));
   const [customers, setCustomers] = useState(new List([]));
   const [providers, setProviders] = useState(new List([]));
+
+  const listenersRef = useRef(new Set());
+
+  const addBroadcastListener = useCallback((fn) => {
+    listenersRef.current.add(fn);
+    return () => listenersRef.current.delete(fn);
+  }, []);
+
+  const channelRef = useChannel("Assistant::ChatChannel", {}, {
+    received(data) {
+      console_log("received", data);
+
+      if ("catalog_services" in data) setServices(new List(data.catalog_services));
+      if ("providers" in data) setProviders(new List(data.providers));
+      if ("catalog_products" in data) setProducts(new List(data.catalog_products));
+      if ("orders" in data) setOrders(updateCollection(data.orders));
+      if ("invoices" in data) setInvoices(updateCollection(data.invoices));
+      if ("customers" in data) setCustomers(updateCollection(data.customers));
+
+      listenersRef.current.forEach((fn) => fn(data));
+    },
+    connected() { console_log("channel-connected"); },
+    disconnected() { console_log("channel-disconnected"); },
+  });
+
+  const perform = useCallback((action, data) => {
+    channelRef.current?.perform(action, data);
+  }, [channelRef]);
+
   return (
     <CareAppContext.Provider
       value={{
@@ -68,6 +98,8 @@ export function CareAppProvider({ children }) {
         setCustomers,
         providers,
         setProviders,
+        perform,
+        addBroadcastListener,
       }}
     >
       {children}
