@@ -1,0 +1,84 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Assistant::CategoryCentroids do
+  describe "EXAMPLES" do
+    it "defines examples for all six centroid categories" do
+      expect(described_class::EXAMPLES.keys).to contain_exactly(
+        :customer_ops, :session_ops, :report, :meta, :affirmative, :negative
+      )
+    end
+
+    it "has at least 5 examples per category" do
+      described_class::EXAMPLES.each do |category, examples|
+        expect(examples.size).to be >= 5, "#{category} needs at least 5 examples"
+      end
+    end
+  end
+
+  describe ".for" do
+    before do
+      # Stub Embedder so the spec does not require the local ML model
+      allow(Assistant::Embedder).to receive(:call) do |text|
+        # Deterministic fake vector based on text hash
+        seed = text.hash.abs
+        Array.new(10) { |i| ((seed + i) % 100) / 100.0 }
+      end
+    end
+
+    after { described_class.instance_variable_set(:@centroids, nil) }
+
+    it "returns an array (centroid vector) for a known category" do
+      centroid = described_class.for(:customer_ops)
+      expect(centroid).to be_an(Array)
+      expect(centroid).not_to be_empty
+    end
+
+    it "returns a unit vector (normalized centroid)" do
+      centroid  = described_class.for(:customer_ops)
+      magnitude = Math.sqrt(centroid.sum { |v| v**2 })
+      expect(magnitude).to be_within(0.001).of(1.0)
+    end
+
+    it "memoizes — returns the same object on repeated calls" do
+      described_class.instance_variable_set(:@centroids, nil)
+      first  = described_class.for(:report)
+      second = described_class.for(:report)
+      expect(first).to equal(second)
+    end
+  end
+
+  describe ".preload!" do
+    before do
+      allow(Assistant::Embedder).to receive(:call) do |text|
+        seed = text.hash.abs
+        Array.new(10) { |i| ((seed + i) % 100) / 100.0 }
+      end
+    end
+
+    after { described_class.instance_variable_set(:@centroids, nil) }
+
+    it "populates all category centroids" do
+      described_class.instance_variable_set(:@centroids, nil)
+      described_class.preload!
+      expect(described_class.centroids.keys).to contain_exactly(
+        :customer_ops, :session_ops, :report, :meta, :affirmative, :negative
+      )
+    end
+  end
+
+  describe ".normalize" do
+    it "returns the vector unchanged when magnitude is zero" do
+      zero_vec = [0.0, 0.0, 0.0]
+      expect(described_class.normalize(zero_vec)).to eq(zero_vec)
+    end
+
+    it "returns a unit vector for a normal vector" do
+      vec       = [3.0, 4.0]
+      result    = described_class.normalize(vec)
+      magnitude = Math.sqrt(result.sum { |v| v**2 })
+      expect(magnitude).to be_within(0.0001).of(1.0)
+    end
+  end
+end

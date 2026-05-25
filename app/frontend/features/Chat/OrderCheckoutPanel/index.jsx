@@ -5,6 +5,7 @@ import { useCareApp, updateCollection } from "../CareAppContext";
 import { formatMoney } from "../moneyUtils";
 import { OrderRow } from "./OrderRow";
 import { CancelOrderModal } from "./CancelOrderModal";
+import { PanelShell } from "../PanelShell";
 import { Button } from "@/components/catalyst/button";
 
 function csrfToken() {
@@ -37,57 +38,27 @@ async function cancelOrder({ orderId, reason }) {
   }
 }
 
-function ErrorShell({ onClose }) {
+function ErrorShell() {
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Checkout
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
-            aria-label="Close checkout"
-          >
-            ×
-          </button>
-        </div>
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">
-            Failed to load orders.
-          </p>
-        </div>
+    <PanelShell title="Checkout">
+      <div className="flex items-center justify-center p-8">
+        <p className="text-xs text-zinc-400 dark:text-zinc-500">
+          Failed to load orders.
+        </p>
       </div>
-    </div>
+    </PanelShell>
   );
 }
 
-function LoadingShell({ onClose }) {
+function LoadingShell() {
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Checkout
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
-            aria-label="Close checkout"
-          >
-            ×
-          </button>
-        </div>
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">
-            Loading orders…
-          </p>
-        </div>
+    <PanelShell title="Checkout">
+      <div className="flex items-center justify-center p-8">
+        <p className="text-xs text-zinc-400 dark:text-zinc-500">
+          Loading orders…
+        </p>
       </div>
-    </div>
+    </PanelShell>
   );
 }
 
@@ -156,9 +127,9 @@ export function OrderCheckoutPanel() {
     },
   });
 
-  if (isLoading) return <LoadingShell onClose={() => navigate("/")} />;
+  if (isLoading) return <LoadingShell />;
 
-  if (isError) return <ErrorShell onClose={() => navigate("/")} />;
+  if (isError) return <ErrorShell />;
 
   const grandTotalCents = checkoutOrders.reduce(
     (sum, o) => sum + o.total.cents,
@@ -192,66 +163,40 @@ export function OrderCheckoutPanel() {
     doCancel({ orderId: cancelTarget.order.id, reason });
   }
 
-  return (
-    <div className="flex flex-col h-full pb-15">
-      <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
-        {/* Header */}
-        <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Checkout
-            </span>
-            <span className="inline-flex items-center justify-center size-4 rounded-full bg-teal-500 text-white text-[10px] font-bold leading-none">
-              {checkoutOrders.length}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
-            aria-label="Close checkout"
-          >
-            ×
-          </button>
-        </div>
-
-        {/* Order list */}
-        <div className="flex-1 relative overflow-hidden">
-          <div className="absolute inset-0 overflow-y-auto">
-            {checkoutOrders.map((order) => (
-              <OrderRow
-                key={order.id}
-                order={order}
-                onRemoveItem={handleRemoveItem}
-              />
-            ))}
-          </div>
-          {cancelTarget && (
-            <CancelOrderModal
-              order={cancelTarget.order}
-              onConfirm={handleCancelOrder}
-              onDismiss={() => setCancelTarget(null)}
-            />
-          )}
-        </div>
-
-        {/* Grand total */}
-        <div className="px-4 py-3 border-t border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">
-            Grand total
-          </p>
-          <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 tabular-nums">
-            {formatMoney({ cents: grandTotalCents, currency_iso: currencyIso })}
-          </p>
-        </div>
+  const footer = (
+    <div className="px-4 py-3 flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-zinc-400 dark:text-zinc-500">Grand total</p>
+        <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 tabular-nums">
+          {formatMoney({ cents: grandTotalCents, currency_iso: currencyIso })}
+        </p>
       </div>
-
-      {/* Pay button — outside the card */}
-      <div className="flex justify-end pt-3">
+      <div className="flex justify-end">
         <Button type="button" onClick={handlePay} color="teal">
           Pay
         </Button>
       </div>
     </div>
+  );
+
+  return (
+    <PanelShell title="Checkout" count={checkoutOrders.length} footer={footer}>
+      <div className="relative">
+        {checkoutOrders.map((order) => (
+          <OrderRow
+            key={order.id}
+            order={order}
+            onRemoveItem={handleRemoveItem}
+          />
+        ))}
+        {cancelTarget && (
+          <CancelOrderModal
+            order={cancelTarget.order}
+            onConfirm={handleCancelOrder}
+            onDismiss={() => setCancelTarget(null)}
+          />
+        )}
+      </div>
+    </PanelShell>
   );
 }

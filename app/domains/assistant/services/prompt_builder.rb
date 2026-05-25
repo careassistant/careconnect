@@ -141,6 +141,17 @@ module Assistant
       Execute it now using the appropriate write tool. Do not ask again.
     TEXT
 
+    META_REPLY = <<~TEXT
+      Here's what I can help with:
+      • Find, create, or update customers
+      • Manage the waiting queue
+      • Start and finish walk-in sessions
+      • Add items or products to in-progress orders
+      • Pull a quick daily report or status summary
+
+      For anything else (deletes, refunds, exports, payments) use the admin panel.
+    TEXT
+
     OUT_OF_SCOPE_REPLY = <<~TEXT
       I can't help with that. I can create / update / find customers, manage
       walk-in sessions, the waiting queue, and add items to in-progress orders.

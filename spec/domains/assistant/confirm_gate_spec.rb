@@ -3,48 +3,103 @@
 require "rails_helper"
 
 RSpec.describe Assistant::ConfirmGate do
+  # Minimal 3D vectors for gate centroid stubs.
+  # affirmative centroid points along [1,0,0]; negative along [0,0,1].
+  let(:affirmative_centroid) { [1.0, 0.0, 0.0] }
+  let(:negative_centroid)    { [0.0, 0.0, 1.0] }
+
+  # Both centroids stubbed at top level — gate_match? compares both in every call.
+  before do
+    allow(Assistant::CategoryCentroids).to receive(:for).with(:affirmative).and_return(affirmative_centroid)
+    allow(Assistant::CategoryCentroids).to receive(:for).with(:negative).and_return(negative_centroid)
+  end
+
+  # Returns a vector near the affirmative direction (delta vs negative ~+0.97 >> GATE_MARGIN)
+  def near_affirmative = [0.97, 0.1, 0.0]
+  # Returns a vector near the negative direction (delta vs affirmative ~+0.97 >> GATE_MARGIN)
+  def near_negative    = [0.0, 0.1, 0.97]
+  # Returns a vector orthogonal to both — delta ≈ 0, below GATE_MARGIN
+  def orthogonal       = [0.0, 1.0, 0.0]
+
   describe ".affirmative?" do
-    it "matches bare 'yes'" do
+    it "returns true for AFFIRMATIVE regex keywords without calling embedder" do
+      expect(Assistant::Embedder).not_to receive(:call)
       expect(described_class.affirmative?("yes")).to be true
-    end
-    it "matches 'OK'" do
       expect(described_class.affirmative?("OK")).to be true
-    end
-    it "matches 'sige'" do
       expect(described_class.affirmative?("sige")).to be true
-    end
-    it "matches 'oo'" do
       expect(described_class.affirmative?("oo")).to be true
-    end
-    it "matches 'yes.'" do
       expect(described_class.affirmative?("yes.")).to be true
     end
-    it "does not match 'yes and queue Bob'" do
+
+    it "returns true for natural language affirmative not in regex (centroid path)" do
+      allow(Assistant::Embedder).to receive(:call).with("sounds good").and_return(near_affirmative)
+      expect(described_class.affirmative?("sounds good")).to be true
+    end
+
+    it "returns false for mixed-intent message not in regex (centroid path)" do
+      allow(Assistant::Embedder).to receive(:call).with("yes and queue Bob").and_return(orthogonal)
       expect(described_class.affirmative?("yes and queue Bob")).to be false
     end
-    it "does not match empty" do
+
+    it "returns false for bare option digits without calling embedder" do
+      expect(Assistant::Embedder).not_to receive(:call)
+      expect(described_class.affirmative?("1")).to be false
+      expect(described_class.affirmative?("(2)")).to be false
+    end
+
+    it "returns false for empty string without calling embedder" do
+      expect(Assistant::Embedder).not_to receive(:call)
       expect(described_class.affirmative?("")).to be false
     end
-    it "does not match 'no'" do
-      expect(described_class.affirmative?("no")).to be false
+
+    it "returns false when Embedder raises" do
+      allow(Assistant::Embedder).to receive(:call).and_raise(Assistant::Embedder::Error)
+      expect(described_class.affirmative?("sounds good")).to be false
+    end
+
+    it "returns false when message embeds closer to negative than affirmative" do
+      allow(Assistant::Embedder).to receive(:call).with("forget about it").and_return(near_negative)
+      expect(described_class.affirmative?("forget about it")).to be false
     end
   end
 
   describe ".negative?" do
-    it "matches bare 'no'" do
+    it "returns true for NEGATIVE regex keywords without calling embedder" do
+      expect(Assistant::Embedder).not_to receive(:call)
       expect(described_class.negative?("no")).to be true
-    end
-    it "matches 'cancel'" do
       expect(described_class.negative?("cancel")).to be true
-    end
-    it "matches 'hindi'" do
       expect(described_class.negative?("hindi")).to be true
     end
-    it "does not match 'no, create Jane instead'" do
+
+    it "returns true for natural language negative not in regex (centroid path)" do
+      allow(Assistant::Embedder).to receive(:call).with("never mind").and_return(near_negative)
+      expect(described_class.negative?("never mind")).to be true
+    end
+
+    it "returns false for mixed-intent message not in regex (centroid path)" do
+      allow(Assistant::Embedder).to receive(:call).with("no, create Jane instead").and_return(orthogonal)
       expect(described_class.negative?("no, create Jane instead")).to be false
     end
-    it "does not match 'yes'" do
-      expect(described_class.negative?("yes")).to be false
+
+    it "returns false for bare option digits without calling embedder" do
+      expect(Assistant::Embedder).not_to receive(:call)
+      expect(described_class.negative?("1")).to be false
+      expect(described_class.negative?("(2)")).to be false
+    end
+
+    it "returns false for empty string without calling embedder" do
+      expect(Assistant::Embedder).not_to receive(:call)
+      expect(described_class.negative?("")).to be false
+    end
+
+    it "returns false when Embedder raises" do
+      allow(Assistant::Embedder).to receive(:call).and_raise(Assistant::Embedder::Error)
+      expect(described_class.negative?("never mind")).to be false
+    end
+
+    it "returns false when message embeds closer to affirmative than negative" do
+      allow(Assistant::Embedder).to receive(:call).with("sounds good").and_return(near_affirmative)
+      expect(described_class.negative?("sounds good")).to be false
     end
   end
 
@@ -71,31 +126,34 @@ RSpec.describe Assistant::ConfirmGate do
       )
     end
     let(:chat_idle) { build_stubbed(:assistant_chat, ai_session: {}) }
+    let(:previous_message) { nil }
 
-    it "returns :open when pending exists AND user message is affirmative" do
-      expect(described_class.evaluate(chat_with_pending, "yes")).to eq(:open)
+    it "returns :open when pending exists AND user message matches AFFIRMATIVE regex" do
+      expect(Assistant::Embedder).not_to receive(:call)
+      expect(described_class.evaluate(chat_with_pending, "yes", previous_message)).to eq(:open)
     end
 
-    it "returns :closed when pending exists but message has trailing content" do
-      expect(described_class.evaluate(chat_with_pending, "yes and queue Bob")).to eq(:closed)
+    it "returns :closed when pending exists but message embeds near neither centroid" do
+      allow(Assistant::Embedder).to receive(:call).with("yes and queue Bob").and_return(orthogonal)
+      expect(described_class.evaluate(chat_with_pending, "yes and queue Bob", previous_message)).to eq(:closed)
     end
 
     it "returns :closed when no pending action" do
-      expect(described_class.evaluate(chat_idle, "yes")).to eq(:closed)
+      expect(described_class.evaluate(chat_idle, "yes", previous_message)).to eq(:closed)
     end
 
-    it "returns :closed when message is negative" do
-      expect(described_class.evaluate(chat_with_pending, "no")).to eq(:closed)
+    it "returns :closed when message matches NEGATIVE regex" do
+      expect(described_class.evaluate(chat_with_pending, "no", previous_message)).to eq(:closed)
     end
   end
 
   describe ".option_pick?" do
-    it("matches '1'") { expect(described_class.option_pick?("1")).to be true }
-    it("matches '(2)'") { expect(described_class.option_pick?("(2)")).to be true }
-    it("matches '3.'") { expect(described_class.option_pick?("3.")).to be true }
-    it("does NOT match '1 queue alice'") { expect(described_class.option_pick?("1 queue alice")).to be false }
-    it("does NOT match '0'") { expect(described_class.option_pick?("0")).to be false }
-    it("does NOT match '12'") { expect(described_class.option_pick?("12")).to be false }
+    it("matches '1'") { expect(described_class.option_pick?("1", nil)).to be true }
+    it("matches '(2)'") { expect(described_class.option_pick?("(2)", nil)).to be true }
+    it("matches '3.'") { expect(described_class.option_pick?("3.", nil)).to be true }
+    it("does NOT match '1 queue alice'") { expect(described_class.option_pick?("1 queue alice", nil)).to be false }
+    it("does NOT match '0'") { expect(described_class.option_pick?("0", nil)).to be false }
+    it("does NOT match '12'") { expect(described_class.option_pick?("12", nil)).to be false }
   end
 
   describe ".option_pick" do
@@ -117,13 +175,14 @@ RSpec.describe Assistant::ConfirmGate do
       )
     end
     let(:chat_idle) { build_stubbed(:assistant_chat, ai_session: {}) }
+    let(:previous_message) { nil }
 
     it "opens gate when message is a digit and pending exists" do
-      expect(described_class.evaluate(chat_with_pending, "1")).to eq(:open)
+      expect(described_class.evaluate(chat_with_pending, "1", previous_message)).to eq(:open)
     end
 
     it "stays closed when digit but no pending" do
-      expect(described_class.evaluate(chat_idle, "1")).to eq(:closed)
+      expect(described_class.evaluate(chat_idle, "1", previous_message)).to eq(:closed)
     end
   end
 end

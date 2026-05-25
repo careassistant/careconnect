@@ -80,24 +80,19 @@ export function PaymentStep({
   }
 
   return (
-    <div className="flex flex-col h-full pb-15">
-      <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
-        {/* Header */}
-        <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition"
-          >
-            ← Checkout
-          </button>
-          <div className="w-20" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Payment
-          </span>
-        </div>
+    <div className="h-full flex flex-col">
+      {/* Back nav */}
+      <div className="px-4 py-2 flex-shrink-0">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition"
+        >
+          ← Checkout
+        </button>
+      </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
           {/* Amount due */}
           <div className="rounded-xl bg-zinc-50 dark:bg-zinc-700/40 px-4 py-3 border border-zinc-100 dark:border-zinc-600/30">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-1">
@@ -221,8 +216,9 @@ export function PaymentStep({
           )}
         </div>
 
-        {/* Bill to — pinned footer inside the card, mirrors checkout panel placement */}
-        <div className="px-4 py-3 border-t border-zinc-200/60 dark:border-zinc-700/60 flex-shrink-0">
+      {/* Pinned footer: Bill to + confirm */}
+      <div className="flex-shrink-0 px-4 py-3 border-t border-zinc-200/60 dark:border-zinc-700/60 space-y-3">
+        <div>
           <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-1.5">
             Bill to
           </p>
@@ -248,10 +244,6 @@ export function PaymentStep({
             </span>
           )}
         </div>
-      </div>
-
-      {/* Confirm button — outside the card, mirrors Pay button placement */}
-      <div className="pt-3 space-y-2">
         {error && (
           <p className="text-xs text-red-500 dark:text-red-400 text-right">
             {error}

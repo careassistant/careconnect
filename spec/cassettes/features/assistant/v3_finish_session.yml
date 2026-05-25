@@ -2,96 +2,6 @@
 http_interactions:
 - request:
     method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
-        the user''s request into ONE category:\n\n- customer_ops:  Create / update
-        / find customers.\n                 Examples: \"add John\", \"update Alice''s
-        phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
-        services, finishing,\n                 adding items/products to in-progress
-        orders.\n                 Examples: \"walk-in John with Alice\", \"finish
-        S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\",\n                           \"add
-        hair gel x2 to order O-ABC\"\n- report:        Operational status, summary,
-        \"how''s today going\", stats,\n                 daily report, dashboard.
-        Read-only — never writes.\n                 Examples: \"report\", \"status
-        update\", \"how''s today going\",\n                           \"give me today''s
-        stats\", \"summary\"\n- multi:         Spans both customer_ops AND session_ops
-        AND/OR report.\n                 Examples: \"add John and queue him\",\n                           \"create
-        Bob and give me today''s stats\"\n- out_of_scope:  Delete, payment capture,
-        export, refund, anything else.\n\nReturn ONLY the category via structured
-        output.\n"},{"role":"user","content":"finish John''s session"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sun, 24 May 2026 05:32:18 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019e5878-4676-7f3b-8d25-cb8640415b3c'
-      X-Kong-Request-Id:
-      - '019e5878-4676-7f3b-8d25-cb8640415b3c'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '100000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '99568'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '242'
-      X-Ratelimit-Limit-Req-Minute:
-      - '100'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '99'
-      X-Envoy-Upstream-Service-Time:
-      - '216'
-      Server:
-      - cloudflare
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '217'
-      X-Kong-Proxy-Latency:
-      - '12'
-      Set-Cookie:
-      - __cf_bm=7.Us0HWoSV8OmpX12fRV13asbxPzSasaTDc.cou_9kw-1779600737.7933118-1.0.1.1-_TWwwZvBR3hYp80psR0BIb9s_2fOpO8IrhIX8tqUgml2xwcSsumgojnkM_z6WGkL65PHYK8gkeNYUNnLhD4ge5a1CbvXXqq0R9NE7sRyR73iGDREmMMqoMTpWtvcdNZv;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 24
-        May 2026 06:02:18 GMT
-      - _cfuvid=lALeGGnITCiPWosny1QyU4PZomdnPALAADDbUpKJh5E-1779600737.7933118-1.0.1.1-VtDrDLeDo2fU0pkVDhqaFuTUbR_twoKcM.b8T7fXtv8;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
-      Cf-Cache-Status:
-      - DYNAMIC
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      Cf-Ray:
-      - a009eb433f240501-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"903ca48b51714a229c9bf615dbf4cdf6","created":1779600737,"model":"mistral-small-latest","usage":{"prompt_tokens":234,"total_tokens":242,"completion_tokens":8,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
-        \"session_ops\"}"}}]}'
-  recorded_at: Sun, 24 May 2026 05:32:18 GMT
-- request:
-    method: post
     uri: https://api.deepseek.com/chat/completions
     body:
       encoding: UTF-8
@@ -410,7 +320,10 @@ http_interactions:
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
         the customer''s active session, if any. Use before finish_session to look
         up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -434,7 +347,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 24 May 2026 05:32:18 GMT
+      - Mon, 25 May 2026 06:00:08 GMT
       Server:
       - elb
       Vary:
@@ -442,7 +355,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 0ea83f53a2974da49c26e92befe70a31
+      - 1e7434bd39d7ad8d1b1e8f499e0fdb9b
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -450,21 +363,21 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 8cc99160f03cf288f95ffd3bba66cb2c.cloudfront.net (CloudFront)
+      - 1.1 1d7fb40804b60d5a9f4cfe1063c9fa1a.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - HKG1-P1
+      - HKG54-P1
       X-Amz-Cf-Id:
-      - 2cDueo7lY8CpMKXhusRdQhDQXIPW9i9vYDBjy2Y_J1kmorxEHNB1yg==
+      - 0DGhbGYpL4jLPxvQK7VJbMMS8yhHlvgnRgG5fqIjXWX6vq6ZPcN8hg==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"9c63f97e-0011-45f4-8c69-e9d05e3ee3b9","object":"chat.completion","created":1779600738,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
-        staff wants to finish John''s session. Let me break this down:\n\n1. First,
-        I need to find John - look up the customer\n2. Then find his active session\n3.
-        Then finish the session\n\nBut \"finish_session\" is a write tool, so I need
-        to confirm with the staff first.\n\nLet me start by looking up John and finding
-        his active session.","tool_calls":[{"index":0,"id":"call_00_z2XZfdsPAP3rPmKHSIRn9247","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
-        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":6773,"completion_tokens":129,"total_tokens":6902,"prompt_tokens_details":{"cached_tokens":6656},"completion_tokens_details":{"reasoning_tokens":79},"prompt_cache_hit_tokens":6656,"prompt_cache_miss_tokens":117},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 24 May 2026 05:32:21 GMT
+      string: '{"id":"fb4ddfee-cbc5-435d-b37b-7a567f2f5b37","object":"chat.completion","created":1779688808,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user says \"finish John''s session\". This is a write operation (finish_session)
+        so I need to follow the confirmation protocol. \n\nFirst, I need to find the
+        customer \"John\" and then find their active session. Let me start by looking
+        up John and also finding his active session. But I need the customer code
+        first to find the active session.\n\nLet me look up John first.","tool_calls":[{"index":0,"id":"call_00_6JwYRhlJDBLCLHhAulbG6003","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
+        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":6957,"completion_tokens":132,"total_tokens":7089,"prompt_tokens_details":{"cached_tokens":6912},"completion_tokens_details":{"reasoning_tokens":82},"prompt_cache_hit_tokens":6912,"prompt_cache_miss_tokens":45},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Mon, 25 May 2026 06:00:12 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -770,18 +683,19 @@ http_interactions:
         [],\n  \"prompt\": \"\",\n  \"options\": [\n    {\"label\": \"John Smith —
         C-AAA1\",     \"value\": \"1\"},\n    {\"label\": \"John Doe — C-BBB2\",       \"value\":
         \"2\"},\n    {\"label\": \"Add as new walk-in\",      \"value\": \"3\"}\n  ]\n}\n"},{"role":"user","content":"finish
-        John''s session"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_z2XZfdsPAP3rPmKHSIRn9247","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        staff wants to finish John''s session. Let me break this down:\n\n1. First,
-        I need to find John - look up the customer\n2. Then find his active session\n3.
-        Then finish the session\n\nBut \"finish_session\" is a write tool, so I need
-        to confirm with the staff first.\n\nLet me start by looking up John and finding
-        his active session.","reasoning_content":"The staff wants to finish John''s
-        session. Let me break this down:\n\n1. First, I need to find John - look up
-        the customer\n2. Then find his active session\n3. Then finish the session\n\nBut
-        \"finish_session\" is a write tool, so I need to confirm with the staff first.\n\nLet
-        me start by looking up John and finding his active session."},{"role":"tool","content":"{:matches=>[{:id=>6427,
-        :code=>\"C7EMZ\", :full_name=>\"John Active\", :phone=>\"+17639108387\", :email=>\"active.john@koch.example\"}],
-        :truncated=>false}","tool_call_id":"call_00_z2XZfdsPAP3rPmKHSIRn9247"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        John''s session"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_6JwYRhlJDBLCLHhAulbG6003","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        user says \"finish John''s session\". This is a write operation (finish_session)
+        so I need to follow the confirmation protocol. \n\nFirst, I need to find the
+        customer \"John\" and then find their active session. Let me start by looking
+        up John and also finding his active session. But I need the customer code
+        first to find the active session.\n\nLet me look up John first.","reasoning_content":"The
+        user says \"finish John''s session\". This is a write operation (finish_session)
+        so I need to follow the confirmation protocol. \n\nFirst, I need to find the
+        customer \"John\" and then find their active session. Let me start by looking
+        up John and also finding his active session. But I need the customer code
+        first to find the active session.\n\nLet me look up John first."},{"role":"tool","content":"{:matches=>[{:id=>7105,
+        :code=>\"C7EMZ\", :full_name=>\"John Active\", :phone=>\"+14173364378\", :email=>\"active.john@hayes.example\"}],
+        :truncated=>false}","tool_call_id":"call_00_6JwYRhlJDBLCLHhAulbG6003"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
         fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
         up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
@@ -796,7 +710,10 @@ http_interactions:
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
         the customer''s active session, if any. Use before finish_session to look
         up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -820,7 +737,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 24 May 2026 05:32:22 GMT
+      - Mon, 25 May 2026 06:00:12 GMT
       Server:
       - elb
       Vary:
@@ -828,7 +745,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - f5fb6c7032525c877d3be7e5200a5279
+      - 9e65a2a86e616beaafe4bcb2f48e9c50
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -836,17 +753,18 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 be5e873041a47635c5cc4c628d7093a8.cloudfront.net (CloudFront)
+      - 1.1 b716c68c9e650b220840a622019d66e4.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - HKG54-P2
+      - SIN2-P3
       X-Amz-Cf-Id:
-      - QyAIKDxPz9uluuCXNLH2bl6td2DR1ivuFzV0Pei1w4oI4plhFFrhKw==
+      - EfGevlG4gt5G8gi6by16jGP9oI1o62UsrTueRFGnda9u1UuM62Lw7w==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"111c453d-e682-4974-8eab-fed5ebfd8f3b","object":"chat.completion","created":1779600742,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"Found
-        John: C7EMZ, full name \"John Active\". Now let me find his active session.","tool_calls":[{"index":0,"id":"call_00_j9ZU1ZK8bFpNmBQgJfn83440","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":
-        \"C7EMZ\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":6969,"completion_tokens":76,"total_tokens":7045,"prompt_tokens_details":{"cached_tokens":6784},"completion_tokens_details":{"reasoning_tokens":22},"prompt_cache_hit_tokens":6784,"prompt_cache_miss_tokens":185},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 24 May 2026 05:32:24 GMT
+      string: '{"id":"a3dd00b9-9107-44e0-bf0e-f289c13b6049","object":"chat.completion","created":1779688812,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"I
+        found one match for John: John Active with code C7EMZ. Now I need to find
+        his active session via find_active_session.","tool_calls":[{"index":0,"id":"call_00_8KdydQ4LNOb8c0Ta5Sn39382","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":
+        \"C7EMZ\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":7156,"completion_tokens":83,"total_tokens":7239,"prompt_tokens_details":{"cached_tokens":7040},"completion_tokens_details":{"reasoning_tokens":29},"prompt_cache_hit_tokens":7040,"prompt_cache_miss_tokens":116},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Mon, 25 May 2026 06:00:15 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -1152,22 +1070,25 @@ http_interactions:
         [],\n  \"prompt\": \"\",\n  \"options\": [\n    {\"label\": \"John Smith —
         C-AAA1\",     \"value\": \"1\"},\n    {\"label\": \"John Doe — C-BBB2\",       \"value\":
         \"2\"},\n    {\"label\": \"Add as new walk-in\",      \"value\": \"3\"}\n  ]\n}\n"},{"role":"user","content":"finish
-        John''s session"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_z2XZfdsPAP3rPmKHSIRn9247","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        staff wants to finish John''s session. Let me break this down:\n\n1. First,
-        I need to find John - look up the customer\n2. Then find his active session\n3.
-        Then finish the session\n\nBut \"finish_session\" is a write tool, so I need
-        to confirm with the staff first.\n\nLet me start by looking up John and finding
-        his active session.","reasoning_content":"The staff wants to finish John''s
-        session. Let me break this down:\n\n1. First, I need to find John - look up
-        the customer\n2. Then find his active session\n3. Then finish the session\n\nBut
-        \"finish_session\" is a write tool, so I need to confirm with the staff first.\n\nLet
-        me start by looking up John and finding his active session."},{"role":"tool","content":"{:matches=>[{:id=>6427,
-        :code=>\"C7EMZ\", :full_name=>\"John Active\", :phone=>\"+17639108387\", :email=>\"active.john@koch.example\"}],
-        :truncated=>false}","tool_call_id":"call_00_z2XZfdsPAP3rPmKHSIRn9247"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_j9ZU1ZK8bFpNmBQgJfn83440","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":\"C7EMZ\"}"}}],"reasoning":"Found
-        John: C7EMZ, full name \"John Active\". Now let me find his active session.","reasoning_content":"Found
-        John: C7EMZ, full name \"John Active\". Now let me find his active session."},{"role":"tool","content":"{:session_code=>\"Q1j6V\",
-        :provider_code=>\"P26LQ\", :provider_name=>\"Alice Cruz\", :started_at=>\"2026-05-24T13:32:17+08:00\",
-        :service_names=>[]}","tool_call_id":"call_00_j9ZU1ZK8bFpNmBQgJfn83440"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        John''s session"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_6JwYRhlJDBLCLHhAulbG6003","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        user says \"finish John''s session\". This is a write operation (finish_session)
+        so I need to follow the confirmation protocol. \n\nFirst, I need to find the
+        customer \"John\" and then find their active session. Let me start by looking
+        up John and also finding his active session. But I need the customer code
+        first to find the active session.\n\nLet me look up John first.","reasoning_content":"The
+        user says \"finish John''s session\". This is a write operation (finish_session)
+        so I need to follow the confirmation protocol. \n\nFirst, I need to find the
+        customer \"John\" and then find their active session. Let me start by looking
+        up John and also finding his active session. But I need the customer code
+        first to find the active session.\n\nLet me look up John first."},{"role":"tool","content":"{:matches=>[{:id=>7105,
+        :code=>\"C7EMZ\", :full_name=>\"John Active\", :phone=>\"+14173364378\", :email=>\"active.john@hayes.example\"}],
+        :truncated=>false}","tool_call_id":"call_00_6JwYRhlJDBLCLHhAulbG6003"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_8KdydQ4LNOb8c0Ta5Sn39382","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":\"C7EMZ\"}"}}],"reasoning":"I
+        found one match for John: John Active with code C7EMZ. Now I need to find
+        his active session via find_active_session.","reasoning_content":"I found
+        one match for John: John Active with code C7EMZ. Now I need to find his active
+        session via find_active_session."},{"role":"tool","content":"{:session_code=>\"Q58Xj\",
+        :provider_code=>\"P26LQ\", :provider_name=>\"Alice Cruz\", :started_at=>\"2026-05-25T14:00:08+08:00\",
+        :service_names=>[]}","tool_call_id":"call_00_8KdydQ4LNOb8c0Ta5Sn39382"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
         fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
         up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
@@ -1182,7 +1103,10 @@ http_interactions:
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
         the customer''s active session, if any. Use before finish_session to look
         up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -1206,7 +1130,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 24 May 2026 05:32:25 GMT
+      - Mon, 25 May 2026 06:00:16 GMT
       Server:
       - elb
       Vary:
@@ -1214,7 +1138,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 18767a27fc656245dae81ac24aee5e57
+      - c2ab617017bf09664009a6c58b09346f
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -1222,22 +1146,16 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 735c20de6ba58159f49e330896e77278.cloudfront.net (CloudFront)
+      - 1.1 b5afed9af6ab9ac8245e8872d677a7bc.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - HKG54-P2
+      - LAX53-P4
       X-Amz-Cf-Id:
-      - whvXF05OhjHGVAPrEP_WYXJUGZ-qSSy5DcJtt6-FkVaT1hUEC1Oy2g==
+      - 6_30DhHztxMolLUXvZQiytloERAJ6J9RuIST2szZpku5jMnv91VCPA==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"4cd7e399-8403-4e4c-a147-a8be633bbecf","object":"chat.completion","created":1779600744,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"{\n  \"status\":
-        \"confirmation\",\n  \"confirmation_message\": \"I''ll finish **John Active
-        (C7EMZ)**''s session (**Q1j6V**) with **Alice Cruz (P26LQ)**. Confirm? (yes/no)\",\n  \"prompt\":
-        \"\",\n  \"tool_names\": []\n}","reasoning_content":"John Active (C7EMZ) has
-        an active session Q1j6V with Alice Cruz (P26LQ). Now I need to confirm with
-        the staff before finishing the session, since finish_session is a write tool.\n\nThe
-        confirmation message should narrate what''s about to happen and end with \"Confirm?
-        (yes/no)\".\n\nLet me construct the response."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":7114,"completion_tokens":144,"total_tokens":7258,"prompt_tokens_details":{"cached_tokens":7040},"completion_tokens_details":{"reasoning_tokens":75},"prompt_cache_hit_tokens":7040,"prompt_cache_miss_tokens":74},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 24 May 2026 05:32:28 GMT
+      string: !binary |-
+        eyJpZCI6IjEyODA1MTQzLTc5MzktNDMzNC1iNDc2LWUxMjEyOWE4ZDgxOCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3Nzk2ODg4MTYsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwiY29uZmlybWF0aW9uXCIsXG4gIFwiY29uZmlybWF0aW9uX21lc3NhZ2VcIjogXCJJJ2xsIGZpbmlzaCBKb2huIEFjdGl2ZSdzICgqKkM3RU1aKiopIHNlc3Npb24gd2l0aCBBbGljZSBDcnV6ICgqKlAyNkxRKiopIOKAlCBzZXNzaW9uICoqUTU4WGoqKi4gQ29uZmlybT8gKHllcy9ubylcIixcbiAgXCJ0b29sX25hbWVzXCI6IFtdLFxuICBcInByb21wdFwiOiBcIlwiXG59IiwicmVhc29uaW5nX2NvbnRlbnQiOiJJIGZvdW5kIHRoZSBhY3RpdmUgc2Vzc2lvbiBmb3IgSm9obiBBY3RpdmUgKEM3RU1aKTogc2Vzc2lvbiBRNThYaiB3aXRoIHByb3ZpZGVyIEFsaWNlIENydXogKFAyNkxRKS4gVGhlIHNlc3Npb24gc3RhcnRlZCBhdCAxNDowMC4gVGhlcmUgYXJlIG5vIHNlcnZpY2VfbmFtZXMgbGlzdGVkLCB3aGljaCBpcyBmaW5lLlxuXG5Ob3csIGZpbmlzaF9zZXNzaW9uIGlzIGEgd3JpdGUgdG9vbCwgc28gSSBuZWVkIHRvIGZvbGxvdyB0aGUgdHdvLXR1cm4gcHJvdG9jb2wuIEZpcnN0LCBJIG5lZWQgdG8gY29uZmlybSB3aXRoIHRoZSBzdGFmZi4gTGV0IG1lIGNyYWZ0IHRoZSBjb25maXJtYXRpb24gbWVzc2FnZS5cblxuVGhlIHN0YWZmIHNhaWQgXCJmaW5pc2ggSm9obidzIHNlc3Npb25cIi4gSSdsbCBjb25maXJtIHRoYXQgd2UncmUgZmluaXNoaW5nIEpvaG4gQWN0aXZlJ3Mgc2Vzc2lvbiAoQzdFTVosIHNlc3Npb24gUTU4WGopIHdpdGggQWxpY2UgQ3J1ei5cblxuY29uZmlybWF0aW9uX21lc3NhZ2U6IFwiSSdsbCBmaW5pc2ggSm9obiBBY3RpdmUncyAoKipDN0VNWioqKSBzZXNzaW9uIHdpdGggQWxpY2UgQ3J1eiAoKipQMjZMUSoqKSDigJQgc2Vzc2lvbiAqKlE1OFhqKiouIENvbmZpcm0/ICh5ZXMvbm8pXCJcblxuVGhpcyBpcyBhIHdyaXRlIG9wZXJhdGlvbiwgc28gc3RhdHVzOiBcImNvbmZpcm1hdGlvblwiLCB0b29sX25hbWVzIGVtcHR5LCBwcm9tcHQgZW1wdHkuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6NzMwNywiY29tcGxldGlvbl90b2tlbnMiOjI0OSwidG90YWxfdG9rZW5zIjo3NTU2LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NzE2OH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6MTgzfSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjcxNjgsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MTM5fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
+  recorded_at: Mon, 25 May 2026 06:00:21 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -1543,32 +1461,46 @@ http_interactions:
         [],\n  \"prompt\": \"\",\n  \"options\": [\n    {\"label\": \"John Smith —
         C-AAA1\",     \"value\": \"1\"},\n    {\"label\": \"John Doe — C-BBB2\",       \"value\":
         \"2\"},\n    {\"label\": \"Add as new walk-in\",      \"value\": \"3\"}\n  ]\n}\n"},{"role":"user","content":"finish
-        John''s session"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_z2XZfdsPAP3rPmKHSIRn9247","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        staff wants to finish John''s session. Let me break this down:\n\n1. First,
-        I need to find John - look up the customer\n2. Then find his active session\n3.
-        Then finish the session\n\nBut \"finish_session\" is a write tool, so I need
-        to confirm with the staff first.\n\nLet me start by looking up John and finding
-        his active session.","reasoning_content":"The staff wants to finish John''s
-        session. Let me break this down:\n\n1. First, I need to find John - look up
-        the customer\n2. Then find his active session\n3. Then finish the session\n\nBut
-        \"finish_session\" is a write tool, so I need to confirm with the staff first.\n\nLet
-        me start by looking up John and finding his active session."},{"role":"tool","content":"{:matches=>[{:id=>6427,
-        :code=>\"C7EMZ\", :full_name=>\"John Active\", :phone=>\"+17639108387\", :email=>\"active.john@koch.example\"}],
-        :truncated=>false}","tool_call_id":"call_00_z2XZfdsPAP3rPmKHSIRn9247"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_j9ZU1ZK8bFpNmBQgJfn83440","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":\"C7EMZ\"}"}}],"reasoning":"Found
-        John: C7EMZ, full name \"John Active\". Now let me find his active session.","reasoning_content":"Found
-        John: C7EMZ, full name \"John Active\". Now let me find his active session."},{"role":"tool","content":"{:session_code=>\"Q1j6V\",
-        :provider_code=>\"P26LQ\", :provider_name=>\"Alice Cruz\", :started_at=>\"2026-05-24T13:32:17+08:00\",
-        :service_names=>[]}","tool_call_id":"call_00_j9ZU1ZK8bFpNmBQgJfn83440"},{"role":"assistant","content":"{\"status\":\"confirmation\",\"confirmation_message\":\"I''ll
-        finish **John Active (C7EMZ)**''s session (**Q1j6V**) with **Alice Cruz (P26LQ)**.
-        Confirm? (yes/no)\",\"prompt\":\"\",\"tool_names\":[]}","reasoning":"John
-        Active (C7EMZ) has an active session Q1j6V with Alice Cruz (P26LQ). Now I
-        need to confirm with the staff before finishing the session, since finish_session
-        is a write tool.\n\nThe confirmation message should narrate what''s about
-        to happen and end with \"Confirm? (yes/no)\".\n\nLet me construct the response.","reasoning_content":"John
-        Active (C7EMZ) has an active session Q1j6V with Alice Cruz (P26LQ). Now I
-        need to confirm with the staff before finishing the session, since finish_session
-        is a write tool.\n\nThe confirmation message should narrate what''s about
-        to happen and end with \"Confirm? (yes/no)\".\n\nLet me construct the response."},{"role":"user","content":"yes"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        John''s session"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_6JwYRhlJDBLCLHhAulbG6003","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        user says \"finish John''s session\". This is a write operation (finish_session)
+        so I need to follow the confirmation protocol. \n\nFirst, I need to find the
+        customer \"John\" and then find their active session. Let me start by looking
+        up John and also finding his active session. But I need the customer code
+        first to find the active session.\n\nLet me look up John first.","reasoning_content":"The
+        user says \"finish John''s session\". This is a write operation (finish_session)
+        so I need to follow the confirmation protocol. \n\nFirst, I need to find the
+        customer \"John\" and then find their active session. Let me start by looking
+        up John and also finding his active session. But I need the customer code
+        first to find the active session.\n\nLet me look up John first."},{"role":"tool","content":"{:matches=>[{:id=>7105,
+        :code=>\"C7EMZ\", :full_name=>\"John Active\", :phone=>\"+14173364378\", :email=>\"active.john@hayes.example\"}],
+        :truncated=>false}","tool_call_id":"call_00_6JwYRhlJDBLCLHhAulbG6003"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_8KdydQ4LNOb8c0Ta5Sn39382","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":\"C7EMZ\"}"}}],"reasoning":"I
+        found one match for John: John Active with code C7EMZ. Now I need to find
+        his active session via find_active_session.","reasoning_content":"I found
+        one match for John: John Active with code C7EMZ. Now I need to find his active
+        session via find_active_session."},{"role":"tool","content":"{:session_code=>\"Q58Xj\",
+        :provider_code=>\"P26LQ\", :provider_name=>\"Alice Cruz\", :started_at=>\"2026-05-25T14:00:08+08:00\",
+        :service_names=>[]}","tool_call_id":"call_00_8KdydQ4LNOb8c0Ta5Sn39382"},{"role":"assistant","content":"{\"status\":\"confirmation\",\"confirmation_message\":\"I''ll
+        finish John Active''s (**C7EMZ**) session with Alice Cruz (**P26LQ**) — session
+        **Q58Xj**. Confirm? (yes/no)\",\"tool_names\":[],\"prompt\":\"\"}","reasoning":"I
+        found the active session for John Active (C7EMZ): session Q58Xj with provider
+        Alice Cruz (P26LQ). The session started at 14:00. There are no service_names
+        listed, which is fine.\n\nNow, finish_session is a write tool, so I need to
+        follow the two-turn protocol. First, I need to confirm with the staff. Let
+        me craft the confirmation message.\n\nThe staff said \"finish John''s session\".
+        I''ll confirm that we''re finishing John Active''s session (C7EMZ, session
+        Q58Xj) with Alice Cruz.\n\nconfirmation_message: \"I''ll finish John Active''s
+        (**C7EMZ**) session with Alice Cruz (**P26LQ**) — session **Q58Xj**. Confirm?
+        (yes/no)\"\n\nThis is a write operation, so status: \"confirmation\", tool_names
+        empty, prompt empty.","reasoning_content":"I found the active session for
+        John Active (C7EMZ): session Q58Xj with provider Alice Cruz (P26LQ). The session
+        started at 14:00. There are no service_names listed, which is fine.\n\nNow,
+        finish_session is a write tool, so I need to follow the two-turn protocol.
+        First, I need to confirm with the staff. Let me craft the confirmation message.\n\nThe
+        staff said \"finish John''s session\". I''ll confirm that we''re finishing
+        John Active''s session (C7EMZ, session Q58Xj) with Alice Cruz.\n\nconfirmation_message:
+        \"I''ll finish John Active''s (**C7EMZ**) session with Alice Cruz (**P26LQ**)
+        — session **Q58Xj**. Confirm? (yes/no)\"\n\nThis is a write operation, so
+        status: \"confirmation\", tool_names empty, prompt empty."},{"role":"user","content":"yes"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
         fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
         up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
@@ -1583,7 +1515,10 @@ http_interactions:
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
         the customer''s active session, if any. Use before finish_session to look
         up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -1607,7 +1542,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 24 May 2026 05:32:30 GMT
+      - Mon, 25 May 2026 06:00:22 GMT
       Server:
       - elb
       Vary:
@@ -1615,7 +1550,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 1016fc938da02439e08f0723af698608
+      - 63ae82448d1a4ab30255e174191b62e5
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -1623,20 +1558,20 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 994c3d122107c0c773e496e3ea72a382.cloudfront.net (CloudFront)
+      - 1.1 6e4bc7ec6b62bb32eec45feb9d61cb6c.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - LAX53-P5
+      - LAX54-P1
       X-Amz-Cf-Id:
-      - 7dlHnYW4u-gQqnu6C-CSS0f6pfKN3WY2ezaZn0daMWD7VMUW6z7YCQ==
+      - Heu6FjvreAqu2HYcbPNDhpCtB40hgM6WVSUpH6wwC8GHsC67fCyc_w==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"c2ad2d59-2462-4433-8fd6-ede8a7a351f1","object":"chat.completion","created":1779600750,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"{\"status\":\"done\",\"confirmation_message\":\"\",\"tool_names\":[\"finish_session\"],\"prompt\":\"Staff
-        confirmed. Call finish_session(session_code=\\\"Q1j6V\\\"). Do not ask for
-        confirmation again.\"}","reasoning_content":"The staff confirmed. Now I need
-        to emit status \"done\" with the prompt and tool_names for ActorAgent to call
-        finish_session.\n\nThe active session is Q1j6V. I''ll instruct ActorAgent
-        to call finish_session with that session_code."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":7254,"completion_tokens":99,"total_tokens":7353,"prompt_tokens_details":{"cached_tokens":7168},"completion_tokens_details":{"reasoning_tokens":51},"prompt_cache_hit_tokens":7168,"prompt_cache_miss_tokens":86},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 24 May 2026 05:32:32 GMT
+      string: '{"id":"fda6c0e7-4a04-4ae3-98d4-6d870ff8d88f","object":"chat.completion","created":1779688822,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"{\"status\":\"done\",\"confirmation_message\":\"\",\"tool_names\":[\"finish_session\"],\"prompt\":\"Staff
+        confirmed. Call finish_session(session_code=\\\"Q58Xj\\\"). Do not ask for
+        confirmation again.\"}","reasoning_content":"The staff confirmed \"yes\".
+        Now I need to emit status \"done\" with the prompt to call finish_session.
+        I have all the information: customer_code C7EMZ, session_code Q58Xj. finish_session
+        requires the session_code. Let me construct the prompt."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":7553,"completion_tokens":103,"total_tokens":7656,"prompt_tokens_details":{"cached_tokens":7296},"completion_tokens_details":{"reasoning_tokens":56},"prompt_cache_hit_tokens":7296,"prompt_cache_miss_tokens":257},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Mon, 25 May 2026 06:00:26 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1693,7 +1628,7 @@ http_interactions:
         code and total when a session is closed or an item is added.\n- Keep it under
         3 sentences. Do not restate what the staff already told you.\n- Do not apologize
         or hedge if the action succeeded.\n"},{"role":"user","content":"Staff confirmed.
-        Call finish_session(session_code=\"Q1j6V\"). Do not ask for confirmation again."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--finish_session","description":"Mark
+        Call finish_session(session_code=\"Q58Xj\"). Do not ask for confirmation again."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--finish_session","description":"Mark
         an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
         code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}}]}'
     headers:
@@ -1713,7 +1648,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 24 May 2026 05:32:34 GMT
+      - Mon, 25 May 2026 06:00:27 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1721,50 +1656,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e5878-862d-75a0-9db9-b541e6ad7664'
+      - '019e5db8-66dd-7092-9b4d-76b87793683f'
       X-Kong-Request-Id:
-      - '019e5878-862d-75a0-9db9-b541e6ad7664'
+      - '019e5db8-66dd-7092-9b4d-76b87793683f'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98756'
+      - '96129'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1054'
+      - '158'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '99'
+      - '95'
       X-Envoy-Upstream-Service-Time:
-      - '289'
+      - '443'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '289'
+      - '445'
       X-Kong-Proxy-Latency:
-      - '13'
-      Set-Cookie:
-      - __cf_bm=Wyo5hMnenK8Vd2owVLsbXX0x6uufb35dKmDcXQ7ra3o-1779600754.1016724-1.0.1.1-j.hTFhJIzR_OWUAvx1Ver.mpAShgcT8qYtHZUB3EM45KcFMw3eRGl.CSxXcA0ug6VzwrtigKya9yz29SlruDsexfVHZZTqMJm3PNzFFx1zSkc3a6smtXYbuA1hm4Hmea;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 24
-        May 2026 06:02:34 GMT
-      - _cfuvid=UlmNj1dG9MA_ldL8JqBds6wENey.m2Q64M2pqRY5.JY-1779600754.1016724-1.0.1.1-HLigEmSso61y9pv0.Ae8lPVbQvmxCDeB6M0A3mPGA54;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
+      - '16'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=fhVq6sQkY4FaMw0F2DNhRUEMFwzBawed4LpPPrCfArI-1779688826.462863-1.0.1.1-X5qdk2k4v7.AYuJX1DQfnsMLFTt98k7iBvUOfUltN8hFc9QK7msYd3Z2.rYTDSlzodBKZF.D4dHi4PWV7yS0wdDpsOFNem5PYOFV1ZiztW4kDIpIclS.yHV7N.rJ2YiR;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 25
+        May 2026 06:30:27 GMT
+      - _cfuvid=WgLTj.6aSDf0tZMvmd6yBNq7nZLF.UtDM5tmJeqsdQE-1779688826.462863-1.0.1.1-4S0nhFgZUDvPOKeX_3.MvWyKa.kR2a0hQ_3U8I13VQo;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a009eba92a4d04c6-HKG
+      - a01251dd6d2d0965-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"b82fde8f9ecc4a6a860da7e87a0ffe5c","created":1779600754,"model":"mistral-small-latest","usage":{"prompt_tokens":1033,"total_tokens":1054,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"1fgsMCKHE","function":{"name":"assistant--tools--finish_session","arguments":"{\"session_code\":
-        \"Q1j6V\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sun, 24 May 2026 05:32:34 GMT
+      string: '{"id":"56a3606abce848778fcdec57e8f98bfe","created":1779688826,"model":"mistral-small-latest","usage":{"prompt_tokens":1033,"total_tokens":1054,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":896}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"apdfi3xET","function":{"name":"assistant--tools--finish_session","arguments":"{\"session_code\":
+        \"Q58Xj\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Mon, 25 May 2026 06:00:27 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1821,9 +1756,9 @@ http_interactions:
         code and total when a session is closed or an item is added.\n- Keep it under
         3 sentences. Do not restate what the staff already told you.\n- Do not apologize
         or hedge if the action succeeded.\n"},{"role":"user","content":"Staff confirmed.
-        Call finish_session(session_code=\"Q1j6V\"). Do not ask for confirmation again."},{"role":"assistant","content":"","tool_calls":[{"id":"1fgsMCKHE","type":"function","function":{"name":"assistant--tools--finish_session","arguments":"{\"session_code\":\"Q1j6V\"}"}}]},{"role":"tool","content":"{:session_code=>\"Q1j6V\",
-        :order_code=>\"ONNZN\", :total_cents=>15000, :summary=>\"Session Q1j6V finished,
-        order ONNZN closed\"}","tool_call_id":"1fgsMCKHE"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--finish_session","description":"Mark
+        Call finish_session(session_code=\"Q58Xj\"). Do not ask for confirmation again."},{"role":"assistant","content":"","tool_calls":[{"id":"apdfi3xET","type":"function","function":{"name":"assistant--tools--finish_session","arguments":"{\"session_code\":\"Q58Xj\"}"}}]},{"role":"tool","content":"{:session_code=>\"Q58Xj\",
+        :order_code=>\"OWR9W\", :total_cents=>15000, :summary=>\"Session Q58Xj finished,
+        order OWR9W closed\"}","tool_call_id":"apdfi3xET"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--finish_session","description":"Mark
         an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
         code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}}]}'
     headers:
@@ -1843,7 +1778,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 24 May 2026 05:32:35 GMT
+      - Mon, 25 May 2026 06:00:28 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1851,48 +1786,48 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e5878-8b50-7f99-9269-646de9b513ef'
+      - '019e5db8-6b12-7696-8845-462f53e524d6'
       X-Kong-Request-Id:
-      - '019e5878-8b50-7f99-9269-646de9b513ef'
+      - '019e5db8-6b12-7696-8845-462f53e524d6'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97628'
+      - '95971'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1134'
+      - '243'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '98'
+      - '94'
       X-Envoy-Upstream-Service-Time:
+      - '330'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
       - '332'
-      Server:
-      - cloudflare
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '333'
       X-Kong-Proxy-Latency:
-      - '12'
-      Cf-Cache-Status:
-      - DYNAMIC
+      - '15'
       Set-Cookie:
-      - __cf_bm=OsdKFIi8IfJu7KABzxZfPA1tpZNQrF9cHvT3YB2pcqY-1779600754.9687207-1.0.1.1-y1H3.QuR9KD5h22jWS3BcdCQVXkrnKJr7ux5TGxlErepVNAWBgsMOJHgHVSazncMuoUsW0cRXYYEox9o2xernEMWeSP8R7oSCA5vxtW8EXVgQW3QeVWPOMXhOimp7_u_;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 24
-        May 2026 06:02:35 GMT
-      - _cfuvid=62w8KqrzNKKV6XXcRcnDfC34jvBeYmTsEO8KsFbqRJ0-1779600754.9687207-1.0.1.1-cfZY41FgYMcsTSQZE13IMK1DOTFOXRIo5ITQKpJh.p0;
+      - __cf_bm=rEJQ8DA335eoON2RUZdKbfRgCT6FX1mqBi0IYByKKLY-1779688827.5360322-1.0.1.1-NcfioMTm3AllORxb.cVGZXwWDjfksWq9Mgkqu04kbJDMaSF7y.K4N_K2CHGa2VSiYx0tAWH7nVcBkU2ONxJ2odURLMhjgh3qklHc64Mw.Tevrn7TDaSq263hI92m1cCd;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 25
+        May 2026 06:30:28 GMT
+      - _cfuvid=WmqrU4HlAHdViW0UJlJeH0i8M2YlkNbYj9FpC2qR8nY-1779688827.5360322-1.0.1.1-jv5NOeNy._InlFivTVXBdORty7DtbnHD_l_m_ltGRzk;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a009ebae8d73dda1-HKG
+      - a01251e41e0d6131-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"a27a7c2311d243c1ad52cf5a7e854853","created":1779600755,"model":"mistral-small-latest","usage":{"prompt_tokens":1106,"total_tokens":1134,"completion_tokens":28,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Session
-        **Q1j6V** closed with order **ONNZN** and total **$150.00**."}}]}'
-  recorded_at: Sun, 24 May 2026 05:32:36 GMT
+      string: '{"id":"ddee18ec74954251a39d2e1b68eabc69","created":1779688827,"model":"mistral-small-latest","usage":{"prompt_tokens":1108,"total_tokens":1139,"completion_tokens":31,"prompt_tokens_details":{"cached_tokens":896}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Session
+        **Q58Xj** closed with order **OWR9W** for a total of **$150.00**."}}]}'
+  recorded_at: Mon, 25 May 2026 06:00:28 GMT
 recorded_with: VCR 6.3.1

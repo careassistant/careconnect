@@ -90,7 +90,7 @@ export function Chat() {
           thinking={thinking}
           sending={sending}
         />
-        <ChatBox className="pb-[40px]" minHeight={100} onSubmit={onSubmit} />
+        <ChatBox className="mt-[40px]" minHeight={100} onSubmit={onSubmit} />
       </div>
     </AutocompleteProvider>
   );

@@ -2,7 +2,7 @@
 
 module Assistant
   class CategoryClassifier
-    CATEGORIES = %i[customer_ops session_ops report multi out_of_scope].freeze
+    CATEGORIES = %i[customer_ops session_ops report multi meta out_of_scope].freeze
 
     SYSTEM_PROMPT = <<~PROMPT
       Classify the user's request into ONE category:
@@ -21,6 +21,9 @@ module Assistant
       - multi:         Spans both customer_ops AND session_ops AND/OR report.
                        Examples: "add John and queue him",
                                  "create Bob and give me today's stats"
+      - meta:          Questions about the assistant itself — capabilities, help,
+                       what it can do, how it works.
+                       Examples: "what can you do?", "help", "what are your capabilities?"
       - out_of_scope:  Delete, payment capture, export, refund, anything else.
 
       Return ONLY the category via structured output.
@@ -31,6 +34,13 @@ module Assistant
     end
 
     def self.classify(message)
+      centroid_result = CentroidClassifier.classify(message)
+      return centroid_result if centroid_result
+
+      llm_classify(message)
+    end
+
+    def self.llm_classify(message)
       response = RubyLLM
         .chat(model: "mistral-small-latest", provider: :mistral, assume_model_exists: true)
         .with_instructions(SYSTEM_PROMPT)
@@ -44,6 +54,7 @@ module Assistant
       Rails.logger.warn("[Assistant::CategoryClassifier] #{e.class}: #{e.message}")
       :out_of_scope
     end
+    private_class_method :llm_classify
 
     def self.extract_category(content)
       case content

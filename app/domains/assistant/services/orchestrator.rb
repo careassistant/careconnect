@@ -60,6 +60,10 @@ module Assistant
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
+      if category == :meta
+        return chat.add_message(role: :assistant, content: PromptBuilder::META_REPLY)
+      end
+
       gate          = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
 
@@ -72,7 +76,6 @@ module Assistant
       dispatch_resp = with_slow_response_warning { chat_dispatch.ask(message) }
       parsed        = ParsedDispatchResponse.from(dispatch_resp)
 
-      sleep 1 # NOTE: delay for 1s for abort
       return close_dispatch! if force_abort?
 
       route_dispatch(
@@ -297,15 +300,7 @@ module Assistant
     end
 
     def with_slow_response_warning(threshold: SLOW_RESPONSE_THRESHOLD)
-      task = Concurrent::ScheduledTask.execute(threshold) do
-        chat.add_message(
-          role: :assistant,
-          content: {
-            status: :ephemeral,
-            message: SLOW_RESPONSE_MESSAGE
-          }.to_json
-        )
-      end
+      task = Concurrent::ScheduledTask.execute(threshold) { chat_notify_slow_response }
 
       yield
     ensure
@@ -321,6 +316,16 @@ module Assistant
             #{backtrace}
         MSG
       end
+    end
+
+    def chat_notify_slow_response
+      chat.add_message(
+        role: :assistant,
+        content: {
+          status: :ephemeral,
+          message: SLOW_RESPONSE_MESSAGE
+        }.to_json
+      )
     end
 
     def transaction(...)

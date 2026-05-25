@@ -1,6 +1,7 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { PaymentStep } from "./PaymentStep";
+import { PanelShell } from "../PanelShell";
 import { useCareApp } from "../CareAppContext";
 
 function csrfToken() {
@@ -54,15 +55,17 @@ export function OrderPaymentPanel() {
   }
 
   return (
-    <PaymentStep
-      totalCents={totalCents}
-      currencyIso={currencyIso}
-      isMultiOrder={isMultiOrder}
-      autoRecipient={autoRecipient}
-      isSubmitting={isPending}
-      error={error?.message ?? null}
-      onBack={() => navigate(`/checkout/${orderIds}`)}
-      onConfirm={handleConfirm}
-    />
+    <PanelShell title="Payment">
+      <PaymentStep
+        totalCents={totalCents}
+        currencyIso={currencyIso}
+        isMultiOrder={isMultiOrder}
+        autoRecipient={autoRecipient}
+        isSubmitting={isPending}
+        error={error?.message ?? null}
+        onBack={() => navigate(`/checkout/${orderIds}`)}
+        onConfirm={handleConfirm}
+      />
+    </PanelShell>
   );
 }

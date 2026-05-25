@@ -18,22 +18,27 @@ ChatAskJob (GoodJob)
 Assistant::Orchestrator (turn driver, transaction-wrapped)
      │
      ├── 1. ConfirmGate.negative? + open dispatch?  → cancel + close dispatch
-     ├── 2. CategoryClassifier (Mistral Small) → 5 categories
+     ├── 2. CategoryClassifier → 6 categories (centroid-first, LLM fallback)
+     │        CentroidClassifier (local, ~5–20 ms) attempted first:
+     │          confident single match → category returned immediately, no LLM call
+     │          two+ categories above threshold → :multi, no LLM call
+     │          nil (low confidence) → falls back to Mistral Small structured output
      │        (skipped on bare affirmative + open dispatch — inherits prior category)
      ├── 3. :out_of_scope → fixed refusal + close dispatch
-     ├── 4. ConfirmGate.evaluate → :open | :closed   (feeds safety invariant)
-     ├── 5. resolve_chat_dispatch
+     ├── 4. :meta → fixed capabilities reply (no LLM call, no dispatch)
+     ├── 5. ConfirmGate.evaluate → :open | :closed   (feeds safety invariant)
+     ├── 6. resolve_chat_dispatch
      │        Reuse the open DispatchAgent child chat if one exists,
      │        otherwise create a fresh DispatchAgent (chat.children).
-     ├── 6. iteration cap check (>= 10 user turns → forced fallback + close)
-     ├── 7. prior_status = previous_dispatch_status(chat_dispatch)
-     ├── 8. dispatch_resp = chat_dispatch.ask(message)
+     ├── 7. iteration cap check (>= 10 user turns → forced fallback + close)
+     ├── 8. prior_status = previous_dispatch_status(chat_dispatch)
+     ├── 9. dispatch_resp = chat_dispatch.ask(message)
      │        DeepSeek v4 Pro — structured JSON output:
      │          { status, prompt, confirmation_message, tool_names }
      │        Can call READ tools to gather facts; never writes.
-     ├── 9. ParsedDispatchResponse.from(dispatch_resp)   defensive parse
+     ├── 10. ParsedDispatchResponse.from(dispatch_resp)   defensive parse
      │
-     ├── 10a. status == "done":
+     ├── 11a. status == "done":
      │         allowed_writes = compute_allowed_writes(
      │           named:        parsed.tool_names,
      │           category:     category,
@@ -51,10 +56,14 @@ Assistant::Orchestrator (turn driver, transaction-wrapped)
      │         → status_closed! (actor + dispatch)
      │         → parent.add_message(role: :assistant, content: actor_resp.content)
      │
-     ├── 10b. status == "confirmation" or "pending":
+     ├── 11b. status == "auto":
+     │         ephemeral message emitted, then immediately runs ActorAgent
+     │         (same as "done" but surfaces a working message to the user first)
+     │
+     ├── 11c. status == "confirmation" or "pending":
      │         parent.add_message(role: :assistant, content: confirmation_message)
      │
-     └── 10c. parse failure / unknown status:
+     └── 11d. parse failure / unknown status:
               parent.add_message(role: :assistant, content: PARSE_FAILURE_REPLY)
 ```
 
@@ -66,39 +75,44 @@ scratchpads — they never reach staff directly).
 
 | Module | Responsibility |
 |---|---|
-| `Assistant::Orchestrator` | Turn driver. Transaction-wrapped. Classify → resolve dispatch → ask → branch on status → write to parent. |
-| `Assistant::DispatchAgent` | `RubyLLM::Agent` subclass — planner. Model `deepseek-v4-pro`. Reads-only callable tool set + full 14-tool catalog in prompt. Emits structured JSON `{status, prompt, confirmation_message, tool_names}`. |
+| `Assistant::Orchestrator` | Turn driver. Classify → resolve dispatch → ask → branch on status → write to parent. Includes abort signalling and slow-response warning. |
+| `Assistant::DispatchAgent` | `RubyLLM::Agent` subclass — planner. Model `deepseek-v4-pro`. Reads-only callable tool set + full tool catalog in prompt. Emits structured JSON `{status, prompt, confirmation_message, tool_names}`. |
 | `Assistant::ActorAgent` | `RubyLLM::Agent` subclass — executor. Model `mistral-small-latest`. Callable tools constrained to the orchestrator's `tool_whitelist` (intersection of dispatch-named tools, category whitelist, and gate). Narrates the result. |
 | `Assistant::BaseAgent` | Concern providing `create_agent!` factory that stamps `chat.agent = <ClassName>`. |
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
-| `Assistant::CategoryClassifier` | Mistral Small structured-output classifier (5 categories). |
+| `Assistant::CategoryClassifier` | Hybrid classifier (6 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. |
+| `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. |
+| `Assistant::CategoryCentroids` | Corpus of example phrases (4 embeddable categories) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
-| `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY` and other shared prompt strings. |
+| `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY`, `META_REPLY`, and other shared prompt strings. |
 | `Assistant::ToolRegistry` | category × gate → tool classes. `TOOL_CLASSES` is also the source of the dispatch tool catalog. |
 | `Assistant::SessionStore` | `pending?(chat)` queries `chat.children.status_open.where(agent: DispatchAgent.name)`. Open dispatch chat IS the pending state. |
 | `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
-| `Assistant::Tools::*` | Fourteen `RubyLLM::Tool` subclasses (9 read, 5 write). |
+| `Assistant::Embedder` | Thin wrapper over `VectorEmbedding::Model.embed`. Raises `Embedder::Error` on failure, isolating the Assistant domain from the shared concern. |
+| `Assistant::Tools::*` | Sixteen `RubyLLM::Tool` subclasses (10 read, 5 write, 1 auto). |
 
 ## Tool inventory
 
-**Reads (9):** find_customer, find_provider, find_service, list_queue,
-list_available_providers, find_active_session, count_walk_ins_today,
+**Reads (10):** find_customer, find_provider, find_service, find_product,
+list_queue, list_available_providers, find_active_session, count_walk_ins_today,
 count_new_customers_today, orders_summary_today
 
 **Writes (5):** create_customer, update_customer, queue_customer,
 start_queued_session, finish_session
 
-**(+1 future):** add_item_to_order (write)
+**Auto-write (1, trusted):** add_item_to_order — executes without a confirmation
+gate (no user confirmation required before ActorAgent calls it).
 
 ## Category → tools
 
 | Category | Tools loaded |
 |---|---|
 | `:customer_ops` | find_customer + (writes: create/update_customer) |
-| `:session_ops`  | find_customer, find_provider, find_service, list_queue, list_available_providers, find_active_session + (writes: queue_customer, start_queued_session, finish_session) |
-| `:report`       | list_queue + count_walk_ins_today + count_new_customers_today + orders_summary_today (read-only; gate forced :closed) |
-| `:multi`        | all 14 tools |
-| `:out_of_scope` | none (short-circuit before LLM call) |
+| `:session_ops`  | find_customer, create_customer, find_provider, find_service, find_product, list_queue, list_available_providers, find_active_session, add_item_to_order + (writes: queue_customer, start_queued_session, finish_session) |
+| `:report`       | list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today (read-only; gate forced :closed) |
+| `:multi`        | all 16 tools |
+| `:meta`         | none (static reply, short-circuit before LLM call) |
+| `:out_of_scope` | none (static refusal, short-circuit before LLM call) |
 
 DispatchAgent's *callable* tool set is the category list filtered to reads only
 (`.select(&:read?)`). ActorAgent's *callable* tool set is the dispatch's named
@@ -162,7 +176,7 @@ Write tools fire only when **both** of these hold simultaneously:
 1. **Prior turn rule** — the immediately preceding assistant message in the
    open dispatch chat had `status: "confirmation"`.
 2. **Regex floor** — the current user message matches
-   `ConfirmGate.affirmative?` (so `ConfirmGate.evaluate(chat, message) == :open`).
+   `ConfirmGate.affirmative?` (so `ConfirmGate.evaluate(chat, message, previous_message) == :open`).
 
 If either invariant fails, `compute_allowed_writes` strips all `write?` tools
 from ActorAgent's `tool_whitelist`. The actor can still narrate but cannot
@@ -172,11 +186,36 @@ push dispatch directly to `status: "done"`.
 Parse failures (`ParsedDispatchResponse` returns EMPTY) degrade to a
 clarification prompt — never to an execution.
 
+## Abort mechanism
+
+Staff can cancel an in-flight LLM turn by sending a negative message ("no",
+"cancel", etc.) while a dispatch is open. The orchestrator:
+
+1. Writes a cache key `chat.to_gid(abort: :orchestrator).to_param` with the
+   current timestamp (`force_abort!`), expiring in 30 minutes.
+2. The running pipeline polls `force_abort?` after `dispatch_resp` returns and
+   again inside `run_actor` after `actor_chat.ask`. If the abort timestamp is
+   newer than the turn's `run_at`, the turn is killed via `AbortError`.
+3. `AbortError` is rescue'd inside `run_actor` — the dispatch child is closed
+   and no assistant message is emitted.
+
+The 1-second `sleep` after dispatch response exists to give the abort flag time
+to be set before `force_abort?` is checked.
+
+## Slow-response warning
+
+`with_slow_response_warning` wraps the `chat_dispatch.ask` call. A
+`Concurrent::ScheduledTask` fires after `SLOW_RESPONSE_THRESHOLD = 45` seconds
+and appends an ephemeral `"Still working on it, hang tight…"` message to the
+parent chat. The task is cancelled in the `ensure` block if the dispatch
+responds in time.
+
 ## LLM providers
 
 | Job | Provider | Model | Notes |
 |---|---|---|---|
-| Classification | Mistral | `mistral-small-latest` | Structured output via RubyLLM::Schema |
+| Classification (fallback) | Mistral | `mistral-small-latest` | Structured output via RubyLLM::Schema; only called when centroid confidence is insufficient |
+| Classification (primary) | Local (`informers`) | `intfloat/multilingual-e5-large` | Cosine similarity via `CentroidClassifier`; no API call |
 | Dispatch (planner) | DeepSeek | `deepseek-v4-pro` | `assume_model_exists: true`; structured JSON output |
 | Actor (executor) | Mistral | `mistral-small-latest` | Tool-use loop, constrained whitelist |
 
@@ -184,6 +223,7 @@ DeepSeek registered via `config/initializers/ruby_llm.rb` (`config.deepseek_api_
 
 ## See also
 
+- Centroid classifier plan: `docs/superpowers/plans/2026-05-25-centroid-classifier.md`
 - Two-agent pipeline spec: `docs/superpowers/specs/2026-05-22-orchestrator-v3-gap-fixes-design.md`
 - Original v3 design spec: `docs/superpowers/specs/2026-05-20-care-connect-v3-design.md`
 - v3 implementation plan: `docs/superpowers/plans/2026-05-20-care-connect-v3.md`

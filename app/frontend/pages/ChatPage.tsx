@@ -2,35 +2,28 @@ import clsx from "clsx";
 import { Outlet, useOutlet } from "react-router-dom";
 import { Chat } from "@/features/Chat";
 import { RightRail } from "@/features/Chat/RightRail";
-import { useSidebarCollapse } from "@/layouts/AppSidebarLayout";
 
 export function ChatPage() {
   const outlet = useOutlet();
-  const { collapsed } = useSidebarCollapse();
 
   return (
-    <article className="flex flex-col">
-      <div className="flex">
-        <div className="prose dark:prose-invert mx-auto w-full max-w-5xl flex-auto min-w-0 print:hidden">
-          <Chat />
-        </div>
-
-        {outlet && (
-          <aside
-            className={clsx(
-              "flex flex-col px-4 pt-4 pb-20",
-              "xl:w-[360px] xl:flex-shrink-0 xl:sticky xl:top-0 xl:self-start xl:h-screen",
-              "max-xl:fixed max-xl:inset-y-0 max-xl:right-14 max-xl:z-20",
-              "max-lg:left-0",
-              collapsed ? "lg:max-xl:left-16" : "lg:max-xl:left-64",
-            )}
-          >
-            <Outlet />
-          </aside>
+    <article className="flex flex-col pr-14">
+      <div
+        className={clsx(
+          "prose dark:prose-invert min-w-0 print:hidden",
+          outlet ? "w-3/5" : "mx-auto w-full max-w-5xl flex-auto",
         )}
-
-        <RightRail />
+      >
+        <Chat />
       </div>
+
+      {outlet && (
+        <aside className="fixed top-0 right-14 w-[calc(40%-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700 print:static print:w-full print:h-auto print:overflow-visible print:border-none">
+          <Outlet />
+        </aside>
+      )}
+
+      <RightRail />
     </article>
   );
 }

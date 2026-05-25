@@ -1,0 +1,135 @@
+# frozen_string_literal: true
+
+module Assistant
+  module CategoryCentroids
+    # Embeddable categories only. :multi is detected algorithmically;
+    # :out_of_scope has no centroid — it is the LLM-fallback result.
+    EXAMPLES = {
+      customer_ops: [
+        "add John Smith",
+        "create a new customer",
+        "find Bob",
+        "search for Alice",
+        "update Alice's phone number",
+        "edit customer Maria",
+        "look up customer John",
+        "register new patient",
+        "new customer",
+        "customer details"
+      ].freeze,
+      session_ops: [
+        "walk-in John with Alice",
+        "queue Carl",
+        "add patient to queue",
+        "who's waiting",
+        "show waiting list",
+        "start session",
+        "begin session for John",
+        "finish session S-ABC",
+        "end session",
+        "complete session",
+        "who is in session",
+        "add hair gel to order",
+        "add product to order O-ABC",
+        "which providers are available",
+        "list available providers"
+      ].freeze,
+      report: [
+        "report",
+        "daily report",
+        "status update",
+        "how's today going",
+        "give me today's stats",
+        "give me today's report",
+        "summary",
+        "today's overview",
+        "dashboard",
+        "what happened today",
+        "how many customers today",
+        "give me a report",
+        "show dashboard"
+      ].freeze,
+      meta: [
+        "what can you do",
+        "help",
+        "what are your capabilities",
+        "how do you work",
+        "what can I ask you",
+        "what do you support",
+        "what are your features",
+        "what commands do you have"
+      ].freeze,
+      affirmative: [
+        "yes",
+        "y",
+        "ok",
+        "okay",
+        "sure",
+        "go ahead",
+        "do it",
+        "proceed",
+        "confirm",
+        "sige",
+        "oo",
+        "sounds good",
+        "alright",
+        "let's do it",
+        "absolutely",
+        "of course",
+        "yeah",
+        "yep",
+        "go for it",
+        "please do"
+      ].freeze,
+      negative: [
+        "no",
+        "n",
+        "cancel",
+        "stop",
+        "wait",
+        "don't",
+        "huwag",
+        "hindi",
+        "nope",
+        "never mind",
+        "not now",
+        "forget it",
+        "actually no",
+        "hold on",
+        "cancel that",
+        "abort"
+      ].freeze
+    }.freeze
+
+    module_function
+
+    def for(category)
+      centroids[category] ||= compute_centroid(EXAMPLES.fetch(category))
+    end
+
+    def preload!
+      EXAMPLES.each_key { |category| self.for(category) }
+    end
+
+    def centroids
+      @centroids ||= {}
+    end
+
+    def compute_centroid(examples)
+      embeddings = examples.map { |e| Embedder.call(e) }
+      dimension  = embeddings.first.size
+      raise ArgumentError, "Inconsistent embedding dimensions" unless embeddings.all? { |e| e.size == dimension }
+
+      sum                                                          = Array.new(dimension, 0.0)
+      embeddings.each { |emb| emb.each_with_index { |v, i| sum[i] += v } }
+      normalize(sum.map { |v| v / embeddings.size })
+    end
+
+    def normalize(vector)
+      magnitude = Math.sqrt(vector.sum { |v| v**2 })
+      return vector if magnitude.zero?
+
+      vector.map { |v| v / magnitude }
+    end
+  end
+end

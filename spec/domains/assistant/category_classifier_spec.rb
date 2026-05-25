@@ -2,37 +2,83 @@
 
 require "rails_helper"
 
-RSpec.describe Assistant::CategoryClassifier, :mistral do
+RSpec.describe Assistant::CategoryClassifier do
   describe "CATEGORIES" do
-    it "contains the five category symbols" do
+    it "contains the six category symbols" do
       expect(described_class::CATEGORIES).to contain_exactly(
-        :customer_ops, :session_ops, :report, :multi, :out_of_scope
+        :customer_ops, :session_ops, :report, :multi, :meta, :out_of_scope
       )
     end
   end
 
-  describe ".classify" do
+  # The centroid path is the hot path: most messages are classified locally
+  # without an LLM call. These tests verify that when CentroidClassifier
+  # returns a confident result, CategoryClassifier short-circuits immediately.
+  describe ".classify — centroid-first routing (primary path)" do
+    context "when CentroidClassifier is confident" do
+      {
+        "find Bob"                => :customer_ops,
+        "walk-in John with Alice" => :session_ops,
+        "queue Carl"              => :session_ops,
+        "how's today going"       => :report,
+        "add John and queue him"  => :multi,
+        "what can you do?"        => :meta,
+        "delete everything"       => :out_of_scope
+      }.each do |message, category|
+        it "returns :#{category} for #{message.inspect} without calling Mistral" do
+          allow(Assistant::CentroidClassifier).to receive(:classify).with(message).and_return(category)
+          expect(RubyLLM).not_to receive(:chat)
+          expect(described_class.classify(message)).to eq(category)
+        end
+      end
+    end
+
+    context "when CentroidClassifier returns nil" do
+      it "falls back to the LLM classifier" do
+        allow(Assistant::CentroidClassifier).to receive(:classify).and_return(nil)
+        allow(RubyLLM).to receive(:chat).and_return(
+          double(with_instructions: double(with_schema: double(ask: double(content: {"category" => "out_of_scope"}))))
+        )
+        expect(described_class.classify("delete everything")).to eq(:out_of_scope)
+      end
+    end
+  end
+end
+
+# LLM fallback path — CentroidClassifier is forced to nil so every case
+# exercises llm_classify (Mistral structured output). In production the centroid
+# handles most of these; these tests exist as a safety net for messages that
+# fall below the confidence threshold.
+RSpec.describe Assistant::CategoryClassifier, :mistral do
+  before { allow(Assistant::CentroidClassifier).to receive(:classify).and_return(nil) }
+
+  describe ".classify (LLM fallback)" do
     cases = {
-      "add John Smith" => :customer_ops,
-      "update Alice's phone" => :customer_ops,
-      "find Bob" => :customer_ops,
+      "add John Smith"         => :customer_ops,
+      "update Alice's phone"   => :customer_ops,
+      "find Bob"               => :customer_ops,
       "walk-in John with Alice" => :session_ops,
-      "queue Carl" => :session_ops,
-      "who's waiting?" => :session_ops,
-      "finish session S-ABC" => :session_ops,
-      "report" => :report,
-      "status update" => :report,
-      "how's today going" => :report,
-      "give me today's stats" => :report,
-      "summary" => :report,
+      "queue Carl"             => :session_ops,
+      "who's waiting?"         => :session_ops,
+      "finish session S-ABC"   => :session_ops,
+      "report"                 => :report,
+      "status update"          => :report,
+      "how's today going"      => :report,
+      "give me today's stats"  => :report,
+      "summary"                => :report,
       "add John and queue him" => :multi,
-      "delete customer" => :out_of_scope,
-      "export today's sales" => :out_of_scope
+      "what can you do?"       => :meta,
+      "help"                   => :meta,
+      "delete customer"        => :out_of_scope,
+      "export today's sales"   => :out_of_scope
     }
 
     cases.each do |message, expected|
       it "classifies #{message.inspect} as :#{expected}",
-        vcr: {cassette_name: "assistant/category_classifier/#{expected}_#{message.parameterize}"} do
+        vcr: {
+          cassette_name: "assistant/category_classifier/#{expected}_#{message.parameterize}",
+          match_requests_on: %i[method uri]
+        } do
         expect(described_class.classify(message)).to eq(expected)
       end
     end

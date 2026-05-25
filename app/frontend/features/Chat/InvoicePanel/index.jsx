@@ -2,6 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Barcode from "react-barcode";
 import { formatMoney } from "@/features/Chat/moneyUtils";
+import { PanelShell } from "@/features/Chat/PanelShell";
 import { Button } from "@/components/catalyst/button";
 
 function csrfToken() {
@@ -128,28 +129,13 @@ export function InvoicePanel() {
 
   if (isLoading || !invoice) {
     return (
-      <div className="flex flex-col h-full">
-        <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Invoice
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none"
-              aria-label="Close invoice"
-            >
-              ×
-            </button>
-          </div>
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-xs text-zinc-400 dark:text-zinc-500">
-              Loading invoice…
-            </p>
-          </div>
+      <PanelShell title="Invoice">
+        <div className="flex items-center justify-center p-8">
+          <p className="text-xs text-zinc-400 dark:text-zinc-500">
+            Loading invoice…
+          </p>
         </div>
-      </div>
+      </PanelShell>
     );
   }
 
@@ -165,26 +151,20 @@ export function InvoicePanel() {
       }).format(new Date(invoice.issued_at))
     : null;
 
-  return (
-    <div className="flex flex-col h-full pb-15">
-      <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-white/95 dark:bg-zinc-800/95 backdrop-blur-xl border border-white/20 dark:border-zinc-600/30 overflow-hidden">
-        {/* Header */}
-        <div className="px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between flex-shrink-0">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Invoice
-          </span>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition text-base leading-none print:hidden"
-            aria-label="Close invoice"
-          >
-            ×
-          </button>
-        </div>
+  const footer = (
+    <div className="flex items-center justify-between px-4 py-3 print:hidden">
+      <Button type="button" onClick={() => window.print()} outline>
+        Print
+      </Button>
+      <Button type="button" onClick={() => navigate("/")} color="teal">
+        Done
+      </Button>
+    </div>
+  );
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-0">
+  return (
+    <PanelShell title="Invoice" footer={footer}>
+      <div className="px-4 py-4 space-y-0 print:mx-auto print:max-w-xs">
           {/* Status pill */}
           <div className="flex justify-center mb-3">
             <span
@@ -347,18 +327,7 @@ export function InvoicePanel() {
               />
             </div>
           </div>
-        </div>
       </div>
-
-      {/* Actions — outside the card */}
-      <div className="flex items-center justify-between pt-3 print:hidden">
-        <Button type="button" onClick={() => window.print()} outline>
-          Print
-        </Button>
-        <Button type="button" onClick={() => navigate("/")} color="teal">
-          Done
-        </Button>
-      </div>
-    </div>
+    </PanelShell>
   );
 }
