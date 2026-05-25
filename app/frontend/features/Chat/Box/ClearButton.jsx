@@ -20,7 +20,7 @@ export function ClearButton() {
   }, [editor]);
 
   const { progress, action, handlers } = useHoldGesture({
-    duration: 1000,
+    duration: 1500,
     onComplete,
     disabled: !hasText || (active !== "idle" && active !== "clear"),
   });

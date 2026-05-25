@@ -86,6 +86,12 @@
   initial-value: 0deg;
 }
 
+@property --fill-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 @keyframes spin-border {
   to { --border-angle: 360deg; }
 }
@@ -115,6 +121,33 @@
       rgb(52 211 153) 85%,
       rgb(110 231 183) 92%,
       rgb(63 63 70) 100%
+    ) border-box;
+}
+
+@keyframes fill-border {
+  from { --fill-angle: 0deg; }
+  to   { --fill-angle: 360deg; }
+}
+
+.animate-spin-border-red {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--cc-input-bg), var(--cc-input-bg)) padding-box,
+    conic-gradient(
+      from -90deg,
+      rgb(239 68 68) var(--fill-angle),
+      rgb(228 228 231) var(--fill-angle)
+    ) border-box;
+  animation: fill-border 1.5s linear forwards;
+}
+
+.dark .animate-spin-border-red {
+  background:
+    linear-gradient(var(--cc-input-bg), var(--cc-input-bg)) padding-box,
+    conic-gradient(
+      from -90deg,
+      rgb(239 68 68) var(--fill-angle),
+      rgb(63 63 70) var(--fill-angle)
     ) border-box;
 }
 

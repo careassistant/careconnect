@@ -82,16 +82,6 @@ export const Conversation = forwardRef(function Conversation(
     scrollMarginRef.current = listRef.current?.offsetTop ?? 0;
   }, []);
 
-  useEffect(() => {
-    function handleScroll() {
-      const scrollBottom = window.innerHeight + window.scrollY;
-      const docHeight = document.documentElement.scrollHeight;
-      setShowScrollBottom(docHeight - scrollBottom > 400);
-    }
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   const virtualizer = useWindowVirtualizer({
     count: messages.length,
     estimateSize: () => 80,
@@ -121,6 +111,17 @@ export const Conversation = forwardRef(function Conversation(
       });
     }
   }, [messages.length, virtualizer]);
+
+  useEffect(() => {
+    scrollToBottom();
+    function handleScroll() {
+      const scrollBottom = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      setShowScrollBottom(docHeight - scrollBottom > 400);
+    }
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   return (
     <>
