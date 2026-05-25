@@ -13,6 +13,7 @@ module.exports = {
     '^@rails/actioncable$': '<rootDir>/jest/__mocks__/@rails/actioncable.cjs',
     '^react-markdown$': '<rootDir>/jest/__mocks__/react-markdown.cjs',
     '^remark-gfm$': '<rootDir>/jest/__mocks__/remark-gfm.cjs',
+    '^remark-breaks$': '<rootDir>/jest/__mocks__/remark-breaks.cjs',
     '^remark-github-blockquote-alert$': '<rootDir>/jest/__mocks__/remark-github-blockquote-alert.cjs',
     '^@toon-format/toon$': '<rootDir>/jest/__mocks__/@toon-format/toon.cjs',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
