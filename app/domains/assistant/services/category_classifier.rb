@@ -34,6 +34,13 @@ module Assistant
     end
 
     def self.classify(message)
+      centroid_result = CentroidClassifier.classify(message)
+      return centroid_result if centroid_result
+
+      llm_classify(message)
+    end
+
+    def self.llm_classify(message)
       response = RubyLLM
         .chat(model: "mistral-small-latest", provider: :mistral, assume_model_exists: true)
         .with_instructions(SYSTEM_PROMPT)
@@ -47,6 +54,7 @@ module Assistant
       Rails.logger.warn("[Assistant::CategoryClassifier] #{e.class}: #{e.message}")
       :out_of_scope
     end
+    private_class_method :llm_classify
 
     def self.extract_category(content)
       case content
