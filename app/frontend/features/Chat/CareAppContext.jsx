@@ -62,7 +62,7 @@ export function CareAppProvider({ children }) {
     return () => listenersRef.current.delete(fn);
   }, []);
 
-  const channelRef = useChannel("Assistant::ChatChannel", {}, {
+  const { ref: channelRef, connected: cableConnected } = useChannel("Assistant::ChatChannel", {}, {
     received(data) {
       console_log("received", data);
 
@@ -100,6 +100,7 @@ export function CareAppProvider({ children }) {
         setProviders,
         perform,
         addBroadcastListener,
+        cableConnected,
       }}
     >
       {children}

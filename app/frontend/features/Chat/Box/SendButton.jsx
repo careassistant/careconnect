@@ -4,11 +4,13 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { useEditorHasText } from "./useEditorHasText";
 import { useHoldGesture } from "./useHoldGesture";
 import { useHoldState } from "./HoldStateContext";
+import { useCareApp } from "@/features/Chat/CareAppContext";
 
 export function SendButton({ onSubmit = () => {} }) {
   const [editor] = useLexicalComposerContext();
   const hasText = useEditorHasText();
   const { setHoldState, active } = useHoldState();
+  const { cableConnected } = useCareApp();
 
   const onComplete = useCallback(() => {
     editor.update(() => {
@@ -23,7 +25,7 @@ export function SendButton({ onSubmit = () => {} }) {
   const { progress, action, handlers } = useHoldGesture({
     duration: 1000,
     onComplete,
-    disabled: !hasText || (active !== "idle" && active !== "submit"),
+    disabled: !hasText || !cableConnected || (active !== "idle" && active !== "submit"),
   });
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export function SendButton({ onSubmit = () => {} }) {
   }, [action, progress, active, setHoldState]);
 
   const isHolding = action === "holding";
-  const disabled = !hasText;
+  const disabled = !hasText || !cableConnected;
 
   return (
     <button
@@ -42,7 +44,9 @@ export function SendButton({ onSubmit = () => {} }) {
       disabled={disabled}
       className={`flex size-7 shrink-0 items-center justify-center rounded-full transition ${isHolding ? "scale-95 opacity-80" : ""}`}
       style={{
-        background: disabled ? "var(--cc-accent-disabled)" : "var(--cc-accent)",
+        background: !cableConnected ? "var(--cc-danger)"
+          : disabled ? "var(--cc-accent-disabled)"
+          : "var(--cc-accent)",
         color: "var(--cc-accent-text)",
       }}
       onMouseEnter={(e) => {

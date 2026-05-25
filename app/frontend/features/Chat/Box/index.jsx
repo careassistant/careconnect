@@ -1,9 +1,10 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { SubmitPlugin } from "./SubmitPlugin";
 import { FocusPlugin } from "./FocusPlugin";
 import { SendButton } from "./SendButton";
@@ -11,6 +12,15 @@ import { ClearButton } from "./ClearButton";
 import { HoldStateProvider, useHoldState } from "./HoldStateContext";
 import { AutocompletePlugin } from "./AutocompletePlugin";
 import { CyclingPlaceholder } from "./CyclingPlaceholder";
+import { useCareApp } from "@/features/Chat/CareAppContext";
+
+function EditablePlugin({ enabled }) {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => {
+    editor.setEditable(enabled);
+  }, [editor, enabled]);
+  return null;
+}
 
 const initialConfig = {
   namespace: "ChatBox",
@@ -21,9 +31,11 @@ const initialConfig = {
 
 function Pill({ focusRef, placeholderRef, onSubmit, minHeight }) {
   const { active } = useHoldState();
+  const { cableConnected } = useCareApp();
 
   const pillClass =
-    active === "submit" ? "animate-spin-border-success"
+    !cableConnected ? "animate-spin-border-red-shimmering"
+    : active === "submit" ? "animate-spin-border-success"
     : active === "clear" ? "animate-spin-border-red"
     : "cc-input-pill";
 
@@ -62,6 +74,7 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight }) {
       <HistoryPlugin />
       <FocusPlugin focusRef={focusRef} />
       <SubmitPlugin onSubmit={onSubmit} />
+      <EditablePlugin enabled={cableConnected} />
       <ClearButton />
       <SendButton onSubmit={onSubmit} />
     </div>
