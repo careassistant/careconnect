@@ -300,15 +300,7 @@ module Assistant
     end
 
     def with_slow_response_warning(threshold: SLOW_RESPONSE_THRESHOLD)
-      task = Concurrent::ScheduledTask.execute(threshold) do
-        chat.add_message(
-          role: :assistant,
-          content: {
-            status: :ephemeral,
-            message: SLOW_RESPONSE_MESSAGE
-          }.to_json
-        )
-      end
+      task = Concurrent::ScheduledTask.execute(threshold) { chat_notify_slow_response }
 
       yield
     ensure
@@ -324,6 +316,16 @@ module Assistant
             #{backtrace}
         MSG
       end
+    end
+
+    def chat_notify_slow_response
+      chat.add_message(
+        role: :assistant,
+        content: {
+          status: :ephemeral,
+          message: SLOW_RESPONSE_MESSAGE
+        }.to_json
+      )
     end
 
     def transaction(...)

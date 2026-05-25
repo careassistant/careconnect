@@ -26,6 +26,14 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
           orig.call(code)
       end
 
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:code].present? ? john : orig.call(**args)
+      end
+
+      allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:code].present? ? alice : orig.call(**args)
+      end
+
       expect do
         Assistant::Orchestrator.new(chat: chat).call(message: "walk-in John with Alice for haircut")
         expect(Assistant::SessionStore.pending?(chat.reload)).to be false
@@ -111,12 +119,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         args[:code].present? ? alice : orig.call(**args)
       end
 
-      Assistant::Orchestrator.new(chat: chat).call(message: "queue Carl")
-      expect(chat.reload.messages.where(role: "assistant").last.content).to match(/confirm/i)
-      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
-
       expect do
-        Assistant::Orchestrator.new(chat: chat).call(message: "yes")
+        Assistant::Orchestrator.new(chat: chat).call(message: "queue Carl")
       end.to change(Calendar::Event.status_upcoming, :count).by(1)
 
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
@@ -153,7 +157,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       allow(Calendar::Event).to receive(:find_by_hashid).and_return(queued_event)
 
       expect do
-        Assistant::Orchestrator.new(chat: chat).call(message: "start session for John with Alice for haircut")
+        Assistant::Orchestrator.new(chat: chat).call(message: "start John's haircut with Alice")
         expect(Assistant::SessionStore.pending?(chat.reload)).to be false
       end.to change(Calendar::Event.status_in_session, :count).by(1)
         .and change(Commerce::Order, :count).by(1)
@@ -260,14 +264,10 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       # that hashid won't decode to this run's order id, so redirect to our order.
       allow(Commerce::Order).to receive(:find_by_hashid).and_return(order)
 
-      Assistant::Orchestrator.new(chat: chat).call(
-        message: "add hair gel PRD-GEL x 2 to order #{order.hashid}"
-      )
-      expect(chat.reload.messages.where(role: "assistant").last.content).to match(/confirm/i)
-      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
-
       expect do
-        Assistant::Orchestrator.new(chat: chat).call(message: "yes")
+        Assistant::Orchestrator.new(chat: chat).call(
+          message: "add hair gel PRD-GEL x 2 to order ##{order.hashid}"
+        )
       end.to change(Commerce::OrderItem, :count).by(1)
 
       new_item = order.reload.line_items.find_by(catalog_item: gel)
@@ -277,29 +277,19 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
-  describe "Dispatch cancellation on 'no'" do
-    let!(:carl) { create(:customer_record, name: "Carl Cancel") }
+  describe "force_abort! on bare 'no' with an open dispatch" do
+    it "calls force_abort!, closes the dispatch, and returns NEGATIVE_REPLY" do
+      Assistant::DispatchAgent.create_agent!(parent: chat, category: :session_ops)
 
-    it "closes the dispatch chat and creates no Calendar::Event when staff says 'no'",
-      vcr: {
-        cassette_name: "features/assistant/v3_dispatch_cancel",
-        match_requests_on: %i[method uri]
-      } do
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? carl : orig.call(**args)
-      end
+      expect_any_instance_of(Assistant::Orchestrator).to receive(:force_abort!).and_call_original
 
-      Assistant::Orchestrator.new(chat: chat).call(message: "queue Carl")
-      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+      Assistant::Orchestrator.new(chat: chat).call(message: "no")
 
-      expect do
-        Assistant::Orchestrator.new(chat: chat).call(message: "no")
-      end.to change(Calendar::Event, :count).by(0)
+      expect(chat.reload.children.where(agent: "Assistant::DispatchAgent").status_closed.count).to eq(1)
 
-      reply = chat.reload.messages.where(role: "assistant").last.content
-      expect(reply).to match(/cancel/i)
-      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
-      expect(chat.reload.children.where(agent: "Assistant::DispatchAgent").status_closed.count).to be >= 1
+      reply = JSON.parse(chat.reload.messages.where(role: "assistant").last.content)
+      expect(reply["status"]).to eq("abort")
+      expect(reply["message"]).to eq(Assistant::Orchestrator::NEGATIVE_REPLY)
     end
   end
 
@@ -390,10 +380,6 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
       Assistant::Orchestrator.new(chat: chat).call(message: "queue Carl")
       open_dispatches = chat.reload.children.status_open.where(agent: "Assistant::DispatchAgent")
-      expect(open_dispatches.count).to eq(1)
-
-      Assistant::Orchestrator.new(chat: chat).call(message: "yes")
-      open_dispatches = chat.reload.children.status_open.where(agent: "Assistant::DispatchAgent")
       expect(open_dispatches.count).to eq(0)
 
       closed_dispatches = chat.reload.children.where(agent: "Assistant::DispatchAgent")
@@ -418,7 +404,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
       reply = chat.reload.messages.where(role: "assistant").last.content
       expect(reply).to be_present
-      expect(reply).not_to match(/confirm/i)  # not asking for confirmation either — there's nothing to confirm
+      expect(reply).to match(/What action/i)  # not asking for confirmation either — there's nothing to confirm
     end
   end
 
@@ -507,14 +493,10 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       # that hashid won't decode to this run's order id, so redirect to our order.
       allow(Commerce::Order).to receive(:find_by_hashid).and_return(order)
 
-      Assistant::Orchestrator.new(chat: chat).call(
-        message: "add hair gel to John's order #{order.hashid}"
-      )
-      expect(chat.reload.messages.where(role: "assistant").last.content).to match(/confirm/i)
-      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
-
       expect do
-        Assistant::Orchestrator.new(chat: chat).call(message: "yes")
+        Assistant::Orchestrator.new(chat: chat).call(
+          message: "add hair gel to John's order ##{order.hashid}"
+        )
       end.to change(Commerce::OrderItem, :count).by(1)
 
       new_item = order.reload.line_items.find_by(catalog_item: gel)

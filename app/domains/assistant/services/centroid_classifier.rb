@@ -1,15 +1,18 @@
 # frozen_string_literal: true
 
 module Assistant
-  class CentroidClassifier
+  module CentroidClassifier
     CONFIDENCE_THRESHOLD = 0.80
     MARGIN_THRESHOLD     = 0.08
+    INTENT_CATEGORIES    = %i[customer_ops session_ops report meta].freeze
+
+    module_function
 
     # Returns a category symbol, :multi, or nil.
     # nil means "not confident — caller should fall back to LLM".
-    def self.classify(message)
+    def classify(message)
       embedding = Embedder.call(message)
-      scores    = CategoryCentroids::EXAMPLES.keys.index_with do |category|
+      scores    = INTENT_CATEGORIES.index_with do |category|
         cosine_similarity(embedding, CategoryCentroids.for(category))
       end
 
@@ -28,7 +31,7 @@ module Assistant
       nil
     end
 
-    def self.cosine_similarity(vec_a, vec_b)
+    def cosine_similarity(vec_a, vec_b)
       raise ArgumentError, "Vector dimension mismatch: #{vec_a.size} vs #{vec_b.size}" unless vec_a.size == vec_b.size
 
       dot       = vec_a.zip(vec_b).sum { |x, y| x * y }

@@ -4,19 +4,38 @@ module Assistant
   module ConfirmGate
     module_function
 
+    # Exact-keyword fast paths — anchored so "yes and queue Bob" never matches.
     AFFIRMATIVE      = /\A\s*(yes|y|ok|okay|sure|go|do it|proceed|confirm|sige|oo)\s*[.!]?\s*\z/i
     NEGATIVE         = /\A\s*(no|n|cancel|stop|wait|don't|huwag|hindi)\s*[.!]?\s*\z/i
     CONFIRM_REQUEST  = %r{\b(confirm\??|yes/no|y/n|proceed\??|shall i|should i)\b}i
     OPTION_PICK      = /\A\s*\(?([1-9])\)?\s*[.!]?\s*\z/
     OPTION_REQUEST   = /^\s*\(\d+\)\s+\S/
     COSINE_THRESHOLD = 0.7
+    # Minimum lead the target centroid must have over the opposite centroid.
+    # Absolute thresholds are unreliable with 1024-dim vectors (scores cluster
+    # at 0.83–0.93 even for unrelated messages); a relative margin is robust.
+    GATE_MARGIN      = 0.01
 
     def affirmative?(message)
-      message.to_s.match?(AFFIRMATIVE)
+      msg = message.to_s.strip
+      return false if msg.empty?
+      return true  if AFFIRMATIVE.match?(msg)
+      return false if OPTION_PICK.match?(msg) # option digits are never affirmatives
+
+      gate_match?(msg, :affirmative)
+    rescue Embedder::Error
+      false
     end
 
     def negative?(message)
-      message.to_s.match?(NEGATIVE)
+      msg = message.to_s.strip
+      return false if msg.empty?
+      return true  if NEGATIVE.match?(msg)
+      return false if OPTION_PICK.match?(msg) # option digits are never negatives
+
+      gate_match?(msg, :negative)
+    rescue Embedder::Error
+      false
     end
 
     def confirmation_request?(text)
@@ -82,6 +101,14 @@ module Assistant
       (opt[:label] || opt["label"]).to_s
     end
 
+    def gate_match?(msg, category)
+      other = category == :affirmative ? :negative : :affirmative
+      vec   = Embedder.call(msg)
+      score       = cosine(vec, CategoryCentroids.for(category))
+      other_score = cosine(vec, CategoryCentroids.for(other))
+      (score - other_score) >= GATE_MARGIN
+    end
+
     def cosine_match?(msg, labels, threshold:)
       return false if labels.empty? || msg.empty?
 
@@ -110,6 +137,6 @@ module Assistant
       Math.sqrt(vec.sum { |x| x * x })
     end
 
-    private_class_method :option_value, :option_label, :cosine_match?, :cosine, :valid_vectors?, :norm
+    private_class_method :gate_match?, :option_value, :option_label, :cosine_match?, :cosine, :valid_vectors?, :norm
   end
 end

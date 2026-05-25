@@ -2,96 +2,6 @@
 http_interactions:
 - request:
     method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
-        the user''s request into ONE category:\n\n- customer_ops:  Create / update
-        / find customers.\n                 Examples: \"add John\", \"update Alice''s
-        phone\", \"find Bob\"\n- session_ops:   Walk-in sessions, queue, providers,
-        services, finishing,\n                 adding items/products to in-progress
-        orders.\n                 Examples: \"walk-in John with Alice\", \"finish
-        S-ABC\",\n                           \"queue Carl\", \"who''s waiting?\",\n                           \"add
-        hair gel x2 to order O-ABC\"\n- report:        Operational status, summary,
-        \"how''s today going\", stats,\n                 daily report, dashboard.
-        Read-only — never writes.\n                 Examples: \"report\", \"status
-        update\", \"how''s today going\",\n                           \"give me today''s
-        stats\", \"summary\"\n- multi:         Spans both customer_ops AND session_ops
-        AND/OR report.\n                 Examples: \"add John and queue him\",\n                           \"create
-        Bob and give me today''s stats\"\n- out_of_scope:  Delete, payment capture,
-        export, refund, anything else.\n\nReturn ONLY the category via structured
-        output.\n"},{"role":"user","content":"queue John"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Sat, 23 May 2026 13:41:41 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Mistral-Correlation-Id:
-      - '019e5511-f762-7b07-a83f-2da16c9105fa'
-      X-Kong-Request-Id:
-      - '019e5511-f762-7b07-a83f-2da16c9105fa'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '100000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '99760'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '240'
-      X-Ratelimit-Limit-Req-Minute:
-      - '100'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '99'
-      X-Envoy-Upstream-Service-Time:
-      - '235'
-      Server:
-      - cloudflare
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '235'
-      X-Kong-Proxy-Latency:
-      - '13'
-      Set-Cookie:
-      - __cf_bm=2U_md1BIlg9qmokKJIoGM8tY45fWT4Ul_CAUb90hTBY-1779543701.2258365-1.0.1.1-YkjKDxW5Lgz6nb9XiPvDCdJ1yFTL6IxefG0sdE.RN_xzaq_w88x8MQfKngQ8xvqxdSHO4xWiVaep6BwQIzMPMd975qHmBAj3MK0pu.fg_5k0AQRMXPOesEE7mgFv6n7T;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 23
-        May 2026 14:11:41 GMT
-      - _cfuvid=U6W9m0ufBC79n5Kq4S7doPiMqnj4Cs.JB0sRuaKNB7M-1779543701.2258365-1.0.1.1-RwMdqaYc4_GMuhh7jCdLAxvKU4RTw8f6oVyirC0LVIo;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      X-Content-Type-Options:
-      - nosniff
-      Cf-Cache-Status:
-      - DYNAMIC
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      Cf-Ray:
-      - a0047ac4aa0b0946-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"a9ecd86e0b6c4008a4ac4bd8ab8c7d16","created":1779543701,"model":"mistral-small-latest","usage":{"prompt_tokens":232,"total_tokens":240,"completion_tokens":8,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
-        \"session_ops\"}"}}]}'
-  recorded_at: Sat, 23 May 2026 13:41:41 GMT
-- request:
-    method: post
     uri: https://api.deepseek.com/chat/completions
     body:
       encoding: UTF-8
@@ -183,20 +93,19 @@ http_interactions:
         read  — List customers currently waiting in queue with wait times.\n  list_available_providers       —
         read  — List providers who are currently available (not in a session). Returns
         up to 5. Use when no provider is named in a walk-in request.\n  find_active_session            —
-        read  — Return the customer''s active in-session event, if any. Use before
-        finish_session to look up the event_code.\n  count_walk_ins_today           —
-        read  — Count walk-in sessions started today. Returns total + hourly breakdown.\n  count_new_customers_today      —
+        read  — Return the customer''s active session, if any. Use before finish_session
+        to look up the session_code.\n  count_walk_ins_today           — read  — Count
+        walk-in sessions started today. Returns total + hourly breakdown.\n  count_new_customers_today      —
         read  — Count customers created today vs 7-day rolling average. Helps spot
         trends.\n  orders_summary_today           — read  — Today''s order count,
         completion rate, and revenue.\n  create_customer                — auto  —
         Create a new customer.\n  queue_customer                 — auto  — Add a customer
         to the waiting queue. If provider_code is given, queue under that provider''s
         line; otherwise queue in the generic line.\n  start_queued_session           —
-        auto  — Promote a queued (:upcoming) Calendar::Event to :in_session. Use after
-        queue_customer when the chosen provider is available. Returns event_code,
-        order_code, summary.\n  add_item_to_order              — auto  — Add services
-        and/or products to an existing order. Pass the order code (e.g. O-abc123)
-        with at least one of service_codes or product_codes.\n  update_customer                —
+        auto  — Promote a queued (:upcoming) session to :in_session. Use after queue_customer
+        when the chosen provider is available. Returns session_code, order_code, summary.\n  add_item_to_order              —
+        auto  — Add services and/or products to an existing order. Pass the order
+        code (e.g. O-abc123) with at least one of service_codes or product_codes.\n  update_customer                —
         write — Update an existing customer''s fields. ALWAYS confirm with the user.\n  finish_session                 —
         write — Mark an in-progress session as completed and close its order.\n\n##
         What requires confirmation\n\nWrite tools (status \"confirmation\" required
@@ -207,8 +116,8 @@ http_interactions:
         a message are prefixed with #. Strip the # to get the raw code.\nIdentify
         the entity type by the code prefix:\n  C     → customer (e.g. #C9Q3X  → find_customer)\n  P     →
         provider (e.g. #P9N1Q  → find_provider)\n  O     → order    (e.g. #O-XYZ  →
-        add_item_to_order / finish_session)\n  I     → invoice\n  Q     → calendar
-        event (e.g. #Qabc123 → start_queued_session / finish_session)\n  SVC-  → catalog
+        add_item_to_order / finish_session)\n  I     → invoice\n  Q     → session
+        (e.g. #Qabc123 → start_queued_session / finish_session)\n  SVC-  → catalog
         service (e.g. #SVC-HRCT → skip find_service, use code directly)\n  PRD-  →
         catalog product (e.g. #PRD-GEN → skip find_product, use code directly)\n\nNever
         confuse a provider code (P…) for a customer code (C…) or vice versa.\n\n##
@@ -260,8 +169,8 @@ http_interactions:
         that code verbatim. If find_service returns no\n   match, ask for the correct
         service name (set status \"pending\") before\n   proceeding.\n\n5. Queue check
         — check whether the customer is already queued (list_queue, look\n   for an
-        :upcoming event). If already queued, skip queue_customer and instruct\n   ActorAgent
-        to call only start_queued_session with the existing event_code.\n\n6. Provider
+        :upcoming session). If already queued, skip queue_customer and instruct\n   ActorAgent
+        to call only start_queued_session with the existing session_code.\n\n6. Provider
         busy — if the provider is currently_busy, return status\n   \"confirmation\"
         with the numbered menu in BOTH confirmation_message AND\n   the options field.
         Use markdown bold for the provider code and a numbered\n   list for the menu:\n\n     confirmation_message:
@@ -280,7 +189,7 @@ http_interactions:
         e.g. \"Starting a Haircut session for\n       Carl (C-AAA1) with Carman (P9N1Q)...\"\n     tool_names:
         [\"queue_customer\", \"start_queued_session\"]\n     prompt: instruction to
         call both tools in order:\n       (1) queue_customer(customer_code, provider_code)            #
-        NO service_codes here\n       (2) start_queued_session(event_code=<event_code
+        NO service_codes here\n       (2) start_queued_session(session_code=<session_code
         from step 1>, provider_code, service_codes)\n\n   queue_customer only accepts
         customer_code and an optional provider_code.\n   Never pass service_codes
         to queue_customer — it will be rejected as an\n   unknown keyword. service_codes
@@ -323,7 +232,7 @@ http_interactions:
         exactly what to do. Include:\n  - The resolved customer code (C-XYZ)\n  -
         The resolved provider code (P-ABC), or note that any provider is acceptable\n  -
         The resolved service code (SVC-XXX)\n  - The exact tool chain to call and
-        the order to call them\n  - Any event_code already known from the confirmation
+        the order to call them\n  - Any session_code already known from the confirmation
         exchange\n  - The confirmation context (e.g. \"staff confirmed: yes\")\n  -
         `tool_names`: the exact tool names ActorAgent will need (e.g.\n    [\"queue_customer\",
         \"start_queued_session\"] or [\"count_walk_ins_today\"]).\n    Only include
@@ -354,7 +263,7 @@ http_interactions:
         \"auto\",\n  \"confirmation_message\": \"Starting a session for Carl (C-AAA1)
         — Haircut with Carman (P9N1Q)...\",\n  \"tool_names\": [\"queue_customer\",
         \"start_queued_session\"],\n  \"prompt\": \"Execute in order:\\n1. queue_customer(customer_code=\\\"C-AAA1\\\",
-        provider_code=\\\"P9N1Q\\\")\\n2. start_queued_session(event_code=<event_code
+        provider_code=\\\"P9N1Q\\\")\\n2. start_queued_session(session_code=<session_code
         from step 1>, provider_code=\\\"P9N1Q\\\", service_codes=[\\\"SVC-HRCT\\\"])\\nqueue_customer
         does NOT accept service_codes. No confirmation needed — auto tools.\"\n}\n\nEXAMPLE
         4 — read-only / report request:\nInput: how many walk-ins today?\nOutput:\n{\n  \"status\":
@@ -409,9 +318,12 @@ http_interactions:
         customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_available_providers","description":"List
         providers who are currently available (not in a session). Returns up to 5.
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
-        the customer''s active in-session event, if any. Use before finish_session
-        to look up the event_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+        the customer''s active session, if any. Use before finish_session to look
+        up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -435,7 +347,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sat, 23 May 2026 13:41:42 GMT
+      - Mon, 25 May 2026 06:00:29 GMT
       Server:
       - elb
       Vary:
@@ -443,7 +355,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - b8ed8a184383ff8e2ebcd89e12429bc2
+      - 97908eca8b92ea9800016a188ff7b4d5
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -451,18 +363,18 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 09ad7bf944ae5150b489ccd299a545c6.cloudfront.net (CloudFront)
+      - 1.1 64c3e693377ddf3f1ae34e36ae632144.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - HKG62-P1
+      - LAX54-P11
       X-Amz-Cf-Id:
-      - weBi5_Mw8nIB7RQxlXRAlxarWp4VwsvVkTQCpXDWb5mH1wRbHsAcAQ==
+      - LBjeg4TSCt1TBV0r1YklFBD4z63I-haUJ0POrMX-iHG1VWZn-jQHlw==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"159562b4-161d-4761-897e-de73eb9760b3","object":"chat.completion","created":1779543702,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
-        staff wants to queue \"John\". Let me first look up John using find_customer
-        to see if there''s an exact match or multiple matches.","tool_calls":[{"index":0,"id":"call_00_xOcyNyIhAGi2l0AEazjP2309","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
-        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":6777,"completion_tokens":80,"total_tokens":6857,"prompt_tokens_details":{"cached_tokens":6656},"completion_tokens_details":{"reasoning_tokens":30},"prompt_cache_hit_tokens":6656,"prompt_cache_miss_tokens":121},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sat, 23 May 2026 13:41:44 GMT
+      string: '{"id":"5e2ba160-1ccc-46af-9127-fa4fe21a608a","object":"chat.completion","created":1779688829,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user wants to \"queue John\". This is a queue-only request. I need to look
+        up \"John\" using find_customer first.","tool_calls":[{"index":0,"id":"call_00_6IWqdSyK6dk6cJdZU2gR5950","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
+        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":6954,"completion_tokens":79,"total_tokens":7033,"prompt_tokens_details":{"cached_tokens":6912},"completion_tokens_details":{"reasoning_tokens":29},"prompt_cache_hit_tokens":6912,"prompt_cache_miss_tokens":42},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Mon, 25 May 2026 06:00:31 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -556,20 +468,19 @@ http_interactions:
         read  — List customers currently waiting in queue with wait times.\n  list_available_providers       —
         read  — List providers who are currently available (not in a session). Returns
         up to 5. Use when no provider is named in a walk-in request.\n  find_active_session            —
-        read  — Return the customer''s active in-session event, if any. Use before
-        finish_session to look up the event_code.\n  count_walk_ins_today           —
-        read  — Count walk-in sessions started today. Returns total + hourly breakdown.\n  count_new_customers_today      —
+        read  — Return the customer''s active session, if any. Use before finish_session
+        to look up the session_code.\n  count_walk_ins_today           — read  — Count
+        walk-in sessions started today. Returns total + hourly breakdown.\n  count_new_customers_today      —
         read  — Count customers created today vs 7-day rolling average. Helps spot
         trends.\n  orders_summary_today           — read  — Today''s order count,
         completion rate, and revenue.\n  create_customer                — auto  —
         Create a new customer.\n  queue_customer                 — auto  — Add a customer
         to the waiting queue. If provider_code is given, queue under that provider''s
         line; otherwise queue in the generic line.\n  start_queued_session           —
-        auto  — Promote a queued (:upcoming) Calendar::Event to :in_session. Use after
-        queue_customer when the chosen provider is available. Returns event_code,
-        order_code, summary.\n  add_item_to_order              — auto  — Add services
-        and/or products to an existing order. Pass the order code (e.g. O-abc123)
-        with at least one of service_codes or product_codes.\n  update_customer                —
+        auto  — Promote a queued (:upcoming) session to :in_session. Use after queue_customer
+        when the chosen provider is available. Returns session_code, order_code, summary.\n  add_item_to_order              —
+        auto  — Add services and/or products to an existing order. Pass the order
+        code (e.g. O-abc123) with at least one of service_codes or product_codes.\n  update_customer                —
         write — Update an existing customer''s fields. ALWAYS confirm with the user.\n  finish_session                 —
         write — Mark an in-progress session as completed and close its order.\n\n##
         What requires confirmation\n\nWrite tools (status \"confirmation\" required
@@ -580,8 +491,8 @@ http_interactions:
         a message are prefixed with #. Strip the # to get the raw code.\nIdentify
         the entity type by the code prefix:\n  C     → customer (e.g. #C9Q3X  → find_customer)\n  P     →
         provider (e.g. #P9N1Q  → find_provider)\n  O     → order    (e.g. #O-XYZ  →
-        add_item_to_order / finish_session)\n  I     → invoice\n  Q     → calendar
-        event (e.g. #Qabc123 → start_queued_session / finish_session)\n  SVC-  → catalog
+        add_item_to_order / finish_session)\n  I     → invoice\n  Q     → session
+        (e.g. #Qabc123 → start_queued_session / finish_session)\n  SVC-  → catalog
         service (e.g. #SVC-HRCT → skip find_service, use code directly)\n  PRD-  →
         catalog product (e.g. #PRD-GEN → skip find_product, use code directly)\n\nNever
         confuse a provider code (P…) for a customer code (C…) or vice versa.\n\n##
@@ -633,8 +544,8 @@ http_interactions:
         that code verbatim. If find_service returns no\n   match, ask for the correct
         service name (set status \"pending\") before\n   proceeding.\n\n5. Queue check
         — check whether the customer is already queued (list_queue, look\n   for an
-        :upcoming event). If already queued, skip queue_customer and instruct\n   ActorAgent
-        to call only start_queued_session with the existing event_code.\n\n6. Provider
+        :upcoming session). If already queued, skip queue_customer and instruct\n   ActorAgent
+        to call only start_queued_session with the existing session_code.\n\n6. Provider
         busy — if the provider is currently_busy, return status\n   \"confirmation\"
         with the numbered menu in BOTH confirmation_message AND\n   the options field.
         Use markdown bold for the provider code and a numbered\n   list for the menu:\n\n     confirmation_message:
@@ -653,7 +564,7 @@ http_interactions:
         e.g. \"Starting a Haircut session for\n       Carl (C-AAA1) with Carman (P9N1Q)...\"\n     tool_names:
         [\"queue_customer\", \"start_queued_session\"]\n     prompt: instruction to
         call both tools in order:\n       (1) queue_customer(customer_code, provider_code)            #
-        NO service_codes here\n       (2) start_queued_session(event_code=<event_code
+        NO service_codes here\n       (2) start_queued_session(session_code=<session_code
         from step 1>, provider_code, service_codes)\n\n   queue_customer only accepts
         customer_code and an optional provider_code.\n   Never pass service_codes
         to queue_customer — it will be rejected as an\n   unknown keyword. service_codes
@@ -696,7 +607,7 @@ http_interactions:
         exactly what to do. Include:\n  - The resolved customer code (C-XYZ)\n  -
         The resolved provider code (P-ABC), or note that any provider is acceptable\n  -
         The resolved service code (SVC-XXX)\n  - The exact tool chain to call and
-        the order to call them\n  - Any event_code already known from the confirmation
+        the order to call them\n  - Any session_code already known from the confirmation
         exchange\n  - The confirmation context (e.g. \"staff confirmed: yes\")\n  -
         `tool_names`: the exact tool names ActorAgent will need (e.g.\n    [\"queue_customer\",
         \"start_queued_session\"] or [\"count_walk_ins_today\"]).\n    Only include
@@ -727,7 +638,7 @@ http_interactions:
         \"auto\",\n  \"confirmation_message\": \"Starting a session for Carl (C-AAA1)
         — Haircut with Carman (P9N1Q)...\",\n  \"tool_names\": [\"queue_customer\",
         \"start_queued_session\"],\n  \"prompt\": \"Execute in order:\\n1. queue_customer(customer_code=\\\"C-AAA1\\\",
-        provider_code=\\\"P9N1Q\\\")\\n2. start_queued_session(event_code=<event_code
+        provider_code=\\\"P9N1Q\\\")\\n2. start_queued_session(session_code=<session_code
         from step 1>, provider_code=\\\"P9N1Q\\\", service_codes=[\\\"SVC-HRCT\\\"])\\nqueue_customer
         does NOT accept service_codes. No confirmation needed — auto tools.\"\n}\n\nEXAMPLE
         4 — read-only / report request:\nInput: how many walk-ins today?\nOutput:\n{\n  \"status\":
@@ -769,14 +680,14 @@ http_interactions:
         [],\n  \"prompt\": \"\",\n  \"options\": [\n    {\"label\": \"John Smith —
         C-AAA1\",     \"value\": \"1\"},\n    {\"label\": \"John Doe — C-BBB2\",       \"value\":
         \"2\"},\n    {\"label\": \"Add as new walk-in\",      \"value\": \"3\"}\n  ]\n}\n"},{"role":"user","content":"queue
-        John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_xOcyNyIhAGi2l0AEazjP2309","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        staff wants to queue \"John\". Let me first look up John using find_customer
-        to see if there''s an exact match or multiple matches.","reasoning_content":"The
-        staff wants to queue \"John\". Let me first look up John using find_customer
-        to see if there''s an exact match or multiple matches."},{"role":"tool","content":"{:matches=>[{:id=>4047,
-        :code=>\"CY7JV\", :full_name=>\"John Smith\", :phone=>\"+16072542716\", :email=>\"john.smith@kling.test\"},
-        {:id=>4048, :code=>\"CJW7J\", :full_name=>\"John Doe\", :phone=>\"+13158065455\",
-        :email=>\"doe.john@greenfelder.test\"}], :truncated=>false}","tool_call_id":"call_00_xOcyNyIhAGi2l0AEazjP2309"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_6IWqdSyK6dk6cJdZU2gR5950","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        user wants to \"queue John\". This is a queue-only request. I need to look
+        up \"John\" using find_customer first.","reasoning_content":"The user wants
+        to \"queue John\". This is a queue-only request. I need to look up \"John\"
+        using find_customer first."},{"role":"tool","content":"{:matches=>[{:id=>7106,
+        :code=>\"CY7JV\", :full_name=>\"John Smith\", :phone=>\"+16782175631\", :email=>\"smith_john@luettgen-hand.example\"},
+        {:id=>7107, :code=>\"CJW7J\", :full_name=>\"John Doe\", :phone=>\"+14137377068\",
+        :email=>\"doe.john@donnelly.test\"}], :truncated=>false}","tool_call_id":"call_00_6IWqdSyK6dk6cJdZU2gR5950"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
         fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
         up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
@@ -789,9 +700,12 @@ http_interactions:
         customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_available_providers","description":"List
         providers who are currently available (not in a session). Returns up to 5.
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
-        the customer''s active in-session event, if any. Use before finish_session
-        to look up the event_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+        the customer''s active session, if any. Use before finish_session to look
+        up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -815,7 +729,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sat, 23 May 2026 13:41:45 GMT
+      - Mon, 25 May 2026 06:00:32 GMT
       Server:
       - elb
       Vary:
@@ -823,7 +737,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 373a006aa8463d4d6418fa0edab91737
+      - 986c2479404a02d8b82af749e11568f9
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -831,16 +745,16 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 27daea920e24a2549315d62ab29ee85a.cloudfront.net (CloudFront)
+      - 1.1 bfbb02199222674b74f64e282093ce04.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - HKG1-P1
+      - SIN3-P1
       X-Amz-Cf-Id:
-      - jJ6Ot1fcIGsK1pbkzUokZCS20Psy1NIRZiVP2zBg1wQe9bkSqmdVxw==
+      - Fhp0MvhEZiIpE8ojSa0M0MA8_CSd3Bp1cMGdH2DRid4Oeq5twO2-tQ==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjAwMmM2YzU2LTBlYTMtNGI4My04ODkzLTY5NWY5NjlhMDdlYyIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3Nzk1NDM3MDQsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwicGVuZGluZ1wiLFxuICBcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6IFwiSSBmb3VuZCBtdWx0aXBsZSBtYXRjaGVzIGZvciBKb2huLiBXaGljaCBvbmU/XFxuXFxuMS4gSm9obiBTbWl0aCDigJQgKipDWTdKVioqXFxuMi4gSm9obiBEb2Ug4oCUICoqQ0pXN0oqKlxcbjMuIE5vbmUgb2YgdGhlc2Ug4oCUIGFkZCBhcyBhIG5ldyB3YWxrLWluXCIsXG4gIFwidG9vbF9uYW1lc1wiOiBbXSxcbiAgXCJwcm9tcHRcIjogXCJcIixcbiAgXCJvcHRpb25zXCI6IFtcbiAgICB7XCJsYWJlbFwiOiBcIkpvaG4gU21pdGgg4oCUIENZN0pWXCIsIFwidmFsdWVcIjogXCIxXCJ9LFxuICAgIHtcImxhYmVsXCI6IFwiSm9obiBEb2Ug4oCUIENKVzdKXCIsIFwidmFsdWVcIjogXCIyXCJ9LFxuICAgIHtcImxhYmVsXCI6IFwiQWRkIGFzIG5ldyB3YWxrLWluXCIsIFwidmFsdWVcIjogXCIzXCJ9XG4gIF1cbn0iLCJyZWFzb25pbmdfY29udGVudCI6IlR3byBtYXRjaGVzIGZvciBcIkpvaG5cIjogSm9obiBTbWl0aCAoQ1k3SlYpIGFuZCBKb2huIERvZSAoQ0pXN0opLiBJIG5lZWQgdG8gZGlzYW1iaWd1YXRlLiBUaGlzIGlzIGEgcXVldWUtb25seSByZXF1ZXN0IChubyBzZXNzaW9uIHN0YXJ0KSwgc28gdGhlIGFjdGlvbiB3aWxsIGV2ZW50dWFsbHkgYmUgYXV0byAocXVldWVfY3VzdG9tZXIpLCBidXQgZmlyc3QgSSBuZWVkIHRvIGtub3cgd2hpY2ggSm9obi5cblxuSSBzaG91bGQgcHJlc2VudCBvcHRpb25zIHRvIHRoZSBzdGFmZi5cblxuVGhlIHJlcXVlc3QgaXMganVzdCBcInF1ZXVlIEpvaG5cIiDigJQgbm8gcHJvdmlkZXIgb3Igc2VydmljZSBtZW50aW9uZWQuIFNvIG9uY2UgdGhlIGN1c3RvbWVyIGlzIGlkZW50aWZpZWQsIGl0J3MgYSBzaW1wbGUgcXVldWVfY3VzdG9tZXIgY2FsbC5cblxuTGV0IG1lIGNvbnN0cnVjdCB0aGUgcGVuZGluZyByZXNwb25zZSB3aXRoIG9wdGlvbnMuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6Njk2OSwiY29tcGxldGlvbl90b2tlbnMiOjI0OSwidG90YWxfdG9rZW5zIjo3MjE4LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6Njc4NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6MTA5fSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjY3ODQsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MTg1fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
-  recorded_at: Sat, 23 May 2026 13:41:50 GMT
+        eyJpZCI6ImZjMDNlODFiLTg2YWEtNDBjOS1iNDFjLWZlZmIxNzg2N2Y5YSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3Nzk2ODg4MzIsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwicGVuZGluZ1wiLFxuICBcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6IFwiSSBmb3VuZCBtdWx0aXBsZSBtYXRjaGVzIGZvciBKb2huLiBXaGljaCBvbmU/XFxuXFxuMS4gSm9obiBTbWl0aCDigJQgKipDWTdKVioqXFxuMi4gSm9obiBEb2Ug4oCUICoqQ0pXN0oqKlxcbjMuIE5vbmUgb2YgdGhlc2Ug4oCUIGFkZCBhcyBhIG5ldyB3YWxrLWluXCIsXG4gIFwidG9vbF9uYW1lc1wiOiBbXSxcbiAgXCJwcm9tcHRcIjogXCJcIixcbiAgXCJvcHRpb25zXCI6IFtcbiAgICB7XCJsYWJlbFwiOiBcIkpvaG4gU21pdGgg4oCUIENZN0pWXCIsIFwidmFsdWVcIjogXCIxXCJ9LFxuICAgIHtcImxhYmVsXCI6IFwiSm9obiBEb2Ug4oCUIENKVzdKXCIsIFwidmFsdWVcIjogXCIyXCJ9LFxuICAgIHtcImxhYmVsXCI6IFwiQWRkIGFzIG5ldyB3YWxrLWluXCIsIFwidmFsdWVcIjogXCIzXCJ9XG4gIF1cbn0iLCJyZWFzb25pbmdfY29udGVudCI6IlR3byBtYXRjaGVzLiBJIG5lZWQgdG8gZGlzYW1iaWd1YXRlLiBSZXR1cm4gc3RhdHVzIFwicGVuZGluZ1wiIHdpdGggb3B0aW9ucy4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjo3MTQ3LCJjb21wbGV0aW9uX3Rva2VucyI6MTU4LCJ0b3RhbF90b2tlbnMiOjczMDUsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjo2OTEyfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjoxOH0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjo2OTEyLCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjIzNX0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+  recorded_at: Mon, 25 May 2026 06:00:35 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -934,20 +848,19 @@ http_interactions:
         read  — List customers currently waiting in queue with wait times.\n  list_available_providers       —
         read  — List providers who are currently available (not in a session). Returns
         up to 5. Use when no provider is named in a walk-in request.\n  find_active_session            —
-        read  — Return the customer''s active in-session event, if any. Use before
-        finish_session to look up the event_code.\n  count_walk_ins_today           —
-        read  — Count walk-in sessions started today. Returns total + hourly breakdown.\n  count_new_customers_today      —
+        read  — Return the customer''s active session, if any. Use before finish_session
+        to look up the session_code.\n  count_walk_ins_today           — read  — Count
+        walk-in sessions started today. Returns total + hourly breakdown.\n  count_new_customers_today      —
         read  — Count customers created today vs 7-day rolling average. Helps spot
         trends.\n  orders_summary_today           — read  — Today''s order count,
         completion rate, and revenue.\n  create_customer                — auto  —
         Create a new customer.\n  queue_customer                 — auto  — Add a customer
         to the waiting queue. If provider_code is given, queue under that provider''s
         line; otherwise queue in the generic line.\n  start_queued_session           —
-        auto  — Promote a queued (:upcoming) Calendar::Event to :in_session. Use after
-        queue_customer when the chosen provider is available. Returns event_code,
-        order_code, summary.\n  add_item_to_order              — auto  — Add services
-        and/or products to an existing order. Pass the order code (e.g. O-abc123)
-        with at least one of service_codes or product_codes.\n  update_customer                —
+        auto  — Promote a queued (:upcoming) session to :in_session. Use after queue_customer
+        when the chosen provider is available. Returns session_code, order_code, summary.\n  add_item_to_order              —
+        auto  — Add services and/or products to an existing order. Pass the order
+        code (e.g. O-abc123) with at least one of service_codes or product_codes.\n  update_customer                —
         write — Update an existing customer''s fields. ALWAYS confirm with the user.\n  finish_session                 —
         write — Mark an in-progress session as completed and close its order.\n\n##
         What requires confirmation\n\nWrite tools (status \"confirmation\" required
@@ -958,8 +871,8 @@ http_interactions:
         a message are prefixed with #. Strip the # to get the raw code.\nIdentify
         the entity type by the code prefix:\n  C     → customer (e.g. #C9Q3X  → find_customer)\n  P     →
         provider (e.g. #P9N1Q  → find_provider)\n  O     → order    (e.g. #O-XYZ  →
-        add_item_to_order / finish_session)\n  I     → invoice\n  Q     → calendar
-        event (e.g. #Qabc123 → start_queued_session / finish_session)\n  SVC-  → catalog
+        add_item_to_order / finish_session)\n  I     → invoice\n  Q     → session
+        (e.g. #Qabc123 → start_queued_session / finish_session)\n  SVC-  → catalog
         service (e.g. #SVC-HRCT → skip find_service, use code directly)\n  PRD-  →
         catalog product (e.g. #PRD-GEN → skip find_product, use code directly)\n\nNever
         confuse a provider code (P…) for a customer code (C…) or vice versa.\n\n##
@@ -1011,8 +924,8 @@ http_interactions:
         that code verbatim. If find_service returns no\n   match, ask for the correct
         service name (set status \"pending\") before\n   proceeding.\n\n5. Queue check
         — check whether the customer is already queued (list_queue, look\n   for an
-        :upcoming event). If already queued, skip queue_customer and instruct\n   ActorAgent
-        to call only start_queued_session with the existing event_code.\n\n6. Provider
+        :upcoming session). If already queued, skip queue_customer and instruct\n   ActorAgent
+        to call only start_queued_session with the existing session_code.\n\n6. Provider
         busy — if the provider is currently_busy, return status\n   \"confirmation\"
         with the numbered menu in BOTH confirmation_message AND\n   the options field.
         Use markdown bold for the provider code and a numbered\n   list for the menu:\n\n     confirmation_message:
@@ -1031,7 +944,7 @@ http_interactions:
         e.g. \"Starting a Haircut session for\n       Carl (C-AAA1) with Carman (P9N1Q)...\"\n     tool_names:
         [\"queue_customer\", \"start_queued_session\"]\n     prompt: instruction to
         call both tools in order:\n       (1) queue_customer(customer_code, provider_code)            #
-        NO service_codes here\n       (2) start_queued_session(event_code=<event_code
+        NO service_codes here\n       (2) start_queued_session(session_code=<session_code
         from step 1>, provider_code, service_codes)\n\n   queue_customer only accepts
         customer_code and an optional provider_code.\n   Never pass service_codes
         to queue_customer — it will be rejected as an\n   unknown keyword. service_codes
@@ -1074,7 +987,7 @@ http_interactions:
         exactly what to do. Include:\n  - The resolved customer code (C-XYZ)\n  -
         The resolved provider code (P-ABC), or note that any provider is acceptable\n  -
         The resolved service code (SVC-XXX)\n  - The exact tool chain to call and
-        the order to call them\n  - Any event_code already known from the confirmation
+        the order to call them\n  - Any session_code already known from the confirmation
         exchange\n  - The confirmation context (e.g. \"staff confirmed: yes\")\n  -
         `tool_names`: the exact tool names ActorAgent will need (e.g.\n    [\"queue_customer\",
         \"start_queued_session\"] or [\"count_walk_ins_today\"]).\n    Only include
@@ -1105,7 +1018,7 @@ http_interactions:
         \"auto\",\n  \"confirmation_message\": \"Starting a session for Carl (C-AAA1)
         — Haircut with Carman (P9N1Q)...\",\n  \"tool_names\": [\"queue_customer\",
         \"start_queued_session\"],\n  \"prompt\": \"Execute in order:\\n1. queue_customer(customer_code=\\\"C-AAA1\\\",
-        provider_code=\\\"P9N1Q\\\")\\n2. start_queued_session(event_code=<event_code
+        provider_code=\\\"P9N1Q\\\")\\n2. start_queued_session(session_code=<session_code
         from step 1>, provider_code=\\\"P9N1Q\\\", service_codes=[\\\"SVC-HRCT\\\"])\\nqueue_customer
         does NOT accept service_codes. No confirmation needed — auto tools.\"\n}\n\nEXAMPLE
         4 — read-only / report request:\nInput: how many walk-ins today?\nOutput:\n{\n  \"status\":
@@ -1147,30 +1060,20 @@ http_interactions:
         [],\n  \"prompt\": \"\",\n  \"options\": [\n    {\"label\": \"John Smith —
         C-AAA1\",     \"value\": \"1\"},\n    {\"label\": \"John Doe — C-BBB2\",       \"value\":
         \"2\"},\n    {\"label\": \"Add as new walk-in\",      \"value\": \"3\"}\n  ]\n}\n"},{"role":"user","content":"queue
-        John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_xOcyNyIhAGi2l0AEazjP2309","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        staff wants to queue \"John\". Let me first look up John using find_customer
-        to see if there''s an exact match or multiple matches.","reasoning_content":"The
-        staff wants to queue \"John\". Let me first look up John using find_customer
-        to see if there''s an exact match or multiple matches."},{"role":"tool","content":"{:matches=>[{:id=>4047,
-        :code=>\"CY7JV\", :full_name=>\"John Smith\", :phone=>\"+16072542716\", :email=>\"john.smith@kling.test\"},
-        {:id=>4048, :code=>\"CJW7J\", :full_name=>\"John Doe\", :phone=>\"+13158065455\",
-        :email=>\"doe.john@greenfelder.test\"}], :truncated=>false}","tool_call_id":"call_00_xOcyNyIhAGi2l0AEazjP2309"},{"role":"assistant","content":"{\"status\":\"pending\",\"confirmation_message\":\"I
+        John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_6IWqdSyK6dk6cJdZU2gR5950","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        user wants to \"queue John\". This is a queue-only request. I need to look
+        up \"John\" using find_customer first.","reasoning_content":"The user wants
+        to \"queue John\". This is a queue-only request. I need to look up \"John\"
+        using find_customer first."},{"role":"tool","content":"{:matches=>[{:id=>7106,
+        :code=>\"CY7JV\", :full_name=>\"John Smith\", :phone=>\"+16782175631\", :email=>\"smith_john@luettgen-hand.example\"},
+        {:id=>7107, :code=>\"CJW7J\", :full_name=>\"John Doe\", :phone=>\"+14137377068\",
+        :email=>\"doe.john@donnelly.test\"}], :truncated=>false}","tool_call_id":"call_00_6IWqdSyK6dk6cJdZU2gR5950"},{"role":"assistant","content":"{\"status\":\"pending\",\"confirmation_message\":\"I
         found multiple matches for John. Which one?\\n\\n1. John Smith — **CY7JV**\\n2.
         John Doe — **CJW7J**\\n3. None of these — add as a new walk-in\",\"tool_names\":[],\"prompt\":\"\",\"options\":[{\"label\":\"John
         Smith — CY7JV\",\"value\":\"1\"},{\"label\":\"John Doe — CJW7J\",\"value\":\"2\"},{\"label\":\"Add
-        as new walk-in\",\"value\":\"3\"}]}","reasoning":"Two matches for \"John\":
-        John Smith (CY7JV) and John Doe (CJW7J). I need to disambiguate. This is a
-        queue-only request (no session start), so the action will eventually be auto
-        (queue_customer), but first I need to know which John.\n\nI should present
-        options to the staff.\n\nThe request is just \"queue John\" — no provider
-        or service mentioned. So once the customer is identified, it''s a simple queue_customer
-        call.\n\nLet me construct the pending response with options.","reasoning_content":"Two
-        matches for \"John\": John Smith (CY7JV) and John Doe (CJW7J). I need to disambiguate.
-        This is a queue-only request (no session start), so the action will eventually
-        be auto (queue_customer), but first I need to know which John.\n\nI should
-        present options to the staff.\n\nThe request is just \"queue John\" — no provider
-        or service mentioned. So once the customer is identified, it''s a simple queue_customer
-        call.\n\nLet me construct the pending response with options."},{"role":"user","content":"1"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        as new walk-in\",\"value\":\"3\"}]}","reasoning":"Two matches. I need to disambiguate.
+        Return status \"pending\" with options.","reasoning_content":"Two matches.
+        I need to disambiguate. Return status \"pending\" with options."},{"role":"user","content":"1"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
         fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
         up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
@@ -1183,9 +1086,12 @@ http_interactions:
         customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_available_providers","description":"List
         providers who are currently available (not in a session). Returns up to 5.
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
-        the customer''s active in-session event, if any. Use before finish_session
-        to look up the event_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
+        the customer''s active session, if any. Use before finish_session to look
+        up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. C-ABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_object"}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -1209,7 +1115,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sat, 23 May 2026 13:41:52 GMT
+      - Mon, 25 May 2026 06:00:36 GMT
       Server:
       - elb
       Vary:
@@ -1217,7 +1123,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 61886c255c0c0d19463243f98521a597
+      - d1168cb42e89de00a9e1f81fd0a0ce77
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -1225,22 +1131,16 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 0f1b5c9a722055c150d7b22666dacf6a.cloudfront.net (CloudFront)
+      - 1.1 58ac9e7bad94891f4a32cb05366b699e.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - LAX53-P1
+      - SIN3-P2
       X-Amz-Cf-Id:
-      - U8NHAsLRG80cmSAF4rGx4BPbfETmum1prNXQnYisvqPelfRmQ4wM3g==
+      - xRpZq3m-yizBoyP68bikMu8UU9XuFysVtYLePphEJvUqdDJ_EVoIBg==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"c28b09b7-51e6-4ea0-9ac3-eb0b7f9689b9","object":"chat.completion","created":1779543712,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"{\"status\":\"auto\",\"confirmation_message\":\"Queuing
-        John Smith (CY7JV) for the next available provider...\",\"tool_names\":[\"queue_customer\"],\"prompt\":\"Queue
-        customer CY7JV. Call queue_customer(customer_code=\\\"CY7JV\\\"). No provider
-        required.\"}","reasoning_content":"Staff picked option 1, which is John Smith
-        (CY7JV). Now I need to queue John Smith. This is a queue-only request (no
-        session start, no provider mentioned), so queue_customer alone is enough.
-        queue_customer is an auto tool, so I emit status \"auto\" with a brief announcement.\n\nLet
-        me construct the auto response."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":7198,"completion_tokens":135,"total_tokens":7333,"prompt_tokens_details":{"cached_tokens":6912},"completion_tokens_details":{"reasoning_tokens":73},"prompt_cache_hit_tokens":6912,"prompt_cache_miss_tokens":286},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sat, 23 May 2026 13:41:55 GMT
+      string: !binary |-
+        eyJpZCI6IjIwODZkYmRiLTk0MTYtNDA5OC04NjIyLWZjY2EyMGNiZWUwYyIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3Nzk2ODg4MzYsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XCJzdGF0dXNcIjpcImF1dG9cIixcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6XCJRdWV1aW5nIEpvaG4gU21pdGggKENZN0pWKSBmb3IgdGhlIG5leHQgYXZhaWxhYmxlIHByb3ZpZGVyLi4uXCIsXCJ0b29sX25hbWVzXCI6W1wicXVldWVfY3VzdG9tZXJcIl0sXCJwcm9tcHRcIjpcIlF1ZXVlIGN1c3RvbWVyIENZN0pWLiBDYWxsIHF1ZXVlX2N1c3RvbWVyKGN1c3RvbWVyX2NvZGU9XFxcIkNZN0pWXFxcIikuIE5vIHByb3ZpZGVyIG9yIHNlcnZpY2Ugc3BlY2lmaWVkIOKAlCBqdXN0IHF1ZXVlIGluIHRoZSBnZW5lcmljIGxpbmUuXCJ9IiwicmVhc29uaW5nX2NvbnRlbnQiOiJTdGFmZiBwaWNrZWQgb3B0aW9uIDEsIHdoaWNoIGlzIEpvaG4gU21pdGgg4oCUIENZN0pWLiBTbyBjdXN0b21lciBpcyBDWTdKVi4gVGhpcyBpcyBhIHF1ZXVlLW9ubHkgcmVxdWVzdCAoanVzdCBcInF1ZXVlIEpvaG5cIiksIG5vIHNlcnZpY2Ugb3IgcHJvdmlkZXIgbWVudGlvbmVkLiBTbyBJIGp1c3QgbmVlZCB0byBxdWV1ZV9jdXN0b21lciBmb3IgQ1k3SlYuIE5vIGNvbmZpcm1hdGlvbiBuZWVkZWQg4oCUIGl0J3MgYW4gYXV0byB0b29sLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV0sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjcyODUsImNvbXBsZXRpb25fdG9rZW5zIjoxMzQsInRvdGFsX3Rva2VucyI6NzQxOSwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjcwNDB9LCJjb21wbGV0aW9uX3Rva2Vuc19kZXRhaWxzIjp7InJlYXNvbmluZ190b2tlbnMiOjYzfSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjcwNDAsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MjQ1fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
+  recorded_at: Mon, 25 May 2026 06:00:40 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1265,18 +1165,18 @@ http_interactions:
         if your task explicitly says to retry on a specific error, follow those\ninstructions
         exactly once.\n\n## Procedures\n\n### Session start (queue_customer → start_queued_session)\n\nWhen
         your task directs a session start for a new walk-in:\n\nStep 1 — call queue_customer(customer_code,
-        provider_code, service_codes).\n  Success: tool returns `{event_code: \"Qabc123\",
+        provider_code, service_codes).\n  Success: tool returns `{session_code: \"Qabc123\",
         customer_code: \"C-AAA1\", queue_position: N}`.\n  Do NOT narrate yet. Proceed
         to step 2.\n  Failure `already_queued`: narrate position and stop. Do not
-        call start_queued_session.\n\nStep 2 — call start_queued_session(event_code,
-        provider_code, service_codes).\n  Use the event_code from step 1''s return
-        value.\n  Success: tool returns `{event_code: \"E-XYZ\", order_code: \"O-ABC\"}`.
+        call start_queued_session.\n\nStep 2 — call start_queued_session(session_code,
+        provider_code, service_codes).\n  Use the session_code from step 1''s return
+        value.\n  Success: tool returns `{session_code: \"E-XYZ\", order_code: \"O-ABC\"}`.
         Narrate and stop.\n  Failure `provider_busy`: narrate the conflict and stop.\n\n###
         Session start (already queued — start_queued_session only)\n\nWhen your task
-        specifies an existing event_code:\n\nCall start_queued_session(event_code,
+        specifies an existing session_code:\n\nCall start_queued_session(session_code,
         provider_code, service_codes) only. Do not call queue_customer.\n  Success:
         narrate the session start and stop.\n  Failure `not_queued`: narrate the current
-        status and stop.\n\n### Session finish (finish_session)\n\nCall finish_session(event_code).\n  Success:
+        status and stop.\n\n### Session finish (finish_session)\n\nCall finish_session(session_code).\n  Success:
         narrate session close with order code and total. Stop.\n  Failure `not_in_session`:
         narrate the current status and stop.\n\n### Customer create (create_customer)\n\nCall
         create_customer(full_name, phone?, email?).\n  Success: narrate the new customer
@@ -1297,7 +1197,8 @@ http_interactions:
         code and total when a session is closed or an item is added.\n- Keep it under
         3 sentences. Do not restate what the staff already told you.\n- Do not apologize
         or hedge if the action succeeded.\n"},{"role":"user","content":"Queue customer
-        CY7JV. Call queue_customer(customer_code=\"CY7JV\"). No provider required."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        CY7JV. Call queue_customer(customer_code=\"CY7JV\"). No provider or service
+        specified — just queue in the generic line."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
         a customer to the waiting queue. If provider_code is given, queue under that
         provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. C-ABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1319,7 +1220,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 23 May 2026 13:41:57 GMT
+      - Mon, 25 May 2026 06:00:41 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1327,34 +1228,34 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e5512-352f-7430-92ec-db3fa2338248'
+      - '019e5db8-9d9f-78ba-bdbe-ea87c7019b2d'
       X-Kong-Request-Id:
-      - '019e5512-352f-7430-92ec-db3fa2338248'
+      - '019e5db8-9d9f-78ba-bdbe-ea87c7019b2d'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98660'
+      - '95996'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1100'
+      - '1109'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '98'
+      - '95'
       X-Envoy-Upstream-Service-Time:
-      - '282'
+      - '334'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '283'
+      - '334'
       X-Kong-Proxy-Latency:
-      - '11'
+      - '18'
       Set-Cookie:
-      - __cf_bm=yz9Bwpm08v6TlehpkJCpED9SzBHt4mMDwf3PKUg0nvI-1779543717.0546172-1.0.1.1-5DO0LieejIOQib.SHVJqTgjEbTBT134Z44WQMyDV2zk.RfaK9Q11FlbzwtF.iY8dtpAB.wjjaBNH.EHim4PZLRl5PEythLT.4B0WRwU3Pet4Rd1jWvNmWZNtZx95E3fL;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 23
-        May 2026 14:11:57 GMT
-      - _cfuvid=IYUhzRy2aiJ_Zo8ccvtm71IQofhk9fxCi9LQwcsvy9Y-1779543717.0546172-1.0.1.1-xE7RE_FYgjE3.s6_OuMvgOU5zYpy681OL2zq1Oi_bgE;
+      - __cf_bm=R4jEPVaCWkBTtN5zGbVL7cd1IdiEvFsAhezW2B4sdEs-1779688840.453127-1.0.1.1-0K5VKPCCkuFndpCKsnMTcfDBj4jwBNNMDoNJKWt0PxRzZ7EtCaqsm7fXZy7cz0z3S.UCm6CSn.tiShCmWIeFCByimGEQ6xOLlqjL5v_bofx0NsD8F.EIeLVUZW9X_Pcd;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 25
+        May 2026 06:30:41 GMT
+      - _cfuvid=yM3K8xSMojcrjUy_K69iq3hQM8i8l96qikm6jq3XG4Y-1779688840.453127-1.0.1.1-F8I2PqeYSGjYXTAZMU3GzBWXNJJyT28P_dpzs5UaEbI;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -1363,14 +1264,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a0047b279e16d007-HKG
+      - a0125234db06848a-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"cf47ee35e76e474cb6c128f6998032c4","created":1779543717,"model":"mistral-small-latest","usage":{"prompt_tokens":1080,"total_tokens":1100,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"c22weQg6r","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":
+      string: '{"id":"0aa09f3d98c943e58b8f9be7795d11c6","created":1779688840,"model":"mistral-small-latest","usage":{"prompt_tokens":1089,"total_tokens":1109,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"qgNI9b1nL","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":
         \"CY7JV\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 23 May 2026 13:41:57 GMT
+  recorded_at: Mon, 25 May 2026 06:00:40 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1395,18 +1296,18 @@ http_interactions:
         if your task explicitly says to retry on a specific error, follow those\ninstructions
         exactly once.\n\n## Procedures\n\n### Session start (queue_customer → start_queued_session)\n\nWhen
         your task directs a session start for a new walk-in:\n\nStep 1 — call queue_customer(customer_code,
-        provider_code, service_codes).\n  Success: tool returns `{event_code: \"Qabc123\",
+        provider_code, service_codes).\n  Success: tool returns `{session_code: \"Qabc123\",
         customer_code: \"C-AAA1\", queue_position: N}`.\n  Do NOT narrate yet. Proceed
         to step 2.\n  Failure `already_queued`: narrate position and stop. Do not
-        call start_queued_session.\n\nStep 2 — call start_queued_session(event_code,
-        provider_code, service_codes).\n  Use the event_code from step 1''s return
-        value.\n  Success: tool returns `{event_code: \"E-XYZ\", order_code: \"O-ABC\"}`.
+        call start_queued_session.\n\nStep 2 — call start_queued_session(session_code,
+        provider_code, service_codes).\n  Use the session_code from step 1''s return
+        value.\n  Success: tool returns `{session_code: \"E-XYZ\", order_code: \"O-ABC\"}`.
         Narrate and stop.\n  Failure `provider_busy`: narrate the conflict and stop.\n\n###
         Session start (already queued — start_queued_session only)\n\nWhen your task
-        specifies an existing event_code:\n\nCall start_queued_session(event_code,
+        specifies an existing session_code:\n\nCall start_queued_session(session_code,
         provider_code, service_codes) only. Do not call queue_customer.\n  Success:
         narrate the session start and stop.\n  Failure `not_queued`: narrate the current
-        status and stop.\n\n### Session finish (finish_session)\n\nCall finish_session(event_code).\n  Success:
+        status and stop.\n\n### Session finish (finish_session)\n\nCall finish_session(session_code).\n  Success:
         narrate session close with order code and total. Stop.\n  Failure `not_in_session`:
         narrate the current status and stop.\n\n### Customer create (create_customer)\n\nCall
         create_customer(full_name, phone?, email?).\n  Success: narrate the new customer
@@ -1427,9 +1328,10 @@ http_interactions:
         code and total when a session is closed or an item is added.\n- Keep it under
         3 sentences. Do not restate what the staff already told you.\n- Do not apologize
         or hedge if the action succeeded.\n"},{"role":"user","content":"Queue customer
-        CY7JV. Call queue_customer(customer_code=\"CY7JV\"). No provider required."},{"role":"assistant","content":"","tool_calls":[{"id":"c22weQg6r","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":\"CY7JV\"}"}}]},{"role":"tool","content":"{:event_code=>\"Q6XZ3\",
+        CY7JV. Call queue_customer(customer_code=\"CY7JV\"). No provider or service
+        specified — just queue in the generic line."},{"role":"assistant","content":"","tool_calls":[{"id":"qgNI9b1nL","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":\"CY7JV\"}"}}]},{"role":"tool","content":"{:session_code=>\"QPXlK\",
         :customer_code=>\"CY7JV\", :queue_position=>1, :summary=>\"John Smith queued
-        at position 1\"}","tool_call_id":"c22weQg6r"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        at position 1\"}","tool_call_id":"qgNI9b1nL"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
         a customer to the waiting queue. If provider_code is given, queue under that
         provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. C-ABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1451,7 +1353,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 23 May 2026 13:41:58 GMT
+      - Mon, 25 May 2026 06:00:42 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1459,48 +1361,49 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e5512-38a9-75a4-b59b-0fdc6c8def3f'
+      - '019e5db8-a17a-7b23-9eef-4ae6daa3782b'
       X-Kong-Request-Id:
-      - '019e5512-38a9-75a4-b59b-0fdc6c8def3f'
+      - '019e5db8-a17a-7b23-9eef-4ae6daa3782b'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98549'
+      - '94904'
       X-Ratelimit-Tokens-Query-Cost:
-      - '111'
+      - '1182'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '97'
+      - '94'
       X-Envoy-Upstream-Service-Time:
-      - '741'
+      - '379'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '741'
+      - '380'
       X-Kong-Proxy-Latency:
-      - '15'
-      Cf-Cache-Status:
-      - DYNAMIC
+      - '9'
       Set-Cookie:
-      - __cf_bm=CAJuZ51cGoCO_lHxqBqNxb.tW_73oaNB2DzASWL4RvY-1779543717.9205139-1.0.1.1-Yo3As_n3hPrjdczBnP.x833jVFGsc.Qu5Zq79z4gJuq0Ww__yW9894hbqc0GDBBjcjJEL5_RynFJMdPdCjJ1APaTn2ZU77cCCyAY_tRyTPO5nTMy3Vzc6xt_VmgR_x6T;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 23
-        May 2026 14:11:58 GMT
-      - _cfuvid=2qMypuvB9lfp3OyTTClBlJrOTZ.NjGS7Bq07f3bXkuY-1779543717.9205139-1.0.1.1-fv_G07Xeghj7.cp2S0AWD8aAjBcFLmxyrxssGcDBYzE;
+      - __cf_bm=cik36gWcbboiDkVJHU278V3A5fSa.r0EGifEZzEv8g8-1779688841.4388556-1.0.1.1-2vYLbLJW0mILMxNY0zI5r9lsrZybmzvhkBGVfA7h69WLF0spF7um8_8tVb0pa9kTjRr127gL2Cqlk8DYnSXlup_XS5GpwUsNx6luzPYeY31KRQqyVs6.IqvKRnVleeKa;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 25
+        May 2026 06:30:42 GMT
+      - _cfuvid=y9B7bjhULbIdbBdOOkUy3CJ03_4CL8wbYS_mk0D3pZA-1779688841.4388556-1.0.1.1-ylxrDZHAw0Q8px72_P2DXPPMkDdUAMsycTYxUSfK5NU;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a0047b2cffb3de84-HKG
+      - a012523afdad84af-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"071fec61fcbc4269a554427bec2d9413","created":1779543718,"model":"mistral-small-latest","usage":{"prompt_tokens":1143,"total_tokens":1167,"completion_tokens":24,"prompt_tokens_details":{"cached_tokens":1056}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
-        CY7JV has been queued successfully at position 1 (event code Q6XZ3)."}}]}'
-  recorded_at: Sat, 23 May 2026 13:41:58 GMT
+      string: '{"id":"9c7b1a4349364976af77f6525fe249b0","created":1779688841,"model":"mistral-small-latest","usage":{"prompt_tokens":1152,"total_tokens":1182,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"John
+        Smith (CY7JV) is now queued at position 1 in the generic line with session
+        code QPXlK."}}]}'
+  recorded_at: Mon, 25 May 2026 06:00:42 GMT
 recorded_with: VCR 6.3.1
