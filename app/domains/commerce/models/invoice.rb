@@ -94,6 +94,8 @@ module Commerce
     # When Payment#sync_invoice_payment_status! transitions the invoice to :paid, this fires.
     after_update :on_paid, if: [:saved_change_to_status?, :paid?]
 
+    scope :today, -> { where(created_at: Date.today.all_day) }
+
     def customer_invoice?
       inbound? && recipient.is_a?(Customer::Record)
     end

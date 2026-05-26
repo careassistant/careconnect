@@ -8,6 +8,10 @@ module Api
     # transaction block and can be rescued here in the action.
     TenderedInsufficientError = Class.new(StandardError)
 
+    def index
+      render json: paid_invoices.map(&:to_string_hash_chat)
+    end
+
     def show
       invoice = Commerce::Invoice.find_by_hashid(params[:id])
       render json: invoice.to_string_hash_chat
@@ -36,6 +40,20 @@ module Api
     end
 
     private
+
+    def paid_inbound_invoices
+      invoice_query = Commerce::Invoice.inbound.paid.today
+      if params[:ids].present?
+        hashids = params[:ids].split(",")
+        begin
+          Array(invoice_query.find_by_hashid(hashids, skip_invalid: true))
+        rescue ActiveRecord::RecordNotFound
+          Commerce::Invoice.none
+        end
+      else
+        invoice_query
+      end
+    end
 
     def multi_order_missing_recipient?(order_ids)
       order_ids.size > 1 && invoice_params[:recipient_name].blank?
