@@ -179,4 +179,58 @@ RSpec.describe "Api::InvoicesController", type: :request do
       end
     end
   end
+
+  describe "GET /api/invoices" do
+    let(:customer) { create(:customer_record) }
+
+    def paid_invoice(created_at:)
+      sign_in account
+      order = create(:commerce_order, :checking_out, :with_service_item, customer: customer)
+      post "/api/invoices", params: {
+        order_ids: [order.hashid],
+        payment: { method: "cash", tendered_cents: order.reload.total_cents + 100 }
+      }
+      Commerce::Invoice.last.tap { |i| i.update_column(:created_at, created_at) }
+    end
+
+    it "returns paid inbound invoices within the default period (week), newest first" do
+      paid_invoice(created_at: 3.days.ago)
+      paid_invoice(created_at: 10.days.ago) # outside week window
+
+      sign_in account
+      get "/api/invoices"
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body
+      expect(body.size).to eq(1)
+      expect(body.first).to include("receipt_number", "total", "created_at")
+    end
+
+    it "respects the period param" do
+      paid_invoice(created_at: 8.days.ago)
+
+      sign_in account
+      get "/api/invoices", params: { period: "two_weeks" }
+
+      expect(response.parsed_body.size).to eq(1)
+    end
+
+    it "paginates with the before cursor" do
+      inv1 = paid_invoice(created_at: 1.day.ago)
+      inv2 = paid_invoice(created_at: 2.days.ago)
+
+      sign_in account
+      get "/api/invoices", params: { period: "week", per_page: "1" }
+      first_page = response.parsed_body
+      expect(first_page.size).to eq(1)
+      expect(first_page.first["receipt_number"]).to eq(inv1.receipt_number)
+
+      sign_in account
+      get "/api/invoices", params: {
+        period: "week", per_page: "1", before: first_page.first["created_at"]
+      }
+      second_page = response.parsed_body
+      expect(second_page.first["receipt_number"]).to eq(inv2.receipt_number)
+    end
+  end
 end

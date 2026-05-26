@@ -9,7 +9,30 @@ module Api
     TenderedInsufficientError = Class.new(StandardError)
 
     def index
-      render json: paid_invoices.map(&:to_string_hash_chat)
+      since = case params[:period]
+              when "two_weeks" then 14.days.ago
+              when "month" then 30.days.ago
+              when "quarter" then 90.days.ago
+              else 7.days.ago
+              end
+
+      per_page = params[:per_page].present? ? params[:per_page].to_i.clamp(1, 50) : 10
+
+      scope = Commerce::Invoice.inbound.paid
+        .where(created_at: since..Time.current)
+        .order(created_at: :desc)
+        .limit(per_page)
+
+      if params[:before].present?
+        cursor = begin
+          Time.zone.parse(params[:before])
+        rescue ArgumentError
+          nil
+        end
+        scope  = scope.where(created_at: ...cursor) if cursor
+      end
+
+      render json: scope.map { |i| i.to_string_hash_chat.merge("created_at" => i.created_at.iso8601) }
     end
 
     def show
@@ -44,20 +67,6 @@ module Api
     end
 
     private
-
-    def paid_inbound_invoices
-      invoice_query = Commerce::Invoice.inbound.paid.today
-      if params[:ids].present?
-        hashids = params[:ids].split(",")
-        begin
-          Array(invoice_query.find_by_hashid(hashids, skip_invalid: true))
-        rescue ActiveRecord::RecordNotFound
-          Commerce::Invoice.none
-        end
-      else
-        invoice_query
-      end
-    end
 
     def multi_order_missing_recipient?(order_ids)
       order_ids.size > 1 && invoice_params[:recipient_name].blank?

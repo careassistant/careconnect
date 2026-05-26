@@ -6,6 +6,7 @@ import { Logo } from "@/layouts/Logo";
 import { Providers } from "@/providers";
 
 import { ChatPage } from "@/pages/ChatPage";
+import { DashboardPage } from "@/pages/DashboardPage";
 import { OrderPaymentPanel } from "@/features/Chat/OrderPaymentPanel";
 import { InvoicePanel } from "@/features/Chat/InvoicePanel";
 import { OrderCheckoutPanel } from "@/features/Chat/OrderCheckoutPanel";
@@ -46,7 +47,7 @@ export default function App() {
           />
           <Route path="invoice/:invoiceId" element={<InvoicePanel />} />
         </Route>
-        <Route path="/dashboards" element={<div>Dashboard</div>} />
+        <Route path="/dashboards" element={<DashboardPage />} />
         <Route path="/staff/*" element={<div>Staff</div>} />
         <Route path="/customers/*" element={<div>Customers</div>} />
         <Route path="/catalogs/*" element={<div>Catalogs</div>} />
