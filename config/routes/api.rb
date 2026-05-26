@@ -12,4 +12,8 @@ namespace :api do
   resources :invoices, only: [:index, :create, :show] do
     collection { get :summary }
   end
+
+  resources :sessions, only: [] do
+    collection { get :summary }
+  end
 end

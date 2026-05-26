@@ -6,6 +6,7 @@ module Calendar
     include VectorEmbedding
     include PublicActivity::Common
     include HashID
+    include EventSummarizable
 
     audited except: %i[embedding]
 
