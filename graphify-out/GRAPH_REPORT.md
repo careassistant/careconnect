@@ -1,16 +1,16 @@
 # Graph Report - care_connect  (2026-05-26)
 
 ## Corpus Check
-- 639 files · ~547,568 words
+- 643 files · ~548,187 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3452 nodes · 4251 edges · 410 communities detected
-- Extraction: 74% EXTRACTED · 25% INFERRED · 0% AMBIGUOUS · INFERRED: 1084 edges (avg confidence: 0.83)
+- 3470 nodes · 4273 edges · 425 communities detected
+- Extraction: 75% EXTRACTED · 25% INFERRED · 0% AMBIGUOUS · INFERRED: 1084 edges (avg confidence: 0.83)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `70b96324`
+- Built from commit: `77791384`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -140,11 +140,11 @@
 - [[_COMMUNITY_Community 123|Community 123]]
 - [[_COMMUNITY_Community 124|Community 124]]
 - [[_COMMUNITY_Community 125|Community 125]]
+- [[_COMMUNITY_Community 126|Community 126]]
+- [[_COMMUNITY_Community 127|Community 127]]
 - [[_COMMUNITY_Community 128|Community 128]]
 - [[_COMMUNITY_Community 129|Community 129]]
 - [[_COMMUNITY_Community 130|Community 130]]
-- [[_COMMUNITY_Community 131|Community 131]]
-- [[_COMMUNITY_Community 132|Community 132]]
 - [[_COMMUNITY_Community 133|Community 133]]
 - [[_COMMUNITY_Community 134|Community 134]]
 - [[_COMMUNITY_Community 135|Community 135]]
@@ -162,7 +162,7 @@
 - [[_COMMUNITY_Community 147|Community 147]]
 - [[_COMMUNITY_Community 148|Community 148]]
 - [[_COMMUNITY_Community 149|Community 149]]
-- [[_COMMUNITY_Community 151|Community 151]]
+- [[_COMMUNITY_Community 150|Community 150]]
 - [[_COMMUNITY_Community 152|Community 152]]
 - [[_COMMUNITY_Community 153|Community 153]]
 - [[_COMMUNITY_Community 154|Community 154]]
@@ -177,11 +177,11 @@
 - [[_COMMUNITY_Community 163|Community 163]]
 - [[_COMMUNITY_Community 164|Community 164]]
 - [[_COMMUNITY_Community 165|Community 165]]
-- [[_COMMUNITY_Community 171|Community 171]]
-- [[_COMMUNITY_Community 172|Community 172]]
-- [[_COMMUNITY_Community 173|Community 173]]
-- [[_COMMUNITY_Community 174|Community 174]]
-- [[_COMMUNITY_Community 175|Community 175]]
+- [[_COMMUNITY_Community 166|Community 166]]
+- [[_COMMUNITY_Community 167|Community 167]]
+- [[_COMMUNITY_Community 168|Community 168]]
+- [[_COMMUNITY_Community 169|Community 169]]
+- [[_COMMUNITY_Community 170|Community 170]]
 - [[_COMMUNITY_Community 176|Community 176]]
 - [[_COMMUNITY_Community 177|Community 177]]
 - [[_COMMUNITY_Community 178|Community 178]]
@@ -191,40 +191,41 @@
 - [[_COMMUNITY_Community 182|Community 182]]
 - [[_COMMUNITY_Community 183|Community 183]]
 - [[_COMMUNITY_Community 184|Community 184]]
+- [[_COMMUNITY_Community 185|Community 185]]
 - [[_COMMUNITY_Community 186|Community 186]]
 - [[_COMMUNITY_Community 187|Community 187]]
+- [[_COMMUNITY_Community 188|Community 188]]
+- [[_COMMUNITY_Community 189|Community 189]]
+- [[_COMMUNITY_Community 191|Community 191]]
 - [[_COMMUNITY_Community 192|Community 192]]
-- [[_COMMUNITY_Community 193|Community 193]]
-- [[_COMMUNITY_Community 194|Community 194]]
 - [[_COMMUNITY_Community 197|Community 197]]
 - [[_COMMUNITY_Community 198|Community 198]]
 - [[_COMMUNITY_Community 199|Community 199]]
 - [[_COMMUNITY_Community 200|Community 200]]
 - [[_COMMUNITY_Community 201|Community 201]]
 - [[_COMMUNITY_Community 202|Community 202]]
-- [[_COMMUNITY_Community 203|Community 203]]
 - [[_COMMUNITY_Community 204|Community 204]]
+- [[_COMMUNITY_Community 205|Community 205]]
 - [[_COMMUNITY_Community 206|Community 206]]
-- [[_COMMUNITY_Community 207|Community 207]]
-- [[_COMMUNITY_Community 208|Community 208]]
 - [[_COMMUNITY_Community 209|Community 209]]
 - [[_COMMUNITY_Community 210|Community 210]]
+- [[_COMMUNITY_Community 211|Community 211]]
 - [[_COMMUNITY_Community 212|Community 212]]
 - [[_COMMUNITY_Community 213|Community 213]]
 - [[_COMMUNITY_Community 214|Community 214]]
 - [[_COMMUNITY_Community 215|Community 215]]
 - [[_COMMUNITY_Community 216|Community 216]]
-- [[_COMMUNITY_Community 217|Community 217]]
 - [[_COMMUNITY_Community 218|Community 218]]
 - [[_COMMUNITY_Community 219|Community 219]]
 - [[_COMMUNITY_Community 220|Community 220]]
+- [[_COMMUNITY_Community 221|Community 221]]
 - [[_COMMUNITY_Community 222|Community 222]]
 - [[_COMMUNITY_Community 223|Community 223]]
 - [[_COMMUNITY_Community 224|Community 224]]
 - [[_COMMUNITY_Community 225|Community 225]]
 - [[_COMMUNITY_Community 226|Community 226]]
-- [[_COMMUNITY_Community 227|Community 227]]
 - [[_COMMUNITY_Community 228|Community 228]]
+- [[_COMMUNITY_Community 229|Community 229]]
 - [[_COMMUNITY_Community 230|Community 230]]
 - [[_COMMUNITY_Community 231|Community 231]]
 - [[_COMMUNITY_Community 232|Community 232]]
@@ -240,8 +241,6 @@
 - [[_COMMUNITY_Community 242|Community 242]]
 - [[_COMMUNITY_Community 243|Community 243]]
 - [[_COMMUNITY_Community 244|Community 244]]
-- [[_COMMUNITY_Community 245|Community 245]]
-- [[_COMMUNITY_Community 246|Community 246]]
 - [[_COMMUNITY_Community 247|Community 247]]
 - [[_COMMUNITY_Community 248|Community 248]]
 - [[_COMMUNITY_Community 249|Community 249]]
@@ -271,6 +270,7 @@
 - [[_COMMUNITY_Community 273|Community 273]]
 - [[_COMMUNITY_Community 274|Community 274]]
 - [[_COMMUNITY_Community 275|Community 275]]
+- [[_COMMUNITY_Community 276|Community 276]]
 - [[_COMMUNITY_Community 277|Community 277]]
 - [[_COMMUNITY_Community 278|Community 278]]
 - [[_COMMUNITY_Community 279|Community 279]]
@@ -280,7 +280,6 @@
 - [[_COMMUNITY_Community 283|Community 283]]
 - [[_COMMUNITY_Community 284|Community 284]]
 - [[_COMMUNITY_Community 285|Community 285]]
-- [[_COMMUNITY_Community 286|Community 286]]
 - [[_COMMUNITY_Community 287|Community 287]]
 - [[_COMMUNITY_Community 288|Community 288]]
 - [[_COMMUNITY_Community 289|Community 289]]
@@ -293,33 +292,40 @@
 - [[_COMMUNITY_Community 296|Community 296]]
 - [[_COMMUNITY_Community 297|Community 297]]
 - [[_COMMUNITY_Community 298|Community 298]]
+- [[_COMMUNITY_Community 299|Community 299]]
 - [[_COMMUNITY_Community 300|Community 300]]
 - [[_COMMUNITY_Community 301|Community 301]]
 - [[_COMMUNITY_Community 302|Community 302]]
 - [[_COMMUNITY_Community 303|Community 303]]
-- [[_COMMUNITY_Community 338|Community 338]]
-- [[_COMMUNITY_Community 339|Community 339]]
-- [[_COMMUNITY_Community 341|Community 341]]
-- [[_COMMUNITY_Community 342|Community 342]]
-- [[_COMMUNITY_Community 343|Community 343]]
-- [[_COMMUNITY_Community 344|Community 344]]
-- [[_COMMUNITY_Community 345|Community 345]]
-- [[_COMMUNITY_Community 346|Community 346]]
-- [[_COMMUNITY_Community 347|Community 347]]
-- [[_COMMUNITY_Community 348|Community 348]]
-- [[_COMMUNITY_Community 349|Community 349]]
-- [[_COMMUNITY_Community 352|Community 352]]
-- [[_COMMUNITY_Community 353|Community 353]]
+- [[_COMMUNITY_Community 304|Community 304]]
+- [[_COMMUNITY_Community 305|Community 305]]
+- [[_COMMUNITY_Community 306|Community 306]]
+- [[_COMMUNITY_Community 307|Community 307]]
+- [[_COMMUNITY_Community 308|Community 308]]
+- [[_COMMUNITY_Community 309|Community 309]]
+- [[_COMMUNITY_Community 310|Community 310]]
+- [[_COMMUNITY_Community 311|Community 311]]
+- [[_COMMUNITY_Community 312|Community 312]]
+- [[_COMMUNITY_Community 313|Community 313]]
+- [[_COMMUNITY_Community 314|Community 314]]
+- [[_COMMUNITY_Community 316|Community 316]]
+- [[_COMMUNITY_Community 317|Community 317]]
+- [[_COMMUNITY_Community 318|Community 318]]
+- [[_COMMUNITY_Community 319|Community 319]]
 - [[_COMMUNITY_Community 354|Community 354]]
 - [[_COMMUNITY_Community 355|Community 355]]
-- [[_COMMUNITY_Community 356|Community 356]]
 - [[_COMMUNITY_Community 357|Community 357]]
 - [[_COMMUNITY_Community 358|Community 358]]
 - [[_COMMUNITY_Community 359|Community 359]]
 - [[_COMMUNITY_Community 360|Community 360]]
 - [[_COMMUNITY_Community 361|Community 361]]
 - [[_COMMUNITY_Community 362|Community 362]]
+- [[_COMMUNITY_Community 363|Community 363]]
+- [[_COMMUNITY_Community 364|Community 364]]
 - [[_COMMUNITY_Community 365|Community 365]]
+- [[_COMMUNITY_Community 368|Community 368]]
+- [[_COMMUNITY_Community 369|Community 369]]
+- [[_COMMUNITY_Community 370|Community 370]]
 - [[_COMMUNITY_Community 371|Community 371]]
 - [[_COMMUNITY_Community 372|Community 372]]
 - [[_COMMUNITY_Community 373|Community 373]]
@@ -328,12 +334,7 @@
 - [[_COMMUNITY_Community 376|Community 376]]
 - [[_COMMUNITY_Community 377|Community 377]]
 - [[_COMMUNITY_Community 378|Community 378]]
-- [[_COMMUNITY_Community 379|Community 379]]
-- [[_COMMUNITY_Community 380|Community 380]]
-- [[_COMMUNITY_Community 383|Community 383]]
-- [[_COMMUNITY_Community 384|Community 384]]
-- [[_COMMUNITY_Community 385|Community 385]]
-- [[_COMMUNITY_Community 386|Community 386]]
+- [[_COMMUNITY_Community 381|Community 381]]
 - [[_COMMUNITY_Community 387|Community 387]]
 - [[_COMMUNITY_Community 388|Community 388]]
 - [[_COMMUNITY_Community 389|Community 389]]
@@ -344,8 +345,6 @@
 - [[_COMMUNITY_Community 394|Community 394]]
 - [[_COMMUNITY_Community 395|Community 395]]
 - [[_COMMUNITY_Community 396|Community 396]]
-- [[_COMMUNITY_Community 397|Community 397]]
-- [[_COMMUNITY_Community 398|Community 398]]
 - [[_COMMUNITY_Community 399|Community 399]]
 - [[_COMMUNITY_Community 400|Community 400]]
 - [[_COMMUNITY_Community 401|Community 401]]
@@ -370,23 +369,22 @@
 - [[_COMMUNITY_Community 420|Community 420]]
 - [[_COMMUNITY_Community 421|Community 421]]
 - [[_COMMUNITY_Community 422|Community 422]]
-- [[_COMMUNITY_Community 660|Community 660]]
-- [[_COMMUNITY_Community 661|Community 661]]
-- [[_COMMUNITY_Community 662|Community 662]]
-- [[_COMMUNITY_Community 663|Community 663]]
-- [[_COMMUNITY_Community 664|Community 664]]
-- [[_COMMUNITY_Community 665|Community 665]]
-- [[_COMMUNITY_Community 666|Community 666]]
-- [[_COMMUNITY_Community 667|Community 667]]
-- [[_COMMUNITY_Community 668|Community 668]]
-- [[_COMMUNITY_Community 669|Community 669]]
-- [[_COMMUNITY_Community 670|Community 670]]
-- [[_COMMUNITY_Community 671|Community 671]]
-- [[_COMMUNITY_Community 672|Community 672]]
-- [[_COMMUNITY_Community 673|Community 673]]
-- [[_COMMUNITY_Community 674|Community 674]]
-- [[_COMMUNITY_Community 675|Community 675]]
-- [[_COMMUNITY_Community 676|Community 676]]
+- [[_COMMUNITY_Community 423|Community 423]]
+- [[_COMMUNITY_Community 424|Community 424]]
+- [[_COMMUNITY_Community 425|Community 425]]
+- [[_COMMUNITY_Community 426|Community 426]]
+- [[_COMMUNITY_Community 427|Community 427]]
+- [[_COMMUNITY_Community 428|Community 428]]
+- [[_COMMUNITY_Community 429|Community 429]]
+- [[_COMMUNITY_Community 430|Community 430]]
+- [[_COMMUNITY_Community 431|Community 431]]
+- [[_COMMUNITY_Community 432|Community 432]]
+- [[_COMMUNITY_Community 433|Community 433]]
+- [[_COMMUNITY_Community 434|Community 434]]
+- [[_COMMUNITY_Community 435|Community 435]]
+- [[_COMMUNITY_Community 436|Community 436]]
+- [[_COMMUNITY_Community 437|Community 437]]
+- [[_COMMUNITY_Community 438|Community 438]]
 - [[_COMMUNITY_Community 677|Community 677]]
 - [[_COMMUNITY_Community 678|Community 678]]
 - [[_COMMUNITY_Community 679|Community 679]]
@@ -425,6 +423,23 @@
 - [[_COMMUNITY_Community 712|Community 712]]
 - [[_COMMUNITY_Community 713|Community 713]]
 - [[_COMMUNITY_Community 714|Community 714]]
+- [[_COMMUNITY_Community 715|Community 715]]
+- [[_COMMUNITY_Community 716|Community 716]]
+- [[_COMMUNITY_Community 717|Community 717]]
+- [[_COMMUNITY_Community 718|Community 718]]
+- [[_COMMUNITY_Community 719|Community 719]]
+- [[_COMMUNITY_Community 720|Community 720]]
+- [[_COMMUNITY_Community 721|Community 721]]
+- [[_COMMUNITY_Community 722|Community 722]]
+- [[_COMMUNITY_Community 723|Community 723]]
+- [[_COMMUNITY_Community 724|Community 724]]
+- [[_COMMUNITY_Community 725|Community 725]]
+- [[_COMMUNITY_Community 726|Community 726]]
+- [[_COMMUNITY_Community 727|Community 727]]
+- [[_COMMUNITY_Community 728|Community 728]]
+- [[_COMMUNITY_Community 729|Community 729]]
+- [[_COMMUNITY_Community 730|Community 730]]
+- [[_COMMUNITY_Community 731|Community 731]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `Map()` - 62 edges
@@ -439,8 +454,6 @@
 10. `Commerce::Invoice` - 26 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Patient::Account` --semantically_similar_to--> `Practitioner::Account`  [INFERRED] [semantically similar]
-  spec/factories/patient/accounts_factory.rb → app/domains/_practitioner/models/practitioner/account.rb
 - `Assistant::IntentRouter` --shares_data_with--> `Assistant::ChatAI`  [INFERRED]
   docs/prd/moe_intent_routing.md → app/domains/assistant/ai_agents/assistant/chat_ai.rb
 - `Assistant::ChatAI` --calls--> `Assistant::PlannerTool`  [INFERRED]
@@ -449,6 +462,8 @@
   spec/cassettes/assistant/chat_ai/when_conversing_with_deepseek_ai/behaves_like_chat_ai_conversations/add_product/services_to_order/add_a_service_to_order.yml → app/domains/assistant/ai_agents/assistant/chat_ai.rb
 - `chat_ai_conversations shared examples` --references--> `Assistant::ChatAI`  [INFERRED]
   spec/cassettes/assistant/chat_ai/when_conversing_with_deepseek_ai/behaves_like_chat_ai_conversations/add_product/services_to_order/add_a_service_to_order.yml → app/domains/assistant/ai_agents/assistant/chat_ai.rb
+- `VCR cassette: processes queued messages` --references--> `Assistant::ChatAI`  [INFERRED]
+  spec/cassettes/conversation/record/_chat_/processes_queued_messages_and_prints_the_last_assistant_message.yml → app/domains/assistant/ai_agents/assistant/chat_ai.rb
 
 ## Hyperedges (group relationships)
 - **Devise account authentication controllers** — confirmations_controller_confirmationscontroller, omniauth_callbacks_controller_omniauthcallbackscontroller, registrations_controller_registrationscontroller, sessions_controller_sessionscontroller, unlocks_controller_unlockscontroller [INFERRED 0.95]
@@ -536,7 +551,7 @@
 - **LLM chat conversation test harness** — llm_chat_module, chat_ai_conversations_shared_examples, spec_support_vcr [INFERRED 0.85]
 - **Messenger webhook processing pipeline** — webhooks_messenger_assistant_controller_spec, message_deliveries_job, messenger_assistant_facebook_page [INFERRED 0.85]
 
-## Communities (715 total, 266 thin omitted)
+## Communities (732 total, 279 thin omitted)
 
 ### Community 1 - "Community 1"
 Cohesion: 0.06
@@ -564,343 +579,327 @@ Nodes (18): Avatar(), TouchTarget(), Dropdown(), DropdownButton(), DropdownDivid
 
 ### Community 7 - "Community 7"
 Cohesion: 0.09
-Nodes (38): Assistant::SendAvailableProvidersJob, Assistant::SendAvailableProvidersJob spec, Assistant::SendBookingsTodayJob, Assistant::SendBookingsTodayJob spec, Assistant::SendCustomersTodayJob, Assistant::SendCustomersTodayJob spec, Assistant::SendOrdersTodayJob, Assistant::SendOrdersTodayJob spec (+30 more)
+Nodes (36): Calendar::Attendee, Calendar::Attendee spec, Calendar::ChatAgent::Tools::StartSession, Calendar::ChatAgent::Tools::WaitingList, Calendar::Event, Calendar::Event spec, Calendar::Schedule, Calendar::Schedule spec (+28 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.07
 Nodes (8): SendBookingsTodayJob, Record, active_booking(), booked_today(), query_customers_today(), table_name_prefix(), Record, FindProvider
 
 ### Community 9 - "Community 9"
-Cohesion: 0.11
-Nodes (32): Api::Orders::LineItemsController spec, DeepSeek cassette: add or remove product to order, Commerce::ChatAgent, Commerce::ChatAgent::Tools::FinalizeCheckout, Commerce::ChatAgent::Tools (concern), Commerce::ChatAgent::Tools spec, Commerce::ChatAgent::Tools::VoidLineItem, Commerce::ChatAgent::Tools::VoidOrder (+24 more)
-
-### Community 10 - "Community 10"
 Cohesion: 0.14
 Nodes (31): VCR Cassette — DeepSeek queue customer to pro with similar name, VCR Cassette — DeepSeek start session for new walk-in customer, VCR Cassette — DeepSeek start session for two similar names, VCR Cassette — DeepSeek start session for waiting customer, VCR Cassette — DeepSeek update existing customer, VCR Cassette — DeepSeek updating pro (skipped >500KB), VCR Cassette — Mistral add or remove product to order, VCR Cassette — Mistral add product to order (+23 more)
 
+### Community 10 - "Community 10"
+Cohesion: 0.12
+Nodes (15): useCareApp(), OrderCheckoutPanel(), OrderPaymentPanel(), OrdersPanel(), ProvidersPanel(), ProviderList(), QueuePanel(), ContextSeeder() (+7 more)
+
 ### Community 11 - "Community 11"
-Cohesion: 0.09
-Nodes (30): Commerce::Cashier, Commerce::Cashier spec, Commerce::Commission, Commerce::CommissionPayout, Commerce::Commission spec, Commerce::CommissionPayout, Commerce::CommissionPayout spec, Commerce::FinalizeOrderJob (+22 more)
+Cohesion: 0.1
+Nodes (28): Commerce::Cashier, Commerce::Cashier spec, Commerce::Commission, Commerce::CommissionPayout, Commerce::Commission spec, Commerce::CommissionPayout, Commerce::CommissionPayout spec, Commerce::Invoice (+20 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.09
-Nodes (3): Commission, CommissionPayout, Invoice
+Cohesion: 0.15
+Nodes (26): Assistant::ChatAI::Tools, Assistant::ChatChannel, Assistant::ExecutionPlan, Assistant::IntentRouter, Assistant::PlanBuilder, Assistant::PlanExecutor, Assistant::PlanExecutorJob, Assistant::PlannerTool (+18 more)
 
 ### Community 13 - "Community 13"
-Cohesion: 0.14
-Nodes (13): CareAppProvider(), useCareApp(), OrdersPanel(), ProvidersPanel(), QueuePanel(), ContextSeeder(), ContextSpy(), LocationProbe() (+5 more)
+Cohesion: 0.09
+Nodes (8): AutocompleteProvider(), useAutocompleteSuggestions(), AIAvatar(), AIMessage(), DataTable(), MessageTime(), UserAvatar(), UserMessage()
 
 ### Community 14 - "Community 14"
-Cohesion: 0.09
-Nodes (8): AppSidebarLayout(), useSidebarCollapse(), Logo(), ChatPage(), CashRegisterIcon(), RightRail(), QueueIcon(), RailIcon()
-
-### Community 15 - "Community 15"
-Cohesion: 0.11
-Nodes (10): BentoCard(), Container(), Footer(), Keyboard(), LogoCloud(), Screenshot(), Testimonials(), Heading() (+2 more)
-
-### Community 16 - "Community 16"
 Cohesion: 0.13
 Nodes (25): Assistant::AIModel, Calendar Domain Architecture, Calendar Event State Machine, Polymorphic Ownership Pattern, Supervisor-Sub-Agent Architecture, Walk-in Queue System, Calendar::ChatAgent::Tools::Base, Assistant::BaseJob (+17 more)
 
-### Community 17 - "Community 17"
-Cohesion: 0.09
-Nodes (7): AutocompleteProvider(), AIAvatar(), AIMessage(), DataTable(), MessageTime(), UserAvatar(), UserMessage()
+### Community 15 - "Community 15"
+Cohesion: 0.11
+Nodes (25): Avatar, AvatarButton, Badge, BadgeButton, Blog RSS feed GET handler, BlogPost detail page, Button, TouchTarget (+17 more)
 
-### Community 18 - "Community 18"
+### Community 16 - "Community 16"
 Cohesion: 0.11
 Nodes (24): AnalyticsPanel, AnalyticsPanel tests, AppSidebar, AppSidebarLayout, CancelOrderModal, Catalyst Link Adapter, Custom Catalyst Popover, Catalyst UI kit (+16 more)
 
-### Community 19 - "Community 19"
-Cohesion: 0.16
-Nodes (3): minutes(), create_agent!(), Orchestrator
-
-### Community 22 - "Community 22"
+### Community 17 - "Community 17"
 Cohesion: 0.12
-Nodes (10): formatMoney(), csrfToken(), fetchInvoice(), groupItems(), InvoicePanel(), ItemRow(), Amount(), PaymentStep() (+2 more)
+Nodes (24): Assistant::AIModel, Assistant::AIModel, Assistant Domain Architecture, Assistant::BaseAgent, Assistant::Chat, Assistant::ChatAI, Assistant::ChatAskJob, Assistant::ChatAskJob spec (+16 more)
+
+### Community 18 - "Community 18"
+Cohesion: 0.17
+Nodes (24): Commerce::ChatAgent, Commerce::ChatAgent::Tools::FinalizeCheckout, Commerce::ChatAgent::Tools (concern), Commerce::ChatAgent::Tools spec, Commerce::ChatAgent::Tools::VoidLineItem, Commerce::ChatAgent::Tools::VoidOrder, Commerce::HashID, Commerce::HashID spec (+16 more)
+
+### Community 20 - "Community 20"
+Cohesion: 0.1
+Nodes (3): Commission, CommissionPayout, Amount()
+
+### Community 21 - "Community 21"
+Cohesion: 0.16
+Nodes (8): list(), events(), available_profiles(), in_session_list(), table_name_prefix(), waiting_list(), Base, WaitingList
 
 ### Community 23 - "Community 23"
-Cohesion: 0.11
-Nodes (3): Message, PlannerTool, RetryPlanTool
+Cohesion: 0.13
+Nodes (13): Blog(), Categories(), FeaturedPosts, Pagination(), Posts(), BentoCard(), Button(), Footer() (+5 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.13
-Nodes (22): Avatar, AvatarButton, Badge, BadgeButton, Blog RSS feed GET handler, BlogPost detail page, Button, TouchTarget (+14 more)
+Cohesion: 0.17
+Nodes (3): minutes(), create_agent!(), Orchestrator
 
 ### Community 25 - "Community 25"
-Cohesion: 0.12
-Nodes (22): AnimatedNumber component, RootLayout component, BentoSection, DarkBentoSection, FeatureSection, Hero(), Home(), BentoCard component (+14 more)
-
-### Community 26 - "Community 26"
-Cohesion: 0.09
-Nodes (8): Text(), CreateConversationRecords, CreateConversationThreads, CreatePatientJournals, CreatePatientClinicalTests, CreateGoodJobs, CreateOrganizations, CreateCatalogProducts
+Cohesion: 0.19
+Nodes (15): add(), adjustments_total(), apply_fixed_amount(), apply_percentage_amount(), compute_percentage_adjustments(), line_items_present_for_transition(), recalculate_totals(), resolve_base_amount() (+7 more)
 
 ### Community 27 - "Community 27"
-Cohesion: 0.17
-Nodes (22): Assistant::ChatAI::Tools, Assistant::ChatChannel, Assistant::ExecutionPlan, Assistant::PlanBuilder, Assistant::PlanExecutor, Assistant::PlanExecutorJob, Assistant::PlannerTool, Assistant::RetryPlanTool (+14 more)
-
-### Community 28 - "Community 28"
 Cohesion: 0.11
 Nodes (22): AccountDropdown, AppSidebar, AppSidebarLayout, CareAppContext test, CashRegisterIcon, Chat index test, ChatPage, ChatPage integration test (+14 more)
 
 ### Community 29 - "Community 29"
+Cohesion: 0.13
+Nodes (9): formatMoney(), csrfToken(), fetchInvoice(), groupItems(), InvoicePanel(), ItemRow(), PaymentStep(), quickAmounts() (+1 more)
+
+### Community 30 - "Community 30"
 Cohesion: 0.11
 Nodes (4): Navbar(), PlusGrid(), PlusGridItem(), PlusGridRow()
 
-### Community 30 - "Community 30"
-Cohesion: 0.1
-Nodes (8): add_index(), index_parts(), AddPositionToCalendarEvent, DeviseCreateAdmins, AddTsvNameToOrganization, AddAgentAndParentToAssistantChats, AddStatusAssistantChat, CreateAssistantExecutionPlans
-
 ### Community 31 - "Community 31"
-Cohesion: 0.11
-Nodes (5): ConversationalSubAgentTool, SubAgentResponse, SubAgentTool, SubAgentTool, SubAgentTool
+Cohesion: 0.13
+Nodes (21): AI Agent Prompt & Tool Fixes Design, AI Prompt Audit Fixes Round 1, AI Prompt Audit Fixes Round 2, AI Prompt Audit Fixes Round 3, Calendar::ChatAgent, Calendar::ChatAgent spec, Calendar (module), Calendar::SubAgentTool spec (+13 more)
 
 ### Community 32 - "Community 32"
-Cohesion: 0.16
-Nodes (21): AddLineItem spec, Commerce::ChatAgent::Tools::AddLineItem, Assistant::SendAvailableProductsServicesJob, Assistant::SendAvailableProductsServicesJob spec, Assistant::SendAvailableServicesJob, Assistant::SendAvailableServicesJob spec, Catalog (module), Catalog::Product (+13 more)
+Cohesion: 0.21
+Nodes (21): Calendar::SubAgentTool, Assistant::ChatAI (supervisor agent), ChatChannel broadcast_to, Commerce::SubAgentTool, Commerce step terminal rule, Assistant::ConversationalSubAgentTool, Customer::SubAgentTool, DOMAIN_TOOL_MAP constant (+13 more)
+
+### Community 33 - "Community 33"
+Cohesion: 0.11
+Nodes (21): Assistant::MessageLoadJob, Assistant::MessageLoadJob spec, Assistant::SendAvailableProductsServicesJob, Assistant::SendAvailableProductsServicesJob spec, Assistant::SendAvailableProvidersJob, Assistant::SendAvailableProvidersJob spec, Assistant::SendAvailableServicesJob, Assistant::SendAvailableServicesJob spec (+13 more)
 
 ### Community 34 - "Community 34"
-Cohesion: 0.13
-Nodes (7): filterCustomersByBookings(), filterOrdersByStatus(), filterProvidersByAvailability(), updateCollection(), Chat(), create_console_log(), useChannel()
+Cohesion: 0.11
+Nodes (6): Container(), Keyboard(), LinkedAvatars(), LogoCloud(), Screenshot(), Testimonials()
 
 ### Community 35 - "Community 35"
-Cohesion: 0.15
-Nodes (3): ExecutionPlan, PlanExecutorJob, PlanExecutor
+Cohesion: 0.13
+Nodes (20): AnimatedNumber component, RootLayout component, BentoSection, DarkBentoSection, FeatureSection, Hero(), Home(), BentoCard component (+12 more)
 
 ### Community 36 - "Community 36"
-Cohesion: 0.23
-Nodes (20): Calendar::SubAgentTool, Assistant::ChatAI (supervisor agent), ChatChannel broadcast_to, Commerce::SubAgentTool, Commerce step terminal rule, Assistant::ConversationalSubAgentTool, Customer::SubAgentTool, DOMAIN_TOOL_MAP constant (+12 more)
-
-### Community 37 - "Community 37"
-Cohesion: 0.16
-Nodes (20): ADR-0012 InvoiceItem reference only set for single-order invoices, Api::BaseController, Api::InvoicesController, Api::InvoicesController request spec, Api::OrdersController, Api::OrdersController#index, Api::Orders::LineItemsController, Api::OrdersController request spec (+12 more)
-
-### Community 38 - "Community 38"
 Cohesion: 0.11
 Nodes (3): in_progress_event(), Profile, Profile
 
-### Community 39 - "Community 39"
+### Community 37 - "Community 37"
 Cohesion: 0.11
 Nodes (8): Header(), EphemeralMessage(), csrfToken(), fetchMessages(), LoadOlderMessages(), ScrollToBottom(), SendingMessage(), ThinkingIndicator()
 
-### Community 40 - "Community 40"
+### Community 38 - "Community 38"
 Cohesion: 0.12
 Nodes (6): BaseJob, CheckoutOrderJob, CreateOrderJob, status_transition_allowed(), transition_status_to(), transition_to!()
 
-### Community 41 - "Community 41"
-Cohesion: 0.13
-Nodes (6): is_a?(), cash!(), in_full_cash!(), Invoice, SubAgentTool, FinalizeCheckout
-
-### Community 42 - "Community 42"
+### Community 39 - "Community 39"
 Cohesion: 0.16
 Nodes (19): ChatBox, ChatBox index.test, ClearButton.test, Hold-to-confirm gesture pattern, Lexical editor integration, CyclingPlaceholder, FocusPlugin, HoldProgressBar (+11 more)
 
-### Community 43 - "Community 43"
-Cohesion: 0.26
-Nodes (15): add(), adjustments_total(), apply_fixed_amount(), apply_percentage_amount(), compute_percentage_adjustments(), line_items_present_for_transition(), recalculate_totals(), resolve_base_amount() (+7 more)
+### Community 40 - "Community 40"
+Cohesion: 0.15
+Nodes (19): DeepSeek cassette: creates new customer, DeepSeek cassette: queue existing customer, DeepSeek cassette: queue new customer in waiting list, Commerce::InvoiceIssuance::Dispatch, Commerce::InvoiceIssuance::Dispatch spec, Customer::ChatAgent::Tools::Create, Customer::ChatAgent::Tools::Create spec, Customer::ChatAgent::Tools::Find (+11 more)
 
-### Community 44 - "Community 44"
-Cohesion: 0.14
-Nodes (4): destroy_catalog_items(), Base, VoidLineItem, WaitingList
-
-### Community 45 - "Community 45"
-Cohesion: 0.16
-Nodes (10): Client, feature_flags(), availability(), available?(), blocked?(), book(), booked(), booked_slot_availability() (+2 more)
-
-### Community 46 - "Community 46"
-Cohesion: 0.14
-Nodes (8): Dialog(), DialogActions(), DialogBody(), DialogDescription(), DialogTitle(), Field(), Label(), CancelOrderModal()
-
-### Community 47 - "Community 47"
+### Community 41 - "Community 41"
 Cohesion: 0.13
 Nodes (4): SendAvailableProvidersJob, Providers(), available_today(), Broadcaster
 
-### Community 48 - "Community 48"
-Cohesion: 0.14
-Nodes (18): AI Prompt Audit Fixes Round 1, AI Prompt Audit Fixes Round 2, AI Prompt Audit Fixes Round 3, Assistant::ChatAI::TransientInstructions, Assistant::BaseTool, BaseTool spec, Calendar::ChatAgent, Calendar::ChatAgent spec (+10 more)
+### Community 42 - "Community 42"
+Cohesion: 0.16
+Nodes (9): Map(), Summary, compute_centroid(), for(), normalize(), preload!(), for(), tool_catalogs() (+1 more)
 
-### Community 49 - "Community 49"
+### Community 43 - "Community 43"
+Cohesion: 0.12
+Nodes (5): useSidebarCollapse(), CashRegisterIcon(), RightRail(), QueueIcon(), RailIcon()
+
+### Community 44 - "Community 44"
+Cohesion: 0.14
+Nodes (8): Dialog(), DialogActions(), DialogBody(), DialogDescription(), DialogTitle(), Field(), Label(), CancelOrderModal()
+
+### Community 45 - "Community 45"
+Cohesion: 0.11
+Nodes (7): add_index(), index_parts(), AddTsvNameToOrganization, CreateAssistantToolCalls, AddStatusAssistantChat, CreateAssistantExecutionPlans, AddAISessionToAssistantChats
+
+### Community 46 - "Community 46"
 Cohesion: 0.12
 Nodes (18): Catalyst Ambient Type Shim, Dropdown, Logo, Mark, Logo (timeline item), LogoTimeline, Row, Map (+10 more)
 
-### Community 50 - "Community 50"
-Cohesion: 0.16
-Nodes (18): DeepSeek cassette: queue existing customer, DeepSeek cassette: queue new customer in waiting list, Commerce::InvoiceIssuance::Dispatch, Commerce::InvoiceIssuance::Dispatch spec, Customer::ChatAgent::Tools::Create, Customer::ChatAgent::Tools::Create spec, Customer::ChatAgent::Tools::Find, Customer::ChatAgent::Tools::Find spec (+10 more)
-
-### Community 52 - "Community 52"
-Cohesion: 0.14
-Nodes (17): ADR 0008: GoodJob Background Processing, ADR 0011: SubAgentTool Inject-then-Halt Pattern, Blackboard / Shared State, GoodJob Async Execution Mode, GoodJob Gem, halt() Silences User Reply Problem, BaseTool#handle_terminal_halt_response, Mistral Infinite Loop Problem (+9 more)
-
-### Community 53 - "Community 53"
-Cohesion: 0.15
-Nodes (17): Account, Account spec, Affiliation, Affiliation spec, Contact::Messenger, Contact::Messenger::Publisher, Contact::Messenger spec, Facebook Graph API (+9 more)
-
-### Community 54 - "Community 54"
-Cohesion: 0.23
-Nodes (7): list(), events(), available_profiles(), in_session_list(), table_name_prefix(), waiting_list(), InSessionList
-
-### Community 55 - "Community 55"
-Cohesion: 0.18
-Nodes (3): InvoicesController, cash!(), in_full_cash!()
-
-### Community 56 - "Community 56"
-Cohesion: 0.12
-Nodes (5): CreatePatientRecords, CreatePractitionerRecords, CreateCustomerRecord, CreateProviderProfiles, CreateAssistantAIModels
-
-### Community 57 - "Community 57"
+### Community 47 - "Community 47"
 Cohesion: 0.19
-Nodes (8): t(), jbuild_attributes(), resolve_value(), to_s(), to_string(), to_string_hash(), Create, Queue
+Nodes (4): add_catalog_item(), destroy_catalog_items(), AddLineItem, VoidLineItem
 
-### Community 58 - "Community 58"
+### Community 48 - "Community 48"
+Cohesion: 0.16
+Nodes (6): filterCustomersByBookings(), filterOrdersByStatus(), filterProvidersByAvailability(), updateCollection(), Chat(), create_console_log()
+
+### Community 49 - "Community 49"
+Cohesion: 0.14
+Nodes (4): ConversationalSubAgentTool, SubAgentResponse, SubAgentTool, SubAgentTool
+
+### Community 50 - "Community 50"
+Cohesion: 0.21
+Nodes (17): AddLineItem spec, Commerce::ChatAgent::Tools::AddLineItem, Catalog (module), Catalog::Product, Catalog::Product spec, Catalog::Service, Catalog::Service spec, chat_ai_conversations shared examples (+9 more)
+
+### Community 51 - "Community 51"
 Cohesion: 0.2
 Nodes (5): require_basic_auth(), code_hashids_fields(), code_prefix(), full_address=(), Find
 
-### Community 59 - "Community 59"
-Cohesion: 0.18
-Nodes (16): Assistant Domain Architecture, Assistant::BaseAgent, Assistant::BaseTool, Assistant::ConversationalAgent, ConversationalAgent::Personality, ConversationalAgent::Tools, Assistant::ConversationalSubAgentTool, Assistant::Message (+8 more)
+### Community 53 - "Community 53"
+Cohesion: 0.12
+Nodes (5): CreatePatientRecords, CreatePractitionerRecords, CreateCustomerRecord, CreateProviderProfiles, CreateAssistantAIModels
 
-### Community 60 - "Community 60"
+### Community 54 - "Community 54"
+Cohesion: 0.12
+Nodes (6): Text(), CreateConversationRecords, CreateCalendarEvents, CreateCalendarSchedules, CreateGoodJobs, CreateCatalogProducts
+
+### Community 57 - "Community 57"
+Cohesion: 0.16
+Nodes (5): create_message(), create_messages(), MessageLoadJob, create_message(), messages()
+
+### Community 58 - "Community 58"
 Cohesion: 0.26
 Nodes (12): affirmative?(), cosine(), cosine_match?(), evaluate(), gate_match?(), negative?(), norm(), option_label() (+4 more)
 
-### Community 62 - "Community 62"
+### Community 59 - "Community 59"
 Cohesion: 0.15
 Nodes (3): BaseController, OrdersController, LineItemsController
 
-### Community 63 - "Community 63"
-Cohesion: 0.14
-Nodes (15): AI Agent Prompt & Tool Fixes Design, Assistant::ChatAI, Assistant::ChatAI::Response, Assistant::PlanSchema, ChatAI spec, Commerce ChatAgent Tools, query_state parameter (initialise/instruction/reply), Supervisory Orchestrator Pattern (+7 more)
+### Community 60 - "Community 60"
+Cohesion: 0.2
+Nodes (9): Client, feature_flags(), availability(), available?(), book(), booked(), booked_slot_availability(), queue() (+1 more)
 
-### Community 64 - "Community 64"
+### Community 61 - "Community 61"
+Cohesion: 0.13
+Nodes (3): Schedule, Status, VoidOrder
+
+### Community 62 - "Community 62"
+Cohesion: 0.14
+Nodes (3): ExecutionPlan, PlanExecutorJob, RetryPlanTool
+
+### Community 63 - "Community 63"
 Cohesion: 0.16
 Nodes (15): Provider Availability Tracking, Queue Management, ProviderList, ProviderRow, SectionHeader (providers), ProvidersPanel, BookingRow, QueueList (+7 more)
+
+### Community 64 - "Community 64"
+Cohesion: 0.21
+Nodes (15): Apartment::Tenant, Contact::Messenger, Contact::Messenger::Publisher, Contact::Messenger spec, contact_messenger factory, Conversation::Record, Conversation::RecordArchiveJob, Conversation::RecordArchiveJob spec (+7 more)
 
 ### Community 65 - "Community 65"
 Cohesion: 0.22
 Nodes (15): Contact::Address, Contact::Address spec, contact_address factory, Contact::Email, Contact::Email spec, contact_email factory, Contact::Number, Contact::Number spec (+7 more)
 
 ### Community 66 - "Community 66"
-Cohesion: 0.15
-Nodes (5): create_message(), create_messages(), create_message(), MessagesController, messages()
+Cohesion: 0.17
+Nodes (15): Patient::Account, Patient::Account spec, patient_account factory, Patient::Record, Patient::Record spec, patient_record factory, Practitioner::Account, Practitioner::Account spec (+7 more)
+
+### Community 67 - "Community 67"
+Cohesion: 0.22
+Nodes (15): ADR-0012 InvoiceItem reference only set for single-order invoices, Api::BaseController, Api::InvoicesController, Api::InvoicesController request spec, Api::OrdersController, Api::Orders::LineItemsController, Api::OrdersController request spec, Commerce::HashID (+7 more)
 
 ### Community 68 - "Community 68"
-Cohesion: 0.19
-Nodes (9): Blog(), Categories(), FeaturedPosts, Pagination(), Posts(), Button(), Gradient(), GradientBackground() (+1 more)
-
-### Community 69 - "Community 69"
-Cohesion: 0.14
-Nodes (3): Status, Summary, available_today()
-
-### Community 70 - "Community 70"
-Cohesion: 0.2
-Nodes (3): StartSession, available_on(), currently_idle()
-
-### Community 71 - "Community 71"
-Cohesion: 0.19
-Nodes (14): Assistant::ChatAskJob, Assistant::DomainCentroids, Assistant::IntentClassifier, IntentClassifier spec, Assistant::IntentRouter, IntentRouter spec, MoE CONFIDENCE_THRESHOLD = 0.72, PRD: MoE Intent Routing Pre-Filter (+6 more)
-
-### Community 72 - "Community 72"
 Cohesion: 0.26
 Nodes (14): Account, Admin, Affiliation, ApplicationJob, ApplicationMailer, ApplicationRecord, Contact (module), Current (+6 more)
 
-### Community 74 - "Community 74"
+### Community 70 - "Community 70"
+Cohesion: 0.21
+Nodes (4): is_a?(), Invoice, available_on(), currently_idle()
+
+### Community 72 - "Community 72"
+Cohesion: 0.17
+Nodes (5): CareAppProvider(), useChannel(), AppSidebarLayout(), Logo(), ChatPage()
+
+### Community 73 - "Community 73"
 Cohesion: 0.15
 Nodes (4): LogoCluster(), Logo(), Mark(), LogoTimeline()
 
-### Community 75 - "Community 75"
-Cohesion: 0.23
-Nodes (8): compute_centroid(), for(), normalize(), preload!(), Map(), for(), tool_catalogs(), tools()
-
-### Community 76 - "Community 76"
-Cohesion: 0.22
-Nodes (6): formatDuration(), formatTime(), ProviderList(), ProviderRow(), BookingRow(), waitingMinutes()
-
 ### Community 77 - "Community 77"
-Cohesion: 0.18
-Nodes (13): Advisory Locking for Invoice Idempotency, Calendar::BaseJob, Calendar::CheckoutOrderJob, Commerce Domain Architecture, Calendar::CreateOrderJob, FinishSession spec, Calendar::ChatAgent::Tools::FinishSession, InvoiceIssuance Concern Pattern (+5 more)
-
-### Community 78 - "Community 78"
-Cohesion: 0.19
-Nodes (13): ADR 0003: Dual-Layer Conversation State, Apartment::Tenant, contact_messenger factory, Conversation::Record, Conversation::RecordArchiveJob, Conversation::RecordArchiveJob spec, Conversation::Record spec, conversation_record factory (+5 more)
-
-### Community 79 - "Community 79"
-Cohesion: 0.24
-Nodes (3): add_catalog_item(), AddLineItem, VoidOrder
-
-### Community 80 - "Community 80"
-Cohesion: 0.18
-Nodes (4): useClickOutside(), LineItem(), groupLineItems(), OrderRow()
-
-### Community 81 - "Community 81"
-Cohesion: 0.24
-Nodes (7): AutocompletePlugin(), useCommandTemplates(), buildDisplaySuffix(), matchTemplateAt(), useTemplateMatches(), useAutocompleteSuggestions(), useCombined()
-
-### Community 83 - "Community 83"
 Cohesion: 0.23
 Nodes (4): current(), Organization, public!(), switch()
 
-### Community 84 - "Community 84"
+### Community 78 - "Community 78"
 Cohesion: 0.2
 Nodes (12): Heroicon-style SVG icon set, MagnifyingGlassIcon, MapPinIcon, PackageIcon, PaperAirplaneIcon, PaperClipIcon, ShapesIcon, ShirtIcon (+4 more)
 
-### Community 85 - "Community 85"
+### Community 79 - "Community 79"
 Cohesion: 0.21
 Nodes (12): ADR 0001: PostgreSQL Schema Multi-Tenancy, ADR 0002: STI for Contact Types, Architecture Notes, HasManyContacts Concern, Model Associations Diagram, Patient Record Audit Workaround, Polymorphic Owner Pattern, Public Schema (cross-tenant) (+4 more)
 
-### Community 89 - "Community 89"
+### Community 80 - "Community 80"
+Cohesion: 0.23
+Nodes (12): Assistant::ChatAskJob, Assistant::DomainCentroids, Assistant::IntentClassifier, IntentClassifier spec, Assistant::IntentRouter, MoE CONFIDENCE_THRESHOLD = 0.72, PRD: MoE Intent Routing Pre-Filter, MoE MARGIN_THRESHOLD = 0.08 (+4 more)
+
+### Community 84 - "Community 84"
 Cohesion: 0.25
 Nodes (6): available_on(), default_for(), to_string_schedules(), WorkingHour, setup_default_working_hours(), strftime()
 
-### Community 93 - "Community 93"
+### Community 85 - "Community 85"
+Cohesion: 0.25
+Nodes (6): AutocompletePlugin(), useCommandTemplates(), buildDisplaySuffix(), matchTemplateAt(), useTemplateMatches(), useCombined()
+
+### Community 86 - "Community 86"
+Cohesion: 0.24
+Nodes (5): cancelOrder(), csrfToken(), fetchOrders(), groupLineItems(), OrderRow()
+
+### Community 88 - "Community 88"
 Cohesion: 0.24
 Nodes (3): CommerceTerminalViolation, InvalidPlanError, PlanBuilder
 
-### Community 95 - "Community 95"
+### Community 89 - "Community 89"
 Cohesion: 0.31
 Nodes (11): Patient::Account, Patient::ClinicalTest, Conversation Module, Patient::Journal, Patient Module, Patient::Permission, Practitioner Module, Conversation::Record::Publisher (+3 more)
 
-### Community 96 - "Community 96"
+### Community 90 - "Community 90"
 Cohesion: 0.22
 Nodes (11): Command template autocomplete, enqueueCustomerTemplates, useCommandTemplates, inSessionCustomersCommandTemplates, ordersCommandTemplates, useCommandTemplates.test, waitingCustomersCommandTemplates, buildDisplaySuffix (+3 more)
 
-### Community 97 - "Community 97"
+### Community 91 - "Community 91"
 Cohesion: 0.31
 Nodes (11): Assistant::ChatChannel (doc reference), AutocompleteContext.jsx, AutocompletePlugin.jsx, Chat Autocomplete System (doc), Ghost text overlay, Lexical keyboard commands (Tab, Arrow, Enter), matchTemplateAt recursive matcher, SendAvailableServicesJob (doc reference) (+3 more)
 
-### Community 98 - "Community 98"
-Cohesion: 0.22
-Nodes (11): Assistant::AIModel, Assistant::AIModel, Assistant::Chat, Assistant::MessageLoadJob, Assistant::MessageLoadJob spec, Assistant::Chat spec, Context window compaction strategy, PublicActivity::Activity (+3 more)
+### Community 92 - "Community 92"
+Cohesion: 0.2
+Nodes (11): ADR 0008: GoodJob Background Processing, Blackboard / Shared State, GoodJob Async Execution Mode, GoodJob Gem, Market / Auction (Task Bidding), Mixture of Experts Routing, Multi-Agent Architecture Patterns, Pipeline / DAG Orchestration (+3 more)
 
-### Community 101 - "Community 101"
+### Community 93 - "Community 93"
 Cohesion: 0.22
-Nodes (5): AnalyticsPanel(), PanelShell(), createInvoice(), csrfToken(), OrderPaymentPanel()
+Nodes (11): Assistant::BaseTool, Assistant::ChatAI::Response, Assistant::ConversationalAgent, ConversationalAgent::Personality, ConversationalAgent::Tools, Assistant::ConversationalSubAgentTool, Assistant::PlanSchema, Inject-then-halt pattern (ADR 0011) (+3 more)
 
-### Community 104 - "Community 104"
+### Community 95 - "Community 95"
+Cohesion: 0.31
+Nodes (5): formatDuration(), formatTime(), ProviderRow(), BookingRow(), waitingMinutes()
+
+### Community 100 - "Community 100"
 Cohesion: 0.31
 Nodes (8): bm25_match_condition(), embed(), embedding_attributes(), embedding_text(), hybrid_search(), search_vector(), set_embedding(), call()
 
-### Community 105 - "Community 105"
+### Community 101 - "Community 101"
 Cohesion: 0.29
 Nodes (10): ApplicationController, Admins::BaseController, ApplicationCable::Channel, Multi-tenant request switching, ApplicationCable::Connection, Admins::HomeController, HomeController, Admins::SessionsController (+2 more)
 
-### Community 106 - "Community 106"
-Cohesion: 0.24
-Nodes (10): Calendar::WorkingHour, FeatureFlags, FeatureFlags::Client, FeatureFlags::Client#max_future_date, WorkingHourSchedule, ScheduleAvailability.available_on, WorkingHourSchedule::AvailableSchedule, WorkingHourSchedule::BlockedSchedule (+2 more)
-
-### Community 107 - "Community 107"
+### Community 102 - "Community 102"
 Cohesion: 0.2
-Nodes (10): ADR 0005: DeepSeek Default LLM, ADR 0009: VCR Cassettes for LLM Testing, DeepSeek cassette: add a service to order, DeepSeek cassette: creates new customer, DeepSeek cassette: finishes the session for in-session customer, DeepSeek cassette: queue customer in waiting list, DeepSeek Provider, Rerecord Cassettes Workflow (+2 more)
+Nodes (10): Affiliation, Affiliation spec, CreateCommerceSequences migration, Organization, Organization spec, spec/support/database_cleaner, spec/support/factory_bot, spec/support/public_activity (+2 more)
 
-### Community 111 - "Community 111"
+### Community 103 - "Community 103"
+Cohesion: 0.22
+Nodes (10): Advisory Locking for Invoice Idempotency, Calendar::BaseJob, Calendar::CheckoutOrderJob, Commerce Domain Architecture, Calendar::CreateOrderJob, InvoiceIssuance Concern Pattern, PHP currency default rationale, Order-to-Invoice-to-Commission Lifecycle (+2 more)
+
+### Community 104 - "Community 104"
 Cohesion: 0.25
 Nodes (3): ask(), chat_all_messages_and_tool_calls(), output_replies?()
 
-### Community 112 - "Community 112"
+### Community 105 - "Community 105"
+Cohesion: 0.22
+Nodes (3): QueueList(), ago(), CountNewCustomersToday
+
+### Community 106 - "Community 106"
 Cohesion: 0.28
 Nodes (3): Connection, assign_seqno(), receipt_number_sequence()
 
-### Community 113 - "Community 113"
-Cohesion: 0.22
-Nodes (3): QueueList(), ago(), CountNewCustomersToday
+### Community 108 - "Community 108"
+Cohesion: 0.31
+Nodes (3): t(), InSessionList, Queue
+
+### Community 111 - "Community 111"
+Cohesion: 0.25
+Nodes (4): AnalyticsPanel(), PanelShell(), createInvoice(), csrfToken()
 
 ### Community 114 - "Community 114"
 Cohesion: 0.31
@@ -910,207 +909,231 @@ Nodes (9): Webhooks::Messenger::AssistantController, Api::BaseController, Webhoo
 Cohesion: 0.22
 Nodes (9): ActionCable consumer, AppShell, create_console_log, App.tsx (root component), Frontend folder structure README, i18n (i18n-js setup), Providers (theme provider), ThemeWatcher (+1 more)
 
-### Community 116 - "Community 116"
-Cohesion: 0.31
-Nodes (9): Practitioner::Account, Practitioner::Account spec, practitioner_account factory, Practitioner::Organization, Practitioner::Organization spec, practitioner_organization factory, Practitioner::Record, Practitioner::Record spec (+1 more)
+### Community 117 - "Community 117"
+Cohesion: 0.39
+Nodes (5): cash!(), in_full_cash!(), total(), cash!(), in_full_cash!()
 
-### Community 118 - "Community 118"
+### Community 121 - "Community 121"
 Cohesion: 0.32
 Nodes (4): ApplicationJob, concurrency_key(), reschedule_or_perform_later(), scheduled_good_job()
 
-### Community 122 - "Community 122"
+### Community 123 - "Community 123"
 Cohesion: 0.29
 Nodes (8): ADR 0010: Kamal Containerized Deployment, AWS ECR Registry, bin/deploy.sh Script, ECR Upload Workflow, Kamal Deployment Tool, Lima CTL Setup Guide, Multi-Stage Dockerfile Strategy, Nerdctl Lima Build Workflow
 
-### Community 125 - "Community 125"
-Cohesion: 0.38
-Nodes (4): cancelOrder(), csrfToken(), fetchOrders(), OrderCheckoutPanel()
+### Community 124 - "Community 124"
+Cohesion: 0.25
+Nodes (8): ADR 0005: DeepSeek Default LLM, ADR 0009: VCR Cassettes for LLM Testing, DeepSeek cassette: add or remove product to order, DeepSeek cassette: add a service to order, DeepSeek Provider, Rerecord Cassettes Workflow, ruby_llm Gem, VCR + WebMock Gems
 
-### Community 131 - "Community 131"
+### Community 128 - "Community 128"
 Cohesion: 0.38
 Nodes (6): apply_env_llm_provider(), BaseAgent, create_agent(), find_or_create_by!(), resolve_chat_record(), model()
 
-### Community 132 - "Community 132"
+### Community 134 - "Community 134"
 Cohesion: 0.29
 Nodes (7): careapp-architect agent, ARCHITECTURE.md required content, Domain boundary violations, Missing domain concepts patterns table, Production concerns severity matrix, careapp-architect skill, Skill creator answers (careapp-architect)
 
-### Community 133 - "Community 133"
+### Community 135 - "Community 135"
 Cohesion: 0.33
 Nodes (7): MessageDeliveriesJob, MessengerAssistant::FacebookPage, spec/support/active_job, spec/support/mailer, SubmitRequest#submit_request, SubmitRequest module, Webhooks::Messenger::AssistantController spec
 
-### Community 135 - "Community 135"
+### Community 138 - "Community 138"
 Cohesion: 0.53
 Nodes (4): coerce_options(), from(), from_content(), safe_parse()
 
-### Community 144 - "Community 144"
-Cohesion: 0.4
-Nodes (6): Table, TableCell, TableContext, TableHeader, TableRow, TableRowContext
+### Community 142 - "Community 142"
+Cohesion: 0.6
+Nodes (5): jbuild_attributes(), resolve_value(), to_s(), to_string(), to_string_hash()
 
-### Community 147 - "Community 147"
+### Community 148 - "Community 148"
 Cohesion: 0.53
 Nodes (4): compute_centroid(), for(), normalize(), preload!()
 
-### Community 153 - "Community 153"
+### Community 155 - "Community 155"
 Cohesion: 0.33
 Nodes (6): ApplicationBase, Facebook webhook HMAC validation, I18n attribute hierarchy lookup, MessengerAssistant::FacebookPage, FaradayConnection, Translation
 
-### Community 154 - "Community 154"
+### Community 156 - "Community 156"
+Cohesion: 0.4
+Nodes (6): Table, TableCell, TableContext, TableHeader, TableRow, TableRowContext
+
+### Community 157 - "Community 157"
 Cohesion: 0.4
 Nodes (6): CallToAction, TestimonialCard, Testimonials, Heading, Lead, Subheading
 
-### Community 155 - "Community 155"
+### Community 158 - "Community 158"
 Cohesion: 0.33
 Nodes (6): CodeHashids, CodeHashids.code_hashids_fields, CodeHashids.code_prefix, HashID, HashID.find_by_hashid, HashID.hashid
 
-### Community 156 - "Community 156"
+### Community 159 - "Community 159"
 Cohesion: 0.33
-Nodes (6): CreateCommerceSequences migration, spec/support/database_cleaner, spec/support/factory_bot, spec/support/public_activity, spec/support/shoulda_matchers, TENANT_NAME constant (acme-test-01)
+Nodes (6): Account, Account spec, Api::Orders::LineItemsController spec, Identity, Identity spec, spec/support/devise
 
-### Community 157 - "Community 157"
+### Community 160 - "Community 160"
+Cohesion: 0.47
+Nodes (6): ADR 0011: SubAgentTool Inject-then-Halt Pattern, halt() Silences User Reply Problem, BaseTool#handle_terminal_halt_response, Mistral Infinite Loop Problem, Inject-then-Halt Pattern, Two-Call Pattern (Rejected)
+
+### Community 161 - "Community 161"
 Cohesion: 0.33
 Nodes (6): Contact::FacebookPage, Contact::FacebookPage spec, contact_facebook_page factory, Contact::Instagram, Contact::Instagram spec, contact_instagram factory
 
-### Community 158 - "Community 158"
+### Community 162 - "Community 162"
 Cohesion: 0.4
-Nodes (6): Patient::Account, Patient::Account spec, patient_account factory, Patient::Record, Patient::Record spec, patient_record factory
+Nodes (6): Commerce::InvoiceItem, Commerce::InvoiceItem spec, Commerce::Order spec, Commerce::OrderItem, Commerce::OrderItem spec, Debit/credit directional accounting
 
-### Community 164 - "Community 164"
+### Community 168 - "Community 168"
 Cohesion: 0.6
 Nodes (3): product(), service(), table_name_prefix()
 
-### Community 171 - "Community 171"
+### Community 176 - "Community 176"
 Cohesion: 0.6
 Nodes (3): method_missing(), respond_to_missing?(), _scope_proxy_names()
 
-### Community 177 - "Community 177"
-Cohesion: 0.5
-Nodes (5): Assistant::ChatAskJob, Assistant::ChatAskJob spec, Assistant::IntentRouter, Mixture-of-Experts Intent Routing (embedding centroid + cosine), Walk-in Start-Session Orchestration
-
-### Community 178 - "Community 178"
+### Community 180 - "Community 180"
 Cohesion: 0.6
 Nodes (5): NavbarItem, CloseMenuIcon, MobileSidebar, OpenMenuIcon, StackedLayout
 
-### Community 179 - "Community 179"
+### Community 181 - "Community 181"
 Cohesion: 0.5
 Nodes (5): AWS Cost Estimate, Business Plan, Free Tier Plan, LLM Pricing, Paid Tier Plan
 
-### Community 180 - "Community 180"
+### Community 182 - "Community 182"
 Cohesion: 0.5
 Nodes (5): nio4r I/O Multiplexing, Redis Pub/Sub Scaling, Sticky Session Load Balancing, WebSocket Auto-Reconnection, WebSockets Action Cable Notes
 
-### Community 181 - "Community 181"
+### Community 183 - "Community 183"
 Cohesion: 0.5
 Nodes (5): ADR 0006: Local Vector Embeddings (Informers), informers gem, intfloat/multilingual-e5-large, pgvector + neighbor gem, VectorEmbedding Concern
 
-### Community 182 - "Community 182"
+### Community 184 - "Community 184"
+Cohesion: 0.4
+Nodes (5): Assistant::ChatAI::TransientInstructions, Transient System Prompt Injection (lists < 20), Provider::ChatAgent, Provider::SubAgentTool, Provider SubAgent omits terminal halt
+
+### Community 185 - "Community 185"
+Cohesion: 0.6
+Nodes (5): Api::OrdersController#index, CareAppContext.updateCollection, Checkout Orders Fetch Design, OrderCheckoutPanel, React Query v5
+
+### Community 186 - "Community 186"
 Cohesion: 0.6
 Nodes (5): PersonalDetails concern, PersonalDetails spec, ToStringAttributes concern, ToStringAttributes spec, Translation concern
 
-### Community 212 - "Community 212"
+### Community 218 - "Community 218"
 Cohesion: 0.67
 Nodes (4): Catalyst Alert, Catalyst AuthLayout, Vendored-as-shipped Catalyst rule, Catalyst UI Kit README
 
-### Community 213 - "Community 213"
+### Community 219 - "Community 219"
 Cohesion: 0.5
 Nodes (4): switch.colors, Switch, SwitchField, SwitchGroup
 
-### Community 214 - "Community 214"
+### Community 220 - "Community 220"
 Cohesion: 0.5
 Nodes (4): BookIcon, CopyIcon, DocumentIcon, FolderIcon
 
-### Community 215 - "Community 215"
+### Community 221 - "Community 221"
 Cohesion: 0.67
 Nodes (4): ADR 0012: InvoiceItem Reference Single-Order Only, Commerce::InvoiceIssuance::Dispatch#build_invoice_items, InvoiceItem reference rule, Outbound Refund Multi-Order Risk
 
-### Community 216 - "Community 216"
+### Community 222 - "Community 222"
 Cohesion: 0.5
 Nodes (4): Admin, Administration base request spec, Administration::HomeController, Administration home request spec
 
-### Community 277 - "Community 277"
-Cohesion: 0.67
-Nodes (3): DialogTitle, Heading, Subheading
-
-### Community 278 - "Community 278"
+### Community 290 - "Community 290"
 Cohesion: 1.0
 Nodes (3): CheckboxField, Field, RadioField
 
-### Community 279 - "Community 279"
-Cohesion: 0.67
-Nodes (3): Code, Strong, Text
-
-### Community 280 - "Community 280"
-Cohesion: 0.67
-Nodes (3): BellIcon, CartIcon, CogIcon
-
-### Community 281 - "Community 281"
-Cohesion: 0.67
-Nodes (3): BoltIcon, CheckIcon, FaceSmileIcon
-
-### Community 282 - "Community 282"
-Cohesion: 0.67
-Nodes (3): CalendarIcon, ClipboardIcon, ListIcon
-
-### Community 283 - "Community 283"
-Cohesion: 0.67
-Nodes (3): vite rails application entrypoint, importmap application.js entrypoint, javascript README
-
-### Community 284 - "Community 284"
-Cohesion: 0.67
-Nodes (3): PersonalDetails, PersonalDetails#full_name, PersonalDetails#name=
-
-### Community 285 - "Community 285"
-Cohesion: 0.67
-Nodes (3): Commerce Module, TODO Document, vLLM vs Ollama Research
-
-### Community 286 - "Community 286"
-Cohesion: 0.67
-Nodes (3): Hetzner llama.cpp Benchmark, Qwen 2.5 7B Q4_K_M, Token Generation Throughput
-
-### Community 287 - "Community 287"
-Cohesion: 0.67
-Nodes (3): Two-Year Data Retention Policy, Privacy Policy Draft, User Data Rights
-
-### Community 288 - "Community 288"
-Cohesion: 0.67
-Nodes (3): ADR 0007: Facebook Messenger Chat Interface, Messenger Webhook Endpoint, Page ID-Based Agent Routing
-
-### Community 289 - "Community 289"
-Cohesion: 0.67
-Nodes (3): rails_helper, spec_helper, spec/README cheat sheet
-
-### Community 290 - "Community 290"
-Cohesion: 0.67
-Nodes (3): account factory, affiliation factory, organization factory
-
 ### Community 291 - "Community 291"
 Cohesion: 0.67
-Nodes (3): commerce_commission_payout factory, commerce_commission factory, commerce_invoice_item factory
+Nodes (3): DialogTitle, Heading, Subheading
 
 ### Community 292 - "Community 292"
 Cohesion: 0.67
-Nodes (3): Patient::ClinicalTest, Patient::ClinicalTest spec, patient_clinical_test factory
+Nodes (3): Code, Strong, Text
 
 ### Community 293 - "Community 293"
 Cohesion: 0.67
-Nodes (3): Patient::Journal, Patient::Journal spec, patient_journal factory
+Nodes (3): BellIcon, CartIcon, CogIcon
 
 ### Community 294 - "Community 294"
 Cohesion: 0.67
-Nodes (3): FullAddress, FullAddress#full_address, FullAddress#full_address=
+Nodes (3): BoltIcon, CheckIcon, FaceSmileIcon
 
 ### Community 295 - "Community 295"
 Cohesion: 0.67
-Nodes (3): check_vcr_rerecord_mode, spec/support/vcr, spec/support/webmock
+Nodes (3): CalendarIcon, ClipboardIcon, ListIcon
 
 ### Community 296 - "Community 296"
+Cohesion: 0.67
+Nodes (3): vite rails application entrypoint, importmap application.js entrypoint, javascript README
+
+### Community 297 - "Community 297"
+Cohesion: 0.67
+Nodes (3): PersonalDetails, PersonalDetails#full_name, PersonalDetails#name=
+
+### Community 298 - "Community 298"
+Cohesion: 0.67
+Nodes (3): Commerce Module, TODO Document, vLLM vs Ollama Research
+
+### Community 299 - "Community 299"
+Cohesion: 0.67
+Nodes (3): Hetzner llama.cpp Benchmark, Qwen 2.5 7B Q4_K_M, Token Generation Throughput
+
+### Community 300 - "Community 300"
+Cohesion: 0.67
+Nodes (3): Two-Year Data Retention Policy, Privacy Policy Draft, User Data Rights
+
+### Community 301 - "Community 301"
+Cohesion: 0.67
+Nodes (3): ADR 0007: Facebook Messenger Chat Interface, Messenger Webhook Endpoint, Page ID-Based Agent Routing
+
+### Community 302 - "Community 302"
+Cohesion: 0.67
+Nodes (3): rails_helper, spec_helper, spec/README cheat sheet
+
+### Community 303 - "Community 303"
+Cohesion: 0.67
+Nodes (3): Conversation::Thread, Conversation::Thread spec, conversation_thread factory
+
+### Community 304 - "Community 304"
+Cohesion: 0.67
+Nodes (3): FullAddress, FullAddress#full_address, FullAddress#full_address=
+
+### Community 305 - "Community 305"
+Cohesion: 1.0
+Nodes (3): ADR 0003: Dual-Layer Conversation State, PostgreSQL Cold Layer, Redis Hot Layer
+
+### Community 306 - "Community 306"
+Cohesion: 1.0
+Nodes (3): Assistant::Message, Assistant::TransientSystemMessage, Assistant::Message spec
+
+### Community 307 - "Community 307"
+Cohesion: 0.67
+Nodes (3): account factory, affiliation factory, organization factory
+
+### Community 308 - "Community 308"
+Cohesion: 0.67
+Nodes (3): commerce_commission_payout factory, commerce_commission factory, commerce_invoice_item factory
+
+### Community 309 - "Community 309"
+Cohesion: 0.67
+Nodes (3): Patient::Journal, Patient::Journal spec, patient_journal factory
+
+### Community 310 - "Community 310"
+Cohesion: 0.67
+Nodes (3): Patient::ClinicalTest, Patient::ClinicalTest spec, patient_clinical_test factory
+
+### Community 311 - "Community 311"
+Cohesion: 0.67
+Nodes (3): check_vcr_rerecord_mode, spec/support/vcr, spec/support/webmock
+
+### Community 312 - "Community 312"
 Cohesion: 1.0
 Nodes (3): AI Conversational Assistant Branding, App Icon: Desktop Monitor with AI Headset Chat, Chat-Based Customer Support Interface
 
-### Community 297 - "Community 297"
+### Community 313 - "Community 313"
 Cohesion: 1.0
 Nodes (3): AI Messenger Assistant Branding, App Logo Screen Messenger (AI Chat Illustration), Desktop Chat UI Visual Metaphor
 
-### Community 298 - "Community 298"
+### Community 314 - "Community 314"
 Cohesion: 1.0
 Nodes (3): AI Assistant Brand Identity, App Logo: AI Robot Assistant, Customer-Provider Orchestration
 
@@ -1123,7 +1146,7 @@ Nodes (3): AI Assistant Brand Identity, App Logo: AI Robot Assistant, Customer-P
 ## Knowledge Gaps
 - **517 isolated node(s):** `ApplicationBase`, `ToolCall`, `Assistant::AIModel`, `ActorAgent`, `DispatchAgent` (+512 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **266 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **279 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -1132,12 +1155,12 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `Provider::ChatAgent::Tools::Create` and `DeepSeek cassette: creates the provider/pro (empty)`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **Why does `Map()` connect `Community 75` to `Community 128`, `Community 5`, `Community 135`, `Community 8`, `Community 136`, `Community 141`, `Community 142`, `Community 15`, `Community 143`, `Community 146`, `Community 147`, `Community 148`, `Community 149`, `Community 23`, `Community 152`, `Community 30`, `Community 160`, `Community 161`, `Community 35`, `Community 44`, `Community 173`, `Community 45`, `Community 47`, `Community 54`, `Community 55`, `Community 57`, `Community 60`, `Community 61`, `Community 62`, `Community 69`, `Community 73`, `Community 79`, `Community 89`, `Community 93`, `Community 104`, `Community 108`, `Community 111`, `Community 117`?**
-  _High betweenness centrality (0.120) - this node is a cross-community bridge._
-- **Why does `Hero()` connect `Community 25` to `Community 24`, `Community 15`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
-- **Why does `Link` connect `Community 24` to `Community 144`, `Community 25`, `Community 68`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Why does `Map()` connect `Community 42` to `Community 130`, `Community 5`, `Community 8`, `Community 138`, `Community 142`, `Community 144`, `Community 145`, `Community 146`, `Community 147`, `Community 148`, `Community 21`, `Community 152`, `Community 153`, `Community 154`, `Community 34`, `Community 164`, `Community 167`, `Community 41`, `Community 170`, `Community 45`, `Community 47`, `Community 56`, `Community 57`, `Community 58`, `Community 59`, `Community 60`, `Community 61`, `Community 62`, `Community 71`, `Community 75`, `Community 84`, `Community 88`, `Community 100`, `Community 104`, `Community 108`, `Community 110`, `Community 112`, `Community 118`, `Community 119`?**
+  _High betweenness centrality (0.146) - this node is a cross-community bridge._
+- **Why does `Providers()` connect `Community 41` to `Community 72`?**
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+- **Why does `Hero()` connect `Community 35` to `Community 34`, `Community 15`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **Are the 60 inferred relationships involving `Map()` (e.g. with `t()` and `.all_messages_and_tool_calls()`) actually correct?**
   _`Map()` has 60 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 18 inferred relationships involving `Commerce::Order` (e.g. with `Commerce::Cashier` and `Commerce::Commission`) actually correct?**
