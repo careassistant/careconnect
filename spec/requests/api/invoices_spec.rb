@@ -138,6 +138,27 @@ RSpec.describe "Api::InvoicesController", type: :request do
     end
   end
 
+  describe "GET /api/invoices/summary" do
+    it "returns 200 with today_revenue, both averages, and both deltas" do
+      get "/api/invoices/summary"
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body
+      expect(body).to include("today_revenue", "trailing_7day_avg", "trailing_7day_delta_pct",
+                              "same_weekday_4week_avg", "same_weekday_4week_delta_pct")
+      expect(body["today_revenue"]).to include("cents", "currency_iso")
+      expect(body["today_revenue"]["currency_iso"]).to eq("PHP")
+    end
+
+    it "returns nil deltas when there is no historical revenue" do
+      get "/api/invoices/summary"
+
+      body = response.parsed_body
+      expect(body["trailing_7day_delta_pct"]).to be_nil
+      expect(body["same_weekday_4week_delta_pct"]).to be_nil
+    end
+  end
+
   describe "GET /api/invoices/:id" do
     let(:invoice) { create(:commerce_invoice, :issued) }
 

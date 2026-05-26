@@ -19,6 +19,10 @@ module Api
       render_error(:invoice_not_found, :not_found)
     end
 
+    def summary
+      render json: Commerce::Invoice.summary
+    end
+
     def create
       order_ids = invoice_params[:order_ids]
       return render_error(:order_ids_blank, :unprocessable_entity) if order_ids.blank?
@@ -86,6 +90,7 @@ module Api
         # order.total_cents is 0 at this point — recalculate_totals runs before autosave computes
         # child amounts. The invoice total is authoritative.
         raise TenderedInsufficientError if tendered_insufficient_for?(invoice)
+
         complete_cash_payment!(invoice)
       end
       invoice

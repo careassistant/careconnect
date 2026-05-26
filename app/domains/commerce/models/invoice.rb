@@ -7,6 +7,7 @@ module Commerce
     include TransitionStatusTo
     include ToStringAttributes
     include HashID
+    include InvoiceSummarizable
 
     receipt_number_sequence prefix: "INV"
     transition_status_to(
@@ -19,8 +20,8 @@ module Commerce
       written_off: []
     )
     hashid(
-      salt: 'Invoice',
-      prefix: 'I'
+      salt: "Invoice",
+      prefix: "I"
     )
 
     audited
@@ -94,7 +95,7 @@ module Commerce
     # When Payment#sync_invoice_payment_status! transitions the invoice to :paid, this fires.
     after_update :on_paid, if: [:saved_change_to_status?, :paid?]
 
-    scope :today, -> { where(created_at: Date.today.all_day) }
+    scope :today, -> { where(created_at: Time.zone.today.all_day) }
 
     def customer_invoice?
       inbound? && recipient.is_a?(Customer::Record)
