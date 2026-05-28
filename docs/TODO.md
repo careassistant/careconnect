@@ -69,11 +69,11 @@
     - [ ] models
     - [ ] migrations
 
-- [ ] [Commerce module](https://claude.ai/share/aadb6109-e6c4-46c2-ba28-511196d94a81)
-  - [ ] orders
-    - [ ] belongs to staff
-  - [ ] invoices
-    - [ ] invoice item is order id
+- [x] [Commerce module](https://claude.ai/share/aadb6109-e6c4-46c2-ba28-511196d94a81)
+  - [x] orders
+    - [x] belongs to staff
+  - [x] invoices
+    - [x] invoice item is order id
 
 ## [!] Research vLLM vs ollama
 

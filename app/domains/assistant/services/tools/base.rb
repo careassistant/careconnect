@@ -4,6 +4,7 @@ module Assistant
   module Tools
     class Base < RubyLLM::Tool
       def broadcast_customers(customer)
+        return unless customer.in?(Broadcaster.customers)
         Broadcaster.customers << customer
       end
 
@@ -12,10 +13,12 @@ module Assistant
       end
 
       def broadcast_sessions(event)
+        return unless event.in?(Broadcaster.sessions)
         Broadcaster.sessions << event
       end
 
       def broadcast_orders(order)
+        return unless order.in?(Broadcaster.orders)
         Broadcaster.orders << order
       end
     end

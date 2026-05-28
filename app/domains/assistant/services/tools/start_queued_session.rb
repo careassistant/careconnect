@@ -46,8 +46,6 @@ module Assistant
         result = Assistant::SessionOrchestrator.start_from_queue!(
           event: event, provider: provider, services: services.to_a
         )
-        broadcast_sessions event
-        broadcast_providers provider
 
         {
           session_code: result[:event].hashid,
@@ -56,6 +54,10 @@ module Assistant
                    "#{event.customer.full_name} with #{provider.full_name} " \
                    "(#{services.map(&:name).join(", ")})"
         }
+      ensure
+        broadcast_customers event.customer
+        broadcast_sessions event
+        broadcast_providers provider
       end
 
       private

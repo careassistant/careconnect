@@ -23,7 +23,7 @@ module Assistant
         owner = resolve_owner(provider_code)
         return {error: "provider_not_found"} if provider_code && owner.nil?
 
-        if (existing = existing_queued_event_for(customer))
+        if (existing = existing_queued_event_for(customer, owner))
           return {
             error: "already_queued",
             session_code: existing.hashid,
@@ -50,9 +50,9 @@ module Assistant
         Provider::Profile.find_by(code: provider_code)
       end
 
-      def existing_queued_event_for(customer)
+      def existing_queued_event_for(customer, owner)
         Calendar::Event.status_upcoming
-          .where(customer: customer)
+          .where(customer: customer, owner: owner)
           .order(:starts_at)
           .first
       end
@@ -68,10 +68,18 @@ module Assistant
         event
       ensure
         broadcast_sessions event
+        broadcast_customers customer
       end
 
       def position_of(event)
-        Calendar::Event.status_upcoming.order(:starts_at).pluck(:id).index(event.id).to_i + 1
+        Calendar::Event.status_upcoming
+          .where(
+            owner_type: event.owner_type,
+            owner_id: event.owner_id,
+            list_date: event.list_date
+          )
+          .order(:starts_at)
+          .pluck(:id).index(event.id).to_i + 1
       end
     end
   end

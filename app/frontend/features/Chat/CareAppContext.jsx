@@ -54,6 +54,7 @@ export function CareAppProvider({ children }) {
   const [services, setServices] = useState(new List([]));
   const [customers, setCustomers] = useState(new List([]));
   const [providers, setProviders] = useState(new List([]));
+  const [sessions, setSessions] = useState(new List([]));
 
   const listenersRef = useRef(new Set());
 
@@ -72,6 +73,7 @@ export function CareAppProvider({ children }) {
       if ("orders" in data) setOrders(updateCollection(data.orders));
       if ("invoices" in data) setInvoices(updateCollection(data.invoices));
       if ("customers" in data) setCustomers(updateCollection(data.customers));
+      if ("sessions" in data) setSessions(updateCollection(data.sessions));
 
       listenersRef.current.forEach((fn) => fn(data));
     },
