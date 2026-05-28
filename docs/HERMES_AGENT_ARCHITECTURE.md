@@ -437,7 +437,75 @@ These reuse the same core loop and tool layer, so research runs exercise the sam
 
 ---
 
-## 14. Reading Order for New Contributors
+## 14. Initial System Prompt
+
+The system prompt is built once per session by `agent/system_prompt.py` (`build_system_prompt_parts` / `build_system_prompt`) and cached on `agent._cached_system_prompt`. It is only rebuilt after a context-compression event — keeping it byte-stable across turns is what keeps upstream prompt caches warm.
+
+The prompt is composed of three ordered tiers, joined with `\n\n`:
+
+| Tier | Contents | Source |
+|------|----------|--------|
+| **stable** | identity, tool guidance, computer-use guidance, Nous subscription block, tool-use enforcement + per-model operational guidance, skills prompt, Alibaba model-name workaround, environment hints, active-profile hint, platform hints | `agent/system_prompt.py` lines 83–253 |
+| **context** | caller-supplied `system_message` + context files discovered under `TERMINAL_CWD` (AGENTS.md, .cursorrules, etc.) | `build_context_files_prompt` |
+| **volatile** | memory snapshot, USER.md profile, external memory provider block, conversation-start date / session ID / model / provider | `agent/system_prompt.py` lines 274–312 |
+
+### 14.1 Identity (the actual seed)
+
+The identity line is the first block of the stable tier. It is loaded from `SOUL.md` if present (under `HERMES_HOME`, falling back to the default profile), otherwise from the hard-coded `DEFAULT_AGENT_IDENTITY` in `agent/prompt_builder.py:121`:
+
+```
+You are Hermes Agent, an intelligent AI assistant created by Nous Research.
+You are helpful, knowledgeable, and direct. You assist users with a wide
+range of tasks including answering questions, writing and editing code,
+analyzing information, creative work, and executing actions via your tools.
+You communicate clearly, admit uncertainty when appropriate, and prioritize
+being genuinely useful over being verbose unless otherwise directed below.
+Be targeted and efficient in your exploration and investigations.
+```
+
+The same string is also seeded into `HERMES_HOME/SOUL.md` on first run via `hermes_cli/default_soul.py` (`DEFAULT_SOUL_MD`). The `docker/SOUL.md` shipped with the container is empty by default, with comments illustrating how to override the persona (warm/playful, concise/technical, etc.).
+
+### 14.2 Tool-aware behavioural guidance
+
+Immediately after the identity, `system_prompt.py` injects guidance blocks that are conditional on which tools are loaded for this session:
+
+| Block | Injected when | Source constant |
+|-------|---------------|-----------------|
+| `HERMES_AGENT_HELP_GUIDANCE` | always | `agent/prompt_builder.py` |
+| `MEMORY_GUIDANCE` | `memory` tool present | `agent/prompt_builder.py` |
+| `SESSION_SEARCH_GUIDANCE` | `session_search` tool present | `agent/prompt_builder.py` |
+| `SKILLS_GUIDANCE` | `skill_manage` tool present | `agent/prompt_builder.py` |
+| `KANBAN_GUIDANCE` (or worker-specific variant) | dispatcher spawned this process, or `kanban_show` is loaded | `agent/prompt_builder.py` |
+| `COMPUTER_USE_GUIDANCE` | `computer_use` tool present | `agent/prompt_builder.py` |
+| Nous subscription block | tools that hit Nous-billed endpoints are present | `run_agent.build_nous_subscription_prompt` |
+| `TOOL_USE_ENFORCEMENT_GUIDANCE` | model matches `TOOL_USE_ENFORCEMENT_MODELS` (or `agent.tool_use_enforcement` overrides) | `agent/prompt_builder.py` |
+| `GOOGLE_MODEL_OPERATIONAL_GUIDANCE` | model name contains `gemini` or `gemma` | `agent/prompt_builder.py` |
+| `OPENAI_MODEL_EXECUTION_GUIDANCE` | model name contains `gpt`, `codex`, or `grok` | `agent/prompt_builder.py` |
+| Active-profile hint | always (text varies for `default` vs. named profile) | inlined in `system_prompt.py` |
+| Platform hint | `agent.platform` matches `PLATFORM_HINTS` or a plugin-provided platform | `agent/prompt_builder.py` + `gateway/platform_registry` |
+| Environment hints (WSL, Termux, …) | detected at process start | `run_agent.build_environment_hints` |
+
+### 14.3 Timestamp / session line
+
+The last line of the volatile tier names the day, session, model, and provider — for example:
+
+```
+Conversation started: Thursday, May 28, 2026
+Session ID: <session_id>           # only if agent.pass_session_id
+Model: <provider>/<model>
+Provider: <provider>
+```
+
+The date is intentionally **day-precision, not minute-precision** — minute-level timestamps would invalidate the prefix-cache KV on every rebuild boundary. The model can still query exact wall-clock time via tools if it actually needs it. (Credit: @iamfoz, PR #20451.)
+
+### 14.4 What is *not* in the cached prompt
+
+- `ephemeral_system_prompt` is injected at API-call time only and is deliberately excluded from `_cached_system_prompt`, so it cannot poison the cache.
+- The tool-format trajectory preamble in `agent/agent_runtime_helpers.py:77` (the "function calling AI model … `<tool_call>` …" block) is **trajectory-only** — used when exporting training data, not at runtime. The live runtime relies on the provider's native tool-calling schema instead.
+
+---
+
+## 15. Reading Order for New Contributors
 
 1. `hermes` → `hermes_cli/main.py` (command dispatch)
 2. `run_agent.py` (top of the agent runtime)

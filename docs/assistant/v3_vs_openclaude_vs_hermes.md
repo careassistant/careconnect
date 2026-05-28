@@ -346,7 +346,118 @@ If any of those break — say, the domain grows to dozens of categories, or tool
 
 ---
 
-## 15. Summary
+## 15. Initial system prompts
+
+The three systems differ as much in *what they load into the model's initial context* as they do in their runtime architecture. This section compares the canonical text each model sees before its first user turn.
+
+### 15.1 Structural differences
+
+| Dimension | **Assistant v3** | **OpenClaude** | **Hermes** |
+|---|---|---|---|
+| **Prompts per session** | 3 distinct prompts (classifier, dispatch, actor) | 1 system prompt per `QueryEngine` | 1 system prompt per session |
+| **Lifetime** | Rebuilt per LLM call via `instructions do...end` block | Built per engine via `fetchSystemPromptParts`; cache-aware | Built once via `build_system_prompt`; cached on `agent._cached_system_prompt`, rebuilt only after compression |
+| **Source format** | Ruby heredocs inside agent classes | Composed from many `systemPrompt*` parts (TS) | Three ordered tiers (stable / context / volatile) joined with `\n\n` |
+| **Identity preamble** | None — role/job description only ("You are the DispatchAgent for Care Connect") | Claude Code identity | Loaded from `SOUL.md` or hard-coded `DEFAULT_AGENT_IDENTITY` |
+| **Tool catalog injection** | Static interpolation of `ToolRegistry.tool_catalogs` for the active category | Deferred via `ToolSearchTool` to keep tools-block cacheable; agent listing as separate `agent_listing_delta` attachment | Conditional behavioural guidance blocks per loaded tool family |
+| **Cache strategy** | Per-turn rebuild — no prompt cache benefit | Tools-block + agent-listing engineered to stay cacheable across MCP/plugin churn | Day-precision (not minute-precision) timestamp; ephemeral text injected at call time only |
+| **i18n / personalization** | `Translation.t(:attribute)` resolves locale keys at prompt-build time | Per-user settings | `USER.md` profile + memory snapshot in volatile tier |
+| **Schema in prompt** | DispatchAgent embeds explicit JSON output schema + 9 worked examples | Schemas live in tool blocks, not prompt | Schemas are provider-native |
+| **Self-modification** | None — prompts are code-reviewed Ruby | None at runtime (skills are user-authored MD) | Curator can rewrite `SOUL.md` / skills after a turn |
+
+### 15.2 Assistant v3 — three specialized prompts
+
+v3 doesn't have *a* system prompt — it has three, one per LLM call. None contains an identity preamble; each is a job description tailored to a single decision the model must make.
+
+**1. `CategoryClassifier::SYSTEM_PROMPT` (~25 lines).** Minimal spec — six categories (`customer_ops`, `session_ops`, `report`, `multi`, `meta`, `out_of_scope`) with one example phrase each, plus "Return ONLY the category via structured output." Pinned at process load. The classifier sees no tools — its only output is one of six enum values.
+
+**2. `DispatchAgent#instructions` (~460 lines).** The largest prompt by far. Built per-turn inside `instructions do...end` so it can interpolate the active category's tool catalog (`#{ToolRegistry.tool_catalogs}`). Sections:
+
+- Role + scope ("DispatchAgent for Care Connect")
+- Auto / confirmation / write tool tiering rules
+- Markdown formatting conventions (bold codes, numbered lists for menus, GitHub `[!WARNING]` alert blocks)
+- Strict JSON output schema (`status` / `prompt` / `confirmation_message` / `tool_names` / `options`)
+- Choice-options contract (`{label, value}` pairs + value-matching rules)
+- Tool catalog (interpolated per category)
+- Code identification rules (`C…` → customer, `P…` → provider, `SVC-` → service, etc.)
+- Customer disambiguation flow
+- Session-start rules in 7 numbered steps (grammar → customer lookup → provider lookup → service lookup → queue check → busy-provider → two-step chain)
+- Report formatting rules (markdown bullets + alert blocks + human-readable durations)
+- **9 worked examples** covering missing info, queue-only, write-gate, confirmed-write execution, auto chain, read-only, customer-not-found, full report, scoped report, busy provider with options, ambiguous customer
+
+This is the *playbook* — it tells DeepSeek how to think about every category of staff request and how to shape its JSON output. The model never needs to reason about whether to write — that decision is folded into the auto/write tiering rules baked into the prompt.
+
+**3. `ActorAgent#instructions` (~100 lines).** Tight executor brief:
+
+- Role: "executor stage" — no asking, no re-confirming, no inferring intent from history
+- Hard constraints (no questions, no re-confirm, no narration between chained tool calls)
+- Error handling: `error` key in tool return → stop + narrate
+- Per-tool procedures: session start (chain), already-queued start, finish, customer create/update, add-item-to-order, read/report
+- Narration format (≤3 sentences, codes in replies, no apologies on success)
+
+Notable design choice: both DispatchAgent and ActorAgent build their prompts inside RubyLLM's `instructions do...end` blocks — re-evaluated on each call. The cost is no prompt-cache warmth between turns; the benefit is that per-turn dynamic context (e.g. resolved `category` for tool-catalog interpolation) ships as literal prompt text, not as a separate message.
+
+A legacy `Assistant::PromptBuilder::BASE_PROMPT` (~130 lines) survives in `services/prompt_builder.rb` from the v2 era but is no longer wired into the orchestrator. The v3 flow uses dispatch + actor exclusively.
+
+### 15.3 OpenClaude — cache-aware part assembly
+
+OpenClaude's `fetchSystemPromptParts` (in `src/QueryEngine.ts`) assembles the system prompt from many `systemPrompt*` parts. Key properties:
+
+- **One prompt per `QueryEngine`** — subagents get their own engine, hence their own prompt. Fork subagents inherit the parent prompt (sharing cache); fresh subagents get a slimmer prompt tuned to their tool filter.
+- **Cache-aware composition.** Tool schemas can be deferred and surfaced through `ToolSearchTool`, keeping the tools-block cacheable across MCP/plugin churn. Agent listing is moved into a separate `agent_listing_delta` attachment (gate `tengu_agent_list_attach`) so adding/removing agents doesn't bust the tool-schema cache.
+- **Side-state modifiers.** Plan mode and worktree mode swap parts of the prompt and the tool filter — they don't replace the loop, they *modify* the prompt and permission hook (`useCanUseTool`).
+- **Coordinator mode** swaps in a slimmer dispatcher-focused prompt for the manager, while worker subagents get a fixed tool whitelist baked into their prompts.
+
+The system prompt is effectively a **runtime concatenation of feature-flagged blocks**, where each block is cacheable until its inputs change. The design is optimized for the case where users add MCP servers, plugins, or agents mid-session without invalidating the upstream prompt cache.
+
+### 15.4 Hermes — three-tier session-stable prompt
+
+Hermes' `build_system_prompt` (in `agent/system_prompt.py`) assembles three tiers joined with `\n\n`:
+
+| Tier | Contents |
+|---|---|
+| **Stable** | Identity (`SOUL.md` or `DEFAULT_AGENT_IDENTITY`), `HERMES_AGENT_HELP_GUIDANCE`, `MEMORY_GUIDANCE`, `SESSION_SEARCH_GUIDANCE`, `SKILLS_GUIDANCE`, `KANBAN_GUIDANCE`, `COMPUTER_USE_GUIDANCE`, Nous subscription block, `TOOL_USE_ENFORCEMENT_GUIDANCE`, model-family operational guidance (`GOOGLE_MODEL_OPERATIONAL_GUIDANCE` / `OPENAI_MODEL_EXECUTION_GUIDANCE`), skills prompt, environment hints, active-profile hint, platform hint |
+| **Context** | Caller-supplied `system_message` + context files discovered under `TERMINAL_CWD` (`AGENTS.md`, `.cursorrules`, etc.) |
+| **Volatile** | Memory snapshot, `USER.md` profile, external memory provider block, conversation-start date / session ID / model / provider |
+
+Built once per session, cached on `agent._cached_system_prompt`, rebuilt only after a context-compression event. Identity is **persona-stable** — `SOUL.md` is *the* override surface (warm/playful, concise/technical, etc.), and the curator can rewrite it after a turn. Hermes literally lets the agent author its own future system prompt.
+
+Cache discipline: timestamps are **day-precision, not minute-precision** — minute-level resolution would invalidate the prefix-cache KV on every rebuild boundary. Ephemeral additions go through `ephemeral_system_prompt` at API-call time and are deliberately excluded from `_cached_system_prompt` so they cannot poison the cache.
+
+### 15.5 Side-by-side: prompt content shape
+
+| Concern | **v3 (DispatchAgent)** | **OpenClaude** | **Hermes** |
+|---|---|---|---|
+| Identity | "You are the DispatchAgent for Care Connect" — role, not persona | Claude Code identity | `SOUL.md` persona (with default) |
+| Tool guidance | Tool-by-tool procedures + interpolated catalog | Per-tool `prompt.ts` files referenced by name | Conditional guidance blocks per loaded tool family |
+| Examples in prompt | 9 worked JSON I/O examples | None embedded | None embedded; relies on skills |
+| Output format | Strict JSON schema (`response_format: json_object` + RubyLLM schema DSL) | Provider-native tool calls | Provider-native tool calls |
+| Error contract | Spelled out in ActorAgent prompt: `error` key → stop + narrate | Per-tool | Guardrails surface errors; LLM handles |
+| Memory / context | Sliding window 40 msgs in chat history (not in prompt) | `src/memdir/` references + memory tool | Memory snapshot in volatile tier |
+| Self-modification | None — prompts are reviewed Ruby | None at runtime | Curator edits `SOUL.md` + skills |
+| i18n surface | `Translation.t(:attribute)` per tenant locale | Per-user settings | `USER.md` profile |
+
+### 15.6 Why the difference?
+
+Each system's prompt shape is a direct consequence of its safety model and determinism gradient:
+
+- **v3** needs DispatchAgent to emit a **strict, machine-parseable JSON envelope** because the orchestrator does the routing. The prompt is huge because every routing branch (auto / confirmation / pending / done) has to be specified, and 9 worked examples are cheaper than risking a malformed JSON in production. ActorAgent's prompt is small because all the *thinking* already happened in dispatch.
+- **OpenClaude** needs a **slim, cacheable** prompt because the model drives the loop and the tool surface churns (MCP, plugins). The clever bit is the deferred-schema mechanism: the model can fetch a tool schema via `ToolSearchTool` instead of every schema living in every turn's prompt.
+- **Hermes** needs a **persona-stable** prompt because identity is a product feature ("helpful, knowledgeable, direct"). The three-tier structure makes the stable/context/volatile boundaries explicit so the curator can rewrite SOUL without invalidating everything else, and day-precision timestamps protect cache warmth on a multi-hour session.
+
+### 15.7 What v3's prompt design forecloses
+
+By baking dispatch logic into a single ~460-line per-turn heredoc, v3 rules out several patterns the other two embrace:
+
+- **No prompt-cache warmth across turns.** Per-turn rebuild defeats Anthropic-style prefix caching. The cost is hidden by the fact that DeepSeek + Mistral Small are cheap relative to frontier Anthropic models.
+- **No filesystem-discovered skills.** Adding a routing rule means editing `dispatch_agent.rb` and re-recording VCR cassettes — a code review event, not a config drop.
+- **No identity drift.** There is no SOUL — the agent's persona is hard-coded into the heredoc and reviewed in PRs.
+- **No mid-session reconfiguration.** Plan mode, worktree mode, profile switching — none of these exist in v3 because prompt and pipeline are tightly coupled.
+
+These are deliberate tradeoffs. v3 treats the prompt as **code** — reviewable, testable, deterministic. OpenClaude and Hermes treat the prompt as part of the **runtime configuration surface** — discoverable, extensible, partially self-authored. The choice mirrors the determinism gradient in §11: prompt-as-code on the deterministic end, prompt-as-runtime-data on the LLM-driven end.
+
+---
+
+## 16. Summary
 
 | Question | Answer |
 |---|---|
@@ -355,10 +466,11 @@ If any of those break — say, the domain grows to dozens of categories, or tool
 | "Could OpenClaude/Hermes be used as the staff ops assistant?" | Technically yes, but the safety invariant (regex ∧ structured prior-turn) cannot be expressed in their permission model. You'd be trusting the LLM not to fire a write. v3 trusts math. |
 | "What's the biggest single design choice?" | The two-agent split + intersection whitelist. Everything else follows from it. |
 | "What's the closest analogue in the other two?" | OpenClaude's plan mode + tool filter is the closest analogue, but plan mode is a global state, not a per-turn intersection. |
+| "How do the system prompts differ?" | v3 has 3 small per-LLM-call prompts (classifier + dispatch + actor) rebuilt per turn. OpenClaude has 1 cache-aware composed prompt per `QueryEngine`. Hermes has 1 three-tier (stable/context/volatile) prompt cached for the whole session. v3 has no identity; Hermes has a SOUL the agent can rewrite. |
 
 ---
 
-## 16. References
+## 17. References
 
 - [`architecture_v3.md`](./architecture_v3.md) — full v3 spec
 - [`../OPEN_CLAUDE_ARCHITECTURE.md`](../OPEN_CLAUDE_ARCHITECTURE.md) — OpenClaude reference
