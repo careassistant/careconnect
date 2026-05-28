@@ -5,7 +5,7 @@ module Assistant
     module_function
 
     CATEGORY_TOOLS = {
-      customer_ops: %i[find_customer create_customer update_customer],
+      customer_ops: %i[find_customer create_customer update_customer cancel_queued_customer],
       session_ops: %i[
         find_customer
         create_customer
@@ -16,6 +16,7 @@ module Assistant
         list_available_providers
         find_active_session
         queue_customer
+        cancel_queued_customer
         start_queued_session
         finish_session
         add_item_to_order
@@ -31,6 +32,7 @@ module Assistant
         list_available_providers
         find_active_session
         queue_customer
+        cancel_queued_customer
         start_queued_session
         finish_session
         add_item_to_order
@@ -58,6 +60,7 @@ module Assistant
       list_available_providers: Tools::ListAvailableProviders,
       find_active_session: Tools::FindActiveSession,
       queue_customer: Tools::QueueCustomer,
+      cancel_queued_customer: Tools::CancelQueuedCustomer,
       start_queued_session: Tools::StartQueuedSession,
       finish_session: Tools::FinishSession,
       add_item_to_order: Tools::AddItemToOrder,

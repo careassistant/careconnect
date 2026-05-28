@@ -6,14 +6,14 @@ module Assistant
     attribute :providers, default: []
     attribute :sessions, default: []
     attribute :orders, default: []
-    attribute :current_tenat, default: [ ]
+    attribute :current_tenat, default: []
 
     def push
       broadcast(
         build_json(
           orders.select(&:persisted?),
           customers.select(&:persisted?),
-          providers.select(&:persisted?)
+          providers.select(&:persisted?),
           sessions.select(&:persisted?)
         )
       )
@@ -33,7 +33,7 @@ module Assistant
     end
 
     def broadcast(message)
-      return unless message.compact.present?
+      return if message.compact.blank?
 
       ChatChannel.broadcast_to(Organization.current, message)
     end

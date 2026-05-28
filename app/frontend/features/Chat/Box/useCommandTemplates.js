@@ -67,6 +67,16 @@ function waitingCustomersCommandTemplates({
       ],
     },
     ...walk_in_customers,
+    {
+      segments: [
+        { type: "literal", text: "cancel queued " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers,
+        }
+      ],
+    }
   ];
 }
 
