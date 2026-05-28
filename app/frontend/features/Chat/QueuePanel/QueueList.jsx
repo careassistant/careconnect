@@ -55,7 +55,7 @@ function BookingRow({ booking }) {
             {booking.customer_full_name}
           </span>
           <span className="flex-shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
-            {booking.customer_code}
+            #{booking.customer_code}
           </span>
           {(isWarning || isUrgent) && (
             <span
@@ -68,6 +68,9 @@ function BookingRow({ booking }) {
 
         <span className="block text-xs text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
           {booking.service}
+          <span className="flex-shrink-0 text-xs text-zinc-400 dark:text-zinc-500 ml-1">
+            #{booking.queue_id}
+          </span>
         </span>
 
         <div className="flex items-center gap-1.5 mt-0.5">

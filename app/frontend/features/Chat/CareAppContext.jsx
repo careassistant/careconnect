@@ -3,7 +3,7 @@ import { List } from "immutable";
 import { useChannel } from "@/hooks/useChannel";
 import { create_console_log } from "@/console_log";
 
-const console_log = create_console_log(false, "care-app-context");
+const console_log = create_console_log(true, "care-app-context");
 
 const CareAppContext = createContext(null);
 

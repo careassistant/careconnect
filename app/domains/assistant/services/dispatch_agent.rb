@@ -9,6 +9,7 @@ module Assistant
     inputs :category
     temperature 0.0
 
+    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
     model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
     params response_format: {type: "json_object"}
 

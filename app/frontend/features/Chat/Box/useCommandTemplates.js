@@ -13,6 +13,8 @@ function waitingCustomersCommandTemplates({
   services,
   available_providers,
 }) {
+  if (available_providers.length == 0) return [];
+
   const walk_in_customers = [
     {
       segments: [
@@ -182,20 +184,20 @@ function ordersCommandTemplates({ orders, services, products }) {
   ];
 }
 
-function enqueueCustomerTemplates({ available_providers }) {
+function enqueueCustomerTemplates({ providers }) {
   return [
     {
       segments: [
-        { type: "literal", text: "queue a new customer " },
-        { type: "slot", name: "name", options: [] },
+        { type: "literal", text: "queue " },
+        { type: "slot", name: "customer name", options: [] },
       ],
     },
     {
       segments: [
-        { type: "literal", text: "enqueue a new customer " },
-        { type: "slot", name: "name", options: [] },
+        { type: "literal", text: "queue " },
+        { type: "slot", name: "customer name", options: [] },
         { type: "literal", text: " for " },
-        { type: "slot", name: "provider", options: available_providers },
+        { type: "slot", name: "provider", options: providers },
       ],
     },
   ];
@@ -219,6 +221,8 @@ export function useCommandTemplates() {
     .map((pro) => [pro.name, pro.id].join(" #"))
     .toJS();
 
+  const all_providers = providers.map((pro) => [pro.name, pro.id].join(" #")).toJS()
+
   const commandTemplates = useMemo(
     () => [
       ...waitingCustomersCommandTemplates({
@@ -228,7 +232,7 @@ export function useCommandTemplates() {
       }),
       ...inSessionCustomersCommandTemplates({ in_session_customers }),
       ...ordersCommandTemplates({ orders: orders.toJS(), services, products }),
-      ...enqueueCustomerTemplates({ available_providers }),
+      ...enqueueCustomerTemplates({ providers: all_providers }),
     ],
     [services, customers, providers, orders],
   );

@@ -10,7 +10,7 @@ module Assistant
     # rubocop:disable Metrics/MethodLength, Metrics/BlockLength
     def self.start_from_queue!(event:, provider:, services:)
       ActiveRecord::Base.transaction do
-        event.update!(owner: provider, status: :in_session, starts_at: Time.zone.now)
+        event.update!(owner: provider, status: :in_session, starts_at: Time.zone.now, title: services.map(&:name).join(' '))
 
         order = Commerce::Order.create!(
           created_by: event,

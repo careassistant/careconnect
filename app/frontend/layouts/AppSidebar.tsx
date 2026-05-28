@@ -13,6 +13,7 @@ import {
 import { useTheme } from "next-themes";
 import React from "react";
 import { useLocation } from "react-router-dom";
+import clsx from 'clsx';
 
 import { Avatar } from "@/components/catalyst/avatar";
 import {
@@ -66,6 +67,28 @@ const NAV_ITEMS: NavItem[] = [
   { title: "Catalogs", href: "/catalogs", icon: SwatchIcon },
 ];
 
+export function CCAvatar({ src = null, square = false, initials, alt = '', className, ...props }) {
+  return (
+    <span
+      data-slot="avatar"
+      {...props}
+      className={clsx(
+        className,
+        // Basic layout
+        'inline-grid shrink-0 align-middle [--avatar-radius:20%] *:col-start-1 *:row-start-1',
+        'outline -outline-offset-1 outline-black/10 dark:outline-white/10',
+        // Border radius
+        square ? 'rounded-(--avatar-radius) *:rounded-(--avatar-radius)' : 'rounded-full *:rounded-full'
+      )}
+    >
+      <svg fill="currentColor" viewBox="0 0 168 22" className="h-6 text-zinc-950 dark:text-white forced-colors:text-[CanvasText]">
+        <path fillRule="evenodd" clipRule="evenodd" d="M6.99906 0.5L6.57031 0.742752L0.570312 10.7428V11.2572L6.57031 21.2572L6.99906 21.5H18.9991L19.3526 20.6464L16.8526 18.1464L16.4991 18H9.27424L4.8409 11L9.27424 4H16.4991L16.8526 3.85355L19.3526 1.35355L18.9991 0.5H6.99906Z" />
+        <path fillRule="evenodd" clipRule="evenodd" d="M9.24 6.59 L9.06 6.69 L6.54 10.89 V11.11 L9.06 15.31 L9.24 15.41 H14.28 L14.43 15.05 L11.93 12.55 L11.77 11.91 H11.51 L10.81 11 L11.51 10.09 H11.77 L11.93 9.45 L14.43 6.95 L14.28 6.59 H9.24 Z" />
+      </svg>
+    </span>
+  )
+}
+
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(href + "/");
@@ -75,7 +98,7 @@ function WorkspaceDropdown({ collapsed }: { collapsed: boolean }) {
   return (
     <Dropdown>
       <DropdownButton as={SidebarItem} className="lg:mb-2">
-        <Avatar initials="CC" square />
+        <CCAvatar initials="CC" square />
         {!collapsed && (
           <>
             <SidebarLabel>Care Connect</SidebarLabel>
