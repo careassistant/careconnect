@@ -44,12 +44,12 @@ function csrfToken(): string {
 }
 
 async function signOut(): Promise<void> {
-  await fetch("/accounts/sign_out", {
+  await fetch("/account/sign_out", {
     method: "DELETE",
     headers: { "X-CSRF-Token": csrfToken(), Accept: "application/json" },
     credentials: "same-origin",
   }).catch(() => {});
-  window.location.assign("/accounts/sign_in");
+  window.location.assign("/account/sign_in");
 }
 
 type NavItem = {
