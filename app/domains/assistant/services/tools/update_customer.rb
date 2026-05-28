@@ -25,10 +25,12 @@ module Assistant
           customer.name = full_name
           changed << "full_name"
         end
+
         if phone.present? && phone != customer.msisdn
           customer.msisdn = phone
           changed << "phone"
         end
+
         if email.present? && email != customer.email
           customer.email = email
           changed << "email"

@@ -34,6 +34,8 @@ module Assistant
           summary: "Session #{finished_event.hashid} finished" \
                    "#{finished_order ? ", order #{finished_order.hashid} closed" : ""}"
         }.compact
+      rescue ActiveRecord::RecordInvalid => e
+        {error: e.to_s}
       end
 
       private

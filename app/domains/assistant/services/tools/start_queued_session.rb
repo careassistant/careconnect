@@ -47,6 +47,10 @@ module Assistant
           event: event, provider: provider, services: services.to_a
         )
 
+        broadcast_customers event.customer
+        broadcast_sessions event
+        broadcast_providers provider
+
         {
           session_code: result[:event].hashid,
           order_code: result[:order].hashid,
@@ -54,10 +58,9 @@ module Assistant
                    "#{event.customer.full_name} with #{provider.full_name} " \
                    "(#{services.map(&:name).join(", ")})"
         }
-      ensure
-        broadcast_customers event.customer
-        broadcast_sessions event
-        broadcast_providers provider
+
+      rescue ActiveRecord::RecordInvalid => e
+        {error: e.to_s}
       end
 
       private

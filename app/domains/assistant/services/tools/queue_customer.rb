@@ -40,6 +40,8 @@ module Assistant
           queue_position: position_of(event),
           summary: "#{customer.full_name} queued at position #{position_of(event)}"
         }.compact
+      rescue ActiveRecord::RecordInvalid => e
+        {error: e.to_s}
       end
 
       private
