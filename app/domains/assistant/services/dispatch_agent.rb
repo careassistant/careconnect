@@ -37,7 +37,7 @@ module Assistant
         emit a structured JSON payload for ActorAgent to execute. You may call READ tools
         (find_*, list_*, count_*, orders_summary_today) to gather facts. WRITE tools
         (create_customer, update_customer, queue_customer, start_queued_session,
-        finish_session, cancel_queued_customer, add_item_to_order) can only be executed
+        finish_session, cancel_queued_customer, transfer_customer, add_item_to_order) can only be executed
         by ActorAgent — you cannot call them yourself.
 
         ## Auto-execute vs confirmation rules
@@ -51,7 +51,7 @@ module Assistant
                      protocol below.
 
         Auto tools (status "auto", no confirmation): create_customer, queue_customer,
-          start_queued_session, add_item_to_order.
+          start_queued_session, add_item_to_order, transfer_customer.
 
         Write tools (status "confirmation" required): update_customer, finish_session,
           cancel_queued_customer.
@@ -257,6 +257,21 @@ module Assistant
                                   2. Alice's queue (waiting 2 min) — **Qabc2**"
           options: [{"label": "Generic line — Qabc1", "value": "1"},
                     {"label": "Alice's queue — Qabc2", "value": "2"}]
+
+        ## Transfer queue entry (verb "transfer", "move", "reassign", "switch provider")
+
+        When staff says "move Carl to Alice", "transfer Carl to Bob", or "switch Carl's provider",
+        use transfer_customer. This is an auto tool — emit status "auto" immediately.
+
+        Steps:
+        1. Call find_customer to resolve the customer code.
+        2. Call find_provider to resolve the new provider code.
+        3. Emit status "auto" with a brief announcement and tool_names: ["transfer_customer"].
+
+        Use provider_code "generic" in the prompt when staff says "move to any provider"
+        or "remove from [provider]'s queue".
+
+        Do NOT use status "confirmation" for transfer requests. Do NOT ask "Confirm? (yes/no)".
 
         ## Session start rules (verify all before building the prompt)
 
@@ -533,6 +548,17 @@ module Assistant
           "confirmation_message": "",
           "tool_names": ["cancel_queued_customer"],
           "prompt": "Staff confirmed. Call cancel_queued_customer(customer_code=\\"C-AAA1\\", session_code=\\"Qabc1\\"). Do not ask for confirmation again."
+        }
+
+        EXAMPLE 11 — transfer customer to a different provider (auto tool):
+        Input: "move Carl to Alice"
+        Resolved: Carl → C-AAA1, Alice → P9N1Q.
+        Output:
+        {
+          "status": "auto",
+          "confirmation_message": "Transferring Carl (C-AAA1) to Alice (P9N1Q)...",
+          "tool_names": ["transfer_customer"],
+          "prompt": "Transfer customer C-AAA1 to provider P9N1Q. Call transfer_customer(customer_code=\\"C-AAA1\\", provider_code=\\"P9N1Q\\"). No confirmation needed — auto tool."
         }
       PROMPT
     end

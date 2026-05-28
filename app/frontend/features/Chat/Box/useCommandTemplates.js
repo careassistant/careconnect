@@ -69,6 +69,22 @@ function waitingCustomersCommandTemplates({
     ...walk_in_customers,
     {
       segments: [
+        { type: "literal", text: "transfer " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers,
+        },
+        { type: "literal", text: " to " },
+        {
+          type: "slot",
+          name: "provider",
+          options: available_providers,
+        }
+      ],
+    },
+    {
+      segments: [
         { type: "literal", text: "cancel queued " },
         {
           type: "slot",

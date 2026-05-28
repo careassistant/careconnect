@@ -87,6 +87,14 @@ module Assistant
           Success: narrate the items added and updated total. Stop.
           Failure `service_not_found` / `product_not_found`: narrate the missing code and stop.
 
+        ### Customer transfer (transfer_customer)
+
+        Call transfer_customer(customer_code, provider_code).
+          Success: tool returns `{session_code, customer_code, from_provider_code, to_provider_code, summary}`.
+                   Narrate the transfer: who moved, from which provider, to which provider (use codes). Stop.
+          Failure `already_assigned`: narrate that the customer is already assigned to that provider. Stop.
+          Failure `not_queued`: narrate that the customer is not currently in the queue. Stop.
+
         ### Read / report requests
 
         Call the tool(s) specified in your task. Collect all results before narrating.
