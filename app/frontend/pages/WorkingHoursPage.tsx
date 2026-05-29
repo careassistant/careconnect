@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { Heading } from "@/components/catalyst/text";
+import { Heading } from "@/components/catalyst/heading";
 import { Link } from "@/components/catalyst/link";
 import { Button } from "@/components/catalyst/button";
 import { WorkingHourList } from "@/features/Staff/WorkingHours/WorkingHourList";

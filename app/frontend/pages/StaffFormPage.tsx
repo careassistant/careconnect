@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { Heading } from "@/components/catalyst/text";
+import { Heading } from "@/components/catalyst/heading";
 import { Link } from "@/components/catalyst/link";
 import { StaffForm } from "@/features/Staff/StaffForm";
 import {

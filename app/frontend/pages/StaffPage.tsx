@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/catalyst/button";
 import { Input } from "@/components/catalyst/input";
-import { Heading } from "@/components/catalyst/text";
+import { Heading } from "@/components/catalyst/heading";
 import { StaffList } from "@/features/Staff/StaffList";
 import { useStaffList } from "@/features/Staff/useStaff";
 
