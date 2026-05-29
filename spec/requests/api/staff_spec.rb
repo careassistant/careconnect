@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "Api::StaffController", type: :request do
+RSpec.describe "API::StaffController", type: :request do
   let(:account) { create(:account) }
 
   before { sign_in account }

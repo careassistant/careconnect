@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "Api::Staff::WorkingHoursController", type: :request do
+RSpec.describe "API::Staff::WorkingHoursController", type: :request do
   let(:account) { create(:account) }
   let(:staff) { create(:provider_profile, :without_default_working_hours) }
 

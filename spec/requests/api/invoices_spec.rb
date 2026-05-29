@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "Api::InvoicesController", type: :request do
+RSpec.describe "API::InvoicesController", type: :request do
   let(:account)  { create(:account) }
   let(:customer) { create(:customer_record) }
 

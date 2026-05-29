@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "Api::Orders::LineItemsController", type: :request do
+RSpec.describe "API::Orders::LineItemsController", type: :request do
   let(:account) { create(:account) }
 
   before { sign_in account }
