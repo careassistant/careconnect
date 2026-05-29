@@ -1,0 +1,68 @@
+# frozen_string_literal: true
+
+module Api
+  module Staff
+    class WorkingHoursController < Api::BaseController
+      before_action :set_staff
+      before_action :set_working_hour, only: [:update, :destroy]
+
+      def index
+        render json: @staff.working_hours.order(:wday, :opening).map { |working_hour| serialize(working_hour) }
+      end
+
+      def create
+        working_hour = @staff.working_hours.build(working_hour_params)
+        if working_hour.save
+          render json: serialize(working_hour), status: :created
+        else
+          render json: {errors: working_hour.errors.full_messages}, status: :unprocessable_entity
+        end
+      end
+
+      def update
+        if @working_hour.update(working_hour_params)
+          render json: serialize(@working_hour)
+        else
+          render json: {errors: @working_hour.errors.full_messages}, status: :unprocessable_entity
+        end
+      end
+
+      def destroy
+        @working_hour.destroy!
+        head :no_content
+      end
+
+      private
+
+      def set_staff
+        @staff = Provider::Profile.find(params[:staff_id])
+      rescue ActiveRecord::RecordNotFound
+        render_error(:staff_not_found, :not_found)
+      end
+
+      def set_working_hour
+        @working_hour = @staff.working_hours.find(params[:id])
+      rescue ActiveRecord::RecordNotFound
+        render_error(:working_hour_not_found, :not_found)
+      end
+
+      def working_hour_params
+        permitted              = params.permit(:wday, :opening, :closing, :slots, :timezone)
+        permitted[:slots]    ||= 1
+        permitted[:timezone] ||= Organization.current.timezone
+        permitted
+      end
+
+      def serialize(working_hour)
+        {
+          id: working_hour.id,
+          wday: working_hour.wday,
+          opening: working_hour.opening,
+          closing: working_hour.closing,
+          slots: working_hour.slots,
+          timezone: working_hour.timezone
+        }
+      end
+    end
+  end
+end
