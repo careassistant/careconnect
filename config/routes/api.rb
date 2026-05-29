@@ -16,4 +16,10 @@ namespace :api do
   resources :sessions, only: [] do
     collection { get :summary }
   end
+
+  resources :staff, only: [:index, :show, :create, :update, :destroy] do
+    resources :working_hours,
+      only: [:index, :create, :update, :destroy],
+      module: :staff
+  end
 end
