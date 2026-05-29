@@ -6,7 +6,6 @@ module Assistant
     attribute :providers, default: []
     attribute :sessions, default: []
     attribute :orders, default: []
-    attribute :current_tenat, default: []
 
     def push
       broadcast(
