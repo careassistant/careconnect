@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-module Api
-  class SessionsController < Api::BaseController
+module API
+  class SessionsController < API::BaseController
     def summary
       render json: Calendar::Event.summary
     end

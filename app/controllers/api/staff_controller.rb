@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-module Api
-  class StaffController < Api::BaseController
+module API
+  class StaffController < API::BaseController
     before_action :set_staff, only: [:show, :update, :destroy]
 
     def index

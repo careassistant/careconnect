@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-module Api
+module API
   module Orders
-    class LineItemsController < Api::BaseController
+    class LineItemsController < API::BaseController
       before_action :set_order
       before_action :set_line_item
 

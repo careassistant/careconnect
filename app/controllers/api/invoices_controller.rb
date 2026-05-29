@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-module Api
-  class InvoicesController < Api::BaseController
+module API
+  class InvoicesController < API::BaseController
     # NOTE: Custom error raised inside the transaction so Rails rolls back the invoice,
     # order status changes, and any partial DB writes before the controller renders 422.
     # StandardError (not ActiveRecord::Rollback) is used so it propagates out of the

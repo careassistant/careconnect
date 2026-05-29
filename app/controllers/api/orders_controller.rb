@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-module Api
-  class OrdersController < Api::BaseController
+module API
+  class OrdersController < API::BaseController
     def index
       render json: checking_out_orders.map(&:to_string_hash_chat)
     end

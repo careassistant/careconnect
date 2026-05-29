@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-module Api
+module API
   module Staff
-    class WorkingHoursController < Api::BaseController
+    class WorkingHoursController < API::BaseController
       before_action :set_staff
       before_action :set_working_hour, only: [:update, :destroy]
 
@@ -41,6 +41,8 @@ module Api
       end
 
       def set_working_hour
+        return unless @staff
+
         @working_hour = @staff.working_hours.find(params[:id])
       rescue ActiveRecord::RecordNotFound
         render_error(:working_hour_not_found, :not_found)
