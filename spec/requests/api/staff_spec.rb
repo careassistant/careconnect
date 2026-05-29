@@ -101,6 +101,13 @@ RSpec.describe "API::StaffController", type: :request do
 
       expect(staff.reload.contacts.email.identity).to eq("new@example.com")
     end
+
+    it "returns 404 for unknown id" do
+      patch "/api/staff/0", params: {name: "Ghost"}
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body["error"]).to eq("staff_not_found")
+    end
   end
 
   describe "DELETE /api/staff/:id" do
