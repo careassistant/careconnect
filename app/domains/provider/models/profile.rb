@@ -106,6 +106,10 @@ module Provider
       contacts.email
     end
 
+    def late_on?(date)
+      Calendar::Event.late_markers.exists?(owner: self, list_date: date)
+    end
+
     def hashid = code
   end
 end

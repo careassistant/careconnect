@@ -15,6 +15,19 @@ RSpec.describe Provider::Profile, type: :model do
     end
   end
 
+  describe "#late_on?" do
+    let(:provider) { create(:provider_profile) }
+
+    it "is false when no late marker exists" do
+      expect(provider.late_on?(Date.new(2026, 5, 31))).to be(false)
+    end
+
+    it "is true after the provider is marked late" do
+      Calendar::Event.mark_late!(provider: provider, date: Date.new(2026, 5, 31))
+      expect(provider.late_on?(Date.new(2026, 5, 31))).to be(true)
+    end
+  end
+
   describe ".search" do
     it "matches by exact code" do
       target = create(:provider_profile)
