@@ -30,7 +30,7 @@ export function SessionsStatCard() {
       ) : (
         <dl className="space-y-1 text-sm">
           <div className="flex items-center gap-2">
-            <dt className="text-zinc-500 w-28">Occurred</dt>
+            <dt className="text-zinc-500 w-28">Completed</dt>
             <dd className="font-medium">{isLoading ? "—" : data.today_occurred}</dd>
           </div>
           <div className="flex items-center gap-2">

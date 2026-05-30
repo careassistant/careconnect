@@ -12,22 +12,37 @@ function useCombined() {
   };
 }
 
-function makeCustomerWithBookings(name, queueStatus) {
+function makeCustomerWithBookings(name, queueStatus, bookingOverrides = {}) {
   return {
     id: name,
     name,
-    bookings: [{ queue_status: queueStatus, queue_id: `Q-${name}` }],
+    bookings: [{ queue_status: queueStatus, queue_id: `Q-${name}`, ...bookingOverrides }],
   };
+}
+
+function makeAssignedCustomer(name, { queueId, proName, proCode }) {
+  return makeCustomerWithBookings(name, "Upcoming", {
+    queue_id: queueId,
+    pro_code: proCode,
+    pro_full_name: proName,
+  });
 }
 
 const AVAILABLE_PROVIDER = { id: "P-001", name: "Dr. Smith", availability: "available" };
 
-// Find the "start" template for a waiting customer (has a non-freeform "customer" slot).
-function findWaitingStartTemplate(templates) {
+// Find the unassigned "start" template — has a non-freeform "customer" slot.
+function findUnassignedStartTemplate(templates) {
   return templates.find(
     (t) =>
       t.segments[0].text === "start " &&
       t.segments.some((s) => s.name === "customer" && !s.freeform),
+  );
+}
+
+// Find an assigned "start" template — literal embeds the customer name.
+function findAssignedStartTemplate(templates, customerDisplay) {
+  return templates.find(
+    (t) => t.segments[0].text === `start ${customerDisplay} `,
   );
 }
 
@@ -53,7 +68,7 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCommandTemplates(), {
         wrapper: CareAppProvider,
       });
-      const startTemplate = findWaitingStartTemplate(
+      const startTemplate = findUnassignedStartTemplate(
         result.current.commandTemplates,
       );
       expect(startTemplate).toBeUndefined();
@@ -96,8 +111,107 @@ describe("useCommandTemplates", () => {
     });
   });
 
-  describe("when services are set in context", () => {
-    it("service slot in start template reflects services from context", () => {
+  describe("unassigned start template (customers without pro_code)", () => {
+    it("appears for customers whose bookings have no pro_code", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      expect(findUnassignedStartTemplate(result.current.cmd.commandTemplates)).toBeDefined();
+    });
+
+    it("excludes customers whose bookings have a pro_code", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([
+            makeAssignedCustomer("Alice", {
+              queueId: "Q-001",
+              proName: "Dr. Smith",
+              proCode: "P-001",
+            }),
+          ]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      // Alice has a pro_code so she should NOT appear in the unassigned template
+      expect(findUnassignedStartTemplate(result.current.cmd.commandTemplates)).toBeUndefined();
+    });
+
+    it("is absent when there are no available providers", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+      });
+
+      expect(findUnassignedStartTemplate(result.current.cmd.commandTemplates)).toBeUndefined();
+    });
+
+    it("has six segments: literal start, customer, literal space, service, literal with, provider", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const startTemplate = findUnassignedStartTemplate(
+        result.current.cmd.commandTemplates,
+      );
+      expect(startTemplate.segments).toHaveLength(6);
+      expect(startTemplate.segments[0]).toMatchObject({ type: "literal", text: "start " });
+      expect(startTemplate.segments[1]).toMatchObject({ type: "slot", name: "customer" });
+      expect(startTemplate.segments[2]).toMatchObject({ type: "literal", text: " " });
+      expect(startTemplate.segments[3]).toMatchObject({ type: "slot", name: "service" });
+      expect(startTemplate.segments[4]).toMatchObject({ type: "literal", text: " with " });
+      expect(startTemplate.segments[5]).toMatchObject({ type: "slot", name: "provider" });
+    });
+
+    it("customer slot contains formatted name + queue ID for Upcoming bookings", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([
+            makeCustomerWithBookings("Alice", "Upcoming"),
+            makeCustomerWithBookings("Bob", "Upcoming"),
+          ]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const startTemplate = findUnassignedStartTemplate(
+        result.current.cmd.commandTemplates,
+      );
+      const customerSlot = startTemplate.segments.find(
+        (s) => s.type === "slot" && s.name === "customer",
+      );
+      expect(customerSlot.options).toEqual(["Alice #Q-Alice", "Bob #Q-Bob"]);
+    });
+
+    it("service slot reflects services from context", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -112,7 +226,7 @@ describe("useCommandTemplates", () => {
         );
       });
 
-      const startTemplate = findWaitingStartTemplate(
+      const startTemplate = findUnassignedStartTemplate(
         result.current.cmd.commandTemplates,
       );
       const serviceSlot = startTemplate.segments.find(
@@ -133,7 +247,7 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      const startTemplate = findWaitingStartTemplate(
+      const startTemplate = findUnassignedStartTemplate(
         result.current.cmd.commandTemplates,
       );
       const serviceSlot = startTemplate.segments.find(
@@ -143,8 +257,99 @@ describe("useCommandTemplates", () => {
     });
   });
 
-  describe("start template — conditional on waiting customers and available providers", () => {
-    it("appears when there is at least one waiting customer and an available provider", () => {
+  describe("assigned start templates (customers with pro_code)", () => {
+    const ASSIGNED = makeAssignedCustomer("John Smith", {
+      queueId: "Q-001",
+      proName: "Dr. Smith",
+      proCode: "P-001",
+    });
+
+    it("generates one template per assigned waiting customer", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+      const second = makeAssignedCustomer("Jane Doe", {
+        queueId: "Q-002",
+        proName: "Dr. Jones",
+        proCode: "P-002",
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([ASSIGNED, second]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      expect(findAssignedStartTemplate(result.current.cmd.commandTemplates, "John Smith #Q-001")).toBeDefined();
+      expect(findAssignedStartTemplate(result.current.cmd.commandTemplates, "Jane Doe #Q-002")).toBeDefined();
+    });
+
+    it("embeds the customer + queue id in the opening literal", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([ASSIGNED]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const template = findAssignedStartTemplate(
+        result.current.cmd.commandTemplates,
+        "John Smith #Q-001",
+      );
+      expect(template.segments[0].text).toBe("start John Smith #Q-001 ");
+    });
+
+    it("embeds the provider name + code in the closing literal", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([ASSIGNED]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const template = findAssignedStartTemplate(
+        result.current.cmd.commandTemplates,
+        "John Smith #Q-001",
+      );
+      expect(template.segments[2].text).toBe(" with Dr. Smith #P-001");
+    });
+
+    it("has a service slot in the middle", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([ASSIGNED]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+        result.current.ctx.setServices(new List([{ name: "haircut" }]));
+      });
+
+      const template = findAssignedStartTemplate(
+        result.current.cmd.commandTemplates,
+        "John Smith #Q-001",
+      );
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "service" });
+      expect(template.segments[1].options).toEqual(["haircut"]);
+    });
+
+    it("returns no assigned templates when there are no available providers", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([ASSIGNED]));
+        // no providers set
+      });
+
+      expect(findAssignedStartTemplate(result.current.cmd.commandTemplates, "John Smith #Q-001")).toBeUndefined();
+    });
+
+    it("returns no assigned templates when there are no assigned customers", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -156,31 +361,16 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      const startTemplate = findWaitingStartTemplate(
-        result.current.cmd.commandTemplates,
+      // Alice has no pro_code so no assigned template should exist
+      const assignedTemplates = result.current.cmd.commandTemplates.filter(
+        (t) => t.segments[0].text?.startsWith("start ") && t.segments.length === 3,
       );
-      expect(startTemplate).toBeDefined();
+      expect(assignedTemplates).toHaveLength(0);
     });
+  });
 
-    it("is absent when all customers have non-Upcoming bookings", () => {
-      const { result } = renderHook(() => useCombined(), {
-        wrapper: CareAppProvider,
-      });
-
-      act(() => {
-        result.current.ctx.setCustomers(
-          new List([makeCustomerWithBookings("Alice", "In session")]),
-        );
-        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
-      });
-
-      const startTemplate = findWaitingStartTemplate(
-        result.current.cmd.commandTemplates,
-      );
-      expect(startTemplate).toBeUndefined();
-    });
-
-    it("is absent when there are no available providers", () => {
+  describe("cancel queued template", () => {
+    it("appears for any waiting customer regardless of pro_code", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -191,55 +381,23 @@ describe("useCommandTemplates", () => {
         );
       });
 
-      const startTemplate = findWaitingStartTemplate(
-        result.current.cmd.commandTemplates,
+      const cancelTemplate = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "cancel queued ",
       );
-      expect(startTemplate).toBeUndefined();
+      expect(cancelTemplate).toBeDefined();
     });
 
-    it("has six segments: literal start, customer, literal space, service, literal with, provider", () => {
-      const { result } = renderHook(() => useCombined(), {
+    it("is absent when there are no waiting customers", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
         wrapper: CareAppProvider,
       });
-
-      act(() => {
-        result.current.ctx.setCustomers(
-          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
-        );
-        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
-      });
-
-      const startTemplate = findWaitingStartTemplate(
-        result.current.cmd.commandTemplates,
+      const cancelTemplate = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "cancel queued ",
       );
-      expect(startTemplate.segments).toHaveLength(6);
-      expect(startTemplate.segments[0]).toMatchObject({
-        type: "literal",
-        text: "start ",
-      });
-      expect(startTemplate.segments[1]).toMatchObject({
-        type: "slot",
-        name: "customer",
-      });
-      expect(startTemplate.segments[2]).toMatchObject({
-        type: "literal",
-        text: " ",
-      });
-      expect(startTemplate.segments[3]).toMatchObject({
-        type: "slot",
-        name: "service",
-      });
-      expect(startTemplate.segments[4]).toMatchObject({
-        type: "literal",
-        text: " with ",
-      });
-      expect(startTemplate.segments[5]).toMatchObject({
-        type: "slot",
-        name: "provider",
-      });
+      expect(cancelTemplate).toBeUndefined();
     });
 
-    it("customer slot contains formatted name + queue ID for Upcoming bookings", () => {
+    it("customer slot contains ALL waiting customers (assigned and unassigned)", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -248,19 +406,88 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setCustomers(
           new List([
             makeCustomerWithBookings("Alice", "Upcoming"),
-            makeCustomerWithBookings("Bob", "Upcoming"),
+            makeAssignedCustomer("Bob", { queueId: "Q-Bob", proName: "Dr. Smith", proCode: "P-001" }),
           ]),
+        );
+      });
+
+      const cancelTemplate = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "cancel queued ",
+      );
+      const customerSlot = cancelTemplate.segments.find((s) => s.name === "customer");
+      expect(customerSlot.options).toEqual(
+        expect.arrayContaining(["Alice #Q-Alice", "Bob #Q-Bob"]),
+      );
+    });
+  });
+
+  describe("transfer template", () => {
+    it("appears when there are waiting customers", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+      });
+
+      const transferTemplate = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "transfer ",
+      );
+      expect(transferTemplate).toBeDefined();
+    });
+
+    it("is absent when there are no waiting customers", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+      const transferTemplate = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "transfer ",
+      );
+      expect(transferTemplate).toBeUndefined();
+    });
+
+    it("has the correct structure: transfer, customer, to, provider", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
         );
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      const startTemplate = findWaitingStartTemplate(
-        result.current.cmd.commandTemplates,
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "transfer ",
       );
-      const customerSlot = startTemplate.segments.find(
-        (s) => s.type === "slot" && s.name === "customer",
+      expect(template.segments).toHaveLength(4);
+      expect(template.segments[0]).toMatchObject({ type: "literal", text: "transfer " });
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "customer" });
+      expect(template.segments[2]).toMatchObject({ type: "literal", text: " to " });
+      expect(template.segments[3]).toMatchObject({ type: "slot", name: "provider" });
+    });
+
+    it("provider slot uses available providers", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "transfer ",
       );
-      expect(customerSlot.options).toEqual(["Alice #Q-Alice", "Bob #Q-Bob"]);
+      const providerSlot = template.segments.find((s) => s.name === "provider");
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001"]);
     });
   });
 
@@ -321,7 +548,7 @@ describe("useCommandTemplates", () => {
         );
       });
 
-      const startTemplate = findWaitingStartTemplate(
+      const startTemplate = findUnassignedStartTemplate(
         result.current.cmd.commandTemplates,
       );
       const providerSlot = startTemplate.segments.find(

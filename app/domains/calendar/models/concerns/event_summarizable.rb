@@ -43,12 +43,12 @@ module Calendar
 
       def summary_trailing_7day_avg_occurred(date)
         total = (1..7).sum { |n| events.status_occured.where(list_date: date - n.days).count }
-        total / 7.0
+        (total / 7.0).round(2)
       end
 
       def summary_same_weekday_4week_avg_occurred(date)
         total = (1..4).sum { |n| events.status_occured.where(list_date: date - n.weeks).count }
-        total / 4.0
+        (total / 4.0).round(2)
       end
 
       def summary_cancellation_ratio(occurred, cancelled)
@@ -63,7 +63,7 @@ module Calendar
         return nil if records.empty?
 
         avg = records.sum { |s, e| e - s } / records.size.to_f
-        avg.round
+        avg.round(2)
       end
 
       def summary_delta_pct(today, avg)
