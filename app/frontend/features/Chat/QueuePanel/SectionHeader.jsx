@@ -6,7 +6,7 @@ export function SectionHeader({ label, count }) {
     >
       <span
         className="text-[10px] font-semibold uppercase tracking-wider"
-        style={{ color: "var(--cc-panel-header-text)" }}
+        style={{ color: "var(--cc-accent)" }}
       >
         {label}
       </span>

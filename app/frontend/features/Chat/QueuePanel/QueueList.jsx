@@ -13,7 +13,13 @@ export function QueueList({ bookings }) {
     );
   }
 
-  const byPro = bookings.groupBy((b) => b.pro_code ?? "__unassigned__");
+  const byPro = bookings
+    .groupBy((b) => b.pro_code ?? "__unassigned__")
+    .sortBy((proBookings, key) =>
+      key === "__unassigned__"
+        ? ""
+        : (proBookings.first()?.pro_full_name ?? "").toLowerCase(),
+    );
 
   return (
     <div>
