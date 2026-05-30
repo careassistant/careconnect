@@ -39,4 +39,14 @@ RSpec.describe Assistant::Tools::MarkProviderLate do
     result = tool.execute(query: "Maria", date: "not-a-date")
     expect(result[:error]).to eq("invalid_date")
   end
+
+  it "returns an error when the marker fails validation" do
+    create(:provider_profile, name: "Liza Reyes")
+    allow(Calendar::Event).to receive(:mark_late!)
+      .and_raise(ActiveRecord::RecordInvalid.new(Calendar::Event.new))
+
+    result = tool.execute(query: "Liza")
+
+    expect(result[:error]).to eq("invalid")
+  end
 end

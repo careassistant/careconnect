@@ -26,6 +26,8 @@ module Assistant
         }
       rescue Date::Error
         {error: "invalid_date", message: "Could not parse date '#{date}'"}
+      rescue ActiveRecord::RecordInvalid => e
+        {error: "invalid", message: e.message}
       end
     end
   end
