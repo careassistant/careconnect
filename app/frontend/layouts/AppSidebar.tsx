@@ -62,7 +62,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { title: "Assistant", href: "/", icon: ChatBubbleLeftRightIcon },
   { title: "Dashboard", href: "/dashboards", icon: ChartBarSquareIcon },
-  { title: "Providers", href: "/providers", icon: UserCircleIcon },
+  { title: "Providers", href: "/providers/page", icon: UserCircleIcon },
   { title: "Customers", href: "/customers", icon: UsersIcon },
   { title: "Catalogs", href: "/catalogs", icon: SwatchIcon },
 ];

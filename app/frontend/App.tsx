@@ -51,7 +51,7 @@ export default function App() {
           <Route path="invoice/:invoiceId" element={<InvoicePanel />} />
         </Route>
         <Route path="/dashboards" element={<DashboardPage />} />
-        <Route path="/providers" element={<ProviderPage />} />
+        <Route path="/providers/page" element={<ProviderPage />} />
         <Route path="/providers/new" element={<ProviderFormPage />} />
         <Route path="/providers/:id/edit" element={<ProviderFormPage />} />
         <Route path="/providers/:id/working-hours" element={<WorkingHoursPage />} />

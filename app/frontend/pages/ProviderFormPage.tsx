@@ -21,14 +21,14 @@ export function ProviderFormPage() {
 
   function handleSubmit(data: Record<string, unknown>) {
     mutation.mutate(data, {
-      onSuccess: () => navigate("/providers"),
+      onSuccess: () => navigate("/providers/page"),
     });
   }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
       <div>
-        <Link href="/providers" className="text-sm text-zinc-500 hover:text-zinc-900">
+        <Link href="/providers/page" className="text-sm text-zinc-500 hover:text-zinc-900">
           ← Back to Providers
         </Link>
         <Heading className="mt-2">
@@ -40,7 +40,7 @@ export function ProviderFormPage() {
         defaultValues={isEdit ? provider : undefined}
         onSubmit={handleSubmit}
         isSubmitting={mutation.isPending}
-        onCancel={() => navigate("/providers")}
+        onCancel={() => navigate("/providers/page")}
       />
     </div>
   );
