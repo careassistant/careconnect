@@ -51,13 +51,13 @@ module Assistant
       ].freeze,
       attendance_ops: [
         "mark Jane late today",
-        "Pedro came in late",
+        "record Pedro as tardy today",
         "flag provider P-ABC as tardy",
         "Maria was late this morning",
         "mark provider late",
         "record John as late",
         "set Alice tardy for today",
-        "the provider arrived late"
+        "log that the provider was late today"
       ].freeze,
       meta: [
         "what can you do",
