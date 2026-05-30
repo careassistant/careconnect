@@ -1,51 +1,51 @@
 # frozen_string_literal: true
 
 module API
-  class StaffController < API::BaseController
-    before_action :set_staff, only: [:show, :update, :destroy]
+  class ProvidersController < API::BaseController
+    before_action :set_provider, only: [:show, :update, :destroy]
 
     def index
       scope = Provider::Profile.order(:name)
       scope = scope.search(params[:q]) if params[:q].present?
-      render json: scope.map { |p| staff_summary(p) }
+      render json: scope.map { |p| provider_summary(p) }
     end
 
     def show
-      render json: staff_detail(@staff)
+      render json: provider_detail(@provider)
     end
 
     def create
-      staff = Provider::Profile.new(profile_params)
+      provider = Provider::Profile.new(profile_params)
       ApplicationRecord.transaction do
-        staff.save!
-        upsert_contacts(staff)
+        provider.save!
+        upsert_contacts(provider)
       end
-      render json: staff_detail(staff), status: :created
+      render json: provider_detail(provider), status: :created
     rescue ActiveRecord::RecordInvalid => e
       render json: {errors: e.record.errors.full_messages}, status: :unprocessable_entity
     end
 
     def update
       ApplicationRecord.transaction do
-        @staff.update!(profile_params)
-        upsert_contacts(@staff)
+        @provider.update!(profile_params)
+        upsert_contacts(@provider)
       end
-      render json: staff_detail(@staff)
+      render json: provider_detail(@provider)
     rescue ActiveRecord::RecordInvalid => e
       render json: {errors: e.record.errors.full_messages}, status: :unprocessable_entity
     end
 
     def destroy
-      @staff.destroy!
+      @provider.destroy!
       head :no_content
     end
 
     private
 
-    def set_staff
-      @staff = Provider::Profile.find(params[:id])
+    def set_provider
+      @provider = Provider::Profile.find(params[:id])
     rescue ActiveRecord::RecordNotFound
-      render_error(:staff_not_found, :not_found)
+      render_error(:provider_not_found, :not_found)
     end
 
     def profile_params
@@ -87,7 +87,7 @@ module API
       end
     end
 
-    def staff_summary(profile)
+    def provider_summary(profile)
       {
         id: profile.id,
         code: profile.code,
@@ -96,7 +96,7 @@ module API
       }
     end
 
-    def staff_detail(profile)
+    def provider_detail(profile)
       {
         id: profile.id,
         code: profile.code,

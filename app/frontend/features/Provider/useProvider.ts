@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/apiFetch";
 
-export type StaffMember = {
+export type ProviderProfile = {
   id: number;
   code: string;
   name: string;
@@ -14,39 +14,39 @@ export type StaffMember = {
   address?: string | null;
 };
 
-export function useStaffList(q?: string) {
-  return useQuery<StaffMember[]>({
+export function useProviderList(q?: string) {
+  return useQuery<ProviderProfile[]>({
     queryKey: ["staff", "list", q],
     queryFn: () => {
       const params = new URLSearchParams();
       if (q) params.set("q", q);
-      return apiFetch(`/api/staff?${params}`);
+      return apiFetch(`/api/providers?${params}`);
     },
   });
 }
 
-export function useStaffMember(id: number | string) {
-  return useQuery<StaffMember>({
+export function useProviderProfile(id: number | string) {
+  return useQuery<ProviderProfile>({
     queryKey: ["staff", id],
-    queryFn: () => apiFetch(`/api/staff/${id}`),
+    queryFn: () => apiFetch(`/api/providers/${id}`),
     enabled: Boolean(id),
   });
 }
 
-export function useCreateStaff() {
+export function useCreateProvider() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch("/api/staff", { method: "POST", body: JSON.stringify(data) }),
+      apiFetch("/api/providers", { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["staff"] }),
   });
 }
 
-export function useUpdateStaff(id: number | string) {
+export function useUpdateProvider(id: number | string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch(`/api/staff/${id}`, {
+      apiFetch(`/api/providers/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data),
       }),
@@ -54,11 +54,11 @@ export function useUpdateStaff(id: number | string) {
   });
 }
 
-export function useDeleteStaff() {
+export function useDeleteProvider() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number | string) =>
-      apiFetch(`/api/staff/${id}`, { method: "DELETE" }),
+      apiFetch(`/api/providers/${id}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["staff"] }),
   });
 }

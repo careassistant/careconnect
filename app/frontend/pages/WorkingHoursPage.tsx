@@ -3,20 +3,20 @@ import { useParams } from "react-router-dom";
 import { Heading } from "@/components/catalyst/heading";
 import { Link } from "@/components/catalyst/link";
 import { Button } from "@/components/catalyst/button";
-import { WorkingHourList } from "@/features/Staff/WorkingHours/WorkingHourList";
-import { WorkingHourForm } from "@/features/Staff/WorkingHours/WorkingHourForm";
+import { WorkingHourList } from "@/features/Provider/WorkingHours/WorkingHourList";
+import { WorkingHourForm } from "@/features/Provider/WorkingHours/WorkingHourForm";
 import {
   useWorkingHours,
   type WorkingHour,
-} from "@/features/Staff/WorkingHours/useWorkingHours";
-import { useStaffMember } from "@/features/Staff/useStaff";
+} from "@/features/Provider/WorkingHours/useWorkingHours";
+import { useProviderProfile } from "@/features/Provider/useProvider";
 
 export function WorkingHoursPage() {
   const { id } = useParams<{ id: string }>();
-  const staffId = id!;
+  const providerId = id!;
 
-  const { data: staff } = useStaffMember(staffId);
-  const { data: workingHours = [], isLoading } = useWorkingHours(staffId);
+  const { data: provider } = useProviderProfile(providerId);
+  const { data: workingHours = [], isLoading } = useWorkingHours(providerId);
 
   const [showForm, setShowForm] = useState(false);
   const [editingSlot, setEditingSlot] = useState<WorkingHour | null>(null);
@@ -40,10 +40,10 @@ export function WorkingHoursPage() {
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
       <div>
         <Link
-          href={`/staff/${staffId}/edit`}
+          href={`/providers/${providerId}/edit`}
           className="text-sm text-zinc-500 hover:text-zinc-900"
         >
-          ← {staff?.name ?? "Staff"} ({staff?.code})
+          ← {provider?.name ?? "Provider"} ({provider?.code})
         </Link>
         <div className="flex items-center justify-between mt-2">
           <Heading>Working Hours</Heading>
@@ -53,7 +53,7 @@ export function WorkingHoursPage() {
 
       {showForm && (
         <WorkingHourForm
-          staffId={staffId}
+          providerId={providerId}
           showSlots={true}
           showTimezone={false}
           workingHour={editingSlot}
@@ -66,7 +66,7 @@ export function WorkingHoursPage() {
         <p className="text-sm text-zinc-500 text-center py-8">Loading…</p>
       ) : (
         <WorkingHourList
-          staffId={staffId}
+          providerId={providerId}
           workingHours={workingHours}
           showSlots={true}
           onEdit={openEdit}

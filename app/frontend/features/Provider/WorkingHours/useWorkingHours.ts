@@ -10,47 +10,47 @@ export type WorkingHour = {
   timezone: string;
 };
 
-export function useWorkingHours(staffId: number | string) {
+export function useWorkingHours(providerId: number | string) {
   return useQuery<WorkingHour[]>({
-    queryKey: ["staff", staffId, "working-hours"],
-    queryFn: () => apiFetch(`/api/staff/${staffId}/working_hours`),
+    queryKey: ["staff", providerId, "working-hours"],
+    queryFn: () => apiFetch(`/api/providers/${providerId}/working_hours`),
   });
 }
 
-export function useCreateWorkingHour(staffId: number | string) {
+export function useCreateWorkingHour(providerId: number | string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch(`/api/staff/${staffId}/working_hours`, {
+      apiFetch(`/api/providers/${providerId}/working_hours`, {
         method: "POST",
         body: JSON.stringify(data),
       }),
     onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["staff", staffId, "working-hours"] }),
+      qc.invalidateQueries({ queryKey: ["staff", providerId, "working-hours"] }),
   });
 }
 
-export function useUpdateWorkingHour(staffId: number | string) {
+export function useUpdateWorkingHour(providerId: number | string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...data }: { id: number } & Record<string, unknown>) =>
-      apiFetch(`/api/staff/${staffId}/working_hours/${id}`, {
+      apiFetch(`/api/providers/${providerId}/working_hours/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data),
       }),
     onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["staff", staffId, "working-hours"] }),
+      qc.invalidateQueries({ queryKey: ["staff", providerId, "working-hours"] }),
   });
 }
 
-export function useDeleteWorkingHour(staffId: number | string) {
+export function useDeleteWorkingHour(providerId: number | string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      apiFetch(`/api/staff/${staffId}/working_hours/${id}`, {
+      apiFetch(`/api/providers/${providerId}/working_hours/${id}`, {
         method: "DELETE",
       }),
     onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["staff", staffId, "working-hours"] }),
+      qc.invalidateQueries({ queryKey: ["staff", providerId, "working-hours"] }),
   });
 }

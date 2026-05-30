@@ -17,28 +17,28 @@ import {
   DropdownMenu,
 } from "@/components/catalyst/dropdown";
 import { Button } from "@/components/catalyst/button";
-import { type StaffMember, useDeleteStaff } from "./useStaff";
+import { type ProviderProfile, useDeleteProvider } from "./useProvider";
 
 type Props = {
-  staff: StaffMember[];
+  providers: ProviderProfile[];
 };
 
-export function StaffList({ staff }: Props) {
-  const deleteMutation = useDeleteStaff();
+export function ProviderList({ providers }: Props) {
+  const deleteMutation = useDeleteProvider();
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  function handleDelete(member: StaffMember) {
-    if (!confirm(`Delete ${member.name}? This cannot be undone.`)) return;
-    setDeletingId(member.id);
-    deleteMutation.mutate(member.id, {
+  function handleDelete(provider: ProviderProfile) {
+    if (!confirm(`Delete ${provider.name}? This cannot be undone.`)) return;
+    setDeletingId(provider.id);
+    deleteMutation.mutate(provider.id, {
       onSettled: () => setDeletingId(null),
     });
   }
 
-  if (staff.length === 0) {
+  if (providers.length === 0) {
     return (
       <p className="text-sm text-zinc-500 py-8 text-center">
-        No staff members yet.
+        No providers yet.
       </p>
     );
   }
@@ -56,19 +56,19 @@ export function StaffList({ staff }: Props) {
         </TableRow>
       </TableHead>
       <TableBody>
-        {staff.map((member) => (
-          <TableRow key={member.id}>
+        {providers.map((provider) => (
+          <TableRow key={provider.id}>
             <TableCell className="text-zinc-400 text-sm font-mono">
-              {member.code}
+              {provider.code}
             </TableCell>
-            <TableCell className="font-medium">{member.name}</TableCell>
+            <TableCell className="font-medium">{provider.name}</TableCell>
             <TableCell>
-              <Badge color={member.status === "active" ? "green" : "zinc"}>
-                {member.status ?? "—"}
+              <Badge color={provider.status === "active" ? "green" : "zinc"}>
+                {provider.status ?? "—"}
               </Badge>
             </TableCell>
             <TableCell className="text-right space-x-2">
-              <Button outline href={`/staff/${member.id}/edit`}>
+              <Button outline href={`/providers/${provider.id}/edit`}>
                 Edit
               </Button>
               <Dropdown>
@@ -76,13 +76,13 @@ export function StaffList({ staff }: Props) {
                   ⋮
                 </DropdownButton>
                 <DropdownMenu anchor="bottom end">
-                  <DropdownItem href={`/staff/${member.id}/working-hours`}>
+                  <DropdownItem href={`/providers/${provider.id}/working-hours`}>
                     <DropdownLabel>Working Hours</DropdownLabel>
                   </DropdownItem>
                   <DropdownDivider />
                   <DropdownItem
-                    onClick={() => handleDelete(member)}
-                    disabled={deletingId === member.id}
+                    onClick={() => handleDelete(provider)}
+                    disabled={deletingId === provider.id}
                   >
                     <DropdownLabel className="text-red-600">
                       Delete

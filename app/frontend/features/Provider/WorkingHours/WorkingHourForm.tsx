@@ -42,7 +42,7 @@ type FormValues = {
 };
 
 type Props = {
-  staffId: number | string;
+  providerId: number | string;
   showSlots?: boolean;
   showTimezone?: boolean;
   workingHour?: WorkingHour | null;
@@ -51,7 +51,7 @@ type Props = {
 };
 
 export function WorkingHourForm({
-  staffId,
+  providerId,
   showSlots = false,
   showTimezone = false,
   workingHour = null,
@@ -59,8 +59,8 @@ export function WorkingHourForm({
   onCancel,
 }: Props) {
   const isEdit = workingHour !== null;
-  const createMutation = useCreateWorkingHour(staffId);
-  const updateMutation = useUpdateWorkingHour(staffId);
+  const createMutation = useCreateWorkingHour(providerId);
+  const updateMutation = useUpdateWorkingHour(providerId);
 
   const { register, handleSubmit, reset } = useForm<FormValues>({
     defaultValues: workingHour

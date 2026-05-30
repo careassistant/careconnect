@@ -9,7 +9,7 @@ import {
 } from "@/components/catalyst/fieldset";
 import { Input } from "@/components/catalyst/input";
 import { Select } from "@/components/catalyst/select";
-import { type StaffMember } from "./useStaff";
+import { type ProviderProfile } from "./useProvider";
 
 type FormValues = {
   name: string;
@@ -23,13 +23,13 @@ type FormValues = {
 };
 
 type Props = {
-  defaultValues?: Partial<StaffMember>;
+  defaultValues?: Partial<ProviderProfile>;
   onSubmit: (data: FormValues) => void;
   isSubmitting: boolean;
   onCancel: () => void;
 };
 
-export function StaffForm({
+export function ProviderForm({
   defaultValues,
   onSubmit,
   isSubmitting,
@@ -136,7 +136,7 @@ export function StaffForm({
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : "Save Staff"}
+          {isSubmitting ? "Saving…" : "Save Provider"}
         </Button>
       </div>
     </form>

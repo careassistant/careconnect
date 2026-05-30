@@ -17,19 +17,19 @@ function formatHour(hour: number): string {
 }
 
 type Props = {
-  staffId: number | string;
+  providerId: number | string;
   workingHours: WorkingHour[];
   showSlots?: boolean;
   onEdit: (wh: WorkingHour) => void;
 };
 
 export function WorkingHourList({
-  staffId,
+  providerId,
   workingHours,
   showSlots = false,
   onEdit,
 }: Props) {
-  const deleteMutation = useDeleteWorkingHour(staffId);
+  const deleteMutation = useDeleteWorkingHour(providerId);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   function handleDelete(wh: WorkingHour) {

@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
 module API
-  module Staff
+  module Providers
     class WorkingHoursController < API::BaseController
-      before_action :set_staff
+      before_action :set_provider
       before_action :set_working_hour, only: [:update, :destroy]
 
       def index
-        render json: @staff.working_hours.order(:wday, :opening).map { |working_hour| serialize(working_hour) }
+        render json: @provider.working_hours.order(:wday, :opening).map { |working_hour| serialize(working_hour) }
       end
 
       def create
-        working_hour = @staff.working_hours.build(working_hour_params)
+        working_hour = @provider.working_hours.build(working_hour_params)
         if working_hour.save
           render json: serialize(working_hour), status: :created
         else
@@ -34,16 +34,16 @@ module API
 
       private
 
-      def set_staff
-        @staff = Provider::Profile.find(params[:staff_id])
+      def set_provider
+        @provider = Provider::Profile.find(params[:provider_id])
       rescue ActiveRecord::RecordNotFound
-        render_error(:staff_not_found, :not_found)
+        render_error(:provider_not_found, :not_found)
       end
 
       def set_working_hour
-        return unless @staff
+        return unless @provider
 
-        @working_hour = @staff.working_hours.find(params[:id])
+        @working_hour = @provider.working_hours.find(params[:id])
       rescue ActiveRecord::RecordNotFound
         render_error(:working_hour_not_found, :not_found)
       end
