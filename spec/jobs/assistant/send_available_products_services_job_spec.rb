@@ -24,16 +24,21 @@ module Assistant
           expect(names).to include("Available Service")
           expect(names).not_to include("Unavailable Service")
         end
+      end
 
-        it "broadcasts only available services under catalog_products" do
+      context "when there are available and out-of-stock products" do
+        let!(:available_product) { create(:catalog_product, name: "Available Product") }
+        let!(:out_of_stock_product) { create(:catalog_product, :out_of_stock, name: "Out of Stock Product") }
+
+        it "broadcasts only available products under catalog_products" do
           broadcast_payload                                                                   = nil
           allow(ChatChannel).to receive(:broadcast_to) { |_tenant, payload| broadcast_payload = payload }
 
           described_class.new.perform
 
           names = broadcast_payload[:catalog_products].pluck("name")
-          expect(names).to include("Available Service")
-          expect(names).not_to include("Unavailable Service")
+          expect(names).to include("Available Product")
+          expect(names).not_to include("Out of Stock Product")
         end
       end
 
@@ -50,28 +55,18 @@ module Assistant
           expect(broadcast_payload).to have_key(:catalog_products)
         end
 
-        it "includes id, name, description, and price for each catalog_services entry" do
+        it "includes id, name, and price for each catalog_services entry" do
           broadcast_payload                                                                   = nil
           allow(ChatChannel).to receive(:broadcast_to) { |_tenant, payload| broadcast_payload = payload }
 
           described_class.new.perform
 
-          entry = broadcast_payload[:catalog_services].find { |s| s["id"] == service.id }
+          entry = broadcast_payload[:catalog_services].find { |s| s["id"] == service.code }
           expect(entry).to include(
-            "id" => service.id,
-            "name" => service.name,
-            "description" => service.description,
-            "price" => service.price
+            "id"    => service.code,
+            "name"  => service.name,
+            "price" => service.price.to_hash
           )
-        end
-
-        it "catalog_products mirrors catalog_services (both come from Catalog::Service.available)" do
-          broadcast_payload                                                                   = nil
-          allow(ChatChannel).to receive(:broadcast_to) { |_tenant, payload| broadcast_payload = payload }
-
-          described_class.new.perform
-
-          expect(broadcast_payload[:catalog_products]).to eq(broadcast_payload[:catalog_services])
         end
       end
 
@@ -88,27 +83,22 @@ module Assistant
       end
     end
 
-    describe "#catalog_services" do
+    describe "#catalog_products_and_services" do
       subject(:job) { described_class.new }
 
       let!(:available_service) { create(:catalog_service) }
       let!(:unavailable_service) { create(:catalog_service, :unavailable) }
 
-      it "returns only available services under both keys" do
-        result = job.catalog_services
+      it "returns only available services under catalog_services" do
+        result = job.catalog_products_and_services
 
         service_ids = result[:catalog_services].pluck("id")
-        product_ids = result[:catalog_products].pluck("id")
-
-        expect(service_ids).to include(available_service.id)
-        expect(service_ids).not_to include(unavailable_service.id)
-
-        expect(product_ids).to include(available_service.id)
-        expect(product_ids).not_to include(unavailable_service.id)
+        expect(service_ids).to include(available_service.code)
+        expect(service_ids).not_to include(unavailable_service.code)
       end
 
       it "returns a hash with indifferent access" do
-        result = job.catalog_services
+        result = job.catalog_products_and_services
         expect(result[:catalog_services]).to eq(result["catalog_services"])
         expect(result[:catalog_products]).to eq(result["catalog_products"])
       end

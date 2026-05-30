@@ -29,8 +29,8 @@ module Assistant
 
           described_class.new.perform
 
-          entry = broadcast_payload[:customers].find { |c| c["id"] == customer.id }
-          expect(entry).to include("id" => customer.id, "name" => customer.name, "code" => customer.code)
+          entry = broadcast_payload[:customers].find { |c| c["id"] == customer.code }
+          expect(entry).to include("id" => customer.code, "name" => customer.name)
         end
 
         it "includes bookings for each customer entry" do
@@ -39,7 +39,7 @@ module Assistant
 
           described_class.new.perform
 
-          entry = broadcast_payload[:customers].find { |c| c["id"] == customer.id }
+          entry = broadcast_payload[:customers].find { |c| c["id"] == customer.code }
           expect(entry["bookings"]).not_to be_nil
         end
       end
@@ -68,8 +68,8 @@ module Assistant
           described_class.new.perform([customer_a.id])
 
           ids = broadcast_payload[:customers].pluck("id")
-          expect(ids).to include(customer_a.id)
-          expect(ids).not_to include(customer_b.id)
+          expect(ids).to include(customer_a.code)
+          expect(ids).not_to include(customer_b.code)
         end
       end
 
@@ -86,7 +86,7 @@ module Assistant
           described_class.new.perform([])
 
           ids = broadcast_payload[:customers].pluck("id")
-          expect(ids).to include(customer_a.id, customer_b.id)
+          expect(ids).to include(customer_a.code, customer_b.code)
         end
       end
     end

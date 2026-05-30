@@ -72,8 +72,12 @@ RSpec.describe "API::InvoicesController", type: :request do
 
     context "when an order does not exist" do
       it "returns 404 orders_not_found" do
+        order = create(:commerce_order, :checking_out, :with_service_item, customer: customer)
+        hashid = order.hashid
+        order.destroy!
+
         post "/api/invoices", params: {
-          order_ids: ["OINVALID"],
+          order_ids: [hashid],
           payment:   { method: "cash", tendered_cents: 10_000 }
         }
         expect(response).to have_http_status(:not_found)
@@ -173,7 +177,9 @@ RSpec.describe "API::InvoicesController", type: :request do
 
     context "when the invoice does not exist" do
       it "returns 404 invoice_not_found" do
-        get "/api/invoices/0"
+        hashid = invoice.hashid
+        invoice.destroy!
+        get "/api/invoices/#{hashid}"
         expect(response).to have_http_status(:not_found)
         expect(response.parsed_body["error"]).to eq("invoice_not_found")
       end

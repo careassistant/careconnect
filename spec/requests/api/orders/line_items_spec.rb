@@ -24,7 +24,10 @@ RSpec.describe "API::Orders::LineItemsController", type: :request do
 
     context "when the order does not exist" do
       it "returns 404 order_not_found" do
-        delete "/api/orders/0/line_items/1"
+        order = create(:commerce_order, :checking_out)
+        hashid = order.hashid
+        order.destroy!
+        delete "/api/orders/#{hashid}/line_items/1"
         expect(response).to have_http_status(:not_found)
         expect(response.parsed_body["error"]).to eq("order_not_found")
       end

@@ -29,7 +29,7 @@ module Assistant
           described_class.new.perform
 
           entry = broadcast_payload[:providers].find { |p| p["name"] == provider.name }
-          expect(entry).to include("name" => provider.name, "code" => provider.code)
+          expect(entry).to include("id" => provider.code, "name" => provider.name)
         end
       end
 
