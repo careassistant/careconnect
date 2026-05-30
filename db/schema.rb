@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_05_16_060902) do
+ActiveRecord::Schema[8.0].define(version: 2026_05_29_100901) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -979,7 +979,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_05_16_060902) do
 
   create_table "provider_profiles", force: :cascade do |t|
     t.bigint "account_id"
-    t.integer "status"
+    t.integer "status", default: 0, null: false
     t.bigint "roles", default: 0, null: false
     t.string "code"
     t.string "name"

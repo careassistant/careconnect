@@ -8,11 +8,13 @@ const STORAGE_KEY = "careconnect.sidebar.collapsed";
 type SidebarCollapseValue = {
   collapsed: boolean;
   toggle: () => void;
+  collapse: () => void;
 };
 
 const SidebarCollapseContext = createContext<SidebarCollapseValue>({
   collapsed: false,
   toggle: () => {},
+  collapse: () => {},
 });
 
 export function useSidebarCollapse(): SidebarCollapseValue {
@@ -55,11 +57,11 @@ function MobileSidebar({
         className="fixed inset-y-0 w-full max-w-80 p-2 transition duration-300 ease-in-out data-closed:-translate-x-full"
       >
         <div className="flex h-full flex-col rounded-lg bg-white shadow-xs ring-1 ring-zinc-950/5 dark:bg-zinc-900 dark:ring-white/10">
-          <div className="-mb-3 px-4 pt-3">
-            <Headless.CloseButton as={NavbarItem} aria-label="Close navigation">
-              <CloseMenuIcon />
-            </Headless.CloseButton>
-          </div>
+          {/* <div className="-mb-3 px-4 pt-3"> */}
+          {/*   <Headless.CloseButton as={NavbarItem} aria-label="Close navigation"> */}
+          {/*     <CloseMenuIcon /> */}
+          {/*   </Headless.CloseButton> */}
+          {/* </div> */}
           {children}
         </div>
       </Headless.DialogPanel>
@@ -96,9 +98,10 @@ export function AppSidebarLayout({
   }, [collapsed]);
 
   const toggle = () => setCollapsed((c) => !c);
+  const collapse = () => setCollapsed(true);
 
   return (
-    <SidebarCollapseContext.Provider value={{ collapsed, toggle }}>
+    <SidebarCollapseContext.Provider value={{ collapsed, toggle, collapse }}>
       <div className="relative isolate flex min-h-svh w-full bg-white max-lg:flex-col lg:bg-zinc-100 dark:bg-zinc-900 dark:lg:bg-zinc-950">
         <div
           className={clsx(
@@ -113,10 +116,12 @@ export function AppSidebarLayout({
           open={showMobileSidebar}
           close={() => setShowMobileSidebar(false)}
         >
-          {sidebar}
+          <SidebarCollapseContext.Provider value={{ collapsed: false, toggle, collapse }}>
+            {sidebar}
+          </SidebarCollapseContext.Provider>
         </MobileSidebar>
 
-        <header className="flex items-center px-4 lg:hidden print:hidden">
+        <header className="sticky top-0 z-10 flex items-center px-4 lg:hidden print:hidden" style={{ background: "inherit" }}>
           <div className="py-2.5">
             <NavbarItem
               onClick={() => setShowMobileSidebar(true)}

@@ -1,18 +1,49 @@
 # frozen_string_literal: true
 
-module Api
-  class InvoicesController < Api::BaseController
+module API
+  class InvoicesController < API::BaseController
     # NOTE: Custom error raised inside the transaction so Rails rolls back the invoice,
     # order status changes, and any partial DB writes before the controller renders 422.
     # StandardError (not ActiveRecord::Rollback) is used so it propagates out of the
     # transaction block and can be rescued here in the action.
     TenderedInsufficientError = Class.new(StandardError)
 
+    def index
+      since = case params[:period]
+              when "two_weeks" then 14.days.ago
+              when "month" then 30.days.ago
+              when "quarter" then 90.days.ago
+              else 7.days.ago
+              end
+
+      per_page = params[:per_page].present? ? params[:per_page].to_i.clamp(1, 50) : 10
+
+      scope = Commerce::Invoice.inbound.paid
+        .where(created_at: since..Time.current)
+        .order(created_at: :desc)
+        .limit(per_page)
+
+      if params[:before].present?
+        cursor = begin
+          Time.zone.parse(params[:before])
+        rescue ArgumentError
+          nil
+        end
+        scope  = scope.where(created_at: ...cursor) if cursor
+      end
+
+      render json: scope.map { |i| i.to_string_hash_chat.merge("created_at" => i.created_at.iso8601) }
+    end
+
     def show
       invoice = Commerce::Invoice.find_by_hashid(params[:id])
       render json: invoice.to_string_hash_chat
     rescue ActiveRecord::RecordNotFound
       render_error(:invoice_not_found, :not_found)
+    end
+
+    def summary
+      render json: Commerce::Invoice.summary
     end
 
     def create
@@ -68,6 +99,7 @@ module Api
         # order.total_cents is 0 at this point — recalculate_totals runs before autosave computes
         # child amounts. The invoice total is authoritative.
         raise TenderedInsufficientError if tendered_insufficient_for?(invoice)
+
         complete_cash_payment!(invoice)
       end
       invoice

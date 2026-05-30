@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-module Api
-  class OrdersController < Api::BaseController
+module API
+  class OrdersController < API::BaseController
     def index
       render json: checking_out_orders.map(&:to_string_hash_chat)
     end
@@ -19,15 +19,16 @@ module Api
     private
 
     def checking_out_orders
+      query_orders = Commerce::Order.checking_out.today
       if params[:ids].present?
         hashids = params[:ids].split(",")
         begin
-          Array(Commerce::Order.checking_out.find_by_hashid(hashids, skip_invalid: true))
+          Array(query_orders.find_by_hashid(hashids, skip_invalid: true))
         rescue ActiveRecord::RecordNotFound
           Commerce::Order.none
         end
       else
-        Commerce::Order.checking_out
+        query_orders
       end
     end
 

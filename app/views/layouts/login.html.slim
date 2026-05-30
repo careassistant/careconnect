@@ -1,6 +1,15 @@
-= render 'layouts/base' do
-  body class="bg-zinc-50 text-zinc-950 antialiased dark:bg-zinc-950 dark:text-white"
-    main class="flex min-h-dvh flex-col p-2"
-      div class="flex grow items-center justify-center p-6 lg:rounded-lg lg:bg-white lg:p-10 lg:shadow-xs lg:ring-1 lg:ring-zinc-950/5 dark:lg:bg-zinc-900 dark:lg:ring-white/10"
-        div class="w-full max-w-sm"
-          = yield
+doctype html
+html lang="en" class="h-full text-zinc-950 antialiased lg:bg-zinc-100 dark:bg-zinc-900 dark:text-white dark:lg:bg-zinc-950"
+  head
+    meta charset="utf-8"
+    meta name="viewport" content="width=device-width,initial-scale=1"
+    title Care Connect
+    = csrf_meta_tags
+    javascript:
+      (function(){try{var t=localStorage.getItem('theme');var p=matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||((!t||t==='system')&&p))document.documentElement.classList.add('dark')}catch(e){}})();
+    = vite_client_tag
+    = vite_react_refresh_tag
+    = stylesheet_link_tag :app
+    = vite_stylesheet_tag 'styles'
+  body
+    = yield

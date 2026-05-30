@@ -5,20 +5,15 @@ import { CareAppProvider, useCareApp } from "../CareAppContext";
 import { mockConsumer, mockSubscription } from "@rails/actioncable";
 import { mockEditor } from "@lexical/react/LexicalComposerContext";
 
-// ContextSpy lives inside the outer CareAppProvider (not inside Chat's inner
-// one) and captures the current context value via a ref so tests can assert
-// on it after broadcasts fire.
+// CareAppProvider owns the ActionCable subscription and all shared state.
+// ContextSpy captures the current context value so tests can assert on it
+// after broadcasts fire.
 function ContextSpy({ stateRef }) {
   const ctx = useCareApp();
   stateRef.current = ctx;
   return null;
 }
 
-// Chat calls useCareApp() at the top of its render — it must be wrapped in
-// a CareAppProvider by the caller. Chat also renders its own inner
-// CareAppProvider for its children, so the outer provider is only consumed
-// by Chat's own hook calls (setServices, setCustomers, etc.).
-// The ContextSpy reads from the outer provider to observe those updates.
 function renderChat() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -35,6 +30,12 @@ function renderChat() {
   return { ...utils, stateRef };
 }
 
+// Returns the ActionCable handler object captured when the subscription was created.
+// Calling handler.received(data) simulates a server broadcast to all listeners.
+function getCapturedHandler() {
+  return mockConsumer.subscriptions.create.mock.calls[0][1];
+}
+
 describe("Chat", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -47,23 +48,21 @@ describe("Chat", () => {
 
   it("renders the chat box input", () => {
     renderChat();
-    // CyclingPlaceholder shows a random message — assert on the accessible
-    // aria-placeholder attribute which is always "Type a message..."
     expect(screen.getByRole("textbox")).toHaveAttribute(
       "aria-placeholder",
       "Type a message...",
     );
   });
 
-  it("creates an ActionCable subscription on mount", () => {
+  it("creates an ActionCable subscription via CareAppProvider on mount", () => {
     renderChat();
     expect(mockConsumer.subscriptions.create).toHaveBeenCalledWith(
-      "Assistant::ChatChannel",
+      { channel: "Assistant::ChatChannel" },
       expect.any(Object),
     );
   });
 
-  it("unsubscribes from ActionCable on unmount", () => {
+  it("unsubscribes from ActionCable when the tree unmounts", () => {
     const { unmount } = renderChat();
     unmount();
     expect(mockSubscription.unsubscribe).toHaveBeenCalled();
@@ -74,11 +73,7 @@ describe("Chat", () => {
     expect(document.querySelector('[class*="mx-auto"]')).toBeInTheDocument();
   });
 
-  describe("catalog_services broadcast", () => {
-    function getCapturedHandler() {
-      return mockConsumer.subscriptions.create.mock.calls[0][1];
-    }
-
+  describe("shared-state broadcasts (handled by CareAppProvider)", () => {
     function simulateTyping(text) {
       const { $getRoot } = require("lexical");
       $getRoot.mockReturnValue({
@@ -101,54 +96,46 @@ describe("Chat", () => {
 
     it("updates context services when catalog_services broadcast is received", () => {
       const { stateRef } = renderChat();
-      const handler = getCapturedHandler();
-
       act(() => {
-        handler.received({
+        getCapturedHandler().received({
           catalog_services: [{ name: "haircut" }, { name: "massage" }],
         });
       });
-
-      const serviceNames = stateRef.current.services.map((s) => s.name).toJS();
-      expect(serviceNames).toEqual(["haircut", "massage"]);
+      expect(stateRef.current.services.map((s) => s.name).toJS()).toEqual([
+        "haircut",
+        "massage",
+      ]);
     });
 
-    it("updates context services when a new catalog_services broadcast replaces the previous one", () => {
+    it("replaces services on subsequent catalog_services broadcast", () => {
       const { stateRef } = renderChat();
-      const handler = getCapturedHandler();
-
       act(() => {
-        handler.received({
+        getCapturedHandler().received({
           catalog_services: [{ name: "manicure" }, { name: "pedicure" }],
         });
       });
-
-      const serviceNames = stateRef.current.services.map((s) => s.name).toJS();
-      expect(serviceNames).toEqual(["manicure", "pedicure"]);
+      expect(stateRef.current.services.map((s) => s.name).toJS()).toEqual([
+        "manicure",
+        "pedicure",
+      ]);
     });
 
     it("updates context providers when a providers broadcast is received", () => {
       const { stateRef } = renderChat();
-      const handler = getCapturedHandler();
-
       act(() => {
-        handler.received({
+        getCapturedHandler().received({
           providers: [{ name: "Dr. Smith", code: "P-001" }],
         });
       });
-
-      const providerNames = stateRef.current.providers
-        .map((p) => p.name)
-        .toJS();
-      expect(providerNames).toEqual(["Dr. Smith"]);
+      expect(stateRef.current.providers.map((p) => p.name).toJS()).toEqual([
+        "Dr. Smith",
+      ]);
     });
 
     it("updates context customers when a customers broadcast is received", () => {
       const { stateRef } = renderChat();
-      const handler = getCapturedHandler();
-
       act(() => {
-        handler.received({
+        getCapturedHandler().received({
           customers: [
             {
               id: "c1",
@@ -158,56 +145,64 @@ describe("Chat", () => {
           ],
         });
       });
-
-      const customerNames = stateRef.current.customers
-        .map((c) => c.name)
-        .toJS();
-      expect(customerNames).toEqual(["Alice"]);
+      expect(stateRef.current.customers.map((c) => c.name).toJS()).toEqual([
+        "Alice",
+      ]);
     });
 
     it("merges incoming customers with existing ones on subsequent broadcasts", () => {
       const { stateRef } = renderChat();
-      const handler = getCapturedHandler();
-
       act(() => {
-        handler.received({
+        getCapturedHandler().received({
           customers: [{ id: "c1", name: "Alice", bookings: [] }],
         });
       });
-
       act(() => {
-        handler.received({
+        getCapturedHandler().received({
           customers: [{ id: "c2", name: "Bob", bookings: [] }],
         });
       });
-
-      const customerNames = stateRef.current.customers
-        .map((c) => c.name)
-        .toJS();
-      expect(customerNames).toContain("Alice");
-      expect(customerNames).toContain("Bob");
+      const names = stateRef.current.customers.map((c) => c.name).toJS();
+      expect(names).toContain("Alice");
+      expect(names).toContain("Bob");
     });
 
     it("updates an existing customer record in place on subsequent broadcast", () => {
       const { stateRef } = renderChat();
-      const handler = getCapturedHandler();
-
       act(() => {
-        handler.received({
+        getCapturedHandler().received({
           customers: [{ id: "c1", name: "Alice", bookings: [] }],
         });
       });
-
       act(() => {
-        handler.received({
+        getCapturedHandler().received({
           customers: [{ id: "c1", name: "Alice Updated", bookings: [] }],
         });
       });
+      expect(stateRef.current.customers.map((c) => c.name).toJS()).toEqual([
+        "Alice Updated",
+      ]);
+    });
+  });
 
-      const customerNames = stateRef.current.customers
-        .map((c) => c.name)
-        .toJS();
-      expect(customerNames).toEqual(["Alice Updated"]);
+  describe("component-local broadcasts (handled by Chat via addBroadcastListener)", () => {
+    it("shows thinking indicator when thinking broadcast is true", () => {
+      renderChat();
+      act(() => {
+        getCapturedHandler().received({ thinking: true });
+      });
+      expect(document.querySelectorAll(".animate-bounce")).toHaveLength(3);
+    });
+
+    it("hides thinking indicator when thinking broadcast is false", () => {
+      renderChat();
+      act(() => {
+        getCapturedHandler().received({ thinking: true });
+      });
+      act(() => {
+        getCapturedHandler().received({ thinking: false });
+      });
+      expect(document.querySelectorAll(".animate-bounce")).toHaveLength(0);
     });
   });
 });

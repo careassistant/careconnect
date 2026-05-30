@@ -51,8 +51,7 @@ module Assistant
             expect(order_payload).to have_key("status")
             expect(order_payload).to have_key("total")
             expect(order_payload).to have_key("created_at")
-            expect(order_payload).to have_key("completed_at")
-            expect(order_payload).to have_key("cancelled_at")
+            # completed_at and cancelled_at are nil for pending orders and are excluded by compact
             expect(order_payload).to have_key("customer")
             expect(order_payload).to have_key("attendant")
           end

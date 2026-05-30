@@ -4,6 +4,7 @@ const updateListeners = []
 const mockEditor = {
   update: jest.fn((fn) => fn()),
   focus: jest.fn(),
+  setEditable: jest.fn(),
   getRootElement: jest.fn(() => ({ blur: jest.fn() })),
   registerCommand: jest.fn((command, handler) => {
     const name = command?.toString?.() || command

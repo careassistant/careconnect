@@ -156,7 +156,7 @@ export function InvoicePanel() {
       <Button type="button" onClick={() => window.print()} outline>
         Print
       </Button>
-      <Button type="button" onClick={() => navigate("/")} color="teal">
+      <Button type="button" onClick={() => navigate("/register")} color="teal">
         Done
       </Button>
     </div>

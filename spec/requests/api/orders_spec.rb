@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "Api::OrdersController", type: :request do
+RSpec.describe "API::OrdersController", type: :request do
   let(:account) { create(:account) }
   let(:customer) { create(:customer_record) }
 
@@ -101,7 +101,11 @@ RSpec.describe "Api::OrdersController", type: :request do
 
     context "when the order does not exist" do
       it "returns 404 order_not_found" do
-        delete "/api/orders/OINVALID"
+        order = create(:commerce_order, :checking_out, :with_service_item, customer: customer)
+        hashid = order.hashid
+        order.destroy!
+
+        delete "/api/orders/#{hashid}"
 
         expect(response).to have_http_status(:not_found)
         expect(response.parsed_body["error"]).to eq("order_not_found")

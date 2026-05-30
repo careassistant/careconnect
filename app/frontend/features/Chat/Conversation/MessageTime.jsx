@@ -46,13 +46,15 @@ export function MessageTime({
   const date = dayjs(time);
 
   return (
-    <p
-      className={`mt-1 ${textColor} select-none ${align === "right" ? "text-right" : ""} ${className}`}
-      onClick={() => setFormat((format + 1) % FORMATS.length)}
-      onMouseLeave={() => setFormat(0)}
-    >
-      {children}
-      {FORMATS[format](date)}
-    </p>
+    <div className={`flex mt-1 ${align === "right" ? "justify-end" : "justify-start"} ${className}`}>
+      <span
+        className={`inline-block ${textColor} select-none`}
+        onClick={() => setFormat((format + 1) % FORMATS.length)}
+        onMouseLeave={() => setFormat(0)}
+      >
+        {children}
+        {FORMATS[format](date)}
+      </span>
+    </div>
   );
 }

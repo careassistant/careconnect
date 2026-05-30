@@ -9,5 +9,17 @@ namespace :api do
     resources :line_items, only: [:destroy], module: :orders
   end
 
-  resources :invoices, only: [:create, :show]
+  resources :invoices, only: [:index, :create, :show] do
+    collection { get :summary }
+  end
+
+  resources :sessions, only: [] do
+    collection { get :summary }
+  end
+
+  resources :providers, only: [:index, :show, :create, :update, :destroy] do
+    resources :working_hours,
+      only: [:index, :create, :update, :destroy],
+      module: :providers
+  end
 end

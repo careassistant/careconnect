@@ -82,16 +82,6 @@ export const Conversation = forwardRef(function Conversation(
     scrollMarginRef.current = listRef.current?.offsetTop ?? 0;
   }, []);
 
-  useEffect(() => {
-    function handleScroll() {
-      const scrollBottom = window.innerHeight + window.scrollY;
-      const docHeight = document.documentElement.scrollHeight;
-      setShowScrollBottom(docHeight - scrollBottom > 400);
-    }
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   const virtualizer = useWindowVirtualizer({
     count: messages.length,
     estimateSize: () => 80,
@@ -103,12 +93,13 @@ export const Conversation = forwardRef(function Conversation(
     if (messages.length === 0) return;
     const lastId = messages[messages.length - 1]?.id;
     const isNewMessage = lastId !== lastMessageIdRef.current;
+    const isInitialLoad = lastMessageIdRef.current === null;
     lastMessageIdRef.current = lastId;
 
     if (isNewMessage) {
       virtualizer.scrollToIndex(messages.length - 1, {
         align: "end",
-        behavior: "smooth",
+        behavior: isInitialLoad ? "instant" : "smooth",
       });
     }
   }, [messages, thinking, sending]);
@@ -121,6 +112,20 @@ export const Conversation = forwardRef(function Conversation(
       });
     }
   }, [messages.length, virtualizer]);
+
+  useEffect(() => {
+    virtualizer.scrollToIndex(messages.length - 1, {
+      align: "end",
+      behavior: "instant",
+    });
+    function handleScroll() {
+      const scrollBottom = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      setShowScrollBottom(docHeight - scrollBottom > 400);
+    }
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   return (
     <>

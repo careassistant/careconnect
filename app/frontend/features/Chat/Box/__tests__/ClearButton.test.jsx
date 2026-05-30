@@ -88,7 +88,7 @@ describe("ClearButton", () => {
     expect(mockEditor.update).not.toHaveBeenCalled();
   });
 
-  it("clears editor after a 1000ms hold", () => {
+  it("clears editor after a 1500ms hold", () => {
     seedText("hello");
     renderButton();
     flushUpdateListeners();
@@ -98,7 +98,7 @@ describe("ClearButton", () => {
       btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     });
     act(() => {
-      jest.advanceTimersByTime(1100);
+      jest.advanceTimersByTime(1600);
       const cbs = window.__rafQueue;
       window.__rafQueue = [];
       cbs.forEach((cb) => cb(performance.now()));

@@ -43,13 +43,11 @@ module WorkingHourSchedule
         end
       end
 
-      event_days.to_h do |wday, ranges|
+      event_days.each_with_object({}) do |(wday, ranges), result|
         time_ranges = ranges.compact
+        next if time_ranges.empty?
         time_ranges = merge_ranges(time_ranges) if time_ranges.many?
-        [
-          wday,
-          time_ranges.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
-        ]
+        result[wday] = time_ranges.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
       end
     end
 

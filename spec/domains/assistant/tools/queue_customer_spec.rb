@@ -68,6 +68,27 @@ RSpec.describe Assistant::Tools::QueueCustomer do
         result = described_class.new.execute(customer_code: carl.code, provider_code: alice.code)
         expect(result).to include(error: "already_queued")
       end
+
+      context "queue_position scoping" do
+        let!(:bob) { create(:provider_profile, name: "Bob Reyes") }
+        let!(:dee) { create(:customer_record, name: "Dee Other") }
+        let!(:eli) { create(:customer_record, name: "Eli Other") }
+
+        it "reports position 1 for the first customer in a provider's line, " \
+           "independent of unrelated upcoming events" do
+          described_class.new.execute(customer_code: dee.code, provider_code: bob.code)
+          described_class.new.execute(customer_code: eli.code) # generic line
+
+          result = described_class.new.execute(customer_code: carl.code, provider_code: alice.code)
+          expect(result[:queue_position]).to eq(1)
+        end
+
+        it "increments position within the SAME provider's line" do
+          described_class.new.execute(customer_code: dee.code, provider_code: alice.code)
+          result = described_class.new.execute(customer_code: carl.code, provider_code: alice.code)
+          expect(result[:queue_position]).to eq(2)
+        end
+      end
     end
   end
 end

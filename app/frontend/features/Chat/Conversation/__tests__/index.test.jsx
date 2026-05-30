@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Conversation } from "../index";
 import { mockVirtualizer } from "@tanstack/react-virtual";
@@ -93,5 +93,56 @@ describe("Conversation", () => {
     expect(
       screen.queryByText("Booking appointment..."),
     ).not.toBeInTheDocument();
+  });
+
+  describe("scroll behavior", () => {
+    function renderConversationWithClient(msgs = []) {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      if (msgs.length > 0) {
+        queryClient.setQueryData(["assistant", "messages"], {
+          pages: [msgs],
+          pageParams: [0],
+        });
+      }
+      render(
+        <QueryClientProvider client={queryClient}>
+          <Conversation thinking={false} />
+        </QueryClientProvider>,
+      );
+      return queryClient;
+    }
+
+    it("scrolls instantly when messages first load on mount", () => {
+      renderConversationWithClient(messages);
+
+      const smoothCalls = mockVirtualizer.scrollToIndex.mock.calls.filter(
+        ([, opts]) => opts?.behavior === "smooth",
+      );
+      expect(smoothCalls).toHaveLength(0);
+    });
+
+    it("scrolls smoothly when a new message arrives after initial load", async () => {
+      const newMessage = { id: 3, role: "ai", text: "Follow-up", time: new Date().toISOString() };
+      const queryClient = renderConversationWithClient(messages);
+
+      mockVirtualizer.scrollToIndex.mockClear();
+
+      act(() => {
+        queryClient.setQueryData(["assistant", "messages"], (old) => {
+          const pages = [...old.pages];
+          pages[pages.length - 1] = [...pages[pages.length - 1], newMessage];
+          return { ...old, pages };
+        });
+      });
+
+      await waitFor(() => {
+        expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledWith(
+          expect.any(Number),
+          expect.objectContaining({ behavior: "smooth" }),
+        );
+      });
+    });
   });
 });

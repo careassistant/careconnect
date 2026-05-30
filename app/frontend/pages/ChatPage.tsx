@@ -18,7 +18,7 @@ export function ChatPage() {
       </div>
 
       {outlet && (
-        <aside className="fixed top-0 right-14 w-[calc(40%-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700 print:static print:w-full print:h-auto print:overflow-visible print:border-none">
+        <aside className="fixed top-0 right-14 z-20 w-[calc(40%-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700 print:static print:w-full print:h-auto print:overflow-visible print:border-none">
           <Outlet />
         </aside>
       )}

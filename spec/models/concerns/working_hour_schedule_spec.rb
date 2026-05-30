@@ -136,7 +136,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
       end
 
       context "when scheduled date is available to be booked" do
-        let!(:guest) { create(:patient_account, :with_records) }
+        let!(:guest) { create(:customer_record) }
         let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
 
         it "successfully booked the scheduled event" do
@@ -148,7 +148,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
       end
 
       context "when scheduled date is not available" do
-        let!(:guest) { create(:patient_account, :with_records) }
+        let!(:guest) { create(:customer_record) }
         let!(:booked_calendar_event) { create(:calendar_event, owner: owner, booked_date: scheduled_date) }
         let(:scheduled_date) { WorkingHours.next_working_time(2.days.from_now) }
 
@@ -174,6 +174,10 @@ RSpec.describe WorkingHourSchedule, type: :model do
       end
 
       it "returns false if the datetime is outside available working hours" do
+        # NOTE: Test env working_hours config uses "00:00" => "23:59" (all day), so
+        # setup_default_working_hours creates 24h coverage and hour 20 would pass.
+        # Restrict the owner's working hours to 08:00–17:00 to make the test env-independent.
+        owner.working_hours.update_all(opening: 8, closing: 17)
         expect(owner.working_hours.available?(datetime.change(hour: 20))).to be false
       end
 
@@ -186,7 +190,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
       context "when scheduled date falls into holiday" do
         context "with recurring holiday" do
           let!(:holiday_tomorrow) { create(:calendar_schedule, :recurring_holiday_tomorrow, owner: owner) }
-          let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+          let(:scheduled_date) { 1.day.from_now }
 
           it "is false for scheduled date" do
             expect(owner.working_hours.available?(scheduled_date)).to be_falsy
@@ -195,7 +199,7 @@ RSpec.describe WorkingHourSchedule, type: :model do
 
         context "with fixed upcoming holiday" do
           let!(:holiday_once_tomorrow) { create(:calendar_schedule, :holiday_tomorrow, owner: owner) }
-          let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
+          let(:scheduled_date) { 1.day.from_now }
 
           it "is false for scheduled date" do
             expect(holiday_once_tomorrow).to be_occurrence_once

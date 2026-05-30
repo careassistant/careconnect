@@ -17,7 +17,7 @@ module WorkingHourSchedule
     def eval(wday: :all, &)
       whour_records = query_opening_hours(wday: wday)
       opening_hours = whour_records.any? ? config(whour_records) : WorkingHours::Config.working_hours
-      [
+[
         whour_records,
         WorkingHours::Config.with_config(
           working_hours: opening_hours,

@@ -43,7 +43,7 @@ RSpec.describe Calendar::Event, type: :model do
   end
 
   describe "#verify_schedule_availability" do
-    let!(:patient) { create(:patient_record) }
+    let!(:patient) { create(:customer_record) }
     let(:event_duration) { 1.hour.to_i }
     let(:event_title) { "Consultation" }
     let(:event_description) { "Routine check-up" }

@@ -13,6 +13,8 @@ module Provider
 
     audited except: %i[embedding]
 
+    enum :status, {active: 0, inactive: 1}, prefix: true
+
     validates :commission_modifier, numericality: {in: 0..40}
 
     code_hashids_fields(

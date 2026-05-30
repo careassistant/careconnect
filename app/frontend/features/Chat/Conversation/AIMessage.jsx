@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkBreaks from "remark-breaks";
 import { remarkAlert } from "remark-github-blockquote-alert";
 import { decode } from "@toon-format/toon";
 import {
@@ -56,17 +57,6 @@ const STATUS_CONFIG = {
 const minutes = (value) => value * 60 * 1000;
 
 export function AIMessage({ message, isLast, avatar = false }) {
-  // const { setSuggestions } = useAutocompleteSuggestions()
-  const data = useMemo(() => {
-    if (!message.content?.data?.toon) return null;
-
-    return decode(message.content.data.toon, {
-      indent: 2,
-      strict: false,
-      expandPaths: "on",
-    });
-  }, [message.content?.data?.toon]);
-
   const isStale = useCallback(
     (ms = minutes(1)) => Date.now() - message.time > ms,
     [message.time],
@@ -84,15 +74,14 @@ export function AIMessage({ message, isLast, avatar = false }) {
     return () => clearTimeout(id);
   }, [message.time]);
 
-  console_log({ message, data, stale: isStale() });
+  console_log({ message, stale: isStale() });
   const stale = isStale();
   const bubbleClass = [
     "overflow-hidden rounded-2xl rounded-bl-sm shadow-sm px-4 py-2.5 text-sm text-zinc-800",
     isLast && !stale ? "animate-spin-border" : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
     "dark:text-zinc-100",
-    "prose prose-sm dark:prose-invert prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
-    "min-w-[50%] ",
-    data ? "max-w-full" : "max-w-[50%]",
+    "prose prose-sm dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
+    "min-w-[50%] max-w-full"
   ].join(" ");
 
   return (
@@ -100,8 +89,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
       <div className="flex items-end gap-2">
         {avatar && <AIAvatar />}
         <div className={bubbleClass}>
-          <Markdown remarkPlugins={[remarkGfm, remarkAlert]}>{message.text}</Markdown>
-          {/* {data && <DataTable data={data} />} */}
+          <Markdown remarkPlugins={[remarkGfm, remarkBreaks, remarkAlert]}>{message.text}</Markdown>
         </div>
       </div>
       <MessageTime time={message.time} className={avatar ? "pl-10" : ""}>

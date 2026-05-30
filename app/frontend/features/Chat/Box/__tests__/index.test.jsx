@@ -42,13 +42,13 @@ function renderChatBox(props = {}, contextState = {}) {
   );
 }
 
-// A customer with an Upcoming booking — gives the "start a" template a
+// A customer with an Upcoming booking — gives the "start" template a
 // non-empty waiting_customers list so it appears in commandTemplates.
 function waitingCustomer(name, queueId = `Q-${name}`) {
   return {
     id: name,
     name,
-    bookings: [{ "Queue status": "Upcoming", "Queue ID": queueId }],
+    bookings: [{ queue_status: "Upcoming", queue_id: queueId }],
   };
 }
 
@@ -66,6 +66,11 @@ const CUSTOMERS = new List([
   waitingCustomer("Maria Garcia", "Q-003"),
 ]);
 
+// Provider list — available providers for "start" template
+const PROVIDERS = new List([
+  { id: "P-001", name: "Dr. Smith", availability: "available" },
+]);
+
 describe("ChatBox", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -75,7 +80,9 @@ describe("ChatBox", () => {
 
   it("renders the placeholder text", () => {
     renderChatBox();
-    expect(screen.getByText("Type a message...")).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { hidden: true }),
+    ).toHaveAttribute("aria-placeholder", "Type a message...");
   });
 
   it("renders the send button", () => {
@@ -196,37 +203,43 @@ describe("ChatBox", () => {
       expect(getAutocomplete()).not.toBeInTheDocument();
     });
 
-    describe("with services and waiting customers seeded in context", () => {
+    describe("with services, waiting customers, and providers seeded in context", () => {
+      // The "start" template requires available providers — all tests in this
+      // group seed PROVIDERS so the start template appears alongside queue templates.
+
       it("shows match count badge when multiple matches exist for 's'", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
-        expect(screen.getByText("1/2")).toBeInTheDocument();
+        // Matches: "show customers" + "start [customer]..." + "start [new customer name]..." = 3
+        expect(screen.getByText("1/3")).toBeInTheDocument();
       });
 
       it("shows 'show customers' as the first match for 's'", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
         expect(getAutocomplete()).toHaveTextContent("how customers");
       });
 
-      it("does not show count badge for a single template match on 'queue'", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+      it("shows a badge when multiple queue template variants match 'queue'", () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("queue");
 
+        // Four variants: "queue new customer", "queue new customer ... for [provider]",
+        // "queue customer", "queue customer ... for [provider]"
         expect(getAutocomplete()).toBeInTheDocument();
-        expect(screen.queryByText(/\d+\/\d+/)).not.toBeInTheDocument();
+        expect(screen.getByText("1/4")).toBeInTheDocument();
       });
 
-      it("shows ghost text for queue template — ' a new customer [name]'", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+      it("shows ghost text for queue template — ' new customer [customer name]'", () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("queue");
 
-        expect(getAutocomplete()).toHaveTextContent("a new customer");
+        expect(getAutocomplete()).toHaveTextContent("new customer");
       });
 
-      it("inserts 'queue a new customer ' on Enter confirm", () => {
+      it("inserts 'queue new customer ' on Enter confirm", () => {
         const { $getRoot, $createTextNode } = require("lexical");
         $getRoot.mockReturnValue({
           getTextContent: jest.fn(() => "queue"),
@@ -234,7 +247,7 @@ describe("ChatBox", () => {
           append: jest.fn(),
         });
 
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("queue");
 
         const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
@@ -243,7 +256,7 @@ describe("ChatBox", () => {
         });
 
         const insertedText = $createTextNode.mock.calls.at(-1)[0];
-        expect(insertedText).toBe("queue a new customer ");
+        expect(insertedText).toBe("queue new customer ");
       });
 
       it("places cursor at end of text after confirming a suggestion", () => {
@@ -256,7 +269,7 @@ describe("ChatBox", () => {
           append: jest.fn(),
         });
 
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("queue");
 
         const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
@@ -269,12 +282,12 @@ describe("ChatBox", () => {
     });
 
     describe("with empty context (no services, no waiting customers)", () => {
-      it("does not show 'start a' template suggestion when typing 's'", () => {
+      it("does not show 'start' template suggestion when typing 's'", () => {
         renderChatBox();
         simulateTyping("s");
 
-        // Only "show customers" matches — no "start a" template because there
-        // are no waiting customers
+        // Only "show customers" matches — no "start" template because there
+        // are no available providers
         expect(screen.queryByText(/\d+\/\d+/)).not.toBeInTheDocument();
         expect(getAutocomplete()).toHaveTextContent("how customers");
       });
@@ -284,7 +297,7 @@ describe("ChatBox", () => {
         simulateTyping("queue");
 
         expect(getAutocomplete()).toBeInTheDocument();
-        expect(getAutocomplete()).toHaveTextContent("a new customer");
+        expect(getAutocomplete()).toHaveTextContent("new customer");
       });
     });
 
@@ -300,26 +313,27 @@ describe("ChatBox", () => {
       }
 
       it("shows first suggestion by default", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
         expect(getAutocomplete()).toHaveTextContent("how customers");
       });
 
       it("cycles to next suggestion on Tab with multiple matches", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
         triggerKey("KEY_TAB_COMMAND");
 
+        // Second match: "start [customer] [service] with [provider]" template
         expect(getAutocomplete()).toHaveTextContent(
-          "tart a [service] session with [customer] for [provider]",
+          "tart [customer] [service] with [provider]",
         );
-        expect(screen.getByText("2/2")).toBeInTheDocument();
+        expect(screen.getByText("2/3")).toBeInTheDocument();
       });
 
       it("confirms suggestion on Tab with single match", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("show");
 
         triggerKey("KEY_TAB_COMMAND");
@@ -328,40 +342,43 @@ describe("ChatBox", () => {
       });
 
       it("cycles to next suggestion on ArrowDown", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
 
         expect(getAutocomplete()).toHaveTextContent(
-          "tart a [service] session with [customer] for [provider]",
+          "tart [customer] [service] with [provider]",
         );
       });
 
       it("wraps around to first suggestion after last", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
+        // 3 matches: "show customers", "start [customer]...", "start [new customer name]..."
+        triggerKey("KEY_ARROW_DOWN_COMMAND");
         triggerKey("KEY_ARROW_DOWN_COMMAND");
         triggerKey("KEY_ARROW_DOWN_COMMAND");
 
         expect(getAutocomplete()).toHaveTextContent("how customers");
-        expect(screen.getByText("1/2")).toBeInTheDocument();
+        expect(screen.getByText("1/3")).toBeInTheDocument();
       });
 
       it("wraps to last suggestion on ArrowUp from first", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_UP_COMMAND");
 
+        // Last match: the walk-in "start [new customer name] [service] with [provider]" template
         expect(getAutocomplete()).toHaveTextContent(
-          "tart a [service] session with [customer] for [provider]",
+          "tart [new customer name] [service] with [provider]",
         );
       });
 
       it("moves up through suggestions with ArrowUp", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
@@ -371,7 +388,7 @@ describe("ChatBox", () => {
       });
 
       it("confirms selected suggestion with Enter", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("show");
 
         triggerKey("KEY_ENTER_COMMAND");
@@ -380,7 +397,7 @@ describe("ChatBox", () => {
       });
 
       it("confirms selected suggestion with ArrowRight", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("show");
 
         triggerKey("KEY_ARROW_RIGHT_COMMAND");
@@ -389,12 +406,12 @@ describe("ChatBox", () => {
       });
 
       it("resets to first suggestion when query changes", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
         expect(getAutocomplete()).toHaveTextContent(
-          "tart a [service] session with [customer] for [provider]",
+          "tart [customer] [service] with [provider]",
         );
 
         simulateTyping("sh");
@@ -404,6 +421,10 @@ describe("ChatBox", () => {
     });
 
     describe("multi-slot templates", () => {
+      // The "start" template now uses slot order: customer → service → provider.
+      // Trigger phrase is "start " (not the old "start a ").
+      // Available providers must be seeded for the start template to appear.
+
       function triggerKey(commandName) {
         const handler = mockEditor.registeredCommands.get(commandName);
         const event = { preventDefault: jest.fn() };
@@ -414,82 +435,73 @@ describe("ChatBox", () => {
         return result;
       }
 
-      it('shows service options after typing "start a "', () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
-        simulateTyping("start a ");
-
-        const autocomplete = getAutocomplete();
-        expect(autocomplete).toBeInTheDocument();
-        expect(autocomplete).toHaveTextContent(
-          "haircut session with [customer] for [provider]",
-        );
-        expect(screen.getByText("1/3")).toBeInTheDocument();
-      });
-
-      it("cycles through service options with Tab", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
-        simulateTyping("start a ");
-
-        triggerKey("KEY_TAB_COMMAND");
-        expect(getAutocomplete()).toHaveTextContent(
-          "hair color session with [customer] for [provider]",
-        );
-
-        triggerKey("KEY_TAB_COMMAND");
-        expect(getAutocomplete()).toHaveTextContent(
-          "massage session with [customer] for [provider]",
-        );
-      });
-
-      it("filters services by partial input", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
-        simulateTyping("start a h");
-
-        expect(getAutocomplete()).toHaveTextContent(
-          "aircut session with [customer] for [provider]",
-        );
-        expect(screen.getByText("1/2")).toBeInTheDocument();
-      });
-
-      it("shows customer options after completing service slot", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
-        simulateTyping("start a haircut session with ");
+      it('shows customer options after typing "start "', () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateTyping("start ");
 
         const autocomplete = getAutocomplete();
         expect(autocomplete).toBeInTheDocument();
         expect(autocomplete).toHaveTextContent("John Smith");
+        // 3 customers + 1 walk-in freeform template
+        expect(screen.getByText("1/4")).toBeInTheDocument();
+      });
+
+      it("cycles through customer options with Tab", () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateTyping("start ");
+
+        triggerKey("KEY_TAB_COMMAND");
+        expect(getAutocomplete()).toHaveTextContent("Jane Doe");
+
+        triggerKey("KEY_TAB_COMMAND");
+        expect(getAutocomplete()).toHaveTextContent("Maria Garcia");
+      });
+
+      it("filters customers by partial input", () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateTyping("start J");
+
+        // "J" prefix matches "John Smith #Q-001" and "Jane Doe #Q-002" plus the freeform walk-in template
+        expect(getAutocomplete()).toHaveTextContent("ohn Smith");
         expect(screen.getByText("1/3")).toBeInTheDocument();
       });
 
-      it("inserts service value and next literal on confirm", () => {
+      it("shows service options after completing customer slot", () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateTyping("start John Smith #Q-001 ");
+
+        const autocomplete = getAutocomplete();
+        expect(autocomplete).toBeInTheDocument();
+        expect(autocomplete).toHaveTextContent("haircut");
+        expect(screen.getByText("1/3")).toBeInTheDocument();
+      });
+
+      it("inserts customer value and next literal on confirm", () => {
         const { $createTextNode } = require("lexical");
 
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
-        simulateTyping("start a ");
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateTyping("start ");
 
         triggerKey("KEY_ENTER_COMMAND");
 
         const insertedText = $createTextNode.mock.calls.at(-1)[0];
-        expect(insertedText).toBe("start a haircut session with ");
+        expect(insertedText).toBe("start John Smith #Q-001 ");
       });
 
-      it("inserts full command through customer slot on confirm", () => {
+      it("inserts service value and next literal after completing customer slot", () => {
         const { $createTextNode } = require("lexical");
 
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
-        simulateTyping("start a haircut session with ");
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateTyping("start John Smith #Q-001 ");
 
         triggerKey("KEY_ENTER_COMMAND");
 
         const insertedText = $createTextNode.mock.calls.at(-1)[0];
-        expect(insertedText).toBe(
-          "start a haircut session with John Smith Q-001 for ",
-        );
+        expect(insertedText).toBe("start John Smith #Q-001 haircut with ");
       });
 
-      it("hides autocomplete when 'start a' template is still a partial literal", () => {
-        // With no waiting customers the "start a" template doesn't exist, so
-        // even typing "start a h" produces no template match and no autocomplete.
+      it("hides autocomplete when 'start' template is absent (no providers seeded)", () => {
+        // Without providers, waitingCustomersCommandTemplates returns [].
         renderChatBox();
         simulateTyping("start a h");
 
@@ -497,27 +509,27 @@ describe("ChatBox", () => {
       });
 
       it("autocompletes literal between slots", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
-        simulateTyping("start a haircut s");
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        // "w" is a partial prefix of the " with " literal between service and provider slots
+        simulateTyping("start John Smith #Q-001 haircut w");
 
         const autocomplete = getAutocomplete();
         expect(autocomplete).toBeInTheDocument();
-        expect(autocomplete).toHaveTextContent(
-          "ession with [customer] for [provider]",
-        );
+        expect(autocomplete).toHaveTextContent("ith [provider]");
       });
 
-      it("filters customers by partial input after completing service slot", () => {
-        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS });
-        simulateTyping("start a haircut session with J");
+      it("filters services by partial input after completing customer slot", () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateTyping("start John Smith #Q-001 h");
 
-        expect(getAutocomplete()).toHaveTextContent("ohn Smith");
+        // "h" prefix matches "haircut" and "hair color"
+        expect(getAutocomplete()).toHaveTextContent("aircut");
         expect(screen.getByText("1/2")).toBeInTheDocument();
       });
 
       it("shows full template label when only queue templates exist and Tab is pressed", () => {
-        // Render with no waiting customers — only "queue a new customer" and
-        // "enqueue a new customer" templates exist
+        // Render with no waiting customers — only "queue new customer" and
+        // "queue customer" templates exist
         renderChatBox();
         simulateTyping("");
 

@@ -6,13 +6,15 @@ import {
   filterProvidersByAvailability,
 } from "../CareAppContext";
 
-const console_log = create_console_log(false, "use-command-templates");
+const console_log = create_console_log(true, "use-command-templates");
 
-function waitingCustomersCommandTemplates({
+function unAssignedWaitingCustomersCommandTemplates({
   waiting_customers,
   services,
   available_providers,
 }) {
+  if (available_providers.length == 0) return [];
+
   const walk_in_customers = [
     {
       segments: [
@@ -66,6 +68,87 @@ function waitingCustomersCommandTemplates({
     },
     ...walk_in_customers,
   ];
+}
+
+function assignedWaitingCustomersCommandTemplates({
+  waiting_customers,
+  services,
+  available_providers,
+}) {
+  if (available_providers.length == 0 || waiting_customers.length == 0) return [];
+
+  return waiting_customers.map(( queue ) => ({
+    segments: [
+      { type: "literal", text: `start ${queue[0]} ` },
+      {
+        type: "slot",
+        name: "service",
+        options: services.map((service) => [service.name].join(" ")).toJS(),
+      },
+      { type: "literal", text: ` with ${queue[1]}` }
+    ],
+  } ))
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "start " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers,
+        },
+        { type: "literal", text: " " },
+        {
+          type: "slot",
+          name: "service",
+          options: services.map((service) => [service.name].join(" ")).toJS(),
+        }
+      ],
+    },
+  ];
+}
+
+function cancelQueuedCustomerTemplate({ waiting_customers }) {
+  if (waiting_customers.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "cancel queued " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers,
+        }
+      ],
+    }
+  ];
+
+}
+
+function transferQueuedCustomerTemplate({ waiting_customers, available_providers }) {
+  if (waiting_customers.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "transfer " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers,
+        },
+        { type: "literal", text: " to " },
+        {
+          type: "slot",
+          name: "provider",
+          options: available_providers,
+        }
+      ],
+    }
+  ];
+
 }
 
 function inSessionCustomersCommandTemplates({ in_session_customers }) {
@@ -182,20 +265,34 @@ function ordersCommandTemplates({ orders, services, products }) {
   ];
 }
 
-function enqueueCustomerTemplates({ available_providers }) {
+function enqueueCustomerTemplates({ providers }) {
   return [
     {
       segments: [
-        { type: "literal", text: "queue a new customer " },
-        { type: "slot", name: "name", options: [] },
+        { type: "literal", text: "queue new customer " },
+        { type: "slot", name: "customer name", options: [], freeform: true },
       ],
     },
     {
       segments: [
-        { type: "literal", text: "enqueue a new customer " },
-        { type: "slot", name: "name", options: [] },
+        { type: "literal", text: "queue new customer " },
+        { type: "slot", name: "customer name", options: [], freeform: true },
         { type: "literal", text: " for " },
-        { type: "slot", name: "provider", options: available_providers },
+        { type: "slot", name: "provider", options: providers },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "queue customer " },
+        { type: "slot", name: "customer name", options: [], freeform: true },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "queue customer " },
+        { type: "slot", name: "customer name", options: [], freeform: true },
+        { type: "literal", text: " for " },
+        { type: "slot", name: "provider", options: providers },
       ],
     },
   ];
@@ -204,10 +301,25 @@ function enqueueCustomerTemplates({ available_providers }) {
 export function useCommandTemplates() {
   const { services, customers, providers, orders, products } = useCareApp();
 
+  const unassigned_waiting_customers = filterCustomersByBookings(
+    customers.filter((c) => c.bookings.every((b) => !b.pro_code)),
+    "Upcoming",
+  ).toJS();
+
+  const assigned_waiting_customers = filterCustomersByBookings(
+    customers.filter((c) => c.bookings.every((b) => b.pro_code)),
+    "Upcoming",
+    (booking, customer) => [
+      [customer.name, booking.queue_id].join(" #"),
+      [booking.pro_full_name, booking.pro_code].join(" #")
+    ]
+  ).toJS();
+
   const waiting_customers = filterCustomersByBookings(
     customers,
     "Upcoming",
   ).toJS();
+
   const in_session_customers = filterCustomersByBookings(
     customers,
     "In session",
@@ -219,22 +331,41 @@ export function useCommandTemplates() {
     .map((pro) => [pro.name, pro.id].join(" #"))
     .toJS();
 
+  const all_providers = providers.map((pro) => [pro.name, pro.id].join(" #")).toJS()
+
   const commandTemplates = useMemo(
     () => [
-      ...waitingCustomersCommandTemplates({
-        waiting_customers,
+      ...assignedWaitingCustomersCommandTemplates({
+        waiting_customers: assigned_waiting_customers,
         services,
         available_providers,
       }),
+
+      ...unAssignedWaitingCustomersCommandTemplates({
+        waiting_customers: unassigned_waiting_customers,
+        services,
+        available_providers,
+      }),
+
       ...inSessionCustomersCommandTemplates({ in_session_customers }),
       ...ordersCommandTemplates({ orders: orders.toJS(), services, products }),
-      ...enqueueCustomerTemplates({ available_providers }),
+      ...enqueueCustomerTemplates({ providers: all_providers }),
+
+      ...cancelQueuedCustomerTemplate({
+        waiting_customers: waiting_customers
+      }),
+      ...transferQueuedCustomerTemplate({
+        waiting_customers: waiting_customers,
+        available_providers
+      }),
     ],
     [services, customers, providers, orders],
   );
 
   console_log({
-    waiting_customers,
+    customers: customers.toJS(),
+    unassigned_waiting_customers,
+    assigned_waiting_customers,
     in_session_customers,
     available_providers,
     orders,

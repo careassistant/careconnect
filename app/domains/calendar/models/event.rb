@@ -6,6 +6,7 @@ module Calendar
     include VectorEmbedding
     include PublicActivity::Common
     include HashID
+    include EventSummarizable
 
     audited except: %i[embedding]
 
@@ -201,6 +202,9 @@ module Calendar
 
       wday_start = [to_range.begin, all_day.begin].max
       wday_end   = [to_range.end, all_day.end].min
+
+      # Event ends exactly at midnight — zero-duration on this day means no real coverage.
+      return nil if wday_start >= wday_end
 
       wday_start..wday_end
     end

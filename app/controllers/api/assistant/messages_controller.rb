@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-module Api
+module API
   module Assistant
-    class MessagesController < Api::BaseController
+    class MessagesController < API::BaseController
       def index
         chat = current_account.chats.parent.recent.first
         return render json: [] unless chat
@@ -15,7 +15,7 @@ module Api
       def account_messages
         query_account_messages
           .filter_map do |message|
-            message.message_record['reply'] if message.text_present?
+            message.message_record["reply"] if message.text_present?
           end
       end
 
@@ -24,7 +24,7 @@ module Api
           .messages
           .parent_chat
           .assistant_user_conversations
-          .exclude_statuses(['ephemeral', 'failure'])
+          .exclude_statuses(%w[ephemeral failure])
           .created(created_at)
           .limit(page_size)
           .chronological
@@ -32,18 +32,19 @@ module Api
 
       def created_at
         if earlier_time > 0
-          ..Time.at(earlier_time)
+          ..Time.zone.at(earlier_time)
         else
           Time.current.beginning_of_day..
         end
       end
 
       def earlier_time
-        params.fetch('earlier_time', 0).to_i
+        params.fetch("earlier_time", 0).to_i
       end
 
       def page_size
         return nil if earlier_time == 0
+
         [(params[:limit] || 20).to_i, 100].min
       end
     end

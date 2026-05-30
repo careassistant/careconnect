@@ -89,6 +89,7 @@ group :development, :test do
   gem "ruby-lsp-rails"
   gem "ruby-lsp-rspec"
   gem "shoulda-matchers"
+  gem "timecop"
   gem "with_model"
 end
 

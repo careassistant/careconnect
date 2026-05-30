@@ -46,6 +46,8 @@ module Assistant
         result = Assistant::SessionOrchestrator.start_from_queue!(
           event: event, provider: provider, services: services.to_a
         )
+
+        broadcast_customers event.customer
         broadcast_sessions event
         broadcast_providers provider
 
@@ -56,6 +58,9 @@ module Assistant
                    "#{event.customer.full_name} with #{provider.full_name} " \
                    "(#{services.map(&:name).join(", ")})"
         }
+
+      rescue ActiveRecord::RecordInvalid => e
+        {error: e.to_s}
       end
 
       private

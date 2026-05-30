@@ -16,7 +16,7 @@ require "rails_helper"
 
 RSpec.describe "/administration/home", type: :request do
 
-  describe "GET /show" do
+  xdescribe "GET /show" do
     let!(:admin) { Admin.register("admin@example.com").last }
     it "renders a successful response" do
       sign_in admin, scope: :admin

@@ -9,6 +9,7 @@ module Assistant
     inputs :category
     temperature 0.0
 
+    # model "mistral-large-latest", provider: :mistral, assume_model_exists: true
     model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
     params response_format: {type: "json_object"}
 
@@ -36,8 +37,8 @@ module Assistant
         emit a structured JSON payload for ActorAgent to execute. You may call READ tools
         (find_*, list_*, count_*, orders_summary_today) to gather facts. WRITE tools
         (create_customer, update_customer, queue_customer, start_queued_session,
-        finish_session, add_item_to_order) can only be executed by ActorAgent — you cannot
-        call them yourself.
+        finish_session, cancel_queued_customer, transfer_customer, add_item_to_order) can only be executed
+        by ActorAgent — you cannot call them yourself.
 
         ## Auto-execute vs confirmation rules
 
@@ -50,9 +51,10 @@ module Assistant
                      protocol below.
 
         Auto tools (status "auto", no confirmation): create_customer, queue_customer,
-          start_queued_session, add_item_to_order.
+          start_queued_session, add_item_to_order, transfer_customer.
 
-        Write tools (status "confirmation" required): update_customer, finish_session.
+        Write tools (status "confirmation" required): update_customer, finish_session,
+          cancel_queued_customer.
 
         If tool_names contains ONLY auto and/or read tools:
           → Set status = "auto"
@@ -61,7 +63,7 @@ module Assistant
              Do NOT end with "Confirm? (yes/no)".
           → Fill in prompt and tool_names as normal.
 
-        If tool_names contains ANY write tool (update_customer or finish_session):
+        If tool_names contains ANY write tool (update_customer, finish_session, or cancel_queued_customer):
           → Follow the two-turn protocol:
             Turn N:   Set status = "confirmation". Set confirmation_message to a short narration
                       of what is about to happen, ALWAYS ending with "Confirm? (yes/no)".
@@ -164,7 +166,7 @@ module Assistant
         ## What requires confirmation
 
         Write tools (status "confirmation" required before "done"):
-          update_customer, finish_session
+          update_customer, finish_session, cancel_queued_customer
 
         Auto tools (status "auto", no confirmation needed):
           create_customer, queue_customer, start_queued_session, add_item_to_order
@@ -228,6 +230,48 @@ module Assistant
             provider_code if staff named one, service_codes if staff named one).
 
         Do NOT use status "confirmation" for queue-only requests. Do NOT ask "Confirm? (yes/no)".
+
+        ## Cancel queue requests (verb "cancel", "remove", "dequeue")
+
+        When staff says "cancel <name> from queue", "remove <name>", or "dequeue <name>",
+        use cancel_queued_customer. This is a write tool — follow the two-turn confirmation
+        protocol.
+
+        Steps:
+        1. Call find_customer to resolve the customer code.
+        2. Call list_queue to confirm the customer is currently queued and retrieve their
+           session_code. If multiple entries exist for the same customer, surface them so
+           staff can pick (use options).
+        3. Emit status "confirmation" with a narration and "Confirm? (yes/no)".
+           Include the session_code in the prompt if known (for disambiguation).
+        4. On staff confirmation → status "done" with tool_names: ["cancel_queued_customer"].
+
+        Confirmation narration example:
+          "I'll remove Carl (**C-AAA1**) from the queue. Confirm? (yes/no)"
+
+        If the customer has multiple queue entries, show a numbered list:
+          status: "pending"
+          confirmation_message: "Carl (**C-AAA1**) is in two queues. Which one to cancel?
+
+                                  1. Generic line (waiting 5 min) — **Qabc1**
+                                  2. Alice's queue (waiting 2 min) — **Qabc2**"
+          options: [{"label": "Generic line — Qabc1", "value": "1"},
+                    {"label": "Alice's queue — Qabc2", "value": "2"}]
+
+        ## Transfer queue entry (verb "transfer", "move", "reassign", "switch provider")
+
+        When staff says "move Carl to Alice", "transfer Carl to Bob", or "switch Carl's provider",
+        use transfer_customer. This is an auto tool — emit status "auto" immediately.
+
+        Steps:
+        1. Call find_customer to resolve the customer code.
+        2. Call find_provider to resolve the new provider code.
+        3. Emit status "auto" with a brief announcement and tool_names: ["transfer_customer"].
+
+        Use provider_code "generic" in the prompt when staff says "move to any provider"
+        or "remove from [provider]'s queue".
+
+        Do NOT use status "confirmation" for transfer requests. Do NOT ask "Confirm? (yes/no)".
 
         ## Session start rules (verify all before building the prompt)
 
@@ -486,6 +530,35 @@ module Assistant
             {"label": "John Doe — C-BBB2",       "value": "2"},
             {"label": "Add as new walk-in",      "value": "3"}
           ]
+        }
+
+        EXAMPLE 10 — cancel queued customer (write tool, two-turn):
+        Input: "remove Carl from queue"
+        Resolved: Carl → C-AAA1, list_queue confirms session_code = Qabc1.
+        Turn 1 output:
+        {
+          "status": "confirmation",
+          "confirmation_message": "I'll remove Carl (**C-AAA1**) from the queue. Confirm? (yes/no)",
+          "tool_names": [],
+          "prompt": ""
+        }
+        Turn 2 (staff replied "yes"):
+        {
+          "status": "done",
+          "confirmation_message": "",
+          "tool_names": ["cancel_queued_customer"],
+          "prompt": "Staff confirmed. Call cancel_queued_customer(customer_code=\\"C-AAA1\\", session_code=\\"Qabc1\\"). Do not ask for confirmation again."
+        }
+
+        EXAMPLE 11 — transfer customer to a different provider (auto tool):
+        Input: "move Carl to Alice"
+        Resolved: Carl → C-AAA1, Alice → P9N1Q.
+        Output:
+        {
+          "status": "auto",
+          "confirmation_message": "Transferring Carl (C-AAA1) to Alice (P9N1Q)...",
+          "tool_names": ["transfer_customer"],
+          "prompt": "Transfer customer C-AAA1 to provider P9N1Q. Call transfer_customer(customer_code=\\"C-AAA1\\", provider_code=\\"P9N1Q\\"). No confirmation needed — auto tool."
         }
       PROMPT
     end

@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "Api::InvoicesController", type: :request do
+RSpec.describe "API::InvoicesController", type: :request do
   let(:account)  { create(:account) }
   let(:customer) { create(:customer_record) }
 
@@ -72,8 +72,12 @@ RSpec.describe "Api::InvoicesController", type: :request do
 
     context "when an order does not exist" do
       it "returns 404 orders_not_found" do
+        order = create(:commerce_order, :checking_out, :with_service_item, customer: customer)
+        hashid = order.hashid
+        order.destroy!
+
         post "/api/invoices", params: {
-          order_ids: ["OINVALID"],
+          order_ids: [hashid],
           payment:   { method: "cash", tendered_cents: 10_000 }
         }
         expect(response).to have_http_status(:not_found)
@@ -138,6 +142,27 @@ RSpec.describe "Api::InvoicesController", type: :request do
     end
   end
 
+  describe "GET /api/invoices/summary" do
+    it "returns 200 with today_revenue, both averages, and both deltas" do
+      get "/api/invoices/summary"
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body
+      expect(body).to include("today_revenue", "trailing_7day_avg", "trailing_7day_delta_pct",
+                              "same_weekday_4week_avg", "same_weekday_4week_delta_pct")
+      expect(body["today_revenue"]).to include("cents", "currency_iso")
+      expect(body["today_revenue"]["currency_iso"]).to eq("PHP")
+    end
+
+    it "returns nil deltas when there is no historical revenue" do
+      get "/api/invoices/summary"
+
+      body = response.parsed_body
+      expect(body["trailing_7day_delta_pct"]).to be_nil
+      expect(body["same_weekday_4week_delta_pct"]).to be_nil
+    end
+  end
+
   describe "GET /api/invoices/:id" do
     let(:invoice) { create(:commerce_invoice, :issued) }
 
@@ -152,10 +177,66 @@ RSpec.describe "Api::InvoicesController", type: :request do
 
     context "when the invoice does not exist" do
       it "returns 404 invoice_not_found" do
-        get "/api/invoices/0"
+        hashid = invoice.hashid
+        invoice.destroy!
+        get "/api/invoices/#{hashid}"
         expect(response).to have_http_status(:not_found)
         expect(response.parsed_body["error"]).to eq("invoice_not_found")
       end
+    end
+  end
+
+  describe "GET /api/invoices" do
+    let(:customer) { create(:customer_record) }
+
+    def paid_invoice(created_at:)
+      sign_in account
+      order = create(:commerce_order, :checking_out, :with_service_item, customer: customer)
+      post "/api/invoices", params: {
+        order_ids: [order.hashid],
+        payment: { method: "cash", tendered_cents: order.reload.total_cents + 100 }
+      }
+      Commerce::Invoice.last.tap { |i| i.update_column(:created_at, created_at) }
+    end
+
+    it "returns paid inbound invoices within the default period (week), newest first" do
+      paid_invoice(created_at: 3.days.ago)
+      paid_invoice(created_at: 10.days.ago) # outside week window
+
+      sign_in account
+      get "/api/invoices"
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body
+      expect(body.size).to eq(1)
+      expect(body.first).to include("receipt_number", "total", "created_at")
+    end
+
+    it "respects the period param" do
+      paid_invoice(created_at: 8.days.ago)
+
+      sign_in account
+      get "/api/invoices", params: { period: "two_weeks" }
+
+      expect(response.parsed_body.size).to eq(1)
+    end
+
+    it "paginates with the before cursor" do
+      inv1 = paid_invoice(created_at: 1.day.ago)
+      inv2 = paid_invoice(created_at: 2.days.ago)
+
+      sign_in account
+      get "/api/invoices", params: { period: "week", per_page: "1" }
+      first_page = response.parsed_body
+      expect(first_page.size).to eq(1)
+      expect(first_page.first["receipt_number"]).to eq(inv1.receipt_number)
+
+      sign_in account
+      get "/api/invoices", params: {
+        period: "week", per_page: "1", before: first_page.first["created_at"]
+      }
+      second_page = response.parsed_body
+      expect(second_page.first["receipt_number"]).to eq(inv2.receipt_number)
     end
   end
 end

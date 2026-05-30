@@ -8,7 +8,8 @@ Organization.last.switch! if Rails.env.development?
 Current.account      = Account.first
 Current.organization = Organization.current
 
-@chat = Assistant::Chat.status_open.find_or_create_by!(account: Account.first)
+@account = Account.first
+@chat = Assistant::Chat.status_open.find_or_create_by!(account: @account)
 
 def chat = @chat # rubocop:disable Style/TrivialAccessors
 
@@ -26,9 +27,10 @@ def all_messages_and_tool_calls
 end
 
 def ask(message)
-  Assistant::Orchestrator.new(chat: chat)
-    .call(message: message)
-    .message_record.tap { |r| puts [ "\n", r.dig('reply', 'text').to_s.purple, "\n\n" ].join }
+  Assistant::Orchestrator.new(chat: chat).call(message: message)
+  chat.messages.by(:assistant).last
+    .message_record
+    .tap { |r| puts [ "\n", r.dig('reply', 'text').to_s.purple, "\n\n" ].join }
 end
 
 def close_all_open_chat

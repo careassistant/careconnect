@@ -10,6 +10,7 @@ import {
   filterCustomersByBookings,
   filterOrdersByStatus,
 } from "../CareAppContext";
+import { useSidebarCollapse } from "@/layouts/AppSidebarLayout";
 import { RailIcon } from "./RailIcon";
 import { CashRegisterIcon } from "./CashRegisterIcon";
 import { QueueIcon } from "./QueueIcon";
@@ -18,8 +19,13 @@ export function RightRail() {
   const location = useLocation();
   const navigate = useNavigate();
   const { customers, orders, providers } = useCareApp();
+  const { collapse } = useSidebarCollapse();
 
   const isOpen = location.pathname !== "/";
+
+  useEffect(() => {
+    if (isOpen) collapse();
+  }, [isOpen]);
 
   const queueCount = useMemo(
     () =>
@@ -43,7 +49,7 @@ export function RightRail() {
 
   return (
     <nav
-      className="fixed top-0 right-0 flex h-screen w-14 flex-col border-l print:hidden"
+      className="fixed top-0 right-0 z-20 flex h-screen w-14 flex-col border-l print:hidden"
       style={{
         background: "var(--cc-rail-bg)",
         borderColor: "var(--cc-rail-border)",
