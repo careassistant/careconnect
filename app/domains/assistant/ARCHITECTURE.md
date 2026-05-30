@@ -82,14 +82,14 @@ scratchpads — they never reach staff directly).
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
 | `Assistant::CategoryClassifier` | Hybrid classifier (7 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:report`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:attendance_ops` was added with the daily commission guarantee feature and is included in `CentroidClassifier::INTENT_CATEGORIES`. |
 | `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. |
-| `Assistant::CategoryCentroids` | Corpus of example phrases (5 embeddable categories: `:customer_ops`, `:session_ops`, `:report`, `:attendance_ops`, and `:multi`) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
+| `Assistant::CategoryCentroids` | Corpus of example phrases (5 embeddable categories: `:customer_ops`, `:session_ops`, `:report`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
 | `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY`, `META_REPLY`, and other shared prompt strings. |
 | `Assistant::ToolRegistry` | category × gate → tool classes. `TOOL_CLASSES` is also the source of the dispatch tool catalog. |
 | `Assistant::SessionStore` | `pending?(chat)` queries `chat.children.status_open.where(agent: DispatchAgent.name)`. Open dispatch chat IS the pending state. |
 | `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
 | `Assistant::Embedder` | Thin wrapper over `VectorEmbedding::Model.embed`. Raises `Embedder::Error` on failure, isolating the Assistant domain from the shared concern. |
-| `Assistant::Tools::*` | Seventeen `RubyLLM::Tool` subclasses (10 read, 6 write, 1 auto). |
+| `Assistant::Tools::*` | Nineteen `RubyLLM::Tool` subclasses (10 read, 4 write, 5 auto). |
 
 ## Tool inventory
 
@@ -97,11 +97,12 @@ scratchpads — they never reach staff directly).
 list_queue, list_available_providers, find_active_session, count_walk_ins_today,
 count_new_customers_today, orders_summary_today
 
-**Writes (6):** create_customer, update_customer, queue_customer,
-start_queued_session, finish_session, mark_provider_late
+**Auto (5, trusted):** create_customer, queue_customer, transfer_customer,
+start_queued_session, add_item_to_order — execute without a confirmation gate
+(no user confirmation required before ActorAgent calls them).
 
-**Auto-write (1, trusted):** add_item_to_order — executes without a confirmation
-gate (no user confirmation required before ActorAgent calls it).
+**Writes (4):** update_customer, cancel_queued_customer, finish_session,
+mark_provider_late
 
 ## Category → tools
 
@@ -111,7 +112,7 @@ gate (no user confirmation required before ActorAgent calls it).
 | `:session_ops`  | find_customer, create_customer, find_provider, find_service, find_product, list_queue, list_available_providers, find_active_session, add_item_to_order + (writes: queue_customer, start_queued_session, finish_session) |
 | `:report`       | list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today (read-only; gate forced :closed) |
 | `:attendance_ops` | find_provider + (writes: mark_provider_late) |
-| `:multi`        | all 17 tools |
+| `:multi`        | all 19 tools |
 | `:meta`         | none (static reply, short-circuit before LLM call) |
 | `:out_of_scope` | none (static refusal, short-circuit before LLM call) |
 
