@@ -4,7 +4,7 @@ module Assistant
   module CentroidClassifier
     CONFIDENCE_THRESHOLD = 0.80
     MARGIN_THRESHOLD     = 0.08
-    INTENT_CATEGORIES    = %i[customer_ops session_ops report meta].freeze
+    INTENT_CATEGORIES    = %i[customer_ops session_ops report attendance_ops meta].freeze
 
     module_function
 

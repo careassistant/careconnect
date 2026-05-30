@@ -4,9 +4,9 @@ require "rails_helper"
 
 RSpec.describe Assistant::CategoryClassifier do
   describe "CATEGORIES" do
-    it "contains the six category symbols" do
+    it "contains the seven category symbols" do
       expect(described_class::CATEGORIES).to contain_exactly(
-        :customer_ops, :session_ops, :report, :multi, :meta, :out_of_scope
+        :customer_ops, :session_ops, :report, :attendance_ops, :multi, :meta, :out_of_scope
       )
     end
   end
@@ -17,13 +17,13 @@ RSpec.describe Assistant::CategoryClassifier do
   describe ".classify — centroid-first routing (primary path)" do
     context "when CentroidClassifier is confident" do
       {
-        "find Bob"                => :customer_ops,
+        "find Bob" => :customer_ops,
         "walk-in John with Alice" => :session_ops,
-        "queue Carl"              => :session_ops,
-        "how's today going"       => :report,
-        "add John and queue him"  => :multi,
-        "what can you do?"        => :meta,
-        "delete everything"       => :out_of_scope
+        "queue Carl" => :session_ops,
+        "how's today going" => :report,
+        "add John and queue him" => :multi,
+        "what can you do?" => :meta,
+        "delete everything" => :out_of_scope
       }.each do |message, category|
         it "returns :#{category} for #{message.inspect} without calling Mistral" do
           allow(Assistant::CentroidClassifier).to receive(:classify).with(message).and_return(category)
@@ -54,23 +54,23 @@ RSpec.describe Assistant::CategoryClassifier, :mistral do
 
   describe ".classify (LLM fallback)" do
     cases = {
-      "add John Smith"         => :customer_ops,
-      "update Alice's phone"   => :customer_ops,
-      "find Bob"               => :customer_ops,
+      "add John Smith" => :customer_ops,
+      "update Alice's phone" => :customer_ops,
+      "find Bob" => :customer_ops,
       "walk-in John with Alice" => :session_ops,
-      "queue Carl"             => :session_ops,
-      "who's waiting?"         => :session_ops,
-      "finish session S-ABC"   => :session_ops,
-      "report"                 => :report,
-      "status update"          => :report,
-      "how's today going"      => :report,
-      "give me today's stats"  => :report,
-      "summary"                => :report,
+      "queue Carl" => :session_ops,
+      "who's waiting?" => :session_ops,
+      "finish session S-ABC" => :session_ops,
+      "report" => :report,
+      "status update" => :report,
+      "how's today going" => :report,
+      "give me today's stats" => :report,
+      "summary" => :report,
       "add John and queue him" => :multi,
-      "what can you do?"       => :meta,
-      "help"                   => :meta,
-      "delete customer"        => :out_of_scope,
-      "export today's sales"   => :out_of_scope
+      "what can you do?" => :meta,
+      "help" => :meta,
+      "delete customer" => :out_of_scope,
+      "export today's sales" => :out_of_scope
     }
 
     cases.each do |message, expected|

@@ -62,9 +62,9 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     context "category :multi, gate :open" do
-      it "returns all 18 tools" do
+      it "returns all 19 tools" do
         tools = described_class.for(category: :multi, gate: :open)
-        expect(tools.size).to eq(18)
+        expect(tools.size).to eq(19)
       end
     end
 
@@ -90,28 +90,55 @@ RSpec.describe Assistant::ToolRegistry do
     end
   end
 
+  describe "attendance_ops" do
+    it "maps mark_provider_late to the tool class" do
+      expect(described_class::TOOL_CLASSES[:mark_provider_late]).to eq(Assistant::Tools::MarkProviderLate)
+    end
+
+    it "exposes mark_provider_late only when the gate is open" do
+      open_tools   = described_class.for(category: :attendance_ops, gate: :open)
+      closed_tools = described_class.for(category: :attendance_ops, gate: :closed)
+
+      expect(open_tools).to include(Assistant::Tools::MarkProviderLate)
+      expect(closed_tools).not_to include(Assistant::Tools::MarkProviderLate)
+      expect(closed_tools).to include(Assistant::Tools::FindProvider)
+    end
+
+    it "includes mark_provider_late in the multi category" do
+      expect(described_class::CATEGORY_TOOLS[:multi]).to include(:mark_provider_late)
+    end
+  end
+
   describe ".tools" do
     it "labels trusted write tools as 'auto'" do
       auto_tools = described_class.tools.select { |_name, type, _desc| type == "auto" }
-      auto_names = auto_tools.map(&:first).to_set
-      expect(auto_names).to include("create_customer", "queue_customer",
-                                    "start_queued_session", "add_item_to_order")
+      auto_names = auto_tools.to_set(&:first)
+      expect(auto_names).to include(
+        "create_customer",
+        "queue_customer",
+        "start_queued_session",
+        "add_item_to_order"
+      )
     end
 
     it "labels non-trusted write tools as 'write'" do
       write_tools = described_class.tools.select { |_name, type, _desc| type == "write" }
-      write_names = write_tools.map(&:first).to_set
+      write_names = write_tools.to_set(&:first)
       expect(write_names).to include("finish_session", "update_customer")
-      expect(write_names).not_to include("create_customer", "queue_customer",
-                                         "start_queued_session", "add_item_to_order")
+      expect(write_names).not_to include(
+        "create_customer",
+        "queue_customer",
+        "start_queued_session",
+        "add_item_to_order"
+      )
     end
 
     it "sorts read tools before auto before write" do
-      types = described_class.tools.map { |_name, type, _desc| type }
-      read_last   = types.rindex("read")  || -1
-      auto_first  = types.index("auto")   || types.size
-      auto_last   = types.rindex("auto")  || -1
-      write_first = types.index("write")  || types.size
+      types       = described_class.tools.map { |_name, type, _desc| type }
+      read_last   = types.rindex("read") || -1
+      auto_first  = types.index("auto") || types.size
+      auto_last   = types.rindex("auto") || -1
+      write_first = types.index("write") || types.size
       expect(read_last).to be < auto_first
       expect(auto_last).to be < write_first
     end

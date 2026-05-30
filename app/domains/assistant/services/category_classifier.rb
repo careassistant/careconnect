@@ -2,7 +2,7 @@
 
 module Assistant
   class CategoryClassifier
-    CATEGORIES = %i[customer_ops session_ops report multi meta out_of_scope].freeze
+    CATEGORIES = %i[customer_ops session_ops report attendance_ops multi meta out_of_scope].freeze
 
     SYSTEM_PROMPT = <<~PROMPT
       Classify the user's request into ONE category:
@@ -18,6 +18,9 @@ module Assistant
                        daily report, dashboard. Read-only — never writes.
                        Examples: "report", "status update", "how's today going",
                                  "give me today's stats", "summary"
+      - attendance_ops: Mark a provider as late / tardy for a day (attendance).
+                        Examples: "mark Jane late today", "Pedro came in late",
+                                  "flag provider P-ABC as tardy"
       - multi:         Spans both customer_ops AND session_ops AND/OR report.
                        Examples: "add John and queue him",
                                  "create Bob and give me today's stats"

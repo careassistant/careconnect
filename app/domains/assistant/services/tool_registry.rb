@@ -41,6 +41,7 @@ module Assistant
         count_walk_ins_today
         count_new_customers_today
         orders_summary_today
+        mark_provider_late
       ],
       report: %i[
         list_queue
@@ -48,6 +49,7 @@ module Assistant
         count_new_customers_today
         orders_summary_today
       ],
+      attendance_ops: %i[find_provider mark_provider_late],
       out_of_scope: []
     }.freeze
 
@@ -69,7 +71,8 @@ module Assistant
       add_item_to_order: Tools::AddItemToOrder,
       count_walk_ins_today: Tools::CountWalkInsToday,
       count_new_customers_today: Tools::CountNewCustomersToday,
-      orders_summary_today: Tools::OrdersSummaryToday
+      orders_summary_today: Tools::OrdersSummaryToday,
+      mark_provider_late: Tools::MarkProviderLate
     }.freeze
 
     def for(category:, gate:)

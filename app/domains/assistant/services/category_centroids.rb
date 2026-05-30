@@ -49,6 +49,16 @@ module Assistant
         "give me a report",
         "show dashboard"
       ].freeze,
+      attendance_ops: [
+        "mark Jane late today",
+        "Pedro came in late",
+        "flag provider P-ABC as tardy",
+        "Maria was late this morning",
+        "mark provider late",
+        "record John as late",
+        "set Alice tardy for today",
+        "the provider arrived late"
+      ].freeze,
       meta: [
         "what can you do",
         "help",
