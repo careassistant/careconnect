@@ -21,6 +21,8 @@ module Commerce
     monetize :opening_cash_cents
     monetize :closing_cash_cents
 
+    after_update :reconcile_daily_guarantees, if: [:saved_change_to_state?, :closed?]
+
     # NOTE: These are computed on-the-fly from associated records, not cached.
     # The migration has orders_total and invoices_total columns (monetized) which could be used
     # for snapshotting at close time, but these methods always reflect the live state.
@@ -30,6 +32,16 @@ module Commerce
 
     def invoices_total
       invoices.paid.sum(:total_cents).then { Money.new(_1, "PHP") }
+    end
+
+    private
+
+    # Only enqueue when this is the last open cashier, so reconciliation runs once
+    # after the true end-of-day (all registers closed).
+    def reconcile_daily_guarantees
+      return if Commerce::Cashier.open.where.not(id:).exists?
+
+      Commerce::GuaranteeReconciliationJob.perform_later(date: Time.zone.today)
     end
   end
 end
