@@ -14,7 +14,7 @@ module Assistant
       def self.write? = false
 
       def execute(query:)
-        records = Customer::Record.hybrid_search(query, match: "name", limit: 6)
+        records = query_identified_customers_or_walkin_today.hybrid_search(query, match: "name", limit: 6)
         if records.empty?
           return {
             error: "no_matches",
@@ -29,6 +29,10 @@ module Assistant
       end
 
       private
+
+      def query_identified_customers_or_walkin_today
+        Customer::Record.identified.or(Customer::Record.anonymous)
+      end
 
       def payload(customer)
         {
