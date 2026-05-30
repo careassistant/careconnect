@@ -48,7 +48,7 @@ function waitingCustomer(name, queueId = `Q-${name}`) {
   return {
     id: name,
     name,
-    bookings: [{ "Queue status": "Upcoming", "Queue ID": queueId }],
+    bookings: [{ queue_status: "Upcoming", queue_id: queueId }],
   };
 }
 
@@ -66,6 +66,11 @@ const CUSTOMERS = new List([
   waitingCustomer("Maria Garcia", "Q-003"),
 ]);
 
+// Provider list — available providers for "start a" template
+const PROVIDERS = new List([
+  { id: "P-001", name: "Dr. Smith", availability: "available" },
+]);
+
 describe("ChatBox", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -75,7 +80,9 @@ describe("ChatBox", () => {
 
   it("renders the placeholder text", () => {
     renderChatBox();
-    expect(screen.getByText("Type a message...")).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { hidden: true }),
+    ).toHaveAttribute("aria-placeholder", "Type a message...");
   });
 
   it("renders the send button", () => {
@@ -483,7 +490,7 @@ describe("ChatBox", () => {
 
         const insertedText = $createTextNode.mock.calls.at(-1)[0];
         expect(insertedText).toBe(
-          "start a haircut session with John Smith Q-001 for ",
+          "start a haircut session with John Smith #Q-001 for ",
         );
       });
 

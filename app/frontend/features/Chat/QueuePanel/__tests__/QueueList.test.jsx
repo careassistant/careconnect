@@ -96,7 +96,7 @@ describe("QueueList", () => {
     });
     it("shows customer code", () => {
       renderList();
-      expect(screen.getByText("CXXJ2")).toBeInTheDocument();
+      expect(screen.getByText("#CXXJ2")).toBeInTheDocument();
     });
     it("shows service name", () => {
       renderList();

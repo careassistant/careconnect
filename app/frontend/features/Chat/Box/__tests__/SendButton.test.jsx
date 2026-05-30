@@ -3,6 +3,10 @@ import { mockEditor } from "@lexical/react/LexicalComposerContext";
 import { HoldStateProvider } from "../HoldStateContext";
 import { SendButton } from "../SendButton";
 
+jest.mock("../../CareAppContext", () => ({
+  useCareApp: () => ({ cableConnected: true }),
+}));
+
 // jsdom does not implement PointerEvent; minimal MouseEvent-based polyfill
 if (typeof window.PointerEvent === "undefined") {
   window.PointerEvent = class PointerEvent extends MouseEvent {

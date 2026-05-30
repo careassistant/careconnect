@@ -97,18 +97,18 @@ describe("filterCustomersByBookings", () => {
     expect(result.size).toBe(0);
   });
 
-  it("uses the default map function which produces 'name Queue_ID' strings", () => {
+  it("uses the default map function which produces 'name #Queue_ID' strings", () => {
     const result = filterCustomersByBookings(
       new List([
         {
           id: "1",
           name: "Alice",
-          bookings: [{ queue_status: "Upcoming", "Queue ID": "Q-001" }],
+          bookings: [{ queue_status: "Upcoming", queue_id: "Q-001" }],
         },
       ]),
       "Upcoming",
     );
-    expect(result.get(0)).toBe("Alice Q-001");
+    expect(result.get(0)).toBe("Alice #Q-001");
   });
 
   it("accepts a custom map function", () => {

@@ -137,6 +137,7 @@ describe("PaymentStep", () => {
         method: "cash",
         tenderedCents: 150000,
         changeCents: 25000, // 1500 - 1250
+        recipient: null,
       });
     });
   });

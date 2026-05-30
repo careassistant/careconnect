@@ -16,7 +16,7 @@ function makeCustomerWithBookings(name, queueStatus) {
   return {
     id: name,
     name,
-    bookings: [{ "Queue status": queueStatus, "Queue ID": `Q-${name}` }],
+    bookings: [{ queue_status: queueStatus, queue_id: `Q-${name}` }],
   };
 }
 
@@ -227,7 +227,7 @@ describe("useCommandTemplates", () => {
       const customerSlot = startTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "customer",
       );
-      expect(customerSlot.options).toEqual(["Alice Q-Alice", "Bob Q-Bob"]);
+      expect(customerSlot.options).toEqual(["Alice #Q-Alice", "Bob #Q-Bob"]);
     });
   });
 
@@ -266,7 +266,7 @@ describe("useCommandTemplates", () => {
       const customerSlot = finishTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "customer",
       );
-      expect(customerSlot.options).toEqual(["Carol Q-Carol"]);
+      expect(customerSlot.options).toEqual(["Carol #Q-Carol"]);
     });
   });
 
@@ -282,8 +282,8 @@ describe("useCommandTemplates", () => {
         );
         result.current.ctx.setProviders(
           new List([
-            { name: "Dr. Smith", code: "P-001" },
-            { name: "Dr. Jones", code: "P-002" },
+            { id: "P-001", name: "Dr. Smith", availability: "available" },
+            { id: "P-002", name: "Dr. Jones", availability: "available" },
           ]),
         );
       });
@@ -295,8 +295,8 @@ describe("useCommandTemplates", () => {
         (s) => s.type === "slot" && s.name === "provider",
       );
       expect(providerSlot.options).toEqual([
-        "Dr. Smith P-001",
-        "Dr. Jones P-002",
+        "Dr. Smith #P-001",
+        "Dr. Jones #P-002",
       ]);
     });
 
@@ -307,17 +307,19 @@ describe("useCommandTemplates", () => {
 
       act(() => {
         result.current.ctx.setProviders(
-          new List([{ name: "Dr. Smith", code: "P-001" }]),
+          new List([{ id: "P-001", name: "Dr. Smith" }]),
         );
       });
 
       const enqueueTemplate = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].text === "enqueue a new customer ",
+        (t) =>
+          t.segments[0].text === "enqueue a new customer " &&
+          t.segments.some((s) => s.type === "slot" && s.name === "provider"),
       );
       const providerSlot = enqueueTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "provider",
       );
-      expect(providerSlot.options).toEqual(["Dr. Smith P-001"]);
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001"]);
     });
   });
 

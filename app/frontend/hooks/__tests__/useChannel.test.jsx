@@ -31,7 +31,7 @@ describe("useChannel", () => {
 
   it("returns a ref whose .current holds the subscription", () => {
     const { result } = renderHook(() => useChannel("TestChannel"));
-    expect(result.current.current).toBe(mockSubscription);
+    expect(result.current.ref.current).toBe(mockSubscription);
   });
 
   it("calls received handler when data arrives", () => {
