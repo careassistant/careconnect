@@ -1,0 +1,163 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "API::Catalog::ServicesController", type: :request do
+  let(:account) { create(:account) }
+  let(:admin) do
+    create(:account).tap { |a| a.affiliations.first.roles.set!(:admin) }
+  end
+
+  describe "GET /api/catalog/services" do
+    before { sign_in account }
+
+    it "returns all services ordered by name" do
+      create(:catalog_service, name: "Haircut")
+      create(:catalog_service, name: "Massage")
+
+      get "/api/catalog/services"
+
+      expect(response).to have_http_status(:ok)
+      names = response.parsed_body.map { |s| s["name"] }
+      expect(names).to eq(["Haircut", "Massage"])
+    end
+
+    it "includes id, code, name, price_cents, status, commission_rate, max_commission_rate" do
+      create(:catalog_service)
+
+      get "/api/catalog/services"
+
+      expect(response.parsed_body.first).to include(
+        "id", "code", "name", "price_cents", "status",
+        "commission_rate", "max_commission_rate"
+      )
+    end
+
+    it "filters by q param" do
+      create(:catalog_service, name: "Haircut")
+      create(:catalog_service, name: "Massage")
+
+      get "/api/catalog/services", params: {q: "Hair"}
+
+      expect(response.parsed_body.map { |s| s["name"] }).to eq(["Haircut"])
+    end
+  end
+
+  describe "GET /api/catalog/services/:id" do
+    let!(:service) { create(:catalog_service, name: "Haircut") }
+
+    before { sign_in account }
+
+    it "returns service detail" do
+      get "/api/catalog/services/#{service.id}"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["name"]).to eq("Haircut")
+    end
+
+    it "returns 404 for unknown id" do
+      get "/api/catalog/services/0"
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "POST /api/catalog/services" do
+    context "when unauthenticated" do
+      it "returns 401" do
+        post "/api/catalog/services", params: {name: "Haircut", price_cents: 35000}
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    context "when authenticated as non-admin" do
+      before { sign_in account }
+
+      it "returns 403" do
+        post "/api/catalog/services", params: {name: "Haircut", price_cents: 35000}
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body["error"]).to eq("forbidden")
+      end
+    end
+
+    context "when authenticated as admin" do
+      before { sign_in admin }
+
+      it "creates the service and returns 201" do
+        expect do
+          post "/api/catalog/services",
+            params: {name: "Deep Tissue Massage", price_cents: 80000, commission_rate: 30, max_commission_rate: 40}
+        end.to change(Catalog::Service, :count).by(1)
+
+        expect(response).to have_http_status(:created)
+        expect(response.parsed_body["name"]).to eq("Deep Tissue Massage")
+      end
+
+      it "returns 422 with errors on invalid params" do
+        post "/api/catalog/services", params: {name: "Hi", commission_rate: 150}
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["errors"]).to be_present
+      end
+    end
+  end
+
+  describe "PATCH /api/catalog/services/:id" do
+    let!(:service) { create(:catalog_service, name: "Old Name") }
+
+    context "when authenticated as non-admin" do
+      before { sign_in account }
+
+      it "returns 403" do
+        patch "/api/catalog/services/#{service.id}", params: {name: "New Name"}
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context "when authenticated as admin" do
+      before { sign_in admin }
+
+      it "updates the service" do
+        patch "/api/catalog/services/#{service.id}", params: {name: "New Name"}
+
+        expect(response).to have_http_status(:ok)
+        expect(service.reload.name).to eq("New Name")
+      end
+
+      it "returns 404 for unknown id" do
+        patch "/api/catalog/services/0", params: {name: "Ghost"}
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe "DELETE /api/catalog/services/:id" do
+    let!(:service) { create(:catalog_service) }
+
+    context "when authenticated as non-admin" do
+      before { sign_in account }
+
+      it "returns 403" do
+        delete "/api/catalog/services/#{service.id}"
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context "when authenticated as admin" do
+      before { sign_in admin }
+
+      it "soft-deletes the service and returns 204" do
+        expect do
+          delete "/api/catalog/services/#{service.id}"
+        end.to change { Catalog::Service.without_deleted.count }.by(-1)
+
+        expect(response).to have_http_status(:no_content)
+      end
+
+      it "returns 404 for unknown id" do
+        delete "/api/catalog/services/0"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+end

@@ -35,9 +35,17 @@ module Catalog
     validates :sku, uniqueness: {case_sensitive: false, allow_blank: false}, presence: true
     validates :commission_rate, numericality: {in: 0..100}
     validates :max_commission_rate, numericality: {in: 0..100}
+    scope :search,
+      lambda { |query|
+        q = query.to_s.strip
+        return none if q.empty?
+
+        sql_like = "%#{sanitize_sql_like(q)}%"
+        where(code: q).or(where("name ILIKE ?", sql_like))
+      }
 
     before_save do
-      self.sku ||= self.code
+      self.sku ||= code
     end
 
     def hashid = sku
