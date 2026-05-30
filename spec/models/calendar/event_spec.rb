@@ -58,9 +58,9 @@ RSpec.describe Calendar::Event, type: :model do
     it "is idempotent for the same provider and date" do
       described_class.mark_late!(provider: provider, date: Date.new(2026, 5, 31))
 
-      expect {
+      expect do
         described_class.mark_late!(provider: provider, date: Date.new(2026, 5, 31))
-      }.not_to change(described_class.late_markers, :count)
+      end.not_to change(described_class.late_markers, :count)
     end
   end
 
