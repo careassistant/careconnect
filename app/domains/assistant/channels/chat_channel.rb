@@ -13,11 +13,11 @@ module Assistant
       Current.account      = current_account
       Current.organization = current_tenant
 
-      # SendAvailableProductsServicesJob.perform_later
-      # SendAvailableProvidersJob.perform_later
-      # SendCustomersTodayJob.perform_later
-      # SendOrdersTodayJob.perform_later
-      BroadcastOnSubscribeJob.perform_later
+      SendAvailableProductsServicesJob.perform_later
+      SendAvailableProvidersJob.perform_later
+      SendCustomersTodayJob.perform_later
+      SendOrdersTodayJob.perform_later
+      # BroadcastOnSubscribeJob.perform_later
     end
 
     def unsubscribed

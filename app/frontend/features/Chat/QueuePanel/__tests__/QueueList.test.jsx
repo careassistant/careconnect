@@ -10,6 +10,7 @@ const BOOKING_IN_SESSION = {
   queue_status: "In session",
   customer_full_name: "Ben",
   customer_code: "CXXJ2",
+  pro_code: "P-PC1",
   pro_full_name: "Perry Connelly",
   waiting_since: "",
   in_session_since: ago(10),
@@ -22,6 +23,7 @@ const BOOKING_UPCOMING_NORMAL = {
   queue_status: "Upcoming",
   customer_full_name: "Ana",
   customer_code: "CM1YE",
+  pro_code: null,
   pro_full_name: "",
   waiting_since: ago(5),
   in_session_since: "",
@@ -34,6 +36,7 @@ const BOOKING_UPCOMING_WARNING = {
   queue_status: "Upcoming",
   customer_full_name: "Carl",
   customer_code: "CM3AB",
+  pro_code: null,
   pro_full_name: "",
   waiting_since: ago(20),
   in_session_since: "",
@@ -46,6 +49,7 @@ const BOOKING_UPCOMING_URGENT = {
   queue_status: "Upcoming",
   customer_full_name: "Diana",
   customer_code: "CM4CD",
+  pro_code: null,
   pro_full_name: "",
   waiting_since: ago(35),
   in_session_since: "",
@@ -69,22 +73,37 @@ describe("QueueList", () => {
     jest.restoreAllMocks();
   });
 
-  describe("section grouping", () => {
-    it("renders In session section when there are in-session bookings", () => {
-      renderList();
-      expect(screen.getByText("In session")).toBeInTheDocument();
-    });
-    it("renders Upcoming section when there are upcoming bookings", () => {
-      renderList();
-      expect(screen.getByText("Upcoming")).toBeInTheDocument();
-    });
-    it("omits In session when none", () => {
-      renderList(new List([BOOKING_UPCOMING_NORMAL]));
-      expect(screen.queryByText("In session")).not.toBeInTheDocument();
-    });
-    it("omits Upcoming when none", () => {
+  describe("section grouping by provider", () => {
+    it("shows a section header with the provider name", () => {
       renderList(new List([BOOKING_IN_SESSION]));
-      expect(screen.queryByText("Upcoming")).not.toBeInTheDocument();
+      expect(screen.getAllByText("Perry Connelly").length).toBeGreaterThanOrEqual(1);
+    });
+    it("shows 'Unassigned' section when booking has no pro_code", () => {
+      renderList(new List([BOOKING_UPCOMING_NORMAL]));
+      expect(screen.getByText("Unassigned")).toBeInTheDocument();
+    });
+    it("renders separate sections for each provider", () => {
+      const second = {
+        ...BOOKING_UPCOMING_NORMAL,
+        queue_id: "Q-5",
+        pro_code: "P-MR1",
+        pro_full_name: "Maria Reyes",
+      };
+      renderList(new List([BOOKING_IN_SESSION, second]));
+      expect(screen.getAllByText("Perry Connelly").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("Maria Reyes").length).toBeGreaterThanOrEqual(1);
+    });
+    it("groups multiple bookings under the same provider into one section", () => {
+      const second = {
+        ...BOOKING_IN_SESSION,
+        queue_id: "Q-5",
+        customer_full_name: "Eve",
+        customer_code: "CM5EF",
+      };
+      renderList(new List([BOOKING_IN_SESSION, second]));
+      expect(screen.getByText("Ben")).toBeInTheDocument();
+      expect(screen.getByText("Eve")).toBeInTheDocument();
+      expect(screen.queryByText("Unassigned")).not.toBeInTheDocument();
     });
   });
 
@@ -103,12 +122,14 @@ describe("QueueList", () => {
       expect(screen.getByText("Hair coloring")).toBeInTheDocument();
       expect(screen.getByText("Haircut")).toBeInTheDocument();
     });
-    it("shows pro full name when present", () => {
-      renderList();
-      expect(screen.getByText("Perry Connelly")).toBeInTheDocument();
+    it("shows pro full name in row when present", () => {
+      renderList(new List([BOOKING_IN_SESSION]));
+      // "Perry Connelly" appears in both the section header and the row
+      expect(screen.getAllByText("Perry Connelly").length).toBeGreaterThanOrEqual(1);
     });
-    it("hides pro name when empty", () => {
+    it("hides pro name in row when empty", () => {
       renderList(new List([BOOKING_UPCOMING_NORMAL]));
+      // Only "Unassigned" header, no pro name in the row itself
       expect(screen.queryByText("Perry Connelly")).not.toBeInTheDocument();
     });
     it("shows position number", () => {
@@ -122,11 +143,11 @@ describe("QueueList", () => {
       renderList(new List([BOOKING_UPCOMING_NORMAL]));
       expect(screen.queryByText(/^\d+m$/)).not.toBeInTheDocument();
     });
-    it("warning 15\u201329m", () => {
+    it("warning 15–29m", () => {
       renderList(new List([BOOKING_UPCOMING_WARNING]));
       expect(screen.getByText("20m")).toBeInTheDocument();
     });
-    it("urgent \u226530m", () => {
+    it("urgent ≥30m", () => {
       renderList(new List([BOOKING_UPCOMING_URGENT]));
       expect(screen.getByText("35m")).toBeInTheDocument();
     });

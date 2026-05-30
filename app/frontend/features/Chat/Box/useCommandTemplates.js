@@ -185,13 +185,27 @@ function enqueueCustomerTemplates({ providers }) {
   return [
     {
       segments: [
-        { type: "literal", text: "queue a new customer " },
+        { type: "literal", text: "queue new customer " },
         { type: "slot", name: "customer name", options: [], freeform: true },
       ],
     },
     {
       segments: [
-        { type: "literal", text: "enqueue a new customer " },
+        { type: "literal", text: "queue new customer " },
+        { type: "slot", name: "customer name", options: [], freeform: true },
+        { type: "literal", text: " for " },
+        { type: "slot", name: "provider", options: providers },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "queue customer " },
+        { type: "slot", name: "customer name", options: [], freeform: true },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "queue customer " },
         { type: "slot", name: "customer name", options: [], freeform: true },
         { type: "literal", text: " for " },
         { type: "slot", name: "provider", options: providers },
