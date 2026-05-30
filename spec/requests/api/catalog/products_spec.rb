@@ -1,0 +1,133 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "API::Catalog::ProductsController", type: :request do
+  let(:account) { create(:account) }
+  let(:admin) do
+    create(:account).tap { |a| a.affiliations.first.roles.set!(:admin) }
+  end
+
+  describe "GET /api/catalog/products" do
+    before { sign_in account }
+
+    it "returns all products ordered by name" do
+      create(:catalog_product, name: "Conditioner")
+      create(:catalog_product, name: "Shampoo Pro")
+
+      get "/api/catalog/products"
+
+      expect(response).to have_http_status(:ok)
+      names = response.parsed_body.map { |p| p["name"] }
+      expect(names).to eq(["Conditioner", "Shampoo Pro"])
+    end
+
+    it "includes id, code, sku, name, price_cents, status, commission_rate, max_commission_rate" do
+      create(:catalog_product)
+
+      get "/api/catalog/products"
+
+      expect(response.parsed_body.first).to include(
+        "id", "code", "sku", "name", "price_cents", "status",
+        "commission_rate", "max_commission_rate"
+      )
+    end
+  end
+
+  describe "GET /api/catalog/products/:id" do
+    let!(:product) { create(:catalog_product, name: "Shampoo") }
+
+    before { sign_in account }
+
+    it "returns product detail" do
+      get "/api/catalog/products/#{product.id}"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["name"]).to eq("Shampoo")
+    end
+
+    it "returns 404 for unknown id" do
+      get "/api/catalog/products/0"
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "POST /api/catalog/products" do
+    context "when authenticated as non-admin" do
+      before { sign_in account }
+
+      it "returns 403" do
+        post "/api/catalog/products", params: {name: "Shampoo", price_cents: 50000}
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context "when authenticated as admin" do
+      before { sign_in admin }
+
+      it "creates the product and returns 201" do
+        expect do
+          post "/api/catalog/products",
+            params: {name: "Argan Oil Shampoo", sku: "AOShamp-001", price_cents: 55000, commission_rate: 20, max_commission_rate: 30}
+        end.to change(Catalog::Product, :count).by(1)
+
+        expect(response).to have_http_status(:created)
+        expect(response.parsed_body["name"]).to eq("Argan Oil Shampoo")
+      end
+
+      it "returns 422 on invalid params" do
+        post "/api/catalog/products", params: {name: "Hi", commission_rate: 150}
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["errors"]).to be_present
+      end
+    end
+  end
+
+  describe "PATCH /api/catalog/products/:id" do
+    let!(:product) { create(:catalog_product, name: "Old Name") }
+
+    context "when authenticated as non-admin" do
+      before { sign_in account }
+
+      it "returns 403" do
+        patch "/api/catalog/products/#{product.id}", params: {name: "New Name"}
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context "when authenticated as admin" do
+      before { sign_in admin }
+
+      it "updates the product" do
+        patch "/api/catalog/products/#{product.id}", params: {name: "New Name"}
+        expect(response).to have_http_status(:ok)
+        expect(product.reload.name).to eq("New Name")
+      end
+    end
+  end
+
+  describe "DELETE /api/catalog/products/:id" do
+    let!(:product) { create(:catalog_product) }
+
+    context "when authenticated as non-admin" do
+      before { sign_in account }
+
+      it "returns 403" do
+        delete "/api/catalog/products/#{product.id}"
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context "when authenticated as admin" do
+      before { sign_in admin }
+
+      it "soft-deletes the product and returns 204" do
+        expect do
+          delete "/api/catalog/products/#{product.id}"
+        end.to change { Catalog::Product.without_deleted.count }.by(-1)
+
+        expect(response).to have_http_status(:no_content)
+      end
+    end
+  end
+end
