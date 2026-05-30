@@ -9,6 +9,9 @@ RSpec.describe Commerce::GuaranteeReconciliation do
     Calendar::WorkingHour.create!(owner: provider, wday: date.wday, opening: 9, closing: 17)
   end
 
+  # Creates a paid debit commission dated today for `provider`. The factory
+  # auto-builds a throwaway source invoice (invoice_id is NOT NULL); only the
+  # recipient + amount matter to day_earnings, which queries by recipient.
   def earn!(provider, cents)
     create(:commerce_commission, recipient: provider, direction: :debit, commission_amount_cents: cents)
   end
@@ -68,6 +71,22 @@ RSpec.describe Commerce::GuaranteeReconciliation do
       described_class.call(date: date)
 
       expect(guarantee_for(provider)).to be_nil
+    end
+
+    it "tops up a provider rostered only via a scheduled calendar event" do
+      provider  = create(:provider_profile, :without_default_working_hours, daily_guarantee_minimum_cents: 500_00)
+      event     = Calendar::Event.new(
+        owner: provider,
+        title: "Booking",
+        starts_at: date.in_time_zone.beginning_of_day + 9.hours,
+        ends_at: date.in_time_zone.beginning_of_day + 10.hours,
+        list_date: date
+      )
+      event.save!(context: :create_overlapping_event)
+
+      described_class.call(date: date)
+
+      expect(guarantee_for(provider)&.commission_amount).to eq(Money.new(500_00, "PHP"))
     end
 
     it "excludes tips and credit commissions from the earnings sum" do
