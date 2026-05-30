@@ -7,8 +7,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/catalyst/table";
-import { Badge } from "@/components/catalyst/badge";
-import { Button } from "@/components/catalyst/button";
 import type { CatalogService, CatalogProduct } from "./useCatalog";
 
 type CatalogItem = CatalogService | CatalogProduct;
@@ -27,8 +25,16 @@ function formatPrice(cents: number): string {
   }).format(cents / 100);
 }
 
-function statusColor(status: string): "green" | "zinc" {
-  return status === "available" ? "green" : "zinc";
+function StatusBadge({ status }: { status: string }) {
+  const color =
+    status === "available"
+      ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+      : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400";
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>
+      {status}
+    </span>
+  );
 }
 
 function MoreOptionsMenu({
@@ -57,7 +63,7 @@ function MoreOptionsMenu({
         ⋮
       </button>
       {open && (
-        <div className="absolute right-0 z-10 mt-1 min-w-[120px] rounded-xl bg-white/75 shadow-lg ring-1 ring-zinc-950/10 backdrop-blur-xl dark:bg-zinc-800/75 dark:ring-white/10">
+        <div className="absolute right-0 z-10 mt-1 min-w-[120px] rounded-xl bg-white shadow-lg ring-1 ring-zinc-950/10 dark:bg-zinc-800 dark:ring-white/10">
           <button
             type="button"
             onClick={handleDelete}
@@ -102,13 +108,17 @@ export function CatalogList({ items, isAdmin, onEdit, onDelete }: Props) {
             <TableCell className="font-medium">{item.name}</TableCell>
             <TableCell>{formatPrice(item.price_cents)}</TableCell>
             <TableCell>
-              <Badge color={statusColor(item.status)}>{item.status}</Badge>
+              <StatusBadge status={item.status} />
             </TableCell>
             {isAdmin && (
               <TableCell className="text-right space-x-2">
-                <Button outline onClick={() => onEdit(item.id)}>
+                <button
+                  type="button"
+                  onClick={() => onEdit(item.id)}
+                  className="inline-flex items-center rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
+                >
                   Edit
-                </Button>
+                </button>
                 <MoreOptionsMenu item={item} onDelete={onDelete} />
               </TableCell>
             )}
