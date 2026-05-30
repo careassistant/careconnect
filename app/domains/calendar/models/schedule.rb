@@ -28,7 +28,7 @@ module Calendar
     end
 
     def upcoming_date
-      icecube.next_occurrence&.to_date
+      icecube.next_occurrence(Time.zone.now)&.to_date
     end
 
     def icecube
