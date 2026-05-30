@@ -18,7 +18,7 @@ ChatAskJob (GoodJob)
 Assistant::Orchestrator (turn driver, transaction-wrapped)
      │
      ├── 1. ConfirmGate.negative? + open dispatch?  → cancel + close dispatch
-     ├── 2. CategoryClassifier → 6 categories (centroid-first, LLM fallback)
+     ├── 2. CategoryClassifier → 7 categories (centroid-first, LLM fallback)
      │        CentroidClassifier (local, ~5–20 ms) attempted first:
      │          confident single match → category returned immediately, no LLM call
      │          two+ categories above threshold → :multi, no LLM call
@@ -80,16 +80,16 @@ scratchpads — they never reach staff directly).
 | `Assistant::ActorAgent` | `RubyLLM::Agent` subclass — executor. Model `mistral-small-latest`. Callable tools constrained to the orchestrator's `tool_whitelist` (intersection of dispatch-named tools, category whitelist, and gate). Narrates the result. |
 | `Assistant::BaseAgent` | Concern providing `create_agent!` factory that stamps `chat.agent = <ClassName>`. |
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
-| `Assistant::CategoryClassifier` | Hybrid classifier (6 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. |
+| `Assistant::CategoryClassifier` | Hybrid classifier (7 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:report`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:attendance_ops` was added with the daily commission guarantee feature and is included in `CentroidClassifier::INTENT_CATEGORIES`. |
 | `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. |
-| `Assistant::CategoryCentroids` | Corpus of example phrases (4 embeddable categories) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
+| `Assistant::CategoryCentroids` | Corpus of example phrases (5 embeddable categories: `:customer_ops`, `:session_ops`, `:report`, `:attendance_ops`, and `:multi`) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
 | `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY`, `META_REPLY`, and other shared prompt strings. |
 | `Assistant::ToolRegistry` | category × gate → tool classes. `TOOL_CLASSES` is also the source of the dispatch tool catalog. |
 | `Assistant::SessionStore` | `pending?(chat)` queries `chat.children.status_open.where(agent: DispatchAgent.name)`. Open dispatch chat IS the pending state. |
 | `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
 | `Assistant::Embedder` | Thin wrapper over `VectorEmbedding::Model.embed`. Raises `Embedder::Error` on failure, isolating the Assistant domain from the shared concern. |
-| `Assistant::Tools::*` | Sixteen `RubyLLM::Tool` subclasses (10 read, 5 write, 1 auto). |
+| `Assistant::Tools::*` | Seventeen `RubyLLM::Tool` subclasses (10 read, 6 write, 1 auto). |
 
 ## Tool inventory
 
@@ -97,8 +97,8 @@ scratchpads — they never reach staff directly).
 list_queue, list_available_providers, find_active_session, count_walk_ins_today,
 count_new_customers_today, orders_summary_today
 
-**Writes (5):** create_customer, update_customer, queue_customer,
-start_queued_session, finish_session
+**Writes (6):** create_customer, update_customer, queue_customer,
+start_queued_session, finish_session, mark_provider_late
 
 **Auto-write (1, trusted):** add_item_to_order — executes without a confirmation
 gate (no user confirmation required before ActorAgent calls it).
@@ -110,7 +110,8 @@ gate (no user confirmation required before ActorAgent calls it).
 | `:customer_ops` | find_customer + (writes: create/update_customer) |
 | `:session_ops`  | find_customer, create_customer, find_provider, find_service, find_product, list_queue, list_available_providers, find_active_session, add_item_to_order + (writes: queue_customer, start_queued_session, finish_session) |
 | `:report`       | list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today (read-only; gate forced :closed) |
-| `:multi`        | all 16 tools |
+| `:attendance_ops` | find_provider + (writes: mark_provider_late) |
+| `:multi`        | all 17 tools |
 | `:meta`         | none (static reply, short-circuit before LLM call) |
 | `:out_of_scope` | none (static refusal, short-circuit before LLM call) |
 

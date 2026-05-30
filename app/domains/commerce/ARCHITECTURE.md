@@ -66,6 +66,30 @@ Records individual payments against an invoice. Supports cash, credit card, and 
 
 Represents earnings owed to an attendant (provider) for services rendered. Generated automatically when an inbound invoice is paid. Each commission records a `base_amount` (sum of eligible core items), a `commission_rate` (weighted average across items), the calculated `commission_amount`, and a `tip_amount` (passed through in full). Commissions include `InvoiceIssuance` so they can generate their own outbound payout invoices. The `direction` field distinguishes debit commissions (normal earnings) from credit commissions (reversals on refunds).
 
+### Daily Commission Guarantee
+
+On-time providers are guaranteed a per-provider daily minimum commission
+(`Provider::Profile#daily_guarantee_minimum`, default ₱500). The 40% service
+rate itself is plain catalog configuration (`Catalog::Service#commission_rate = 40`,
+with `max_commission_rate >= 40` and provider `commission_modifier = 0`) — the
+commission engine is unchanged.
+
+`Commerce::GuaranteeReconciliation` runs when the **last** open `Commerce::Cashier`
+closes (`Commerce::GuaranteeReconciliationJob`), with a nightly cron fallback
+(`Commerce::DailyGuaranteeSweepJob`, `config/recurring.yml`). For each provider
+rostered that day (a `Calendar::WorkingHour` for the weekday or a non-cancelled
+`Calendar::Event` on the date) and not flagged late, it sums the day's **debit,
+non-guarantee** commission earnings (tips excluded) and, if below the provider's
+minimum, creates a **guarantee** `Commission` (`guarantee: true`, `direction: :debit`)
+for the shortfall. The guarantee is anchored to a per-day inbound source invoice
+billed to the `Organization` (`reference: "GUARANTEE-<date>"`), which also serves as
+the idempotency key (re-runs update the unpaid guarantee; a guarantee with payouts is
+never mutated). Payout reuses the existing `dispatch_outbound` flow unchanged.
+
+Lateness is recorded as an all-day `Calendar::Event` (title
+`Calendar::Event::LATE_MARKER_TITLE`) created via the Assistant `mark_provider_late`
+tool. Default = on time; only late days are recorded.
+
 ### CommissionPayout (`Commerce::CommissionPayout`)
 
 A join/allocation table between `Commission` and an outbound `Invoice`. Enables partial and batch payouts — a single commission can be paid across multiple payout invoices, and one payout invoice can settle multiple commissions. After creation, it automatically recalculates the parent commission's payment status. Validates that the payout amount does not exceed the commission's remaining unpaid balance.
@@ -623,6 +647,7 @@ Returns a serialized invoice.
 | `base_amount_cents` / `_currency` | integer / string | Sum of eligible core item amounts |
 | `commission_amount_cents` / `_currency` | integer / string | Calculated commission |
 | `tip_amount_cents` / `_currency` | integer / string | Tips passed through in full |
+| `guarantee` | boolean | Marks a daily-minimum top-up; excluded from the earnings aggregate. Default false, indexed |
 | `completed_at` | datetime | |
 | `cancelled_at` | datetime | |
 | `invoiced_at` | datetime | Set when payout invoice created |
@@ -689,6 +714,7 @@ Returns a serialized invoice.
 | `spec/models/commerce/concerns/invoice_issuance_spec.rb` | Active | force_recipient grouping, ArgumentError on multi-order without recipient, single-order without recipient allowed |
 | `spec/requests/api/orders/line_items_spec.rb` | Active | Destroy: success, order not found, line item not found, order not modifiable, last item guard |
 | `spec/requests/api/invoices_spec.rb` | Active | POST: success (single + multi-order), missing order_ids, missing recipient_name, orders not found, orders not ready, payment validation failure; GET: success, not found |
+| `spec/domains/commerce/services/guarantee_reconciliation_spec.rb` | Active | Guarantee upsert, idempotency, late-provider exclusion, last-cashier-close gate |
 
 ### Factory Patterns
 
