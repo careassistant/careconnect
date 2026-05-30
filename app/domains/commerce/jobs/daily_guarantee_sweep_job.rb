@@ -13,6 +13,8 @@ module Commerce
             Commerce::GuaranteeReconciliation.call(date: Date.yesterday)
           end
         end
+      rescue => e
+        Rails.logger.error("[DailyGuaranteeSweep] org=#{organization.id} #{e.class}: #{e.message}")
       end
     end
   end
