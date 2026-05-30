@@ -146,7 +146,7 @@ module Calendar
 
       event.starts_at ||= day.beginning_of_day
       event.ends_at   ||= day.end_of_day
-      event.save!(context: :create_overlapping_event)
+      event.save!(context: :create_overlapping_event) if event.new_record? || event.changed?
       event
     end
 
