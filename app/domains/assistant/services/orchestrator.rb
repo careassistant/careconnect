@@ -26,6 +26,7 @@ module Assistant
     SLOW_RESPONSE_MESSAGE   = "Still working on it, hang tight…"
 
     AbortError = Class.new(StandardError)
+    InterruptError = Class.new(StandardError)
 
     option :chat
     option :previous_message, default: -> { chat.messages.by(:assistant).last }
@@ -46,8 +47,9 @@ module Assistant
         )
       end
 
-      # TODO: add timeout here
       run_pipeline(message: message)
+    rescue InterruptError
+      # NOTE: a newer message was sent by the user
     end
 
     private
@@ -64,7 +66,7 @@ module Assistant
         return chat.add_message(role: :assistant, content: PromptBuilder::META_REPLY)
       end
 
-      gate          = ConfirmGate.evaluate(chat, message, previous_message)
+      confirm_gate  = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
 
       if dispatch_user_turns(chat_dispatch) >= MAX_DISPATCH_TURNS
@@ -74,13 +76,15 @@ module Assistant
 
       prior_status  = previous_dispatch_status(chat_dispatch)
       dispatch_resp = with_slow_response_warning { chat_dispatch.ask(message) }
-      parsed        = ParsedDispatchResponse.from(dispatch_resp)
 
+      interrupt_on_updated_instructions!(chat_dispatch)
       return close_dispatch! if force_abort?
+
+      parsed = ParsedDispatchResponse.from(dispatch_resp)
 
       route_dispatch(
         category: category,
-        gate: gate,
+        gate: confirm_gate,
         prior_status: prior_status,
         parsed: parsed,
         chat_dispatch: chat_dispatch
@@ -268,6 +272,13 @@ module Assistant
       return nil unless %w[confirmation pending done].include?(parsed.status)
 
       parsed.status
+    end
+
+    def interrupt_on_updated_instructions!(chat_dispatch)
+      message_created_at = chat_dispatch.messages.by(:user).maximum(:created_at)
+      return unless run_at >= message_created_at.to_f
+
+      raise InterruptError, "maximum message created #{message_created_at}"
     end
 
     # Returns the tool classes ActorAgent is allowed to call for this turn.
