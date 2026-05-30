@@ -16,6 +16,12 @@ module API
 
     private
 
+    def authenticate_account!
+      unless account_signed_in?
+        render json: {error: "unauthorized"}, status: :unauthorized
+      end
+    end
+
     def render_error(key, status, details: nil)
       payload           = {error: key}
       payload[:details] = details if details
