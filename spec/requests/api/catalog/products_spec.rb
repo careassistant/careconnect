@@ -28,9 +28,24 @@ RSpec.describe "API::Catalog::ProductsController", type: :request do
       get "/api/catalog/products"
 
       expect(response.parsed_body.first).to include(
-        "id", "code", "sku", "name", "price_cents", "status",
-        "commission_rate", "max_commission_rate"
+        "id",
+        "code",
+        "sku",
+        "name",
+        "price_cents",
+        "status",
+        "commission_rate",
+        "max_commission_rate"
       )
+    end
+
+    it "filters by q param" do
+      create(:catalog_product, name: "Conditioner")
+      create(:catalog_product, name: "Shampoo")
+
+      get "/api/catalog/products", params: {q: "Shampoo"}
+
+      expect(response.parsed_body.map { |p| p["name"] }).to eq(["Shampoo"])
     end
   end
 
@@ -57,7 +72,7 @@ RSpec.describe "API::Catalog::ProductsController", type: :request do
       before { sign_in account }
 
       it "returns 403" do
-        post "/api/catalog/products", params: {name: "Shampoo", price_cents: 50000}
+        post "/api/catalog/products", params: {name: "Shampoo", price_cents: 50_000}
         expect(response).to have_http_status(:forbidden)
       end
     end
@@ -68,7 +83,7 @@ RSpec.describe "API::Catalog::ProductsController", type: :request do
       it "creates the product and returns 201" do
         expect do
           post "/api/catalog/products",
-            params: {name: "Argan Oil Shampoo", sku: "AOShamp-001", price_cents: 55000, commission_rate: 20, max_commission_rate: 30}
+            params: {name: "Argan Oil Shampoo", sku: "AOShamp-001", price_cents: 55_000, commission_rate: 20, max_commission_rate: 30}
         end.to change(Catalog::Product, :count).by(1)
 
         expect(response).to have_http_status(:created)
