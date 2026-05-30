@@ -102,11 +102,6 @@ describe("OrderCheckoutPanel", () => {
       expect(screen.getByText(/checkout/i)).toBeInTheDocument();
     });
 
-    it("renders a functional close button during loading", async () => {
-      const { mockNavigate } = renderPanel();
-      fireEvent.click(screen.getByRole("button", { name: /close checkout/i }));
-      expect(mockNavigate).toHaveBeenCalledWith("/");
-    });
   });
 
   describe("error state", () => {
@@ -145,14 +140,6 @@ describe("OrderCheckoutPanel", () => {
       renderPanel();
       await screen.findByText("John Smith");
       expect(screen.getByText(/checkout/i)).toBeInTheDocument();
-    });
-
-    it("navigates to / when close button is clicked", async () => {
-      const { mockNavigate } = renderPanel();
-      await screen.findByText("John Smith");
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: /close checkout/i }));
-      expect(mockNavigate).toHaveBeenCalledWith("/");
     });
 
     it("sends the orderIds as the ids query param", async () => {

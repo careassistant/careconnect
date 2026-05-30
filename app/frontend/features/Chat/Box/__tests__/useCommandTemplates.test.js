@@ -20,6 +20,17 @@ function makeCustomerWithBookings(name, queueStatus) {
   };
 }
 
+const AVAILABLE_PROVIDER = { id: "P-001", name: "Dr. Smith", availability: "available" };
+
+// Find the "start" template for a waiting customer (has a non-freeform "customer" slot).
+function findWaitingStartTemplate(templates) {
+  return templates.find(
+    (t) =>
+      t.segments[0].text === "start " &&
+      t.segments.some((s) => s.name === "customer" && !s.freeform),
+  );
+}
+
 describe("useCommandTemplates", () => {
   describe("initial state", () => {
     it("returns commandTemplates as an array", () => {
@@ -42,35 +53,34 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCommandTemplates(), {
         wrapper: CareAppProvider,
       });
-      const startTemplate = result.current.commandTemplates.find(
-        (t) =>
-          t.segments[0].type === "literal" && t.segments[0].text === "start a ",
+      const startTemplate = findWaitingStartTemplate(
+        result.current.commandTemplates,
       );
       expect(startTemplate).toBeUndefined();
     });
 
-    it("always includes the queue a new customer template", () => {
+    it("always includes the queue new customer template", () => {
       const { result } = renderHook(() => useCommandTemplates(), {
         wrapper: CareAppProvider,
       });
       const queueTemplate = result.current.commandTemplates.find(
         (t) =>
           t.segments[0].type === "literal" &&
-          t.segments[0].text === "queue a new customer ",
+          t.segments[0].text === "queue new customer ",
       );
       expect(queueTemplate).toBeDefined();
     });
 
-    it("always includes the enqueue a new customer template", () => {
+    it("always includes the queue customer template", () => {
       const { result } = renderHook(() => useCommandTemplates(), {
         wrapper: CareAppProvider,
       });
-      const enqueueTemplate = result.current.commandTemplates.find(
+      const queueTemplate = result.current.commandTemplates.find(
         (t) =>
           t.segments[0].type === "literal" &&
-          t.segments[0].text === "enqueue a new customer ",
+          t.segments[0].text === "queue customer ",
       );
-      expect(enqueueTemplate).toBeDefined();
+      expect(queueTemplate).toBeDefined();
     });
 
     it("does not include the finish session template when there are no in-session customers", () => {
@@ -96,13 +106,14 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "Upcoming")]),
         );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
         result.current.ctx.setServices(
           new List([{ name: "haircut" }, { name: "massage" }]),
         );
       });
 
-      const startTemplate = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].text === "start a ",
+      const startTemplate = findWaitingStartTemplate(
+        result.current.cmd.commandTemplates,
       );
       const serviceSlot = startTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "service",
@@ -119,10 +130,11 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "Upcoming")]),
         );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      const startTemplate = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].text === "start a ",
+      const startTemplate = findWaitingStartTemplate(
+        result.current.cmd.commandTemplates,
       );
       const serviceSlot = startTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "service",
@@ -131,8 +143,8 @@ describe("useCommandTemplates", () => {
     });
   });
 
-  describe("start template — conditional on waiting customers", () => {
-    it("appears when there is at least one waiting customer", () => {
+  describe("start template — conditional on waiting customers and available providers", () => {
+    it("appears when there is at least one waiting customer and an available provider", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -141,10 +153,11 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "Upcoming")]),
         );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      const startTemplate = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].text === "start a ",
+      const startTemplate = findWaitingStartTemplate(
+        result.current.cmd.commandTemplates,
       );
       expect(startTemplate).toBeDefined();
     });
@@ -158,15 +171,16 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "In session")]),
         );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      const startTemplate = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].text === "start a ",
+      const startTemplate = findWaitingStartTemplate(
+        result.current.cmd.commandTemplates,
       );
       expect(startTemplate).toBeUndefined();
     });
 
-    it("has six segments: literal, service, literal, customer, literal, provider", () => {
+    it("is absent when there are no available providers", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -177,29 +191,47 @@ describe("useCommandTemplates", () => {
         );
       });
 
-      const startTemplate = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].text === "start a ",
+      const startTemplate = findWaitingStartTemplate(
+        result.current.cmd.commandTemplates,
+      );
+      expect(startTemplate).toBeUndefined();
+    });
+
+    it("has six segments: literal start, customer, literal space, service, literal with, provider", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const startTemplate = findWaitingStartTemplate(
+        result.current.cmd.commandTemplates,
       );
       expect(startTemplate.segments).toHaveLength(6);
       expect(startTemplate.segments[0]).toMatchObject({
         type: "literal",
-        text: "start a ",
+        text: "start ",
       });
       expect(startTemplate.segments[1]).toMatchObject({
         type: "slot",
-        name: "service",
+        name: "customer",
       });
       expect(startTemplate.segments[2]).toMatchObject({
         type: "literal",
-        text: " session with ",
+        text: " ",
       });
       expect(startTemplate.segments[3]).toMatchObject({
         type: "slot",
-        name: "customer",
+        name: "service",
       });
       expect(startTemplate.segments[4]).toMatchObject({
         type: "literal",
-        text: " for ",
+        text: " with ",
       });
       expect(startTemplate.segments[5]).toMatchObject({
         type: "slot",
@@ -219,10 +251,11 @@ describe("useCommandTemplates", () => {
             makeCustomerWithBookings("Bob", "Upcoming"),
           ]),
         );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      const startTemplate = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].text === "start a ",
+      const startTemplate = findWaitingStartTemplate(
+        result.current.cmd.commandTemplates,
       );
       const customerSlot = startTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "customer",
@@ -271,7 +304,7 @@ describe("useCommandTemplates", () => {
   });
 
   describe("provider slot — reflects providers from context", () => {
-    it("provider slot in start template reflects providers from context", () => {
+    it("provider slot in start template reflects available providers from context", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -288,8 +321,8 @@ describe("useCommandTemplates", () => {
         );
       });
 
-      const startTemplate = result.current.cmd.commandTemplates.find(
-        (t) => t.segments[0].text === "start a ",
+      const startTemplate = findWaitingStartTemplate(
+        result.current.cmd.commandTemplates,
       );
       const providerSlot = startTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "provider",
@@ -300,7 +333,7 @@ describe("useCommandTemplates", () => {
       ]);
     });
 
-    it("enqueue template provider slot reflects providers from context", () => {
+    it("enqueue template provider slot reflects all providers from context", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -313,7 +346,7 @@ describe("useCommandTemplates", () => {
 
       const enqueueTemplate = result.current.cmd.commandTemplates.find(
         (t) =>
-          t.segments[0].text === "enqueue a new customer " &&
+          t.segments[0].text === "queue new customer " &&
           t.segments.some((s) => s.type === "slot" && s.name === "provider"),
       );
       const providerSlot = enqueueTemplate.segments.find(
@@ -338,11 +371,11 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
-      // Seed a waiting customer first so the start template exists
       act(() => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "Upcoming")]),
         );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
       const first = result.current.cmd.commandTemplates;
 

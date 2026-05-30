@@ -38,9 +38,9 @@ async function cancelOrder({ orderId, reason }) {
   }
 }
 
-function ErrorShell({ onClose }) {
+function ErrorShell() {
   return (
-    <PanelShell title="Checkout" onClose={onClose}>
+    <PanelShell title="Checkout">
       <div className="flex items-center justify-center p-8">
         <p className="text-xs text-zinc-400 dark:text-zinc-500">
           Failed to load orders.
@@ -50,9 +50,9 @@ function ErrorShell({ onClose }) {
   );
 }
 
-function LoadingShell({ onClose }) {
+function LoadingShell() {
   return (
-    <PanelShell title="Checkout" onClose={onClose}>
+    <PanelShell title="Checkout">
       <div className="flex items-center justify-center p-8">
         <p className="text-xs text-zinc-400 dark:text-zinc-500">
           Loading orders…
@@ -127,9 +127,9 @@ export function OrderCheckoutPanel() {
     },
   });
 
-  if (isLoading) return <LoadingShell onClose={() => navigate("/")} />;
+  if (isLoading) return <LoadingShell />;
 
-  if (isError) return <ErrorShell onClose={() => navigate("/")} />;
+  if (isError) return <ErrorShell />;
 
   const grandTotalCents = checkoutOrders.reduce(
     (sum, o) => sum + o.total.cents,
@@ -180,7 +180,7 @@ export function OrderCheckoutPanel() {
   );
 
   return (
-    <PanelShell title="Checkout" count={checkoutOrders.length} onClose={() => navigate("/")} footer={footer}>
+    <PanelShell title="Checkout" count={checkoutOrders.length} footer={footer}>
       <div className="relative">
         {checkoutOrders.map((order) => (
           <OrderRow

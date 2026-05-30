@@ -6,38 +6,67 @@ import {
   filterProvidersByAvailability,
 } from "../CareAppContext";
 
-const console_log = create_console_log(false, "use-command-templates");
+const console_log = create_console_log(true, "use-command-templates");
 
 function waitingCustomersCommandTemplates({
   waiting_customers,
   services,
   available_providers,
 }) {
-  if (waiting_customers.length == 0) return [];
+  if (available_providers.length == 0) return [];
+
+  const walk_in_customers = [
+    {
+      segments: [
+        { type: "literal", text: "start " },
+        {
+          type: "slot",
+          name: "new customer name",
+          options: [],
+          freeform: true,
+        },
+        { type: "literal", text: " " },
+        {
+          type: "slot",
+          name: "service",
+          options: services.map((service) => [service.name].join(" ")).toJS(),
+        },
+        { type: "literal", text: " with " },
+        {
+          type: "slot",
+          name: "provider",
+          options: available_providers,
+        }
+      ],
+    },
+  ];
+
+  if (waiting_customers.length == 0) return walk_in_customers;
 
   return [
     {
       segments: [
-        { type: "literal", text: "start a " },
-        {
-          type: "slot",
-          name: "service",
-          options: services.map((service) => service.name).toJS(),
-        },
-        { type: "literal", text: " session with " },
+        { type: "literal", text: "start " },
         {
           type: "slot",
           name: "customer",
           options: waiting_customers,
         },
-        { type: "literal", text: " for " },
+        { type: "literal", text: " " },
+        {
+          type: "slot",
+          name: "service",
+          options: services.map((service) => [service.name].join(" ")).toJS(),
+        },
+        { type: "literal", text: " with " },
         {
           type: "slot",
           name: "provider",
           options: available_providers,
-        },
+        }
       ],
     },
+    ...walk_in_customers,
     {
       segments: [
         { type: "literal", text: "transfer " },
@@ -51,7 +80,7 @@ function waitingCustomersCommandTemplates({
           type: "slot",
           name: "provider",
           options: available_providers,
-        },
+        }
       ],
     },
     {
@@ -61,9 +90,9 @@ function waitingCustomersCommandTemplates({
           type: "slot",
           name: "customer",
           options: waiting_customers,
-        },
+        }
       ],
-    },
+    }
   ];
 }
 
@@ -249,6 +278,7 @@ export function useCommandTemplates() {
   );
 
   console_log({
+    customers: customers.toJS(),
     waiting_customers,
     in_session_customers,
     available_providers,
