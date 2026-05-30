@@ -1,0 +1,105 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Commerce::GuaranteeReconciliation do
+  let(:date) { Date.current }
+
+  def roster!(provider)
+    Calendar::WorkingHour.create!(owner: provider, wday: date.wday, opening: 9, closing: 17)
+  end
+
+  def earn!(provider, cents)
+    create(:commerce_commission, recipient: provider, direction: :debit, commission_amount_cents: cents)
+  end
+
+  def guarantee_for(provider)
+    Commerce::Commission.where(recipient: provider, guarantee: true).first
+  end
+
+  describe ".call" do
+    it "tops up an on-time rostered provider below their minimum" do
+      provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
+      roster!(provider)
+      earn!(provider, 200_00)
+
+      described_class.call(date: date)
+
+      guarantee = guarantee_for(provider)
+      expect(guarantee).to be_present
+      expect(guarantee.commission_amount).to eq(Money.new(300_00, "PHP"))
+      expect(guarantee.direction).to eq("debit")
+      expect(guarantee.status).to eq("pending")
+    end
+
+    it "tops up a rostered, on-time provider with zero orders to the full minimum" do
+      provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
+      roster!(provider)
+
+      described_class.call(date: date)
+
+      expect(guarantee_for(provider)&.commission_amount).to eq(Money.new(500_00, "PHP"))
+    end
+
+    it "does not top up when earnings meet the minimum" do
+      provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
+      roster!(provider)
+      earn!(provider, 600_00)
+
+      described_class.call(date: date)
+
+      expect(guarantee_for(provider)).to be_nil
+    end
+
+    it "skips providers flagged late" do
+      provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
+      roster!(provider)
+      earn!(provider, 100_00)
+      Calendar::Event.mark_late!(provider: provider, date: date)
+
+      described_class.call(date: date)
+
+      expect(guarantee_for(provider)).to be_nil
+    end
+
+    it "ignores providers who are not rostered" do
+      provider = create(:provider_profile, :without_default_working_hours, daily_guarantee_minimum_cents: 500_00)
+
+      described_class.call(date: date)
+
+      expect(guarantee_for(provider)).to be_nil
+    end
+
+    it "excludes tips and credit commissions from the earnings sum" do
+      provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
+      roster!(provider)
+      create(
+        :commerce_commission,
+        recipient: provider,
+        direction: :debit,
+        commission_amount_cents: 300_00,
+        tip_amount_cents: 1_000_00
+      )
+      create(:commerce_commission, :credit, recipient: provider, commission_amount_cents: 999_00)
+
+      described_class.call(date: date)
+
+      expect(guarantee_for(provider).commission_amount).to eq(Money.new(200_00, "PHP"))
+    end
+
+    it "is idempotent — re-running updates the unpaid guarantee instead of duplicating" do
+      provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
+      roster!(provider)
+      earn!(provider, 100_00)
+
+      described_class.call(date: date)
+      first = guarantee_for(provider)
+
+      earn!(provider, 250_00)
+      described_class.call(date: date)
+
+      expect(Commerce::Commission.where(recipient: provider, guarantee: true).count).to eq(1)
+      expect(first.reload.commission_amount).to eq(Money.new(150_00, "PHP"))
+    end
+  end
+end
