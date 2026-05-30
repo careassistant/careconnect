@@ -1,0 +1,136 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiFetch } from "@/lib/apiFetch";
+
+export type CatalogService = {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  price_cents: number;
+  status: "available" | "unavailable";
+  commission_rate: number;
+  max_commission_rate: number;
+};
+
+export type CatalogProduct = {
+  id: number;
+  code: string;
+  sku: string;
+  name: string;
+  description: string | null;
+  price_cents: number;
+  status: "available" | "out_of_stock";
+  commission_rate: number;
+  max_commission_rate: number;
+};
+
+type CurrentUser = {
+  id: number;
+  name: string;
+  roles: string[];
+};
+
+export function useCurrentUser() {
+  return useQuery<CurrentUser>({
+    queryKey: ["me"],
+    queryFn: () => apiFetch("/api/me"),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useIsAdmin(): boolean {
+  const { data } = useCurrentUser();
+  return data?.roles.some((r) => r === "admin" || r === "owner") ?? false;
+}
+
+export function useCatalogServices(q?: string) {
+  return useQuery<CatalogService[]>({
+    queryKey: ["catalog", "services", q],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      return apiFetch(`/api/catalog/services?${params}`);
+    },
+  });
+}
+
+export function useCatalogService(id: number | string) {
+  return useQuery<CatalogService>({
+    queryKey: ["catalog", "services", id],
+    queryFn: () => apiFetch(`/api/catalog/services/${id}`),
+    enabled: Boolean(id),
+  });
+}
+
+export function useCreateService() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) =>
+      apiFetch("/api/catalog/services", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
+  });
+}
+
+export function useUpdateService(id: number | string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) =>
+      apiFetch(`/api/catalog/services/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
+  });
+}
+
+export function useDeleteService() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number | string) =>
+      apiFetch(`/api/catalog/services/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
+  });
+}
+
+export function useCatalogProducts(q?: string) {
+  return useQuery<CatalogProduct[]>({
+    queryKey: ["catalog", "products", q],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      return apiFetch(`/api/catalog/products?${params}`);
+    },
+  });
+}
+
+export function useCatalogProduct(id: number | string) {
+  return useQuery<CatalogProduct>({
+    queryKey: ["catalog", "products", id],
+    queryFn: () => apiFetch(`/api/catalog/products/${id}`),
+    enabled: Boolean(id),
+  });
+}
+
+export function useCreateProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) =>
+      apiFetch("/api/catalog/products", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
+  });
+}
+
+export function useUpdateProduct(id: number | string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) =>
+      apiFetch(`/api/catalog/products/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
+  });
+}
+
+export function useDeleteProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number | string) =>
+      apiFetch(`/api/catalog/products/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
+  });
+}
