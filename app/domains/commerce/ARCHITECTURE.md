@@ -103,6 +103,13 @@ A join/allocation table between `Commission` and an outbound `Invoice`. Enables 
 
 Represents a cash register session tied to an `Account` and optionally a `Branch`. Tracks opening and closing cash balances and aggregates order and invoice totals. Has many orders and invoices (both nullable FKs so records survive cashier deletion).
 
+#### Check-in / Check-out Lifecycle
+
+- **Check-in** (`Commerce::CashierCheckin`) opens a new cashier with an `opening_cash_cents` float. Only one open cashier per account is permitted, enforced by a model validation (`single_open_cashier_per_account`, on create) and a partial unique index `index_open_cashier_per_account` on `commerce_cashiers (account_id) WHERE state = 'open'`.
+- **Check-out** (`Commerce::CashierCheckout`) records the counted closing cash, snapshots the live `orders_total`/`invoices_total` into `orders_total_cents`/`invoices_total_cents`, sets `closed_at`, and transitions state to `closed`. Closing the last open cashier triggers `Commerce::GuaranteeReconciliationJob` via the existing `after_update` callback on `Commerce::Cashier`.
+- **`Current.cashier`** is lazily derived from the open cashier for `Current.account`. New `Commerce::Order` and `Commerce::Invoice` records are auto-assigned via `before_create { self.cashier ||= Current.cashier }` — an explicit `cashier:` argument always wins, and existing records are never reassigned.
+- **Transport**: `Assistant::ChatChannel#checkin` / `#checkout` execute the respective service inline and broadcast a `cashier` payload (or `cashier_error`) over the channel. `BroadcastOnSubscribeJob` includes the current `cashier` and the org `currency` on subscribe. The org-level `currency` setting (`organizations.currency`, default `"PHP"`) drives money currency and UI labels.
+
 ## State Machines
 
 ### Order Statuses
