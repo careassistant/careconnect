@@ -23,6 +23,10 @@ module Assistant
         owner = resolve_owner(provider_code)
         return {error: "provider_not_found"} if provider_code && owner.nil?
 
+        if owner.is_a?(Provider::Profile) && owner.unavailable_on?(Date.current)
+          return {error: "provider_unavailable", provider_code: owner.code}
+        end
+
         if (existing = existing_queued_event_for(customer, owner))
           return {
             error: "already_queued",

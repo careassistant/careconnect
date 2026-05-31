@@ -69,6 +69,15 @@ RSpec.describe Assistant::Tools::QueueCustomer do
         expect(result).to include(error: "already_queued")
       end
 
+      it "rejects queueing under a provider who is unavailable today" do
+        customer = create(:customer_record, name: "Cust One")
+        provider = create(:provider_profile, name: "Sick Pro")
+        Calendar::Schedule.mark_unavailable!(provider: provider, reason: :absent, date: Date.current)
+
+        result = described_class.new.execute(customer_code: customer.code, provider_code: provider.code)
+        expect(result[:error]).to eq("provider_unavailable")
+      end
+
       context "queue_position scoping" do
         let!(:bob) { create(:provider_profile, name: "Bob Reyes") }
         let!(:dee) { create(:customer_record, name: "Dee Other") }

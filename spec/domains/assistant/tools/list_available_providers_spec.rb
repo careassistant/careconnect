@@ -52,5 +52,15 @@ RSpec.describe Assistant::Tools::ListAvailableProviders do
       first  = result[:providers].first
       expect(first.keys).to contain_exactly(:id, :code, :full_name)
     end
+
+    it "omits providers marked unavailable today" do
+      available   = create(:provider_profile, name: "Free Pro")
+      unavailable = create(:provider_profile, name: "Out Pro")
+      Calendar::Schedule.mark_unavailable!(provider: unavailable, reason: :sick, date: Date.current)
+
+      ids = described_class.new.execute[:providers].to_a.map { |p| p[:id] }
+      expect(ids).to include(available.id)
+      expect(ids).not_to include(unavailable.id)
+    end
   end
 end
