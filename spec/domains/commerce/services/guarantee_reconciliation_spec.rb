@@ -78,6 +78,7 @@ RSpec.describe Commerce::GuaranteeReconciliation do
       event     = Calendar::Event.new(
         owner: provider,
         title: "Booking",
+        status: :upcoming, # explicit so the row isn't NULL-status (time-of-day independent)
         starts_at: date.in_time_zone.beginning_of_day + 9.hours,
         ends_at: date.in_time_zone.beginning_of_day + 10.hours,
         list_date: date
