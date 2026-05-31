@@ -284,6 +284,8 @@ RSpec.describe WorkingHourSchedule, type: :model do
 
   describe "Profile.available_on with absence schedules" do
     # Builds an end-of-day, single-occurrence schedule for `provider` on `date`.
+    # NOTE: status: is honored only when set_status doesn't fire (today's date);
+    # for other dates set_status normalizes it. Use update_column post-save for a forced status.
     def absence!(provider, date, status: :active)
       ical     = IceCube::Schedule.new(date.in_time_zone.end_of_day) do |s|
         s.add_recurrence_rule(IceCube::Rule.daily.count(1))
