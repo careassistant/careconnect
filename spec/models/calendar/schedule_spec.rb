@@ -13,7 +13,7 @@ RSpec.describe Calendar::Schedule, type: :model do
       expect(s.owner).to eq(provider)
       expect(s.title).to eq("Sick")
       expect(s.occurrence).to eq("once")
-      expect(s.status).to eq("active")
+      expect(s.status).to eq("occured")
       expect(s.starts_at.to_date).to eq(Date.new(2026, 5, 31))
       expect(s.ends_at.hour).to eq(23) # end-of-day anchor
     end
