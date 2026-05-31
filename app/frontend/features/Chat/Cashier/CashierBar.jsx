@@ -9,8 +9,8 @@ export function CashierBar({ cashier, onCheckOut }) {
         <span className="font-medium">Open</span>
         <span className="text-zinc-500">·</span>
         <span>{cashier.name}</span>
-        <span className="text-zinc-500">·</span>
-        <span>{formatMoney(cashier.opening_cash)}</span>
+        {/* <span className="text-zinc-500">·</span> */}
+        {/* <span>{formatMoney(cashier.opening_cash)}</span> */}
       </span>
       <Button plain onClick={onCheckOut}>
         Check Out

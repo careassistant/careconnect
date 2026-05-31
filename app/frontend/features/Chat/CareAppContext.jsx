@@ -59,6 +59,7 @@ export function CareAppProvider({ children }) {
   const [cashier, setCashier] = useState(null);
   const [currency, setCurrency] = useState("PHP");
   const [cashierError, setCashierError] = useState(null);
+  const [account, setAccount] = useState(null);
 
   const listenersRef = useRef(new Set());
 
@@ -81,6 +82,7 @@ export function CareAppProvider({ children }) {
       if ("currency" in data) setCurrency(data.currency);
       if ("cashier" in data) setCashier(data.cashier);
       if ("cashier_error" in data) setCashierError(data.cashier_error);
+      if ("account" in data) setAccount(data.account);
 
       listenersRef.current.forEach((fn) => fn(data));
     },
@@ -116,6 +118,7 @@ export function CareAppProvider({ children }) {
         perform,
         addBroadcastListener,
         cableConnected,
+        account,
       }}
     >
       {children}
