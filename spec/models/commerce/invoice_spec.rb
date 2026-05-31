@@ -189,4 +189,29 @@ RSpec.describe Commerce::Invoice, type: :model do
       end
     end
   end
+
+  describe "cashier auto-attribution" do
+    let(:account) { create(:account) }
+
+    after { Current.reset }
+
+    it "assigns Current.cashier on create when none is given" do
+      cashier = create(:commerce_cashier, account: account)
+      Current.cashier = cashier
+      expect(create(:commerce_invoice).cashier).to eq(cashier)
+    end
+
+    it "keeps an explicitly provided cashier" do
+      explicit = create(:commerce_cashier, account: account)
+      Current.cashier = create(:commerce_cashier, account: create(:account))
+      expect(create(:commerce_invoice, cashier: explicit).cashier).to eq(explicit)
+    end
+
+    it "does not reassign on update" do
+      invoice = create(:commerce_invoice)
+      Current.cashier = create(:commerce_cashier, account: account)
+      invoice.update!(total_cents: 100)
+      expect(invoice.reload.cashier).to be_nil
+    end
+  end
 end

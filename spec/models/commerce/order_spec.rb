@@ -571,6 +571,31 @@ RSpec.describe Commerce::Order, type: :model do
     end
   end
 
+  describe "cashier auto-attribution" do
+    let(:account) { create(:account) }
+
+    after { Current.reset }
+
+    it "assigns Current.cashier on create when none is given" do
+      cashier = create(:commerce_cashier, account: account)
+      Current.cashier = cashier
+      expect(create(:commerce_order).cashier).to eq(cashier)
+    end
+
+    it "keeps an explicitly provided cashier" do
+      explicit = create(:commerce_cashier, account: account)
+      Current.cashier = create(:commerce_cashier, account: create(:account))
+      expect(create(:commerce_order, cashier: explicit).cashier).to eq(explicit)
+    end
+
+    it "does not reassign on update" do
+      order = create(:commerce_order) # no cashier in context
+      Current.cashier = create(:commerce_cashier, account: account)
+      order.update!(total_cents: 100)
+      expect(order.reload.cashier).to be_nil
+    end
+  end
+
   context "with hash id concern" do
     let(:customer) { create(:customer_record) }
     let(:order)    { create(:commerce_order, customer: customer) }
