@@ -9,18 +9,19 @@ const CareAppContext = createContext(null);
 
 export function updateCollection(collection) {
   return (existing) => {
-    console_log("updateCollection", { existing: existing.toJS(), collection });
+    // console_log("updateCollection", { existing: existing.toJS(), collection });
 
     const incomingById = Object.fromEntries(collection.map((c) => [c.id, c]));
     const updated = existing.map((c) => incomingById[c.id] ?? c);
     const existingIds = new Set(existing.map((c) => c.id).toArray());
     const brandNew = collection.filter((c) => !existingIds.has(c.id));
-    console_log("updateCollection", {
-      incomingById,
-      updated: updated.toJS(),
-      existingIds,
-      brandNew,
-    });
+
+    // console_log("updateCollection", {
+    //   incomingById,
+    //   updated: updated.toJS(),
+    //   existingIds,
+    //   brandNew,
+    // });
 
     return updated.concat(brandNew);
   };

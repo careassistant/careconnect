@@ -31,10 +31,10 @@ export function CheckoutModal({ cashier, onCheckout, onDismiss }) {
           <span>Opening float</span>
           <span>{formatMoney(cashier.opening_cash)}</span>
         </div>
-        <div className="flex justify-between">
-          <span>Invoices total</span>
-          <span>{formatMoney(cashier.invoices_total)}</span>
-        </div>
+        {/* <div className="flex justify-between"> */}
+        {/*   <span>Invoices total</span> */}
+        {/*   <span>{formatMoney(cashier.invoices_total)}</span> */}
+        {/* </div> */}
         <div className="flex justify-between font-semibold">
           <span>Expected drawer</span>
           <span>{money(expectedCents)}</span>

@@ -6,7 +6,7 @@ import {
   filterProvidersByAvailability,
 } from "../CareAppContext";
 
-const console_log = create_console_log(true, "use-command-templates");
+const console_log = create_console_log(false, "use-command-templates");
 
 function unAssignedWaitingCustomersCommandTemplates({
   waiting_customers,

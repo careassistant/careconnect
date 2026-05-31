@@ -2,7 +2,7 @@
 
 module Assistant
   class BaseJob < ApplicationJob
-    queue_as :assistant
+    queue_as :default
     retry_on RubyLLM::BadRequestError, wait: :polynomially_longer, attempts: 3
 
     delegate :broadcast_to, to: :cable_channel

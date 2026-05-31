@@ -3,6 +3,7 @@
 module Assistant
   class BroadcastOnSubscribeJob < BaseJob
     def perform
+      binding.pry
       broadcast_to(
         current_tenant,
         careapp_context

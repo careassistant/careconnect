@@ -8,6 +8,8 @@ module Assistant
   # chat, switches into the account's organization tenant, then delegates the
   # turn to Assistant::Orchestrator.
   class ChatAskJob < BaseJob
+    queue_as :assistant
+
     def perform(account_id, data)
       account              = Account.find(account_id)
       organization         = account.current_tenant

@@ -28,6 +28,8 @@ class Account < ApplicationRecord
 
   has_many :my_activities, as: :owner, class_name: "PublicActivity::Activity"
 
+  has_one :open_cashier,  -> { open }, class_name: 'Commerce::Cashier'
+
   to_string :signup,
     attributes: [:code, :full_name]
 
