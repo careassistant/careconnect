@@ -41,4 +41,29 @@ RSpec.describe Calendar::ExpireSchedulesJob do
     described_class.perform_now
     expect(recurring.reload.status).to eq("active")
   end
+
+  it "continues to the next organization when one raises" do
+    org = Organization.find_by(tenant_name: "acme-test-01")
+    allow(Organization).to receive(:find_each).and_yield(org).and_yield(org)
+
+    call_count = 0
+    allow(org).to receive(:switch) do |&blk|
+      call_count += 1
+      blk.call
+    end
+
+    # Raise inside the block on the first org's switch turn; the job's rescue handles it.
+    query_calls    = 0
+    original_where = Calendar::Schedule.method(:where)
+    allow(Calendar::Schedule).to receive(:where) do |*args, **kwargs|
+      if args == [{status: %i[upcoming active]}]
+        query_calls += 1
+        raise "boom" if query_calls == 1
+      end
+      original_where.call(*args, **kwargs)
+    end
+
+    expect { described_class.perform_now }.not_to raise_error
+    expect(call_count).to eq(2)
+  end
 end

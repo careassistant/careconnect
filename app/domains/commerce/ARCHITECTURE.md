@@ -92,8 +92,8 @@ tool. Default = on time; only late days are recorded.
 
 Providers marked unavailable for the day via `Provider::Profile#unavailable_on?`
 (backed by a `Calendar::Schedule` absence created by `Calendar::Schedule.mark_unavailable!`)
-are also skipped by reconciliation — they are excluded from the rostered-provider
-set before the guarantee calculation runs.
+are also skipped by reconciliation — they are skipped inside the reconciliation loop via
+`Provider#unavailable_on?`, the same mechanism used to skip late-flagged providers.
 
 ### CommissionPayout (`Commerce::CommissionPayout`)
 
