@@ -18,6 +18,11 @@ module Commerce
       attributes: [
         :hashid,
         :name,
+        :state,
+        :opening_cash,
+        :opened_at,
+        :orders_total,
+        :invoices_total
       ]
 
     enum :state,
@@ -32,6 +37,12 @@ module Commerce
 
     has_many :orders, class_name: "Commerce::Order", dependent: :nullify, inverse_of: :cashier
     has_many :invoices, class_name: "Commerce::Invoice", dependent: :nullify, inverse_of: :cashier
+
+    def self.current_for(account)
+      open.find_by(account:)
+    end
+
+    validate :single_open_cashier_per_account, on: :create
 
     monetize :opening_cash_cents
     monetize :closing_cash_cents
@@ -54,6 +65,13 @@ module Commerce
     end
 
     private
+
+    def single_open_cashier_per_account
+      return unless open?
+      return unless self.class.open.where(account_id:).where.not(id:).exists?
+
+      errors.add(:base, "This account already has an open cashier")
+    end
 
     # Only enqueue when this is the last open cashier, so reconciliation runs once
     # after the true end-of-day (all registers closed).
