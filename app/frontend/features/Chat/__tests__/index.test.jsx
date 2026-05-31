@@ -71,36 +71,12 @@ describe("Chat", () => {
     expect(mockSubscription.unsubscribe).toHaveBeenCalled();
   });
 
-  describe("connecting state (account not yet received)", () => {
-    it("shows the Connecting… dialog", () => {
+  describe("before account or cashier are received", () => {
+    it("renders the chat input immediately (gating is ChatPage's responsibility)", () => {
       renderChat();
-      expect(screen.getByText("Connecting…")).toBeInTheDocument();
-    });
-
-    it("shows a loading spinner", () => {
-      renderChat();
-      expect(document.querySelector(".animate-spin")).toBeInTheDocument();
-    });
-
-    it("does not render the chat input", () => {
-      renderChat();
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    });
-  });
-
-  describe("check-in state (account received, no cashier yet)", () => {
-    it("shows the opening cash check-in form", () => {
-      renderChat();
-      act(() => getCapturedHandler().received({ account: defaultAccount }));
       expect(
-        screen.getByLabelText(/opening cash float/i),
+        screen.getByRole("textbox", { hidden: true }),
       ).toBeInTheDocument();
-    });
-
-    it("does not show the chat input", () => {
-      renderChat();
-      act(() => getCapturedHandler().received({ account: defaultAccount }));
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
   });
 
