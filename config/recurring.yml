@@ -14,3 +14,7 @@ production:
     class: Commerce::DailyGuaranteeSweepJob
     queue: background
     schedule: "0 1 * * *"  # 01:00 UTC = 09:00 Asia/Manila; after midnight for served orgs
+  expire_schedules:
+    class: Calendar::ExpireSchedulesJob
+    queue: background
+    schedule: "0 1 * * *"  # nightly, after midnight so prior-day end-of-day occurrences are past

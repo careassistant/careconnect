@@ -4,7 +4,6 @@ module Calendar
   class Schedule < ApplicationRecord
     audited
 
-    # TODO: needs a cron to update the schedule status from upcoming to occured
     ABSENCE_TITLES = {
       absent: "Absent",
       sick: "Sick",
