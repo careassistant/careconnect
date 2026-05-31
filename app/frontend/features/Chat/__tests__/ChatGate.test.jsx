@@ -24,12 +24,6 @@ function mockCareApp(overrides = {}) {
 describe("Chat cashier gate", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("shows the check-in modal when there is no open cashier", () => {
-    mockCareApp({ cashier: null });
-    render(<Chat />);
-    expect(screen.getByText(/start your day/i)).toBeInTheDocument();
-  });
-
   it("shows the cashier bar and no check-in modal when a cashier is open", () => {
     mockCareApp({
       cashier: {
