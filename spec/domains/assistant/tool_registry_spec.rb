@@ -62,9 +62,9 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     context "category :multi, gate :open" do
-      it "returns all 19 tools" do
+      it "returns all 20 tools" do
         tools = described_class.for(category: :multi, gate: :open)
-        expect(tools.size).to eq(19)
+        expect(tools.size).to eq(20)
       end
     end
 
@@ -87,6 +87,23 @@ RSpec.describe Assistant::ToolRegistry do
         expect(described_class.for(category: :out_of_scope, gate: :open)).to eq([])
         expect(described_class.for(category: :out_of_scope, gate: :closed)).to eq([])
       end
+    end
+  end
+
+  describe "mark_provider_unavailable wiring" do
+    it "maps mark_provider_unavailable to the tool class" do
+      expect(described_class::TOOL_CLASSES[:mark_provider_unavailable]).to eq(Assistant::Tools::MarkProviderUnavailable)
+    end
+
+    it "exposes it under attendance_ops only when the gate is open" do
+      open_tools   = described_class.for(category: :attendance_ops, gate: :open)
+      closed_tools = described_class.for(category: :attendance_ops, gate: :closed)
+      expect(open_tools).to include(Assistant::Tools::MarkProviderUnavailable)
+      expect(closed_tools).not_to include(Assistant::Tools::MarkProviderUnavailable)
+    end
+
+    it "includes it in the multi category" do
+      expect(described_class::CATEGORY_TOOLS[:multi]).to include(:mark_provider_unavailable)
     end
   end
 

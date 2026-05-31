@@ -18,9 +18,11 @@ module Assistant
                        daily report, dashboard. Read-only — never writes.
                        Examples: "report", "status update", "how's today going",
                                  "give me today's stats", "summary"
-      - attendance_ops: Mark a provider as late / tardy for a day (attendance).
+      - attendance_ops: Mark a provider's attendance for a day — late/tardy, or
+                        unavailable (absent / sick / emergency leave).
                         Examples: "mark Jane late today", "Pedro came in late",
-                                  "flag provider P-ABC as tardy"
+                                  "mark Jane absent today", "Pedro is sick",
+                                  "Maria on emergency leave"
       - multi:         Spans both customer_ops AND session_ops AND/OR report.
                        Examples: "add John and queue him",
                                  "create Bob and give me today's stats"
