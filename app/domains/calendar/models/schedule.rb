@@ -5,6 +5,12 @@ module Calendar
     audited
 
     # TODO: needs a cron to update the schedule status from upcoming to occured
+    ABSENCE_TITLES = {
+      absent: "Absent",
+      sick: "Sick",
+      emergency_leave: "Emergency Leave"
+    }.freeze
+
     enum :status,
       {upcoming: 0, active: 1, cancelled: 2, occured: 3},
       prefix: true
@@ -23,6 +29,22 @@ module Calendar
 
     scope :on, ->(datetime) { where(arel_table[:starts_at].gteq(datetime)).or(occurrence_recurring) }
     scope :blocking, -> { where(status: %i[upcoming active]) }
+
+    # Records a single-occurrence absence for the provider on `date`.
+    # End-of-day anchor keeps status :active for the whole day — a
+    # beginning-of-day occurrence would be past now() later in the day
+    # causing set_status to flip it to :occured. Idempotent per owner + title + date.
+    def self.mark_unavailable!(provider:, reason:, date: Date.current)
+      title  = ABSENCE_TITLES.fetch(reason.to_sym)
+      anchor = date.in_time_zone.end_of_day
+      ical   = IceCube::Schedule.new(anchor) { |s| s.add_recurrence_rule(IceCube::Rule.daily.count(1)) }.to_ical
+
+      schedule = provider.schedules.where(title: title).where(starts_at: date.all_day).first ||
+        provider.schedules.build
+      schedule.assign_attributes(title: title, rrule: ical, status: :active)
+      schedule.save!
+      schedule
+    end
 
     def to_s
       icecube.to_s
