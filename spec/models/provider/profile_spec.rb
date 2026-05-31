@@ -28,6 +28,30 @@ RSpec.describe Provider::Profile, type: :model do
     end
   end
 
+  describe "#unavailable_on?" do
+    let(:provider) { create(:provider_profile, name: "Unavail Prov") }
+
+    it "is false with no absence" do
+      expect(provider.unavailable_on?(Date.current)).to be(false)
+    end
+
+    it "is true after being marked unavailable that day" do
+      Calendar::Schedule.mark_unavailable!(provider: provider, reason: :absent, date: Date.current)
+      expect(provider.unavailable_on?(Date.current)).to be(true)
+    end
+
+    it "is false for a different day" do
+      Calendar::Schedule.mark_unavailable!(provider: provider, reason: :absent, date: Date.current)
+      expect(provider.unavailable_on?(Date.current + 1)).to be(false)
+    end
+
+    it "remains true even after the schedule status normalizes to occured (status-agnostic, by date)" do
+      s = Calendar::Schedule.mark_unavailable!(provider: provider, reason: :sick, date: Date.current)
+      s.update_column(:status, Calendar::Schedule.statuses[:occured])
+      expect(provider.unavailable_on?(Date.current)).to be(true)
+    end
+  end
+
   describe ".search" do
     it "matches by exact code" do
       target = create(:provider_profile)

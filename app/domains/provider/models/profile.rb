@@ -110,6 +110,12 @@ module Provider
       Calendar::Event.late_markers.exists?(owner: self, list_date: date)
     end
 
+    def unavailable_on?(date)
+      schedules
+        .where(title: Calendar::Schedule::ABSENCE_TITLES.values)
+        .exists?(starts_at: date.all_day)
+    end
+
     def hashid = code
   end
 end
