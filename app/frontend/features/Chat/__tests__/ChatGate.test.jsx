@@ -13,6 +13,10 @@ function mockCareApp(overrides = {}) {
     addBroadcastListener: jest.fn(() => () => {}),
     cashier: null,
     currency: "PHP",
+    account: {
+      id: 'id',
+      name: 'name'
+    },
     ...overrides,
   });
 }
@@ -32,7 +36,7 @@ describe("Chat cashier gate", () => {
         name: "Maria",
         state: "open",
         opening_cash: { cents: 200000, currency_iso: "PHP" },
-      },
+      }
     });
     render(<Chat />);
     expect(screen.queryByText(/start your day/i)).not.toBeInTheDocument();

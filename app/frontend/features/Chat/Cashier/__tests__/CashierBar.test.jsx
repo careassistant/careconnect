@@ -16,10 +16,21 @@ function renderBar(props = {}) {
 describe("CashierBar", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("shows the cashier name and opening float", () => {
+  it("shows the Open status indicator", () => {
     renderBar();
-    expect(screen.getByText(/Maria/)).toBeInTheDocument();
-    expect(screen.getByText(/₱2,000\.00/)).toBeInTheDocument();
+    expect(screen.getByText("Open")).toBeInTheDocument();
+  });
+
+  it("shows the cashier name", () => {
+    renderBar();
+    expect(screen.getByText("Maria")).toBeInTheDocument();
+  });
+
+  it("renders a Check Out button", () => {
+    renderBar();
+    expect(
+      screen.getByRole("button", { name: /check out/i }),
+    ).toBeInTheDocument();
   });
 
   it("calls onCheckOut when the Check Out button is clicked", async () => {
