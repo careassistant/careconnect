@@ -11,6 +11,7 @@ import { ProviderPage } from "@/pages/ProviderPage";
 import { ProviderFormPage } from "@/pages/ProviderFormPage";
 import { WorkingHoursPage } from "@/pages/WorkingHoursPage";
 import { CatalogPage } from "@/pages/CatalogPage";
+import { CustomersPage } from "@/pages/CustomersPage";
 import { ServiceFormPage } from "@/pages/ServiceFormPage";
 import { ProductFormPage } from "@/pages/ProductFormPage";
 import { OrderPaymentPanel } from "@/features/Chat/OrderPaymentPanel";
@@ -58,7 +59,7 @@ export default function App() {
         <Route path="/providers/new" element={<ProviderFormPage />} />
         <Route path="/providers/:id/edit" element={<ProviderFormPage />} />
         <Route path="/providers/:id/working-hours" element={<WorkingHoursPage />} />
-        <Route path="/customers/*" element={<div>Customers</div>} />
+        <Route path="/customers/*" element={<CustomersPage />} />
         <Route path="/catalogs" element={<CatalogPage />} />
         <Route path="/catalogs/services/new" element={<ServiceFormPage />} />
         <Route path="/catalogs/services/:id/edit" element={<ServiceFormPage />} />

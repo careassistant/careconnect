@@ -119,7 +119,7 @@ export function CatalogList({ items, isAdmin, onEdit, onDelete }: Props) {
                 >
                   Edit
                 </button>
-                <MoreOptionsMenu item={item} onDelete={onDelete} />
+                {/* <MoreOptionsMenu item={item} onDelete={onDelete} /> */}
               </TableCell>
             )}
           </TableRow>

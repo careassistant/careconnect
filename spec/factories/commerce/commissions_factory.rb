@@ -30,5 +30,12 @@ FactoryBot.define do
     trait :credit do
       direction { :credit }
     end
+
+    trait :guarantee do
+      guarantee { true }
+      base_amount_cents { 0 }
+      commission_rate { 0 }
+      commission_amount_cents { 500_00 }
+    end
   end
 end

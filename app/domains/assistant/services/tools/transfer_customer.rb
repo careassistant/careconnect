@@ -28,15 +28,15 @@ module Assistant
         new_owner = resolve_owner(provider_code)
         return {error: "provider_not_found"} if provider_code != "generic" && new_owner.nil?
 
+        if new_owner.is_a?(Provider::Profile) && new_owner.unavailable_on?(Date.current)
+          return {error: "provider_unavailable", provider_code: new_owner.code}
+        end
+
         return {error: "already_assigned"} if event.owner == new_owner
 
         old_owner = event.owner
         event.update!(owner: new_owner)
-
-        broadcast_sessions event
-        broadcast_customers customer
-        broadcast_providers old_owner if old_owner.is_a?(Provider::Profile)
-        broadcast_providers new_owner if new_owner.is_a?(Provider::Profile)
+        broadcast_transfer(event, customer, old_owner, new_owner)
 
         {
           session_code: event.hashid,
@@ -58,6 +58,13 @@ module Assistant
         return Organization.current if provider_code == "generic"
 
         Provider::Profile.find_by(code: provider_code)
+      end
+
+      def broadcast_transfer(event, customer, old_owner, new_owner)
+        broadcast_sessions event
+        broadcast_customers customer
+        broadcast_providers old_owner if old_owner.is_a?(Provider::Profile)
+        broadcast_providers new_owner if new_owner.is_a?(Provider::Profile)
       end
 
       def provider_label(owner)

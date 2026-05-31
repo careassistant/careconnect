@@ -19,7 +19,7 @@ FactoryBot.define do
       title { "Today only holiday" }
       starts_at { WorkingHours.next_working_time(1.day.from_now) }
       rrule do
-        start = Time.zone.now
+        start    = 1.day.from_now
         schedule = IceCube::Schedule.new(start, end_time: start + 1.year)
         schedule.add_recurrence_rule IceCube::Rule.monthly.day_of_month(start.mday).count(1)
         schedule.to_ical

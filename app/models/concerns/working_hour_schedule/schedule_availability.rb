@@ -14,13 +14,14 @@ module WorkingHourSchedule
 
         record_schedules = Calendar::Schedule.where(owner: all)
 
-        upcoming_schedules = record_schedules.status_upcoming
-          .where(starts_at: start_date..).or(record_schedules.where(ends_at: ..end_date))
+        blocking_schedules = record_schedules.blocking
+        blocking_in_window = blocking_schedules.where(starts_at: start_date..)
+          .or(blocking_schedules.where(ends_at: ..end_date))
 
-        schedule_availability = if upcoming_schedules.empty?
+        schedule_availability = if blocking_in_window.empty?
                                   all
                                 else
-                                  where.not(id: upcoming_schedules.select(:owner_id))
+                                  where.not(id: blocking_in_window.select(:owner_id))
                                 end
 
         working_hour_schedules = Calendar::WorkingHour.where(owner: all).available_on(datetime: datetime)

@@ -8,3 +8,13 @@
 #     command: "SoftDeletedRecord.due.delete_all"
 #     priority: 2
 #     schedule: at 5am every day
+
+production:
+  daily_guarantee_sweep:
+    class: Commerce::DailyGuaranteeSweepJob
+    queue: background
+    schedule: "0 1 * * *"  # 01:00 UTC = 09:00 Asia/Manila; after midnight for served orgs
+  expire_schedules:
+    class: Calendar::ExpireSchedulesJob
+    queue: background
+    schedule: "0 16 * * *"  # 00:00 Asia/Manila — flips prior-day absences to occured before business hours

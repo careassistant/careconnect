@@ -42,6 +42,28 @@ RSpec.describe Calendar::Event, type: :model do
     end
   end
 
+  describe ".mark_late!" do
+    let(:provider) { create(:provider_profile) }
+
+    it "creates an all-day late-marker event owned by the provider" do
+      event = described_class.mark_late!(provider: provider, date: Date.new(2026, 5, 31))
+
+      expect(event).to be_persisted
+      expect(event.owner).to eq(provider)
+      expect(event.title).to eq(described_class::LATE_MARKER_TITLE)
+      expect(event.starts_at.to_date).to eq(Date.new(2026, 5, 31))
+      expect(event.ends_at.to_date).to eq(Date.new(2026, 5, 31))
+    end
+
+    it "is idempotent for the same provider and date" do
+      described_class.mark_late!(provider: provider, date: Date.new(2026, 5, 31))
+
+      expect do
+        described_class.mark_late!(provider: provider, date: Date.new(2026, 5, 31))
+      end.not_to change(described_class.late_markers, :count)
+    end
+  end
+
   describe "#verify_schedule_availability" do
     let!(:patient) { create(:customer_record) }
     let(:event_duration) { 1.hour.to_i }

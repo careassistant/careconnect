@@ -13,6 +13,8 @@ module Provider
 
     audited except: %i[embedding]
 
+    monetize :daily_guarantee_minimum_cents
+
     enum :status, {active: 0, inactive: 1}, prefix: true
 
     validates :commission_modifier, numericality: {in: 0..40}
@@ -102,6 +104,16 @@ module Provider
 
     def email
       contacts.email
+    end
+
+    def late_on?(date)
+      Calendar::Event.late_markers.exists?(owner: self, list_date: date)
+    end
+
+    def unavailable_on?(date)
+      schedules
+        .where(title: Calendar::Schedule::ABSENCE_TITLES.values)
+        .exists?(starts_at: date.all_day)
     end
 
     def hashid = code

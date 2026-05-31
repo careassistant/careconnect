@@ -645,4 +645,61 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       expect(queued_event.customer_id).to eq(john_smith.id)
     end
   end
+
+  describe "Mark provider late end-to-end" do
+    # NOTE: re-record cassettes after the provider_code change — RERECORD_CASSETTES=1 (DeepSeek + Mistral keys).
+    let!(:jane) { create(:provider_profile, name: "Jane Late") }
+
+    it "marks the provider late after confirmation",
+      vcr: {
+        cassette_name: "features/assistant/v3_mark_provider_late",
+        match_requests_on: %i[method uri]
+      } do
+      # find_provider resolves "Jane" by name; mark_provider_late looks up by code,
+      # so map any code lookup to this run's Jane (the recorded code differs on replay).
+      allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:code].present? ? jane : orig.call(**args)
+      end
+
+      Assistant::Orchestrator.new(chat: chat).call(message: "mark Jane late today")
+      expect(chat.reload.messages.where(role: "assistant").last.content).to match(/confirm/i)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+      expect do
+        Assistant::Orchestrator.new(chat: chat).call(message: "yes")
+      end.to change { jane.reload.late_on?(Date.current) }.from(false).to(true)
+
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "Mark provider unavailable end-to-end" do
+    # NOTE: re-record cassettes after the provider_code change — RERECORD_CASSETTES=1 (DeepSeek + Mistral keys).
+    {
+      absent: {name: "Jane Absent", message: "mark Jane absent today", cassette: "v3_mark_provider_absent"},
+      sick: {name: "Pedro Sick", message: "Pedro is sick today, mark him unavailable", cassette: "v3_mark_provider_sick"},
+      emergency_leave: {name: "Maria Emergency", message: "mark Maria on emergency leave today", cassette: "v3_mark_provider_emergency_leave"}
+    }.each do |reason, opts|
+      it "marks the provider #{reason} after confirmation",
+        vcr: {
+          cassette_name: "features/assistant/#{opts[:cassette]}",
+          match_requests_on: %i[method uri]
+        } do
+        provider = create(:provider_profile, name: opts[:name])
+        allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+          args[:code].present? ? provider : orig.call(**args)
+        end
+
+        Assistant::Orchestrator.new(chat: chat).call(message: opts[:message])
+        expect(chat.reload.messages.where(role: "assistant").last.content).to match(/confirm/i)
+        expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+        expect do
+          Assistant::Orchestrator.new(chat: chat).call(message: "yes")
+        end.to change { provider.reload.unavailable_on?(Date.current) }.from(false).to(true)
+
+        expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+      end
+    end
+  end
 end

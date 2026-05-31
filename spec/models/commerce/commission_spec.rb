@@ -5,6 +5,16 @@ require "rails_helper"
 RSpec.describe Commerce::Commission, type: :model do
   subject(:commission) { build(:commerce_commission) }
 
+  describe "guarantee flag" do
+    it "defaults to false" do
+      expect(create(:commerce_commission).guarantee).to be(false)
+    end
+
+    it "can be set true" do
+      expect(create(:commerce_commission, guarantee: true).guarantee).to be(true)
+    end
+  end
+
   describe "validations" do
     it { is_expected.to be_valid }
   end

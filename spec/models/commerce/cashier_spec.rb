@@ -41,6 +41,33 @@ RSpec.describe Commerce::Cashier, type: :model do
     end
   end
 
+  describe "guarantee reconciliation on close" do
+    it "enqueues reconciliation when the last open cashier closes" do
+      cashier = create(:commerce_cashier) # open by default
+
+      expect do
+        cashier.update!(state: :closed)
+      end.to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
+    end
+
+    it "does not enqueue while another cashier is still open" do
+      create(:commerce_cashier) # another open cashier remains
+      cashier = create(:commerce_cashier)
+
+      expect do
+        cashier.update!(state: :closed)
+      end.not_to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
+    end
+
+    it "does not enqueue on non-close updates" do
+      cashier = create(:commerce_cashier)
+
+      expect do
+        cashier.update!(opening_cash_cents: 1_000_00)
+      end.not_to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
+    end
+  end
+
   describe "#orders_total" do
     let(:cashier) { create(:commerce_cashier) }
 

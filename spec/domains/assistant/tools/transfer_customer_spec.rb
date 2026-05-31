@@ -11,9 +11,9 @@ RSpec.describe Assistant::Tools::TransferCustomer do
   end
 
   describe "#execute" do
-    let!(:carl)  { create(:customer_record, name: "Carl Transfer") }
+    let!(:carl) { create(:customer_record, name: "Carl Transfer") }
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
-    let!(:bob)   { create(:provider_profile, name: "Bob Reyes") }
+    let!(:bob) { create(:provider_profile, name: "Bob Reyes") }
 
     before do
       Assistant::Tools::QueueCustomer.new.execute(
@@ -79,6 +79,17 @@ RSpec.describe Assistant::Tools::TransferCustomer do
       described_class.new.execute(customer_code: carl.code, provider_code: "generic")
       result = described_class.new.execute(customer_code: carl.code, provider_code: "generic")
       expect(result).to include(error: "already_assigned")
+    end
+
+    it "rejects transferring to a provider who is unavailable today" do
+      customer = create(:customer_record, name: "Cust Two")
+      from     = create(:provider_profile, name: "From Pro")
+      to       = create(:provider_profile, name: "To Pro")
+      Assistant::Tools::QueueCustomer.new.execute(customer_code: customer.code, provider_code: from.code)
+      Calendar::Schedule.mark_unavailable!(provider: to, reason: :sick, date: Date.current)
+
+      result = described_class.new.execute(customer_code: customer.code, provider_code: to.code)
+      expect(result[:error]).to eq("provider_unavailable")
     end
   end
 end

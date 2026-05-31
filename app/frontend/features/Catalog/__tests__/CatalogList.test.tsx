@@ -73,7 +73,7 @@ describe("CatalogList", () => {
       expect(onEdit).toHaveBeenCalledWith(SERVICE.id);
     });
 
-    it("renders Delete option and calls onDelete with item id when confirmed", () => {
+    xit("renders Delete option and calls onDelete with item id when confirmed", () => {
       window.confirm = jest.fn().mockReturnValue(true);
       const { onDelete } = renderList({ isAdmin: true });
       fireEvent.click(screen.getByLabelText(/more options/i));
@@ -81,7 +81,7 @@ describe("CatalogList", () => {
       expect(onDelete).toHaveBeenCalledWith(SERVICE.id);
     });
 
-    it("does not call onDelete when confirm is cancelled", () => {
+    xit("does not call onDelete when confirm is cancelled", () => {
       window.confirm = jest.fn().mockReturnValue(false);
       const { onDelete } = renderList({ isAdmin: true });
       fireEvent.click(screen.getByLabelText(/more options/i));

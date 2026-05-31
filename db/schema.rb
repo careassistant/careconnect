@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_05_29_100901) do
+ActiveRecord::Schema[8.0].define(version: 2026_05_31_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -405,7 +405,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_05_29_100901) do
     t.datetime "invoiced_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "guarantee", default: false, null: false
     t.index ["direction"], name: "index_commerce_commissions_on_direction"
+    t.index ["guarantee"], name: "index_commerce_commissions_on_guarantee"
     t.index ["invoice_id"], name: "index_commerce_commissions_on_invoice_id"
     t.index ["recipient_type", "recipient_id"], name: "index_commerce_commissions_on_recipient", where: "(recipient_id IS NOT NULL)"
     t.index ["status"], name: "index_commerce_commissions_on_status"
@@ -997,6 +999,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_05_29_100901) do
     t.vector "embedding", limit: 1024
     t.tsvector "tsv_name"
     t.integer "commission_modifier", default: 0, null: false
+    t.integer "daily_guarantee_minimum_cents", default: 50000, null: false
+    t.string "daily_guarantee_minimum_currency", default: "PHP", null: false
     t.index ["account_id"], name: "index_provider_profiles_on_account_id"
     t.index ["code"], name: "index_provider_profiles_on_code", unique: true
     t.index ["embedding"], name: "index_provider_profiles_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat

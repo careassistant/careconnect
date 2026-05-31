@@ -2,6 +2,9 @@
 
 module Commerce
   class InvoiceItem < ApplicationRecord
+    include ToStringAttributes
+    include HashID
+
     # NOTE: Invoice items use coarser kinds than order items (see OrderItem::INVOICE_KIND_MAP).
     # Multiple order item kinds collapse into one invoice item kind during invoice generation.
     DEFAULT_DIRECTIONS = {
@@ -12,8 +15,26 @@ module Commerce
       deduction: :credit
     }.freeze
 
+    hashid(
+      salt: 'InvoiceItem',
+      length: 5,
+      code_charset: "abdefghjklmnqrstuvwxyz123456789",
+      prefix: ->(item = nil) { [item&.invoice&.hashid, ':'].compact.join }
+    )
+
     audited
     monetize :amount_cents
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :hashid,
+        :kind,
+        :description,
+        :reference,
+        :direction,
+        :amount
+      ]
 
     # Snapshotted from LineItem at invoice generation time
     # kind        :string

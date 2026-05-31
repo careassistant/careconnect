@@ -8,6 +8,8 @@ module Calendar
     include HashID
     include EventSummarizable
 
+    LATE_MARKER_TITLE = "Late"
+
     audited except: %i[embedding]
 
     acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
@@ -137,6 +139,17 @@ module Calendar
       end
     end
 
+    def self.mark_late!(provider:, date: Date.current)
+      day = date.in_time_zone
+
+      event = find_or_initialize_by(owner: provider, title: LATE_MARKER_TITLE, list_date: date)
+
+      event.starts_at ||= day.beginning_of_day
+      event.ends_at   ||= day.end_of_day
+      event.save!(context: :create_overlapping_event) if event.new_record? || event.changed?
+      event
+    end
+
     def self.enqueue_and_start!(customer:, provider:, title:, starts_at: Time.zone.now)
       transaction do
         event = new(customer: customer, owner: provider, starts_at: starts_at)
@@ -160,6 +173,7 @@ module Calendar
         where(starts_at: datetime_range).or(where(ends_at: datetime_range))
       }
 
+    scope :late_markers, -> { where(title: LATE_MARKER_TITLE) }
     scope :ascending_event, -> { order(starts_at: :asc) }
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
     scope :not_done, -> { not_status_cancelled.or(not_status_occured) }

@@ -298,6 +298,19 @@ function enqueueCustomerTemplates({ providers }) {
   ];
 }
 
+function markProviderAttendance({ providers }) {
+  return [
+    {
+      segments: [
+        { type: "literal", text: "attendance: " },
+        { type: "slot", name: "provider", options: providers },
+        { type: "literal", text: " is " },
+        { type: "slot", name: "reason", options: ["late", "absent", "sick", "unavailable", "emergency leave"] },
+      ],
+    },
+  ];
+}
+
 export function useCommandTemplates() {
   const { services, customers, providers, orders, products } = useCareApp();
 
@@ -358,6 +371,8 @@ export function useCommandTemplates() {
         waiting_customers: waiting_customers,
         available_providers
       }),
+
+      ...markProviderAttendance({ providers: all_providers }),
     ],
     [services, customers, providers, orders],
   );

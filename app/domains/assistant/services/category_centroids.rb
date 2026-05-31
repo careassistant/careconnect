@@ -49,6 +49,22 @@ module Assistant
         "give me a report",
         "show dashboard"
       ].freeze,
+      attendance_ops: [
+        "mark Jane late today",
+        "record Pedro as tardy today",
+        "flag provider P-ABC as tardy",
+        "Maria was late this morning",
+        "mark provider late",
+        "record John as late",
+        "set Alice tardy for today",
+        "log that the provider was late today",
+        "mark Jane absent today",
+        "Pedro is sick today",
+        "Maria on emergency leave",
+        "John can't come in today",
+        "mark provider unavailable",
+        "Alice called in sick"
+      ].freeze,
       meta: [
         "what can you do",
         "help",
