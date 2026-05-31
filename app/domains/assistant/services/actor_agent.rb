@@ -97,17 +97,17 @@ module Assistant
 
         ### Mark provider late (mark_provider_late)
 
-        Call mark_provider_late(query, date?).
+        Call mark_provider_late(provider_code, date?).
           Success: narrate who was marked late and the date. Stop.
-          Failure `no_matches`: narrate that no provider matched. Stop.
+          Failure `provider_not_found`: narrate that no provider matched the code. Stop.
           Failure `invalid_date` / `invalid`: narrate the error. Stop.
 
         ### Mark provider unavailable (mark_provider_unavailable)
 
-        Call mark_provider_unavailable(query, reason, date?).
+        Call mark_provider_unavailable(provider_code, reason, date?).
           Success: narrate the provider, the reason (absent/sick/emergency_leave),
             and the date. Stop.
-          Failure `no_matches`: narrate that no provider matched. Stop.
+          Failure `provider_not_found`: narrate that no provider matched the code. Stop.
           Failure `invalid_reason`: narrate the allowed reasons. Stop.
           Failure `invalid_date` / `invalid`: narrate the error. Stop.
 

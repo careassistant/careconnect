@@ -5,7 +5,7 @@ module Assistant
     class MarkProviderUnavailable < Base
       description "Mark a provider unavailable for a day (absent, sick, or emergency leave). " \
                   "They will not receive customers that day and forfeit the daily commission guarantee."
-      param :query, type: :string, required: true, desc: "provider name fragment or code"
+      param :provider_code, type: :string, required: true, desc: "provider code (e.g. P-ABC1)"
       param :reason, type: :string, required: true, desc: "one of: absent, sick, emergency_leave"
       param :date, type: :string, required: false, desc: "ISO date (YYYY-MM-DD); defaults to today"
 
@@ -13,17 +13,18 @@ module Assistant
       def self.write?   = true
       def self.trusted? = false
 
-      def execute(query:, reason:, date: nil)
+      def execute(provider_code:, reason:, date: nil)
         reason_key = reason.to_s.downcase.to_sym
         unless Calendar::Schedule::ABSENCE_TITLES.key?(reason_key)
           return {error: "invalid_reason", allowed: Calendar::Schedule::ABSENCE_TITLES.keys.map(&:to_s)}
         end
 
-        provider = Provider::Profile.hybrid_search(query, match: "name", limit: 1).first
-        return {error: "no_matches"} if provider.nil?
+        provider = Provider::Profile.find_by(code: provider_code)
+        return {error: "provider_not_found"} if provider.nil?
 
         on = date.present? ? Date.parse(date) : Date.current
         Calendar::Schedule.mark_unavailable!(provider: provider, reason: reason_key, date: on)
+        broadcast_providers provider
 
         {
           provider: provider.code,

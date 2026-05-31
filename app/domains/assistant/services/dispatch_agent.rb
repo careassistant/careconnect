@@ -306,7 +306,7 @@ module Assistant
           "status": "done",
           "confirmation_message": "",
           "tool_names": ["mark_provider_unavailable"],
-          "prompt": "Staff confirmed. Call mark_provider_unavailable(query=\\"P9N1Q\\", reason=\\"absent\\"). Do not ask for confirmation again."
+          "prompt": "Staff confirmed. Call mark_provider_unavailable(provider_code=\\"P9N1Q\\", reason=\\"absent\\"). Do not ask for confirmation again."
         }
 
         ## Session start rules (verify all before building the prompt)

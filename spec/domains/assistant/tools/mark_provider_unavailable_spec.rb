@@ -11,9 +11,9 @@ RSpec.describe Assistant::Tools::MarkProviderUnavailable do
     expect(described_class.trusted?).to be(false)
   end
 
-  it "marks the matched provider unavailable today and returns a summary" do
+  it "marks the provider unavailable today and returns a summary" do
     provider = create(:provider_profile, name: "Jane Doe")
-    result   = tool.execute(query: "Jane", reason: "sick")
+    result   = tool.execute(provider_code: provider.code, reason: "sick")
     expect(provider.reload.unavailable_on?(Date.current)).to be(true)
     expect(result[:provider]).to eq(provider.code)
     expect(result[:reason]).to eq("sick")
@@ -23,24 +23,24 @@ RSpec.describe Assistant::Tools::MarkProviderUnavailable do
 
   it "accepts each reason and an explicit ISO date" do
     provider = create(:provider_profile, name: "Pedro Cruz")
-    tool.execute(query: "Pedro", reason: "emergency_leave", date: "2026-05-20")
+    tool.execute(provider_code: provider.code, reason: "emergency_leave", date: "2026-05-20")
     expect(provider.unavailable_on?(Date.new(2026, 5, 20))).to be(true)
   end
 
   it "rejects an unknown reason" do
-    create(:provider_profile, name: "Maria Santos")
-    result = tool.execute(query: "Maria", reason: "vacation")
+    provider = create(:provider_profile, name: "Maria Santos")
+    result   = tool.execute(provider_code: provider.code, reason: "vacation")
     expect(result[:error]).to eq("invalid_reason")
     expect(result[:allowed]).to include("absent", "sick", "emergency_leave")
   end
 
-  it "returns no_matches when no provider matches" do
-    expect(tool.execute(query: "Nonexistent ZZZ", reason: "absent")).to eq({error: "no_matches"})
+  it "returns provider_not_found when the provider code is unknown" do
+    expect(tool.execute(provider_code: "P-NOPE", reason: "absent")).to eq({error: "provider_not_found"})
   end
 
   it "returns invalid_date for an unparseable date" do
-    create(:provider_profile, name: "Liza Reyes")
-    result = tool.execute(query: "Liza", reason: "absent", date: "not-a-date")
+    provider = create(:provider_profile, name: "Liza Reyes")
+    result   = tool.execute(provider_code: provider.code, reason: "absent", date: "not-a-date")
     expect(result[:error]).to eq("invalid_date")
   end
 end

@@ -11,10 +11,10 @@ RSpec.describe Assistant::Tools::MarkProviderLate do
     expect(described_class.trusted?).to be(false)
   end
 
-  it "marks the matched provider late for today and returns a summary" do
+  it "marks the provider late for today and returns a summary" do
     provider = create(:provider_profile, name: "Jane Doe")
 
-    result = tool.execute(query: "Jane")
+    result = tool.execute(provider_code: provider.code)
 
     expect(provider.reload.late_on?(Date.current)).to be(true)
     expect(result[:provider]).to eq(provider.code)
@@ -25,27 +25,27 @@ RSpec.describe Assistant::Tools::MarkProviderLate do
   it "accepts an explicit ISO date" do
     provider = create(:provider_profile, name: "Pedro Cruz")
 
-    tool.execute(query: "Pedro", date: "2026-05-20")
+    tool.execute(provider_code: provider.code, date: "2026-05-20")
 
     expect(provider.late_on?(Date.new(2026, 5, 20))).to be(true)
   end
 
-  it "returns an error when no provider matches" do
-    expect(tool.execute(query: "Nonexistent ZZZ")).to eq({error: "no_matches"})
+  it "returns an error when the provider code is unknown" do
+    expect(tool.execute(provider_code: "P-NOPE")).to eq({error: "provider_not_found"})
   end
 
   it "returns an error for an unparseable date" do
-    create(:provider_profile, name: "Maria Santos")
-    result = tool.execute(query: "Maria", date: "not-a-date")
+    provider = create(:provider_profile, name: "Maria Santos")
+    result   = tool.execute(provider_code: provider.code, date: "not-a-date")
     expect(result[:error]).to eq("invalid_date")
   end
 
   it "returns an error when the marker fails validation" do
-    create(:provider_profile, name: "Liza Reyes")
+    provider = create(:provider_profile, name: "Liza Reyes")
     allow(Calendar::Event).to receive(:mark_late!)
       .and_raise(ActiveRecord::RecordInvalid.new(Calendar::Event.new))
 
-    result = tool.execute(query: "Liza")
+    result = tool.execute(provider_code: provider.code)
 
     expect(result[:error]).to eq("invalid")
   end
