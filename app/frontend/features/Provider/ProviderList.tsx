@@ -71,25 +71,25 @@ export function ProviderList({ providers }: Props) {
               <Button outline href={`/providers/${provider.id}/edit`}>
                 Edit
               </Button>
-              <Dropdown>
-                <DropdownButton outline aria-label="More options">
-                  ⋮
-                </DropdownButton>
-                <DropdownMenu anchor="bottom end">
-                  <DropdownItem href={`/providers/${provider.id}/working-hours`}>
-                    <DropdownLabel>Working Hours</DropdownLabel>
-                  </DropdownItem>
-                  <DropdownDivider />
-                  <DropdownItem
-                    onClick={() => handleDelete(provider)}
-                    disabled={deletingId === provider.id}
-                  >
-                    <DropdownLabel className="text-red-600">
-                      Delete
-                    </DropdownLabel>
-                  </DropdownItem>
-                </DropdownMenu>
-              </Dropdown>
+              {/* <Dropdown> */}
+              {/*   <DropdownButton outline aria-label="More options"> */}
+              {/*     ⋮ */}
+              {/*   </DropdownButton> */}
+              {/*   <DropdownMenu anchor="bottom end"> */}
+              {/*     <DropdownItem href={`/providers/${provider.id}/working-hours`}> */}
+              {/*       <DropdownLabel>Working Hours</DropdownLabel> */}
+              {/*     </DropdownItem> */}
+              {/*     <DropdownDivider /> */}
+              {/*     <DropdownItem */}
+              {/*       onClick={() => handleDelete(provider)} */}
+              {/*       disabled={deletingId === provider.id} */}
+              {/*     > */}
+              {/*       <DropdownLabel className="text-red-600"> */}
+              {/*         Delete */}
+              {/*       </DropdownLabel> */}
+              {/*     </DropdownItem> */}
+              {/*   </DropdownMenu> */}
+              {/* </Dropdown> */}
             </TableCell>
           </TableRow>
         ))}
