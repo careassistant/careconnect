@@ -55,6 +55,9 @@ export function CareAppProvider({ children }) {
   const [customers, setCustomers] = useState(new List([]));
   const [providers, setProviders] = useState(new List([]));
   const [sessions, setSessions] = useState(new List([]));
+  const [cashier, setCashier] = useState(null);
+  const [currency, setCurrency] = useState("PHP");
+  const [cashierError, setCashierError] = useState(null);
 
   const listenersRef = useRef(new Set());
 
@@ -74,6 +77,9 @@ export function CareAppProvider({ children }) {
       if ("invoices" in data) setInvoices(updateCollection(data.invoices));
       if ("customers" in data) setCustomers(updateCollection(data.customers));
       if ("sessions" in data) setSessions(updateCollection(data.sessions));
+      if ("currency" in data) setCurrency(data.currency);
+      if ("cashier" in data) setCashier(data.cashier);
+      if ("cashier_error" in data) setCashierError(data.cashier_error);
 
       listenersRef.current.forEach((fn) => fn(data));
     },
@@ -100,6 +106,12 @@ export function CareAppProvider({ children }) {
         setCustomers,
         providers,
         setProviders,
+        cashier,
+        setCashier,
+        currency,
+        setCurrency,
+        cashierError,
+        setCashierError,
         perform,
         addBroadcastListener,
         cableConnected,
