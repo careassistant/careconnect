@@ -90,6 +90,11 @@ Lateness is recorded as an all-day `Calendar::Event` (title
 `Calendar::Event::LATE_MARKER_TITLE`) created via the Assistant `mark_provider_late`
 tool. Default = on time; only late days are recorded.
 
+Providers marked unavailable for the day via `Provider::Profile#unavailable_on?`
+(backed by a `Calendar::Schedule` absence created by `Calendar::Schedule.mark_unavailable!`)
+are also skipped by reconciliation — they are excluded from the rostered-provider
+set before the guarantee calculation runs.
+
 ### CommissionPayout (`Commerce::CommissionPayout`)
 
 A join/allocation table between `Commission` and an outbound `Invoice`. Enables partial and batch payouts — a single commission can be paid across multiple payout invoices, and one payout invoice can settle multiple commissions. After creation, it automatically recalculates the parent commission's payment status. Validates that the payout amount does not exceed the commission's remaining unpaid balance.

@@ -89,7 +89,7 @@ scratchpads — they never reach staff directly).
 | `Assistant::SessionStore` | `pending?(chat)` queries `chat.children.status_open.where(agent: DispatchAgent.name)`. Open dispatch chat IS the pending state. |
 | `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
 | `Assistant::Embedder` | Thin wrapper over `VectorEmbedding::Model.embed`. Raises `Embedder::Error` on failure, isolating the Assistant domain from the shared concern. |
-| `Assistant::Tools::*` | Nineteen `RubyLLM::Tool` subclasses (10 read, 4 write, 5 auto). |
+| `Assistant::Tools::*` | Twenty `RubyLLM::Tool` subclasses (10 read, 5 write, 5 auto). |
 
 ## Tool inventory
 
@@ -101,8 +101,8 @@ count_new_customers_today, orders_summary_today
 start_queued_session, add_item_to_order — execute without a confirmation gate
 (no user confirmation required before ActorAgent calls them).
 
-**Writes (4):** update_customer, cancel_queued_customer, finish_session,
-mark_provider_late
+**Writes (5):** update_customer, cancel_queued_customer, finish_session,
+mark_provider_late, mark_provider_unavailable
 
 ## Category → tools
 
@@ -111,8 +111,8 @@ mark_provider_late
 | `:customer_ops` | find_customer + (writes: create/update_customer) |
 | `:session_ops`  | find_customer, create_customer, find_provider, find_service, find_product, list_queue, list_available_providers, find_active_session, add_item_to_order + (writes: queue_customer, start_queued_session, finish_session) |
 | `:report`       | list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today (read-only; gate forced :closed) |
-| `:attendance_ops` | find_provider + (writes: mark_provider_late) |
-| `:multi`        | all 19 tools |
+| `:attendance_ops` | find_provider + (writes: mark_provider_late, mark_provider_unavailable) |
+| `:multi`        | all 20 tools |
 | `:meta`         | none (static reply, short-circuit before LLM call) |
 | `:out_of_scope` | none (static refusal, short-circuit before LLM call) |
 

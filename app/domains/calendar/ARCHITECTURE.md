@@ -370,6 +370,36 @@ flowchart TD
 | `WorkingHourSchedule::AvailableSchedule` | `app/models/concerns/working_hour_schedule/available_schedule.rb` | Service object that evaluates whether a datetime falls within working hours. Bridges per-owner `Calendar::WorkingHour` records with the `working_hours` gem engine. Returns `Dry::Monads` `Success`/`Failure`. |
 | `WorkingHourSchedule::BlockedSchedule` | `app/models/concerns/working_hour_schedule/blocked_schedule.rb` | Service object that checks if a datetime is blocked by existing calendar events. Handles overlapping multi-day events via `MultiRange`. Enforces `max_future_date` from `FeatureFlags`. Returns `Dry::Monads` `Success`/`Failure`. |
 
+### Provider Absence and Schedule Expiry
+
+**`Calendar::Schedule.mark_unavailable!(provider:, reason:, date:)`** creates a
+once-occurrence, active absence schedule for the provider on the given date. The
+IceCube rule is a single daily occurrence anchored at `date.end_of_day` — the
+end-of-day anchor keeps `status: :active` for the whole day (a start-of-day
+anchor would be past `now` later in the day and `set_status` would flip it to
+`:occured`). `occurrence` and `starts_at`/`ends_at` are derived from the IceCube
+rule by `before_save` callbacks. The `title` is set from
+`Calendar::Schedule::ABSENCE_TITLES` (`absent`, `sick`, or `emergency_leave`).
+Idempotent per owner + title + date — a second call returns the existing schedule.
+
+**`Provider::Profile#unavailable_on?(date)`** returns true when the provider has
+a schedule whose `title` is one of `ABSENCE_TITLES` and whose `starts_at` falls
+within `date.all_day`. The check is purely date- and title-based — no status
+filter is applied.
+
+**`Calendar::Schedule.blocking` scope** filters to schedules with status
+`upcoming` or `active`. Before this scope was introduced, `available_on` used
+`status_upcoming` directly, which meant past once-schedules whose status had not
+been cleaned up still blocked availability. With `blocking`, `ExpireSchedulesJob`
+(see below) transitions expired once-schedules to `occured`, removing them from
+the scope and restoring the provider's availability.
+
+**`Calendar::ExpireSchedulesJob`** runs nightly (cron: `0 1 * * *`,
+`config/recurring.yml` key `expire_schedules`). It finds once-occurrence schedules
+whose `ends_at` has passed and are still in an active or upcoming status, and
+transitions them to `occured`. This keeps the `blocking` scope clean and prevents
+stale absences from accumulating.
+
 ### AI Agent Layer
 
 | Class | File | Responsibility |
