@@ -106,6 +106,17 @@ RSpec.describe Commerce::GuaranteeReconciliation do
       expect(guarantee_for(provider).commission_amount).to eq(Money.new(200_00, "PHP"))
     end
 
+    it "skips providers marked unavailable that day" do
+      provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
+      roster!(provider)
+      create(:commerce_commission, recipient: provider, direction: :debit, commission_amount_cents: 100_00)
+      Calendar::Schedule.mark_unavailable!(provider: provider, reason: :sick, date: date)
+
+      described_class.call(date: date)
+
+      expect(Commerce::Commission.where(recipient: provider, guarantee: true)).to be_empty
+    end
+
     it "is idempotent — re-running updates the unpaid guarantee instead of duplicating" do
       provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
       roster!(provider)

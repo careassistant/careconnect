@@ -28,6 +28,7 @@ module Commerce
 
     def reconcile(provider)
       return if provider.late_on?(date)
+      return if provider.unavailable_on?(date)
 
       minimum   = provider.daily_guarantee_minimum
       shortfall = minimum - day_earnings(provider)
