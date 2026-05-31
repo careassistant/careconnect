@@ -12,6 +12,14 @@ class Account < ApplicationRecord
 
   hashid_config alphabet: "BCDEFGHIJKLMNOPQRSTUVWXYZ1234567890", min_hash_length: 6
 
+  to_string :chat,
+    locale: false,
+    attributes: [
+      :hashid,
+      :name,
+      :first_name
+    ]
+
   has_many :identities, as: :user, dependent: :destroy
   has_many :affiliations, dependent: :destroy
   has_many :organizations, through: :affiliations

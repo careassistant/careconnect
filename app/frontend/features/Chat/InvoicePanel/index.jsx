@@ -140,7 +140,7 @@ export function InvoicePanel() {
   }
 
   const status = STATUS_STYLES[invoice.status] ?? STATUS_STYLES.issued;
-  const { core, deductions } = groupItems(invoice.order_items ?? []);
+  const { core, deductions } = groupItems(invoice.invoice_items ?? []);
   const hasDeductions = deductions.length > 0;
   const payments = invoice.payments ?? [];
 

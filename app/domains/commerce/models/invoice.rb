@@ -36,8 +36,9 @@ module Commerce
         :status,
         :total,
         :recipient,
-        :order_items,
-        :payments
+        :invoice_items,
+        :payments,
+        :cashier
       ]
 
     enum :status,

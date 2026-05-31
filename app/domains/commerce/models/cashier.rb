@@ -5,6 +5,21 @@ module Commerce
   # cash balances and aggregates totals for all orders and invoices processed during the session.
   # Orders and invoices are nullified (not destroyed) when a cashier is deleted, preserving financial records.
   class Cashier < ApplicationRecord
+    include ToStringAttributes
+    include HashID
+
+    hashid(
+      salt: "Cashier",
+      prefix: "T"
+    )
+
+    to_string :chat,
+      locale: false,
+      attributes: [
+        :hashid,
+        :name,
+      ]
+
     enum :state,
       {
         open: "open",
@@ -32,6 +47,10 @@ module Commerce
 
     def invoices_total
       invoices.paid.sum(:total_cents).then { Money.new(_1, "PHP") }
+    end
+
+    def name
+      account.name
     end
 
     private
