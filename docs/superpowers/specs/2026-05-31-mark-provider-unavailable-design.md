@@ -15,26 +15,41 @@ Add an AI agent tool that marks a provider **unavailable for a day** — reason 
 |---|---|
 | Tool | One write tool `mark_provider_unavailable(query, reason, date?)`; `reason ∈ {absent, sick, emergency_leave}` |
 | Reason behavior | **Identical** for all three — block availability AND forfeit the daily guarantee; the reason is only a recorded label |
-| Mechanism | A **`Calendar::Schedule`** owned by the provider — single-day terminating RRULE (`occurrence: once`), `status: active`, `title` = the reason. NOT a `Calendar::Event`. |
-| Availability | Driven by the **existing** `Profile.available_on` machinery — **no change to `available_on`** (see "Why no `available_on` change") |
+| Mechanism | A **`Calendar::Schedule`** owned by the provider — single-day terminating RRULE (`occurrence: once`) **anchored at end-of-day**, `status: active`, `title` = the reason. NOT a `Calendar::Event`. |
+| Availability | Driven by `Profile.available_on`, which **requires a fix** (status-gate both date branches) + a **nightly schedule-expiry cron** to be correct (see "available_on fix") |
+| Tech debt | Adds the schedule status→`occured` cron the `Calendar::Schedule` TODO calls for (`schedule.rb:7`); also **required** for availability correctness |
 | Enforcement | Block **new** assignment only (existing queue entries untouched), at three gates: `ListAvailableProviders`, `QueueCustomer`, `transfer_customer` |
 | Guarantee | Unavailable providers are **skipped** in `Commerce::GuaranteeReconciliation` (rostered via working hours, but excluded by `unavailable_on?`) |
 | Confirmation | Confirmation-gated **write** tool (`trusted? = false`), consistent with `mark_provider_late` |
 | Category | Reuse the existing `:attendance_ops` category — no new category |
 | Agent prompts | Update **DispatchAgent** + **ActorAgent** instructions for **both** `mark_provider_late` and `mark_provider_unavailable` |
 
-## Why no `available_on` change
+## `available_on` fix (required)
 
-`Profile.available_on` (`app/models/concerns/working_hour_schedule/schedule_availability.rb`) excludes providers whose schedules match:
+`Profile.available_on` (`app/models/concerns/working_hour_schedule/schedule_availability.rb`) currently excludes providers whose schedules match:
 
 ```ruby
 record_schedules.status_upcoming.where(starts_at: start_date..)
   .or(record_schedules.where(ends_at: ..end_date))
 ```
 
-i.e. `(status_upcoming AND starts_at >= start_date) OR (ends_at <= end_date)`. The **second disjunct has no status filter**. A "today, once" schedule has `ends_at` set to the occurrence (today) by `Calendar::Schedule#set_date_range`, so `ends_at <= end_date` matches it **regardless of status**. Therefore an `active` once-schedule for today is already excluded by `available_on`. No modification needed.
+i.e. `(status_upcoming AND starts_at >= start_date) OR (ends_at <= end_date)`. The **second disjunct has no lower bound and no status filter**, so **any** schedule whose `ends_at` is on-or-before the queried day matches — including schedules that ended weeks ago. Since this feature is the first real producer of schedules, a single past absence would permanently exclude a provider from availability on **all future days**.
 
-**Status caveat (documented, not a bug):** `Calendar::Schedule`'s `before_save :set_status` only ever assigns `:upcoming` (future occurrence) or `:occured` (no future occurrence); it leaves an explicitly-set `:active` untouched only when the next occurrence resolves to *today*. Depending on the occurrence time vs. `Time.zone.now`, today's schedule may normalize to `:occured`. This does **not** affect correctness: both the availability exclusion (`ends_at <= end_date` branch) and the absence predicate (below) are **status-agnostic** — they key off `ends_at`/`starts_at` dates, not status. We still pass `status: :active` to honor the intended semantics.
+**Verified empirically** (test tenant): a provider with an absence schedule dated *last week* is reported `available_on(today) = false`, and flipping that schedule's status to `occured` does **not** fix it (the branch ignores status).
+
+**The fix** — status-gate **both** branches on `status ∈ {upcoming, active}`:
+
+```ruby
+blocking = record_schedules.where(status: %i[upcoming active]) # add a Calendar::Schedule.blocking scope
+upcoming_schedules = blocking.where(starts_at: start_date..)
+  .or(blocking.where(ends_at: ..end_date))
+```
+
+Now a schedule only blocks while it is `upcoming` or `active`. Paired with the nightly cron (Component 8) that flips past schedules to `occured`, past absences stop blocking. **Both pieces are required** — without the cron, yesterday's still-`active` absence (anchored at end-of-day, `ends_at` ≤ today) would keep matching the second branch and block today.
+
+**Verified empirically** with the fix applied: today's `active` absence ⇒ `available_on(today) = false` (blocked, correct); a past absence with status `occured` ⇒ `available_on(today) = true` (not blocked, correct); no schedule ⇒ `true`.
+
+**End-of-day anchor (critical):** `Calendar::Schedule#set_status` (a `before_save`) sets `:occured` when there is no occurrence after `Time.zone.now`. A once-schedule anchored at `beginning_of_day` is therefore flipped to `:occured` the moment it is saved later in the day — which, under the status-gated query, would make it stop blocking (provider wrongly available). Anchoring the single occurrence at **`date.end_of_day`** keeps `next_occurrence(now)` on the target day, so the explicitly-set `status: :active` survives and the schedule blocks for the whole day. (Verified empirically: end-of-day anchor persists as `active`; beginning-of-day persists as `occured`.) The absence predicate stays **date-based** (status-agnostic) so it is unaffected by status normalization.
 
 ---
 
@@ -51,9 +66,9 @@ ABSENCE_TITLES = {
 # Records an all-day, single-occurrence (once) absence schedule for the provider.
 # Idempotent per owner + title + date. Returns the schedule.
 def self.mark_unavailable!(provider:, reason:, date: Date.current)
-  title = ABSENCE_TITLES.fetch(reason.to_sym) # raises KeyError on unknown reason
-  start = date.in_time_zone.beginning_of_day
-  ical  = IceCube::Schedule.new(start) { |s| s.add_recurrence_rule(IceCube::Rule.daily.count(1)) }.to_ical
+  title  = ABSENCE_TITLES.fetch(reason.to_sym) # raises KeyError on unknown reason
+  anchor = date.in_time_zone.end_of_day        # end-of-day so set_status keeps it :active for the day
+  ical   = IceCube::Schedule.new(anchor) { |s| s.add_recurrence_rule(IceCube::Rule.daily.count(1)) }.to_ical
 
   schedule = provider.schedules.where(title: title).where(starts_at: date.all_day).first ||
              provider.schedules.build
@@ -63,7 +78,8 @@ def self.mark_unavailable!(provider:, reason:, date: Date.current)
 end
 ```
 
-- `IceCube::Rule.daily.count(1)` ⇒ a terminating RRULE ⇒ `set_occurrence` resolves `occurrence: :once`; `set_date_range` sets `starts_at`/`ends_at` to the single occurrence (the date).
+- `IceCube::Rule.daily.count(1)` ⇒ a terminating RRULE ⇒ `set_occurrence` resolves `occurrence: :once`; `set_date_range` sets `starts_at`/`ends_at` to the single occurrence (the date's end-of-day).
+- **End-of-day anchor is load-bearing** (see "available_on fix"): a beginning-of-day occurrence is flipped to `:occured` by `set_status` immediately, which would defeat the status-gated availability query.
 - `ABSENCE_TITLES.fetch` raises `KeyError` on an unknown reason — the tool validates the reason before calling, so this is a defensive guard.
 - Idempotency: re-marking the same provider+reason+date updates the existing schedule rather than duplicating.
 
@@ -172,6 +188,44 @@ No roster-derivation change is needed: the absence is a `Calendar::Schedule`, no
   - `mark_provider_late` — call `mark_provider_late(query, date?)`; success → narrate who was marked late and the date; errors (`no_matches`, `invalid_date`, `invalid`) → narrate and stop.
   - `mark_provider_unavailable` — call `mark_provider_unavailable(query, reason, date?)`; success → narrate provider, reason, date; errors (`no_matches`, `invalid_reason`, `invalid_date`, `invalid`) → narrate and stop.
 
+## Component 8 — `Profile.available_on` fix + `Calendar::Schedule.blocking` scope
+
+- Add `scope :blocking, -> { where(status: %i[upcoming active]) }` to `Calendar::Schedule`.
+- In `ScheduleAvailability#available_on`, replace the `upcoming_schedules` query so **both** branches use `blocking` (status-gated), as shown in "available_on fix". This is the central correctness change; it is exercised by a regression test (past-absence-does-not-block) plus the today-absence-blocks test.
+
+## Component 9 — Schedule status-expiry cron (`Calendar::ExpireSchedulesJob`)
+
+Addresses the `Calendar::Schedule` TODO (`schedule.rb:7`) and is **required** for the availability fix to hold over time (flips a past day's still-`active`/`upcoming` absence to `occured` so it stops blocking).
+
+```ruby
+module Calendar
+  # Nightly: terminating (once) schedules whose occurrence has passed are no
+  # longer blocking — flip upcoming/active → occured. Recurring schedules have
+  # ends_at = nil and are skipped. Runs per tenant.
+  class ExpireSchedulesJob < ApplicationJob
+    def perform
+      Organization.find_each do |organization|
+        organization.switch do
+          Calendar::Schedule
+            .where(status: %i[upcoming active])
+            .where.not(ends_at: nil)
+            .where(ends_at: ...Time.current) # ends_at < now (absolute time; timezone-safe)
+            .update_all(status: Calendar::Schedule.statuses[:occured], updated_at: Time.current)
+        rescue => e
+          Rails.logger.error("[ExpireSchedules] org=#{organization.id} #{e.class}: #{e.message}")
+        end
+      end
+    end
+  end
+end
+```
+
+- `update_all` is intentional (bulk, callback-free; we are deliberately setting the terminal status).
+- `where.not(ends_at: nil)` skips recurring schedules (which never expire).
+- Absolute-time comparison (`ends_at < Time.current`) is timezone-safe — an absence anchored at the org-local end-of-day only expires after that instant passes, so it stays `active` for its whole local day.
+- Remove the `# TODO: needs a cron…` comment in `schedule.rb` once this lands.
+- `config/recurring.yml`: schedule nightly, e.g. `schedule: "0 1 * * *"` (after midnight so the prior day's end-of-day occurrences are in the past).
+
 ---
 
 ## Data flow
@@ -200,14 +254,15 @@ Effect for the rest of the day:
 - No auto-reassignment/cancellation of customers already queued under a now-unavailable provider.
 - No half-day or time-ranged unavailability (whole-day only).
 - No new classifier category; no change to `mark_provider_late` behavior.
-- No change to `Profile.available_on`.
 - No reason stored as a separate column (it lives in `Calendar::Schedule#title`).
+- The `available_on` fix is scoped to status-gating the two existing branches — no broader rework of the availability algorithm.
 
 ## Testing approach
 
 - **`Calendar::Schedule.mark_unavailable!`** — creates a once-schedule for the provider with the reason title and the date; idempotent per provider+reason+date; raises on an unknown reason.
 - **`Provider#unavailable_on?`** — false with no absence; true after `mark_unavailable!`; scoped to the date and to absence titles.
-- **`Profile.available_on`** — a provider with a today absence schedule is excluded (regression-style assertion proving the existing machinery catches it).
+- **`Profile.available_on` (Component 8 fix)** — a provider with a **today** absence (active, end-of-day anchor) is excluded; a provider whose only absence is **past** and `occured` is **NOT** excluded (the regression that proves the status-gating fix); no-schedule provider is available. `Calendar::Schedule.blocking` returns only upcoming/active.
+- **`Calendar::ExpireSchedulesJob`** — flips a past `active`/`upcoming` terminating schedule to `occured`; leaves a future schedule and recurring (`ends_at: nil`) schedules untouched; per-org isolation (one raising org doesn't abort the sweep).
 - **`Assistant::Tools::MarkProviderUnavailable`** — write predicates; marks absent/sick/emergency for today and explicit date; `invalid_reason`, `no_matches`, `invalid_date` branches; resulting `unavailable_on?` true.
 - **Enforcement** — `ListAvailableProviders` omits an unavailable provider; `QueueCustomer` and `transfer_customer` return `provider_unavailable` for an unavailable target; existing queue entries untouched.
 - **`Commerce::GuaranteeReconciliation`** — an unavailable, otherwise-rostered, on-time provider gets **no** guarantee top-up.
