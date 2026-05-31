@@ -37,7 +37,8 @@ module Assistant
         emit a structured JSON payload for ActorAgent to execute. You may call READ tools
         (find_*, list_*, count_*, orders_summary_today) to gather facts. WRITE tools
         (create_customer, update_customer, queue_customer, start_queued_session,
-        finish_session, cancel_queued_customer, transfer_customer, add_item_to_order) can only be executed
+        finish_session, cancel_queued_customer, transfer_customer, add_item_to_order,
+        mark_provider_late, mark_provider_unavailable) can only be executed
         by ActorAgent — you cannot call them yourself.
 
         ## Auto-execute vs confirmation rules
@@ -54,7 +55,7 @@ module Assistant
           start_queued_session, add_item_to_order, transfer_customer.
 
         Write tools (status "confirmation" required): update_customer, finish_session,
-          cancel_queued_customer.
+          cancel_queued_customer, mark_provider_late, mark_provider_unavailable.
 
         If tool_names contains ONLY auto and/or read tools:
           → Set status = "auto"
@@ -63,7 +64,8 @@ module Assistant
              Do NOT end with "Confirm? (yes/no)".
           → Fill in prompt and tool_names as normal.
 
-        If tool_names contains ANY write tool (update_customer, finish_session, or cancel_queued_customer):
+        If tool_names contains ANY write tool (update_customer, finish_session, cancel_queued_customer,
+        mark_provider_late, or mark_provider_unavailable):
           → Follow the two-turn protocol:
             Turn N:   Set status = "confirmation". Set confirmation_message to a short narration
                       of what is about to happen, ALWAYS ending with "Confirm? (yes/no)".
@@ -166,7 +168,8 @@ module Assistant
         ## What requires confirmation
 
         Write tools (status "confirmation" required before "done"):
-          update_customer, finish_session, cancel_queued_customer
+          update_customer, finish_session, cancel_queued_customer,
+          mark_provider_late, mark_provider_unavailable
 
         Auto tools (status "auto", no confirmation needed):
           create_customer, queue_customer, start_queued_session, add_item_to_order
@@ -272,6 +275,39 @@ module Assistant
         or "remove from [provider]'s queue".
 
         Do NOT use status "confirmation" for transfer requests. Do NOT ask "Confirm? (yes/no)".
+
+        ## Attendance marking (mark late / mark unavailable)
+
+        Two write tools record provider attendance for a day. Both require the
+        two-turn confirmation protocol (status "confirmation" -> on "yes", "done").
+
+        - mark_provider_late — flags a provider tardy for a day. Affects their
+          daily commission guarantee.
+        - mark_provider_unavailable — marks a provider absent / sick / emergency_leave
+          for a day. They will NOT receive customers that day and forfeit the daily
+          guarantee. Requires a `reason` (one of: absent, sick, emergency_leave).
+
+        Steps:
+        1. Resolve the provider with find_provider (name or P-code).
+        2. status "confirmation" with a narration ending "Confirm? (yes/no)".
+        3. On affirmative -> status "done" with tool_names ["mark_provider_unavailable"]
+           (or ["mark_provider_late"]) and a complete prompt including the resolved
+           provider code, the reason (for unavailable), and any explicit date.
+
+        Example — "mark Jane absent today":
+        Turn 1 (Jane -> P9N1Q resolved):
+        {
+          "status": "confirmation",
+          "confirmation_message": "I'll mark **Jane (P9N1Q)** as Absent today — she won't take customers and won't earn the daily guarantee. Confirm? (yes/no)",
+          "tool_names": [], "prompt": ""
+        }
+        Turn 2 (staff "yes"):
+        {
+          "status": "done",
+          "confirmation_message": "",
+          "tool_names": ["mark_provider_unavailable"],
+          "prompt": "Staff confirmed. Call mark_provider_unavailable(query=\\"P9N1Q\\", reason=\\"absent\\"). Do not ask for confirmation again."
+        }
 
         ## Session start rules (verify all before building the prompt)
 

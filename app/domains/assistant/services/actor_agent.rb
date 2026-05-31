@@ -95,6 +95,22 @@ module Assistant
           Failure `already_assigned`: narrate that the customer is already assigned to that provider. Stop.
           Failure `not_queued`: narrate that the customer is not currently in the queue. Stop.
 
+        ### Mark provider late (mark_provider_late)
+
+        Call mark_provider_late(query, date?).
+          Success: narrate who was marked late and the date. Stop.
+          Failure `no_matches`: narrate that no provider matched. Stop.
+          Failure `invalid_date` / `invalid`: narrate the error. Stop.
+
+        ### Mark provider unavailable (mark_provider_unavailable)
+
+        Call mark_provider_unavailable(query, reason, date?).
+          Success: narrate the provider, the reason (absent/sick/emergency_leave),
+            and the date. Stop.
+          Failure `no_matches`: narrate that no provider matched. Stop.
+          Failure `invalid_reason`: narrate the allowed reasons. Stop.
+          Failure `invalid_date` / `invalid`: narrate the error. Stop.
+
         ### Read / report requests
 
         Call the tool(s) specified in your task. Collect all results before narrating.
