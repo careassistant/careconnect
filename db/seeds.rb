@@ -115,8 +115,10 @@ attended_paid_order = lambda do |provider:, service:|
   )
   order.save!
   order.update_columns(status: "checking_out", checking_out_at: Time.current)
+  order.save!
 
   invoice = Commerce::Order.where(id: order.id).issue_invoice.dispatch_inbound
+  invoice.cashier = cashier
   invoice.transition_to!(:issued)   # draft → issued
   invoice.payments.in_full_cash!    # → on_paid → Commission.generate_from
   order
