@@ -53,11 +53,11 @@ module Commerce
     # The migration has orders_total and invoices_total columns (monetized) which could be used
     # for snapshotting at close time, but these methods always reflect the live state.
     def orders_total
-      orders.completed.sum(:total_cents).then { Money.new(_1, "PHP") }
+      orders.completed.sum(:total_cents).then { Money.new(_1, Organization.current.currency) }
     end
 
     def invoices_total
-      invoices.paid.sum(:total_cents).then { Money.new(_1, "PHP") }
+      invoices.paid.sum(:total_cents).then { Money.new(_1, Organization.current.currency) }
     end
 
     def name

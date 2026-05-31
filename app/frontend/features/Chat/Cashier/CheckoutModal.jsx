@@ -13,10 +13,13 @@ import { formatMoney } from "@/features/Chat/moneyUtils";
 export function CheckoutModal({ cashier, onCheckout, onDismiss }) {
   const [amount, setAmount] = useState("");
   const currencyIso = cashier.opening_cash.currency_iso;
-  const expectedCents = cashier.opening_cash.cents + cashier.invoices_total.cents;
-  const valid = amount !== "" && !Number.isNaN(Number(amount));
+  const expectedCents =
+    cashier.opening_cash.cents + cashier.invoices_total.cents;
+  const valid =
+    amount !== "" && !Number.isNaN(Number(amount)) && Number(amount) >= 0;
   const countedCents = valid ? Math.round(Number(amount) * 100) : null;
-  const varianceCents = countedCents === null ? null : countedCents - expectedCents;
+  const varianceCents =
+    countedCents === null ? null : countedCents - expectedCents;
 
   const money = (cents) => formatMoney({ cents, currency_iso: currencyIso });
 

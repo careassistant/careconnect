@@ -29,4 +29,11 @@ describe("CheckinModal", () => {
     renderModal();
     expect(screen.getByRole("button", { name: /check in/i })).toBeDisabled();
   });
+
+  it("disables Check In for a negative float", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.type(screen.getByLabelText(/opening cash/i), "-50");
+    expect(screen.getByRole("button", { name: /check in/i })).toBeDisabled();
+  });
 });

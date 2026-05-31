@@ -37,4 +37,11 @@ describe("CheckoutModal", () => {
     await user.click(screen.getByRole("button", { name: /cancel/i }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
+
+  it("disables Check Out for a negative count", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.type(screen.getByLabelText(/counted closing/i), "-50");
+    expect(screen.getByRole("button", { name: /check out/i })).toBeDisabled();
+  });
 });

@@ -12,7 +12,8 @@ import { Button } from "@/components/catalyst/button";
 
 export function CheckinModal({ open, currency, onCheckin }) {
   const [amount, setAmount] = useState("");
-  const valid = amount !== "" && !Number.isNaN(Number(amount));
+  const valid =
+    amount !== "" && !Number.isNaN(Number(amount)) && Number(amount) >= 0;
 
   return (
     <Dialog open={open} onClose={() => {}} size="sm">
