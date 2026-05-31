@@ -14,8 +14,9 @@ module WorkingHourSchedule
 
         record_schedules = Calendar::Schedule.where(owner: all)
 
-        upcoming_schedules = record_schedules.status_upcoming
-          .where(starts_at: start_date..).or(record_schedules.where(ends_at: ..end_date))
+        blocking_schedules = record_schedules.blocking
+        upcoming_schedules = blocking_schedules.where(starts_at: start_date..)
+          .or(blocking_schedules.where(ends_at: ..end_date))
 
         schedule_availability = if upcoming_schedules.empty?
                                   all

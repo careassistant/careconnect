@@ -22,6 +22,7 @@ module Calendar
     before_save :set_date_range, if: -> { icecube.terminating? }
 
     scope :on, ->(datetime) { where(arel_table[:starts_at].gteq(datetime)).or(occurrence_recurring) }
+    scope :blocking, -> { where(status: %i[upcoming active]) }
 
     def to_s
       icecube.to_s

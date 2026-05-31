@@ -281,4 +281,36 @@ RSpec.describe WorkingHourSchedule, type: :model do
       end
     end
   end
+
+  describe "Profile.available_on with absence schedules" do
+    # Builds an end-of-day, single-occurrence schedule for `provider` on `date`.
+    def absence!(provider, date, status: :active)
+      ical     = IceCube::Schedule.new(date.in_time_zone.end_of_day) do |s|
+        s.add_recurrence_rule(IceCube::Rule.daily.count(1))
+      end.to_ical
+      schedule = provider.schedules.build(title: "Sick", rrule: ical, status: status)
+      schedule.save!
+      schedule
+    end
+
+    let(:today) { Time.zone.now }
+
+    it "includes a provider with no schedule" do
+      p = create(:provider_profile, name: "Avail One")
+      expect(Provider::Profile.where(id: p.id).available_on(datetime: today.all_day)).to include(p)
+    end
+
+    it "excludes a provider who is absent today (active)" do
+      p = create(:provider_profile, name: "Avail Two")
+      absence!(p, Date.current)
+      expect(Provider::Profile.where(id: p.id).available_on(datetime: today.all_day)).not_to include(p)
+    end
+
+    it "does NOT exclude a provider whose only absence is past and occured" do
+      p = create(:provider_profile, name: "Avail Three")
+      s = absence!(p, 7.days.ago.to_date)
+      s.update_column(:status, Calendar::Schedule.statuses[:occured])
+      expect(Provider::Profile.where(id: p.id).available_on(datetime: today.all_day)).to include(p)
+    end
+  end
 end
