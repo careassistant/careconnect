@@ -6,7 +6,7 @@ import {
   filterProvidersByAvailability,
 } from "../CareAppContext";
 
-const console_log = create_console_log(true, "use-command-templates");
+const console_log = create_console_log(false, "use-command-templates");
 
 function unAssignedWaitingCustomersCommandTemplates({
   waiting_customers,
@@ -305,7 +305,7 @@ function markProviderAttendance({ providers }) {
         { type: "literal", text: "attendance: " },
         { type: "slot", name: "provider", options: providers },
         { type: "literal", text: " is " },
-        { type: "slot", name: "reason", options: ["late", "absent", "sick", "unavailable", "emergency leave"] },
+        { type: "slot", name: "reason", options: ["late", "absent", "sick", "emergency leave"] },
       ],
     },
   ];

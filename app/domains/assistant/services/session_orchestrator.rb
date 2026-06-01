@@ -54,7 +54,7 @@ module Assistant
         event.duration = nil
         event.ends_at  = Time.zone.now
         event.status   = :occured
-        event.save!(context: :queue)
+        event.save!
 
         Calendar::CheckoutOrderJob.new.perform(event_booking_id: event.id)
         order = Commerce::Order.find_by!(created_by: event)

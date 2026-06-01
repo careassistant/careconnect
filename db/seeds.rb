@@ -55,6 +55,7 @@ account.save!
 puts account.email.yellow
 puts account.password.purple
 ap "--------------------------------------"
+Current.cashier = create(:commerce_cashier, account: account)
 
 # NOTE: unconfirmed account
 account = create(:account, email: "unconfirmed@example.com")
@@ -88,8 +89,6 @@ create(:catalog_product, name: "Comb", price: Money.new(350_00))
 create(:catalog_product, name: "Shaving Cream", price: Money.new(150_00))
 create(:catalog_product, name: "Razer", price: Money.new(1_350_00))
 
-cashier = create(:commerce_cashier)
-
 # --- Named demo providers (commission_modifier 0 → clean 40%) ---------------
 alice = create(:provider_profile, name: "Alice Cruz", commission_modifier: 0)   # earns < ₱500 → topped up
 bob   = create(
@@ -105,7 +104,7 @@ dan   = create(:provider_profile, name: "Dan Lopez", commission_modifier: 0)   #
 # Orders MUST have an attendant (Commission.generate_from skips orders without one),
 # and the invoice must be :issued before payment can transition it to :paid.
 attended_paid_order = lambda do |provider:, service:|
-  order = build(:commerce_order, attendant: provider, customer: create(:customer_record), cashier: cashier)
+  order = build(:commerce_order, attendant: provider, customer: create(:customer_record))
   order.line_items.build(
     kind: :service,
     description: service.name,
@@ -118,7 +117,6 @@ attended_paid_order = lambda do |provider:, service:|
   order.save!
 
   invoice = Commerce::Order.where(id: order.id).issue_invoice.dispatch_inbound
-  invoice.cashier = cashier
   invoice.transition_to!(:issued)   # draft → issued
   invoice.payments.in_full_cash!    # → on_paid → Commission.generate_from
   order
@@ -135,7 +133,6 @@ create(
   :checking_out,
   attendant: dan,
   customer: create(:customer_record),
-  cashier: cashier
 )
 
 # --- Attendance markers -----------------------------------------------------

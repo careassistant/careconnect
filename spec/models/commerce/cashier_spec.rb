@@ -86,4 +86,50 @@ RSpec.describe Commerce::Cashier, type: :model do
       expect(cashier.orders_total).to eq(Money.new(0, "PHP"))
     end
   end
+
+  describe ".current_for" do
+    let(:account) { create(:account) }
+
+    it "returns the open cashier for the account" do
+      cashier = create(:commerce_cashier, account: account)
+      expect(described_class.current_for(account)).to eq(cashier)
+    end
+
+    it "returns nil when the account has no open cashier" do
+      create(:commerce_cashier, :closed, account: account)
+      expect(described_class.current_for(account)).to be_nil
+    end
+  end
+
+  describe "single open cashier per account" do
+    let(:account) { create(:account) }
+
+    it "is invalid when the account already has an open cashier" do
+      create(:commerce_cashier, account: account)
+      duplicate = build(:commerce_cashier, account: account)
+      expect(duplicate).not_to be_valid
+      expect(duplicate.errors[:base]).to include(a_string_matching(/open cashier/i))
+    end
+
+    it "allows a new open cashier after the previous one is closed" do
+      create(:commerce_cashier, :closed, account: account)
+      expect(build(:commerce_cashier, account: account)).to be_valid
+    end
+
+    it "allows different accounts to each have an open cashier" do
+      create(:commerce_cashier, account: account)
+      expect(build(:commerce_cashier, account: create(:account))).to be_valid
+    end
+  end
+
+  describe "chat serialization" do
+    it "exposes the fields the cashier UI needs" do
+      cashier = create(:commerce_cashier, account: create(:account),
+                       opening_cash_cents: 200_000, opened_at: Time.current)
+      hash = cashier.to_string_hash_chat
+      expect(hash).to include("id", "name", "state", "opening_cash", "opened_at",
+                              "orders_total", "invoices_total")
+      expect(hash["opening_cash"]).to include(cents: 200_000)
+    end
+  end
 end

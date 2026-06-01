@@ -1,11 +1,11 @@
 import { render, screen, act } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Chat } from "../index";
 import { CareAppProvider, useCareApp } from "../CareAppContext";
 import { mockConsumer, mockSubscription } from "@rails/actioncable";
 import { mockEditor } from "@lexical/react/LexicalComposerContext";
 
-// CareAppProvider owns the ActionCable subscription and all shared state.
 // ContextSpy captures the current context value so tests can assert on it
 // after broadcasts fire.
 function ContextSpy({ stateRef }) {
@@ -30,28 +30,32 @@ function renderChat() {
   return { ...utils, stateRef };
 }
 
-// Returns the ActionCable handler object captured when the subscription was created.
-// Calling handler.received(data) simulates a server broadcast to all listeners.
+// Returns the ActionCable handler captured when the subscription was created.
 function getCapturedHandler() {
   return mockConsumer.subscriptions.create.mock.calls[0][1];
+}
+
+const defaultAccount = { id: 1, name: "Test User" };
+const defaultCashier = {
+  id: 1,
+  name: "Jane",
+  opening_cash: { cents: 100000, currency_iso: "PHP" },
+  invoices_total: { cents: 0, currency_iso: "PHP" },
+  orders_total: { cents: 0, currency_iso: "PHP" },
+};
+
+// Broadcasts account + cashier to bring the component to the full chat state.
+function simulateChatReady(
+  account = defaultAccount,
+  cashier = defaultCashier,
+) {
+  act(() => getCapturedHandler().received({ account }));
+  act(() => getCapturedHandler().received({ cashier }));
 }
 
 describe("Chat", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-  });
-
-  it("renders the conversation area", () => {
-    renderChat();
-    expect(document.querySelector('[class*="flex"]')).toBeInTheDocument();
-  });
-
-  it("renders the chat box input", () => {
-    renderChat();
-    expect(screen.getByRole("textbox")).toHaveAttribute(
-      "aria-placeholder",
-      "Type a message...",
-    );
   });
 
   it("creates an ActionCable subscription via CareAppProvider on mount", () => {
@@ -68,32 +72,99 @@ describe("Chat", () => {
     expect(mockSubscription.unsubscribe).toHaveBeenCalled();
   });
 
-  it("renders the conversation component", () => {
-    renderChat();
-    expect(document.querySelector('[class*="mx-auto"]')).toBeInTheDocument();
+  describe("before account or cashier are received", () => {
+    it("renders the chat input immediately (gating is ChatPage's responsibility)", () => {
+      renderChat();
+      expect(
+        screen.getByRole("textbox", { hidden: true }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("full chat state (account and cashier received)", () => {
+    it("shows the cashier bar Open indicator", () => {
+      renderChat();
+      simulateChatReady();
+      expect(screen.getByText("Open")).toBeInTheDocument();
+    });
+
+    it("shows the chat box input", () => {
+      renderChat();
+      simulateChatReady();
+      expect(screen.getByRole("textbox")).toHaveAttribute(
+        "aria-placeholder",
+        "Type a message...",
+      );
+    });
+
+    it("shows the conversation area", () => {
+      renderChat();
+      simulateChatReady();
+      expect(document.querySelector('[class*="mx-auto"]')).toBeInTheDocument();
+    });
+
+    it("shows a Check Out button in the cashier bar", () => {
+      renderChat();
+      simulateChatReady();
+      expect(
+        screen.getByRole("button", { name: /check out/i }),
+      ).toBeInTheDocument();
+    });
+
+    describe("checkout flow", () => {
+      it("opens the checkout modal when Check Out is clicked", async () => {
+        const user = userEvent.setup();
+        renderChat();
+        simulateChatReady();
+        await user.click(screen.getByRole("button", { name: /check out/i }));
+        expect(screen.getByText("Close your day")).toBeInTheDocument();
+      });
+    });
+
+    describe("thinking broadcasts", () => {
+      it("shows thinking indicator when thinking broadcast is true", () => {
+        renderChat();
+        simulateChatReady();
+        act(() => getCapturedHandler().received({ thinking: true }));
+        expect(document.querySelectorAll(".animate-bounce")).toHaveLength(3);
+      });
+
+      it("hides thinking indicator when thinking broadcast goes false", () => {
+        renderChat();
+        simulateChatReady();
+        act(() => getCapturedHandler().received({ thinking: true }));
+        act(() => getCapturedHandler().received({ thinking: false }));
+        expect(document.querySelectorAll(".animate-bounce")).toHaveLength(0);
+      });
+    });
+
+    describe("autocomplete", () => {
+      function simulateTyping(text) {
+        const { $getRoot } = require("lexical");
+        $getRoot.mockReturnValue({
+          getTextContent: jest.fn(() => text),
+          clear: jest.fn(),
+          append: jest.fn(),
+        });
+        const listener =
+          mockEditor.updateListeners[mockEditor.updateListeners.length - 1];
+        act(() => {
+          listener({ editorState: { read: (fn) => fn() } });
+        });
+      }
+
+      it("does not show autocomplete before any catalog_services broadcast", () => {
+        renderChat();
+        simulateChatReady();
+        simulateTyping("start a h");
+        expect(
+          screen.queryByLabelText("autocomplete"),
+        ).not.toBeInTheDocument();
+      });
+    });
   });
 
   describe("shared-state broadcasts (handled by CareAppProvider)", () => {
-    function simulateTyping(text) {
-      const { $getRoot } = require("lexical");
-      $getRoot.mockReturnValue({
-        getTextContent: jest.fn(() => text),
-        clear: jest.fn(),
-        append: jest.fn(),
-      });
-      const listener =
-        mockEditor.updateListeners[mockEditor.updateListeners.length - 1];
-      act(() => {
-        listener({ editorState: { read: (fn) => fn() } });
-      });
-    }
-
-    it("does not show start template service options before any catalog_services broadcast", () => {
-      renderChat();
-      simulateTyping("start a h");
-      expect(screen.queryByLabelText("autocomplete")).not.toBeInTheDocument();
-    });
-
     it("updates context services when catalog_services broadcast is received", () => {
       const { stateRef } = renderChat();
       act(() => {
@@ -182,27 +253,6 @@ describe("Chat", () => {
       expect(stateRef.current.customers.map((c) => c.name).toJS()).toEqual([
         "Alice Updated",
       ]);
-    });
-  });
-
-  describe("component-local broadcasts (handled by Chat via addBroadcastListener)", () => {
-    it("shows thinking indicator when thinking broadcast is true", () => {
-      renderChat();
-      act(() => {
-        getCapturedHandler().received({ thinking: true });
-      });
-      expect(document.querySelectorAll(".animate-bounce")).toHaveLength(3);
-    });
-
-    it("hides thinking indicator when thinking broadcast is false", () => {
-      renderChat();
-      act(() => {
-        getCapturedHandler().received({ thinking: true });
-      });
-      act(() => {
-        getCapturedHandler().received({ thinking: false });
-      });
-      expect(document.querySelectorAll(".animate-bounce")).toHaveLength(0);
     });
   });
 });

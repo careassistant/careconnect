@@ -294,4 +294,26 @@ describe("CareAppProvider / useCareApp", () => {
     const { result } = renderHook(() => useCareApp());
     expect(result.current).toBeNull();
   });
+
+  it("defaults cashier to null and currency to PHP", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper });
+    expect(result.current.cashier).toBeNull();
+    expect(result.current.currency).toBe("PHP");
+    expect(result.current.cashierError).toBeNull();
+  });
+
+  it("exposes setters for cashier, currency and cashierError", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper });
+    expect(typeof result.current.setCashier).toBe("function");
+    expect(typeof result.current.setCurrency).toBe("function");
+    expect(typeof result.current.setCashierError).toBe("function");
+  });
+
+  it("updates cashier when setCashier is called", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper });
+    act(() => {
+      result.current.setCashier({ hashid: "T-ABC", state: "open" });
+    });
+    expect(result.current.cashier).toEqual({ hashid: "T-ABC", state: "open" });
+  });
 });

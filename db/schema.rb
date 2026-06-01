@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_05_31_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_05_31_120002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -369,6 +369,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_05_31_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_commerce_cashiers_on_account_id"
+    t.index ["account_id"], name: "index_open_cashier_per_account", unique: true, where: "((state)::text = 'open'::text)"
     t.index ["branch_id"], name: "index_commerce_cashiers_on_branch_id"
     t.index ["closed_at"], name: "index_commerce_cashiers_on_closed_at", where: "(closed_at IS NOT NULL)"
     t.index ["created_at"], name: "index_commerce_cashiers_on_created_at"
@@ -789,6 +790,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_05_31_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.tsvector "tsv_name"
+    t.string "currency", default: "PHP", null: false
     t.index ["addons"], name: "index_organizations_on_addons"
     t.index ["plan"], name: "index_organizations_on_plan"
     t.index ["status"], name: "index_organizations_on_status"

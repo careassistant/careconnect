@@ -66,6 +66,7 @@ module Commerce
     belongs_to :customer, polymorphic: true
     belongs_to :created_by, polymorphic: true, optional: true    # calendar/event, recurring model
     belongs_to :cashier, class_name: "Commerce::Cashier", optional: true, inverse_of: :orders
+    before_create { self.cashier ||= Current.cashier }
     belongs_to :attendant, polymorphic: true, optional: true     # provider/profile
     belongs_to :station, polymorphic: true, optional: true       # table/seat/garage port/room/cinema
     belongs_to :delivery_address, class_name: "Contact::Address", optional: true

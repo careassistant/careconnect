@@ -60,4 +60,46 @@ RSpec.describe Assistant::ChatChannel, type: :channel do
       }.to have_broadcasted_to(account).with(a_hash_including("thinking" => true))
     end
   end
+
+  describe "#checkin" do
+    before { subscribe }
+
+    it "opens a cashier for the account" do
+      expect {
+        perform(:checkin, { "opening_cash_cents" => 200_000 })
+      }.to change { Commerce::Cashier.open.where(account: account).count }.by(1)
+    end
+
+    it "broadcasts the open cashier to the account stream" do
+      expect {
+        perform(:checkin, { "opening_cash_cents" => 200_000 })
+      }.to have_broadcasted_to(account).with(
+        a_hash_including("cashier" => a_hash_including("state" => "open"))
+      )
+    end
+
+    it "broadcasts an error when a cashier is already open" do
+      create(:commerce_cashier, account: account)
+      expect {
+        perform(:checkin, { "opening_cash_cents" => 100 })
+      }.to have_broadcasted_to(account).with(a_hash_including("cashier_error"))
+    end
+  end
+
+  describe "#checkout" do
+    before { subscribe }
+
+    it "closes the account's open cashier" do
+      cashier = create(:commerce_cashier, account: account)
+      perform(:checkout, { "closing_cash_cents" => 0 })
+      expect(cashier.reload).to be_closed
+    end
+
+    it "broadcasts cashier: nil to the account stream" do
+      create(:commerce_cashier, account: account)
+      expect {
+        perform(:checkout, { "closing_cash_cents" => 0 })
+      }.to have_broadcasted_to(account).with(a_hash_including("cashier" => nil))
+    end
+  end
 end

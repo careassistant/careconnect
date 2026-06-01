@@ -2,13 +2,17 @@ import { ChatBox } from "./Box";
 import { Conversation } from "./Conversation";
 import { AutocompleteProvider } from "./AutocompleteContext";
 import { useCareApp } from "./CareAppContext";
+import { CheckoutModal } from "./Cashier/CheckoutModal";
+import { CashierBar } from "./Cashier/CashierBar";
 import { useCallback, useEffect, useRef, useState } from "react";
+import clsx from "clsx";
 
-export function Chat() {
+export function Chat({ outlet }) {
   const conversationRef = useRef(null);
   const [thinking, setThinking] = useState(false);
   const [sending, setSending] = useState(null);
-  const { perform, addBroadcastListener } = useCareApp();
+  const [checkingOut, setCheckingOut] = useState(false);
+  const { perform, addBroadcastListener, cashier, cableConnected, account } = useCareApp();
 
   useEffect(() => {
     return addBroadcastListener((data) => {
@@ -21,23 +25,55 @@ export function Chat() {
     });
   }, [addBroadcastListener]);
 
-  const onSubmit = useCallback((text) => {
-    setSending(text);
-    requestAnimationFrame(() => {
-      perform("ask", { message: text });
-    });
-  }, [perform]);
+  const onSubmit = useCallback(
+    (text) => {
+      setSending(text);
+      requestAnimationFrame(() => {
+        perform("ask", { message: text });
+      });
+    },
+    [perform],
+  );
+
+  const onCheckout = useCallback(
+    (closing_cash_cents) => {
+      perform("checkout", { closing_cash_cents });
+      setCheckingOut(false);
+    },
+    [perform],
+  );
 
   return (
-    <AutocompleteProvider>
-      <div className="flex flex-col justify-center min-h-[800px]">
-        <Conversation
-          ref={conversationRef}
-          thinking={thinking}
-          sending={sending}
+    <div
+      className={clsx(
+        "prose dark:prose-invert min-w-0 print:hidden",
+        outlet ? "flex-1 min-w-0" : "mx-auto w-full max-w-5xl flex-auto",
+      )}
+    >
+      {cashier && (
+        <CashierBar
+          cashier={cashier}
+          onCheckOut={() => setCheckingOut(true)}
         />
-        <ChatBox className="mt-[40px]" minHeight={100} onSubmit={onSubmit} />
-      </div>
-    </AutocompleteProvider>
+      )}
+      <AutocompleteProvider>
+        <div className="flex flex-col justify-center min-h-[800px]">
+          <Conversation
+            ref={conversationRef}
+            thinking={thinking}
+            sending={sending}
+          />
+          <ChatBox className="mt-[40px]" minHeight={100} onSubmit={onSubmit} />
+        </div>
+
+        {cashier && checkingOut && (
+          <CheckoutModal
+            cashier={cashier}
+            onCheckout={onCheckout}
+            onDismiss={() => setCheckingOut(false)}
+          />
+        )}
+      </AutocompleteProvider>
+    </div>
   );
 }

@@ -32,4 +32,10 @@ RSpec.describe Organization, type: :model do
     end
   end
 
+  describe "currency" do
+    it "defaults to PHP for a new record" do
+      expect(Organization.new.currency).to eq("PHP")
+    end
+  end
+
 end

@@ -64,6 +64,7 @@ module Commerce
 
     belongs_to :recipient, polymorphic: true # Customer / Provider
     belongs_to :cashier, class_name: "Commerce::Cashier", optional: true, inverse_of: :invoices
+    before_create { self.cashier ||= Current.cashier }
     belongs_to :billing_address, class_name: "Contact::Address", optional: true
 
     has_many :invoice_items, class_name: "Commerce::InvoiceItem"
