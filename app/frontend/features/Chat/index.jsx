@@ -6,8 +6,9 @@ import { CheckoutModal } from "./Cashier/CheckoutModal";
 import { CashierBar } from "./Cashier/CashierBar";
 import { Dialog, DialogBody, DialogTitle } from "@/components/catalyst/dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
+import clsx from "clsx";
 
-export function Chat() {
+export function Chat({ outlet }) {
   const conversationRef = useRef(null);
   const [thinking, setThinking] = useState(false);
   const [sending, setSending] = useState(null);
@@ -44,29 +45,36 @@ export function Chat() {
   );
 
   return (
-    <AutocompleteProvider>
-      <div className="flex flex-col justify-center min-h-[800px]">
-        {cashier && (
-          <CashierBar
-            cashier={cashier}
-            onCheckOut={() => setCheckingOut(true)}
-          />
-        )}
-        <Conversation
-          ref={conversationRef}
-          thinking={thinking}
-          sending={sending}
-        />
-        <ChatBox className="mt-[40px]" minHeight={100} onSubmit={onSubmit} />
-      </div>
-
-      {cashier && checkingOut && (
-        <CheckoutModal
+    <div
+      className={clsx(
+        "prose dark:prose-invert min-w-0 print:hidden",
+        outlet ? "w-3/5" : "mx-auto w-full max-w-5xl flex-auto",
+      )}
+    >
+      {cashier && (
+        <CashierBar
           cashier={cashier}
-          onCheckout={onCheckout}
-          onDismiss={() => setCheckingOut(false)}
+          onCheckOut={() => setCheckingOut(true)}
         />
       )}
-    </AutocompleteProvider>
+      <AutocompleteProvider>
+        <div className="flex flex-col justify-center min-h-[800px]">
+          <Conversation
+            ref={conversationRef}
+            thinking={thinking}
+            sending={sending}
+          />
+          <ChatBox className="mt-[40px]" minHeight={100} onSubmit={onSubmit} />
+        </div>
+
+        {cashier && checkingOut && (
+          <CheckoutModal
+            cashier={cashier}
+            onCheckout={onCheckout}
+            onDismiss={() => setCheckingOut(false)}
+          />
+        )}
+      </AutocompleteProvider>
+    </div>
   );
 }

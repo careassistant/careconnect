@@ -305,7 +305,7 @@ function markProviderAttendance({ providers }) {
         { type: "literal", text: "attendance: " },
         { type: "slot", name: "provider", options: providers },
         { type: "literal", text: " is " },
-        { type: "slot", name: "reason", options: ["late", "absent", "sick", "unavailable", "emergency leave"] },
+        { type: "slot", name: "reason", options: ["late", "absent", "sick", "emergency leave"] },
       ],
     },
   ];

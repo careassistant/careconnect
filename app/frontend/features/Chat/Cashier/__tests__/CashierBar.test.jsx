@@ -6,6 +6,7 @@ const CASHIER = {
   name: "Maria",
   state: "open",
   opening_cash: { cents: 200000, currency_iso: "PHP" },
+  orders_total: { cents: 50000, currency_iso: "PHP" },
 };
 
 function renderBar(props = {}) {
@@ -21,9 +22,9 @@ describe("CashierBar", () => {
     expect(screen.getByText("Open")).toBeInTheDocument();
   });
 
-  it("shows the cashier name", () => {
+  it("shows the formatted orders total", () => {
     renderBar();
-    expect(screen.getByText("Maria")).toBeInTheDocument();
+    expect(screen.getByText("₱500.00")).toBeInTheDocument();
   });
 
   it("renders a Check Out button", () => {

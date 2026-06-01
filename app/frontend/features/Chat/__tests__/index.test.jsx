@@ -41,6 +41,7 @@ const defaultCashier = {
   name: "Jane",
   opening_cash: { cents: 100000, currency_iso: "PHP" },
   invoices_total: { cents: 0, currency_iso: "PHP" },
+  orders_total: { cents: 0, currency_iso: "PHP" },
 };
 
 // Broadcasts account + cashier to bring the component to the full chat state.
@@ -81,10 +82,10 @@ describe("Chat", () => {
   });
 
   describe("full chat state (account and cashier received)", () => {
-    it("shows the cashier bar with the cashier name", () => {
+    it("shows the cashier bar Open indicator", () => {
       renderChat();
       simulateChatReady();
-      expect(screen.getByText("Jane")).toBeInTheDocument();
+      expect(screen.getByText("Open")).toBeInTheDocument();
     });
 
     it("shows the chat box input", () => {
