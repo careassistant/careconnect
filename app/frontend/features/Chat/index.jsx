@@ -4,7 +4,6 @@ import { AutocompleteProvider } from "./AutocompleteContext";
 import { useCareApp } from "./CareAppContext";
 import { CheckoutModal } from "./Cashier/CheckoutModal";
 import { CashierBar } from "./Cashier/CashierBar";
-import { Dialog, DialogBody, DialogTitle } from "@/components/catalyst/dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 
@@ -48,7 +47,7 @@ export function Chat({ outlet }) {
     <div
       className={clsx(
         "prose dark:prose-invert min-w-0 print:hidden",
-        outlet ? "w-3/5" : "mx-auto w-full max-w-5xl flex-auto",
+        outlet ? "flex-1 min-w-0" : "mx-auto w-full max-w-5xl flex-auto",
       )}
     >
       {cashier && (

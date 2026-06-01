@@ -42,15 +42,15 @@ export function ChatPage() {
 
       {!showCheckin && (
         <>
-        <Chat outlet={outlet} />
-
-        {outlet && (
-          <aside className="fixed top-0 right-14 z-20 w-[calc(40%-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700 print:static print:w-full print:h-auto print:overflow-visible print:border-none">
-            <Outlet />
-          </aside>
-        )}
-
-        <RightRail />
+          <div className="flex flex-1 min-h-0 gap-4">
+            <Chat outlet={outlet} />
+            {outlet && (
+              <aside className="sticky top-0 shrink-0 w-[calc(40vw-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700 print:static print:w-full print:h-auto print:overflow-visible print:border-none">
+                <Outlet />
+              </aside>
+            )}
+          </div>
+          <RightRail />
         </>
       )}
     </article>
