@@ -57,7 +57,7 @@ export function Chat({ outlet }) {
         />
       )}
       <AutocompleteProvider>
-        <div className="flex flex-col justify-center min-h-[800px]">
+        <div className="flex flex-col justify-center min-h-[90vh]">
           <Conversation
             ref={conversationRef}
             thinking={thinking}
