@@ -25,6 +25,7 @@ namespace :api do
   end
 
   resources :providers, only: [:index, :show, :create, :update, :destroy] do
+    member { get :earnings, to: "providers/earnings#show" }
     resources :working_hours,
       only: [:index, :create, :update, :destroy],
       module: :providers

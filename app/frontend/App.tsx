@@ -8,6 +8,7 @@ import { Providers } from "@/providers";
 import { ChatPage } from "@/pages/ChatPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { ProviderPage } from "@/pages/ProviderPage";
+import { ProviderDashboardPage } from "@/pages/ProviderDashboardPage";
 import { ProviderFormPage } from "@/pages/ProviderFormPage";
 import { WorkingHoursPage } from "@/pages/WorkingHoursPage";
 import { CatalogPage } from "@/pages/CatalogPage";
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/providers/page" element={<ProviderPage />} />
         <Route path="/providers/new" element={<ProviderFormPage />} />
         <Route path="/providers/:id/edit" element={<ProviderFormPage />} />
+        <Route path="/providers/:id" element={<ProviderDashboardPage />} />
         <Route path="/providers/:id/working-hours" element={<WorkingHoursPage />} />
         <Route path="/customers/*" element={<CustomersPage />} />
         <Route path="/catalogs" element={<CatalogPage />} />

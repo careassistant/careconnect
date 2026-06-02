@@ -40,7 +40,7 @@ export function WorkingHoursPage() {
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
       <div>
         <Link
-          href={`/providers/${providerId}/edit`}
+          href={`/providers/${providerId}`}
           className="text-sm text-zinc-500 hover:text-zinc-900"
         >
           ← {provider?.name ?? "Provider"} ({provider?.code})

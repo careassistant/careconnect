@@ -28,8 +28,8 @@ export function ProviderFormPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
       <div>
-        <Link href="/providers/page" className="text-sm text-zinc-500 hover:text-zinc-900">
-          ← Back to Providers
+        <Link href={ provider ? `/providers/${provider.id}` : "/providers/page" } className="text-sm text-zinc-500 hover:text-zinc-900">
+          ← Back
         </Link>
         <Heading className="mt-2">
           {isEdit ? `Edit ${provider?.name ?? "Provider"}` : "New Provider"}

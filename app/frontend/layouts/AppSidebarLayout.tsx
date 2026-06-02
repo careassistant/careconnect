@@ -121,7 +121,7 @@ export function AppSidebarLayout({
           </SidebarCollapseContext.Provider>
         </MobileSidebar>
 
-        <header className="sticky top-0 z-10 flex items-center px-4 lg:hidden print:hidden" style={{ background: "inherit" }}>
+        <header className="sticky top-0 z-11 flex items-center px-4 lg:hidden print:hidden border-b border-zinc-200 dark:border-zinc-700" style={{ background: "inherit" }}>
           <div className="py-2.5">
             <NavbarItem
               onClick={() => setShowMobileSidebar(true)}
