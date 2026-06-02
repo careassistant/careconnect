@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Table,
   TableBody,
@@ -61,7 +62,15 @@ export function ProviderList({ providers }: Props) {
             <TableCell className="text-zinc-400 text-sm font-mono">
               {provider.code}
             </TableCell>
-            <TableCell className="font-medium">{provider.name}</TableCell>
+            <TableCell className="font-medium">
+              <Link
+                to={`/providers/${provider.id}`}
+                className="hover:underline"
+                style={{ color: "var(--cc-accent)" }}
+              >
+                {provider.name}
+              </Link>
+            </TableCell>
             <TableCell>
               <Badge color={provider.status === "active" ? "green" : "zinc"}>
                 {provider.status ?? "—"}
