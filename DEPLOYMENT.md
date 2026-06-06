@@ -1,5 +1,9 @@
 # Deployment
 
+> [!IMPORTANT]
+> root@5.223.94.89
+> root@careconnect-sg-cpx32-1
+
 ## Environment variables
 
 These environment variables affect how the app functions when deployed in production.
