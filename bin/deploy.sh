@@ -43,7 +43,24 @@ echo "Opening SSH tunnel to registry on 5.223.94.89:5000..."
 ssh -L 5000:localhost:5000 -N root@5.223.94.89 &
 SSH_TUNNEL_PID=$!
 trap "kill $SSH_TUNNEL_PID 2>/dev/null; wait $SSH_TUNNEL_PID 2>/dev/null; echo 'SSH tunnel closed'" EXIT
-sleep 2
+
+echo "Waiting for registry tunnel..."
+for i in $(seq 1 10); do
+  if curl -sf http://localhost:5000/v2/ > /dev/null 2>&1; then
+    echo "Registry tunnel ready"
+    break
+  fi
+  if ! kill -0 $SSH_TUNNEL_PID 2>/dev/null; then
+    echo "Error: SSH tunnel process died — is the registry accessory running on the server?"
+    echo "  Run: kamal accessory boot registry"
+    exit 1
+  fi
+  sleep 1
+done
+if ! curl -sf http://localhost:5000/v2/ > /dev/null 2>&1; then
+  echo "Error: Registry at localhost:5000 is not responding after 10s"
+  exit 1
+fi
 
 echo "Deploying ${RELEASE_VERSION}"
 kamal deploy --version $RELEASE_VERSION

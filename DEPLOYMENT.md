@@ -4,6 +4,32 @@
 > root@5.223.94.89
 > root@careconnect-sg-cpx32-1
 
+## First-time server setup
+
+Before the first `bin/deploy.sh`, the registry accessory must be running on the server:
+
+```bash
+# 1. Set a postgres password (if not already set)
+ssh root@5.223.94.89 "sudo -u postgres psql -c \"ALTER USER postgres PASSWORD 'YOUR_PASSWORD';\""
+
+# 2. Boot the local Docker registry on the server
+kamal accessory boot registry
+
+# 3. Verify it's running
+ssh root@5.223.94.89 "docker ps | grep registry"
+```
+
+Then deploy normally:
+
+```bash
+export DATABASE_URL="postgres://postgres:YOUR_PASSWORD@host.docker.internal:5432/care_connect"
+bash bin/deploy.sh
+```
+
+`bin/deploy.sh` opens an SSH tunnel to the server's registry at `localhost:5000`, deploys, then closes the tunnel.
+
+---
+
 ## Environment variables
 
 These environment variables affect how the app functions when deployed in production.
