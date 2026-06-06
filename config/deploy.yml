@@ -19,16 +19,11 @@ x-job-healthcheck: &job-healthcheck
 servers:
   web:
     hosts:
-      - careapp-apr25
+      - 5.223.94.89
     options:
       <<: *web-healthcheck
       cpus: 2
-    logging:
-      driver: awslogs
-      options:
-        awslogs-region: us-west-2
-        awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
-        awslogs-stream: i-0f395d031f0cdd850/careapp-apr25/web
+      add-host: "host.docker.internal:host-gateway"
     labels:
       careapp: web
 
@@ -65,25 +60,20 @@ servers:
 #   ssl: true
 #   host: app.example.com
 
-logging:
-  driver: awslogs
-  options:
-    awslogs-region: us-west-2
-    awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
-    awslogs-stream: i-0f395d031f0cdd850/careapp-apr25
-
 # Credentials for your image host.
 registry:
-  server: 342459433666.dkr.ecr.us-west-2.amazonaws.com
-  username: AWS
-  password: <%= %x(aws ecr get-login-password) %>
+  server: localhost:5000
+  username: ""
+  password: ""
 
 # Inject ENV variables into containers (secrets come from .kamal/secrets).
 env:
   secret:
     - RAILS_MASTER_KEY
     - RELEASE_VERSION
+    - DATABASE_URL
   clear:
+    REDIS_URL: redis://host.docker.internal:6379/1
     # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
     # When you start using multiple servers, you should split out job processing to a dedicated machine.
     # SOLID_QUEUE_IN_PUMA: true
@@ -113,10 +103,9 @@ aliases:
   logs: app logs -f
   dbc: app exec --interactive --reuse "bin/rails dbconsole"
 
-# # Use a persistent storage volume for sqlite database files and local Active Storage files.
-# # Recommended to change this to a mounted volume path that is backed up off server.
-# volumes:
-#   - "care_connect_storage:/rails/storage"
+# Persists the sentence-transformer model across deploys (downloaded on first request)
+volumes:
+  - "/careconnect/models:/careconnect/models"
 
 # Bridge fingerprinted assets, like JS and CSS, between versions to avoid
 # hitting 404 on in-flight requests. Combines all files from new and old
@@ -126,7 +115,7 @@ asset_path: /careconnect/public/assets
 # Configure the image builder.
 builder:
   context: . # NOTE: will always use the checked out local version
-  arch: arm64
+  arch: amd64
   secrets:
     - RAILS_MASTER_KEY
 
@@ -139,27 +128,20 @@ builder:
 
 # Use a different ssh user than root
 ssh:
-  user: ec2-user
+  user: root
 
 # Use accessory services (secrets come from .kamal/secrets).
 accessories:
-  redis:
-    image: redis:7.0
-    # host: careapp-apr25
-    # port: "127.0.0.1:6379:6379"
-    roles:
-      - web
-      # - job
-    directories:
-      - data:/data
+  registry:
+    image: registry:2
+    host: 5.223.94.89
+    port: "127.0.0.1:5000:5000"
     options:
       restart: always
-      cpus: 1
   mailpit:
     image: axllent/mailpit
     roles:
       - web
-      # - job
     options:
       restart: always
       cpus: 1
