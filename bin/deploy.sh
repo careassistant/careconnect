@@ -1,6 +1,12 @@
 #!/usr/bin/env sh
 set -e
 
+if [ -z "$DATABASE_URL" ]; then
+  echo "Error: DATABASE_URL must be set before deploying"
+  echo "  export DATABASE_URL=postgres://postgres:PASSWORD@host.docker.internal:5432/care_connect"
+  exit 1
+fi
+
 git co master
 
 if ! git describe --exact-match --tags HEAD > /dev/null 2>&1; then
@@ -32,13 +38,20 @@ git checkout $RELEASE_VERSION
 echo "Precompile assets"
 rm -Rf public/assets
 RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
-export AWS_PROFILE=careconnect
-# aws s3 sync --acl 'public-read' public/assets s3://cdn.helloassistant.care/assets
-aws s3 sync public/assets s3://cdn.helloassistant.care/assets
 
-export AWS_PROFILE=careconnect
+echo "Opening SSH tunnel to registry on 5.223.94.89:5000..."
+ssh -L 5000:localhost:5000 -N root@5.223.94.89 &
+SSH_TUNNEL_PID=$!
+trap "kill $SSH_TUNNEL_PID 2>/dev/null; wait $SSH_TUNNEL_PID 2>/dev/null; echo 'SSH tunnel closed'" EXIT
+sleep 2
+
 echo "Deploying ${RELEASE_VERSION}"
 kamal deploy --version $RELEASE_VERSION
+
+kill $SSH_TUNNEL_PID 2>/dev/null
+wait $SSH_TUNNEL_PID 2>/dev/null
+trap - EXIT
+echo "SSH tunnel closed"
 
 echo "Checkout ${current_branch}"
 git checkout $current_branch
