@@ -70,7 +70,7 @@ COPY --from=build /opt/libtorch /opt/libtorch
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
       curl libjemalloc2 libvips \
-      libpq5 libopenblas-dev && \
+      libpq5 libopenblas0 && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives && \
     ldconfig
 
@@ -87,7 +87,8 @@ WORKDIR /careconnect
 
 RUN groupadd --system --gid 1000 careconnect && \
     useradd careconnect --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
-    chown -R careconnect:careconnect db log storage tmp app/javascript
+    mkdir -p models && \
+    chown -R careconnect:careconnect db log storage tmp app/javascript models
 
 USER 1000:1000
 
