@@ -74,6 +74,16 @@ chown -R deploy:deploy /home/deploy/.ssh
 chmod 700 /home/deploy/.ssh
 chmod 600 /home/deploy/.ssh/authorized_keys
 
+# kamal deployment
+echo '127.0.0.1 host.lima.internal' >> /etc/hosts
+
+# create swam because libpostal build
+fallocate -l 8G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' | tee -a /etc/fstab
+
 echo "✓ All done. Run: newgrp docker (to use Docker without sudo)"
 
 # # -----------------------------------------------------------------

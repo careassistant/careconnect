@@ -22,3 +22,11 @@ colima start --profile amd64 --arch x86_64 --vm-type qemu
 docker context use colima-amd64
 
 docker buildx build -t careapp .
+
+
+  ssh deploy@careconnect-sg-cpx32-1
+  sudo fallocate -l 8G /swapfile
+  sudo chmod 600 /swapfile
+  sudo mkswap /swapfile
+  sudo swapon /swapfile
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
