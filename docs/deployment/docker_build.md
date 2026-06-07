@@ -23,10 +23,16 @@ docker context use colima-amd64
 
 docker buildx build -t careapp .
 
-
   ssh deploy@careconnect-sg-cpx32-1
   sudo fallocate -l 8G /swapfile
   sudo chmod 600 /swapfile
   sudo mkswap /swapfile
   sudo swapon /swapfile
   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+docker context use colima-amd64
+docker build -t careconnect/libpostal -f Dockerfile.libpostal .
+
+ssh -L 127.0.0.1:5000:localhost:5000 -N deploy@careconnect-sg-cpx32-1
+docker tag careconnect/libpostal host.lima.internal:5000/careconnect/libpostal
+docker push host.lima.internal:5000/careconnect/libpostal

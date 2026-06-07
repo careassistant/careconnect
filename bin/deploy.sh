@@ -71,6 +71,56 @@ fi
 echo "Deploying ${RELEASE_VERSION}"
 kamal deploy --version $RELEASE_VERSION
 
+# ── Registry cleanup: keep only latest 5 tags ─────────────────────────────
+_cleanup_old_tags() {
+  IMAGE="qen/careconnect/app"
+  REG="http://localhost:5000/v2/${IMAGE}"
+  KEEP=5
+
+  echo "Cleaning up old registry tags (keeping latest ${KEEP})..."
+
+  tags_json=$(curl -sf "${REG}/tags/list" 2>/dev/null) || { echo "  Warning: could not list tags"; return; }
+  all_tags=$(echo "$tags_json" | grep -o '"tags":\[[^]]*\]' | grep -o '"[^"]*"' | tr -d '"')
+  tag_count=$(echo "$all_tags" | grep -c . 2>/dev/null || echo 0)
+
+  if [ "$tag_count" -le "$KEEP" ]; then
+    echo "  ${tag_count} tags found, nothing to clean up"
+    return
+  fi
+
+  dated=""
+  for tag in $all_tags; do
+    manifest=$(curl -sf -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+      "${REG}/manifests/${tag}" 2>/dev/null) || continue
+    config_digest=$(echo "$manifest" | grep -o '"digest":"sha256:[^"]*"' | head -1 | sed 's/"digest":"//;s/"//')
+    [ -z "$config_digest" ] && continue
+    created=$(curl -sf "${REG}/blobs/${config_digest}" 2>/dev/null \
+      | grep -o '"created":"[^"]*"' | head -1 | sed 's/"created":"//;s/"//')
+    [ -n "$created" ] && dated="${dated}${created} ${tag}\n"
+  done
+
+  tags_to_delete=$(printf "%b" "$dated" | sort -r | awk -v keep="$KEEP" 'NR > keep {print $2}')
+
+  if [ -z "$tags_to_delete" ]; then
+    echo "  Could not determine tag ages, skipping cleanup"
+    return
+  fi
+
+  for tag in $tags_to_delete; do
+    digest=$(curl -sf -I \
+      -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+      "${REG}/manifests/${tag}" 2>/dev/null \
+      | grep -i "docker-content-digest:" | awk '{print $2}' | tr -d '\r\n')
+    [ -z "$digest" ] && continue
+    if curl -sf -X DELETE "${REG}/manifests/${digest}" -o /dev/null 2>/dev/null; then
+      echo "  Deleted: ${tag}"
+    else
+      echo "  Warning: could not delete ${tag} — ensure REGISTRY_STORAGE_DELETE_ENABLED=true"
+    fi
+  done
+}
+_cleanup_old_tags
+
 kill $SSH_TUNNEL_PID 2>/dev/null
 wait $SSH_TUNNEL_PID 2>/dev/null
 trap - EXIT

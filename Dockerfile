@@ -24,6 +24,7 @@ FROM --platform=linux/amd64 ruby:3.3.7-slim AS build
 
 COPY --from=libpostal-build /usr/local /usr/local
 COPY --from=libpostal-build /usr/share/libpostal /usr/share/libpostal
+COPY --from=libpostal-build /opt/libpostal /opt/libpostal
 
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \

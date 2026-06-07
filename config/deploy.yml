@@ -125,8 +125,8 @@ asset_path: /careconnect/public/assets
 # Configure the image builder.
 builder:
   context: . # NOTE: will always use the checked out local version
-  arch: amd64
-  remote: ssh://deploy@careconnect-sg-cpx32-1
+  arch: amd64 # docker context use colima-amd64
+  #remote: ssh://deploy@careconnect-sg-cpx32-1
   secrets:
     - RAILS_MASTER_KEY
   #
@@ -146,6 +146,9 @@ accessories:
     port: "127.0.0.1:5000:5000"
     options:
       restart: always
+    env:
+      clear:
+        REGISTRY_STORAGE_DELETE_ENABLED: "true"
   mailpit:
     image: axllent/mailpit
     roles:
