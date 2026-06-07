@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Downloads libpostal address parsing data to /usr/share/libpostal (or $LIBPOSTAL_DATA_DIR).
+# Run once on a new server before the first deploy, or after wiping the data directory.
+#
+# Usage:
+#   bin/download-libpostal-data                  # on the server directly
+#   bin/download-libpostal-data --remote         # SSH into server and run via docker exec
+#
+set -e
+
+LIBPOSTAL_DATA_DIR="${LIBPOSTAL_DATA_DIR:-/usr/share/libpostal}"
+
+if [ "$1" = "--remote" ]; then
+  echo "Downloading libpostal data on remote server via docker exec..."
+  ssh deploy@careconnect-sg-cpx32-1 \
+    "docker exec \$(docker ps -qf 'label=careapp=careconnect-web') \
+     libpostal_data download all ${LIBPOSTAL_DATA_DIR}"
+  exit 0
+fi
+
+echo "Downloading libpostal data (~1.5 GB)..."
+echo "Destination: ${LIBPOSTAL_DATA_DIR}"
+
+mkdir -p "${LIBPOSTAL_DATA_DIR}"
+libpostal_data download all "${LIBPOSTAL_DATA_DIR}"
+
+echo "Done. Data ready at ${LIBPOSTAL_DATA_DIR}"

@@ -50,7 +50,29 @@ sudo usermod -aG docker $USER
 # sudo -u postgres createdb care_connect
 sudo -u postgres psql -c "CREATE EXTENSION IF NOT EXISTS vector;"
 sudo -u postgres psql -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
-sudo -u postgres psql -c "CREATE EXTENSION IF NOT EXISTS pg_search;"
+sudo -u postgres psql -c "CREATE DATABASE care_connect;"
+
+# NOTE: export PGPASSWORD='password here'
+sudo -u postgres psql <<SQL
+CREATE USER careapp WITH PASSWORD '$PGPASSWORD' CREATEDB;
+GRANT ALL PRIVILEGES ON DATABASE care_connect TO careapp;
+SQL
+
+# Create user
+useradd -m -s /bin/bash deploy
+
+# Add to docker group
+usermod -aG docker deploy
+
+# Add to sudo group (optional, if you want sudo access)
+usermod -aG sudo deploy
+
+# Copy root's authorized_keys so you can SSH in as deploy
+mkdir -p /home/deploy/.ssh
+cp /root/.ssh/authorized_keys /home/deploy/.ssh/
+chown -R deploy:deploy /home/deploy/.ssh
+chmod 700 /home/deploy/.ssh
+chmod 600 /home/deploy/.ssh/authorized_keys
 
 echo "✓ All done. Run: newgrp docker (to use Docker without sudo)"
 

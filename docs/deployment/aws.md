@@ -88,3 +88,81 @@ sudo service docker start
 sudo usermod -a -G docker ec2-user
 docker run -d --name redis -p 6379:6379 --restart unless-stopped redis
 ```
+
+> [!TIP]
+> Edit memory set to `8`
+
+```sh
+export AWS_PROFILE=careconnect
+export ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
+aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin ${ECR_URI}
+```
+
+```sh
+export ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
+docker build -t ${ECR_URI}/careconnect/base -f Dockerfile.base .
+docker build -t ${ECR_URI}/careconnect/libpostal -f Dockerfile.libpostal .
+docker build -t ${ECR_URI}/careconnect/libtorch -f Dockerfile.libtorch .
+docker build -t ${ECR_URI}/careconnect/app .
+```
+
+#### manually build care_connect-cached-model
+
+> [!NOTE]
+> considering that on Dockerfile
+> `COPY --from=care_connect-cached-model /careconnect/models /careconnect/models`
+> is commented out
+
+```sh
+docker run -ti care_connect bash
+$ export XDG_CACHE_HOME=/careconnect/models
+$ ORT_DISABLE_CPUINFO=1 APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 ./bin/rails informers:dowload_model
+$ exit
+```
+
+```sh
+docker commit <container_id> ${ECR_URI}/careconnect/cached-model
+```
+
+### Upload to ECR
+
+```sh
+export AWS_PROFILE=careconnect
+export ECR_URI=342459433666.dkr.ecr.us-west-2.amazonaws.com
+aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin ${ECR_URI}
+docker tag care_connect-base ${ECR_URI}/careconnect/base
+docker tag care_connect-libpostal ${ECR_URI}/careconnect/libpostal
+docker tag care_connect-libtorch ${ECR_URI}/careconnect/libtorch
+docker tag care_connect-cached-model ${ECR_URI}/careconnect/cached-model
+docker tag care_connect ${ECR_URI}/careconnect/app
+docker push ${ECR_URI}/careconnect/base
+docker push ${ECR_URI}/careconnect/libpostal
+docker push ${ECR_URI}/careconnect/libtorch
+docker push ${ECR_URI}/careconnect/cached-model
+docker push ${ECR_URI}/careconnect/app
+```
+
+# cfn-hup Service disabled temporarily
+
+```sh
+systemctl list-units --type=service
+
+sudo systemctl stop cfn-hup.service
+sudo systemctl disable cfn-hup.service
+
+sudo systemctl stop acpid.service
+sudo systemctl stop atd.service
+sudo systemctl disable acpid.service
+sudo systemctl disable atd.service
+
+sudo systemctl stop amazon-ssm-agent.service
+sudo systemctl stop amazon-cloudwatch-agent.service
+sudo systemctl disable amazon-ssm-agent.service
+sudo systemctl disable amazon-cloudwatch-agent.service
+
+sudo systemctl stop getty@tty1.service
+sudo systemctl stop serial-getty@ttyS0.service
+sudo systemctl disable getty@tty1.service
+sudo systemctl disable serial-getty@ttyS0.service
+
+```

@@ -6,17 +6,19 @@
 
 ## First-time server setup
 
+> kamal setup
+
 Before the first `bin/deploy.sh`, the registry accessory must be running on the server:
 
 ```bash
 # 1. Set a postgres password (if not already set)
-ssh root@5.223.94.89 "sudo -u postgres psql -c \"ALTER USER postgres PASSWORD 'YOUR_PASSWORD';\""
+ssh deploy@careconnect-sg-cpx32-1 "sudo -u postgres psql -c \"ALTER USER postgres PASSWORD 'YOUR_PASSWORD';\""
 
 # 2. Boot the local Docker registry on the server
 kamal accessory boot registry
 
 # 3. Verify it's running
-ssh root@5.223.94.89 "docker ps | grep registry"
+ssh deploy@careconnect-sg-cpx32-1 "docker ps | grep registry"
 ```
 
 Then deploy normally:

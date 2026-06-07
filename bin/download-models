@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Downloads ML models required by the app to /careconnect/models (or $MODELS_DIR).
+# Run once on a new server before the first deploy, or after wiping the models volume.
+#
+# Usage:
+#   bin/download-models                          # locally (needs Ruby + bundle)
+#   bin/download-models --remote                 # on the server via docker exec
+#
+set -e
+
+MODELS_DIR="${MODELS_DIR:-/careconnect/models}"
+
+if [ "$1" = "--remote" ]; then
+  echo "Downloading models on remote server via docker exec..."
+  ssh deploy@careconnect-sg-cpx32-1 \
+    "docker exec \$(docker ps -qf 'label=careapp=careconnect-web') \
+     env XDG_CACHE_HOME=${MODELS_DIR} \
+     bundle exec rails runner 'VectorEmbedding::Model.model; puts \"Done\"'"
+  exit 0
+fi
+
+echo "Downloading sentence-transformer model: intfloat/multilingual-e5-large"
+echo "Destination: ${MODELS_DIR}"
+echo "This may take a few minutes (~1.1 GB)..."
+
+XDG_CACHE_HOME="${MODELS_DIR}" \
+RAILS_ENV=production \
+APARTMENT_DISABLE_INIT=true \
+SECRET_KEY_BASE_DUMMY=1 \
+  bundle exec rails runner 'VectorEmbedding::Model.model; puts "Model ready at #{ENV["XDG_CACHE_HOME"]}"'

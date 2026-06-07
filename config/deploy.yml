@@ -1,8 +1,11 @@
 # Name of your application. Used to uniquely configure containers.
-service: care_connect
+service: careconnect
 
 # Name of the container image.
-image: careconnect/app
+image: qen/careconnect/app
+
+builder:
+  arch: amd64
 
 x-web-healthcheck: &web-healthcheck
   health-cmd: "curl -f http://localhost/up"
@@ -19,33 +22,35 @@ x-job-healthcheck: &job-healthcheck
 servers:
   web:
     hosts:
-      - 5.223.94.89
+      - careconnect-sg-cpx32-1
     options:
       <<: *web-healthcheck
-      cpus: 2
+      cpus: 1
       add-host: "host.docker.internal:host-gateway"
+    logging:
+      driver: syslog
+      options:
+        tag: "careconnect-web"
     labels:
-      careapp: web
+      careapp: "careconnect-web"
 
-  # job:
-  #   hosts:
-  #     - careapp-apr25
-  #   cmd: bundle exec good_job start
-  #   options:
-  #     <<: *job-healthcheck
-  #     cpus: 1
-  #   logging:
-  #     driver: awslogs
-  #     options:
-  #       awslogs-region: us-west-2
-  #       awslogs-group: careapp-apr25-Logs-6bcFXbFfaQ8o
-  #       awslogs-stream: i-0f395d031f0cdd850/careapp-apr25/good_job
-  #   env:
-  #     clear:
-  #       GOOD_JOB_MAX_THREADS: 5 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
-  #       GOOD_JOB_PROBE_PORT: 7001 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes
-  #   labels:
-  #     careapp: job
+  job:
+    hosts:
+      - careconnect-sg-cpx32-1
+    cmd: bundle exec good_job start
+    options:
+      <<: *job-healthcheck
+      cpus: 1
+    logging:
+      driver: syslog
+      options:
+        tag: "careconnect-job"
+    labels:
+      careapp: "careconnect-job"
+    env:
+      clear:
+        GOOD_JOB_MAX_THREADS: 5 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#database-connections
+        GOOD_JOB_PROBE_PORT: 7001 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#cli-http-health-check-probes
 
 # traefik:
 #   image: traefik:v2.9
@@ -63,8 +68,8 @@ servers:
 # Credentials for your image host.
 registry:
   server: localhost:5000
-  username: ""
-  password: ""
+  username: "hello"
+  password: "world"
 
 # Inject ENV variables into containers (secrets come from .kamal/secrets).
 env:
@@ -72,6 +77,8 @@ env:
     - RAILS_MASTER_KEY
     - RELEASE_VERSION
     - DATABASE_URL
+    - MISTRAL_API_KEY
+    - DEEPSEEK_API_KEY
   clear:
     REDIS_URL: redis://host.docker.internal:6379/1
     # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
@@ -106,6 +113,7 @@ aliases:
 # Persists the sentence-transformer model across deploys (downloaded on first request)
 volumes:
   - "/careconnect/models:/careconnect/models"
+  - "/usr/share/libpostal:/usr/share/libpostal"
 
 # Bridge fingerprinted assets, like JS and CSS, between versions to avoid
 # hitting 404 on in-flight requests. Combines all files from new and old
@@ -116,11 +124,9 @@ asset_path: /careconnect/public/assets
 builder:
   context: . # NOTE: will always use the checked out local version
   arch: amd64
+  remote: ssh://deploy@careconnect-sg-cpx32-1
   secrets:
     - RAILS_MASTER_KEY
-
-  # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
-  # remote: ssh://docker@docker-builder-server
   #
   # # Pass arguments and secrets to the Docker build process
   # args:
@@ -128,13 +134,13 @@ builder:
 
 # Use a different ssh user than root
 ssh:
-  user: root
+  user: deploy
 
 # Use accessory services (secrets come from .kamal/secrets).
 accessories:
   registry:
     image: registry:2
-    host: 5.223.94.89
+    host: careconnect-sg-cpx32-1
     port: "127.0.0.1:5000:5000"
     options:
       restart: always

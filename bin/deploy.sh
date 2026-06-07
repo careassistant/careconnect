@@ -35,10 +35,6 @@ echo "You are on branch: $current_branch"
 echo "Checkout ${RELEASE_VERSION}"
 git checkout $RELEASE_VERSION
 
-echo "Precompile assets"
-rm -Rf public/assets
-RAILS_ENV=production APARTMENT_DISABLE_INIT=true SECRET_KEY_BASE_DUMMY=1 CONNECT_TIMEOUT=1 ./bin/rails assets:precompile
-
 echo "Opening SSH tunnel to registry on 5.223.94.89:5000..."
 ssh -L 5000:localhost:5000 -N root@5.223.94.89 &
 SSH_TUNNEL_PID=$!
