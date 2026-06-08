@@ -15,8 +15,7 @@ RUN git clone --depth=1 https://github.com/openvenues/libpostal /opt/libpostal &
     ./bootstrap.sh && \
     ./configure --datadir=/usr/share/libpostal --disable-sse2 && \
     make -j1 && \
-    make install-exec && \
-    make install-data-am && \
+    make install && \
     ldconfig
 
 # WARN: ── Stage 2: Build app ───────────────────────────────────────────
@@ -57,7 +56,8 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 
 COPY Gemfile Gemfile.lock ./
-RUN bundle install --jobs 4 --retry 3
+COPY vendor/cache vendor/cache
+RUN bundle install --local --jobs 2 --retry 3
 RUN bundle exec bootsnap precompile --gemfile
 
 # Copy only files that affect asset compilation — changes here invalidate the precompile cache

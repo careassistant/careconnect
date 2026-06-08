@@ -17,7 +17,8 @@ docker run --rm \
 
 docker buildx build --platform linux/amd64 -t careapp .
 
-colima start --profile amd64 --arch x86_64 --vm-type qemu
+> colima start --profile amd64 --arch x86_64 --vm-type qemu
+colima start --profile amd64 --arch x86_64 --vm-type vz --vz-rosetta --memory 8 --edit
 
 docker context use colima-amd64
 
@@ -36,3 +37,8 @@ docker build -t careconnect/libpostal -f Dockerfile.libpostal .
 ssh -L 127.0.0.1:5000:localhost:5000 -N deploy@careconnect-sg-cpx32-1
 docker tag careconnect/libpostal host.lima.internal:5000/careconnect/libpostal
 docker push host.lima.internal:5000/careconnect/libpostal
+
+docker buildx build --output=type=registry --platform linux/amd64 --builder kamal-local-docker-container -t host.lima.internal:5000/qen/careconnect/app:deployment-documentation -t host.lima .internal:5000/qen/careconnect/app:latest --label service="careconnect" --secret id="RAILS_MASTER_KEY" --file Dockerfile .
+
+colima stop --profile amd64
+colima start --profile amd64 --arch x86_64 --vm-type vz --vz-rosetta --memory 8 --edit
