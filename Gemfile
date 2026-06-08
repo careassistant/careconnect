@@ -35,7 +35,6 @@ gem "i18n-js"
 gem "importmap-rails"
 gem "informers" # "transformers-rb"
 gem "jbuilder"
-gem "kamal", require: false
 gem 'money-rails'
 gem "multi_range"
 gem "nameable"
@@ -66,7 +65,6 @@ gem "sentry-rails"
 gem "slim-rails"
 gem "vite_rails"
 gem "tailwindcss-rails"
-gem "thruster", require: false
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
 gem "tzinfo-data", platforms: %i[windows jruby]
 gem "working_hours"
@@ -104,6 +102,10 @@ group :development do
   gem "rubocop-rails", require: false
   gem "web-console"
   gem "listen"
+  gem "capistrano", "~> 3.19", require: false
+  gem "capistrano-rails", "~> 1.6", require: false
+  gem "capistrano-rvm", "~> 0.1", require: false
+  gem "capistrano-bundler", "~> 2.1", require: false
 end
 
 group :test do
