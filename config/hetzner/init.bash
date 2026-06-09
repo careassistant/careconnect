@@ -32,19 +32,8 @@ sudo apt install -y redis-server
 sudo systemctl enable redis-server
 sudo systemctl start redis-server
 
-# ── 7. DOCKER ───────────────────────────────────────────────────
-sudo install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | \
-  sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-sudo chmod a+r /etc/apt/keyrings/docker.gpg
-
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
-  https://download.docker.com/linux/ubuntu resolute stable" | \
-  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-
-sudo apt update
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo usermod -aG docker $USER
+# ── 7. NGINX ────────────────────────────────────────────────────
+sudo apt install -y nginx
 
 # ── 8. CREATE DATABASE & ENABLE EXTENSIONS ──────────────────────
 # sudo -u postgres createdb care_connect
@@ -61,9 +50,6 @@ SQL
 # Create user
 useradd -m -s /bin/bash deploy
 
-# Add to docker group
-usermod -aG docker deploy
-
 # Add to sudo group (optional, if you want sudo access)
 usermod -aG sudo deploy
 
@@ -74,8 +60,8 @@ chown -R deploy:deploy /home/deploy/.ssh
 chmod 700 /home/deploy/.ssh
 chmod 600 /home/deploy/.ssh/authorized_keys
 
-# kamal deployment
-echo '127.0.0.1 host.lima.internal' >> /etc/hosts
+# capistrano deployment — install pnpm as deploy user after account is created:
+# su - deploy -c 'curl -fsSL https://get.pnpm.io/install.sh | sh -'
 
 # create swam because libpostal build
 fallocate -l 8G /swapfile
@@ -84,7 +70,7 @@ mkswap /swapfile
 swapon /swapfile
 echo '/swapfile none swap sw 0 0' | tee -a /etc/fstab
 
-echo "✓ All done. Run: newgrp docker (to use Docker without sudo)"
+echo "✓ All done. Continue with DEPLOYMENT.md first-time server setup steps."
 
 # # -----------------------------------------------------------------
 # # UNINSTALL Script

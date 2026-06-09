@@ -15,3 +15,8 @@ set :linked_files, %w[.env.production config/master.key config/credentials/produ
 set :linked_dirs, %w[log tmp/pids tmp/cache tmp/sockets public/uploads storage public/vite]
 
 set :bundle_flags, "--quiet"
+
+# pnpm is installed to ~/.local/share/pnpm by the install script, which only
+# patches shell RC files — capistrano SSH sessions are non-interactive and won't
+# source those. Ensure pnpm is on PATH so vite:install_dependencies can find it.
+set :default_env, {"PATH" => "/home/deploy/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin"}

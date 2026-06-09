@@ -1,45 +1,142 @@
 # Deployment
 
 > [!IMPORTANT]
-> root@5.223.94.89
-> root@careconnect-sg-cpx32-1
+> Server: `deploy@careconnect-sg-cpx32-1`
+
+## Deploying
+
+```bash
+cap production deploy
+
+# Deploy a specific branch:
+BRANCH=my-branch cap production deploy
+```
 
 ## First-time server setup
 
-> kamal setup
+Run these steps once on a fresh server before the first deploy.
 
-Before the first `bin/deploy.sh`, the registry accessory must be running on the server:
-
-```bash
-# 1. Set a postgres password (if not already set)
-ssh deploy@careconnect-sg-cpx32-1 "sudo -u postgres psql -c \"ALTER USER postgres PASSWORD 'YOUR_PASSWORD';\""
-
-# 2. Boot the local Docker registry on the server
-kamal accessory boot registry
-
-# 3. Verify it's running
-ssh deploy@careconnect-sg-cpx32-1 "docker ps | grep registry"
-```
-
-Then deploy normally:
+### 1. Install RVM + Ruby (as `deploy` user)
 
 ```bash
-export DATABASE_URL="postgres://postgres:YOUR_PASSWORD@host.docker.internal:5432/care_connect"
-bash bin/deploy.sh
+ssh deploy@careconnect-sg-cpx32-1
+gpg --keyserver keyserver.ubuntu.com --recv-keys 409B6B1796C275462A1703113804BB82D39DC0E3 7D2BAF1CF37B13E2069D6956105BD0E739499BDB
+\curl -sSL https://get.rvm.io | bash -s stable
+source ~/.rvm/scripts/rvm
+rvm install ruby-3.3.7
+rvm use ruby-3.3.7 --default
+gem install bundler --no-document
 ```
 
-`bin/deploy.sh` opens an SSH tunnel to the server's registry at `localhost:5000`, deploys, then closes the tunnel.
+### 2. Install pnpm
 
----
+```bash
+curl -fsSL https://get.pnpm.io/install.sh | sh -
+```
+
+> The install script appends pnpm to `~/.bashrc`. Capistrano SSH sessions are non-interactive and won't source that file — `config/deploy.rb` sets `:default_env` to include `~/.local/share/pnpm` on PATH so deploys find pnpm regardless.
+
+### 3. Create shared directory structure
+
+```bash
+mkdir -p /home/deploy/careconnect/shared/{log,tmp/pids,tmp/cache,tmp/sockets,public/uploads,storage,public/vite}
+mkdir -p /home/deploy/careconnect/shared/config/credentials
+```
+
+### 4. Upload secrets
+
+```bash
+# From your local machine:
+scp config/master.key deploy@careconnect-sg-cpx32-1:/home/deploy/careconnect/shared/config/master.key
+scp config/credentials/production.key deploy@careconnect-sg-cpx32-1:/home/deploy/careconnect/shared/config/credentials/production.key
+scp .env.production deploy@careconnect-sg-cpx32-1:/home/deploy/careconnect/shared/.env.production
+```
+
+### 5. Install nginx
+
+From your **local machine**, scp the template to the server:
+
+```bash
+scp lib/capistrano/templates/careconnect-nginx.conf deploy@careconnect-sg-cpx32-1:~/careconnect-nginx.conf
+```
+
+Then on the server:
+
+```bash
+sudo apt install nginx
+# Edit server_name to match your actual domain before enabling:
+# nano ~/careconnect-nginx.conf
+sudo cp ~/careconnect-nginx.conf /etc/nginx/sites-available/careconnect
+sudo ln -s /etc/nginx/sites-available/careconnect /etc/nginx/sites-enabled/careconnect
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+> The template has `server_name careconnect-sg-cpx32-1`. Replace it with the real public domain before enabling, especially if you plan to add HTTPS via Let's Encrypt.
+
+### 6. Install systemd services
+
+```bash
+sudo cp ~/careconnect/current/lib/capistrano/templates/careconnect-web.service /etc/systemd/system/
+sudo cp ~/careconnect/current/lib/capistrano/templates/careconnect-job.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable careconnect-web careconnect-job
+```
+
+### 7. Allow deploy user to restart services without a password
+
+Create `/etc/sudoers.d/careconnect`:
+
+```
+deploy ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart careconnect-web, /usr/bin/systemctl restart careconnect-job
+```
+
+### 8. Run the first deploy
+
+From your local machine:
+
+```bash
+cap production deploy
+```
+
+Then start services for the first time:
+
+```bash
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl start careconnect-web careconnect-job"
+```
+
+## Logs
+
+```bash
+# Tail app logs
+ssh deploy@careconnect-sg-cpx32-1 "tail -f /home/deploy/careconnect/current/log/production.log"
+
+# Systemd service status
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl status careconnect-web careconnect-job"
+
+# nginx
+ssh deploy@careconnect-sg-cpx32-1 "sudo journalctl -u nginx -f"
+```
+
+## Rollback
+
+```bash
+cap production deploy:rollback
+```
 
 ## Environment variables
 
-These environment variables affect how the app functions when deployed in production.
+Set these in `/home/deploy/careconnect/shared/.env.production` on the server:
 
-- `BASIC_AUTH_USERNAME` - If this and `BASIC_AUTH_PASSWORD` are present, visitors must use these credentials to access the app
-- `BASIC_AUTH_PASSWORD`
-- `RAILS_DISABLE_SSL` - Disable HSTS and secure cookies
-- `RAILS_ENV` **REQUIRED** - "production" or "staging"
-- `RAILS_MAX_THREADS` - Number of threads per Puma process (default: 3)
-- `SECRET_KEY_BASE` **REQUIRED** - Unique, secret key used to encrypt and sign cookies and other sensitive data
-- `WEB_CONCURRENCY` - Number of Puma processes (default: 1)
+| Variable | Required | Notes |
+|----------|----------|-------|
+| `RAILS_ENV` | ✓ | `production` |
+| `SECRET_KEY_BASE` | ✓ | Run `bundle exec rails secret` to generate |
+| `DATABASE_URL` | ✓ | `postgres://user:pass@localhost/care_connect` |
+| `RAILS_MASTER_KEY` | ✓ | Contents of `config/master.key` |
+| `MISTRAL_API_KEY` | ✓ | |
+| `DEEPSEEK_API_KEY` | ✓ | |
+| `REDIS_URL` | ✓ | `redis://localhost:6379/1` |
+| `RAILS_MAX_THREADS` | | Puma thread count (default: 3) |
+| `WEB_CONCURRENCY` | | Puma worker count (default: 1) |
+| `GOOD_JOB_MAX_THREADS` | | GoodJob thread count (default: 5) |
+| `RAILS_LOG_LEVEL` | | `debug` or `info` |
