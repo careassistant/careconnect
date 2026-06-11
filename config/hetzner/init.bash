@@ -35,10 +35,7 @@ sudo systemctl start redis-server
 # ── 7. NGINX ────────────────────────────────────────────────────
 sudo apt install -y nginx
 
-# ── 8. CREATE DATABASE & ENABLE EXTENSIONS ──────────────────────
-# sudo -u postgres createdb care_connect
-sudo -u postgres psql -c "CREATE EXTENSION IF NOT EXISTS vector;"
-sudo -u postgres psql -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+# ── 8. CREATE DATABASE, USER & ENABLE EXTENSIONS ─────────────────
 sudo -u postgres psql -c "CREATE DATABASE care_connect;"
 
 # NOTE: export PGPASSWORD='password here'
@@ -46,6 +43,15 @@ sudo -u postgres psql <<SQL
 CREATE USER careapp WITH PASSWORD '$PGPASSWORD' CREATEDB;
 GRANT ALL PRIVILEGES ON DATABASE care_connect TO careapp;
 SQL
+
+# Create extensions inside care_connect as postgres (superuser required).
+# Migrations use IF NOT EXISTS so they're no-ops when already present.
+sudo -u postgres psql -d care_connect -c "CREATE SCHEMA IF NOT EXISTS shared_extensions;"
+sudo -u postgres psql -d care_connect -c "CREATE EXTENSION IF NOT EXISTS vector SCHEMA shared_extensions;"
+sudo -u postgres psql -d care_connect -c "CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA shared_extensions;"
+sudo -u postgres psql -d care_connect -c "CREATE EXTENSION IF NOT EXISTS pg_search SCHEMA shared_extensions;"
+sudo -u postgres psql -d care_connect -c "CREATE EXTENSION IF NOT EXISTS hstore SCHEMA shared_extensions;"
+sudo -u postgres psql -d care_connect -c "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\" SCHEMA shared_extensions;"
 
 # Create user
 useradd -m -s /bin/bash deploy
