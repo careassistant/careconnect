@@ -68,12 +68,31 @@ chmod 600 /home/deploy/.ssh/authorized_keys
 # capistrano deployment — install pnpm as deploy user after account is created:
 # su - deploy -c 'curl -fsSL https://get.pnpm.io/install.sh | sh -'
 
-# create swam because libpostal build
+# ── 9. SWAP (required for libpostal compile) ────────────────────
 fallocate -l 8G /swapfile
 chmod 600 /swapfile
 mkswap /swapfile
 swapon /swapfile
 echo '/swapfile none swap sw 0 0' | tee -a /etc/fstab
+
+# ── 10. LIBTORCH (CPU, ~1 GB) ────────────────────────────────────
+curl -fsSL \
+  "https://download.pytorch.org/libtorch/cpu/libtorch-cxx11-abi-shared-with-deps-2.6.0%2Bcpu.zip" \
+  -o /tmp/libtorch.zip
+apt-get install -y unzip
+unzip -q /tmp/libtorch.zip -d /opt
+rm /tmp/libtorch.zip
+
+# ── 11. LIBPOSTAL ────────────────────────────────────────────────
+apt-get install -y cmake pkg-config autoconf automake libtool libomp-dev
+git clone --depth=1 https://github.com/openvenues/libpostal /opt/libpostal
+cd /opt/libpostal
+./bootstrap.sh
+./configure --datadir=/usr/share/libpostal --disable-sse2
+make -j1
+make install
+ldconfig
+cd /tmp && rm -rf /opt/libpostal
 
 echo "✓ All done. Continue with DEPLOYMENT.md first-time server setup steps."
 
