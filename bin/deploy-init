@@ -39,6 +39,10 @@ if [ -z "$DOMAIN" ]; then
   exit 1
 fi
 
+# Load balancer private IP — nginx trusts X-Forwarded-For only from this address.
+# Override with: LB_IP=10.x.x.x bin/deploy-init ...
+LB_IP="${LB_IP:-10.0.0.3}"
+
 if [ -z "$EMAIL" ]; then
   EMAIL="$(git -C "$PROJECT_ROOT" config user.email 2>/dev/null || true)"
   if [ -z "$EMAIL" ]; then
@@ -249,6 +253,7 @@ fi
 # Replace with the optimized SSL template now that cert files exist
 < "$PROJECT_ROOT/lib/capistrano/templates/careconnect-nginx.conf" \
   sed "s/YOUR_DOMAIN/$DOMAIN/g" | \
+  sed "s/YOUR_LB_IP/$LB_IP/g" | \
   ssh "$SERVER" 'sudo tee /etc/nginx/sites-available/careconnect > /dev/null'
 
 remote <<'ENDSSH'
