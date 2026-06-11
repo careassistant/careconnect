@@ -14,7 +14,7 @@ set :rvm_ruby_version, "ruby-3.3.7"
 set :linked_files, %w[.env.production config/master.key config/credentials/production.key]
 set :linked_dirs, %w[log tmp/pids tmp/cache tmp/sockets public/uploads storage public/vite]
 
-set :bundle_flags, "--quiet"
+set :bundle_flags, "--quiet --local"
 
 # pnpm is installed to ~/.local/share/pnpm by the install script, which only
 # patches shell RC files — capistrano SSH sessions are non-interactive and won't
