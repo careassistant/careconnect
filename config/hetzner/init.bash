@@ -35,6 +35,9 @@ sudo systemctl start redis-server
 # ── 7. NGINX ────────────────────────────────────────────────────
 sudo apt install -y nginx
 
+# Route nginx error log to stderr so journald captures it via the service unit.
+sudo sed -i 's|error_log .*/error\.log.*|error_log /dev/stderr;|' /etc/nginx/nginx.conf
+
 # ── 8. CREATE DATABASE, USER & ENABLE EXTENSIONS ─────────────────
 sudo -u postgres psql -c "CREATE DATABASE care_connect;"
 
