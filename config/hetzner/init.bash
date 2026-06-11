@@ -50,8 +50,13 @@ SQL
 # Create user
 useradd -m -s /bin/bash deploy
 
-# Add to sudo group (optional, if you want sudo access)
+# Add to sudo group
 usermod -aG sudo deploy
+
+# Grant passwordless sudo for initial setup.
+# bin/deploy-init step 8 replaces this with the restricted systemctl-only entry.
+echo 'deploy ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/careconnect
+chmod 440 /etc/sudoers.d/careconnect
 
 # Copy root's authorized_keys so you can SSH in as deploy
 mkdir -p /home/deploy/.ssh

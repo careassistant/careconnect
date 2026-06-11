@@ -70,33 +70,65 @@ echo ""
 remote() { ssh "$SERVER" 'bash -s'; }
 step() { printf "\n▶ %s\n%s\n" "$*" "────────────────────────────────────────────"; }
 
-# ── Step 1: RVM + Ruby 3.3.7 ─────────────────────────────────────────────────
-step "1/8  RVM + Ruby 3.3.7"
-remote <<'ENDSSH'
+# Derive root@host from deploy@host (or whatever user was given)
+HOST="${SERVER#*@}"
+ROOT_SERVER="root@${HOST}"
+
+# ── Step 0: Grant deploy passwordless sudo ────────────────────────────────────
+step "0/9  Grant deploy passwordless sudo (as root)"
+# Check if already granted to avoid prompting for root SSH unnecessarily
+if ! ssh "$SERVER" 'sudo -n true' 2>/dev/null; then
+  echo "  deploy lacks passwordless sudo — granting via root SSH..."
+  ssh "$ROOT_SERVER" <<'ENDSSH'
 set -euo pipefail
+echo 'deploy ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/careconnect
+chmod 440 /etc/sudoers.d/careconnect
+visudo -c -f /etc/sudoers.d/careconnect
+echo "  done."
+ENDSSH
+else
+  echo "  already granted, skipping."
+fi
+
+# ── Step 1: RVM + Ruby 3.3.7 ─────────────────────────────────────────────────
+step "1/9  RVM + Ruby 3.3.7"
+remote <<ENDSSH
+set -eo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+# Install Ruby build dependencies before RVM compiles Ruby from source.
+# No pre-built binary exists for ubuntu/26.04, so compilation is always required.
+sudo apt-get install -y -qq build-essential libssl-dev libreadline-dev zlib1g-dev libffi-dev libyaml-dev
 
 gpg --keyserver keyserver.ubuntu.com \
   --recv-keys 409B6B1796C275462A1703113804BB82D39DC0E3 7D2BAF1CF37B13E2069D6956105BD0E739499BDB \
   2>/dev/null || true
 
-if [ ! -s "$HOME/.rvm/scripts/rvm" ]; then
-  \curl -sSL https://get.rvm.io | bash -s stable --quiet
+if [ ! -s "\$HOME/.rvm/scripts/rvm" ]; then
+  \curl -sSL https://get.rvm.io | bash -s stable
 fi
 
-source "$HOME/.rvm/scripts/rvm"
+# RVM uses unbound variables internally
+set +u
+source "\$HOME/.rvm/scripts/rvm"
+
+# Deps already installed above — prevent RVM from trying its own sudo apt-get
+rvm autolibs disable
 
 if ! rvm list | grep -q "ruby-3.3.7"; then
-  rvm install ruby-3.3.7 --quiet
+  rvm install ruby-3.3.7
 fi
 
 rvm use ruby-3.3.7 --default --quiet
+set -u
+
 gem install bundler --no-document --quiet
-echo "  ruby: $(ruby --version)"
-echo "  bundler: $(bundler --version)"
+echo "  ruby: \$(ruby --version)"
+echo "  bundler: \$(bundler --version)"
 ENDSSH
 
 # ── Step 2: pnpm ──────────────────────────────────────────────────────────────
-step "2/8  pnpm"
+step "2/9  pnpm"
 remote <<'ENDSSH'
 set -euo pipefail
 
@@ -109,7 +141,7 @@ echo "  pnpm: $("$HOME/.local/share/pnpm/pnpm" --version)"
 ENDSSH
 
 # ── Step 3: Shared directory structure ───────────────────────────────────────
-step "3/8  Shared directories"
+step "3/9  Shared directories"
 remote <<'ENDSSH'
 set -euo pipefail
 mkdir -p /home/deploy/careconnect/shared/{log,tmp/pids,tmp/cache,tmp/sockets,public/uploads,storage,public/vite}
@@ -118,7 +150,7 @@ echo "  done."
 ENDSSH
 
 # ── Step 4: Upload secrets ────────────────────────────────────────────────────
-step "4/8  Upload secrets"
+step "4/9  Upload secrets"
 scp "$PROJECT_ROOT/config/master.key" \
     "$SERVER:/home/deploy/careconnect/shared/config/master.key"
 scp "$PROJECT_ROOT/config/credentials/production.key" \
@@ -128,17 +160,41 @@ scp "$PROJECT_ROOT/.env.production" \
 echo "  done."
 
 # ── Step 5: nginx ─────────────────────────────────────────────────────────────
-step "5/8  nginx"
+step "5/9  nginx"
 
-# Pipe template with domain substituted directly into place on the server
-< "$PROJECT_ROOT/lib/capistrano/templates/careconnect-nginx.conf" \
-  sed "s/YOUR_DOMAIN/$DOMAIN/g" | \
-  ssh "$SERVER" 'sudo tee /etc/nginx/sites-available/careconnect > /dev/null'
+remote <<ENDSSH
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+sudo apt-get install -y -qq nginx
+ENDSSH
+
+# Minimal HTTP-only config: passes nginx -t without letsencrypt files.
+# Uses a dedicated /var/www/certbot root for ACME challenges so Puma
+# does not need to be running during certificate issuance or renewal.
+# The full SSL template replaces this at the end of step 6.
+cat <<CONF | sed "s/YOUR_DOMAIN/$DOMAIN/g" | ssh "$SERVER" 'sudo tee /etc/nginx/sites-available/careconnect > /dev/null'
+server {
+    listen 80;
+    server_name YOUR_DOMAIN;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_redirect off;
+    }
+}
+CONF
 
 remote <<'ENDSSH'
 set -euo pipefail
-sudo apt-get install -y nginx -qq
-
+sudo mkdir -p /var/www/certbot
 if [ ! -L /etc/nginx/sites-enabled/careconnect ]; then
   sudo ln -s /etc/nginx/sites-available/careconnect /etc/nginx/sites-enabled/careconnect
 fi
@@ -149,24 +205,44 @@ echo "  done."
 ENDSSH
 
 # ── Step 6: Let's Encrypt SSL ─────────────────────────────────────────────────
-step "6/8  Let's Encrypt SSL"
-ssh "$SERVER" 'bash -s' -- "$DOMAIN" "$EMAIL" <<'ENDSSH'
+step "6/9  Let's Encrypt SSL"
+
+CERT_EXISTS=$(ssh "$SERVER" "test -f /etc/letsencrypt/live/$DOMAIN/fullchain.pem && echo yes || echo no")
+
+if [ "$CERT_EXISTS" = "yes" ]; then
+  echo "  certificate already exists, skipping issuance."
+else
+  ssh "$SERVER" 'bash -s' -- "$DOMAIN" "$EMAIL" <<'ENDSSH'
 set -euo pipefail
 DOMAIN="$1"
 EMAIL="$2"
+export DEBIAN_FRONTEND=noninteractive
 
-sudo apt-get install -y certbot python3-certbot-nginx -qq
-sudo certbot --nginx \
+sudo apt-get install -y -qq certbot
+sudo certbot certonly \
+  --webroot \
+  --webroot-path /var/www/certbot \
   --non-interactive \
   --agree-tos \
   --email "$EMAIL" \
   -d "$DOMAIN"
-sudo certbot renew --dry-run --quiet
+ENDSSH
+fi
+
+# Replace with the optimized SSL template now that cert files exist
+< "$PROJECT_ROOT/lib/capistrano/templates/careconnect-nginx.conf" \
+  sed "s/YOUR_DOMAIN/$DOMAIN/g" | \
+  ssh "$SERVER" 'sudo tee /etc/nginx/sites-available/careconnect > /dev/null'
+
+remote <<'ENDSSH'
+set -euo pipefail
+sudo nginx -t
+sudo systemctl reload nginx
 echo "  done."
 ENDSSH
 
 # ── Step 7: systemd services ──────────────────────────────────────────────────
-step "7/8  systemd services"
+step "7/9  systemd services"
 scp "$PROJECT_ROOT/lib/capistrano/templates/careconnect-web.service" \
     "$SERVER:/tmp/careconnect-web.service"
 scp "$PROJECT_ROOT/lib/capistrano/templates/careconnect-job.service" \
@@ -182,13 +258,17 @@ echo "  done."
 ENDSSH
 
 # ── Step 8: sudoers ───────────────────────────────────────────────────────────
-step "8/8  sudoers"
+step "8/9  sudoers"
 remote <<'ENDSSH'
 set -euo pipefail
+# Write to a temp file first so we can validate before the restricted entry
+# takes effect. sudo install is one atomic call that copies + sets permissions
+# — all sudo operations happen while NOPASSWD: ALL is still in force.
 printf 'deploy ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart careconnect-web, /usr/bin/systemctl restart careconnect-job\n' \
-  | sudo tee /etc/sudoers.d/careconnect > /dev/null
-sudo chmod 440 /etc/sudoers.d/careconnect
-sudo visudo -c -f /etc/sudoers.d/careconnect
+  > /tmp/careconnect.sudoers
+sudo visudo -c -f /tmp/careconnect.sudoers
+sudo install -o root -g root -m 440 /tmp/careconnect.sudoers /etc/sudoers.d/careconnect
+rm /tmp/careconnect.sudoers
 echo "  done."
 ENDSSH
 

@@ -30,11 +30,18 @@ The steps the script performs, for reference:
 
 ### 1. Install RVM + Ruby (as `deploy` user)
 
+> No pre-built binary exists for ubuntu/26.04, so Ruby is compiled from source. Install build dependencies first so RVM doesn't need to sudo apt-get during compilation.
+
 ```bash
 ssh deploy@careconnect-sg-cpx32-1
+
+# Install build dependencies (passwordless sudo set up by init.bash)
+sudo apt-get install -y build-essential libssl-dev libreadline-dev zlib1g-dev libffi-dev libyaml-dev
+
 gpg --keyserver keyserver.ubuntu.com --recv-keys 409B6B1796C275462A1703113804BB82D39DC0E3 7D2BAF1CF37B13E2069D6956105BD0E739499BDB
 \curl -sSL https://get.rvm.io | bash -s stable
 source ~/.rvm/scripts/rvm
+rvm autolibs disable  # deps already installed above
 rvm install ruby-3.3.7
 rvm use ruby-3.3.7 --default
 gem install bundler --no-document
@@ -91,17 +98,19 @@ sudo nginx -t && sudo systemctl reload nginx
 
 > Requires the domain's DNS A record to point to this server before running certbot.
 
+Uses `--webroot` so Puma doesn't need to be running during certificate issuance or renewal. nginx serves the ACME challenge files from `/var/www/certbot` directly.
+
 ```bash
-sudo apt install certbot python3-certbot-nginx
+sudo apt install certbot
 
-# Replace yourdomain.com with the real domain (must match server_name in the nginx config)
-sudo certbot --nginx -d yourdomain.com
+sudo certbot certonly \
+  --webroot \
+  --webroot-path /var/www/certbot \
+  --non-interactive \
+  --agree-tos \
+  --email you@example.com \
+  -d yourdomain.com
 ```
-
-Certbot will:
-- Obtain a certificate from Let's Encrypt
-- Automatically update the nginx config to add HTTPS and redirect HTTP → HTTPS
-- Install a cron job / systemd timer for auto-renewal
 
 Verify auto-renewal works:
 
