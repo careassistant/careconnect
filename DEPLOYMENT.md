@@ -14,7 +14,19 @@ BRANCH=my-branch cap production deploy
 
 ## First-time server setup
 
-Run these steps once on a fresh server before the first deploy.
+Run the setup script from your local machine. It handles all steps below automatically:
+
+```bash
+bin/server-init careconnect.example.com
+# or with explicit server:
+bin/server-init deploy@careconnect-sg-cpx32-1 careconnect.example.com admin@example.com
+```
+
+Requires `config/master.key`, `config/credentials/production.key`, and `.env.production` to exist locally before running.
+
+---
+
+The steps the script performs, for reference:
 
 ### 1. Install RVM + Ruby (as `deploy` user)
 
@@ -64,16 +76,40 @@ Then on the server:
 
 ```bash
 sudo apt install nginx
-# Edit server_name to match your actual domain before enabling:
-# nano ~/careconnect-nginx.conf
+
+# Replace YOUR_DOMAIN with the real domain in the config before enabling:
+sed -i 's/YOUR_DOMAIN/yourdomain.com/g' ~/careconnect-nginx.conf
+
 sudo cp ~/careconnect-nginx.conf /etc/nginx/sites-available/careconnect
 sudo ln -s /etc/nginx/sites-available/careconnect /etc/nginx/sites-enabled/careconnect
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-> The template has `server_name careconnect-sg-cpx32-1`. Replace it with the real public domain before enabling, especially if you plan to add HTTPS via Let's Encrypt.
+> The template is pre-configured for HTTPS (port 443 + HTTP→HTTPS redirect). The SSL cert paths will be populated automatically when you run `certbot --nginx` in step 6.
 
-### 6. Install systemd services
+### 6. Set up SSL with Let's Encrypt
+
+> Requires the domain's DNS A record to point to this server before running certbot.
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+
+# Replace yourdomain.com with the real domain (must match server_name in the nginx config)
+sudo certbot --nginx -d yourdomain.com
+```
+
+Certbot will:
+- Obtain a certificate from Let's Encrypt
+- Automatically update the nginx config to add HTTPS and redirect HTTP → HTTPS
+- Install a cron job / systemd timer for auto-renewal
+
+Verify auto-renewal works:
+
+```bash
+sudo certbot renew --dry-run
+```
+
+### 7. Install systemd services
 
 ```bash
 sudo cp ~/careconnect/current/lib/capistrano/templates/careconnect-web.service /etc/systemd/system/
@@ -82,7 +118,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable careconnect-web careconnect-job
 ```
 
-### 7. Allow deploy user to restart services without a password
+### 8. Allow deploy user to restart services without a password
 
 Create `/etc/sudoers.d/careconnect`:
 
@@ -90,7 +126,7 @@ Create `/etc/sudoers.d/careconnect`:
 deploy ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart careconnect-web, /usr/bin/systemctl restart careconnect-job
 ```
 
-### 8. Run the first deploy
+### 9. Run the first deploy
 
 From your local machine:
 
