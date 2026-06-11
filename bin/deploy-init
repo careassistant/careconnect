@@ -2,8 +2,8 @@
 # First-time production server setup.
 #
 # Usage:
-#   bin/server-init DOMAIN [EMAIL]
-#   bin/server-init SERVER DOMAIN [EMAIL]
+#   bin/deploy-init DOMAIN [EMAIL]
+#   bin/deploy-init SERVER DOMAIN [EMAIL]
 #
 # If the first argument contains '@' it is treated as SERVER.
 # Otherwise SERVER defaults to deploy@careconnect-sg-cpx32-1.
@@ -12,8 +12,8 @@
 # EMAIL   Contact email for Let's Encrypt certificate (default: git config user.email)
 #
 # Examples:
-#   bin/server-init careconnect.example.com
-#   bin/server-init deploy@careconnect-sg-cpx32-1 careconnect.example.com admin@example.com
+#   bin/deploy-init careconnect.example.com
+#   bin/deploy-init deploy@careconnect-sg-cpx32-1 careconnect.example.com admin@example.com
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -32,7 +32,7 @@ fi
 if [ -z "$DOMAIN" ]; then
   echo "Error: DOMAIN is required."
   echo ""
-  echo "Usage: bin/server-init [SERVER] DOMAIN [EMAIL]"
+  echo "Usage: bin/deploy-init [SERVER] DOMAIN [EMAIL]"
   echo "  SERVER  SSH target (default: deploy@careconnect-sg-cpx32-1)"
   echo "  DOMAIN  Public domain, e.g. careconnect.example.com"
   echo "  EMAIL   Let's Encrypt contact email (default: git config user.email)"

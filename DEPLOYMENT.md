@@ -17,9 +17,9 @@ BRANCH=my-branch cap production deploy
 Run the setup script from your local machine. It handles all steps below automatically:
 
 ```bash
-bin/server-init careconnect.example.com
+bin/deploy-init careconnect.example.com
 # or with explicit server:
-bin/server-init deploy@careconnect-sg-cpx32-1 careconnect.example.com admin@example.com
+bin/deploy-init deploy@careconnect-sg-cpx32-1 careconnect.example.com admin@example.com
 ```
 
 Requires `config/master.key`, `config/credentials/production.key`, and `.env.production` to exist locally before running.
