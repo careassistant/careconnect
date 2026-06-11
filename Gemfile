@@ -16,6 +16,7 @@ gem "chronic"
 gem "countries", require: "countries/global"
 gem "csv"
 gem "devise"
+gem "dotenv"
 gem "dry-container"
 gem "dry-initializer"
 gem "dry-matcher"
@@ -74,7 +75,6 @@ group :development, :test do
   gem "brakeman", require: false
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   # gem "debug", require: false, group: :development, platforms: :mri
-  gem "dotenv", ">= 3.0"
   gem "factory_bot_rails"
   gem "faker"
   # gem "i18n-debug"
