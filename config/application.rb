@@ -66,7 +66,13 @@ module CareConnect
       # Eagerly require the namespace module so the constant exists before
       # push_dir references it. Trade-off: edits to this file require a
       # server restart to take effect.
-      require module_file if File.exist?(module_file)
+      if File.exist?(module_file)
+        require module_file
+        # app/domains/ is a Rails autoload root, so Zeitwerk would interpret
+        # assistant/assistant.rb as Assistant::Assistant (nested constant).
+        # Ignore it — the file is already loaded via require above.
+        Rails.autoloaders.main.ignore(module_file)
+      end
 
       namespace_const = domain_name.camelize.safe_constantize
       next unless namespace_const
