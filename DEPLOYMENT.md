@@ -17,9 +17,9 @@ BRANCH=my-branch cap production deploy
 Run the setup script from your local machine. It handles all steps automatically:
 
 ```bash
-bin/deploy-init careconnect.example.com
+bin/deploy-init assistantai.care
 # or with explicit server:
-bin/deploy-init deploy@careconnect-sg-cpx32-1 careconnect.example.com admin@example.com
+bin/deploy-init deploy@careconnect-sg-cpx32-1 assistantai.care jibes-spate-4a@icloud.com
 ```
 
 **Prerequisites** — must exist locally before running:
