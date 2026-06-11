@@ -42,6 +42,23 @@ sudo -u postgres psql -c "CREATE DATABASE care_connect;"
 sudo -u postgres psql <<SQL
 CREATE USER careapp WITH PASSWORD '$PGPASSWORD' CREATEDB;
 GRANT ALL PRIVILEGES ON DATABASE care_connect TO careapp;
+\c care_connect
+-- Grant on all existing schemas (covers public + any pre-created schemas)
+DO \$\$
+DECLARE s text;
+BEGIN
+  FOR s IN SELECT nspname FROM pg_namespace
+           WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema'
+  LOOP
+    EXECUTE 'GRANT ALL ON SCHEMA ' || quote_ident(s) || ' TO careapp';
+    EXECUTE 'GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA ' || quote_ident(s) || ' TO careapp';
+    EXECUTE 'GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA ' || quote_ident(s) || ' TO careapp';
+  END LOOP;
+END \$\$;
+-- Future schemas/tables/sequences created by postgres are also accessible
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT ALL ON SCHEMAS TO careapp;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT ALL ON TABLES TO careapp;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT ALL ON SEQUENCES TO careapp;
 SQL
 
 # Create extensions inside care_connect as postgres (superuser required).
