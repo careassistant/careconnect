@@ -75,7 +75,7 @@ HOST="${SERVER#*@}"
 ROOT_SERVER="root@${HOST}"
 
 # ── Step 0: Grant deploy passwordless sudo ────────────────────────────────────
-step "0/9  Grant deploy passwordless sudo (as root)"
+step "0/10  Grant deploy passwordless sudo (as root)"
 # Check if already granted to avoid prompting for root SSH unnecessarily
 if ! ssh "$SERVER" 'sudo -n true' 2>/dev/null; then
   echo "  deploy lacks passwordless sudo — granting via root SSH..."
@@ -91,7 +91,7 @@ else
 fi
 
 # ── Step 1: RVM + Ruby 3.3.7 ─────────────────────────────────────────────────
-step "1/9  RVM + Ruby 3.3.7"
+step "1/10  RVM + Ruby 3.3.7"
 remote <<ENDSSH
 set -eo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -127,8 +127,30 @@ echo "  ruby: \$(ruby --version)"
 echo "  bundler: \$(bundler --version)"
 ENDSSH
 
-# ── Step 2: pnpm ──────────────────────────────────────────────────────────────
-step "2/9  pnpm"
+# ── Step 2: GitHub access (HTTPS + PAT) ──────────────────────────────────────
+step "2/10  GitHub access"
+echo "  Create a GitHub PAT with 'repo' read scope:"
+echo "  https://github.com/settings/tokens/new?scopes=repo&description=careconnect-deploy"
+echo ""
+printf "  GitHub Personal Access Token: " && read -r -s GITHUB_PAT && echo ""
+[ -n "$GITHUB_PAT" ] || { echo "Token required."; exit 1; }
+
+ssh "$SERVER" 'bash -s' -- "$GITHUB_PAT" <<'ENDSSH'
+set -euo pipefail
+PAT="$1"
+
+git config --global credential.helper store
+printf 'https://x-access-token:%s@github.com\n' "$PAT" > "$HOME/.git-credentials"
+chmod 600 "$HOME/.git-credentials"
+
+# Verify access
+git ls-remote https://github.com/careassistant/careconnect.git HEAD > /dev/null 2>&1 \
+  && echo "  GitHub access confirmed." \
+  || { echo "  ERROR: could not access repo — check the PAT has repo read scope."; exit 1; }
+ENDSSH
+
+# ── Step 3: pnpm ──────────────────────────────────────────────────────────────
+step "3/10  pnpm"
 remote <<'ENDSSH'
 set -euo pipefail
 
@@ -141,7 +163,7 @@ echo "  pnpm: $("$HOME/.local/share/pnpm/pnpm" --version)"
 ENDSSH
 
 # ── Step 3: Shared directory structure ───────────────────────────────────────
-step "3/9  Shared directories"
+step "4/10  Shared directories"
 remote <<'ENDSSH'
 set -euo pipefail
 mkdir -p /home/deploy/careconnect/shared/{log,tmp/pids,tmp/cache,tmp/sockets,public/uploads,storage,public/vite}
@@ -150,7 +172,7 @@ echo "  done."
 ENDSSH
 
 # ── Step 4: Upload secrets ────────────────────────────────────────────────────
-step "4/9  Upload secrets"
+step "5/10  Upload secrets"
 scp "$PROJECT_ROOT/config/master.key" \
     "$SERVER:/home/deploy/careconnect/shared/config/master.key"
 scp "$PROJECT_ROOT/config/credentials/production.key" \
@@ -160,7 +182,7 @@ scp "$PROJECT_ROOT/.env.production" \
 echo "  done."
 
 # ── Step 5: nginx ─────────────────────────────────────────────────────────────
-step "5/9  nginx"
+step "6/10  nginx"
 
 remote <<ENDSSH
 set -euo pipefail
@@ -200,7 +222,7 @@ echo "  done."
 ENDSSH
 
 # ── Step 6: Let's Encrypt SSL ─────────────────────────────────────────────────
-step "6/9  Let's Encrypt SSL"
+step "7/10  Let's Encrypt SSL"
 
 CERT_EXISTS=$(ssh "$SERVER" "test -f /etc/letsencrypt/live/$DOMAIN/fullchain.pem && echo yes || echo no")
 
@@ -237,7 +259,7 @@ echo "  done."
 ENDSSH
 
 # ── Step 7: systemd services ──────────────────────────────────────────────────
-step "7/9  systemd services"
+step "8/10  systemd services"
 scp "$PROJECT_ROOT/lib/capistrano/templates/careconnect-web.service" \
     "$SERVER:/tmp/careconnect-web.service"
 scp "$PROJECT_ROOT/lib/capistrano/templates/careconnect-job.service" \
@@ -253,7 +275,7 @@ echo "  done."
 ENDSSH
 
 # ── Step 8: sudoers ───────────────────────────────────────────────────────────
-step "8/9  sudoers"
+step "9/10  sudoers"
 remote <<'ENDSSH'
 set -euo pipefail
 # Write to a temp file first so we can validate before the restricted entry

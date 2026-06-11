@@ -3,7 +3,7 @@
 lock "~> 3.19"
 
 set :application, "careconnect"
-set :repo_url, "git@github.com:careassistant/careconnect.git"
+set :repo_url, "https://github.com/careassistant/careconnect.git"
 set :branch, ENV.fetch("BRANCH", "master")
 set :deploy_to, "/home/deploy/careconnect"
 set :keep_releases, 5
