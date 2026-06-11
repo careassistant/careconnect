@@ -18,9 +18,6 @@
 # end
 
 ActiveSupport::Inflector.inflections(:en) do |inflect|
-  # WARN: has some issues https://github.com/rails/rails/issues/40068#issuecomment-681077785
-  # inflect.acronym "ID"
-
   inflect.acronym "MSISDN"
   inflect.acronym "URL"
   inflect.acronym "GQL"
@@ -30,7 +27,12 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym "AI"
   inflect.acronym "LLM"
   inflect.acronym "SPA"
-  inflect.acronym "ID"
   inflect.acronym "API"
   inflect.uncountable %w[home]
 end
+
+# "ID" cannot be a global acronym — it breaks ActionMailbox::InboundEmail::MessageId
+# (and any other gem that uses mixed-case Id). Map only the app files that need it.
+Rails.autoloaders.main.inflector.inflect(
+  "hash_id" => "HashID"
+)
