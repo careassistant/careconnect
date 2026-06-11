@@ -93,16 +93,16 @@ module ToStringAttributes
         ).to_json
       end
 
-      define_method :"to_string_toon_#{name}" do |**kwargs|
-        to_string_hash(
-          *Array(attributes),
-          locale_prefix: name,
-          root_name: model_name.element,
-          locale: false,
-          compact: false,
-          **kwargs
-        ).to_toon
-      end
+      # define_method :"to_string_toon_#{name}" do |**kwargs|
+      #   to_string_hash(
+      #     *Array(attributes),
+      #     locale_prefix: name,
+      #     root_name: model_name.element,
+      #     locale: false,
+      #     compact: false,
+      #     **kwargs
+      #   ).to_toon
+      # end
     end
   end
 end

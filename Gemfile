@@ -16,6 +16,7 @@ gem "chronic"
 gem "countries", require: "countries/global"
 gem "csv"
 gem "devise"
+gem "dotenv"
 gem "dry-container"
 gem "dry-initializer"
 gem "dry-matcher"
@@ -35,7 +36,6 @@ gem "i18n-js"
 gem "importmap-rails"
 gem "informers" # "transformers-rb"
 gem "jbuilder"
-gem "kamal", require: false
 gem 'money-rails'
 gem "multi_range"
 gem "nameable"
@@ -66,7 +66,6 @@ gem "sentry-rails"
 gem "slim-rails"
 gem "vite_rails"
 gem "tailwindcss-rails"
-gem "thruster", require: false
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
 gem "tzinfo-data", platforms: %i[windows jruby]
 gem "working_hours"
@@ -76,7 +75,6 @@ group :development, :test do
   gem "brakeman", require: false
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   # gem "debug", require: false, group: :development, platforms: :mri
-  gem "dotenv", ">= 3.0"
   gem "factory_bot_rails"
   gem "faker"
   # gem "i18n-debug"
@@ -104,6 +102,10 @@ group :development do
   gem "rubocop-rails", require: false
   gem "web-console"
   gem "listen"
+  gem "capistrano", "~> 3.19", require: false
+  gem "capistrano-rails", "~> 1.6", require: false
+  gem "capistrano-rvm", "~> 0.1", require: false
+  gem "capistrano-bundler", "~> 2.1", require: false
 end
 
 group :test do
@@ -118,4 +120,4 @@ group :test do
   gem "webmock"
 end
 
-gem "ruby-toon", git: "https://github.com/anilyanduri/toon", branch: "main", require: 'toon'
+# gem "ruby-toon", git: "https://github.com/anilyanduri/toon", branch: "main", require: 'toon'

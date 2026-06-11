@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1
+# check=error=true;skip=FromPlatformFlagConstDisallowed
+# docker build -t careconnect/libpostal -f Dockerfile.libpostal .
+FROM --platform=linux/amd64 ruby:3.3.7-slim
+
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      git cmake build-essential pkg-config \
+      autoconf automake libtool libomp-dev curl && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+RUN git clone --depth=1 https://github.com/openvenues/libpostal /opt/libpostal && \
+    cd /opt/libpostal && \
+    ./bootstrap.sh && \
+    ./configure --datadir=/usr/share/libpostal --disable-sse2 && \
+    make -j1 && \
+    make install-exec && \
+    make install-data-am && \
+    ldconfig

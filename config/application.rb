@@ -32,7 +32,7 @@ module CareConnect
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[templates assets tasks])
+    config.autoload_lib(ignore: %w[templates assets tasks middleware deprecated capistrano])
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -66,7 +66,13 @@ module CareConnect
       # Eagerly require the namespace module so the constant exists before
       # push_dir references it. Trade-off: edits to this file require a
       # server restart to take effect.
-      require module_file if File.exist?(module_file)
+      if File.exist?(module_file)
+        require module_file
+        # app/domains/ is a Rails autoload root, so Zeitwerk would interpret
+        # assistant/assistant.rb as Assistant::Assistant (nested constant).
+        # Ignore it — the file is already loaded via require above.
+        Rails.autoloaders.main.ignore(module_file)
+      end
 
       namespace_const = domain_name.camelize.safe_constantize
       next unless namespace_const

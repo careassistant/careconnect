@@ -21,7 +21,7 @@ Rails.application.configure do
   config.public_file_server.headers = {"cache-control" => "public, max-age=#{1.year.to_i}"}
 
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
-  config.asset_host = "https://cdn.helloassistant.care"
+  # config.asset_host = "https://cdn.helloassistant.care"
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
@@ -55,7 +55,6 @@ Rails.application.configure do
 
   config.cache_store = :redis_cache_store, { url: ENV.fetch("REDIS_URL"), expires_in: 90.minutes }
 
-
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options   = {host: "helloassistant.care"}
   config.action_mailer.raise_delivery_errors = false # WARN: we don't deliver email on production
@@ -85,7 +84,7 @@ Rails.application.configure do
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 
   config.active_job.queue_adapter = :good_job
-  config.good_job.execution_mode  = :async # :external
+  config.good_job.execution_mode  = :external
 
   # NOTE: semantic logging config
   config.semantic_logger.backtrace_level         = :error

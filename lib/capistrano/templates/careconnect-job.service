@@ -1,0 +1,15 @@
+[Unit]
+Description=CareConnect Job (GoodJob)
+After=network.target postgresql.service careconnect-web.service
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/home/deploy/careconnect/current
+ExecStart=/home/deploy/.rvm/bin/rvm ruby-3.3.7 do bundle exec good_job start
+Restart=always
+RestartSec=5
+EnvironmentFile=/home/deploy/careconnect/shared/.env.production
+
+[Install]
+WantedBy=multi-user.target

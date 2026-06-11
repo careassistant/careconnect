@@ -1,59 +1,255 @@
 # Deployment
 
+> [!IMPORTANT]
+> Server: `deploy@careconnect-sg-cpx32-1`
+
+## Deploying
+
+```bash
+cap production deploy
+
+# Deploy a specific branch:
+BRANCH=my-branch cap production deploy
+```
+
+## First-time server setup
+
+Run the setup script from your local machine. It handles all steps automatically:
+
+```bash
+bin/deploy-init assistantai.care
+# or with explicit server:
+bin/deploy-init deploy@careconnect-sg-cpx32-1 assistantai.care jibes-spate-4a@icloud.com
+```
+
+**Prerequisites** — must exist locally before running:
+- `config/master.key`
+- `config/credentials/production.key`
+- `.env.production`
+
+The script will prompt for a GitHub Personal Access Token (repo read scope) during step 2.
+
+---
+
+The steps the script performs, for reference:
+
+### 0. Grant `deploy` passwordless sudo (as root)
+
+The script SSHes as `root` to write `/etc/sudoers.d/careconnect` with `NOPASSWD: ALL`. This is replaced with a restricted entry in step 9. Skipped if `deploy` already has passwordless sudo.
+
+### 1. RVM + Ruby 3.3.7 (as `deploy` user)
+
+No pre-built binary exists for ubuntu/26.04, so Ruby is compiled from source. Build dependencies are pre-installed so RVM doesn't need to run its own `sudo apt-get` during compilation.
+
+```bash
+sudo apt-get install -y build-essential libssl-dev libreadline-dev zlib1g-dev libffi-dev libyaml-dev
+gpg --keyserver keyserver.ubuntu.com --recv-keys 409B6B1796C275462A1703113804BB82D39DC0E3 7D2BAF1CF37B13E2069D6956105BD0E739499BDB
+\curl -sSL https://get.rvm.io | bash -s stable
+source ~/.rvm/scripts/rvm
+rvm autolibs disable
+rvm install ruby-3.3.7
+rvm use ruby-3.3.7 --default
+gem install bundler --no-document
+```
+
+### 2. GitHub access (HTTPS + PAT)
+
+Stores a GitHub Personal Access Token in `~/.git-credentials` so Capistrano can clone the repo over HTTPS. The script prompts for the token and verifies access before continuing.
+
+Create a PAT at: https://github.com/settings/tokens/new?scopes=repo&description=careconnect-deploy
+
+### 3. pnpm
+
+```bash
+curl -fsSL https://get.pnpm.io/install.sh | sh -
+```
+
+`config/deploy.rb` adds `~/.local/share/pnpm` to `PATH` in `:default_env` so Capistrano SSH sessions (non-interactive, won't source `~/.bashrc`) can find pnpm.
+
+### 4. Shared directory structure
+
+```bash
+mkdir -p /home/deploy/careconnect/shared/{log,tmp/pids,tmp/cache,tmp/sockets,public/uploads,storage,public/vite}
+mkdir -p /home/deploy/careconnect/shared/config/credentials
+```
+
+### 5. Upload secrets
+
+```bash
+# From your local machine:
+scp config/master.key            deploy@careconnect-sg-cpx32-1:/home/deploy/careconnect/shared/config/master.key
+scp config/credentials/production.key deploy@careconnect-sg-cpx32-1:/home/deploy/careconnect/shared/config/credentials/production.key
+scp .env.production              deploy@careconnect-sg-cpx32-1:/home/deploy/careconnect/shared/.env.production
+```
+
+### 6. nginx
+
+Installs nginx, writes a minimal HTTP-only config (no SSL references) so `nginx -t` passes before the cert exists, then symlinks and reloads.
+
+```bash
+sudo apt install -y nginx
+sudo mkdir -p /var/www/certbot
+# minimal config written to /etc/nginx/sites-available/careconnect
+sudo ln -s /etc/nginx/sites-available/careconnect /etc/nginx/sites-enabled/careconnect
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+After certbot succeeds (step 7), the script replaces the config with the full SSL template from `lib/capistrano/templates/careconnect-nginx.conf`.
+
+> **Hetzner Load Balancer:** The template uses `proxy_protocol` on ports 80 and 443. Replace `YOUR_LB_IP` in the template with the LB's private network IP before running the script (or edit `/etc/nginx/sites-available/careconnect` on the server after).
+
+### 7. Let's Encrypt SSL
+
+Requires the domain's DNS A record to point to this server before running. Uses `--webroot` so Puma does not need to be running during certificate issuance or renewal — nginx serves ACME challenge files from `/var/www/certbot` directly.
+
+```bash
+sudo apt install -y certbot
+sudo certbot certonly \
+  --webroot \
+  --webroot-path /var/www/certbot \
+  --non-interactive \
+  --agree-tos \
+  --email you@example.com \
+  -d yourdomain.com
+```
+
+Skipped if a valid cert already exists. After issuance the full SSL nginx config is written and nginx is reloaded.
+
+Verify auto-renewal:
+
+```bash
+sudo certbot renew --dry-run
+```
+
+### 8. systemd services
+
+```bash
+sudo cp /tmp/careconnect-web.service /etc/systemd/system/careconnect-web.service
+sudo cp /tmp/careconnect-job.service /etc/systemd/system/careconnect-job.service
+sudo systemctl daemon-reload
+sudo systemctl enable careconnect-web careconnect-job
+```
+
+### 9. sudoers (restricted)
+
+Replaces the `NOPASSWD: ALL` entry from step 0 with a minimal entry that only allows restarting the two app services:
+
+```
+deploy ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart careconnect-web, /usr/bin/systemctl restart careconnect-job
+```
+
+### 10. Run the first deploy
+
+From your local machine:
+
+```bash
+cap production deploy
+```
+
+Then start services for the first time:
+
+```bash
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl start careconnect-web careconnect-job"
+```
+
+## Operations
+
+### Service control
+
+```bash
+# Status
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl status careconnect-web careconnect-job"
+
+# Restart
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl restart careconnect-web"
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl restart careconnect-job"
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl restart careconnect-web careconnect-job"
+
+# Stop / Start
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl stop careconnect-web careconnect-job"
+ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl start careconnect-web careconnect-job"
+```
+
+Or via Capistrano (restarts both after every deploy automatically):
+
+```bash
+cap production systemd:restart_web
+cap production systemd:restart_job
+```
+
+### Logs
+
+```bash
+# Rails app log (tailed)
+ssh deploy@careconnect-sg-cpx32-1 "tail -f /home/deploy/careconnect/current/log/production.log"
+
+# Puma web process (systemd journal)
+ssh deploy@careconnect-sg-cpx32-1 "sudo journalctl -u careconnect-web -f"
+ssh deploy@careconnect-sg-cpx32-1 "sudo journalctl -u careconnect-web -n 100"
+
+# GoodJob worker process (systemd journal)
+ssh deploy@careconnect-sg-cpx32-1 "sudo journalctl -u careconnect-job -f"
+ssh deploy@careconnect-sg-cpx32-1 "sudo journalctl -u careconnect-job -n 100"
+
+# nginx access + error logs
+ssh deploy@careconnect-sg-cpx32-1 "sudo journalctl -u nginx -f"
+ssh deploy@careconnect-sg-cpx32-1 "sudo tail -f /var/log/nginx/error.log"
+
+# All services together (last 50 lines each)
+ssh deploy@careconnect-sg-cpx32-1 "sudo journalctl -u careconnect-web -u careconnect-job -u nginx -n 50"
+```
+
+### Rails console
+
+```bash
+ssh deploy@careconnect-sg-cpx32-1
+cd /home/deploy/careconnect/current
+~/.rvm/bin/rvm ruby-3.3.7 do bundle exec rails console -e production
+```
+
+### Database console
+
+```bash
+ssh deploy@careconnect-sg-cpx32-1
+cd /home/deploy/careconnect/current
+~/.rvm/bin/rvm ruby-3.3.7 do bundle exec rails dbconsole -e production
+```
+
+### Run a one-off rake task
+
+```bash
+ssh deploy@careconnect-sg-cpx32-1
+cd /home/deploy/careconnect/current
+~/.rvm/bin/rvm ruby-3.3.7 do bundle exec rake <task> RAILS_ENV=production
+```
+
+### Check GoodJob queue
+
+```bash
+ssh deploy@careconnect-sg-cpx32-1 "psql \$DATABASE_URL -c \"SELECT queue_name, count(*) FROM good_jobs WHERE finished_at IS NULL GROUP BY queue_name;\""
+```
+
+## Rollback
+
+```bash
+cap production deploy:rollback
+```
+
 ## Environment variables
 
-These environment variables affect how the app functions when deployed in production.
+Set these in `/home/deploy/careconnect/shared/.env.production` on the server:
 
-- `BASIC_AUTH_USERNAME` - If this and `BASIC_AUTH_PASSWORD` are present, visitors must use these credentials to access the app
-- `BASIC_AUTH_PASSWORD`
-- `RAILS_DISABLE_SSL` - Disable HSTS and secure cookies
-- `RAILS_ENV` **REQUIRED** - "production" or "staging"
-- `RAILS_MAX_THREADS` - Number of threads per Puma process (default: 3)
-- `SECRET_KEY_BASE` **REQUIRED** - Unique, secret key used to encrypt and sign cookies and other sensitive data
-- `WEB_CONCURRENCY` - Number of Puma processes (default: 1)
-
-# Hetzner
-
-ssh root@46.225.231.115
-
-python3-pip install huggingface_hub
-
-Use `pipx` — it handles the venv automatically:
-
-```bash
-apt install pipx
-pipx install huggingface_hub
-pipx ensurepath
-source ~/.bashrc
-```
-
-Then use it:
-
-```bash
-huggingface-cli list-files Qwen/Qwen2.5-7B-Instruct-GGUF
-```
-
-Or if you just want to download without installing anything, use `wget` with the correct filename after checking the repo via browser, or use `curl` with the `--location` flag to follow redirects:
-
-```bash
-curl -L -O "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/main/FILENAME.gguf"
-```
-
-```bash
-~/.local/bin/hf download Qwen/Qwen2.5-7B-Instruct-GGUF \
-  --include "qwen2.5-7b-instruct-q4_k_m*" \
-  --local-dir /opt/models
-```
-
-
-# -----------------------------------------------
-# 4. QUICK BENCHMARK
-# -----------------------------------------------
-```bash
-echo "[4/6] Running quick benchmark..."
-/opt/llama.cpp/build/bin/llama-bench \
-  -m /opt/models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf \
-  -p 512 \
-  -n 128 \
-  -t $(nproc)
-```
+| Variable | Required | Notes |
+|----------|----------|-------|
+| `RAILS_ENV` | ✓ | `production` |
+| `SECRET_KEY_BASE` | ✓ | Run `bundle exec rails secret` to generate |
+| `DATABASE_URL` | ✓ | `postgres://user:pass@localhost/care_connect` |
+| `RAILS_MASTER_KEY` | ✓ | Contents of `config/master.key` |
+| `MISTRAL_API_KEY` | ✓ | |
+| `DEEPSEEK_API_KEY` | ✓ | |
+| `REDIS_URL` | ✓ | `redis://localhost:6379/1` |
+| `RAILS_MAX_THREADS` | | Puma thread count (default: 3) |
+| `WEB_CONCURRENCY` | | Puma worker count (default: 1) |
+| `GOOD_JOB_MAX_THREADS` | | GoodJob thread count (default: 5) |
+| `RAILS_LOG_LEVEL` | | `debug` or `info` |
