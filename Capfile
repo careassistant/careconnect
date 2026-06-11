@@ -7,6 +7,7 @@ require "capistrano/bundler"
 require "capistrano/rails/assets"
 require "capistrano/rails/migrations"
 require "capistrano/rvm"
+require "capistrano/vite"
 
 install_plugin Capistrano::SCM::Git
 
