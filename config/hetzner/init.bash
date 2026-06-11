@@ -88,6 +88,18 @@ chown -R deploy:deploy /home/deploy/.ssh
 chmod 700 /home/deploy/.ssh
 chmod 600 /home/deploy/.ssh/authorized_keys
 
+# Allow nginx (www-data) to traverse the deploy home directory to serve
+# static assets. Execute-only: www-data can enter directories but not list them.
+# The deeper paths (careconnect/, current/, public/) are pre-created here so
+# the chmod takes effect now; Capistrano will populate them on first deploy.
+chmod o+x /home/deploy
+mkdir -p /home/deploy/careconnect/current/public
+chmod o+x /home/deploy/careconnect
+chmod o+x /home/deploy/careconnect/current
+chmod o+x /home/deploy/careconnect/current/public
+chown -R deploy:www-data /home/deploy/careconnect
+chmod -R 755 /home/deploy/careconnect/current/public
+
 # ── 9. NODE.JS + PNPM ───────────────────────────────────────────
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt-get install -y nodejs
