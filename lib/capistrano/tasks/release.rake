@@ -1,3 +1,5 @@
+require "shellwords"
+
 # Capistrano release versioning + GitHub publish
 #
 # master branch  → v{major}.{minor+1}           (full release)
@@ -13,13 +15,13 @@
 
 namespace :release do
   task :check_dependencies do
-    run_locally do
-      %w[git gh].each do |cmd|
-        unless capture("command -v #{cmd} > /dev/null 2>&1 && echo ok || echo missing").strip == "ok"
-          fatal "#{cmd} is required but not found in PATH. Aborting."
-          exit 1
-        end
+    %w[git gh].each do |cmd|
+      path = `which #{cmd} 2>/dev/null`.strip
+      if path.empty?
+        $stderr.puts "ERROR: #{cmd} is required but not found in PATH. Aborting."
+        exit 1
       end
+      set :"#{cmd}_bin", path
     end
   end
 
@@ -41,13 +43,16 @@ namespace :release do
         minor += 1
       end
 
-      base = "v#{major}.#{format('%02d', minor)}"
+      base    = "v#{major}.#{format('%02d', minor)}"
       branch  = fetch(:branch, "master").to_s
       version = if branch == "master"
         base
       else
-        safe = branch.gsub(/[^a-zA-Z0-9._-]/, "-")
-        "#{base}-rc-#{safe}"
+        safe     = branch.gsub(/[^a-zA-Z0-9._-]/, "-")
+        existing = `git tag -l "#{base}-rc*-#{safe}"`.strip.lines.map(&:strip).reject(&:empty?)
+        counters = existing.filter_map { |t| t[/#{Regexp.escape(base)}-rc(\d+)-#{Regexp.escape(safe)}$/, 1]&.to_i }
+        next_rc  = (counters.max || 0) + 1
+        "#{base}-rc#{next_rc}-#{safe}"
       end
 
       set :release_version, version
@@ -73,12 +78,13 @@ namespace :release do
         next
       end
 
-      execute :git, "tag", "-a", version, "-m", "Release #{version}"
+      message = capture(:git, "log", "-1", "--pretty=%B").strip.lines.first&.strip.to_s
+      execute "git tag -a #{Shellwords.escape(version)} -m #{Shellwords.escape(message)}"
       execute :git, "push", "origin", version
 
       flags = ["--title", version, "--generate-notes"]
       flags << "--prerelease" unless branch == "master"
-      execute :gh, "release", "create", version, *flags
+      execute fetch(:gh_bin), "release", "create", version, *flags
     end
   end
 end
