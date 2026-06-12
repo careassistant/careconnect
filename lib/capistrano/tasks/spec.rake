@@ -4,7 +4,7 @@ namespace :spec do
     run_locally do
       info "Running RSpec…"
       begin
-        execute "with-rvm bin/rspec --format progress"
+        execute "bundle exec rspec --format progress"
       rescue SSHKit::Command::Failed => e
         error "RSpec failed — aborting deployment."
         raise Capistrano::ValidationError, e.message
