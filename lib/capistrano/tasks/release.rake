@@ -25,16 +25,23 @@ namespace :release do
 
   task :compute_version do
     run_locally do
-      raw = capture(:git, "describe", "--tags", "--abbrev=0").strip rescue ""
+      raw = capture(:git, "tag", "--sort=-version:refname").strip.lines.first&.strip.to_s rescue ""
       if raw =~ /v?(\d+)\.(\d+)/
         major = $1.to_i
-        minor = $2.to_i + 1
+        minor = $2.to_i
       else
         major = 0
-        minor = 1
+        minor = 0
       end
 
-      base    = "v#{major}.#{minor}"
+      if minor >= 99
+        major += 1
+        minor  = 1
+      else
+        minor += 1
+      end
+
+      base = "v#{major}.#{format('%02d', minor)}"
       branch  = fetch(:branch, "master").to_s
       version = if branch == "master"
         base
