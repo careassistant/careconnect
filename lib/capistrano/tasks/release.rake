@@ -1,0 +1,82 @@
+# Capistrano release versioning + GitHub publish
+#
+# master branch  → v{major}.{minor+1}           (full release)
+# other branches → v{major}.{minor+1}-rc-{branch} (pre-release)
+#
+# Flow:
+#   1. release:compute_version  — before deploy starts, derive & store version
+#   2. release:write_env_local  — after code is updated, write .env.local to release dir
+#   3. release:publish          — after deploy finishes, tag git + create GitHub release
+#
+# NOTE: .env.local is loaded in production.rb via Dotenv.load(".env.local") so that
+# RELEASE_VERSION is available to the app (used in config/application.rb log_tags).
+
+namespace :release do
+  task :check_dependencies do
+    run_locally do
+      %w[git gh].each do |cmd|
+        unless capture("command -v #{cmd} > /dev/null 2>&1 && echo ok || echo missing").strip == "ok"
+          fatal "#{cmd} is required but not found in PATH. Aborting."
+          exit 1
+        end
+      end
+    end
+  end
+
+  task :compute_version do
+    run_locally do
+      raw = capture(:git, "describe", "--tags", "--abbrev=0").strip rescue ""
+      if raw =~ /v?(\d+)\.(\d+)/
+        major = $1.to_i
+        minor = $2.to_i + 1
+      else
+        major = 0
+        minor = 1
+      end
+
+      base    = "v#{major}.#{minor}"
+      branch  = fetch(:branch, "master").to_s
+      version = if branch == "master"
+        base
+      else
+        safe = branch.gsub(/[^a-zA-Z0-9._-]/, "-")
+        "#{base}-rc-#{safe}"
+      end
+
+      set :release_version, version
+      info "Release version: #{version}"
+    end
+  end
+
+  task :write_env_local do
+    version = fetch(:release_version)
+    on roles(:web) do
+      upload! StringIO.new("RELEASE_VERSION=#{version}\n"), "#{release_path}/.env.local"
+    end
+  end
+
+  task :publish do
+    run_locally do
+      version = fetch(:release_version)
+      branch  = fetch(:branch, "master").to_s
+
+      existing = capture(:git, "tag", "-l", version).strip
+      if existing == version
+        warn "Tag #{version} already exists — skipping publish."
+        next
+      end
+
+      execute :git, "tag", "-a", version, "-m", "Release #{version}"
+      execute :git, "push", "origin", version
+
+      flags = ["--title", version, "--generate-notes"]
+      flags << "--prerelease" unless branch == "master"
+      execute :gh, "release", "create", version, *flags
+    end
+  end
+end
+
+before "deploy:starting", "release:check_dependencies"
+before "deploy:starting", "release:compute_version"
+after  "deploy:updated",  "release:write_env_local"
+after  "deploy:finished", "release:publish"
