@@ -97,6 +97,22 @@ describe("filterCustomersByBookings", () => {
     expect(result.size).toBe(0);
   });
 
+  it("does not throw when a customer has null bookings", () => {
+    const result = filterCustomersByBookings(
+      new List([{ id: "4", name: "Dave", bookings: null }]),
+      "Upcoming",
+    );
+    expect(result.size).toBe(0);
+  });
+
+  it("does not throw when a customer has undefined bookings", () => {
+    const result = filterCustomersByBookings(
+      new List([{ id: "5", name: "Eve" }]),
+      "Upcoming",
+    );
+    expect(result.size).toBe(0);
+  });
+
   it("uses the default map function which produces 'name #Queue_ID' strings", () => {
     const result = filterCustomersByBookings(
       new List([

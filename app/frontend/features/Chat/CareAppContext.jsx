@@ -34,7 +34,7 @@ export function filterCustomersByBookings(
 ) {
   const statuses = Array.isArray(queue_status) ? queue_status : [queue_status];
   return customers.flatMap((customer) =>
-    customer.bookings
+    (customer.bookings ?? [])
       .filter((b) => statuses.includes(b["queue_status"]))
       .map((b) => map(b, customer)),
   );
