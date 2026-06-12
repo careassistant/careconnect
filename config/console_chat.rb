@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
-require "factory_bot"
-include FactoryBot::Syntax::Methods # NOTE: Include FactoryBot methods
+if Rails.env.development?
+  require "factory_bot"
+  include FactoryBot::Syntax::Methods # NOTE: Include FactoryBot methods
+end
 
 Organization.last.switch! if Rails.env.development?
 
