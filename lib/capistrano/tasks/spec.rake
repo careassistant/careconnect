@@ -1,0 +1,16 @@
+namespace :spec do
+  desc "Run RSpec locally — abort deployment if tests fail"
+  task :run do
+    run_locally do
+      info "Running RSpec…"
+      begin
+        execute "with-rvm bin/rspec --format progress"
+      rescue SSHKit::Command::Failed => e
+        error "RSpec failed — aborting deployment."
+        raise Capistrano::ValidationError, e.message
+      end
+    end
+  end
+end
+
+before "deploy:starting", "spec:run"
