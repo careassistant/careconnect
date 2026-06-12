@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 # --- Admin account (public schema) ------------------------------------------
-email   = ENV.fetch("SEED_ADMIN_EMAIL", "admin@example.com")
+email   = ENV.fetch("SEED_ADMIN_EMAIL", "admin@#{Apartment::Tenant.current}.assistantai.care")
 account = Account.find_or_initialize_by(email: email)
 if account.new_record?
   password         = Hashids.new(email, 32, Admin::CODE_CHARSET).encode(Time.zone.now.to_f)
-  account.name     = ENV.fetch("SEED_ADMIN_NAME", "admin")
+  account.name     = ENV.fetch("SEED_ADMIN_NAME", "admin #{Apartment::Tenant.current}")
   account.password = password
   account.skip_confirmation!
   account.save!
@@ -38,14 +38,15 @@ end
 
 # --- Catalog products -------------------------------------------------------
 [
-  {name: "Hair Gel", price: Money.new(100_00)},
-  {name: "Pomade", price: Money.new(350_00)},
-  {name: "Comb", price: Money.new(350_00)},
-  {name: "Shaving Cream", price: Money.new(150_00)},
-  {name: "Razer", price: Money.new(1_350_00)}
+  {name: "Hair Gel", price: Money.new(100_00), sku: 'sku-hair-gel'},
+  {name: "Pomade", price: Money.new(350_00), sku: 'sku-pomade'},
+  {name: "Comb", price: Money.new(350_00), sku: 'sku-comb'},
+  {name: "Shaving Cream", price: Money.new(150_00), sku: 'sku-shaving-cream'},
+  {name: "Razer", price: Money.new(1_350_00), sku: 'sku-razer'}
 ].each do |attrs|
   Catalog::Product.find_or_create_by!(name: attrs[:name]) do |p|
     p.price = attrs[:price]
+    p.sku = attrs[:sku]
   end
 end
 

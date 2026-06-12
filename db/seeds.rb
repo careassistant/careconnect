@@ -6,6 +6,7 @@ Rails.logger.level = :info
 if Rails.env.development? && Organization.public?
   org = Organization.find_or_initialize_by(name: "Acme", tenant_name: "acme-dev-01")
   if org.new_record?
+    org.address = 'catmon, malolos bulacan'
     begin
       Apartment::Tenant.drop(org.tenant_name)
     rescue Apartment::TenantNotFound
