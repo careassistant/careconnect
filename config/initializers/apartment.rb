@@ -117,6 +117,8 @@ Apartment.configure do |config|
   # config.active_record_log = true
 
   config.db_migrate_tenants = true
+  config.seed_after_create = true
+  config.seed_data_file = Rails.root.join("db", "apartment_seed.rb")
 end
 
 # Setup a custom Tenant switching middleware. The Proc should return the name of the Tenant that
