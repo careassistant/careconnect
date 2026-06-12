@@ -133,7 +133,7 @@ module Assistant
         if TransientSystemMessage.respond_to?(prompt) && TransientSystemMessage.send(prompt).present?
           [prompt, TransientSystemMessage.send(prompt.to_sym)]
         end
-      end.to_h.to_toon
+      end.to_h.to_json
     end
 
     def transient_system_messages?

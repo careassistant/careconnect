@@ -55,7 +55,7 @@ RSpec.describe Assistant::Message, type: :model do
       end
     end
 
-    context "with transient system messages", skip: "not used anymore, toon gem is removed too" do
+    context "with transient system messages" do
       let(:transient_content) do
         {transient_system_messages: ["available_providers_today"]}.to_json
       end
