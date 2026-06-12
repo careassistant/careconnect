@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_05_31_120002) do
+ActiveRecord::Schema[8.0].define(version: 2026_06_12_110451) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -794,7 +794,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_05_31_120002) do
     t.index ["addons"], name: "index_organizations_on_addons"
     t.index ["plan"], name: "index_organizations_on_plan"
     t.index ["status"], name: "index_organizations_on_status"
-    t.index ["tenant_name"], name: "index_organizations_on_tenant_name"
+    t.index ["tenant_name"], name: "index_organizations_on_tenant_name", unique: true
     t.index ["tsv_name"], name: "index_organizations_on_tsv_name", using: :gin
   end
 

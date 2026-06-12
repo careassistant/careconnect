@@ -2,8 +2,8 @@
 
 # Sequences must exist before seeds run (seed_after_create invokes this file
 # inside the switch block, before the yield in Apartment::Tenant.create).
-require Rails.root.join("db/migrate/20260322143646_create_commerce_sequences")
-CreateCommerceSequences.new.up
+Organization.setup_commerce_seq_numbers
+Organization.setup_shared_extensions
 
 return if Catalog::Service.any?
 

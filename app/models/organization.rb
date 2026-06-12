@@ -101,9 +101,12 @@ class Organization < ApplicationRecord
   end
 
   def create_tenant!
+    self.class.setup_shared_extensions
     Apartment::Tenant.create(tenant_name) do
-      require Rails.root.join("db/migrate/20260322143646_create_commerce_sequences")
-      CreateCommerceSequences.new.up
+      self.class.setup_commerce_seq_numbers
+      conn = ActiveRecord::Base.connection
+      conn.execute "CREATE SEQUENCE IF NOT EXISTS commerce_orders_receipt_numbers_seq"
+      conn.execute "CREATE SEQUENCE IF NOT EXISTS commerce_invoices_receipt_numbers_seq"
     end
   end
 
@@ -176,6 +179,35 @@ class Organization < ApplicationRecord
 
     def public?
       Apartment::Tenant.current == "public"
+    end
+
+    def setup_shared_extensions
+      conn = ActiveRecord::Base.connection
+      conn.execute "CREATE SCHEMA IF NOT EXISTS shared_extensions;"
+      conn.execute "GRANT usage ON SCHEMA shared_extensions to public;"
+      ensure_extension_in_schema(conn, "hstore", "shared_extensions")
+      ensure_extension_in_schema(conn, "uuid-ossp", "shared_extensions")
+      ensure_extension_in_schema(conn, "vector", "shared_extensions")
+      conn.execute "CREATE SCHEMA IF NOT EXISTS paradedb;"
+      conn.execute "GRANT usage ON SCHEMA paradedb to public;"
+      ensure_extension_in_schema(conn, "pg_search", "paradedb")
+    end
+
+    def ensure_extension_in_schema(conn, ext_name, schema)
+      result = conn.execute(
+        "SELECT extnamespace::regnamespace AS schema FROM pg_extension WHERE extname = #{conn.quote(ext_name)}"
+      ).first
+      if result.nil?
+        conn.execute %(CREATE EXTENSION "#{ext_name}" SCHEMA #{schema};)
+      elsif result["schema"] != schema
+        conn.execute %(ALTER EXTENSION "#{ext_name}" SET SCHEMA #{schema};)
+      end
+    end
+
+    def setup_commerce_seq_numbers
+      conn = ActiveRecord::Base.connection
+      conn.execute "CREATE SEQUENCE IF NOT EXISTS commerce_orders_receipt_numbers_seq"
+      conn.execute "CREATE SEQUENCE IF NOT EXISTS commerce_invoices_receipt_numbers_seq"
     end
   end
 end

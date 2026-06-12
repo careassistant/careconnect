@@ -48,7 +48,7 @@ ap "--------------------------------------"
 $admin_email = ENV.fetch("SEED_ADMIN_EMAIL", "admin@#{Apartment::Tenant.current}.assistantai.care")
 account = Account.find_or_initialize_by(email: $admin_email)
 if account.new_record?
-  $admin_password  = Hashids.new(email, 32, Admin::CODE_CHARSET).encode(Time.zone.now.to_f)
+  $admin_password  = Hashids.new($admin_email, 32, Admin::CODE_CHARSET).encode(Time.zone.now.to_f)
   account.name     = ENV.fetch("SEED_ADMIN_NAME", "admin #{Apartment::Tenant.current}")
   account.password = $admin_password
   account.skip_confirmation!
