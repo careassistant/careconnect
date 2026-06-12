@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
-org = Organization.first
-
 # --- Admin account (public schema) ------------------------------------------
-email    = ENV.fetch("SEED_ADMIN_EMAIL", "admin@example.com")
-account  = Account.find_or_initialize_by(email: email)
+email   = ENV.fetch("SEED_ADMIN_EMAIL", "admin@example.com")
+account = Account.find_or_initialize_by(email: email)
 if account.new_record?
   password         = Hashids.new(email, 32, Admin::CODE_CHARSET).encode(Time.zone.now.to_f)
   account.name     = ENV.fetch("SEED_ADMIN_NAME", "admin")
@@ -12,6 +10,7 @@ if account.new_record?
   account.skip_confirmation!
   account.save!
 
+  org = Organization.find_by!(tenant_name: Apartment::Tenant.current)
   affiliation = Affiliation.find_or_create_by!(account: account, organization: org)
   affiliation.roles.set!(:admin)
 
@@ -24,8 +23,6 @@ if account.new_record?
   ap "--------------------------------------"
   # rubocop:enable Rails/Output
 end
-
-org.switch!
 
 # --- Catalog services -------------------------------------------------------
 [

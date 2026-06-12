@@ -6,33 +6,36 @@ require "factory_bot"
 include FactoryBot::Syntax::Methods
 # rubocop:enable Style/MixinUsage
 
-org = Organization.find_by!(name: "Acme")
-
 # NOTE: confirmed account
-account         = create(
-  :account,
-  skip_confirmation: true,
-  name: "foo bar",
-  email: "account@example.com",
-  password: "c@r3C0nnect"
-)
+account = Account.find_or_initialize_by(email: "account@example.com")
+if account.new_record?
+  account = create(
+    :account,
+    skip_confirmation: true,
+    name: "foo bar",
+    email: "account@example.com",
+    password: "c@r3C0nnect"
+  )
+  account.skip_confirmation!
+  org = Organization.find_by!(tenant_name: Apartment::Tenant.current)
+  affiliation = Affiliation.find_or_create_by!(account: account, organization: org)
+  affiliation.roles.set!(:admin)
+  account.save!
+end
 # rubocop:disable Rails/Output
 ap "--------------------------------------"
 ap "Confirmed Account"
 ap "--------------------------------------"
-# rubocop:enable Rails/Output
-account.skip_confirmation!
-account.roles.set!(:admin)
-account.save!
-# rubocop:disable Rails/Output
 puts account.email.yellow
-puts account.password.purple
+puts "c@r3C0nnect".purple
 ap "--------------------------------------"
 # rubocop:enable Rails/Output
-Current.cashier = create(:commerce_cashier, account: account)
+Current.cashier = Commerce::Cashier.open.find_by(account: account) ||
+  create(:commerce_cashier, account: account)
 
 # NOTE: unconfirmed account
-account = create(:account, email: "unconfirmed@example.com")
+account = Account.find_by(email: "unconfirmed@example.com") ||
+  create(:account, email: "unconfirmed@example.com")
 # rubocop:disable Rails/Output
 ap "--------------------------------------"
 ap "Unconfirmed Account"
@@ -41,8 +44,6 @@ puts account.email.yellow
 puts account.confirmation_token.to_s.purple
 ap "--------------------------------------"
 # rubocop:enable Rails/Output
-
-org.switch!
 
 create_list(:customer_record, 10)
 
