@@ -1,29 +1,5 @@
 # frozen_string_literal: true
 
-# --- Admin account (public schema) ------------------------------------------
-email   = ENV.fetch("SEED_ADMIN_EMAIL", "admin@#{Apartment::Tenant.current}.assistantai.care")
-account = Account.find_or_initialize_by(email: email)
-if account.new_record?
-  password         = Hashids.new(email, 32, Admin::CODE_CHARSET).encode(Time.zone.now.to_f)
-  account.name     = ENV.fetch("SEED_ADMIN_NAME", "admin #{Apartment::Tenant.current}")
-  account.password = password
-  account.skip_confirmation!
-  account.save!
-
-  org = Organization.find_by!(tenant_name: Apartment::Tenant.current)
-  affiliation = Affiliation.find_or_create_by!(account: account, organization: org)
-  affiliation.roles.set!(:admin)
-
-  # rubocop:disable Rails/Output
-  ap "--------------------------------------"
-  ap "Admin Account"
-  ap "--------------------------------------"
-  puts email.yellow
-  puts password.purple
-  ap "--------------------------------------"
-  # rubocop:enable Rails/Output
-end
-
 # --- Catalog services -------------------------------------------------------
 [
   {name: "Haircut", price: Money.new(200_00), commission_rate: 40},
@@ -67,3 +43,27 @@ ap "--------------------------------------"
 ap "Seeded #{Provider::Profile.count} providers, #{Catalog::Service.count} services, #{Catalog::Product.count} products"
 ap "--------------------------------------"
 # rubocop:enable Rails/Output
+
+# --- Admin account (public schema) ------------------------------------------
+$admin_email = ENV.fetch("SEED_ADMIN_EMAIL", "admin@#{Apartment::Tenant.current}.assistantai.care")
+account = Account.find_or_initialize_by(email: $admin_email)
+if account.new_record?
+  $admin_password  = Hashids.new(email, 32, Admin::CODE_CHARSET).encode(Time.zone.now.to_f)
+  account.name     = ENV.fetch("SEED_ADMIN_NAME", "admin #{Apartment::Tenant.current}")
+  account.password = $admin_password
+  account.skip_confirmation!
+  account.save!
+
+  org = Organization.find_by!(tenant_name: Apartment::Tenant.current)
+  affiliation = Affiliation.find_or_create_by!(account: account, organization: org)
+  affiliation.roles.set!(:admin)
+
+  # rubocop:disable Rails/Output
+  ap "--------------------------------------"
+  ap "Admin Account"
+  ap "--------------------------------------"
+  puts email.yellow
+  puts password.purple
+  ap "--------------------------------------"
+  # rubocop:enable Rails/Output
+end
