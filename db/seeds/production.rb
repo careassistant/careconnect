@@ -62,8 +62,8 @@ if account.new_record?
   ap "--------------------------------------"
   ap "Admin Account"
   ap "--------------------------------------"
-  puts email.yellow
-  puts password.purple
+  puts $admin_email.yellow
+  puts $admin_password.purple
   ap "--------------------------------------"
   # rubocop:enable Rails/Output
 end
