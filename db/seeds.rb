@@ -4,7 +4,7 @@
 Rails.logger.level = :info
 
 if Rails.env.development? && Organization.public?
-  org = Organization.find_or_initialize_by(name: "Acme", tenant_name: "acme-dev-01")
+  org = Organization.find_or_initialize_by(name: "Acme", tenant_name: "acme-dev-01-malolos-ph")
   if org.new_record?
     org.address = 'catmon, malolos bulacan'
     begin

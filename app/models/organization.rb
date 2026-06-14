@@ -185,9 +185,15 @@ class Organization < ApplicationRecord
       conn = ActiveRecord::Base.connection
       conn.execute "CREATE SCHEMA IF NOT EXISTS shared_extensions;"
       conn.execute "GRANT usage ON SCHEMA shared_extensions to public;"
+
+      # NOTE: Enable Hstore
       ensure_extension_in_schema(conn, "hstore", "shared_extensions")
+      # NOTE: Enable UUID-OSSP
       ensure_extension_in_schema(conn, "uuid-ossp", "shared_extensions")
+      # NOTE: Enable vector
       ensure_extension_in_schema(conn, "vector", "shared_extensions")
+
+      # NOTE: Enable pg_search
       conn.execute "CREATE SCHEMA IF NOT EXISTS paradedb;"
       conn.execute "GRANT usage ON SCHEMA paradedb to public;"
       ensure_extension_in_schema(conn, "pg_search", "paradedb")
