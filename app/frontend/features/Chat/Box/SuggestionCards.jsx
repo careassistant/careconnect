@@ -79,7 +79,7 @@ export function SuggestionCards() {
     >
       {matches.map((match) => (
         <button
-          key={match.value}
+          key={match.label}
           type="button"
           onPointerDown={(e) => {
             e.preventDefault();
