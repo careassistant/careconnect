@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -8,8 +7,6 @@ import {
 } from "react";
 import {
   $getRoot,
-  $createTextNode,
-  $createParagraphNode,
   KEY_TAB_COMMAND,
   KEY_ARROW_DOWN_COMMAND,
   KEY_ARROW_UP_COMMAND,
@@ -21,16 +18,7 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { useAutocompleteSuggestions } from "../AutocompleteContext";
 import { useTemplateMatches } from "./useTemplateMatches";
 import { useCommandTemplates } from "./useCommandTemplates";
-
-const SIMPLE_SUGGESTIONS = [
-  {
-    label: "list available professionals",
-    value: "list available professionals",
-  },
-  { label: "show customers", value: "show customers" },
-  { label: "waiting customers", value: "waiting customers" },
-  { label: "in-session customers", value: "in-session customers" },
-];
+import { SIMPLE_SUGGESTIONS, selectSuggestion } from "./suggestionUtils";
 
 export function AutocompletePlugin({ onActiveChange }) {
   const [editor] = useLexicalComposerContext();
@@ -66,20 +54,6 @@ export function AutocompletePlugin({ onActiveChange }) {
     setSelectedIndex(rawText.trim() ? (matches.length > 0 ? 0 : -1) : -1);
   }, [rawText, matches]);
 
-  const selectSuggestion = useCallback(
-    (text) => {
-      editor.update(() => {
-        $getRoot().clear();
-        const paragraph = $createParagraphNode();
-        const textNode = $createTextNode(text);
-        paragraph.append(textNode);
-        $getRoot().append(paragraph);
-        textNode.selectEnd();
-      });
-      editor.focus();
-    },
-    [editor],
-  );
 
   useEffect(() => {
     if (matches.length === 0) return;
@@ -89,7 +63,7 @@ export function AutocompletePlugin({ onActiveChange }) {
       (event) => {
         event?.preventDefault();
         if (selectedIndex >= 0 && matches.length === 1) {
-          selectSuggestion(matches[0].value);
+          selectSuggestion(editor, matches[0].value);
         } else {
           setSelectedIndex((prev) => (prev + 1) % matches.length);
         }
@@ -123,7 +97,7 @@ export function AutocompletePlugin({ onActiveChange }) {
       (event) => {
         if (selectedIndexRef.current < 0) return false;
         event?.preventDefault();
-        selectSuggestion(matches[selectedIndexRef.current].value);
+        selectSuggestion(editor, matches[selectedIndexRef.current].value);
         return true;
       },
       COMMAND_PRIORITY_HIGH,
@@ -134,7 +108,7 @@ export function AutocompletePlugin({ onActiveChange }) {
       (event) => {
         if (selectedIndexRef.current < 0) return false;
         event?.preventDefault();
-        selectSuggestion(matches[selectedIndexRef.current].value);
+        selectSuggestion(editor, matches[selectedIndexRef.current].value);
         return true;
       },
       COMMAND_PRIORITY_HIGH,
@@ -147,7 +121,7 @@ export function AutocompletePlugin({ onActiveChange }) {
       unregisterEnter();
       unregisterRight();
     };
-  }, [editor, matches, selectedIndex, selectSuggestion]);
+  }, [editor, matches, selectedIndex]);
 
   const isActive = matches.length > 0 && selectedIndex >= 0;
 
