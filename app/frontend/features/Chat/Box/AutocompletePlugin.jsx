@@ -20,7 +20,7 @@ import { useTemplateMatches } from "./useTemplateMatches";
 import { useCommandTemplates } from "./useCommandTemplates";
 import { SIMPLE_SUGGESTIONS, selectSuggestion } from "./suggestionUtils";
 
-export function AutocompletePlugin({ onActiveChange }) {
+export function AutocompletePlugin({ onActiveChange, isTouch }) {
   const [editor] = useLexicalComposerContext();
   const onActiveChangeRef = useRef(onActiveChange);
   onActiveChangeRef.current = onActiveChange;
@@ -56,7 +56,7 @@ export function AutocompletePlugin({ onActiveChange }) {
 
 
   useEffect(() => {
-    if (matches.length === 0) return;
+    if (isTouch || matches.length === 0) return;
 
     const unregisterTab = editor.registerCommand(
       KEY_TAB_COMMAND,
@@ -121,15 +121,15 @@ export function AutocompletePlugin({ onActiveChange }) {
       unregisterEnter();
       unregisterRight();
     };
-  }, [editor, matches, selectedIndex]);
+  }, [isTouch, editor, matches, selectedIndex]);
 
   const isActive = matches.length > 0 && selectedIndex >= 0;
 
   useLayoutEffect(() => {
-    onActiveChangeRef.current?.(isActive);
-  }, [isActive]);
+    onActiveChangeRef.current?.(isTouch ? false : isActive);
+  }, [isActive, isTouch]);
 
-  if (!isActive || !matches[selectedIndex]) return null;
+  if (isTouch || !isActive || !matches[selectedIndex]) return null;
 
   const suggestion = matches[selectedIndex];
 
