@@ -1,5 +1,5 @@
 // app/frontend/features/Chat/Box/SuggestionCards.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   $getRoot,
   BLUR_COMMAND,
@@ -12,6 +12,7 @@ import { useCommandTemplates } from "./useCommandTemplates";
 import { useTemplateMatches } from "./useTemplateMatches";
 import { SIMPLE_SUGGESTIONS, selectSuggestion } from "./suggestionUtils";
 import { useHoldState } from "./HoldStateContext";
+import { useAutocompleteSuggestions } from "../AutocompleteContext";
 
 function highlightSlots(label) {
   return label.split(/(\[[^\]]+\])/).map((part, i) =>
@@ -36,7 +37,12 @@ export function SuggestionCards() {
   const [rawText, setRawText] = useState("");
 
   const { commandTemplates } = useCommandTemplates();
-  const matches = useTemplateMatches(rawText, SIMPLE_SUGGESTIONS, commandTemplates);
+  const { suggestions: contextSuggestions } = useAutocompleteSuggestions();
+  const allSimpleSuggestions = useMemo(
+    () => [...SIMPLE_SUGGESTIONS, ...contextSuggestions],
+    [contextSuggestions],
+  );
+  const matches = useTemplateMatches(rawText, allSimpleSuggestions, commandTemplates);
 
   useEffect(() => {
     return editor.registerUpdateListener(({ editorState }) => {
@@ -71,9 +77,9 @@ export function SuggestionCards() {
       className="grid grid-rows-2 grid-flow-col gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none]"
       style={{ gridAutoColumns: "minmax(180px, auto)" }}
     >
-      {matches.map((match, i) => (
+      {matches.map((match) => (
         <button
-          key={i}
+          key={match.value}
           type="button"
           onPointerDown={(e) => {
             e.preventDefault();
