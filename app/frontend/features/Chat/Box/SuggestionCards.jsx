@@ -69,13 +69,14 @@ export function SuggestionCards() {
     };
   }, [editor]);
 
-  const visible = isFocused && holdActive === "idle" && cableConnected;
-  if (!visible || matches.length === 0) return null;
+  // NOTE: disabled, always show suggestions card
+  // const visible = isFocused && holdActive === "idle" && cableConnected;
+  // if (!visible || matches.length === 0) return null;
 
   return (
     <div
-      className={`absolute bottom-full left-0 right-0 mb-2 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] grid-rows-1`}
-      style={{ gridAutoColumns: "minmax(180px, 240px)" }}
+      className={`absolute top-full left-0 right-0 mt-2 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] grid-rows-1`}
+      style={{ gridAutoColumns: "minmax(180px, 280px)" }}
     >
       {matches.map((match) => (
         <button
