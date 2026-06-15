@@ -15,6 +15,8 @@ import { AIAvatar } from "./AIAvatar";
 import { DataTable } from "./DataTable";
 import { MessageTime } from "./MessageTime";
 import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.jsx";
+import { useCareApp } from "@/features/Chat/CareAppContext";
+import { useHoldGesture } from "../Box/useHoldGesture";
 import { create_console_log } from "@/console_log";
 
 const console_log = create_console_log(false, "ai-message");
@@ -74,6 +76,31 @@ export function AIMessage({ message, isLast, avatar = false }) {
     return () => clearTimeout(id);
   }, [message.time]);
 
+  const { perform, setSending } = useCareApp();
+
+  const isYesNo = useMemo(() => {
+    const opts = message.content?.options;
+    return (
+      Array.isArray(opts) &&
+      opts.length === 2 &&
+      opts.some((o) => o.value === "yes") &&
+      opts.some((o) => o.value === "no")
+    );
+  }, [message.content?.options]);
+
+  const onHoldComplete = useCallback(() => {
+    setSending("yes");
+    requestAnimationFrame(() => perform("ask", { message: "yes" }));
+  }, [perform, setSending]);
+
+  const { progress, action, handlers } = useHoldGesture({
+    duration: 1000,
+    onComplete: onHoldComplete,
+    disabled: !isYesNo || !isLast,
+  });
+
+  const isHolding = action === "holding";
+
   console_log({ message, stale: isStale() });
   const stale = isStale();
   const bubbleClass = [
@@ -88,8 +115,17 @@ export function AIMessage({ message, isLast, avatar = false }) {
     <div>
       <div className="flex items-end gap-2">
         {avatar && <AIAvatar />}
-        <div className={bubbleClass}>
+        <div
+          className={`relative ${bubbleClass}${isYesNo && isLast ? " cursor-pointer select-none touch-none" : ""}${isHolding ? " opacity-75 scale-[0.99]" : ""}`}
+          {...(isYesNo && isLast ? handlers : {})}
+        >
           <Markdown remarkPlugins={[remarkGfm, remarkBreaks, remarkAlert]}>{message.text}</Markdown>
+          {isYesNo && isHolding && (
+            <div
+              className="absolute bottom-0 left-0 h-0.5 rounded-full bg-emerald-400"
+              style={{ width: `${progress * 100}%`, transition: "none" }}
+            />
+          )}
         </div>
       </div>
       <MessageTime time={message.time} className={avatar ? "pl-10" : ""}>
