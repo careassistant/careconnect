@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import clsx from "clsx";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
@@ -112,26 +113,26 @@ export function AIMessage({ message, isLast, avatar = false }) {
   }, [isYesNo, isLast]);
 
   console_log({ message });
-  const bubbleClass = [
-    "overflow-hidden rounded-2xl rounded-bl-sm shadow-sm px-4 py-2.5 text-sm text-zinc-800",
-    isLast ? "animate-spin-border"
-    : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
-    "dark:text-zinc-100",
-    "prose prose-sm dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
-    "min-w-[50%] max-w-full"
-  ].join(" ");
 
   return (
     <div>
       <div className="flex items-end gap-2">
         {avatar && <AIAvatar />}
         <div
-          className={`relative ${bubbleClass}${isYesNo && isLast ? " cursor-pointer select-none touch-none" : ""}${isHolding ? " opacity-75 scale-[0.99]" : ""}`}
+          className={clsx(
+            "relative overflow-hidden rounded-2xl rounded-bl-sm shadow-sm px-4 py-2.5 text-sm text-zinc-800",
+            "dark:text-zinc-100",
+            "prose prose-sm dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
+            "min-w-[50%] max-w-full",
+            isLast ? "animate-spin-border" : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
+            isYesNo && isLast && "cursor-pointer select-none touch-none",
+            isHolding && "opacity-75 scale-[0.99]",
+          )}
           {...(isYesNo && isLast ? handlers : {})}
         >
           <Markdown remarkPlugins={[remarkGfm, remarkBreaks, remarkAlert]}>{message.text}</Markdown>
           {isYesNo && isLast && (
-            <div className={`mt-2 flex justify-end transition-opacity duration-500 ${showHint ? "opacity-100" : "opacity-0"}`}>
+            <div className={clsx("mt-2 flex justify-end transition-opacity duration-500", showHint ? "opacity-100" : "opacity-0")}>
               <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
                 <HandRaisedIcon className="size-3" />
                 Hold to confirm
