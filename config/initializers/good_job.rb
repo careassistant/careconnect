@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 GoodJob.active_record_parent_class = "ApplicationRecord"
 
 # WARN: Rails application Good Job configuration
@@ -18,7 +20,16 @@ Rails.application.configure do
   config.good_job.queue_select_limit           = 1000 # INFO: https://github.com/bensheldon/good_job?tab=readme-ov-file#queue-performance-with-queue-select-limit
   config.good_job.logger                       = Rails.logger
 
-  # config.good_job.cron = {
-  #   example: { cron: '0 * * * *', class: 'ExampleJob'  }
-  # }
+  config.good_job.cron = {
+    daily_guarantee_sweep: {
+      class: "Commerce::DailyGuaranteeSweepJob",
+      cron: "0 * * * *",
+      queue: "cron"
+    },
+    expire_schedules: {
+      class: "Calendar::ExpireSchedulesJob",
+      cron: "0 16 * * *",
+      queue: "cron"
+    }
+  }
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_06_12_110451) do
+ActiveRecord::Schema[8.0].define(version: 2026_06_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -791,6 +791,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_06_12_110451) do
     t.datetime "updated_at", null: false
     t.tsvector "tsv_name"
     t.string "currency", default: "PHP", null: false
+    t.date "last_reconciled_on"
     t.index ["addons"], name: "index_organizations_on_addons"
     t.index ["plan"], name: "index_organizations_on_plan"
     t.index ["status"], name: "index_organizations_on_status"
