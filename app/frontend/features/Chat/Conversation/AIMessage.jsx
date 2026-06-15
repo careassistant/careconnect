@@ -103,14 +103,6 @@ export function AIMessage({ message, isLast, avatar = false }) {
 
   const isHolding = action === "holding";
 
-  const [showHint, setShowHint] = useState(false);
-
-  useEffect(() => {
-    if (!isYesNo || !isLast) { setShowHint(false); return; }
-    const id = setTimeout(() => setShowHint(true), 1500);
-    return () => clearTimeout(id);
-  }, [isYesNo, isLast]);
-
   console_log({ message });
 
   return (
@@ -123,7 +115,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
             "dark:text-zinc-100",
             "prose prose-sm dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
             "min-w-[50%] max-w-full",
-            isLast && !isStale ? "animate-spin-border" : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
+            isLast && (!isStale || isYesNo) ? "animate-spin-border" : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
             isYesNo && isLast && "cursor-pointer select-none touch-none",
             isHolding && "opacity-75 scale-[0.99]",
           )}
@@ -131,7 +123,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
         >
           <Markdown remarkPlugins={[remarkGfm, remarkBreaks, remarkAlert]}>{message.text}</Markdown>
           {isYesNo && isLast && (
-            <div className={clsx("mt-2 flex justify-end transition-opacity duration-500", showHint ? "opacity-100" : "opacity-0")}>
+            <div className="mt-2 flex justify-end">
               <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
                 <HandRaisedIcon className="size-3" />
                 Hold to confirm

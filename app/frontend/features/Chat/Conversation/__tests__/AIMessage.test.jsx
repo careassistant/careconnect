@@ -244,70 +244,6 @@ describe("AIMessage", () => {
     });
   });
 
-  // ── showHint timer ──────────────────────────────────────────────────────────
-
-  describe("showHint timer", () => {
-    const yesNoOptions = [{ value: "yes" }, { value: "no" }];
-
-    beforeEach(() => {
-      jest.useFakeTimers();
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it("hint starts hidden (opacity-0) before 1500 ms", () => {
-      renderAIMessage({
-        message: buildMessage({ content: { options: yesNoOptions } }),
-        isLast: true,
-      });
-      const hintWrapper = screen.getByText("Hold to confirm").closest("div");
-      expect(hintWrapper).toHaveClass("opacity-0");
-    });
-
-    it("hint becomes visible (opacity-100) after 1500 ms", () => {
-      renderAIMessage({
-        message: buildMessage({ content: { options: yesNoOptions } }),
-        isLast: true,
-      });
-
-      act(() => {
-        jest.advanceTimersByTime(1500);
-      });
-
-      const hintWrapper = screen.getByText("Hold to confirm").closest("div");
-      expect(hintWrapper).toHaveClass("opacity-100");
-    });
-
-    it("hint does not become visible before the timer fires", () => {
-      renderAIMessage({
-        message: buildMessage({ content: { options: yesNoOptions } }),
-        isLast: true,
-      });
-
-      act(() => {
-        jest.advanceTimersByTime(1499);
-      });
-
-      const hintWrapper = screen.getByText("Hold to confirm").closest("div");
-      expect(hintWrapper).toHaveClass("opacity-0");
-    });
-
-    it("hint is not rendered at all when isYesNo=false, regardless of timer", () => {
-      renderAIMessage({
-        message: buildMessage({ content: {} }),
-        isLast: true,
-      });
-
-      act(() => {
-        jest.advanceTimersByTime(2000);
-      });
-
-      expect(screen.queryByText("Hold to confirm")).not.toBeInTheDocument();
-    });
-  });
-
   // ── useHoldGesture wiring ───────────────────────────────────────────────────
 
   describe("useHoldGesture wiring", () => {
@@ -463,28 +399,49 @@ describe("AIMessage", () => {
 
   // ── Bubble classes ──────────────────────────────────────────────────────────
   //
-  // NOTE: `isStale` is a function reference returned by useCallback, never
-  // called with () in the class expression. A function reference is always
-  // truthy, so `!isStale` is always false. Therefore `isLast && !isStale`
-  // is always false and `animate-spin-border` is NEVER applied — the bubble
-  // always receives the regular ring classes regardless of `isLast`.
+  // The condition in the source is: `isLast && (!isStale || isYesNo)`
+  //
+  // `isStale` is a useCallback that RETURNS a function — the expression reads
+  // `isStale` (the reference), not `isStale()` (the call). A function reference
+  // is always truthy, so `!isStale` is always false. The condition simplifies to:
+  //
+  //   isLast && (false || isYesNo)  →  isLast && isYesNo
+  //
+  // Runtime behaviour:
+  //   isLast=true,  isYesNo=true  → animate-spin-border
+  //   isLast=true,  isYesNo=false → regular ring classes
+  //   isLast=false, isYesNo=true  → regular ring classes
+  //   isLast=false, isYesNo=false → regular ring classes
 
   describe("bubble classes", () => {
-    it("does NOT apply animate-spin-border even when isLast=true (isStale is a function ref, always truthy)", () => {
+    const yesNoOptions = [{ value: "yes" }, { value: "no" }];
+
+    it("applies animate-spin-border when isLast=true and options are yes/no", () => {
+      const { container } = renderAIMessage({
+        message: buildMessage({ content: { options: yesNoOptions } }),
+        isLast: true,
+      });
+      expect(container.querySelector(".animate-spin-border")).toBeInTheDocument();
+    });
+
+    it("does NOT apply animate-spin-border when isLast=true but no yes/no options (isStale ref is always truthy, !isStale always false)", () => {
       const { container } = renderAIMessage({ isLast: true });
       expect(
         container.querySelector(".animate-spin-border"),
       ).not.toBeInTheDocument();
     });
 
-    it("applies regular ring classes when isLast=true", () => {
+    it("applies regular ring classes when isLast=true but no yes/no options", () => {
       const { container } = renderAIMessage({ isLast: true });
       const bubble = container.querySelector(".bg-white.ring-1.ring-zinc-200");
       expect(bubble).toBeInTheDocument();
     });
 
-    it("does NOT apply animate-spin-border when isLast=false", () => {
-      const { container } = renderAIMessage({ isLast: false });
+    it("does NOT apply animate-spin-border when isLast=false even with yes/no options", () => {
+      const { container } = renderAIMessage({
+        message: buildMessage({ content: { options: yesNoOptions } }),
+        isLast: false,
+      });
       expect(
         container.querySelector(".animate-spin-border"),
       ).not.toBeInTheDocument();
