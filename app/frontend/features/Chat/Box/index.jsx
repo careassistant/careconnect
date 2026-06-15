@@ -111,7 +111,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
 
   return (
     <div
-      className={`sticky bottom-0 px-4 pb-8 ${className}`}
+      className={`sticky bottom-0 px-4 pb-3 ${className}`}
       style={{ background: "var(--cc-app-bg)" }}
     >
       <LexicalComposer initialConfig={initialConfig}>

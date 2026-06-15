@@ -86,23 +86,25 @@ export function SuggestionCards() {
             e.preventDefault();
             selectSuggestion(editor, match.value);
           }}
-          className="min-h-[44px] rounded-xl bg-gradient-to-b from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30"
+          className="max-h-[85px] min-h-[44px] overflow-hidden rounded-xl bg-gradient-to-b from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30"
           style={{ border: "1px solid var(--cc-suggestion-border)" }}
         >
-          {rawText ? (
-            <>
+          <div className="line-clamp-3">
+            {rawText ? (
+              <>
+                <span style={{ color: "var(--cc-suggestion-text)" }}>
+                  {match.label.slice(0, rawText.length)}
+                </span>
+                <span className="text-zinc-300 dark:text-zinc-300">
+                  {highlightSlots(match.label.slice(rawText.length))}
+                </span>
+              </>
+            ) : (
               <span style={{ color: "var(--cc-suggestion-text)" }}>
-                {match.label.slice(0, rawText.length)}
+                {highlightSlots(match.label)}
               </span>
-              <span className="text-zinc-300 dark:text-zinc-300">
-                {highlightSlots(match.label.slice(rawText.length))}
-              </span>
-            </>
-          ) : (
-            <span style={{ color: "var(--cc-suggestion-text)" }}>
-              {highlightSlots(match.label)}
-            </span>
-          )}
+            )}
+          </div>
         </button>
       ))}
     </div>
