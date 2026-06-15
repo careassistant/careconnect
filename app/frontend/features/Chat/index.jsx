@@ -9,19 +9,12 @@ import clsx from "clsx";
 
 export function Chat({ outlet }) {
   const conversationRef = useRef(null);
-  const [thinking, setThinking] = useState(false);
-  const [sending, setSending] = useState(null);
   const [checkingOut, setCheckingOut] = useState(false);
-  const { perform, addBroadcastListener, cashier, cableConnected, account } = useCareApp();
+  const { perform, addBroadcastListener, cashier, cableConnected, account, setSending } = useCareApp();
 
   useEffect(() => {
     return addBroadcastListener((data) => {
-      if ("thinking" in data) setThinking(!!data.thinking);
-
-      if ("reply" in data) {
-        if (data.reply.role === "user") setSending(null);
-        conversationRef.current?.addMessage(data.reply);
-      }
+      if ("reply" in data) conversationRef.current?.addMessage(data.reply);
     });
   }, [addBroadcastListener]);
 
@@ -32,7 +25,7 @@ export function Chat({ outlet }) {
         perform("ask", { message: text });
       });
     },
-    [perform],
+    [perform, setSending],
   );
 
   const onCheckout = useCallback(
@@ -58,11 +51,7 @@ export function Chat({ outlet }) {
       )}
       <AutocompleteProvider>
         <div className="flex flex-col justify-center min-h-[90vh]">
-          <Conversation
-            ref={conversationRef}
-            thinking={thinking}
-            sending={sending}
-          />
+          <Conversation ref={conversationRef} />
           <ChatBox className="mt-[40px]" minHeight={100} onSubmit={onSubmit} />
         </div>
 
