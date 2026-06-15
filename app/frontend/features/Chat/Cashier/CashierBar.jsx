@@ -9,8 +9,8 @@ export function CashierBar({ cashier, onCheckOut }) {
           {/* <span aria-hidden> */}
           {/* </span> */}
           <svg className="size-5 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="14" y="24" width="36" height="24" rx="3" stroke="currentColor" stroke-width="4"/>
-            <rect x="20" y="14" width="18" height="10" rx="2" stroke="currentColor" stroke-width="4"/>
+            <rect x="14" y="24" width="36" height="24" rx="3" stroke="currentColor" strokeWidth="4"/>
+            <rect x="20" y="14" width="18" height="10" rx="2" stroke="currentColor" strokeWidth="4"/>
             <rect x="22" y="30" width="20" height="6" rx="1" fill="currentColor"/>
             <path d="M14 48H50V54H14V48Z" fill="currentColor"/>
           </svg>

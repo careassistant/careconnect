@@ -98,14 +98,22 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
       ) {
         const nextSeg = segments[segIdx + 1];
         const sep = nextSeg.text.toLowerCase();
-        const sepIdx = remaining.toLowerCase().indexOf(sep);
-        if (sepIdx > 0) {
-          return matchTemplateAt(
+        // Try each occurrence of the separator left-to-right, returning the
+        // first position that leads to a successful recursive match. This
+        // handles multi-word freeform values (e.g. "qen empaces") where the
+        // separator character also appears within the value itself.
+        const remainingLower = remaining.toLowerCase();
+        let searchFrom = 1;
+        let searchIdx;
+        while ((searchIdx = remainingLower.indexOf(sep, searchFrom)) > 0) {
+          const result = matchTemplateAt(
             input,
             segments,
             segIdx + 2,
-            inputPos + sepIdx + sep.length,
+            inputPos + searchIdx + sep.length,
           );
+          if (result !== null) return result;
+          searchFrom = searchIdx + 1;
         }
         // For freeform slots with options, prefer option suggestions over ghosting the separator
         if (seg.freeform && seg.options.length > 0) {

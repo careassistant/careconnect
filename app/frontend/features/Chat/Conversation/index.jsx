@@ -18,17 +18,14 @@ import { fetchMessages, PAGE_SIZE } from "./fetchMessages";
 import { VirtualRow } from "./VirtualRow";
 import { ScrollToBottom } from "./ScrollToBottom";
 import { LoadOlderMessages } from "./LoadOlderMessages";
+import { useCareApp } from "../CareAppContext";
 
-export const Conversation = forwardRef(function Conversation(
-  { thinking, sending },
-  ref,
-) {
+export const Conversation = forwardRef(function Conversation(_, ref) {
   const listRef = useRef(null);
   const scrollMarginRef = useRef(0);
   const lastMessageIdRef = useRef(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
-  const [ephemeralMsg, setEphemeralMsg] = useState(null);
-  // const [ephemeralMsg, setEphemeralMsg] = useState({ text: "Adding Mario as a new customer and queuing them for the next available provider..." });
+  const { thinking, sending, ephemeralMsg } = useCareApp();
   const queryClient = useQueryClient();
 
   const {
@@ -58,11 +55,7 @@ export const Conversation = forwardRef(function Conversation(
     ref,
     () => ({
       addMessage(msg) {
-        if (msg.content?.status === "ephemeral") {
-          setEphemeralMsg(msg);
-          return;
-        }
-        setEphemeralMsg(null);
+        if (msg.content?.status === "ephemeral") return;
         queryClient.setQueryData(["assistant", "messages"], (old) => {
           if (!old) return { pages: [[msg]], pageParams: [0] };
           const pages = [...old.pages];
@@ -71,7 +64,7 @@ export const Conversation = forwardRef(function Conversation(
         });
       },
     }),
-    [queryClient, setEphemeralMsg],
+    [queryClient],
   );
 
   const loadOlder = useCallback(() => {

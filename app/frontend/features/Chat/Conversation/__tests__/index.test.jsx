@@ -1,7 +1,17 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
+import { createRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Conversation } from "../index";
 import { mockVirtualizer } from "@tanstack/react-virtual";
+import { useCareApp } from "../../CareAppContext";
+
+jest.mock("../../CareAppContext", () => ({
+  useCareApp: jest.fn(() => ({
+    thinking: false,
+    sending: null,
+    ephemeralMsg: null,
+  })),
+}));
 
 const now = new Date().toISOString();
 const messages = [
@@ -9,26 +19,38 @@ const messages = [
   { id: 2, role: "user", text: "Hi AI!", time: now },
 ];
 
-function renderConversation(props = {}) {
+function makeQueryClient(msgs) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  if (props.messages) {
+  if (msgs) {
     queryClient.setQueryData(["assistant", "messages"], {
-      pages: [props.messages],
+      pages: [msgs],
       pageParams: [0],
     });
   }
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <Conversation thinking={false} {...props} />
-    </QueryClientProvider>,
-  );
+  return queryClient;
+}
+
+function renderConversation({ messages: msgs, ref, ...contextOverrides } = {}) {
+  if (Object.keys(contextOverrides).length > 0) {
+    useCareApp.mockReturnValue({ thinking: false, sending: null, ephemeralMsg: null, ...contextOverrides });
+  }
+  const queryClient = makeQueryClient(msgs);
+  return {
+    queryClient,
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <Conversation ref={ref} />
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 describe("Conversation", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useCareApp.mockReturnValue({ thinking: false, sending: null, ephemeralMsg: null });
     mockVirtualizer.getVirtualItems.mockReturnValue([]);
     mockVirtualizer.getTotalSize.mockReturnValue(0);
   });
@@ -50,13 +72,13 @@ describe("Conversation", () => {
     expect(screen.getByText("Hi AI!")).toBeInTheDocument();
   });
 
-  it("shows the thinking indicator when thinking is true", () => {
+  it("shows the thinking indicator when thinking is true in context", () => {
     renderConversation({ thinking: true });
     const dots = document.querySelectorAll(".animate-bounce");
     expect(dots).toHaveLength(3);
   });
 
-  it("hides the thinking indicator when thinking is false", () => {
+  it("hides the thinking indicator when thinking is false in context", () => {
     renderConversation({ thinking: false });
     const dots = document.querySelectorAll(".animate-bounce");
     expect(dots).toHaveLength(0);
@@ -81,41 +103,62 @@ describe("Conversation", () => {
     expect(screen.getByText("Hi AI!")).toBeInTheDocument();
   });
 
-  it("shows a sending indicator with the message text", () => {
+  it("shows a sending indicator with the message text from context", () => {
     renderConversation({ sending: "Booking appointment..." });
     expect(screen.getByText("Booking appointment...")).toBeInTheDocument();
     const dots = document.querySelectorAll(".animate-bounce");
     expect(dots).toHaveLength(3);
   });
 
-  it("does not show sending indicator when sending is falsy", () => {
+  it("does not show sending indicator when sending is null in context", () => {
     renderConversation();
-    expect(
-      screen.queryByText("Booking appointment..."),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Booking appointment...")).not.toBeInTheDocument();
+  });
+
+  describe("ephemeralMsg from context", () => {
+    it("renders an ephemeral message when ephemeralMsg is set", () => {
+      const msg = { id: 99, role: "ai", text: "Processing...", content: { status: "ephemeral" } };
+      renderConversation({ ephemeralMsg: msg });
+      expect(screen.getByText("Processing...")).toBeInTheDocument();
+    });
+
+    it("does not render ephemeral section when ephemeralMsg is null", () => {
+      renderConversation({ ephemeralMsg: null, thinking: false, sending: null });
+      expect(screen.queryByText("Processing...")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("addMessage via ref", () => {
+    it("appends a non-ephemeral message to the query cache", () => {
+      const ref = createRef();
+      const { queryClient } = renderConversation({ messages, ref });
+
+      act(() => {
+        ref.current.addMessage({ id: 3, role: "ai", text: "New reply", time: now });
+      });
+
+      const cached = queryClient.getQueryData(["assistant", "messages"]);
+      const allMessages = cached.pages.flat();
+      expect(allMessages.some((m) => m.text === "New reply")).toBe(true);
+    });
+
+    it("does not append an ephemeral message to the query cache", () => {
+      const ref = createRef();
+      const { queryClient } = renderConversation({ messages, ref });
+
+      act(() => {
+        ref.current.addMessage({ id: 100, role: "ai", text: "ephemeral text", content: { status: "ephemeral" } });
+      });
+
+      const cached = queryClient.getQueryData(["assistant", "messages"]);
+      const allMessages = cached.pages.flat();
+      expect(allMessages.some((m) => m.text === "ephemeral text")).toBe(false);
+    });
   });
 
   describe("scroll behavior", () => {
-    function renderConversationWithClient(msgs = []) {
-      const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
-      if (msgs.length > 0) {
-        queryClient.setQueryData(["assistant", "messages"], {
-          pages: [msgs],
-          pageParams: [0],
-        });
-      }
-      render(
-        <QueryClientProvider client={queryClient}>
-          <Conversation thinking={false} />
-        </QueryClientProvider>,
-      );
-      return queryClient;
-    }
-
     it("scrolls instantly when messages first load on mount", () => {
-      renderConversationWithClient(messages);
+      renderConversation({ messages });
 
       const smoothCalls = mockVirtualizer.scrollToIndex.mock.calls.filter(
         ([, opts]) => opts?.behavior === "smooth",
@@ -125,7 +168,7 @@ describe("Conversation", () => {
 
     it("scrolls smoothly when a new message arrives after initial load", async () => {
       const newMessage = { id: 3, role: "ai", text: "Follow-up", time: new Date().toISOString() };
-      const queryClient = renderConversationWithClient(messages);
+      const { queryClient } = renderConversation({ messages });
 
       mockVirtualizer.scrollToIndex.mockClear();
 

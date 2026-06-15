@@ -88,7 +88,7 @@ describe("ClearButton", () => {
     expect(mockEditor.update).not.toHaveBeenCalled();
   });
 
-  it("clears editor after a 1500ms hold", () => {
+  it("clears editor after a 500ms hold", () => {
     seedText("hello");
     renderButton();
     flushUpdateListeners();
@@ -98,7 +98,7 @@ describe("ClearButton", () => {
       btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     });
     act(() => {
-      jest.advanceTimersByTime(1600);
+      jest.advanceTimersByTime(600);
       const cbs = window.__rafQueue;
       window.__rafQueue = [];
       cbs.forEach((cb) => cb(performance.now()));
@@ -106,5 +106,31 @@ describe("ClearButton", () => {
 
     expect(mockEditor.update).toHaveBeenCalled();
     expect(mockEditor.focus).toHaveBeenCalled();
+  });
+
+  describe("isTouch prop", () => {
+    it("renders with size-11 (44px) touch target when isTouch=true", () => {
+      seedText("hello");
+      render(
+        <HoldStateProvider>
+          <ClearButton isTouch={true} />
+        </HoldStateProvider>,
+      );
+      flushUpdateListeners();
+      const btn = screen.getByRole("button", { name: /clear/i });
+      expect(btn.className).toContain("size-11");
+    });
+
+    it("renders with size-8 desktop target when isTouch=false", () => {
+      seedText("hello");
+      render(
+        <HoldStateProvider>
+          <ClearButton isTouch={false} />
+        </HoldStateProvider>,
+      );
+      flushUpdateListeners();
+      const btn = screen.getByRole("button", { name: /clear/i });
+      expect(btn.className).toContain("size-8");
+    });
   });
 });

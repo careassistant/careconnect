@@ -12,6 +12,8 @@ import { ClearButton } from "./ClearButton";
 import { HoldStateProvider, useHoldState } from "./HoldStateContext";
 import { AutocompletePlugin } from "./AutocompletePlugin";
 import { CyclingPlaceholder } from "./CyclingPlaceholder";
+import { SuggestionCards } from "./SuggestionCards";
+import { useTouchDevice } from "./useTouchDevice";
 import { useCareApp } from "@/features/Chat/CareAppContext";
 
 function EditablePlugin({ enabled }) {
@@ -22,6 +24,15 @@ function EditablePlugin({ enabled }) {
   return null;
 }
 
+function DisconnectedBanner() {
+  return (
+    <div className="mx-4 mb-1 flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950 dark:text-red-400">
+      <span aria-hidden="true">⚠</span>
+      Connection lost — messages will resume when reconnected
+    </div>
+  );
+}
+
 const initialConfig = {
   namespace: "ChatBox",
   onError: (error) => {
@@ -29,7 +40,7 @@ const initialConfig = {
   },
 };
 
-function Pill({ focusRef, placeholderRef, onSubmit, minHeight }) {
+function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
   const { active } = useHoldState();
   const { cableConnected } = useCareApp();
 
@@ -53,6 +64,7 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight }) {
         }}
       >
         <AutocompletePlugin
+          isTouch={isTouch}
           onActiveChange={(active) => {
             if (placeholderRef.current)
               placeholderRef.current.style.display = active ? "none" : "";
@@ -64,7 +76,10 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight }) {
               className="outline-none [&>p]:m-0"
               aria-placeholder="Type a message..."
               placeholder={
-                <CyclingPlaceholder placeholderRef={placeholderRef} />
+                <CyclingPlaceholder
+                  placeholderRef={placeholderRef}
+                  isTouch={isTouch}
+                />
               }
             />
           }
@@ -75,8 +90,8 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight }) {
       <FocusPlugin focusRef={focusRef} />
       <SubmitPlugin onSubmit={onSubmit} />
       <EditablePlugin enabled={cableConnected} />
-      <ClearButton />
-      <SendButton onSubmit={onSubmit} />
+      <ClearButton isTouch={isTouch} />
+      <SendButton onSubmit={onSubmit} isTouch={isTouch} />
     </div>
   );
 }
@@ -84,6 +99,8 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight }) {
 export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   const focusRef = useRef(null);
   const placeholderRef = useRef(null);
+  const isTouch = useTouchDevice();
+  const { cableConnected } = useCareApp();
 
   const handleSubmit = useCallback(
     (text) => {
@@ -99,12 +116,17 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
     >
       <LexicalComposer initialConfig={initialConfig}>
         <HoldStateProvider>
-          <Pill
-            focusRef={focusRef}
-            placeholderRef={placeholderRef}
-            onSubmit={handleSubmit}
-            minHeight={minHeight}
-          />
+          {isTouch && !cableConnected && <DisconnectedBanner />}
+          <div className="relative">
+            <SuggestionCards />
+            <Pill
+              focusRef={focusRef}
+              placeholderRef={placeholderRef}
+              onSubmit={handleSubmit}
+              minHeight={minHeight}
+              isTouch={isTouch}
+            />
+          </div>
         </HoldStateProvider>
       </LexicalComposer>
     </div>

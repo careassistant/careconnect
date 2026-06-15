@@ -139,4 +139,26 @@ describe("SendButton", () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  describe("isTouch prop", () => {
+    it("renders with size-11 (44px) touch target when isTouch=true", () => {
+      render(
+        <HoldStateProvider>
+          <SendButton isTouch={true} />
+        </HoldStateProvider>,
+      );
+      const btn = screen.getByRole("button");
+      expect(btn.className).toContain("size-11");
+    });
+
+    it("renders with size-7 desktop target when isTouch=false", () => {
+      render(
+        <HoldStateProvider>
+          <SendButton isTouch={false} />
+        </HoldStateProvider>,
+      );
+      const btn = screen.getByRole("button");
+      expect(btn.className).toContain("size-7");
+    });
+  });
 });

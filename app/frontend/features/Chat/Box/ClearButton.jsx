@@ -6,7 +6,7 @@ import { useEditorHasText } from "./useEditorHasText";
 import { useHoldGesture } from "./useHoldGesture";
 import { useHoldState } from "./HoldStateContext";
 
-export function ClearButton() {
+export function ClearButton({ isTouch }) {
   const [editor] = useLexicalComposerContext();
   const hasText = useEditorHasText();
   const { setHoldState, active } = useHoldState();
@@ -20,7 +20,7 @@ export function ClearButton() {
   }, [editor]);
 
   const { progress, action, handlers } = useHoldGesture({
-    duration: 1500,
+    duration: 500,
     onComplete,
     disabled: !hasText || (active !== "idle" && active !== "clear"),
   });
@@ -37,9 +37,9 @@ export function ClearButton() {
   return (
     <button
       type="button"
-      aria-label="Hold to clear (1 second)"
+      aria-label="Hold to clear (0.5 seconds)"
       title="Hold to clear"
-      className={`flex size-8 items-center justify-center rounded-lg transition ${isHolding ? "scale-95 opacity-80" : ""}`}
+      className={`flex items-center justify-center rounded-lg transition duration-300 ${isTouch ? "size-11" : "size-8"} ${isHolding ? "scale-95 opacity-80" : ""}`}
       style={{
         color: "var(--cc-input-icon-muted)",
         background: isHolding ? "var(--cc-input-icon-hover-bg)" : undefined,

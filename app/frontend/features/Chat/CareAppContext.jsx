@@ -60,6 +60,9 @@ export function CareAppProvider({ children }) {
   const [currency, setCurrency] = useState("PHP");
   const [cashierError, setCashierError] = useState(null);
   const [account, setAccount] = useState(null);
+  const [thinking, setThinking] = useState(false);
+  const [sending, setSending] = useState(null);
+  const [ephemeralMsg, setEphemeralMsg] = useState(null);
 
   const listenersRef = useRef(new Set());
 
@@ -83,6 +86,12 @@ export function CareAppProvider({ children }) {
       if ("cashier" in data) setCashier(data.cashier);
       if ("cashier_error" in data) setCashierError(data.cashier_error);
       if ("account" in data) setAccount(data.account);
+      if ("thinking" in data) setThinking(!!data.thinking);
+      if ("reply" in data && data.reply.role === "user") setSending(null);
+      if ("reply" in data) {
+        if (data.reply.content?.status === "ephemeral") setEphemeralMsg(data.reply);
+        else setEphemeralMsg(null);
+      }
 
       listenersRef.current.forEach((fn) => fn(data));
     },
@@ -119,6 +128,10 @@ export function CareAppProvider({ children }) {
         addBroadcastListener,
         cableConnected,
         account,
+        thinking,
+        sending,
+        setSending,
+        ephemeralMsg,
       }}
     >
       {children}
