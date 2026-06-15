@@ -76,6 +76,21 @@ RSpec.describe "API::OrdersController", type: :request do
         ids = response.parsed_body.map { |o| o["id"] }
         expect(ids).to contain_exactly(order_a.hashid, order_b.hashid)
       end
+
+      it "returns an empty array when all ids are invalid hashids" do
+        get "/api/orders", params: {ids: "not-a-hashid,also-invalid"}
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq([])
+      end
+
+      it "returns only the valid matching orders when ids mix valid and invalid hashids" do
+        get "/api/orders", params: {ids: "#{order_a.hashid},not-a-hashid"}
+
+        expect(response).to have_http_status(:ok)
+        ids = response.parsed_body.map { |o| o["id"] }
+        expect(ids).to contain_exactly(order_a.hashid)
+      end
     end
   end
 
@@ -91,11 +106,11 @@ RSpec.describe "API::OrdersController", type: :request do
         expect(order.reload.cancellation_reason).to eq("Customer changed mind")
       end
 
-      it "cancels with default reason when none provided" do
-        delete "/api/orders/#{order.hashid}", params: {cancellation_reason: "Cancelled at checkout"}
+      it "returns 422 when no cancellation_reason is given" do
+        delete "/api/orders/#{order.hashid}"
 
-        expect(response).to have_http_status(:no_content)
-        expect(order.reload.cancellation_reason).to eq("Cancelled at checkout")
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["errors"]).to be_present
       end
     end
 
@@ -121,6 +136,26 @@ RSpec.describe "API::OrdersController", type: :request do
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.parsed_body["errors"]).to be_present
       end
+    end
+  end
+
+  context "when not authenticated" do
+    before { sign_out :account }
+
+    it "returns 401 on GET /api/orders" do
+      get "/api/orders"
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body["error"]).to eq("unauthorized")
+    end
+
+    it "returns 401 on DELETE /api/orders/:id" do
+      order = create(:commerce_order, :checking_out, :with_service_item, customer: customer)
+
+      delete "/api/orders/#{order.hashid}", params: {cancellation_reason: "Gone"}
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body["error"]).to eq("unauthorized")
     end
   end
 end

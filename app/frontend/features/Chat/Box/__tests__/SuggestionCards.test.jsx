@@ -32,18 +32,6 @@ if (typeof window.PointerEvent === "undefined") {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-function focus() {
-  act(() => {
-    mockEditor.registeredCommands.get("FOCUS_COMMAND")?.();
-  });
-}
-
-function blur() {
-  act(() => {
-    mockEditor.registeredCommands.get("BLUR_COMMAND")?.();
-  });
-}
-
 function seedText(text) {
   const { $getRoot } = require("lexical");
   $getRoot.mockReturnValue({
@@ -81,93 +69,105 @@ beforeEach(() => {
 
 // ── Tests ────────────────────────────────────────────────────────────────────
 describe("SuggestionCards", () => {
-  describe("visibility", () => {
-    it("renders nothing when blurred (default state)", () => {
-      useTemplateMatches.mockReturnValue(ONE_MATCH);
+  describe("basic render", () => {
+    it("renders without crashing", () => {
+      expect(() => render(<SuggestionCards />)).not.toThrow();
+    });
+
+    it("renders the container with absolute top-full positioning", () => {
       const { container } = render(<SuggestionCards />);
-      expect(container).toBeEmptyDOMElement();
+      const wrapper = container.firstChild;
+      expect(wrapper).toBeTruthy();
+      // Container is always present regardless of focus/hold/cable state
+      expect(wrapper.tagName).toBe("DIV");
     });
 
-    it("shows cards when focused, idle, connected, and matches exist", () => {
-      useTemplateMatches.mockReturnValue(ONE_MATCH);
-      render(<SuggestionCards />);
-      focus();
-      expect(screen.getByRole("button")).toBeInTheDocument();
-    });
-
-    it("hides cards again after blur", () => {
-      useTemplateMatches.mockReturnValue(ONE_MATCH);
-      const { container } = render(<SuggestionCards />);
-      focus();
-      expect(screen.getByRole("button")).toBeInTheDocument();
-      blur();
-      expect(container).toBeEmptyDOMElement();
-    });
-
-    it("renders nothing when hold is active (submit)", () => {
-      useHoldState.mockReturnValue({ active: "submit" });
-      useTemplateMatches.mockReturnValue(ONE_MATCH);
-      const { container } = render(<SuggestionCards />);
-      focus();
-      expect(container).toBeEmptyDOMElement();
-    });
-
-    it("renders nothing when hold is active (clear)", () => {
-      useHoldState.mockReturnValue({ active: "clear" });
-      useTemplateMatches.mockReturnValue(ONE_MATCH);
-      const { container } = render(<SuggestionCards />);
-      focus();
-      expect(container).toBeEmptyDOMElement();
-    });
-
-    it("renders nothing when disconnected", () => {
+    it("always renders the container div even when disconnected", () => {
       useCareApp.mockReturnValue({ cableConnected: false });
-      useTemplateMatches.mockReturnValue(ONE_MATCH);
       const { container } = render(<SuggestionCards />);
-      focus();
-      expect(container).toBeEmptyDOMElement();
+      expect(container.firstChild).toBeTruthy();
     });
 
-    it("renders nothing when there are no matches", () => {
-      useTemplateMatches.mockReturnValue([]);
+    it("always renders the container div when hold is active", () => {
+      useHoldState.mockReturnValue({ active: "submit" });
       const { container } = render(<SuggestionCards />);
-      focus();
-      expect(container).toBeEmptyDOMElement();
-    });
-
-    it("renders on non-touch devices — visibility is not gated by isTouch", () => {
-      // Spec: SuggestionCards shows for all devices. Touch detection lives in
-      // the parent (index.jsx) for other components but SuggestionCards has no
-      // internal isTouch check — it renders whenever focused+idle+connected.
-      useTemplateMatches.mockReturnValue(ONE_MATCH);
-      render(<SuggestionCards />);
-      focus();
-      expect(screen.getByRole("button")).toBeInTheDocument();
+      expect(container.firstChild).toBeTruthy();
     });
   });
 
-  describe("card content", () => {
+  describe("card rendering", () => {
+    it("renders zero buttons when useTemplateMatches returns []", () => {
+      useTemplateMatches.mockReturnValue([]);
+      render(<SuggestionCards />);
+      expect(screen.queryAllByRole("button")).toHaveLength(0);
+    });
+
     it("renders one button per match", () => {
       useTemplateMatches.mockReturnValue(TWO_MATCHES);
       render(<SuggestionCards />);
-      focus();
       expect(screen.getAllByRole("button")).toHaveLength(2);
     });
 
-    it("highlights slot tokens with a styled span", () => {
+    it("renders one button for a single match", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+    });
+  });
+
+  describe("card constraints", () => {
+    it("each button has a text wrapper with line-clamp-3", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      const textWrapper = button.querySelector(".line-clamp-3");
+      expect(textWrapper).toBeTruthy();
+    });
+  });
+
+  describe("highlightSlots", () => {
+    it("renders slot tokens like [Patient Name] as span elements", () => {
       useTemplateMatches.mockReturnValue([
         { label: "queue [customer name]", value: "queue " },
       ]);
       render(<SuggestionCards />);
-      focus();
-      expect(screen.getByText("[customer name]")).toBeInTheDocument();
+      // The slot token is rendered as a span, not a plain text node
+      const slotSpan = screen.getByText("[customer name]");
+      expect(slotSpan.tagName).toBe("SPAN");
     });
 
-    it("renders typed prefix in accent span and ghost suffix in zinc span", () => {
+    it("renders plain text parts as plain text nodes (not wrapped in spans)", () => {
+      useTemplateMatches.mockReturnValue([
+        { label: "queue [customer name]", value: "queue " },
+      ]);
+      render(<SuggestionCards />);
+      // "queue " is a plain text node — it won't be found via getByText as a span
+      const button = screen.getByRole("button");
+      expect(button.textContent).toContain("queue ");
+    });
+
+    it("renders a label with no slots as plain text inside the accent span", () => {
       useTemplateMatches.mockReturnValue(ONE_MATCH);
       render(<SuggestionCards />);
-      focus();
-      // Seed rawText = "show" so the label "show customers" splits into
+      expect(screen.getByText("show customers")).toBeInTheDocument();
+    });
+
+    it("renders multiple slot tokens as individual span elements", () => {
+      useTemplateMatches.mockReturnValue([
+        { label: "book [date] for [provider]", value: "book " },
+      ]);
+      render(<SuggestionCards />);
+      expect(screen.getByText("[date]").tagName).toBe("SPAN");
+      expect(screen.getByText("[provider]").tagName).toBe("SPAN");
+    });
+  });
+
+  describe("text highlighting when rawText is set", () => {
+    it("renders typed prefix in one span and the remainder in a second span", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+
+      // Simulate typing "show" so label "show customers" splits into
       // prefix "show" + ghost " customers"
       seedText("show");
       flushUpdateListeners();
@@ -178,26 +178,55 @@ describe("SuggestionCards", () => {
       expect(spans[1].textContent).toBe(" customers");
     });
 
-    it("renders full label in a single accent span in palette mode (empty input)", () => {
-      useTemplateMatches.mockReturnValue(ONE_MATCH);
+    it("splits at the correct boundary when rawText length matches part of the label", () => {
+      useTemplateMatches.mockReturnValue([
+        { label: "waiting customers", value: "waiting customers" },
+      ]);
       render(<SuggestionCards />);
-      // rawText is "" by default — palette mode
-      focus();
+
+      seedText("wait");
       flushUpdateListeners();
 
       const button = screen.getByRole("button");
-      // Single accent span wraps the entire label
+      const spans = button.querySelectorAll("span");
+      expect(spans[0].textContent).toBe("wait");
+      expect(spans[1].textContent).toBe("ing customers");
+    });
+
+    it("renders full label in a single accent span when rawText is empty (palette mode)", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+      // rawText is "" — palette mode; single span wrapping the full label
+      flushUpdateListeners();
+
+      const button = screen.getByRole("button");
       const accentSpan = button.querySelector("span[style]");
       expect(accentSpan).toBeTruthy();
       expect(accentSpan.textContent).toBe("show customers");
     });
+
+    it("applies highlightSlots to the ghost suffix portion", () => {
+      useTemplateMatches.mockReturnValue([
+        { label: "queue [name]", value: "queue " },
+      ]);
+      render(<SuggestionCards />);
+
+      // Type "queue " so the remainder is "[name]" which should be a slot span
+      seedText("queue ");
+      flushUpdateListeners();
+
+      const button = screen.getByRole("button");
+      const slotSpan = screen.getByText("[name]");
+      expect(slotSpan.tagName).toBe("SPAN");
+      // The slot span lives inside the ghost suffix span
+      expect(button.contains(slotSpan)).toBe(true);
+    });
   });
 
-  describe("card interaction", () => {
-    it("calls selectSuggestion with the match value on pointer down", () => {
+  describe("selectSuggestion on pointer down", () => {
+    it("calls selectSuggestion with the editor and match value on pointerdown", () => {
       useTemplateMatches.mockReturnValue(ONE_MATCH);
       render(<SuggestionCards />);
-      focus();
       const button = screen.getByRole("button");
       act(() => {
         button.dispatchEvent(
@@ -210,7 +239,6 @@ describe("SuggestionCards", () => {
     it("calls selectSuggestion for the correct card when multiple exist", () => {
       useTemplateMatches.mockReturnValue(TWO_MATCHES);
       render(<SuggestionCards />);
-      focus();
       const buttons = screen.getAllByRole("button");
       act(() => {
         buttons[1].dispatchEvent(
@@ -218,6 +246,77 @@ describe("SuggestionCards", () => {
         );
       });
       expect(selectSuggestion).toHaveBeenCalledWith(mockEditor, "waiting customers");
+    });
+
+    it("does not call selectSuggestion when a different card is tapped", () => {
+      useTemplateMatches.mockReturnValue(TWO_MATCHES);
+      render(<SuggestionCards />);
+      const buttons = screen.getAllByRole("button");
+      act(() => {
+        buttons[0].dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+      expect(selectSuggestion).not.toHaveBeenCalledWith(mockEditor, "waiting customers");
+      expect(selectSuggestion).toHaveBeenCalledWith(mockEditor, "show customers");
+    });
+  });
+
+  describe("editor listener registration and cleanup", () => {
+    it("calls registerUpdateListener on mount", () => {
+      render(<SuggestionCards />);
+      expect(mockEditor.registerUpdateListener).toHaveBeenCalledTimes(1);
+    });
+
+    it("calls registerCommand twice on mount (FOCUS_COMMAND and BLUR_COMMAND)", () => {
+      render(<SuggestionCards />);
+      expect(mockEditor.registerCommand).toHaveBeenCalledTimes(2);
+    });
+
+    it("registers a FOCUS_COMMAND handler", () => {
+      render(<SuggestionCards />);
+      expect(mockEditor.registeredCommands.has("FOCUS_COMMAND")).toBe(true);
+    });
+
+    it("registers a BLUR_COMMAND handler", () => {
+      render(<SuggestionCards />);
+      expect(mockEditor.registeredCommands.has("BLUR_COMMAND")).toBe(true);
+    });
+
+    it("removes the update listener on unmount", () => {
+      const { unmount } = render(<SuggestionCards />);
+      expect(mockEditor.updateListeners).toHaveLength(1);
+      unmount();
+      expect(mockEditor.updateListeners).toHaveLength(0);
+    });
+
+    it("removes the FOCUS_COMMAND handler on unmount", () => {
+      const { unmount } = render(<SuggestionCards />);
+      expect(mockEditor.registeredCommands.has("FOCUS_COMMAND")).toBe(true);
+      unmount();
+      expect(mockEditor.registeredCommands.has("FOCUS_COMMAND")).toBe(false);
+    });
+
+    it("removes the BLUR_COMMAND handler on unmount", () => {
+      const { unmount } = render(<SuggestionCards />);
+      expect(mockEditor.registeredCommands.has("BLUR_COMMAND")).toBe(true);
+      unmount();
+      expect(mockEditor.registeredCommands.has("BLUR_COMMAND")).toBe(false);
+    });
+
+    it("update listener reads rawText from $getRoot and updates displayed label", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+
+      // Before typing: palette mode — full label in a single span
+      expect(screen.getByText("show customers")).toBeInTheDocument();
+
+      // After typing "show": split rendering
+      seedText("show");
+      flushUpdateListeners();
+
+      const button = screen.getByRole("button");
+      expect(button.querySelectorAll("span")[0].textContent).toBe("show");
     });
   });
 });

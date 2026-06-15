@@ -152,8 +152,9 @@ module Assistant
             may render options as buttons.
           - `value` is what staff will type. Use "1", "2", "3" for numbered menus.
             For yes/no-style menus, use the literal words ("yes", "no").
-          - Options is OPTIONAL. A plain "Confirm? (yes/no)" turn for a write tool
-            does NOT need options — the inline text is enough.
+          - For ANY confirmation turn ending in "Confirm? (yes/no)", you MUST include
+            options: [{"label": "Yes", "value": "yes"}, {"label": "No", "value": "no"}].
+            Never omit options on a confirmation turn.
           - When staff replies with a value matching one of your options, treat the
             pick as their choice on the next turn. If they freeform reply ("actually
             try Sarah"), interpret that normally. Options is a suggestion, not a
@@ -299,7 +300,8 @@ module Assistant
         {
           "status": "confirmation",
           "confirmation_message": "I'll mark **Jane (P9N1Q)** as Absent today — she won't take customers and won't earn the daily guarantee. Confirm? (yes/no)",
-          "tool_names": [], "prompt": ""
+          "tool_names": [], "prompt": "",
+          "options": [{"label": "Yes", "value": "yes"}, {"label": "No", "value": "no"}]
         }
         Turn 2 (staff "yes"):
         {
@@ -474,7 +476,8 @@ module Assistant
           "status": "confirmation",
           "confirmation_message": "I'll update Maria's (C-BBB2) full name to Maria Santos. Confirm? (yes/no)",
           "prompt": "",
-          "tool_names": []
+          "tool_names": [],
+          "options": [{"label": "Yes", "value": "yes"}, {"label": "No", "value": "no"}]
         }
 
         EXAMPLE 3 — staff confirmed a write tool (update_customer):
@@ -576,7 +579,8 @@ module Assistant
           "status": "confirmation",
           "confirmation_message": "I'll remove Carl (**C-AAA1**) from the queue. Confirm? (yes/no)",
           "tool_names": [],
-          "prompt": ""
+          "prompt": "",
+          "options": [{"label": "Yes", "value": "yes"}, {"label": "No", "value": "no"}]
         }
         Turn 2 (staff replied "yes"):
         {

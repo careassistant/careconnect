@@ -19,7 +19,7 @@ module API
     private
 
     def checking_out_orders
-      query_orders = Commerce::Order.checking_out.today
+      query_orders = Commerce::Order.checking_out
       if params[:ids].present?
         hashids = params[:ids].split(",")
         begin

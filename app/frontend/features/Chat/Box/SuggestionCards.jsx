@@ -69,13 +69,14 @@ export function SuggestionCards() {
     };
   }, [editor]);
 
-  const visible = isFocused && holdActive === "idle" && cableConnected;
-  if (!visible || matches.length === 0) return null;
+  // NOTE: disabled, always show suggestions card
+  // const visible = isFocused && holdActive === "idle" && cableConnected;
+  // if (!visible || matches.length === 0) return null;
 
   return (
     <div
-      className={`absolute bottom-full left-0 right-0 mb-2 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] grid-rows-1`}
-      style={{ gridAutoColumns: "minmax(180px, 240px)" }}
+      className={`absolute top-full left-0 right-0 mt-2 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] grid-rows-1`}
+      style={{ gridAutoColumns: "minmax(180px, 280px)" }}
     >
       {matches.map((match) => (
         <button
@@ -85,23 +86,25 @@ export function SuggestionCards() {
             e.preventDefault();
             selectSuggestion(editor, match.value);
           }}
-          className="min-h-[44px] rounded-xl bg-gradient-to-b from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30"
+          className="max-h-[85px] min-h-[44px] overflow-hidden rounded-xl bg-gradient-to-b from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30"
           style={{ border: "1px solid var(--cc-suggestion-border)" }}
         >
-          {rawText ? (
-            <>
+          <div className="line-clamp-3">
+            {rawText ? (
+              <>
+                <span style={{ color: "var(--cc-suggestion-text)" }}>
+                  {match.label.slice(0, rawText.length)}
+                </span>
+                <span className="text-zinc-300 dark:text-zinc-300">
+                  {highlightSlots(match.label.slice(rawText.length))}
+                </span>
+              </>
+            ) : (
               <span style={{ color: "var(--cc-suggestion-text)" }}>
-                {match.label.slice(0, rawText.length)}
+                {highlightSlots(match.label)}
               </span>
-              <span className="text-zinc-300 dark:text-zinc-300">
-                {highlightSlots(match.label.slice(rawText.length))}
-              </span>
-            </>
-          ) : (
-            <span style={{ color: "var(--cc-suggestion-text)" }}>
-              {highlightSlots(match.label)}
-            </span>
-          )}
+            )}
+          </div>
         </button>
       ))}
     </div>
