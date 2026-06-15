@@ -74,7 +74,7 @@ export function SuggestionCards() {
 
   return (
     <div
-      className="grid grid-rows-2 grid-flow-col gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none]"
+      className="grid grid-rows-2 grid-flow-col gap-2 overflow-x-auto bg-white/40 px-4 pb-2 backdrop-blur-md dark:bg-zinc-900/40 [scrollbar-width:none]"
       style={{ gridAutoColumns: "minmax(180px, auto)" }}
     >
       {matches.map((match) => (

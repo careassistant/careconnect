@@ -12,7 +12,6 @@ import { ClearButton } from "./ClearButton";
 import { HoldStateProvider, useHoldState } from "./HoldStateContext";
 import { AutocompletePlugin } from "./AutocompletePlugin";
 import { CyclingPlaceholder } from "./CyclingPlaceholder";
-import { HoldProgressBar } from "./HoldProgressBar";
 import { SuggestionCards } from "./SuggestionCards";
 import { useTouchDevice } from "./useTouchDevice";
 import { useCareApp } from "@/features/Chat/CareAppContext";
@@ -56,7 +55,6 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
       className={`relative flex items-end gap-2 rounded-2xl px-4 py-2 ${pillClass}`}
       onClick={() => focusRef.current?.()}
     >
-      <HoldProgressBar isTouch={isTouch} />
       <div
         className="relative flex-1 overflow-y-auto text-sm"
         style={{
@@ -118,7 +116,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
     >
       <LexicalComposer initialConfig={initialConfig}>
         <HoldStateProvider>
-          {isTouch && <SuggestionCards />}
+          {<SuggestionCards />}
           {isTouch && !cableConnected && <DisconnectedBanner />}
           <Pill
             focusRef={focusRef}
