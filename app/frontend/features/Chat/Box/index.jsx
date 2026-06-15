@@ -116,15 +116,17 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
     >
       <LexicalComposer initialConfig={initialConfig}>
         <HoldStateProvider>
-          {<SuggestionCards />}
           {isTouch && !cableConnected && <DisconnectedBanner />}
-          <Pill
-            focusRef={focusRef}
-            placeholderRef={placeholderRef}
-            onSubmit={handleSubmit}
-            minHeight={minHeight}
-            isTouch={isTouch}
-          />
+          <div className="relative">
+            <SuggestionCards />
+            <Pill
+              focusRef={focusRef}
+              placeholderRef={placeholderRef}
+              onSubmit={handleSubmit}
+              minHeight={minHeight}
+              isTouch={isTouch}
+            />
+          </div>
         </HoldStateProvider>
       </LexicalComposer>
     </div>

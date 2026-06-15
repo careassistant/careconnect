@@ -74,7 +74,7 @@ export function SuggestionCards() {
 
   return (
     <div
-      className="grid grid-rows-2 grid-flow-col gap-2 overflow-x-auto bg-white/40 px-4 pb-2 backdrop-blur-md dark:bg-zinc-900/40 [scrollbar-width:none]"
+      className={`absolute bottom-full left-0 right-0 mb-2 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] ${matches.length === 1 ? "grid-rows-1" : "grid-rows-2"}`}
       style={{ gridAutoColumns: "minmax(180px, auto)" }}
     >
       {matches.map((match) => (
@@ -85,7 +85,7 @@ export function SuggestionCards() {
             e.preventDefault();
             selectSuggestion(editor, match.value);
           }}
-          className="min-h-[44px] rounded-xl bg-zinc-100 px-3 py-2 text-left text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+          className="min-h-[44px] rounded-xl border border-white/30 bg-gradient-to-b from-white/60 to-white/40 px-3 py-2 text-left text-sm text-zinc-700 shadow-sm shadow-black/10 backdrop-blur-md dark:border-white/10 dark:from-zinc-700/60 dark:to-zinc-800/60 dark:text-zinc-300 dark:shadow-black/30"
         >
           {highlightSlots(match.label)}
         </button>
