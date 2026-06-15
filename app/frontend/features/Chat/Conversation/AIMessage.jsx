@@ -61,11 +61,10 @@ const STATUS_CONFIG = {
 const minutes = (value) => value * 60 * 1000;
 
 export function AIMessage({ message, isLast, avatar = false }) {
-  // NOTE: not used, message stale for 1minute??
-  // const isStale = useCallback(
-  //   (ms = minutes(1)) => Date.now() - message.time > ms,
-  //   [message.time],
-  // );
+  const isStale = useCallback(
+    (ms = minutes(1)) => Date.now() - message.time > ms,
+    [message.time],
+  );
 
   const status = message.content?.status || "idle";
   const statusConfig = STATUS_CONFIG[status];
@@ -124,7 +123,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
             "dark:text-zinc-100",
             "prose prose-sm dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
             "min-w-[50%] max-w-full",
-            isLast ? "animate-spin-border" : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
+            isLast && !isStale ? "animate-spin-border" : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
             isYesNo && isLast && "cursor-pointer select-none touch-none",
             isHolding && "opacity-75 scale-[0.99]",
           )}

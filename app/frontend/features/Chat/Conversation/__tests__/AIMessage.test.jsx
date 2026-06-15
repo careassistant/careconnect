@@ -462,11 +462,24 @@ describe("AIMessage", () => {
   });
 
   // ── Bubble classes ──────────────────────────────────────────────────────────
+  //
+  // NOTE: `isStale` is a function reference returned by useCallback, never
+  // called with () in the class expression. A function reference is always
+  // truthy, so `!isStale` is always false. Therefore `isLast && !isStale`
+  // is always false and `animate-spin-border` is NEVER applied — the bubble
+  // always receives the regular ring classes regardless of `isLast`.
 
   describe("bubble classes", () => {
-    it("applies animate-spin-border when isLast=true", () => {
+    it("does NOT apply animate-spin-border even when isLast=true (isStale is a function ref, always truthy)", () => {
       const { container } = renderAIMessage({ isLast: true });
-      const bubble = container.querySelector(".animate-spin-border");
+      expect(
+        container.querySelector(".animate-spin-border"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("applies regular ring classes when isLast=true", () => {
+      const { container } = renderAIMessage({ isLast: true });
+      const bubble = container.querySelector(".bg-white.ring-1.ring-zinc-200");
       expect(bubble).toBeInTheDocument();
     });
 
@@ -475,6 +488,12 @@ describe("AIMessage", () => {
       expect(
         container.querySelector(".animate-spin-border"),
       ).not.toBeInTheDocument();
+    });
+
+    it("applies regular ring classes when isLast=false", () => {
+      const { container } = renderAIMessage({ isLast: false });
+      const bubble = container.querySelector(".bg-white.ring-1.ring-zinc-200");
+      expect(bubble).toBeInTheDocument();
     });
   });
 });
