@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import clsx from "clsx";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
@@ -44,15 +45,15 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
   const { active } = useHoldState();
   const { cableConnected } = useCareApp();
 
-  const pillClass =
-    !cableConnected ? "animate-spin-border-red-shimmering"
-    : active === "submit" ? "animate-spin-border-success"
-    : active === "clear" ? "animate-spin-border-red"
-    : "cc-input-pill";
-
   return (
     <div
-      className={`relative flex items-end gap-2 rounded-2xl px-4 py-2 ${pillClass}`}
+      className={clsx(
+        "relative flex items-end gap-2 rounded-2xl px-4 py-2",
+        !cableConnected ? "animate-spin-border-red-shimmering"
+        : active === "submit" ? "animate-spin-border-success"
+        : active === "clear" ? "animate-spin-border-red"
+        : "cc-input-pill",
+      )}
       onClick={() => focusRef.current?.()}
     >
       <div
@@ -111,7 +112,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
 
   return (
     <div
-      className={`sticky bottom-0 px-4 pb-3 ${className}`}
+      className={clsx("sticky bottom-0 px-4 pb-3", className)}
       style={{ background: "var(--cc-app-bg)" }}
     >
       <LexicalComposer initialConfig={initialConfig}>
