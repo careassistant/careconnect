@@ -24,7 +24,7 @@ export function ServiceFormPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
       <div>
-        <Link href="/catalogs" className="text-sm text-zinc-500 hover:text-zinc-900">
+        <Link href="/catalogs" className="text-sm text-zinc-500 data-hover:text-zinc-950 dark:text-zinc-400 dark:data-hover:text-white">
           ← Back to Catalog
         </Link>
         <Heading className="mt-2">
