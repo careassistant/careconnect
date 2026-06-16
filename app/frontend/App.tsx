@@ -15,6 +15,7 @@ import { CatalogPage } from "@/pages/CatalogPage";
 import { CustomersPage } from "@/pages/CustomersPage";
 import { ServiceFormPage } from "@/pages/ServiceFormPage";
 import { ProductFormPage } from "@/pages/ProductFormPage";
+import { AccountSettingsPage } from "@/pages/AccountSettingsPage";
 import { OrderPaymentPanel } from "@/features/Chat/OrderPaymentPanel";
 import { InvoicePanel } from "@/features/Chat/InvoicePanel";
 import { OrderCheckoutPanel } from "@/features/Chat/OrderCheckoutPanel";
@@ -23,6 +24,7 @@ import { OrdersPanel } from "@/features/Chat/OrdersPanel";
 import { ProvidersPanel } from "@/features/Chat/ProvidersPanel";
 import { AnalyticsPanel } from "@/features/Chat/AnalyticsPanel";
 import { CareAppProvider } from "@/features/Chat/CareAppContext";
+import { BiometricEnrollmentModal } from "@/features/Auth/BiometricEnrollmentModal";
 
 function AppShell() {
   return (
@@ -34,6 +36,7 @@ function AppShell() {
         >
           <Outlet />
         </AppSidebarLayout>
+        <BiometricEnrollmentModal />
       </CareAppProvider>
     </Providers>
   );
@@ -67,6 +70,7 @@ export default function App() {
         <Route path="/catalogs/services/:id/edit" element={<ServiceFormPage />} />
         <Route path="/catalogs/products/new" element={<ProductFormPage />} />
         <Route path="/catalogs/products/:id/edit" element={<ProductFormPage />} />
+        <Route path="/account/settings" element={<AccountSettingsPage />} />
       </Route>
     </Routes>
   );

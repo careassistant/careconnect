@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_06_15_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_06_16_040157) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -760,6 +760,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_06_15_120000) do
     t.string "identifier"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "public_key"
+    t.integer "sign_count", default: 0
+    t.string "device_name"
     t.index ["medium", "identifier"], name: "index_identities_on_medium_and_identifier", unique: true
     t.index ["user_type", "user_id"], name: "index_identities_on_user"
   end

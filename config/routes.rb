@@ -19,6 +19,13 @@ Rails.application.routes.draw do
       sessions: "accounts/sessions"
     }
 
+  namespace :accounts do
+    namespace :webauthn do
+      resources :registrations, only: %i[index new create destroy]
+      resource :session, only: %i[new create]
+    end
+  end
+
   # get 'auth/:provider/callback', to: 'sessions#create'
   # get '/login', to: 'sessions#new'
   get '/privacy_policy', to: "home#privacy_policy"
