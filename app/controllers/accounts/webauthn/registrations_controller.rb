@@ -20,7 +20,7 @@ module Accounts
       def new
         options = WebAuthn::Credential.options_for_create(
           user: {
-            id: Base64.urlsafe_encode64(current_account.id.to_s, padding: false),
+            id: Base64.urlsafe_encode64(current_account.hashid, padding: false),
             name: current_account.email
           },
           exclude: current_account.identities.webauthn_id.pluck(:identifier)

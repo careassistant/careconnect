@@ -4,7 +4,7 @@ module Accounts
   module Webauthn
     class SessionsController < ApplicationController
       def new
-        options                      = WebAuthn::Credential.options_for_get
+        options = WebAuthn::Credential.options_for_get
         session[:webauthn_challenge] = options.challenge
         render json: options
       end
