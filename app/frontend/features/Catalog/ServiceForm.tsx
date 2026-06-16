@@ -1,5 +1,9 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/catalyst/button";
+import { Field, Fieldset, FieldGroup, Label, Legend } from "@/components/catalyst/fieldset";
+import { Input } from "@/components/catalyst/input";
+import { Select } from "@/components/catalyst/select";
 import type { CatalogService } from "./useCatalog";
 
 type FormValues = {
@@ -17,11 +21,6 @@ type Props = {
   isSubmitting: boolean;
   onCancel: () => void;
 };
-
-const inputCls =
-  "block w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white";
-
-const labelCls = "block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1";
 
 export function ServiceForm({ defaultValues, onSubmit, isSubmitting, onCancel }: Props) {
   const { register, handleSubmit, reset } = useForm<FormValues>({
@@ -61,88 +60,54 @@ export function ServiceForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-8">
-      <fieldset className="space-y-4">
-        <legend className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-3">
-          Details
-        </legend>
-
-        <div>
-          <label htmlFor="name" className={labelCls}>Name</label>
-          <input id="name" className={inputCls} placeholder="Service name" {...register("name")} />
-        </div>
-
-        <div>
-          <label htmlFor="description" className={labelCls}>Description</label>
-          <input id="description" className={inputCls} placeholder="Brief description" {...register("description")} />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="price" className={labelCls}>Price (₱)</label>
-            <input
-              id="price"
-              type="number"
-              min={0}
-              step={0.01}
-              className={inputCls}
-              {...register("price", { valueAsNumber: true })}
-            />
+      <Fieldset>
+        <Legend>Details</Legend>
+        <FieldGroup>
+          <Field>
+            <Label>Name</Label>
+            <Input placeholder="Service name" {...register("name")} />
+          </Field>
+          <Field>
+            <Label>Description</Label>
+            <Input placeholder="Brief description" {...register("description")} />
+          </Field>
+          <div className="grid grid-cols-2 gap-6">
+            <Field>
+              <Label>Price (₱)</Label>
+              <Input type="number" min={0} step={0.01} {...register("price", { valueAsNumber: true })} />
+            </Field>
+            <Field>
+              <Label>Status</Label>
+              <Select {...register("status")}>
+                <option value="available">Available</option>
+                <option value="unavailable">Unavailable</option>
+              </Select>
+            </Field>
           </div>
-          <div>
-            <label htmlFor="status" className={labelCls}>Status</label>
-            <select id="status" className={inputCls} {...register("status")}>
-              <option value="available">Available</option>
-              <option value="unavailable">Unavailable</option>
-            </select>
-          </div>
-        </div>
-      </fieldset>
+        </FieldGroup>
+      </Fieldset>
 
-      <fieldset className="space-y-4">
-        <legend className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-3">
-          Commission
-        </legend>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="commission_rate" className={labelCls}>Commission Rate (%)</label>
-            <input
-              id="commission_rate"
-              type="number"
-              min={0}
-              max={100}
-              className={inputCls}
-              {...register("commission_rate", { valueAsNumber: true })}
-            />
+      <Fieldset>
+        <Legend>Commission</Legend>
+        <FieldGroup>
+          <div className="grid grid-cols-2 gap-6">
+            <Field>
+              <Label>Commission Rate (%)</Label>
+              <Input type="number" min={0} max={100} {...register("commission_rate", { valueAsNumber: true })} />
+            </Field>
+            <Field>
+              <Label>Max Commission Rate (%)</Label>
+              <Input type="number" min={0} max={100} {...register("max_commission_rate", { valueAsNumber: true })} />
+            </Field>
           </div>
-          <div>
-            <label htmlFor="max_commission_rate" className={labelCls}>Max Commission Rate (%)</label>
-            <input
-              id="max_commission_rate"
-              type="number"
-              min={0}
-              max={100}
-              className={inputCls}
-              {...register("max_commission_rate", { valueAsNumber: true })}
-            />
-          </div>
-        </div>
-      </fieldset>
+        </FieldGroup>
+      </Fieldset>
 
       <div className="flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:text-zinc-900"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-        >
+        <Button plain type="button" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Saving…" : "Save Service"}
-        </button>
+        </Button>
       </div>
     </form>
   );

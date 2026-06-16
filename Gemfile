@@ -68,6 +68,7 @@ gem "vite_rails"
 gem "tailwindcss-rails"
 gem "torch-rb", "~> 0.19.1" # libtorch version 2.6
 gem "tzinfo-data", platforms: %i[windows jruby]
+gem "webauthn"
 gem "working_hours"
 gem "mistral-ai"
 

@@ -25,3 +25,97 @@ main class="flex min-h-dvh flex-col p-2"
       button type="submit" class="w-full relative isolate inline-flex items-baseline justify-center gap-x-2 rounded-lg border text-base/6 font-semibold px-[calc(--spacing(3.5)-1px)] py-[calc(--spacing(2.5)-1px)] sm:px-[calc(--spacing(3)-1px)] sm:py-[calc(--spacing(1.5)-1px)] sm:text-sm/6 focus:not-data-focus:outline-hidden data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-blue-500 data-disabled:opacity-50 *:data-[slot=icon]:-mx-0.5 *:data-[slot=icon]:my-0.5 *:data-[slot=icon]:size-5 *:data-[slot=icon]:shrink-0 *:data-[slot=icon]:self-center *:data-[slot=icon]:text-(--btn-icon) sm:*:data-[slot=icon]:my-1 sm:*:data-[slot=icon]:size-4 forced-colors:[--btn-icon:ButtonText] forced-colors:data-hover:[--btn-icon:ButtonText] border-transparent bg-(--btn-border) dark:bg-(--btn-bg) before:absolute before:inset-0 before:-z-10 before:rounded-[calc(var(--radius-lg)-1px)] before:bg-(--btn-bg) before:shadow-sm dark:before:hidden dark:border-white/5 after:absolute after:inset-0 after:-z-10 after:rounded-[calc(var(--radius-lg)-1px)] after:shadow-[inset_0_1px_--theme(--color-white/15%)] data-active:after:bg-(--btn-hover-overlay) data-hover:after:bg-(--btn-hover-overlay) dark:after:-inset-px dark:after:rounded-lg data-disabled:before:shadow-none data-disabled:after:shadow-none text-white [--btn-bg:var(--color-zinc-900)] [--btn-border:var(--color-zinc-950)]/90 [--btn-hover-overlay:var(--color-white)]/10 dark:text-white dark:[--btn-bg:var(--color-zinc-600)] dark:[--btn-hover-overlay:var(--color-white)]/5 [--btn-icon:var(--color-zinc-400)] data-active:[--btn-icon:var(--color-zinc-300)] data-hover:[--btn-icon:var(--color-zinc-300)] cursor-default"
         span aria-hidden="true" class="absolute top-1/2 left-1/2 size-[max(100%,2.75rem)] -translate-x-1/2 -translate-y-1/2 pointer-fine:hidden"
         = t('.login')
+
+      div#biometric-divider hidden=true class="relative flex items-center gap-3"
+        hr class="flex-1 border-zinc-200 dark:border-zinc-700"
+        span class="text-xs text-zinc-400 dark:text-zinc-500" or
+        hr class="flex-1 border-zinc-200 dark:border-zinc-700"
+
+      button#biometric-login-btn type="button" hidden=true class="w-full relative isolate inline-flex items-baseline justify-center gap-x-2 rounded-lg border text-base/6 font-semibold px-[calc(--spacing(3.5)-1px)] py-[calc(--spacing(2.5)-1px)] sm:px-[calc(--spacing(3)-1px)] sm:py-[calc(--spacing(1.5)-1px)] sm:text-sm/6 focus:not-data-focus:outline-hidden data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-blue-500 data-disabled:opacity-50 cursor-default border-zinc-950/10 text-zinc-950 hover:bg-zinc-950/5 active:bg-zinc-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/5 dark:active:bg-white/5"
+        svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-4"
+          path stroke-linecap="round" stroke-linejoin="round" d="M7.864 4.243A7.5 7.5 0 0 1 19.5 10.5c0 2.92-.556 5.709-1.568 8.268M5.742 6.364A7.465 7.465 0 0 0 4.5 10.5a7.464 7.464 0 0 1-1.15 3.993m1.989 3.559A11.209 11.209 0 0 0 8.25 10.5a3.75 3.75 0 1 1 7.5 0c0 .527-.021 1.049-.064 1.565M12 10.5a14.94 14.94 0 0 1-3.6 9.75m6.633-4.596a18.666 18.666 0 0 1-2.485 5.33"
+        | Sign in with biometrics
+
+      p#biometric-error class="hidden text-sm text-red-600 dark:text-red-400"
+
+javascript:
+  (function() {
+    if (typeof PublicKeyCredential === 'undefined') return;
+    var btn = document.getElementById('biometric-login-btn');
+    var errorEl = document.getElementById('biometric-error');
+    btn.hidden = false;
+    document.getElementById('biometric-divider').hidden = false;
+
+    function b64urlToBuffer(b) {
+      var base64 = b.replace(/-/g, '+').replace(/_/g, '/');
+      while (base64.length % 4) base64 += '=';
+      var binary = atob(base64);
+      var buf = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) buf[i] = binary.charCodeAt(i);
+      return buf.buffer;
+    }
+
+    function bufToB64url(buf) {
+      var bytes = new Uint8Array(buf);
+      var binary = '';
+      for (var i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    }
+
+    btn.addEventListener('click', function() {
+      btn.disabled = true;
+      errorEl.classList.add('hidden');
+      var csrf = document.querySelector('meta[name=csrf-token]') && document.querySelector('meta[name=csrf-token]').content;
+
+      fetch('/accounts/webauthn/session/new', { headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrf } })
+        .then(function(r) { return r.json(); })
+        .then(function(options) {
+          options.challenge = b64urlToBuffer(options.challenge);
+          if (options.allowCredentials) {
+            options.allowCredentials = options.allowCredentials.map(function(c) {
+              return Object.assign({}, c, { id: b64urlToBuffer(c.id) });
+            });
+          }
+          return navigator.credentials.get({ publicKey: options });
+        })
+        .then(function(cred) {
+          var payload = {
+            credential: {
+              id: cred.id,
+              rawId: bufToB64url(cred.rawId),
+              type: cred.type,
+              response: {
+                authenticatorData: bufToB64url(cred.response.authenticatorData),
+                clientDataJSON: bufToB64url(cred.response.clientDataJSON),
+                signature: bufToB64url(cred.response.signature),
+                userHandle: cred.response.userHandle ? bufToB64url(cred.response.userHandle) : null
+              }
+            }
+          };
+          return fetch('/accounts/webauthn/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': csrf },
+            body: JSON.stringify(payload)
+          });
+        })
+        .then(function(r) {
+          return r.json().then(function(data) { return { ok: r.ok, data: data }; });
+        })
+        .then(function(result) {
+          if (result.ok) {
+            window.location.href = result.data.redirect_to;
+          } else {
+            errorEl.textContent = result.data.error;
+            errorEl.classList.remove('hidden');
+            btn.disabled = false;
+          }
+        })
+        .catch(function(e) {
+          if (e.name !== 'NotAllowedError') {
+            errorEl.textContent = 'Something went wrong. Please try again.';
+            errorEl.classList.remove('hidden');
+          }
+          btn.disabled = false;
+        });
+    });
+  })();

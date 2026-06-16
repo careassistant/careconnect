@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
+import { Link } from "@/components/catalyst/link";
 import { ProductForm } from "@/features/Catalog/ProductForm";
 import { useCatalogProduct, useCreateProduct, useUpdateProduct } from "@/features/Catalog/useCatalog";
 
@@ -22,9 +23,9 @@ export function ProductFormPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
       <div>
-        <a href="/catalogs" className="text-sm text-zinc-500 hover:text-zinc-900">
+        <Link href="/catalogs" className="text-sm text-zinc-500 data-hover:text-zinc-950 dark:text-zinc-400 dark:data-hover:text-white">
           ← Back to Catalog
-        </a>
+        </Link>
         <h1 className="mt-2 text-xl font-semibold text-zinc-900 dark:text-white">
           {isEdit ? `Edit ${product?.name ?? "Product"}` : "New Product"}
         </h1>
