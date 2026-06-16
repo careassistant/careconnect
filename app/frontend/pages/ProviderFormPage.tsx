@@ -28,7 +28,7 @@ export function ProviderFormPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
       <div>
-        <Link href={ provider ? `/providers/${provider.id}` : "/providers/page" } className="text-sm text-zinc-500 hover:text-zinc-900">
+        <Link href={ provider ? `/providers/${provider.id}` : "/providers/page" } className="text-sm text-zinc-500 data-hover:text-zinc-950 dark:text-zinc-400 dark:data-hover:text-white">
           ← Back
         </Link>
         <Heading className="mt-2">
