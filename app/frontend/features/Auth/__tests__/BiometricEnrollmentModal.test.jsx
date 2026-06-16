@@ -26,10 +26,16 @@ describe("BiometricEnrollmentModal", () => {
     delete document.body.dataset.accountId;
   });
 
-  it("renders the modal when biometric-prompt is true and not previously dismissed", async () => {
+  it("renders the modal when biometric-prompt is true", async () => {
     await act(async () => render(<BiometricEnrollmentModal />));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Enable biometric login?")).toBeInTheDocument();
+  });
+
+  it("renders even if the device was previously dismissed", async () => {
+    localStorage.setItem("biometric_dismissed_42", "1");
+    await act(async () => render(<BiometricEnrollmentModal />));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("does not render when biometric-prompt is false", async () => {
@@ -40,12 +46,6 @@ describe("BiometricEnrollmentModal", () => {
 
   it("does not render when biometric-prompt is empty string", async () => {
     document.body.dataset.biometricPrompt = "";
-    await act(async () => render(<BiometricEnrollmentModal />));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("does not render when the device was previously dismissed", async () => {
-    localStorage.setItem("biometric_dismissed_42", "1");
     await act(async () => render(<BiometricEnrollmentModal />));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

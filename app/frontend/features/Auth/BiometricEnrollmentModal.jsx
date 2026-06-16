@@ -25,8 +25,7 @@ export function BiometricEnrollmentModal() {
 
   useEffect(() => {
     const shouldPrompt = document.body.dataset.biometricPrompt === "true";
-    const dismissed = localStorage.getItem(`biometric_dismissed_${accountId}`);
-    if (shouldPrompt && isSupported && !dismissed) {
+    if (shouldPrompt && isSupported) {
       setOpen(true);
     }
   }, [accountId, isSupported]);
