@@ -1,21 +1,12 @@
-import { useCallback } from "react";
 import { Outlet, useOutlet } from "react-router-dom";
 import { Chat } from "@/features/Chat";
 import { useCareApp } from "@/features/Chat/CareAppContext";
-import { CheckinCard } from "@/features/Chat/Cashier/CheckinCard";
 import { RightRail } from "@/features/Chat/RightRail";
 import { Dialog, DialogBody, DialogTitle } from "@/components/catalyst/dialog";
 
 export function ChatPage() {
   const outlet = useOutlet();
-  const { account, cashier, currency, perform } = useCareApp();
-
-  const onCheckin = useCallback(
-    (opening_cash_cents: number) => perform("checkin", { opening_cash_cents }),
-    [perform],
-  );
-
-  const showCheckin = account && !cashier;
+  const { account } = useCareApp();
 
   if (!account) {
     return (
@@ -36,23 +27,15 @@ export function ChatPage() {
 
   return (
     <article className="flex flex-col pr-14">
-      {showCheckin && (
-        <CheckinCard currency={currency} onCheckin={onCheckin} />
-      )}
-
-      {!showCheckin && (
-        <>
-          <div className="flex flex-1 min-h-0 gap-4">
-            <Chat outlet={outlet} />
-            {outlet && (
-              <aside className="sticky top-0 shrink-0 w-[calc(40vw-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700 print:static print:w-full print:h-auto print:overflow-visible print:border-none">
-                <Outlet />
-              </aside>
-            )}
-          </div>
-          <RightRail />
-        </>
-      )}
+      <div className="flex flex-1 min-h-0 gap-4">
+        <Chat outlet={outlet} />
+        {outlet && (
+          <aside className="sticky top-0 shrink-0 w-[calc(40vw-3.5rem)] h-screen flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-zinc-700 print:static print:w-full print:h-auto print:overflow-visible print:border-none">
+            <Outlet />
+          </aside>
+        )}
+      </div>
+      <RightRail />
     </article>
   );
 }
