@@ -334,11 +334,6 @@ export function useCommandTemplates() {
 
   const commandTemplates = useMemo(
     () => [
-      ...assignedWaitingCustomersCommandTemplates({
-        waiting_customers: assigned_waiting_customers,
-        services,
-        available_providers,
-      }),
 
       ...unAssignedWaitingCustomersCommandTemplates({
         waiting_customers: unassigned_waiting_customers,
@@ -346,17 +341,26 @@ export function useCommandTemplates() {
         available_providers,
       }),
 
+      ...assignedWaitingCustomersCommandTemplates({
+        waiting_customers: assigned_waiting_customers,
+        services,
+        available_providers,
+      }),
+
       ...inSessionCustomersCommandTemplates({ in_session_customers }),
+
       ...ordersCommandTemplates({ orders: orders.toJS(), services, products }),
-      ...enqueueCustomerTemplates({ providers: all_providers }),
 
       ...cancelQueuedCustomerTemplate({
         waiting_customers: waiting_customers
       }),
+
       ...transferQueuedCustomerTemplate({
         waiting_customers: waiting_customers,
         available_providers
       }),
+
+      ...enqueueCustomerTemplates({ providers: all_providers }),
 
       ...markProviderAttendance({ providers: all_providers }),
     ],
