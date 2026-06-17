@@ -37,7 +37,7 @@ module CodeHashids
       if fields.blank?
         @code_hashids_fields || columns.filter_map { |column| column.name if column.type == :string }
       else
-        @code_hashids_fields
+        @code_hashids_fields = fields
       end
     end
 

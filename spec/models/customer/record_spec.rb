@@ -39,9 +39,21 @@ RSpec.describe Customer::Record, type: :model do
       expect(described_class.anonymous).not_to include(record)
     end
 
-    it "excludes anonymous records created on a previous day" do
+    it "includes anonymous records created on a previous day" do
       record = travel_to(1.day.ago) { create(:customer_record, :fixed_code, email: nil, msisdn: nil) }
-      expect(described_class.anonymous).not_to include(record)
+      expect(described_class.anonymous).to include(record)
+    end
+  end
+
+  describe ".today" do
+    it "includes records created today" do
+      record = create(:customer_record, :fixed_code)
+      expect(described_class.today).to include(record)
+    end
+
+    it "excludes records created on a previous day" do
+      record = travel_to(1.day.ago) { create(:customer_record, :fixed_code) }
+      expect(described_class.today).not_to include(record)
     end
   end
 
@@ -111,6 +123,23 @@ RSpec.describe Customer::Record, type: :model do
     it "delegates to the booked_events association" do
       record = create(:customer_record, :fixed_code)
       expect(record.bookings).to eq(record.booked_events)
+    end
+  end
+
+  describe "#flag_anonymous" do
+    it "returns today's date param when the record is anonymous" do
+      record = build(:customer_record, email: nil, msisdn: nil)
+      expect(record.flag_anonymous).to eq(Date.today.to_param)
+    end
+
+    it "returns 0 when the record has an email" do
+      record = build(:customer_record, email: "a@example.com", msisdn: nil)
+      expect(record.flag_anonymous).to eq(0)
+    end
+
+    it "returns 0 when the record has a msisdn" do
+      record = build(:customer_record, email: nil, msisdn: "+639171234567")
+      expect(record.flag_anonymous).to eq(0)
     end
   end
 
