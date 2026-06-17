@@ -69,6 +69,8 @@ export function AIMessage({ message, isLast, avatar = false }) {
   const status = message.content?.status || "idle";
   const statusConfig = STATUS_CONFIG[status];
 
+  const { setSuggestions } = useAutocompleteSuggestions();
+
   const [, forceUpdate] = useState(0);
 
   useEffect(() => {
@@ -89,6 +91,15 @@ export function AIMessage({ message, isLast, avatar = false }) {
       opts.some((o) => o.value === "no")
     );
   }, [message.content?.options]);
+
+  useEffect(() => {
+    const opts = message.content?.options;
+    if (Array.isArray(opts) && opts.length > 2) {
+      setSuggestions(opts.map(o => ({ label: `${o.value}. ${o.label}`, value: `${o.value}. ${o.label}` })))
+    } else {
+      setSuggestions([])
+    }
+  }, [message.content?.options, isLast, setSuggestions]);
 
   const onHoldComplete = useCallback(() => {
     setSending("yes");

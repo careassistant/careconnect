@@ -39,7 +39,7 @@ export function SuggestionCards() {
   const { commandTemplates } = useCommandTemplates();
   const { suggestions: contextSuggestions } = useAutocompleteSuggestions();
   const allSimpleSuggestions = useMemo(
-    () => [...SIMPLE_SUGGESTIONS, ...contextSuggestions],
+    () => [...contextSuggestions, ...SIMPLE_SUGGESTIONS],
     [contextSuggestions],
   );
   const matches = useTemplateMatches(rawText, allSimpleSuggestions, commandTemplates);
