@@ -128,7 +128,7 @@ RSpec.describe Assistant::ToolRegistry do
 
   describe ".tools" do
     it "labels trusted write tools as 'auto'" do
-      auto_tools = described_class.tools.select { |_name, type, _desc| type == "auto" }
+      auto_tools = described_class.tools.select { |_name, type, _cashier, _desc| type == "auto" }
       auto_names = auto_tools.to_set(&:first)
       expect(auto_names).to include(
         "create_customer",
@@ -139,7 +139,7 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     it "labels non-trusted write tools as 'write'" do
-      write_tools = described_class.tools.select { |_name, type, _desc| type == "write" }
+      write_tools = described_class.tools.select { |_name, type, _cashier, _desc| type == "write" }
       write_names = write_tools.to_set(&:first)
       expect(write_names).to include("finish_session", "update_customer")
       expect(write_names).not_to include(
@@ -151,13 +151,53 @@ RSpec.describe Assistant::ToolRegistry do
     end
 
     it "sorts read tools before auto before write" do
-      types       = described_class.tools.map { |_name, type, _desc| type }
+      types       = described_class.tools.map { |_name, type, _cashier, _desc| type }
       read_last   = types.rindex("read") || -1
       auto_first  = types.index("auto") || types.size
       auto_last   = types.rindex("auto") || -1
       write_first = types.index("write") || types.size
       expect(read_last).to be < auto_first
       expect(auto_last).to be < write_first
+    end
+
+    it "includes a cashier column marking the 4 guarded tools as 'yes'" do
+      cashier_yes = described_class.tools
+        .select { |_name, _type, cashier, _desc| cashier == "yes" }
+        .to_set(&:first)
+
+      expect(cashier_yes).to contain_exactly(
+        "start_queued_session",
+        "finish_session",
+        "cancel_queued_customer",
+        "add_item_to_order"
+      )
+    end
+
+    it "marks all other tools as cashier 'no'" do
+      cashier_no = described_class.tools
+        .select { |_name, _type, cashier, _desc| cashier == "no" }
+        .map(&:first)
+
+      expect(cashier_no).not_to include(
+        "start_queued_session",
+        "finish_session",
+        "cancel_queued_customer",
+        "add_item_to_order"
+      )
+      expect(cashier_no).not_to be_empty
+    end
+  end
+
+  describe ".tool_catalogs" do
+    it "includes cashier:yes for guarded tools" do
+      catalog = described_class.tool_catalogs
+      expect(catalog).to match(/finish_session.*cashier:yes/)
+      expect(catalog).to match(/start_queued_session.*cashier:yes/)
+    end
+
+    it "includes cashier:no for non-guarded tools" do
+      catalog = described_class.tool_catalogs
+      expect(catalog).to match(/queue_customer.*cashier:no/)
     end
   end
 end

@@ -84,23 +84,24 @@ module Assistant
     end
 
     def tool_catalogs
-      tools.map do |name, type, desc|
-        "  #{name.ljust(30)} — #{type.ljust(5)} — #{desc}"
+      tools.map do |name, type, cashier, desc|
+        "  #{name.ljust(30)} — #{type.ljust(5)} — cashier:#{cashier.ljust(3)} — #{desc}"
       end.join("\n")
     end
 
     def tools
       rows = TOOL_CLASSES.map do |sym, klass|
-        type = if klass.read?
-                 "read"
-               elsif klass.trusted?
-                 "auto"
-               else
-                 "write"
-               end
-        [sym.to_s, type, klass.description.to_s]
+        type    = if klass.read?
+                    "read"
+                  elsif klass.trusted?
+                    "auto"
+                  else
+                    "write"
+                  end
+        cashier = klass.cashier_required? ? "yes" : "no"
+        [sym.to_s, type, cashier, klass.description.to_s]
       end
-      rows.sort_by! { |_name, type, _desc| %w[read auto write].index(type) }
+      rows.sort_by! { |_name, type, _cashier, _desc| %w[read auto write].index(type) }
     end
   end
 end

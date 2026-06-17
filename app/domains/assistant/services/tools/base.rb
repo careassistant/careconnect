@@ -3,6 +3,14 @@
 module Assistant
   module Tools
     class Base < RubyLLM::Tool
+      def self.cashier_required? = false
+
+      def call(args)
+        return {error: :no_cashier} if self.class.cashier_required? && Current.cashier.nil?
+
+        super
+      end
+
       def broadcast_customers(customer)
         return if customer.in?(Broadcaster.customers)
 

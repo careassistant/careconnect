@@ -9,6 +9,18 @@ RSpec.describe Assistant::Tools::AddItemToOrder do
     it { expect(described_class.trusted?).to be true }
   end
 
+  describe "cashier guard" do
+    it { expect(described_class.cashier_required?).to be true }
+
+    it "returns no_cashier when Current.cashier is nil" do
+      Current.cashier = nil
+      result = described_class.new.call(order_code: "O-XXX")
+      expect(result).to eq({error: :no_cashier})
+    ensure
+      Current.reset
+    end
+  end
+
   describe "#execute" do
     let!(:john)   { create(:customer_record, name: "John Active") }
     let!(:alice)  { create(:provider_profile, name: "Alice Cruz") }
