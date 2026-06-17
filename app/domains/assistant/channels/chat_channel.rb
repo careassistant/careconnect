@@ -13,8 +13,6 @@ module Assistant
       Current.account      = current_account
       Current.organization = current_tenant
 
-      current_account.chats.map(&:status_closed!)
-
       BroadcastOnSubscribeJob.perform_later
     end
 
