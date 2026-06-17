@@ -297,7 +297,7 @@ function markProviderAttendance({ providers }) {
 }
 
 export function useCommandTemplates() {
-  const { services, customers, providers, orders, products } = useCareApp();
+  const { account, cashier, services, customers, providers, orders, products } = useCareApp();
 
   const unassigned_waiting_customers = filterCustomersByBookings(
     customers.filter((c) => c.bookings.every((b) => !b.pro_code)),
@@ -332,25 +332,35 @@ export function useCommandTemplates() {
 
   const all_providers = providers.map((pro) => [pro.name, pro.id].join(" #")).toJS()
 
+  const checkedInCashier = account && cashier;
+
+  const checkedInCashierCommandTemplates = useMemo(
+    () => {
+      if (!checkedInCashier) return [];
+
+      return ( [
+        ...unAssignedWaitingCustomersCommandTemplates({
+          waiting_customers: unassigned_waiting_customers,
+          services,
+          available_providers,
+        }),
+
+        ...assignedWaitingCustomersCommandTemplates({
+          waiting_customers: assigned_waiting_customers,
+          services,
+          available_providers,
+        }),
+
+        ...inSessionCustomersCommandTemplates({ in_session_customers }),
+
+        ...ordersCommandTemplates({ orders: orders.toJS(), services, products }),
+      ] )
+    },
+    [account, cashier, services, customers, providers, orders],
+  );
+
   const commandTemplates = useMemo(
     () => [
-
-      ...unAssignedWaitingCustomersCommandTemplates({
-        waiting_customers: unassigned_waiting_customers,
-        services,
-        available_providers,
-      }),
-
-      ...assignedWaitingCustomersCommandTemplates({
-        waiting_customers: assigned_waiting_customers,
-        services,
-        available_providers,
-      }),
-
-      ...inSessionCustomersCommandTemplates({ in_session_customers }),
-
-      ...ordersCommandTemplates({ orders: orders.toJS(), services, products }),
-
       ...cancelQueuedCustomerTemplate({
         waiting_customers: waiting_customers
       }),
@@ -364,7 +374,7 @@ export function useCommandTemplates() {
 
       ...markProviderAttendance({ providers: all_providers }),
     ],
-    [services, customers, providers, orders],
+    [account, cashier, services, customers, providers, orders],
   );
 
   console_log({
@@ -377,5 +387,5 @@ export function useCommandTemplates() {
     commandTemplates,
   });
 
-  return { commandTemplates };
+  return { commandTemplates: [ ...commandTemplates, ...checkedInCashierCommandTemplates ] };
 }

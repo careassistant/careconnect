@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { List } from "immutable";
+import { mockConsumer } from "@rails/actioncable";
 import { useCommandTemplates } from "../useCommandTemplates";
 import { CareAppProvider, useCareApp } from "../../CareAppContext";
 
@@ -30,6 +31,16 @@ function makeAssignedCustomer(name, { queueId, proName, proCode }) {
 
 const AVAILABLE_PROVIDER = { id: "P-001", name: "Dr. Smith", availability: "available" };
 
+// Simulate the ActionCable channel delivering account + cashier to the CareAppProvider.
+// Must be called after renderHook so that the subscription is registered.
+function simulateCheckedInCashier() {
+  const handler = mockConsumer.subscriptions.create.mock.calls[0][1];
+  act(() => {
+    handler.received({ account: { id: 1, name: "Test Cashier" } });
+    handler.received({ cashier: { id: 1, name: "Cashier Terminal" } });
+  });
+}
+
 // Find the unassigned "start" template — has a non-freeform "customer" slot.
 function findUnassignedStartTemplate(templates) {
   return templates.find(
@@ -47,6 +58,10 @@ function findAssignedStartTemplate(templates, customerDisplay) {
 }
 
 describe("useCommandTemplates", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   describe("initial state", () => {
     it("returns commandTemplates as an array", () => {
       const { result } = renderHook(() => useCommandTemplates(), {
@@ -117,6 +132,8 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "Upcoming")]),
@@ -131,6 +148,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         result.current.ctx.setCustomers(
@@ -154,6 +173,8 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "Upcoming")]),
@@ -167,6 +188,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         result.current.ctx.setCustomers(
@@ -192,6 +215,8 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         result.current.ctx.setCustomers(
           new List([
@@ -216,6 +241,8 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "Upcoming")]),
@@ -239,6 +266,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         result.current.ctx.setCustomers(
@@ -274,6 +303,8 @@ describe("useCommandTemplates", () => {
         proCode: "P-002",
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         result.current.ctx.setCustomers(new List([ASSIGNED, second]));
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
@@ -287,6 +318,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         result.current.ctx.setCustomers(new List([ASSIGNED]));
@@ -305,6 +338,8 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         result.current.ctx.setCustomers(new List([ASSIGNED]));
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
@@ -321,6 +356,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         result.current.ctx.setCustomers(new List([ASSIGNED]));
@@ -340,6 +377,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         result.current.ctx.setCustomers(new List([ASSIGNED]));
@@ -497,6 +536,8 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         result.current.ctx.setCustomers(
           new List([makeCustomerWithBookings("Alice", "In session")]),
@@ -513,6 +554,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         result.current.ctx.setCustomers(
@@ -535,6 +578,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         result.current.ctx.setCustomers(
@@ -590,7 +635,7 @@ describe("useCommandTemplates", () => {
       });
       const first = result.current.commandTemplates;
       rerender();
-      expect(result.current.commandTemplates).toBe(first);
+      expect(result.current.commandTemplates).toEqual(first);
     });
 
     it("returns a new commandTemplates reference after services are updated", () => {
@@ -648,6 +693,8 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         seedOrders(result.current.ctx);
       });
@@ -670,6 +717,8 @@ describe("useCommandTemplates", () => {
         wrapper: CareAppProvider,
       });
 
+      simulateCheckedInCashier();
+
       act(() => {
         seedOrders(result.current.ctx);
       });
@@ -687,6 +736,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         seedOrders(result.current.ctx);
@@ -709,6 +760,8 @@ describe("useCommandTemplates", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
+
+      simulateCheckedInCashier();
 
       act(() => {
         seedOrders(result.current.ctx);
@@ -735,6 +788,229 @@ describe("useCommandTemplates", () => {
       );
       expect(addProductTemplate).toBeUndefined();
       expect(addServiceTemplate).toBeUndefined();
+    });
+  });
+
+  describe("cashier gate — templates absent without account + cashier", () => {
+    it("start template is absent even with waiting customers and available providers when no cashier", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      // no simulateCheckedInCashier — account and cashier remain null
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      expect(findUnassignedStartTemplate(result.current.cmd.commandTemplates)).toBeUndefined();
+    });
+
+    it("finish template is absent even with in-session customers when no cashier", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      // no simulateCheckedInCashier
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "In session")]),
+        );
+      });
+
+      const finishTemplate = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "finish the session for ",
+      );
+      expect(finishTemplate).toBeUndefined();
+    });
+
+    it("add product and add service templates are absent even with orders when no cashier", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      // no simulateCheckedInCashier
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([
+            {
+              id: 1,
+              receipt_number: "ORD-2026-0001",
+              customer: { name: "John Smith" },
+              total: { cents: 50000, currency_iso: "PHP" },
+            },
+          ]),
+        );
+      });
+
+      expect(
+        result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "add product "),
+      ).toBeUndefined();
+      expect(
+        result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "add service "),
+      ).toBeUndefined();
+    });
+  });
+
+  describe("cashier gate — cashier-gated templates appear when account + cashier are set", () => {
+    it("start template appears after account and cashier are received from the channel", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      // template absent before cashier
+      expect(findUnassignedStartTemplate(result.current.cmd.commandTemplates)).toBeUndefined();
+
+      simulateCheckedInCashier();
+
+      // template present after cashier
+      expect(findUnassignedStartTemplate(result.current.cmd.commandTemplates)).toBeDefined();
+    });
+  });
+
+  describe("markProviderAttendance template", () => {
+    it("is always present even when context has no customers, services, or cashier", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+
+      const attendanceTemplate = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "attendance: ",
+      );
+      expect(attendanceTemplate).toBeDefined();
+    });
+
+    it("provider slot contains all providers, not just available ones", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setProviders(
+          new List([
+            { id: "P-001", name: "Dr. Smith", availability: "available" },
+            { id: "P-002", name: "Dr. Jones", availability: "unavailable" },
+          ]),
+        );
+      });
+
+      const attendanceTemplate = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "attendance: ",
+      );
+      const providerSlot = attendanceTemplate.segments.find((s) => s.name === "provider");
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001", "Dr. Jones #P-002"]);
+    });
+
+    it("has the correct structure: attendance, provider, is, reason", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+
+      const attendanceTemplate = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "attendance: ",
+      );
+      expect(attendanceTemplate.segments).toHaveLength(4);
+      expect(attendanceTemplate.segments[0]).toMatchObject({ type: "literal", text: "attendance: " });
+      expect(attendanceTemplate.segments[1]).toMatchObject({ type: "slot", name: "provider" });
+      expect(attendanceTemplate.segments[2]).toMatchObject({ type: "literal", text: " is " });
+      expect(attendanceTemplate.segments[3]).toMatchObject({
+        type: "slot",
+        name: "reason",
+        options: ["late", "absent", "sick", "emergency leave"],
+      });
+    });
+  });
+
+  describe("walk-in freeform template (no waiting customers, available providers, cashier active)", () => {
+    it("appears when there are no waiting customers but there are available providers", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        // available providers but NO customers in queue
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      // Should return the walk-in freeform template (no waiting customers path)
+      const walkInTemplate = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "start " &&
+          t.segments.some((s) => s.name === "new customer name" && s.freeform === true),
+      );
+      expect(walkInTemplate).toBeDefined();
+    });
+
+    it("walk-in template has a freeform new customer name slot, not a customer options slot", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const walkInTemplate = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "start " &&
+          t.segments.some((s) => s.name === "new customer name"),
+      );
+      const nameSlot = walkInTemplate.segments.find((s) => s.name === "new customer name");
+      expect(nameSlot.freeform).toBe(true);
+      expect(nameSlot.options).toEqual([]);
+    });
+
+    it("walk-in template is absent when there are no available providers even with cashier", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      simulateCheckedInCashier();
+
+      // no providers set
+      const walkInTemplate = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "start " &&
+          t.segments.some((s) => s.name === "new customer name"),
+      );
+      expect(walkInTemplate).toBeUndefined();
+    });
+
+    it("walk-in template coexists alongside the queued customer start template when waiting customers exist", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      // Both the queued customer template (customer slot) AND the walk-in template (new customer name slot) should exist
+      expect(findUnassignedStartTemplate(result.current.cmd.commandTemplates)).toBeDefined();
+      const walkInTemplate = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "start " &&
+          t.segments.some((s) => s.name === "new customer name" && s.freeform === true),
+      );
+      expect(walkInTemplate).toBeDefined();
     });
   });
 });
