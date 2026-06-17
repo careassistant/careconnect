@@ -3,6 +3,9 @@
 module Assistant
   module Tools
     class Base < RubyLLM::Tool
+      def self.read?             = false
+      def self.write?            = false
+      def self.trusted?          = false
       def self.cashier_required? = false
 
       def call(args)

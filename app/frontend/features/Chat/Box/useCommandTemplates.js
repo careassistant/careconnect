@@ -8,6 +8,8 @@ import {
 
 const console_log = create_console_log(false, "use-command-templates");
 
+// WARN: command templates that require checkedin cashier
+
 function unAssignedWaitingCustomersCommandTemplates({
   waiting_customers,
   services,
@@ -88,67 +90,6 @@ function assignedWaitingCustomersCommandTemplates({
       { type: "literal", text: ` with ${queue[1]}` }
     ],
   } ))
-
-  return [
-    {
-      segments: [
-        { type: "literal", text: "start " },
-        {
-          type: "slot",
-          name: "customer",
-          options: waiting_customers,
-        },
-        { type: "literal", text: " " },
-        {
-          type: "slot",
-          name: "service",
-          options: services.map((service) => [service.name].join(" ")).toJS(),
-        }
-      ],
-    },
-  ];
-}
-
-function cancelQueuedCustomerTemplate({ waiting_customers }) {
-  if (waiting_customers.length == 0) return [];
-
-  return [
-    {
-      segments: [
-        { type: "literal", text: "cancel queued " },
-        {
-          type: "slot",
-          name: "customer",
-          options: waiting_customers,
-        }
-      ],
-    }
-  ];
-
-}
-
-function transferQueuedCustomerTemplate({ waiting_customers, available_providers }) {
-  if (waiting_customers.length == 0) return [];
-
-  return [
-    {
-      segments: [
-        { type: "literal", text: "transfer " },
-        {
-          type: "slot",
-          name: "customer",
-          options: waiting_customers,
-        },
-        { type: "literal", text: " to " },
-        {
-          type: "slot",
-          name: "provider",
-          options: available_providers,
-        }
-      ],
-    }
-  ];
-
 }
 
 function inSessionCustomersCommandTemplates({ in_session_customers }) {
@@ -265,6 +206,50 @@ function ordersCommandTemplates({ orders, services, products }) {
   ];
 }
 
+// NOTE: below are command templates that we don't require checkedin cashier
+
+function cancelQueuedCustomerTemplate({ waiting_customers }) {
+  if (waiting_customers.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "cancel queued " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers,
+        }
+      ],
+    }
+  ];
+
+}
+
+function transferQueuedCustomerTemplate({ waiting_customers, available_providers }) {
+  if (waiting_customers.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "transfer " },
+        {
+          type: "slot",
+          name: "customer",
+          options: waiting_customers,
+        },
+        { type: "literal", text: " to " },
+        {
+          type: "slot",
+          name: "provider",
+          options: available_providers,
+        }
+      ],
+    }
+  ];
+
+}
+
 function enqueueCustomerTemplates({ providers }) {
   return [
     {
@@ -337,10 +322,11 @@ export function useCommandTemplates() {
     customers,
     "In session",
   ).toJS();
+
   const available_providers = filterProvidersByAvailability(
-    providers,
-    "available",
-  )
+      providers,
+      "available",
+    )
     .map((pro) => [pro.name, pro.id].join(" #"))
     .toJS();
 

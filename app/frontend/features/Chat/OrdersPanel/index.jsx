@@ -3,14 +3,20 @@ import { useNavigate } from "react-router-dom";
 import { PanelShell } from "../PanelShell";
 import { useCareApp, filterOrdersByStatus } from "../CareAppContext";
 import { OrderList } from "./OrderList";
+import { CheckinCard } from "@/features/Chat/Cashier/CheckinCard";
 
 export function OrdersPanel() {
   const navigate = useNavigate();
-  const { orders } = useCareApp();
+  const { account, cashier, currency, perform, orders } = useCareApp();
 
   const checkingOut = useMemo(
     () => filterOrdersByStatus(orders, "checking_out"),
     [orders],
+  );
+
+  const onCheckin = useCallback(
+    (opening_cash_cents) => perform("checkin", { opening_cash_cents }),
+    [perform],
   );
 
   const handleCheckout = useCallback(
@@ -22,12 +28,20 @@ export function OrdersPanel() {
     [navigate],
   );
 
+  const showCheckin = account && !cashier;
+
   return (
     <PanelShell
       title="Register"
       count={checkingOut.size > 0 ? checkingOut.size : undefined}
     >
-      <OrderList orders={checkingOut} onCheckout={handleCheckout} />
+      {showCheckin && (
+        <CheckinCard currency={currency} onCheckin={onCheckin} />
+      )}
+
+      {!showCheckin && (
+        <OrderList orders={checkingOut} onCheckout={handleCheckout} />
+      )}
     </PanelShell>
   );
 }
