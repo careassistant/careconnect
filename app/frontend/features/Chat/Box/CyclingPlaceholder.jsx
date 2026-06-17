@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 const MESSAGES = [
   "Type a message...",
-  "Press [Tab] Key to see options",
-  "[Up][Down] Key to cycle options",
+  // NOTE: disable for now
+  // "Press [Tab] Key to see options",
+  // "[Up][Down] Key to cycle options",
 ];
 
 const INTERVAL_MS = 30000;

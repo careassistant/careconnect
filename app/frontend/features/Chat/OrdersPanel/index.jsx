@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { PanelShell } from "../PanelShell";
 import { useCareApp, filterOrdersByStatus } from "../CareAppContext";
 import { OrderList } from "./OrderList";
+import { CashierSummary } from "./CashierSummary";
 import { CheckinCard } from "@/features/Chat/Cashier/CheckinCard";
 
 export function OrdersPanel() {
@@ -29,6 +30,7 @@ export function OrdersPanel() {
   );
 
   const showCheckin = account && !cashier;
+  const showSummary = cashier && checkingOut.size === 0;
 
   return (
     <PanelShell
@@ -38,8 +40,10 @@ export function OrdersPanel() {
       {showCheckin && (
         <CheckinCard currency={currency} onCheckin={onCheckin} />
       )}
-
-      {!showCheckin && (
+      {!showCheckin && showSummary && (
+        <CashierSummary />
+      )}
+      {!showCheckin && !showSummary && (
         <OrderList orders={checkingOut} onCheckout={handleCheckout} />
       )}
     </PanelShell>
