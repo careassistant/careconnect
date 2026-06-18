@@ -20,10 +20,12 @@ module Assistant
         required: true,
         desc: "service codes (>=1)"
 
-      def self.read?    = false
-      def self.write?   = true
-      def self.trusted? = true
+      def self.read?               = false
+      def self.write?              = true
+      def self.trusted?            = true
+      def self.cashier_required?   = true
 
+      # rubocop:disable Metrics/MethodLength
       def execute(session_code:, provider_code:, service_codes:)
         event = find_event(session_code)
         return {error: "not_found"} unless event
@@ -58,10 +60,10 @@ module Assistant
                    "#{event.customer.full_name} with #{provider.full_name} " \
                    "(#{services.map(&:name).join(", ")})"
         }
-
       rescue ActiveRecord::RecordInvalid => e
         {error: e.to_s}
       end
+      # rubocop:enable Metrics/MethodLength
 
       private
 

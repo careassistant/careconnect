@@ -85,8 +85,10 @@ module Customer
 
     validate :require_last_name_for_duplicate_anonymous, if: :duplicate_anonymous?, unless: :last_name?
 
-    scope :anonymous, -> { where(email: nil, msisdn: nil, created_at: Time.zone.today.all_day) }
+    scope :today, -> { where(created_at: Time.zone.today.all_day) }
+    scope :anonymous, -> { where(email: nil, msisdn: nil) }
     scope :identified, -> { where.not(email: nil).or(where.not(msisdn: nil)) }
+    scope :similar_first_name, ->(name) { where("lower(first_name) = lower(?)", name) }
     scope :search,
       lambda { |query|
         q = query.to_s.strip
@@ -100,8 +102,12 @@ module Customer
       false
     end
 
+    def anonymous?
+      email.blank? && msisdn.blank?
+    end
+
     def duplicate_anonymous?
-      email.blank? && msisdn.blank? && scope.anonymous.exists?(first_name: name)
+      anonymous? && scope.anonymous.today.similar_first_name(name).exists?
     end
 
     def bookings

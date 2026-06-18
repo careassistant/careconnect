@@ -9,7 +9,7 @@ jest.mock("../../CareAppContext", () => ({
 }));
 
 jest.mock("../../AutocompleteContext", () => ({
-  useAutocompleteSuggestions: jest.fn(() => ({ suggestions: [] })),
+  useAutocompleteSuggestions: jest.fn(() => ({ suggestions: [], setSuggestions: jest.fn() })),
   AutocompleteProvider: ({ children }) => children,
 }));
 
@@ -28,6 +28,7 @@ jest.mock("../../Box/useHoldGesture", () => ({
 }));
 
 import { useCareApp } from "../../CareAppContext";
+import { useAutocompleteSuggestions } from "../../AutocompleteContext";
 import { useHoldGesture } from "../../Box/useHoldGesture";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -47,7 +48,7 @@ function renderAIMessage(props = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn() });
+  useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: true });
   useHoldGesture.mockReturnValue({
     progress: 0,
     action: "idle",
@@ -245,11 +246,17 @@ describe("AIMessage", () => {
   });
 
   // ── useHoldGesture wiring ───────────────────────────────────────────────────
+  //
+  // disabled = cableConnected && (!isYesNo || !isLast)
+  //   cableConnected=true,  not yes/no         → true  (disabled)
+  //   cableConnected=true,  yes/no, !isLast    → true  (disabled)
+  //   cableConnected=true,  yes/no,  isLast    → false (enabled)
+  //   cableConnected=false, any                → false (short-circuit, enabled)
 
   describe("useHoldGesture wiring", () => {
     const yesNoOptions = [{ value: "yes" }, { value: "no" }];
 
-    it("passes disabled=true when message has no yes/no options", () => {
+    it("passes disabled=true when connected and message has no yes/no options", () => {
       renderAIMessage({
         message: buildMessage({ content: {} }),
         isLast: true,
@@ -258,7 +265,7 @@ describe("AIMessage", () => {
       expect(call.disabled).toBe(true);
     });
 
-    it("passes disabled=true when isLast=false even with yes/no options", () => {
+    it("passes disabled=true when connected and isLast=false even with yes/no options", () => {
       renderAIMessage({
         message: buildMessage({ content: { options: yesNoOptions } }),
         isLast: false,
@@ -267,7 +274,27 @@ describe("AIMessage", () => {
       expect(call.disabled).toBe(true);
     });
 
-    it("passes disabled=false when yes/no options present and isLast=true", () => {
+    it("passes disabled=false when connected, yes/no options present, and isLast=true", () => {
+      renderAIMessage({
+        message: buildMessage({ content: { options: yesNoOptions } }),
+        isLast: true,
+      });
+      const call = useHoldGesture.mock.calls[0][0];
+      expect(call.disabled).toBe(false);
+    });
+
+    it("passes disabled=false when not connected regardless of isYesNo and isLast", () => {
+      useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: false });
+      renderAIMessage({
+        message: buildMessage({ content: {} }),
+        isLast: false,
+      });
+      const call = useHoldGesture.mock.calls[0][0];
+      expect(call.disabled).toBe(false);
+    });
+
+    it("passes disabled=false when not connected even with yes/no options and isLast=true", () => {
+      useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: false });
       renderAIMessage({
         message: buildMessage({ content: { options: yesNoOptions } }),
         isLast: true,
@@ -288,7 +315,7 @@ describe("AIMessage", () => {
     it("onComplete calls setSending('yes') then perform('ask', { message: 'yes' })", () => {
       const perform = jest.fn();
       const setSending = jest.fn();
-      useCareApp.mockReturnValue({ perform, setSending });
+      useCareApp.mockReturnValue({ perform, setSending, cableConnected: true });
 
       // perform is called inside requestAnimationFrame — flush it synchronously
       jest
@@ -394,6 +421,53 @@ describe("AIMessage", () => {
         isLast: true,
       });
       expect(document.querySelector(".bg-emerald-400")).not.toBeInTheDocument();
+    });
+  });
+
+  // ── setSuggestions behavior ─────────────────────────────────────────────────
+
+  describe("setSuggestions behavior", () => {
+    let setSuggestions;
+
+    beforeEach(() => {
+      setSuggestions = jest.fn();
+      useAutocompleteSuggestions.mockReturnValue({ suggestions: [], setSuggestions });
+    });
+
+    it("calls setSuggestions with labelled options + Cancel when isLast and more than 2 options", () => {
+      const opts = [
+        { value: "1", label: "Option A" },
+        { value: "2", label: "Option B" },
+        { value: "3", label: "Option C" },
+      ];
+      renderAIMessage({ message: buildMessage({ content: { options: opts } }), isLast: true });
+      expect(setSuggestions).toHaveBeenCalledWith([
+        { label: "1. Option A", value: "1. Option A" },
+        { label: "2. Option B", value: "2. Option B" },
+        { label: "3. Option C", value: "3. Option C" },
+        { label: "Cancel", value: "Cancel" },
+      ]);
+    });
+
+    it("calls setSuggestions([]) when isLast and options are exactly 2 (yes/no)", () => {
+      const yesNoOptions = [{ value: "yes" }, { value: "no" }];
+      renderAIMessage({ message: buildMessage({ content: { options: yesNoOptions } }), isLast: true });
+      expect(setSuggestions).toHaveBeenCalledWith([]);
+    });
+
+    it("calls setSuggestions([]) when isLast and no options present", () => {
+      renderAIMessage({ message: buildMessage({ content: {} }), isLast: true });
+      expect(setSuggestions).toHaveBeenCalledWith([]);
+    });
+
+    it("does not call setSuggestions when isLast is false", () => {
+      const opts = [
+        { value: "1", label: "A" },
+        { value: "2", label: "B" },
+        { value: "3", label: "C" },
+      ];
+      renderAIMessage({ message: buildMessage({ content: { options: opts } }), isLast: false });
+      expect(setSuggestions).not.toHaveBeenCalled();
     });
   });
 

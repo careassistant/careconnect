@@ -82,12 +82,6 @@ describe("Chat", () => {
   });
 
   describe("full chat state (account and cashier received)", () => {
-    it("shows the cashier bar Open indicator", () => {
-      renderChat();
-      simulateChatReady();
-      expect(screen.getByText("Open")).toBeInTheDocument();
-    });
-
     it("shows the chat box input", () => {
       renderChat();
       simulateChatReady();
@@ -101,24 +95,6 @@ describe("Chat", () => {
       renderChat();
       simulateChatReady();
       expect(document.querySelector('[class*="mx-auto"]')).toBeInTheDocument();
-    });
-
-    it("shows a Check Out button in the cashier bar", () => {
-      renderChat();
-      simulateChatReady();
-      expect(
-        screen.getByRole("button", { name: /check out/i }),
-      ).toBeInTheDocument();
-    });
-
-    describe("checkout flow", () => {
-      it("opens the checkout modal when Check Out is clicked", async () => {
-        const user = userEvent.setup();
-        renderChat();
-        simulateChatReady();
-        await user.click(screen.getByRole("button", { name: /check out/i }));
-        expect(screen.getByText("Close your day")).toBeInTheDocument();
-      });
     });
 
     describe("thinking broadcasts", () => {

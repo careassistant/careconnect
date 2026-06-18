@@ -23,6 +23,33 @@ RSpec.describe Calendar::Event, type: :model do
       end
     end
 
+    context "when the event has zero duration (starts_at == ends_at)" do
+      # Simulates a corrupt DB record — bypasses the ends_at > starts_at validation.
+      let(:event) do
+        e = build(:calendar_event, starts_at: Time.zone.parse("2025-03-17 15:34:00"), owner: owner)
+        e.ends_at = e.starts_at
+        e.save!(validate: false)
+        e
+      end
+
+      it "returns nil to avoid a WorkingHours invalid-range error" do
+        expect(event.to_range_for("mon")).to be_nil
+      end
+    end
+
+    context "when the event has sub-minute duration (start and end in the same minute)" do
+      let(:event) do
+        e = build(:calendar_event, starts_at: Time.zone.parse("2025-03-17 15:34:10"), owner: owner)
+        e.ends_at = Time.zone.parse("2025-03-17 15:34:45")
+        e.save!(validate: false)
+        e
+      end
+
+      it "returns nil to avoid a WorkingHours invalid-range error" do
+        expect(event.to_range_for("mon")).to be_nil
+      end
+    end
+
     context "when the event spans multiple days" do
       let(:starts_at) { Time.zone.parse("2025-03-17 10:00:00") }
       let(:ends_at) { Time.zone.parse("2025-03-19 12:00:00") }

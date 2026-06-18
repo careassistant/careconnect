@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCareApp, updateCollection } from "../CareAppContext";
@@ -65,22 +65,29 @@ function LoadingShell() {
 export function OrderCheckoutPanel() {
   const { orderIds } = useParams();
   const navigate = useNavigate();
-  const { setOrders } = useCareApp();
+  const { orders, setOrders } = useCareApp();
   const [cancelTarget, setCancelTarget] = useState(null);
 
-  const {
-    data: checkoutOrders = [],
-    isLoading,
-    isError,
-  } = useQuery({
+  const { data: fetchedOrders, isLoading, isError } = useQuery({
     queryKey: ["orders", orderIds],
     queryFn: () => fetchOrders(orderIds),
     enabled: !!orderIds,
   });
 
+  // Hydrate context from initial fetch
   useEffect(() => {
-    if (checkoutOrders.length > 0) setOrders(updateCollection(checkoutOrders));
-  }, [checkoutOrders, setOrders]);
+    if (fetchedOrders?.length > 0) setOrders(updateCollection(fetchedOrders));
+  }, [fetchedOrders, setOrders]);
+
+  // Derive from context — picks up both initial fetch and channel updates (new items, etc.)
+  const checkoutOrderIds = useMemo(
+    () => new Set(orderIds?.split(",")),
+    [orderIds],
+  );
+  const checkoutOrders = useMemo(
+    () => orders.filter((o) => checkoutOrderIds.has(String(o.id))).toJS(),
+    [orders, checkoutOrderIds],
+  );
 
   const { mutate: removeItem } = useMutation({
     mutationFn: ({ orderId, itemId }) =>
@@ -98,18 +105,12 @@ export function OrderCheckoutPanel() {
       setOrders((prev) =>
         prev.map((o) => {
           if (o.id !== order.id) return o;
-          const newItems = (o.line_items ?? []).filter(
-            (li) => li.id !== item.id,
-          );
+          const newItems = (o.line_items ?? []).filter((li) => li.id !== item.id);
           const newTotalCents = newItems.reduce(
             (sum, li) => sum + (li.amount?.cents ?? 0),
             0,
           );
-          return {
-            ...o,
-            line_items: newItems,
-            total: { ...o.total, cents: newTotalCents },
-          };
+          return { ...o, line_items: newItems, total: { ...o.total, cents: newTotalCents } };
         }),
       );
     },
@@ -127,7 +128,7 @@ export function OrderCheckoutPanel() {
     },
   });
 
-  if (isLoading) return <LoadingShell />;
+  if (isLoading || (!isError && checkoutOrders.length === 0)) return <LoadingShell />;
 
   if (isError) return <ErrorShell />;
 

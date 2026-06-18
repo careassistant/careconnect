@@ -36,6 +36,23 @@ end
 #   def assume_models_exist? = true
 # end
 
+# ruby_llm hardcodes faraday.adapter :net_http (one TCP connection per request).
+# Swap it for :net_http_persistent so GoodJob workers reuse keep-alive connections
+# across consecutive LLM calls, saving the TLS handshake on every turn.
+RubyLLM::Connection.prepend(
+  Module.new do
+    private
+
+    def setup_middleware(faraday)
+      faraday.request :multipart
+      faraday.request :json
+      faraday.response :json
+      faraday.adapter :net_http_persistent, pool_size: 5
+      faraday.use :llm_errors, provider: @provider
+    end
+  end
+)
+
 # DeepSeek cannot handle tools and response_format simultaneously — when both are present
 # it ignores tool_calls and returns the "function call" as JSON content (finish_reason: "stop").
 # Strip response_format when tools are active; downgrade json_schema → json_object otherwise

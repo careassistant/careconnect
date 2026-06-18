@@ -52,6 +52,12 @@ const TWO_MATCHES = [
   { label: "show customers", value: "show customers" },
   { label: "waiting customers", value: "waiting customers" },
 ];
+// Slotted matches have a slots array with length > 1 (built by useTemplateMatches)
+const SLOTTED_MATCH = [{ label: "queue [name]", value: "queue ", slots: ["queue ", "[name]", ""] }];
+const TWO_SLOTTED_MATCHES = [
+  { label: "queue [name]", value: "queue ", slots: ["queue ", "[name]", ""] },
+  { label: "start [customer]", value: "start ", slots: ["start ", "[customer]", ""] },
+];
 
 // ── Setup ────────────────────────────────────────────────────────────────────
 beforeEach(() => {
@@ -59,7 +65,13 @@ beforeEach(() => {
   mockEditor.updateListeners.length = 0;
   mockEditor.registeredCommands.clear();
 
-  useCareApp.mockReturnValue({ cableConnected: true });
+  useCareApp.mockReturnValue({
+    cableConnected: true,
+    thinking: false,
+    sending: null,
+    perform: jest.fn(),
+    setSending: jest.fn(),
+  });
   useHoldState.mockReturnValue({ active: "idle" });
   useCommandTemplates.mockReturnValue({ commandTemplates: [] });
   useAutocompleteSuggestions.mockReturnValue({ suggestions: [] });
@@ -193,16 +205,16 @@ describe("SuggestionCards", () => {
       expect(spans[1].textContent).toBe("ing customers");
     });
 
-    it("renders full label in a single accent span when rawText is empty (palette mode)", () => {
+    it("renders full label in a single span when rawText is empty (palette mode)", () => {
       useTemplateMatches.mockReturnValue(ONE_MATCH);
       render(<SuggestionCards />);
-      // rawText is "" — palette mode; single span wrapping the full label
+      // rawText is "" — palette mode; label wrapped in a plain span (text color via Tailwind class on button)
       flushUpdateListeners();
 
       const button = screen.getByRole("button");
-      const accentSpan = button.querySelector("span[style]");
-      expect(accentSpan).toBeTruthy();
-      expect(accentSpan.textContent).toBe("show customers");
+      const labelSpan = button.querySelector("span");
+      expect(labelSpan).toBeTruthy();
+      expect(labelSpan.textContent).toBe("show customers");
     });
 
     it("applies highlightSlots to the ghost suffix portion", () => {
@@ -224,7 +236,35 @@ describe("SuggestionCards", () => {
   });
 
   describe("selectSuggestion on pointer down", () => {
-    it("calls selectSuggestion with the editor and match value on pointerdown", () => {
+    // onPointerDown fires only when idle && (isSlotted || rawText != '').
+    // Non-slotted cards with empty rawText use hold-to-send instead.
+
+    it("calls selectSuggestion when tapping a slotted card", () => {
+      useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      act(() => {
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+      expect(selectSuggestion).toHaveBeenCalledWith(mockEditor, "queue ");
+    });
+
+    it("calls selectSuggestion when tapping the correct slotted card among multiple", () => {
+      useTemplateMatches.mockReturnValue(TWO_SLOTTED_MATCHES);
+      render(<SuggestionCards />);
+      const buttons = screen.getAllByRole("button");
+      act(() => {
+        buttons[1].dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+      expect(selectSuggestion).toHaveBeenCalledWith(mockEditor, "start ");
+      expect(selectSuggestion).not.toHaveBeenCalledWith(mockEditor, "queue ");
+    });
+
+    it("does NOT call selectSuggestion when tapping a non-slotted card with empty rawText (hold-to-send only)", () => {
       useTemplateMatches.mockReturnValue(ONE_MATCH);
       render(<SuggestionCards />);
       const button = screen.getByRole("button");
@@ -233,32 +273,40 @@ describe("SuggestionCards", () => {
           new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
         );
       });
-      expect(selectSuggestion).toHaveBeenCalledWith(mockEditor, "show customers");
+      expect(selectSuggestion).not.toHaveBeenCalled();
     });
 
-    it("calls selectSuggestion for the correct card when multiple exist", () => {
-      useTemplateMatches.mockReturnValue(TWO_MATCHES);
+    it("does NOT call selectSuggestion when tapping a non-slotted card even with typed rawText (holdHandlers take priority)", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
       render(<SuggestionCards />);
-      const buttons = screen.getAllByRole("button");
+      seedText("show");
+      flushUpdateListeners();
+      const button = screen.getByRole("button");
       act(() => {
-        buttons[1].dispatchEvent(
+        button.dispatchEvent(
           new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
         );
       });
-      expect(selectSuggestion).toHaveBeenCalledWith(mockEditor, "waiting customers");
+      expect(selectSuggestion).not.toHaveBeenCalled();
     });
 
-    it("does not call selectSuggestion when a different card is tapped", () => {
-      useTemplateMatches.mockReturnValue(TWO_MATCHES);
+    it("does NOT call selectSuggestion on a slotted card when disconnected (cableConnected=false)", () => {
+      useCareApp.mockReturnValue({
+        cableConnected: false,
+        thinking: false,
+        sending: null,
+        perform: jest.fn(),
+        setSending: jest.fn(),
+      });
+      useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
       render(<SuggestionCards />);
-      const buttons = screen.getAllByRole("button");
+      const button = screen.getByRole("button");
       act(() => {
-        buttons[0].dispatchEvent(
+        button.dispatchEvent(
           new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
         );
       });
-      expect(selectSuggestion).not.toHaveBeenCalledWith(mockEditor, "waiting customers");
-      expect(selectSuggestion).toHaveBeenCalledWith(mockEditor, "show customers");
+      expect(selectSuggestion).not.toHaveBeenCalled();
     });
   });
 

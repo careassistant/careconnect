@@ -86,6 +86,29 @@ RSpec.describe WorkingHourSchedule, type: :model do
         end
       end
 
+      context "when an existing event has zero or sub-minute duration" do
+        # Regression: a corrupt event where starts_at == ends_at (or both fall within the
+        # same minute) used to cause WorkingHours::InvalidConfiguration:
+        # "Invalid range: 15:34 => 15:34 - ends before it starts"
+        let(:zero_duration_event) do
+          build(:calendar_event, owner: owner).tap do |e|
+            e.starts_at = datetime.change(sec: 0)
+            e.ends_at   = e.starts_at  # bypasses ends_at > starts_at to simulate corrupt record
+            e.save!(validate: false)
+          end
+        end
+
+        before { zero_duration_event }
+
+        it "does not raise WorkingHours::InvalidConfiguration" do
+          expect { owner.events.blocked?(datetime) }.not_to raise_error
+        end
+
+        it "treats the slot as free (zero-duration event carries no coverage)" do
+          expect(owner.events.blocked?(datetime)).to be false
+        end
+      end
+
       context "when datetime is max date limit" do
         it "returns true if the datetime is within blocked hours" do
           allow(owner.feature_flags).to receive(:max_future_date).and_return(datetime)

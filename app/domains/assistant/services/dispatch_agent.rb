@@ -166,6 +166,16 @@ module Assistant
 
         #{ToolRegistry.tool_catalogs}
 
+        ## Cashier requirement
+
+        Tools marked `cashier:yes` in the catalog above require an active cashier session
+        to be open. If the context makes clear that no cashier is checked in — for example
+        staff mentions it, or ActorAgent previously returned a `no_cashier` error — set
+        status "pending" with this message:
+          "No cashier session is currently open — please check in at the register first,
+           then let me know and I'll retry."
+        Do not build a prompt or name cashier-required tools in tool_names in this state.
+
         ## What requires confirmation
 
         Write tools (status "confirmation" required before "done"):

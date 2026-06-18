@@ -39,6 +39,12 @@ module Assistant
         Exception: if your task explicitly says to retry on a specific error, follow those
         instructions exactly once.
 
+        ### Specific error codes
+
+        `no_cashier` — no cashier session is currently open. Tell staff:
+          "No cashier session is open — please check in at the register and then retry."
+          Stop immediately. Do not retry or call any further tools.
+
         ## Procedures
 
         ### Session start (queue_customer → start_queued_session)

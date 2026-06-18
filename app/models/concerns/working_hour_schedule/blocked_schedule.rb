@@ -12,8 +12,12 @@ module WorkingHourSchedule
       all_calendar_events = query_calendar_events(datetime)
       return Failure([:free_calendar_event, datetime]) if all_calendar_events.blank?
 
+      blocked_hours = config_blocked_hours(all_calendar_events)
+      # All events were zero/sub-minute and got filtered out — treat as no real coverage.
+      return Failure([:free_calendar_event, datetime]) if blocked_hours.empty?
+
       result = WorkingHours::Config.with_config(
-        working_hours: config_blocked_hours(all_calendar_events),
+        working_hours: blocked_hours,
         time_zone: timezone
       ) { datetime.in_working_hours? }
       return Failure([:no_calendar_event, datetime]) unless result
@@ -47,7 +51,11 @@ module WorkingHourSchedule
         time_ranges = ranges.compact
         next if time_ranges.empty?
         time_ranges = merge_ranges(time_ranges) if time_ranges.many?
-        result[wday] = time_ranges.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
+        # Discard ranges where truncating to "%H:%M" produces an equal start/end —
+        # WorkingHours rejects those as "ends before it starts".
+        valid = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
+        next if valid.empty?
+        result[wday] = valid.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
       end
     end
 

@@ -6,9 +6,10 @@ module Assistant
       description "Mark an in-progress session as completed and close its order."
       param :session_code, type: :string, required: true, desc: "Session code (e.g. Qabc123)"
 
-      def self.read?    = false
-      def self.write?   = true
-      def self.trusted? = false
+      def self.read?               = false
+      def self.write?              = true
+      def self.trusted?            = false
+      def self.cashier_required?   = true
 
       def execute(session_code:)
         event = find_event(session_code)

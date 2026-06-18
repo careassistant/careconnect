@@ -212,6 +212,7 @@ export function useTemplateMatches(rawText, simpleSuggestions, templates) {
       const templateLabels = templates.map((t) => ({
         label: buildDisplaySuffix(t.segments, 0),
         value: t.segments[0].text,
+        slots: buildDisplaySuffix(t.segments, 0).split(/(\[[^\]]+\])/),
       }));
       return [...simpleSuggestions, ...templateLabels];
     }
@@ -239,6 +240,7 @@ export function useTemplateMatches(rawText, simpleSuggestions, templates) {
           ...templateResults.map((r) => ({
             label: rawText + r.ghost,
             value: rawText + r.insertExtra,
+            slots: buildDisplaySuffix(template.segments, 0).split(/(\[[^\]]+\])/),
           })),
         );
       }

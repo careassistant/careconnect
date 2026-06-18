@@ -10,6 +10,18 @@ RSpec.describe Assistant::Tools::CancelQueuedCustomer do
     it { expect(described_class.trusted?).to be false }
   end
 
+  describe "cashier guard" do
+    it { expect(described_class.cashier_required?).to be true }
+
+    it "returns no_cashier when Current.cashier is nil" do
+      Current.cashier = nil
+      result = described_class.new.call(customer_code: "C-XXX")
+      expect(result).to eq({error: :no_cashier})
+    ensure
+      Current.reset
+    end
+  end
+
   describe "#execute" do
     let!(:carl) { create(:customer_record, name: "Carl Queue") }
 

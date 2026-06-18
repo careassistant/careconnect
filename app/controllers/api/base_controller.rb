@@ -20,6 +20,7 @@ module API
       unless account_signed_in?
         render json: {error: "unauthorized"}, status: :unauthorized
       end
+      Current.account = current_account
     end
 
     def render_error(key, status, details: nil)

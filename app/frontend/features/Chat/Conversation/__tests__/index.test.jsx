@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Conversation } from "../index";
 import { mockVirtualizer } from "@tanstack/react-virtual";
 import { useCareApp } from "../../CareAppContext";
+import { useAutocompleteSuggestions } from "../../AutocompleteContext";
 
 jest.mock("../../CareAppContext", () => ({
   useCareApp: jest.fn(() => ({
@@ -11,6 +12,10 @@ jest.mock("../../CareAppContext", () => ({
     sending: null,
     ephemeralMsg: null,
   })),
+}));
+
+jest.mock("../../AutocompleteContext", () => ({
+  useAutocompleteSuggestions: jest.fn(() => ({ suggestions: [], setSuggestions: jest.fn() })),
 }));
 
 const now = new Date().toISOString();
@@ -153,6 +158,37 @@ describe("Conversation", () => {
       const cached = queryClient.getQueryData(["assistant", "messages"]);
       const allMessages = cached.pages.flat();
       expect(allMessages.some((m) => m.text === "ephemeral text")).toBe(false);
+    });
+  });
+
+  describe("setSuggestions cleared on activity", () => {
+    it("calls setSuggestions([]) when thinking becomes true", () => {
+      const setSuggestions = jest.fn();
+      useAutocompleteSuggestions.mockReturnValue({ suggestions: [], setSuggestions });
+      renderConversation({ thinking: true });
+      expect(setSuggestions).toHaveBeenCalledWith([]);
+    });
+
+    it("calls setSuggestions([]) when sending is set", () => {
+      const setSuggestions = jest.fn();
+      useAutocompleteSuggestions.mockReturnValue({ suggestions: [], setSuggestions });
+      renderConversation({ sending: "Queuing customer..." });
+      expect(setSuggestions).toHaveBeenCalledWith([]);
+    });
+
+    it("calls setSuggestions([]) when ephemeralMsg is set", () => {
+      const setSuggestions = jest.fn();
+      useAutocompleteSuggestions.mockReturnValue({ suggestions: [], setSuggestions });
+      const msg = { id: 1, role: "ai", text: "Still working…", content: { status: "ephemeral" } };
+      renderConversation({ ephemeralMsg: msg });
+      expect(setSuggestions).toHaveBeenCalledWith([]);
+    });
+
+    it("does not call setSuggestions([]) when all three are falsy", () => {
+      const setSuggestions = jest.fn();
+      useAutocompleteSuggestions.mockReturnValue({ suggestions: [], setSuggestions });
+      renderConversation({ thinking: false, sending: null, ephemeralMsg: null });
+      expect(setSuggestions).not.toHaveBeenCalledWith([]);
     });
   });
 

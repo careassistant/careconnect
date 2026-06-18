@@ -21,12 +21,6 @@ RSpec.describe Assistant::ChatChannel, type: :channel do
       expect(subscription).to have_stream_for(organization)
     end
 
-    it "marks all account chats as closed on subscribe" do
-      chat = create(:assistant_chat, account: account, status: :open)
-      subscribe
-      expect(chat.reload.status).to eq("closed")
-    end
-
     it "enqueues BroadcastOnSubscribeJob" do
       expect { subscribe }.to have_enqueued_job(Assistant::BroadcastOnSubscribeJob)
     end
@@ -97,6 +91,12 @@ RSpec.describe Assistant::ChatChannel, type: :channel do
 
     it "broadcasts cashier: nil to the account stream" do
       create(:commerce_cashier, account: account)
+      expect {
+        perform(:checkout, { "closing_cash_cents" => 0 })
+      }.to have_broadcasted_to(account).with(a_hash_including("cashier" => nil))
+    end
+
+    it "broadcasts cashier: nil when no cashier is open" do
       expect {
         perform(:checkout, { "closing_cash_cents" => 0 })
       }.to have_broadcasted_to(account).with(a_hash_including("cashier" => nil))

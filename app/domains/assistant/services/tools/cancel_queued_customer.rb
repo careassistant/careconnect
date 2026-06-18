@@ -13,9 +13,10 @@ module Assistant
         desc: "Queue session code (e.g. Qabc123). Disambiguates when the customer " \
               "is in more than one queue."
 
-      def self.read?    = false
-      def self.write?   = true
-      def self.trusted? = false
+      def self.read?               = false
+      def self.write?              = true
+      def self.trusted?            = false
+      def self.cashier_required?   = true
 
       def execute(customer_code:, session_code: nil)
         customer = Customer::Record.find_by(code: customer_code)

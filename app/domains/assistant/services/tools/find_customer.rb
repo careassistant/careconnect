@@ -31,7 +31,7 @@ module Assistant
       private
 
       def query_identified_customers_or_walkin_today
-        Customer::Record.identified.or(Customer::Record.anonymous)
+        Customer::Record.identified.or(Customer::Record.anonymous.today)
       end
 
       def payload(customer)

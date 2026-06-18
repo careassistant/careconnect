@@ -8,6 +8,8 @@ import {
 
 const console_log = create_console_log(false, "use-command-templates");
 
+// WARN: command templates that require checkedin cashier
+
 function unAssignedWaitingCustomersCommandTemplates({
   waiting_customers,
   services,
@@ -88,26 +90,123 @@ function assignedWaitingCustomersCommandTemplates({
       { type: "literal", text: ` with ${queue[1]}` }
     ],
   } ))
+}
+
+function inSessionCustomersCommandTemplates({ in_session_customers }) {
+  if (in_session_customers.length == 0) return [];
 
   return [
     {
       segments: [
-        { type: "literal", text: "start " },
-        {
-          type: "slot",
-          name: "customer",
-          options: waiting_customers,
-        },
-        { type: "literal", text: " " },
-        {
-          type: "slot",
-          name: "service",
-          options: services.map((service) => [service.name].join(" ")).toJS(),
-        }
+        { type: "literal", text: "finish the session for " },
+        { type: "slot", name: "customer", options: in_session_customers },
       ],
     },
   ];
 }
+
+function ordersCommandTemplates({ orders, services, products }) {
+  if (orders.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "add product " },
+        {
+          type: "slot",
+          name: "product",
+          options: products
+            .map((product) => [product.name, product.id].join(" #"))
+            .toJS(),
+        },
+        { type: "literal", text: " x " },
+        { type: "slot", name: "qty", options: ["1", "2", "3"], freeform: true },
+        { type: "literal", text: " to " },
+        {
+          type: "slot",
+          name: "order",
+          options: orders.map((order) =>
+            [order.receipt_number, order.customer.name, `#${order.id}`].join(" "),
+          ),
+        },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "add service " },
+        {
+          type: "slot",
+          name: "service",
+          options: services
+            .map((service) => [service.name, service.id].join(" #"))
+            .toJS(),
+        },
+        { type: "literal", text: " x " },
+        { type: "slot", name: "qty", options: ["1", "2", "3"], freeform: true },
+        { type: "literal", text: " to " },
+        {
+          type: "slot",
+          name: "order",
+          options: orders.map((order) =>
+            [order.receipt_number, order.customer.name, `#${order.id}`].join(" "),
+          ),
+        },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "add " },
+        {
+          type: "slot",
+          name: "line item",
+          options: ["tax", "discount", "voucher"],
+        },
+        { type: "literal", text: " " },
+        {
+          type: "slot",
+          name: "amount",
+          options: ["3%", "5%", "10%", "12%"],
+          freeform: true,
+        },
+        { type: "literal", text: " to " },
+        {
+          type: "slot",
+          name: "order",
+          options: orders.map((order) =>
+            [order.receipt_number, order.customer.name, `#${order.id}`].join(" "),
+          ),
+        },
+      ],
+    },
+    {
+      segments: [
+        { type: "literal", text: "add " },
+        {
+          type: "slot",
+          name: "item",
+          options: ["fee", "penalty", "surcharge", "tip"],
+        },
+        { type: "literal", text: " " },
+        {
+          type: "slot",
+          name: "amount",
+          options: ["10.00", "20.00", "30.00"],
+          freeform: true,
+        },
+        { type: "literal", text: " to " },
+        {
+          type: "slot",
+          name: "order",
+          options: orders.map((order) =>
+            [order.receipt_number, order.customer.name, `#${order.id}`].join(" "),
+          ),
+        },
+      ],
+    },
+  ];
+}
+
+// NOTE: below are command templates that we don't require checkedin cashier
 
 function cancelQueuedCustomerTemplate({ waiting_customers }) {
   if (waiting_customers.length == 0) return [];
@@ -149,120 +248,6 @@ function transferQueuedCustomerTemplate({ waiting_customers, available_providers
     }
   ];
 
-}
-
-function inSessionCustomersCommandTemplates({ in_session_customers }) {
-  if (in_session_customers.length == 0) return [];
-
-  return [
-    {
-      segments: [
-        { type: "literal", text: "finish the session for " },
-        { type: "slot", name: "customer", options: in_session_customers },
-      ],
-    },
-  ];
-}
-
-function ordersCommandTemplates({ orders, services, products }) {
-  if (orders.length == 0) return [];
-
-  return [
-    {
-      segments: [
-        { type: "literal", text: "add product " },
-        {
-          type: "slot",
-          name: "product",
-          options: products
-            .map((product) => [product.name, product.id].join(" #"))
-            .toJS(),
-        },
-        { type: "literal", text: " x " },
-        { type: "slot", name: "qty", options: ["1", "2", "3"], freeform: true },
-        { type: "literal", text: " to " },
-        {
-          type: "slot",
-          name: "order",
-          options: orders.map((order) =>
-            [order.receipt_number, order.customer.name].join(" "),
-          ),
-        },
-      ],
-    },
-    {
-      segments: [
-        { type: "literal", text: "add service " },
-        {
-          type: "slot",
-          name: "service",
-          options: services
-            .map((service) => [service.name, service.id].join(" #"))
-            .toJS(),
-        },
-        { type: "literal", text: " x " },
-        { type: "slot", name: "qty", options: ["1", "2", "3"], freeform: true },
-        { type: "literal", text: " to " },
-        {
-          type: "slot",
-          name: "order",
-          options: orders.map((order) =>
-            [order.receipt_number, order.customer.name].join(" "),
-          ),
-        },
-      ],
-    },
-    {
-      segments: [
-        { type: "literal", text: "add " },
-        {
-          type: "slot",
-          name: "line item",
-          options: ["tax", "discount", "voucher"],
-        },
-        { type: "literal", text: " " },
-        {
-          type: "slot",
-          name: "amount",
-          options: ["3%", "5%", "10%", "12%"],
-          freeform: true,
-        },
-        { type: "literal", text: " to " },
-        {
-          type: "slot",
-          name: "order",
-          options: orders.map((order) =>
-            [order.receipt_number, order.customer.name].join(" "),
-          ),
-        },
-      ],
-    },
-    {
-      segments: [
-        { type: "literal", text: "add " },
-        {
-          type: "slot",
-          name: "item",
-          options: ["fee", "penalty", "surcharge", "tip"],
-        },
-        { type: "literal", text: " " },
-        {
-          type: "slot",
-          name: "amount",
-          options: ["10.00", "20.00", "30.00"],
-          freeform: true,
-        },
-        { type: "literal", text: " to " },
-        {
-          type: "slot",
-          name: "order",
-          options: orders.map((order) =>
-            [order.receipt_number, order.customer.name].join(" "),
-          ),
-        },
-      ],
-    },
-  ];
 }
 
 function enqueueCustomerTemplates({ providers }) {
@@ -312,7 +297,7 @@ function markProviderAttendance({ providers }) {
 }
 
 export function useCommandTemplates() {
-  const { services, customers, providers, orders, products } = useCareApp();
+  const { account, cashier, services, customers, providers, orders, products } = useCareApp();
 
   const unassigned_waiting_customers = filterCustomersByBookings(
     customers.filter((c) => c.bookings.every((b) => !b.pro_code)),
@@ -337,44 +322,64 @@ export function useCommandTemplates() {
     customers,
     "In session",
   ).toJS();
+
   const available_providers = filterProvidersByAvailability(
-    providers,
-    "available",
-  )
+      providers,
+      "available",
+    )
     .map((pro) => [pro.name, pro.id].join(" #"))
     .toJS();
 
   const all_providers = providers.map((pro) => [pro.name, pro.id].join(" #")).toJS()
 
+  const checkedInCashier = account && cashier;
+
+  const checkedInCashierCommandTemplates = useMemo(
+    () => {
+      if (!checkedInCashier) return [];
+
+      return ( [
+        ...unAssignedWaitingCustomersCommandTemplates({
+          waiting_customers: unassigned_waiting_customers,
+          services,
+          available_providers,
+        }),
+
+        ...assignedWaitingCustomersCommandTemplates({
+          waiting_customers: assigned_waiting_customers,
+          services,
+          available_providers,
+        }),
+
+        ...inSessionCustomersCommandTemplates({ in_session_customers }),
+
+        ...ordersCommandTemplates({ orders: orders.toJS(), services, products }),
+      ] )
+    },
+    [account, cashier, services, customers, providers, orders],
+  );
+
   const commandTemplates = useMemo(
     () => [
-      ...assignedWaitingCustomersCommandTemplates({
-        waiting_customers: assigned_waiting_customers,
-        services,
-        available_providers,
-      }),
-
-      ...unAssignedWaitingCustomersCommandTemplates({
-        waiting_customers: unassigned_waiting_customers,
-        services,
-        available_providers,
-      }),
-
-      ...inSessionCustomersCommandTemplates({ in_session_customers }),
-      ...ordersCommandTemplates({ orders: orders.toJS(), services, products }),
-      ...enqueueCustomerTemplates({ providers: all_providers }),
-
       ...cancelQueuedCustomerTemplate({
         waiting_customers: waiting_customers
       }),
+
       ...transferQueuedCustomerTemplate({
         waiting_customers: waiting_customers,
         available_providers
       }),
 
+      ...enqueueCustomerTemplates({ providers: all_providers }),
+
       ...markProviderAttendance({ providers: all_providers }),
     ],
-    [services, customers, providers, orders],
+    [account, cashier, services, customers, providers, orders],
+  );
+
+  const allCommandTemplates = useMemo(
+    () => [...commandTemplates, ...checkedInCashierCommandTemplates],
+    [commandTemplates, checkedInCashierCommandTemplates],
   );
 
   console_log({
@@ -384,8 +389,8 @@ export function useCommandTemplates() {
     in_session_customers,
     available_providers,
     orders,
-    commandTemplates,
+    commandTemplates: allCommandTemplates,
   });
 
-  return { commandTemplates };
+  return { commandTemplates: allCommandTemplates };
 }

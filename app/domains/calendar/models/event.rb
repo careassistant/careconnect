@@ -203,7 +203,12 @@ module Calendar
     def to_range_for(wday)
       return nil if covered_days.exclude?(wday.to_sym)
 
-      return to_range if covered_days.one? && starts_at.wday == WDAY[wday.to_sym] && ends_at.wday == WDAY[wday.to_sym]
+      if covered_days.one? && starts_at.wday == WDAY[wday.to_sym] && ends_at.wday == WDAY[wday.to_sym]
+        range = to_range
+        # Sub-minute events truncate to the same "%H:%M" string and break WorkingHours config.
+        return nil if range.begin.strftime("%H:%M") >= range.end.strftime("%H:%M")
+        return range
+      end
 
       all_day = case WDAY[wday.to_sym]
                 when starts_at.wday

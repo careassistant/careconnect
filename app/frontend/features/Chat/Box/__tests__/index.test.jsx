@@ -68,6 +68,24 @@ function simulateConnected() {
   });
 }
 
+const CASHIER = {
+  name: "Terminal A",
+  invoices_total: { cents: 0, currency_iso: "PHP" },
+  opening_cash: { cents: 50000, currency_iso: "PHP" },
+};
+
+// Simulate the ActionCable channel receiving account + cashier — makes
+// checkedInCashier truthy so cashier-gated templates ("start [customer]...")
+// appear in commandTemplates. Call after renderChatBox().
+function simulateCheckedInCashier() {
+  const calls = mockConsumer.subscriptions.create.mock.calls;
+  const handler = calls[calls.length - 1]?.[1];
+  act(() => {
+    handler.received({ account: { id: "acc-1", name: "Manager" } });
+    handler.received({ cashier: CASHIER });
+  });
+}
+
 // A customer with an Upcoming booking — gives the "start" template a
 // non-empty waiting_customers list so it appears in commandTemplates.
 function waitingCustomer(name, queueId = `Q-${name}`) {
@@ -390,6 +408,7 @@ describe("ChatBox", () => {
 
       it("shows match count badge when multiple matches exist for 's'", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("s");
 
         // Matches: "show customers" + "start [customer]..." + "start [new customer name]..." = 3
@@ -502,6 +521,7 @@ describe("ChatBox", () => {
 
       it("cycles to next suggestion on Tab with multiple matches", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("s");
 
         triggerKey("KEY_TAB_COMMAND");
@@ -524,6 +544,7 @@ describe("ChatBox", () => {
 
       it("cycles to next suggestion on ArrowDown", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
@@ -535,6 +556,7 @@ describe("ChatBox", () => {
 
       it("wraps around to first suggestion after last", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("s");
 
         // 3 matches: "show customers", "start [customer]...", "start [new customer name]..."
@@ -548,6 +570,7 @@ describe("ChatBox", () => {
 
       it("wraps to last suggestion on ArrowUp from first", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_UP_COMMAND");
@@ -588,6 +611,7 @@ describe("ChatBox", () => {
 
       it("resets to first suggestion when query changes", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("s");
 
         triggerKey("KEY_ARROW_DOWN_COMMAND");
@@ -618,6 +642,7 @@ describe("ChatBox", () => {
 
       it('shows customer options after typing "start "', () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("start ");
 
         const autocomplete = getAutocomplete();
@@ -629,6 +654,7 @@ describe("ChatBox", () => {
 
       it("cycles through customer options with Tab", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("start ");
 
         triggerKey("KEY_TAB_COMMAND");
@@ -640,6 +666,7 @@ describe("ChatBox", () => {
 
       it("filters customers by partial input", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("start J");
 
         // "J" prefix matches "John Smith #Q-001" and "Jane Doe #Q-002" plus the freeform walk-in template
@@ -649,6 +676,7 @@ describe("ChatBox", () => {
 
       it("shows service options after completing customer slot", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("start John Smith #Q-001 ");
 
         const autocomplete = getAutocomplete();
@@ -661,6 +689,7 @@ describe("ChatBox", () => {
         const { $createTextNode } = require("lexical");
 
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("start ");
 
         triggerKey("KEY_ENTER_COMMAND");
@@ -673,6 +702,7 @@ describe("ChatBox", () => {
         const { $createTextNode } = require("lexical");
 
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("start John Smith #Q-001 ");
 
         triggerKey("KEY_ENTER_COMMAND");
@@ -691,6 +721,7 @@ describe("ChatBox", () => {
 
       it("autocompletes literal between slots", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         // "w" is a partial prefix of the " with " literal between service and provider slots
         simulateTyping("start John Smith #Q-001 haircut w");
 
@@ -701,6 +732,7 @@ describe("ChatBox", () => {
 
       it("filters services by partial input after completing customer slot", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
         simulateTyping("start John Smith #Q-001 h");
 
         // "h" prefix matches "haircut" and "hair color"
