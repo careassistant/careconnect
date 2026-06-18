@@ -30,6 +30,11 @@ Rails.application.configure do
       class: "Calendar::ExpireSchedulesJob",
       cron: "0 16 * * *",
       queue: "cron"
+    },
+    reset_receipt_sequences: {
+      class: "Commerce::ResetReceiptSequencesJob",
+      cron: "0 16 31 12 *",
+      queue: "cron"
     }
   }
 end
