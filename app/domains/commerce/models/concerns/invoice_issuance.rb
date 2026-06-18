@@ -83,7 +83,8 @@ module Commerce
         rcpt.with_record_lock do
           invoice = Commerce::Invoice.create!(
             direction: @direction,
-            recipient: rcpt
+            recipient: rcpt,
+            cashier: Current.cashier
           )
 
           build_invoice_items(invoice, all_line_items, orders)

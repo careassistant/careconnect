@@ -23,6 +23,32 @@ RSpec.describe "API::InvoicesController", type: :request do
         expect(order.reload.status).to eq("completed")
         expect(Commerce::Invoice.last.payments.count).to eq(1)
       end
+
+      context "when an open cashier exists for the account" do
+        let!(:cashier) { create(:commerce_cashier, account: account) }
+
+        it "stamps the invoice with the current cashier" do
+          post "/api/invoices", params: {
+            order_ids: [order.hashid],
+            payment:   { method: "cash", tendered_cents: order.reload.total_cents + 5000 }
+          }
+
+          expect(response).to have_http_status(:created)
+          expect(Commerce::Invoice.last.cashier).to eq(cashier)
+        end
+      end
+
+      context "when no cashier is open for the account" do
+        it "creates the invoice with cashier nil" do
+          post "/api/invoices", params: {
+            order_ids: [order.hashid],
+            payment:   { method: "cash", tendered_cents: order.reload.total_cents + 5000 }
+          }
+
+          expect(response).to have_http_status(:created)
+          expect(Commerce::Invoice.last.cashier).to be_nil
+        end
+      end
     end
 
     context "multi-order with recipient_name" do
