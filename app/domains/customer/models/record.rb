@@ -9,6 +9,14 @@ module Customer
     include CodeHashids
     include PublicActivity::Common
 
+    ORDINAL_DAYS = %w[
+      first second third fourth fifth sixth seventh eighth ninth tenth
+      eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth
+      eighteenth nineteenth twentieth twenty-first twenty-second twenty-third
+      twenty-fourth twenty-fifth twenty-sixth twenty-seventh twenty-eighth
+      twenty-ninth thirtieth thirty-first
+    ].freeze
+
     audited except: %i[embedding]
 
     code_hashids_fields(
@@ -18,7 +26,7 @@ module Customer
       :full_address,
       :age,
       :birth_date,
-      :flag_anonymous,
+      :joined_since,
       prefix: "C"
     )
 
@@ -107,8 +115,11 @@ module Customer
       email.blank? && msisdn.blank?
     end
 
-    def flag_anonymous
-      anonymous? ? Date.today.to_param : 0
+    def joined_since
+      if anonymous?
+        date = created_at || Time.current
+        date.strftime("%A, %B #{ORDINAL_DAYS[date.day - 1]}, %Y")
+      end
     end
 
     def duplicate_anonymous?

@@ -19,17 +19,21 @@ module CodeHashids
 
   module ClassMethods
     def compute_code_hashids(record)
-        field_values = code_hashids_fields.filter_map do |attr|
-          next unless record.respond_to?(attr)
-          record.send(attr)
-        end
+      field_values = compute_code_hashids_field_values(record)
 
-        suffix = Hashids.new(
-          Array(field_values).compact.join(" "),
-          3,
-          CODE_CHARSET
-        ).encode(Time.zone.now.year)
-        [code_prefix, suffix].compact.join
+      suffix = Hashids.new(
+        Array(field_values).compact.join(" "),
+        3,
+        CODE_CHARSET
+      ).encode(Time.zone.now.year)
+      [code_prefix, suffix].compact.join
+    end
+
+    def compute_code_hashids_field_values(record)
+      code_hashids_fields.filter_map do |attr|
+        next unless record.respond_to?(attr)
+        record.send(attr)
+      end
     end
 
     def code_hashids_fields(*fields, prefix: nil)
