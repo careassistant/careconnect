@@ -9,7 +9,7 @@ jest.mock("../../CareAppContext", () => ({
 }));
 
 jest.mock("../../AutocompleteContext", () => ({
-  useAutocompleteSuggestions: jest.fn(() => ({ suggestions: [] })),
+  useAutocompleteSuggestions: jest.fn(() => ({ suggestions: [], setSuggestions: jest.fn() })),
   AutocompleteProvider: ({ children }) => children,
 }));
 

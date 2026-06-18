@@ -94,8 +94,13 @@ export function AIMessage({ message, isLast, avatar = false }) {
 
   useEffect(() => {
     const opts = message.content?.options;
+    if (!isLast) return;
+
     if (Array.isArray(opts) && opts.length > 2) {
-      setSuggestions(opts.map(o => ({ label: `${o.value}. ${o.label}`, value: `${o.value}. ${o.label}` })))
+      setSuggestions([
+        ...opts.map(o => ({ label: `${o.value}. ${o.label}`, value: `${o.value}. ${o.label}` })),
+        ...[{label: 'Cancel', value: 'Cancel'}]
+      ])
     } else {
       setSuggestions([])
     }
