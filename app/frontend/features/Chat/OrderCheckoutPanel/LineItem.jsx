@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import clsx from "clsx";
 import { formatMoney } from "../moneyUtils";
 import { useClickOutside } from "@/hooks/useClickOutside";
 
@@ -7,7 +8,10 @@ function Amount({ item }) {
 
   return (
     <span
-      className={`ml-auto text-xs flex-shrink-0 font-medium tabular-nums ${isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-600 dark:text-zinc-300"}`}
+      className={clsx(
+        "ml-auto text-xs flex-shrink-0 font-medium tabular-nums",
+        isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-600 dark:text-zinc-300",
+      )}
     >
       {isCredit ? "−" : ""}
       {formatMoney(item.amount)}
@@ -27,18 +31,20 @@ export function LineItem({ item, isAdjustment = false, onRemove }) {
       ref={rowRef}
       role="button"
       tabIndex={0}
-      className={`flex items-center gap-2 py-0.5 px-1 -mx-1 rounded cursor-pointer transition-colors ${
-        selected
-          ? "bg-zinc-100 dark:bg-zinc-700/60"
-          : "hover:bg-zinc-50 dark:hover:bg-zinc-700/30"
-      }`}
+      onClick={() => setSelected((s) => !s)}
+      onKeyDown={(e) => e.key === "Enter" && setSelected((s) => !s)}
+      className={clsx(
+        "flex items-center gap-2 min-h-[44px] px-1 -mx-1 rounded cursor-pointer transition-colors select-none",
+        selected ? "bg-zinc-100 dark:bg-zinc-700/60" : "hover:bg-zinc-50 dark:hover:bg-zinc-700/30",
+      )}
     >
       <span
-        className={`text-xs truncate ${isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-500 dark:text-zinc-400"}`}
-        onClick={() => setSelected((s) => !s)}
-        onKeyDown={(e) => e.key === "Enter" && setSelected((s) => !s)}
+        className={clsx(
+          "text-xs truncate",
+          isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-500 dark:text-zinc-400",
+        )}
       >
-        <span className={`${isAdjustment ? "pl-10" : ""}`}>
+        <span className={clsx(isAdjustment && "pl-10")}>
           {selected && (
             <button
               type="button"
@@ -46,10 +52,10 @@ export function LineItem({ item, isAdjustment = false, onRemove }) {
                 e.stopPropagation();
                 onRemove?.();
               }}
-              className="flex-shrink-0 text-zinc-400 hover:text-red-500 dark:hover:text-red-400 transition-colors pr-1"
+              className="cursor-pointer inline-flex items-center justify-center size-7 -ml-1 mr-0.5 rounded-full text-zinc-400 hover:text-red-500 active:bg-red-50 dark:active:bg-red-900/30 dark:hover:text-red-400 transition-colors"
               aria-label={`Remove ${item.description}`}
             >
-              <svg viewBox="0 0 16 16" fill="currentColor" className="size-3">
+              <svg viewBox="0 0 16 16" fill="currentColor" className="size-3.5">
                 <path d="M6.5 1h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1 0-1Z" />
                 <path
                   fillRule="evenodd"

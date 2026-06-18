@@ -126,7 +126,7 @@ function ordersCommandTemplates({ orders, services, products }) {
           type: "slot",
           name: "order",
           options: orders.map((order) =>
-            [order.receipt_number, order.customer.name].join(" "),
+            [order.receipt_number, order.customer.name, `#${order.id}`].join(" "),
           ),
         },
       ],
@@ -148,7 +148,7 @@ function ordersCommandTemplates({ orders, services, products }) {
           type: "slot",
           name: "order",
           options: orders.map((order) =>
-            [order.receipt_number, order.customer.name].join(" "),
+            [order.receipt_number, order.customer.name, `#${order.id}`].join(" "),
           ),
         },
       ],
@@ -173,7 +173,7 @@ function ordersCommandTemplates({ orders, services, products }) {
           type: "slot",
           name: "order",
           options: orders.map((order) =>
-            [order.receipt_number, order.customer.name].join(" "),
+            [order.receipt_number, order.customer.name, `#${order.id}`].join(" "),
           ),
         },
       ],
@@ -198,7 +198,7 @@ function ordersCommandTemplates({ orders, services, products }) {
           type: "slot",
           name: "order",
           options: orders.map((order) =>
-            [order.receipt_number, order.customer.name].join(" "),
+            [order.receipt_number, order.customer.name, `#${order.id}`].join(" "),
           ),
         },
       ],

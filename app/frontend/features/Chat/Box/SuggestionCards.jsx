@@ -60,12 +60,26 @@ function SuggestionButton({ rawText, match, onPointerDown }) {
       type="button"
       onPointerDown={cableConnected && idle && (isSlotted || rawText != '') ? onPointerDown : null}
       className={clsx(
-        "max-h-[85px] min-h-[44px] overflow-hidden rounded-xl from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30",
-        "opacity-25",
+        // NOTE: base layout & shape
+        "max-h-[85px] min-h-[44px]",
+        "overflow-hidden rounded-xl",
+        "px-3 py-2",
+        "text-left text-sm font-medium",
+        // NOTE: base surface — gradient fills in when connected+idle
+        "from-white/60 to-white/40",
+        "dark:from-zinc-700/60 dark:to-zinc-800/60",
+        // NOTE: base shadow & backdrop
+        "shadow-sm shadow-black/10 backdrop-blur-md",
+        "dark:shadow-black/30",
+        // NOTE: disconnected / busy: dim card
+        "opacity-50",
+        // NOTE: connected + idle: show gradient, full opacity, accent text
         cableConnected && idle && "bg-gradient-to-b opacity-100",
+        cableConnected && idle && "text-[var(--cc-suggestion-text)]",
+        // NOTE: non-slotted empty card: hold-to-send affordance + spin border
         cableConnected && idle && !isSlotted && rawText == '' && "cursor-pointer select-none touch-none animate-spin-border-5s",
+        // NOTE: hold feedback
         cableConnected && idle && isHolding && "opacity-75 scale-[0.99]",
-        cableConnected && "text-[var(--cc-suggestion-text)]",
       )}
       style={{ border: "1px solid var(--cc-suggestion-border)" }}
       data-isslotted={isSlotted}

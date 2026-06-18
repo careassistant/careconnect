@@ -791,6 +791,108 @@ describe("useCommandTemplates", () => {
     });
   });
 
+  describe("orders templates — order slot format (#id suffix)", () => {
+    // order option format: "<receipt_number> <customer.name> #<id>"
+    // e.g. "ORD-2026-0001 John Smith #1"
+
+    function findOrderSlot(template) {
+      return template.segments.find((s) => s.type === "slot" && s.name === "order");
+    }
+
+    it("add product order slot includes receipt_number, customer name and #id", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([{ id: 42, receipt_number: "ORD-2026-0042", customer: { name: "Alice" } }]),
+        );
+      });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "add product ",
+      );
+      expect(findOrderSlot(template).options).toEqual(["ORD-2026-0042 Alice #42"]);
+    });
+
+    it("add service order slot includes #id", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([{ id: 7, receipt_number: "ORD-2026-0007", customer: { name: "Bob" } }]),
+        );
+      });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "add service ",
+      );
+      expect(findOrderSlot(template).options).toEqual(["ORD-2026-0007 Bob #7"]);
+    });
+
+    it("add line item (tax/discount/voucher) order slot includes #id", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([{ id: 5, receipt_number: "ORD-2026-0005", customer: { name: "Carol" } }]),
+        );
+      });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "add " && t.segments.some((s) => s.name === "line item"),
+      );
+      expect(template).toBeDefined();
+      expect(findOrderSlot(template).options).toEqual(["ORD-2026-0005 Carol #5"]);
+    });
+
+    it("add item (fee/penalty/surcharge/tip) order slot includes #id", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([{ id: 9, receipt_number: "ORD-2026-0009", customer: { name: "Dave" } }]),
+        );
+      });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "add " && t.segments.some((s) => s.name === "item"),
+      );
+      expect(template).toBeDefined();
+      expect(findOrderSlot(template).options).toEqual(["ORD-2026-0009 Dave #9"]);
+    });
+
+    it("multiple orders produce one option per order each with their own #id", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([
+            { id: 1, receipt_number: "ORD-2026-0001", customer: { name: "John Smith" } },
+            { id: 2, receipt_number: "ORD-2026-0002", customer: { name: "Jane Doe" } },
+          ]),
+        );
+      });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "add product ",
+      );
+      expect(findOrderSlot(template).options).toEqual([
+        "ORD-2026-0001 John Smith #1",
+        "ORD-2026-0002 Jane Doe #2",
+      ]);
+    });
+  });
+
   describe("cashier gate — templates absent without account + cashier", () => {
     it("start template is absent even with waiting customers and available providers when no cashier", () => {
       const { result } = renderHook(() => useCombined(), {
