@@ -73,7 +73,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
 
   const [, forceUpdate] = useState(0);
 
-  const { perform, setSending } = useCareApp();
+  const { perform, setSending, cableConnected } = useCareApp();
 
   useEffect(() => {
     const remaining = minutes(1) - (Date.now() - message.time);
@@ -107,14 +107,15 @@ export function AIMessage({ message, isLast, avatar = false }) {
   }, [message.content?.options, isLast, setSuggestions]);
 
   const onHoldComplete = useCallback(() => {
+    if (!cableConnected) return;
     setSending("yes");
     requestAnimationFrame(() => perform("ask", { message: "yes" }));
-  }, [perform, setSending]);
+  }, [perform, setSending, cableConnected]);
 
   const { progress, action, handlers } = useHoldGesture({
     duration: 1000,
     onComplete: onHoldComplete,
-    disabled: !isYesNo || !isLast,
+    disabled: cableConnected && (!isYesNo || !isLast),
   });
 
   const isHolding = action === "holding";

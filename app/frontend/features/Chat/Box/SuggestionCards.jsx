@@ -36,19 +36,20 @@ function highlightSlots(label) {
 function SuggestionButton({ rawText, match, onPointerDown }) {
   const isSlotted = match.slots?.length > 1;
 
-  const { perform, setSending, thinking, sending, } = useCareApp();
+  const { perform, setSending, thinking, sending, cableConnected } = useCareApp();
 
   const idle = !thinking && !sending;
 
   const onHoldComplete = useCallback(() => {
+    if (!cableConnected) return;
     setSending(match.label);
     requestAnimationFrame(() => perform("ask", { message: match.label }));
-  }, [perform, setSending]);
+  }, [perform, setSending, cableConnected]);
 
   const { progress, action, handlers: holdHanlders } = useHoldGesture({
     duration: 1000,
     onComplete: onHoldComplete,
-    disabled: idle && (isSlotted || rawText != ''),
+    disabled: cableConnected && idle && (isSlotted || rawText != ''),
   });
 
   const isHolding = action === "holding";
@@ -57,11 +58,14 @@ function SuggestionButton({ rawText, match, onPointerDown }) {
     <button
       key={match.label}
       type="button"
-      onPointerDown={idle && (isSlotted || rawText != '') ? onPointerDown : null}
+      onPointerDown={cableConnected && idle && (isSlotted || rawText != '') ? onPointerDown : null}
       className={clsx(
-        "max-h-[85px] min-h-[44px] overflow-hidden rounded-xl bg-gradient-to-b from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30",
-        idle && !isSlotted && rawText == '' && "cursor-pointer select-none touch-none animate-spin-border-5s",
-        idle && isHolding && "opacity-75 scale-[0.99]",
+        "max-h-[85px] min-h-[44px] overflow-hidden rounded-xl from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30",
+        "opacity-25",
+        cableConnected && idle && "bg-gradient-to-b opacity-100",
+        cableConnected && idle && !isSlotted && rawText == '' && "cursor-pointer select-none touch-none animate-spin-border-5s",
+        cableConnected && idle && isHolding && "opacity-75 scale-[0.99]",
+        cableConnected && "text-[var(--cc-suggestion-text)]",
       )}
       style={{ border: "1px solid var(--cc-suggestion-border)" }}
       data-isslotted={isSlotted}
@@ -70,7 +74,7 @@ function SuggestionButton({ rawText, match, onPointerDown }) {
       <div className="line-clamp-3">
         {rawText ? (
           <>
-            <span style={{ color: "var(--cc-suggestion-text)" }}>
+            <span>
               {match.label.slice(0, rawText.length)}
             </span>
             <span className="text-zinc-300 dark:text-zinc-300">
@@ -78,11 +82,11 @@ function SuggestionButton({ rawText, match, onPointerDown }) {
             </span>
           </>
         ) : (
-          <span style={{ color: "var(--cc-suggestion-text)" }}>
+          <span>
             {highlightSlots(match.label)}
           </span>
         )}
-        {idle && !isSlotted && rawText == '' && isHolding && (
+        {cableConnected && idle && !isSlotted && rawText == '' && isHolding && (
           <div
             className="absolute bottom-0 left-0 h-0.5 rounded-full bg-emerald-400"
             style={{ width: `${progress * 100}%`, transition: "none" }}

@@ -289,6 +289,25 @@ describe("SuggestionCards", () => {
       });
       expect(selectSuggestion).not.toHaveBeenCalled();
     });
+
+    it("does NOT call selectSuggestion on a slotted card when disconnected (cableConnected=false)", () => {
+      useCareApp.mockReturnValue({
+        cableConnected: false,
+        thinking: false,
+        sending: null,
+        perform: jest.fn(),
+        setSending: jest.fn(),
+      });
+      useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      act(() => {
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+      expect(selectSuggestion).not.toHaveBeenCalled();
+    });
   });
 
   describe("editor listener registration and cleanup", () => {

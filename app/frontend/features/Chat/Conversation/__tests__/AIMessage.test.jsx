@@ -48,7 +48,7 @@ function renderAIMessage(props = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn() });
+  useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: true });
   useHoldGesture.mockReturnValue({
     progress: 0,
     action: "idle",
@@ -246,11 +246,17 @@ describe("AIMessage", () => {
   });
 
   // ── useHoldGesture wiring ───────────────────────────────────────────────────
+  //
+  // disabled = cableConnected && (!isYesNo || !isLast)
+  //   cableConnected=true,  not yes/no         → true  (disabled)
+  //   cableConnected=true,  yes/no, !isLast    → true  (disabled)
+  //   cableConnected=true,  yes/no,  isLast    → false (enabled)
+  //   cableConnected=false, any                → false (short-circuit, enabled)
 
   describe("useHoldGesture wiring", () => {
     const yesNoOptions = [{ value: "yes" }, { value: "no" }];
 
-    it("passes disabled=true when message has no yes/no options", () => {
+    it("passes disabled=true when connected and message has no yes/no options", () => {
       renderAIMessage({
         message: buildMessage({ content: {} }),
         isLast: true,
@@ -259,7 +265,7 @@ describe("AIMessage", () => {
       expect(call.disabled).toBe(true);
     });
 
-    it("passes disabled=true when isLast=false even with yes/no options", () => {
+    it("passes disabled=true when connected and isLast=false even with yes/no options", () => {
       renderAIMessage({
         message: buildMessage({ content: { options: yesNoOptions } }),
         isLast: false,
@@ -268,7 +274,27 @@ describe("AIMessage", () => {
       expect(call.disabled).toBe(true);
     });
 
-    it("passes disabled=false when yes/no options present and isLast=true", () => {
+    it("passes disabled=false when connected, yes/no options present, and isLast=true", () => {
+      renderAIMessage({
+        message: buildMessage({ content: { options: yesNoOptions } }),
+        isLast: true,
+      });
+      const call = useHoldGesture.mock.calls[0][0];
+      expect(call.disabled).toBe(false);
+    });
+
+    it("passes disabled=false when not connected regardless of isYesNo and isLast", () => {
+      useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: false });
+      renderAIMessage({
+        message: buildMessage({ content: {} }),
+        isLast: false,
+      });
+      const call = useHoldGesture.mock.calls[0][0];
+      expect(call.disabled).toBe(false);
+    });
+
+    it("passes disabled=false when not connected even with yes/no options and isLast=true", () => {
+      useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: false });
       renderAIMessage({
         message: buildMessage({ content: { options: yesNoOptions } }),
         isLast: true,
@@ -289,7 +315,7 @@ describe("AIMessage", () => {
     it("onComplete calls setSending('yes') then perform('ask', { message: 'yes' })", () => {
       const perform = jest.fn();
       const setSending = jest.fn();
-      useCareApp.mockReturnValue({ perform, setSending });
+      useCareApp.mockReturnValue({ perform, setSending, cableConnected: true });
 
       // perform is called inside requestAnimationFrame — flush it synchronously
       jest
