@@ -1,5 +1,5 @@
-// app/frontend/features/Chat/Box/SuggestionCards.jsx
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import clsx from "clsx";
 import {
   $getRoot,
   BLUR_COMMAND,
@@ -13,6 +13,10 @@ import { useTemplateMatches } from "./useTemplateMatches";
 import { SIMPLE_SUGGESTIONS, selectSuggestion } from "./suggestionUtils";
 import { useHoldState } from "./HoldStateContext";
 import { useAutocompleteSuggestions } from "../AutocompleteContext";
+import { create_console_log } from "@/console_log";
+import { useHoldGesture } from "./useHoldGesture";
+
+const console_log = create_console_log(false, "suggestion-cards");
 
 function highlightSlots(label) {
   return label.split(/(\[[^\]]+\])/).map((part, i) =>
@@ -29,6 +33,66 @@ function highlightSlots(label) {
   );
 }
 
+function SuggestionButton({ rawText, match, onPointerDown }) {
+  const isSlotted = match.slots?.length > 1;
+
+  const { perform, setSending, thinking, sending, } = useCareApp();
+
+  const idle = !thinking && !sending;
+
+  const onHoldComplete = useCallback(() => {
+    setSending(match.label);
+    requestAnimationFrame(() => perform("ask", { message: match.label }));
+  }, [perform, setSending]);
+
+  const { progress, action, handlers: holdHanlders } = useHoldGesture({
+    duration: 1000,
+    onComplete: onHoldComplete,
+    disabled: idle && (isSlotted || rawText != ''),
+  });
+
+  const isHolding = action === "holding";
+
+  return (
+    <button
+      key={match.label}
+      type="button"
+      onPointerDown={idle && (isSlotted || rawText != '') ? onPointerDown : null}
+      className={clsx(
+        "max-h-[85px] min-h-[44px] overflow-hidden rounded-xl bg-gradient-to-b from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30",
+        idle && !isSlotted && rawText == '' && "cursor-pointer select-none touch-none animate-spin-border-5s",
+        idle && isHolding && "opacity-75 scale-[0.99]",
+      )}
+      style={{ border: "1px solid var(--cc-suggestion-border)" }}
+      data-isslotted={isSlotted}
+      {...(!isSlotted ? holdHanlders : {})}
+    >
+      <div className="line-clamp-3">
+        {rawText ? (
+          <>
+            <span style={{ color: "var(--cc-suggestion-text)" }}>
+              {match.label.slice(0, rawText.length)}
+            </span>
+            <span className="text-zinc-300 dark:text-zinc-300">
+              {highlightSlots(match.label.slice(rawText.length))}
+            </span>
+          </>
+        ) : (
+          <span style={{ color: "var(--cc-suggestion-text)" }}>
+            {highlightSlots(match.label)}
+          </span>
+        )}
+        {idle && !isSlotted && rawText == '' && isHolding && (
+          <div
+            className="absolute bottom-0 left-0 h-0.5 rounded-full bg-emerald-400"
+            style={{ width: `${progress * 100}%`, transition: "none" }}
+          />
+        )}
+      </div>
+    </button>
+  )
+}
+
 export function SuggestionCards() {
   const [editor] = useLexicalComposerContext();
   const { cableConnected } = useCareApp();
@@ -38,11 +102,12 @@ export function SuggestionCards() {
 
   const { commandTemplates } = useCommandTemplates();
   const { suggestions: contextSuggestions } = useAutocompleteSuggestions();
-  const allSimpleSuggestions = useMemo(
-    () => [...contextSuggestions, ...SIMPLE_SUGGESTIONS],
-    [contextSuggestions],
-  );
-  const matches = useTemplateMatches(rawText, allSimpleSuggestions, commandTemplates);
+
+  const matches = useTemplateMatches(
+    rawText,
+    (contextSuggestions?.length >= 1) ? contextSuggestions : SIMPLE_SUGGESTIONS,
+    (contextSuggestions?.length >= 1) ? [] : commandTemplates,
+  )
 
   useEffect(() => {
     return editor.registerUpdateListener(({ editorState }) => {
@@ -73,39 +138,23 @@ export function SuggestionCards() {
   // const visible = isFocused && holdActive === "idle" && cableConnected;
   // if (!visible || matches.length === 0) return null;
 
+  console_log({ matches, size: contextSuggestions.length });
+
   return (
     <div
       className={`absolute top-full left-0 right-0 mt-2 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] grid-rows-1`}
-      style={{ gridAutoColumns: "minmax(180px, 280px)" }}
+      style={{ gridAutoColumns: "minmax(240px, 280px)" }}
     >
       {matches.map((match) => (
-        <button
+        <SuggestionButton
           key={match.label}
-          type="button"
+          rawText={rawText}
+          match={match}
           onPointerDown={(e) => {
             e.preventDefault();
             selectSuggestion(editor, match.value);
           }}
-          className="max-h-[85px] min-h-[44px] overflow-hidden rounded-xl bg-gradient-to-b from-white/60 to-white/40 px-3 py-2 text-left text-sm font-medium shadow-sm shadow-black/10 backdrop-blur-md dark:from-zinc-700/60 dark:to-zinc-800/60 dark:shadow-black/30"
-          style={{ border: "1px solid var(--cc-suggestion-border)" }}
-        >
-          <div className="line-clamp-3">
-            {rawText ? (
-              <>
-                <span style={{ color: "var(--cc-suggestion-text)" }}>
-                  {match.label.slice(0, rawText.length)}
-                </span>
-                <span className="text-zinc-300 dark:text-zinc-300">
-                  {highlightSlots(match.label.slice(rawText.length))}
-                </span>
-              </>
-            ) : (
-              <span style={{ color: "var(--cc-suggestion-text)" }}>
-                {highlightSlots(match.label)}
-              </span>
-            )}
-          </div>
-        </button>
+          />
       ))}
     </div>
   );

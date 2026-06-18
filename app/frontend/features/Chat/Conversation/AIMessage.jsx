@@ -73,14 +73,14 @@ export function AIMessage({ message, isLast, avatar = false }) {
 
   const [, forceUpdate] = useState(0);
 
+  const { perform, setSending } = useCareApp();
+
   useEffect(() => {
     const remaining = minutes(1) - (Date.now() - message.time);
     if (remaining <= 0) return;
     const id = setTimeout(() => forceUpdate((n) => n + 1), remaining);
     return () => clearTimeout(id);
   }, [message.time]);
-
-  const { perform, setSending } = useCareApp();
 
   const isYesNo = useMemo(() => {
     const opts = message.content?.options;

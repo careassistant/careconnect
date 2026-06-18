@@ -16,9 +16,9 @@ module Assistant
         json.providers Provider.available_today.map(&:to_string_hash_chat)
         json.customers Customer.query_customers_today.map(&:to_string_hash_chat)
         json.orders Commerce.query_orders_today.map(&:to_string_hash_chat)
-        json.currency Organization.current.currency
+        json.currency Organization.current&.currency
         json.cashier Commerce::Cashier.current_for(Current.account)&.to_string_hash_chat
-        json.account Current.account.to_string_hash_chat
+        json.account Current.account&.to_string_hash_chat
       end.attributes!.with_indifferent_access
     end
   end

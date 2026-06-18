@@ -19,6 +19,7 @@ import { VirtualRow } from "./VirtualRow";
 import { ScrollToBottom } from "./ScrollToBottom";
 import { LoadOlderMessages } from "./LoadOlderMessages";
 import { useCareApp } from "../CareAppContext";
+import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.jsx";
 
 export const Conversation = forwardRef(function Conversation(_, ref) {
   const listRef = useRef(null);
@@ -27,6 +28,8 @@ export const Conversation = forwardRef(function Conversation(_, ref) {
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const { thinking, sending, ephemeralMsg } = useCareApp();
   const queryClient = useQueryClient();
+
+  const { setSuggestions } = useAutocompleteSuggestions();
 
   const {
     data,
@@ -119,6 +122,11 @@ export const Conversation = forwardRef(function Conversation(_, ref) {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (ephemeralMsg || sending || thinking) setSuggestions([]);
+
+  }, [setSuggestions, ephemeralMsg, sending, thinking])
 
   return (
     <>

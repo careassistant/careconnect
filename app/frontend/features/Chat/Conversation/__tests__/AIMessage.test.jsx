@@ -28,6 +28,7 @@ jest.mock("../../Box/useHoldGesture", () => ({
 }));
 
 import { useCareApp } from "../../CareAppContext";
+import { useAutocompleteSuggestions } from "../../AutocompleteContext";
 import { useHoldGesture } from "../../Box/useHoldGesture";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -394,6 +395,53 @@ describe("AIMessage", () => {
         isLast: true,
       });
       expect(document.querySelector(".bg-emerald-400")).not.toBeInTheDocument();
+    });
+  });
+
+  // ── setSuggestions behavior ─────────────────────────────────────────────────
+
+  describe("setSuggestions behavior", () => {
+    let setSuggestions;
+
+    beforeEach(() => {
+      setSuggestions = jest.fn();
+      useAutocompleteSuggestions.mockReturnValue({ suggestions: [], setSuggestions });
+    });
+
+    it("calls setSuggestions with labelled options + Cancel when isLast and more than 2 options", () => {
+      const opts = [
+        { value: "1", label: "Option A" },
+        { value: "2", label: "Option B" },
+        { value: "3", label: "Option C" },
+      ];
+      renderAIMessage({ message: buildMessage({ content: { options: opts } }), isLast: true });
+      expect(setSuggestions).toHaveBeenCalledWith([
+        { label: "1. Option A", value: "1. Option A" },
+        { label: "2. Option B", value: "2. Option B" },
+        { label: "3. Option C", value: "3. Option C" },
+        { label: "Cancel", value: "Cancel" },
+      ]);
+    });
+
+    it("calls setSuggestions([]) when isLast and options are exactly 2 (yes/no)", () => {
+      const yesNoOptions = [{ value: "yes" }, { value: "no" }];
+      renderAIMessage({ message: buildMessage({ content: { options: yesNoOptions } }), isLast: true });
+      expect(setSuggestions).toHaveBeenCalledWith([]);
+    });
+
+    it("calls setSuggestions([]) when isLast and no options present", () => {
+      renderAIMessage({ message: buildMessage({ content: {} }), isLast: true });
+      expect(setSuggestions).toHaveBeenCalledWith([]);
+    });
+
+    it("does not call setSuggestions when isLast is false", () => {
+      const opts = [
+        { value: "1", label: "A" },
+        { value: "2", label: "B" },
+        { value: "3", label: "C" },
+      ];
+      renderAIMessage({ message: buildMessage({ content: { options: opts } }), isLast: false });
+      expect(setSuggestions).not.toHaveBeenCalled();
     });
   });
 

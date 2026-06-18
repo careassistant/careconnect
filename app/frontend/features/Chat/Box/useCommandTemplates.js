@@ -377,6 +377,11 @@ export function useCommandTemplates() {
     [account, cashier, services, customers, providers, orders],
   );
 
+  const allCommandTemplates = useMemo(
+    () => [...commandTemplates, ...checkedInCashierCommandTemplates],
+    [commandTemplates, checkedInCashierCommandTemplates],
+  );
+
   console_log({
     customers: customers.toJS(),
     unassigned_waiting_customers,
@@ -384,8 +389,8 @@ export function useCommandTemplates() {
     in_session_customers,
     available_providers,
     orders,
-    commandTemplates,
+    commandTemplates: allCommandTemplates,
   });
 
-  return { commandTemplates: [ ...commandTemplates, ...checkedInCashierCommandTemplates ] };
+  return { commandTemplates: allCommandTemplates };
 }
