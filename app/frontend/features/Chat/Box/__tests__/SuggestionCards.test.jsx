@@ -205,16 +205,16 @@ describe("SuggestionCards", () => {
       expect(spans[1].textContent).toBe("ing customers");
     });
 
-    it("renders full label in a single accent span when rawText is empty (palette mode)", () => {
+    it("renders full label in a single span when rawText is empty (palette mode)", () => {
       useTemplateMatches.mockReturnValue(ONE_MATCH);
       render(<SuggestionCards />);
-      // rawText is "" — palette mode; single span wrapping the full label
+      // rawText is "" — palette mode; label wrapped in a plain span (text color via Tailwind class on button)
       flushUpdateListeners();
 
       const button = screen.getByRole("button");
-      const accentSpan = button.querySelector("span[style]");
-      expect(accentSpan).toBeTruthy();
-      expect(accentSpan.textContent).toBe("show customers");
+      const labelSpan = button.querySelector("span");
+      expect(labelSpan).toBeTruthy();
+      expect(labelSpan.textContent).toBe("show customers");
     });
 
     it("applies highlightSlots to the ghost suffix portion", () => {

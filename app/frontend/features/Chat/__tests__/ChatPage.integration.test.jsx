@@ -109,31 +109,29 @@ describe("ChatPage integration with RightRail", () => {
   });
 
   describe("checkin gating", () => {
-    it("shows CheckinCard and hides Chat when account is received but cashier is not", () => {
+    // ChatPage gates only on account (not cashier) — it renders Chat as soon as account arrives.
+    // Cashier gating lives inside OrdersPanel (/register), not at the ChatPage level.
+    it("shows Chat once account is received regardless of cashier", () => {
       renderAt("/");
       act(() => getCapturedHandler().received({ account: defaultAccount }));
-      expect(screen.getByText(/start your day/i)).toBeInTheDocument();
-      expect(screen.queryByTestId("chat")).not.toBeInTheDocument();
-    });
-
-    it("hides CheckinCard and shows Chat once cashier is received", () => {
-      renderAt("/");
-      act(() => getCapturedHandler().received({ account: defaultAccount }));
-      act(() => getCapturedHandler().received({ cashier: defaultCashier }));
-      expect(screen.queryByText(/start your day/i)).not.toBeInTheDocument();
       expect(screen.getByTestId("chat")).toBeInTheDocument();
     });
 
-    it("hides the outlet aside when CheckinCard is showing", () => {
-      renderAt("/queue");
-      act(() => getCapturedHandler().received({ account: defaultAccount }));
-      expect(screen.queryByText("Queue")).not.toBeInTheDocument();
+    it("shows Chat with cashier received", () => {
+      renderAt("/");
+      simulateReady();
+      expect(screen.getByTestId("chat")).toBeInTheDocument();
     });
 
-    it("shows the outlet aside once cashier is received", () => {
+    it("shows the outlet aside once account is received", () => {
       renderAt("/queue");
       act(() => getCapturedHandler().received({ account: defaultAccount }));
-      act(() => getCapturedHandler().received({ cashier: defaultCashier }));
+      expect(screen.getByText("Queue")).toBeInTheDocument();
+    });
+
+    it("shows the outlet aside once cashier is also received", () => {
+      renderAt("/queue");
+      simulateReady();
       expect(screen.getByText("Queue")).toBeInTheDocument();
     });
   });

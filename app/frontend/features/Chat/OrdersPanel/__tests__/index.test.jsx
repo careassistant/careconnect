@@ -2,8 +2,13 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { useEffect } from "react";
 import { List } from "immutable";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CareAppProvider, useCareApp } from "../../CareAppContext";
 import { OrdersPanel } from "../index";
+
+function makeQueryClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
 
 function ContextSeeder({ orders, cashier, children }) {
   const { setOrders, setCashier } = useCareApp();
@@ -20,26 +25,29 @@ function LocationProbe() {
 }
 
 function renderPanel(orders, { cashier } = {}) {
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve([]) });
   return render(
-    <MemoryRouter initialEntries={["/register"]}>
-      <CareAppProvider>
-        <ContextSeeder orders={orders} cashier={cashier}>
-          <Routes>
-            <Route
-              path="/register"
-              element={
-                <>
-                  <OrdersPanel />
-                  <LocationProbe />
-                </>
-              }
-            />
-            <Route path="/checkout/:orderIds" element={<LocationProbe />} />
-            <Route path="/invoices/:invoiceId" element={<LocationProbe />} />
-          </Routes>
-        </ContextSeeder>
-      </CareAppProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={makeQueryClient()}>
+      <MemoryRouter initialEntries={["/register"]}>
+        <CareAppProvider>
+          <ContextSeeder orders={orders} cashier={cashier}>
+            <Routes>
+              <Route
+                path="/register"
+                element={
+                  <>
+                    <OrdersPanel />
+                    <LocationProbe />
+                  </>
+                }
+              />
+              <Route path="/checkout/:orderIds" element={<LocationProbe />} />
+              <Route path="/invoices/:invoiceId" element={<LocationProbe />} />
+            </Routes>
+          </ContextSeeder>
+        </CareAppProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
