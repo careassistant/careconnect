@@ -438,7 +438,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Thu, 18 Jun 2026 11:12:15 GMT
+      - Thu, 18 Jun 2026 11:29:38 GMT
       Server:
       - elb
       Vary:
@@ -446,7 +446,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - a6096620642dfd879c12d4edf2fda0f3
+      - ba0e9dd1dcc6a691a95bd469a1b258a9
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -454,20 +454,20 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 44321ddc37cbd9977d333c46c45b10f0.cloudfront.net (CloudFront)
+      - 1.1 79a16e992d4cb84e7ae45fe23fcabdc8.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - MNL51-P1
+      - MNL52-P2
       X-Amz-Cf-Id:
-      - BGZlEbZS3Agl5IqZUKYmBHS-iorMpCAucfD1jCo_Cm0Yny5LNgoLVg==
+      - o6NStY5AlgGXFgFvWLtqywSqx8yHR4Em9ZUoHmoyKLj_eSDa4etllQ==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"ade55fa0-052b-4b75-9cb0-f1651a44eaa9","object":"chat.completion","created":1781781135,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
-        staff says \"queue John\". This is a queue-only request. I need to:\n\n1.
-        Look up \"John\" using find_customer to resolve the customer.\n2. No provider
-        or service is named, so this is a generic queue.\n\nLet me call find_customer
-        first.","tool_calls":[{"index":0,"id":"call_00_q1aFxgHHslO8VHFsxeeh3916","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
-        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":8724,"completion_tokens":108,"total_tokens":8832,"prompt_tokens_details":{"cached_tokens":8704},"completion_tokens_details":{"reasoning_tokens":58},"prompt_cache_hit_tokens":8704,"prompt_cache_miss_tokens":20},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Thu, 18 Jun 2026 11:12:17 GMT
+      string: '{"id":"17ae96d0-d500-4fc3-b63c-9f97b4541bfd","object":"chat.completion","created":1781782178,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        staff requested \"queue John\". This is a queue-only request. The verb is
+        \"queue\" without \"start\" or \"session\", so queue_customer alone is enough.
+        I need to look up \"John\" using find_customer first.\n\nLet me call find_customer
+        with query \"John\".","tool_calls":[{"index":0,"id":"call_00_TuQByoRqJMejPyUsyDrg1695","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
+        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":8724,"completion_tokens":111,"total_tokens":8835,"prompt_tokens_details":{"cached_tokens":8704},"completion_tokens_details":{"reasoning_tokens":61},"prompt_cache_hit_tokens":8704,"prompt_cache_miss_tokens":20},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Thu, 18 Jun 2026 11:29:39 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -860,17 +860,17 @@ http_interactions:
         (P9N1Q)...\",\n  \"tool_names\": [\"transfer_customer\"],\n  \"prompt\": \"Transfer
         customer C-AAA1 to provider P9N1Q. Call transfer_customer(customer_code=\\\"C-AAA1\\\",
         provider_code=\\\"P9N1Q\\\"). No confirmation needed — auto tool.\"\n}\n"},{"role":"user","content":"queue
-        John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_q1aFxgHHslO8VHFsxeeh3916","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        staff says \"queue John\". This is a queue-only request. I need to:\n\n1.
-        Look up \"John\" using find_customer to resolve the customer.\n2. No provider
-        or service is named, so this is a generic queue.\n\nLet me call find_customer
-        first.","reasoning_content":"The staff says \"queue John\". This is a queue-only
-        request. I need to:\n\n1. Look up \"John\" using find_customer to resolve
-        the customer.\n2. No provider or service is named, so this is a generic queue.\n\nLet
-        me call find_customer first."},{"role":"tool","content":"{:matches=>[{:id=>4562,
-        :code=>\"CN9M8\", :full_name=>\"John Smith\", :phone=>\"+13346516750\", :email=>\"john_smith@erdman.example\"},
-        {:id=>4563, :code=>\"C6J24\", :full_name=>\"John Doe\", :phone=>\"+18287029707\",
-        :email=>\"doe_john@maggio.example\"}], :truncated=>false}","tool_call_id":"call_00_q1aFxgHHslO8VHFsxeeh3916"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_TuQByoRqJMejPyUsyDrg1695","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        staff requested \"queue John\". This is a queue-only request. The verb is
+        \"queue\" without \"start\" or \"session\", so queue_customer alone is enough.
+        I need to look up \"John\" using find_customer first.\n\nLet me call find_customer
+        with query \"John\".","reasoning_content":"The staff requested \"queue John\".
+        This is a queue-only request. The verb is \"queue\" without \"start\" or \"session\",
+        so queue_customer alone is enough. I need to look up \"John\" using find_customer
+        first.\n\nLet me call find_customer with query \"John\"."},{"role":"tool","content":"{:matches=>[{:id=>5205,
+        :code=>\"CZ4JG\", :full_name=>\"John Smith\", :phone=>\"+13106176227\", :email=>\"smith.john@cruickshank.example\"},
+        {:id=>5206, :code=>\"C6Y24\", :full_name=>\"John Doe\", :phone=>\"+12082247350\",
+        :email=>\"doe.john@howell.example\"}], :truncated=>false}","tool_call_id":"call_00_TuQByoRqJMejPyUsyDrg1695"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
         fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
         up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
@@ -916,7 +916,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Thu, 18 Jun 2026 11:12:18 GMT
+      - Thu, 18 Jun 2026 11:29:40 GMT
       Server:
       - elb
       Vary:
@@ -924,7 +924,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 6e984ed1bd885c97113a9927acdebdd0
+      - 6048301ee689e0b947c1823823d6ffb0
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -932,16 +932,16 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 44321ddc37cbd9977d333c46c45b10f0.cloudfront.net (CloudFront)
+      - 1.1 79a16e992d4cb84e7ae45fe23fcabdc8.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - MNL51-P1
+      - MNL52-P2
       X-Amz-Cf-Id:
-      - EUGIUjBVl_5gM9H7qnj_m7KCIjGpeeiKX0yeQokJTEfWzDOa3SaNnQ==
+      - _OTZ5MPor78Bt3NGhzsfTa8tuX5NmpVFRsTp83MHQliKcPfILFkDOQ==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjVkZjFiYTI4LTBkNGQtNGJmOC05ZWFiLWYzMGUwZTdlNzlkMiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODE3ODExMzgsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwicGVuZGluZ1wiLFxuICBcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6IFwiSSBmb3VuZCBtdWx0aXBsZSBtYXRjaGVzIGZvciBKb2huLiBXaGljaCBvbmU/XFxuXFxuMS4gSm9obiBTbWl0aCDigJQgKipDTjlNOCoqXFxuMi4gSm9obiBEb2Ug4oCUICoqQzZKMjQqKlxcbjMuIE5vbmUgb2YgdGhlc2Ug4oCUIGFkZCBhcyBhIG5ldyB3YWxrLWluXCIsXG4gIFwidG9vbF9uYW1lc1wiOiBbXSxcbiAgXCJwcm9tcHRcIjogXCJcIixcbiAgXCJvcHRpb25zXCI6IFtcbiAgICB7XCJsYWJlbFwiOiBcIkpvaG4gU21pdGgg4oCUIENOOU04XCIsIFwidmFsdWVcIjogXCIxXCJ9LFxuICAgIHtcImxhYmVsXCI6IFwiSm9obiBEb2Ug4oCUIEM2SjI0XCIsIFwidmFsdWVcIjogXCIyXCJ9LFxuICAgIHtcImxhYmVsXCI6IFwiQWRkIGFzIG5ldyB3YWxrLWluXCIsIFwidmFsdWVcIjogXCIzXCJ9XG4gIF1cbn0iLCJyZWFzb25pbmdfY29udGVudCI6Ik11bHRpcGxlIG1hdGNoZXMgZm91bmQ6IEpvaG4gU21pdGggKENOOU04KSBhbmQgSm9obiBEb2UgKEM2SjI0KS4gSSBuZWVkIHRvIGFzayBzdGFmZiB0byBjbGFyaWZ5LiBTdGF0dXM6IHBlbmRpbmcuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6ODk0NCwiY29tcGxldGlvbl90b2tlbnMiOjE3NSwidG90YWxfdG9rZW5zIjo5MTE5LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6ODgzMn0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6MzN9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6ODgzMiwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjoxMTJ9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF85OTU0YjMxY2E3X3Byb2QwODIwX2ZwOF9rdmNhY2hlXzIwMjYwNDAyIn0=
-  recorded_at: Thu, 18 Jun 2026 11:12:20 GMT
+        eyJpZCI6IjhmMjQ2MWU1LWE4MDktNDQwYi1hZjUyLTBjMmIzYzM5MTlmNSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODE3ODIxODAsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwicGVuZGluZ1wiLFxuICBcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6IFwiSSBmb3VuZCBtdWx0aXBsZSBtYXRjaGVzIGZvciBKb2huLiBXaGljaCBvbmU/XFxuXFxuMS4gSm9obiBTbWl0aCDigJQgKipDWjRKRyoqXFxuMi4gSm9obiBEb2Ug4oCUICoqQzZZMjQqKlxcbjMuIE5vbmUgb2YgdGhlc2Ug4oCUIGFkZCBhcyBhIG5ldyB3YWxrLWluXCIsXG4gIFwidG9vbF9uYW1lc1wiOiBbXSxcbiAgXCJwcm9tcHRcIjogXCJcIixcbiAgXCJvcHRpb25zXCI6IFtcbiAgICB7XCJsYWJlbFwiOiBcIkpvaG4gU21pdGgg4oCUIENaNEpHXCIsIFwidmFsdWVcIjogXCIxXCJ9LFxuICAgIHtcImxhYmVsXCI6IFwiSm9obiBEb2Ug4oCUIEM2WTI0XCIsIFwidmFsdWVcIjogXCIyXCJ9LFxuICAgIHtcImxhYmVsXCI6IFwiQWRkIGFzIG5ldyB3YWxrLWluXCIsIFwidmFsdWVcIjogXCIzXCJ9XG4gIF1cbn0iLCJyZWFzb25pbmdfY29udGVudCI6IkkgaGF2ZSB0d28gbWF0Y2hlcyBmb3IgXCJKb2huXCI6IEpvaG4gU21pdGggKENaNEpHKSBhbmQgSm9obiBEb2UgKEM2WTI0KS4gSSBuZWVkIHRvIGRpc2FtYmlndWF0ZS4gVGhpcyBpcyBhIHF1ZXVlLW9ubHkgcmVxdWVzdCwgc28gb25jZSB0aGUgY3VzdG9tZXIgaXMgaWRlbnRpZmllZCwgaXQgd2lsbCBiZSBhbiBhdXRvIHRvb2wgKHF1ZXVlX2N1c3RvbWVyKS4gQnV0IGZpcnN0IEkgbmVlZCB0aGUgc3RhZmYgdG8gcGljayB3aGljaCBKb2huLlxuXG5MZXQgbWUgcHJlc2VudCB0aGUgb3B0aW9ucy4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjo4OTQ3LCJjb21wbGV0aW9uX3Rva2VucyI6MjE0LCJ0b3RhbF90b2tlbnMiOjkxNjEsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjo4ODMyfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjo3M30sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjo4ODMyLCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjExNX0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+  recorded_at: Thu, 18 Jun 2026 11:29:42 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -1334,24 +1334,29 @@ http_interactions:
         (P9N1Q)...\",\n  \"tool_names\": [\"transfer_customer\"],\n  \"prompt\": \"Transfer
         customer C-AAA1 to provider P9N1Q. Call transfer_customer(customer_code=\\\"C-AAA1\\\",
         provider_code=\\\"P9N1Q\\\"). No confirmation needed — auto tool.\"\n}\n"},{"role":"user","content":"queue
-        John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_q1aFxgHHslO8VHFsxeeh3916","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        staff says \"queue John\". This is a queue-only request. I need to:\n\n1.
-        Look up \"John\" using find_customer to resolve the customer.\n2. No provider
-        or service is named, so this is a generic queue.\n\nLet me call find_customer
-        first.","reasoning_content":"The staff says \"queue John\". This is a queue-only
-        request. I need to:\n\n1. Look up \"John\" using find_customer to resolve
-        the customer.\n2. No provider or service is named, so this is a generic queue.\n\nLet
-        me call find_customer first."},{"role":"tool","content":"{:matches=>[{:id=>4562,
-        :code=>\"CN9M8\", :full_name=>\"John Smith\", :phone=>\"+13346516750\", :email=>\"john_smith@erdman.example\"},
-        {:id=>4563, :code=>\"C6J24\", :full_name=>\"John Doe\", :phone=>\"+18287029707\",
-        :email=>\"doe_john@maggio.example\"}], :truncated=>false}","tool_call_id":"call_00_q1aFxgHHslO8VHFsxeeh3916"},{"role":"assistant","content":"{\"status\":\"pending\",\"confirmation_message\":\"I
-        found multiple matches for John. Which one?\\n\\n1. John Smith — **CN9M8**\\n2.
-        John Doe — **C6J24**\\n3. None of these — add as a new walk-in\",\"tool_names\":[],\"prompt\":\"\",\"options\":[{\"label\":\"John
-        Smith — CN9M8\",\"value\":\"1\"},{\"label\":\"John Doe — C6J24\",\"value\":\"2\"},{\"label\":\"Add
-        as new walk-in\",\"value\":\"3\"}]}","reasoning":"Multiple matches found:
-        John Smith (CN9M8) and John Doe (C6J24). I need to ask staff to clarify. Status:
-        pending.","reasoning_content":"Multiple matches found: John Smith (CN9M8)
-        and John Doe (C6J24). I need to ask staff to clarify. Status: pending."},{"role":"user","content":"1"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        John"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_TuQByoRqJMejPyUsyDrg1695","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
+        staff requested \"queue John\". This is a queue-only request. The verb is
+        \"queue\" without \"start\" or \"session\", so queue_customer alone is enough.
+        I need to look up \"John\" using find_customer first.\n\nLet me call find_customer
+        with query \"John\".","reasoning_content":"The staff requested \"queue John\".
+        This is a queue-only request. The verb is \"queue\" without \"start\" or \"session\",
+        so queue_customer alone is enough. I need to look up \"John\" using find_customer
+        first.\n\nLet me call find_customer with query \"John\"."},{"role":"tool","content":"{:matches=>[{:id=>5205,
+        :code=>\"CZ4JG\", :full_name=>\"John Smith\", :phone=>\"+13106176227\", :email=>\"smith.john@cruickshank.example\"},
+        {:id=>5206, :code=>\"C6Y24\", :full_name=>\"John Doe\", :phone=>\"+12082247350\",
+        :email=>\"doe.john@howell.example\"}], :truncated=>false}","tool_call_id":"call_00_TuQByoRqJMejPyUsyDrg1695"},{"role":"assistant","content":"{\"status\":\"pending\",\"confirmation_message\":\"I
+        found multiple matches for John. Which one?\\n\\n1. John Smith — **CZ4JG**\\n2.
+        John Doe — **C6Y24**\\n3. None of these — add as a new walk-in\",\"tool_names\":[],\"prompt\":\"\",\"options\":[{\"label\":\"John
+        Smith — CZ4JG\",\"value\":\"1\"},{\"label\":\"John Doe — C6Y24\",\"value\":\"2\"},{\"label\":\"Add
+        as new walk-in\",\"value\":\"3\"}]}","reasoning":"I have two matches for \"John\":
+        John Smith (CZ4JG) and John Doe (C6Y24). I need to disambiguate. This is a
+        queue-only request, so once the customer is identified, it will be an auto
+        tool (queue_customer). But first I need the staff to pick which John.\n\nLet
+        me present the options.","reasoning_content":"I have two matches for \"John\":
+        John Smith (CZ4JG) and John Doe (C6Y24). I need to disambiguate. This is a
+        queue-only request, so once the customer is identified, it will be an auto
+        tool (queue_customer). But first I need the staff to pick which John.\n\nLet
+        me present the options."},{"role":"user","content":"1"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
         fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
         up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
@@ -1397,7 +1402,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Thu, 18 Jun 2026 11:12:35 GMT
+      - Thu, 18 Jun 2026 11:29:43 GMT
       Server:
       - elb
       Vary:
@@ -1405,7 +1410,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - dc649fb983eeb79150446a6c37e6442b
+      - b2e58c9f159289292bcfc9da281ce1fc
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -1413,22 +1418,16 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 64db8813e9cdf679e844c13d7fbaf6d6.cloudfront.net (CloudFront)
+      - 1.1 e256fa8c6a670c3045e7a5503bfbc2f0.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - MNL52-P3
+      - MNL52-P4
       X-Amz-Cf-Id:
-      - "-7cga226JgGJFR0FLmjUbTlMLQnqTPMcaM-g4DYd4yubZloQeXzMnA=="
+      - 8s6Vp5twPXyXaI4kLEpyeY5bpMoL3UScZap78iNDHOAOQmR-B9bZsw==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"587ef9f6-fa23-4083-adef-a84ffc35867b","object":"chat.completion","created":1781781155,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"{\"status\":\"auto\",\"confirmation_message\":\"Queuing
-        John Smith (CN9M8) for the next available provider...\",\"tool_names\":[\"queue_customer\"],\"prompt\":\"Queue
-        customer CN9M8. Call queue_customer(customer_code=\\\"CN9M8\\\"). No provider
-        or service specified.\"}","reasoning_content":"Staff picked \"1\" which is
-        John Smith (CN9M8). This is a queue-only request: \"queue John\". No provider
-        or service named. So I need to queue this customer. queue_customer is auto,
-        so status \"auto\".\n\nI should not ask for confirmation. Just emit status
-        \"auto\" with a brief announcement."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":9099,"completion_tokens":136,"total_tokens":9235,"prompt_tokens_details":{"cached_tokens":8832},"completion_tokens_details":{"reasoning_tokens":69},"prompt_cache_hit_tokens":8832,"prompt_cache_miss_tokens":267},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Thu, 18 Jun 2026 11:12:38 GMT
+      string: !binary |-
+        eyJpZCI6Ijg0MzM3NGJhLWY2MTUtNGQxOS1iMGRlLTkxNGU2NGFkMzJiZSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODE3ODIxODMsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XCJzdGF0dXNcIjpcImF1dG9cIixcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6XCJRdWV1aW5nIEpvaG4gU21pdGggKENaNEpHKSBmb3IgdGhlIG5leHQgYXZhaWxhYmxlIHByb3ZpZGVyLi4uXCIsXCJ0b29sX25hbWVzXCI6W1wicXVldWVfY3VzdG9tZXJcIl0sXCJwcm9tcHRcIjpcIlF1ZXVlIGN1c3RvbWVyIENaNEpHLiBDYWxsIHF1ZXVlX2N1c3RvbWVyKGN1c3RvbWVyX2NvZGU9XFxcIkNaNEpHXFxcIikuIE5vIHByb3ZpZGVyIHJlcXVpcmVkLlwifSIsInJlYXNvbmluZ19jb250ZW50IjoiVGhlIHN0YWZmIHNlbGVjdGVkIG9wdGlvbiAxLCB3aGljaCBpcyBKb2huIFNtaXRoIHdpdGggY29kZSBDWjRKRy4gVGhlIG9yaWdpbmFsIHJlcXVlc3Qgd2FzIFwicXVldWUgSm9oblwiIC0gYSBxdWV1ZS1vbmx5IHJlcXVlc3QuIEkgZG9uJ3QgaGF2ZSBhIHByb3ZpZGVyIG9yIHNlcnZpY2Ugc3BlY2lmaWVkLiBJIGp1c3QgbmVlZCB0byBxdWV1ZSB0aGUgY3VzdG9tZXIuIHF1ZXVlX2N1c3RvbWVyIGlzIGFuIGF1dG8gdG9vbCwgc28gSSBlbWl0IHN0YXR1cyBcImF1dG9cIiB3aXRoIGEgYnJpZWYgYW5ub3VuY2VtZW50LlxuXG5MZXQgbWUgYWxzbyBjaGVjayBpZiBKb2huIGlzIGFscmVhZHkgaW4gdGhlIHF1ZXVlLiBCdXQgZm9yIHF1ZXVlLW9ubHkgcmVxdWVzdHMsIHRoZSBydWxlcyBzYXk6IFwicXVldWVfY3VzdG9tZXIgYWxvbmUgaXMgZW5vdWdoLiBwcm92aWRlcl9jb2RlIGFuZCBzZXJ2aWNlX2NvZGVzIGFyZSBPUFRJT05BTCDigJQgZG8gbm90IGFzayBmb3IgdGhlbS5cIiBJIHNob3VsZCBqdXN0IGdvIGFoZWFkIGFuZCBxdWV1ZS4gQnV0IGRvIEkgbmVlZCB0byBjaGVjayBpZiBhbHJlYWR5IHF1ZXVlZD8gVGhlIHJ1bGVzIGZvciBzZXNzaW9uIHN0YXJ0IHNheSB0byBjaGVjayB0aGUgcXVldWUsIGJ1dCBmb3IgcXVldWUtb25seSByZXF1ZXN0cywgaXQgZG9lc24ndCBleHBsaWNpdGx5IHNheSB0byBjaGVjay4gVGhlIHF1ZXVlX2N1c3RvbWVyIHRvb2wganVzdCBhZGRzIHRvIHRoZSBxdWV1ZS4gSWYgdGhlIGN1c3RvbWVyIGlzIGFscmVhZHkgcXVldWVkLCBpdCBtaWdodCBjcmVhdGUgYSBkdXBsaWNhdGUuIEJ1dCB0aGUgcnVsZXMgZm9yIHF1ZXVlLW9ubHkgZG9uJ3QgbWVudGlvbiBhIHF1ZXVlIGNoZWNrLiBJJ2xsIGp1c3QgcHJvY2VlZCB3aXRoIHF1ZXVlX2N1c3RvbWVyLlxuXG5MZXQgbWUgYnVpbGQgdGhlIGF1dG8gcmVzcG9uc2UuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6OTE0MSwiY29tcGxldGlvbl90b2tlbnMiOjI3NywidG90YWxfdG9rZW5zIjo5NDE4LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6ODgzMn0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6MjE0fSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjg4MzIsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MzA5fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
+  recorded_at: Thu, 18 Jun 2026 11:29:47 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1503,8 +1502,8 @@ http_interactions:
         order code and total when a session is closed or an item is added.\n- Keep
         it under 3 sentences. Do not restate what the staff already told you.\n- Do
         not apologize or hedge if the action succeeded.\n"},{"role":"user","content":"Queue
-        customer CN9M8. Call queue_customer(customer_code=\"CN9M8\"). No provider
-        or service specified."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        customer CZ4JG. Call queue_customer(customer_code=\"CZ4JG\"). No provider
+        required."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
         a customer to the waiting queue. If provider_code is given, queue under that
         provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. C-ABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1530,7 +1529,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Thu, 18 Jun 2026 11:12:39 GMT
+      - Thu, 18 Jun 2026 11:29:48 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1538,52 +1537,52 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019eda6e-db5e-79fa-966a-742f5038904a'
+      - '019eda7e-90d9-7998-993a-efef87af4ee2'
       X-Kong-Request-Id:
-      - '019eda6e-db5e-79fa-966a-742f5038904a'
+      - '019eda7e-90d9-7998-993a-efef87af4ee2'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98564'
+      - '98563'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1436'
+      - '1437'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '99'
       X-Envoy-Upstream-Service-Time:
-      - '499'
+      - '372'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '500'
+      - '373'
       X-Kong-Proxy-Latency:
-      - '17'
+      - '12'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=xgFO8j.3FufhcmJQFwwujDpNnFhK9bHXcpOGI_javPw-1781781158.631154-1.0.1.1-6GlVw_ATj5pIP4r7pZtiKF7XAPrWGeNhrdVCykHMu7cToEBEoiUcMFmPDvGMD3HQvE7TLfVylJ1Mp1WRHoO_IOtm2jTWNvLN.yTrtiVuUQQRGFwq6YTpnfoJ0BxLqiib;
+      - __cf_bm=0_Y7K18t70MT9zgutrAYkKLHV7zmpvLHcVf2ldHQx.c-1781782188.121343-1.0.1.1-C_j9sy94KuyOcirPI2mXMeFrk3z90t3F3H4CODwJ065JAiVpIclWkENSzDLi5rUvA5Aluk_5CzF5y.JsJ3RVU_5yfG6IRy3E7.PKDyjg8sW3NM3XVLNieSDn_FW43NY4;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 18
-        Jun 2026 11:42:39 GMT
-      - _cfuvid=IO0TYPVaquSl08C.w8y3hr3K2EFfJYnLcvZhfy0xDAM-1781781158.631154-1.0.1.1-1UUU6rumYMqCGrz4hnqTm1srmVWp8ow4jfS1S6J3Gsk;
+        Jun 2026 11:59:48 GMT
+      - _cfuvid=8LWjkW_Eava._cO6fG34tZyHr2b09YNkMOOxGxpvRQ0-1781782188.121343-1.0.1.1-34czr549Ds0qoMwr5WeNJNJKwgy3Y5eOugbMV8OofB8;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a0d9dc317ad19a44-HKG
+      - a0d9f553bda32102-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"4bcb5490b0624bddbc046101b85e9d7c","created":1781781158,"model":"mistral-small-latest","usage":{"prompt_tokens":1416,"total_tokens":1436,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"q92rKAjbf","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":
-        \"CN9M8\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Thu, 18 Jun 2026 11:12:39 GMT
+      string: '{"id":"3d442b8d6c9a45e590ccb9537ee5b122","created":1781782188,"model":"mistral-small-latest","usage":{"prompt_tokens":1416,"total_tokens":1437,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"iziycXtXU","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":
+        \"CZ4JG\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Thu, 18 Jun 2026 11:29:48 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1658,10 +1657,10 @@ http_interactions:
         order code and total when a session is closed or an item is added.\n- Keep
         it under 3 sentences. Do not restate what the staff already told you.\n- Do
         not apologize or hedge if the action succeeded.\n"},{"role":"user","content":"Queue
-        customer CN9M8. Call queue_customer(customer_code=\"CN9M8\"). No provider
-        or service specified."},{"role":"assistant","content":"","tool_calls":[{"id":"q92rKAjbf","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":\"CN9M8\"}"}}]},{"role":"tool","content":"{:session_code=>\"Q41jX\",
-        :customer_code=>\"CN9M8\", :queue_position=>1, :summary=>\"John Smith queued
-        at position 1\"}","tool_call_id":"q92rKAjbf"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        customer CZ4JG. Call queue_customer(customer_code=\"CZ4JG\"). No provider
+        required."},{"role":"assistant","content":"","tool_calls":[{"id":"iziycXtXU","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":\"CZ4JG\"}"}}]},{"role":"tool","content":"{:session_code=>\"QR7l1\",
+        :customer_code=>\"CZ4JG\", :queue_position=>1, :summary=>\"John Smith queued
+        at position 1\"}","tool_call_id":"iziycXtXU"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
         a customer to the waiting queue. If provider_code is given, queue under that
         provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. C-ABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1687,7 +1686,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Thu, 18 Jun 2026 11:12:40 GMT
+      - Thu, 18 Jun 2026 11:29:49 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1695,50 +1694,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019eda6e-df3d-7187-b212-5d671f760323'
+      - '019eda7e-9402-734d-ac11-9f5695da2f9d'
       X-Kong-Request-Id:
-      - '019eda6e-df3d-7187-b212-5d671f760323'
+      - '019eda7e-9402-734d-ac11-9f5695da2f9d'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98449'
+      - '97060'
       X-Ratelimit-Tokens-Query-Cost:
-      - '115'
+      - '1503'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '98'
       X-Envoy-Upstream-Service-Time:
-      - '414'
+      - '393'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '415'
+      - '394'
       X-Kong-Proxy-Latency:
-      - '13'
+      - '12'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=y.qKVQtwScsx0Pt6p4shkr6tDrtSO.HNBNtQaaPP5bk-1781781159.6277294-1.0.1.1-dz8ve.cV_37BjEGCLRDYAoZ.t1ZdGfnVfKxwsHbj23_BC_vLaS8JG8ZyHino_ZvthNi8InDzh3Lds2PVqF5v8bcW2pvBYeNsH4.n9rTd9ESbyOt_KmUGfQ4HzHrRoeFb;
+      - __cf_bm=H13Zmf1PdHT9mN5v6RPoVhGumO0JtuuGenrOowV_gpk-1781782188.9401438-1.0.1.1-grF5QTk6jyK2vnyubvnxVnR80MrOoJSFHlOOv0NROk0DHJJ8A0EmL.Ak1fsX.mV7.kYSVym1tYXksAurEK708cNJ2I..BikPLC8j4bGoo.Z0RzNYfQoyuFQZBmIKi5QM;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 18
-        Jun 2026 11:42:40 GMT
-      - _cfuvid=eraEVmIBYmGMmta8EMY7pCS56zL.2QkYXY5Jamufw7c-1781781159.6277294-1.0.1.1-E0E6R713MoOcfESDpCRxlEo_TLSJGQXY3oy2d4h4dqE;
+        Jun 2026 11:59:49 GMT
+      - _cfuvid=sVrvk1sZAZUO65R.GKusfIEXGbNAf6qfWhE0Usw9ftM-1781782188.9401438-1.0.1.1-23mo9aUQ1AIjNDwyOaLjRMPYRu66iSoyS4CPdnJDu0Q;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a0d9dc37aefd9a44-HKG
+      - a0d9f558d8ed2102-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"6c7d0bbffdfa4ee5abfce6d196027218","created":1781781159,"model":"mistral-small-latest","usage":{"prompt_tokens":1479,"total_tokens":1507,"completion_tokens":28,"prompt_tokens_details":{"cached_tokens":1392}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"John
-        Smith (CN9M8) has been added to the queue at position 1 (session code Q41jX)."}}]}'
-  recorded_at: Thu, 18 Jun 2026 11:12:40 GMT
+      string: '{"id":"a61afb3640af453dba68816071c225be","created":1781782189,"model":"mistral-small-latest","usage":{"prompt_tokens":1480,"total_tokens":1503,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
+        CZ4JG has been queued at position 1 with session code QR7l1."}}]}'
+  recorded_at: Thu, 18 Jun 2026 11:29:49 GMT
 recorded_with: VCR 6.3.1

@@ -438,7 +438,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Thu, 18 Jun 2026 11:13:38 GMT
+      - Thu, 18 Jun 2026 11:22:36 GMT
       Server:
       - elb
       Vary:
@@ -446,7 +446,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 630df165cf401f1ae284b5d400788e3b
+      - b9913d5b2430fa4890a872973a1a2298
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -454,21 +454,21 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 b02ddcaaeaf55b71331553483749c81c.cloudfront.net (CloudFront)
+      - 1.1 488d6066894cd05386494ee442a63fba.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
       - MNL52-P4
       X-Amz-Cf-Id:
-      - UItfZ2QO1_3lRBLuZOrXYDlHueJqX8If0VRzb4zbb_OcLmKrrb5Iag==
+      - nO6d2JWyai7IQJ5LIhYkVPBtMZKw4zM9drcof4Q-tyMIOlG1ophTOw==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"d12ac503-0ee1-4f89-812f-a739cf628152","object":"chat.completion","created":1781781217,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
-        staff said \"queue Maria Trusted\". Let me break this down:\n\n- \"queue\"
-        - this is a queue-only request, no \"start\" or \"session\" mentioned\n- \"Maria
-        Trusted\" - this is the customer name\n\nFor queue-only requests, queue_customer
-        is an auto tool - no confirmation needed. But first I need to look up the
-        customer.\n\nLet me call find_customer for \"Maria Trusted\".","tool_calls":[{"index":0,"id":"call_00_sb37NmHx9hPjHQY4pPc10646","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
-        \"Maria Trusted\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":8726,"completion_tokens":141,"total_tokens":8867,"prompt_tokens_details":{"cached_tokens":8704},"completion_tokens_details":{"reasoning_tokens":89},"prompt_cache_hit_tokens":8704,"prompt_cache_miss_tokens":22},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Thu, 18 Jun 2026 11:13:40 GMT
+      string: '{"id":"0683c9ad-ff9a-4f3a-bb68-541c9a708dd3","object":"chat.completion","created":1781781756,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        staff wants to queue \"Maria Trusted\". This is a queue-only request. I need
+        to:\n\n1. Find the customer \"Maria Trusted\" using find_customer.\n2. If
+        found, since this is just a queue request (no \"start session\" or specific
+        provider mentioned), it''s an auto tool - queue_customer alone.\n\nLet me
+        look up Maria Trusted first.","tool_calls":[{"index":0,"id":"call_00_v8trVqA4uBKGnvFW9NCz6717","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
+        \"Maria Trusted\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":8726,"completion_tokens":131,"total_tokens":8857,"prompt_tokens_details":{"cached_tokens":8704},"completion_tokens_details":{"reasoning_tokens":79},"prompt_cache_hit_tokens":8704,"prompt_cache_miss_tokens":22},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Thu, 18 Jun 2026 11:22:38 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -861,20 +861,19 @@ http_interactions:
         (P9N1Q)...\",\n  \"tool_names\": [\"transfer_customer\"],\n  \"prompt\": \"Transfer
         customer C-AAA1 to provider P9N1Q. Call transfer_customer(customer_code=\\\"C-AAA1\\\",
         provider_code=\\\"P9N1Q\\\"). No confirmation needed — auto tool.\"\n}\n"},{"role":"user","content":"queue
-        Maria Trusted"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_sb37NmHx9hPjHQY4pPc10646","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"Maria
-        Trusted\"}"}}],"reasoning":"The staff said \"queue Maria Trusted\". Let me
-        break this down:\n\n- \"queue\" - this is a queue-only request, no \"start\"
-        or \"session\" mentioned\n- \"Maria Trusted\" - this is the customer name\n\nFor
-        queue-only requests, queue_customer is an auto tool - no confirmation needed.
-        But first I need to look up the customer.\n\nLet me call find_customer for
-        \"Maria Trusted\".","reasoning_content":"The staff said \"queue Maria Trusted\".
-        Let me break this down:\n\n- \"queue\" - this is a queue-only request, no
-        \"start\" or \"session\" mentioned\n- \"Maria Trusted\" - this is the customer
-        name\n\nFor queue-only requests, queue_customer is an auto tool - no confirmation
-        needed. But first I need to look up the customer.\n\nLet me call find_customer
-        for \"Maria Trusted\"."},{"role":"tool","content":"{:matches=>[{:id=>4565,
-        :code=>\"CJ6G7\", :full_name=>\"Maria Trusted\", :phone=>\"+18019859854\",
-        :email=>\"maria.trusted@mann-turner.example\"}], :truncated=>false}","tool_call_id":"call_00_sb37NmHx9hPjHQY4pPc10646"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        Maria Trusted"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_v8trVqA4uBKGnvFW9NCz6717","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"Maria
+        Trusted\"}"}}],"reasoning":"The staff wants to queue \"Maria Trusted\". This
+        is a queue-only request. I need to:\n\n1. Find the customer \"Maria Trusted\"
+        using find_customer.\n2. If found, since this is just a queue request (no
+        \"start session\" or specific provider mentioned), it''s an auto tool - queue_customer
+        alone.\n\nLet me look up Maria Trusted first.","reasoning_content":"The staff
+        wants to queue \"Maria Trusted\". This is a queue-only request. I need to:\n\n1.
+        Find the customer \"Maria Trusted\" using find_customer.\n2. If found, since
+        this is just a queue request (no \"start session\" or specific provider mentioned),
+        it''s an auto tool - queue_customer alone.\n\nLet me look up Maria Trusted
+        first."},{"role":"tool","content":"{:matches=>[{:id=>5134, :code=>\"CJ6G7\",
+        :full_name=>\"Maria Trusted\", :phone=>\"+17857049800\", :email=>\"maria.trusted@schinner.example\"}],
+        :truncated=>false}","tool_call_id":"call_00_v8trVqA4uBKGnvFW9NCz6717"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
         fragment, code (e.g. C-XYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
         up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
@@ -920,7 +919,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Thu, 18 Jun 2026 11:13:40 GMT
+      - Thu, 18 Jun 2026 11:22:39 GMT
       Server:
       - elb
       Vary:
@@ -928,7 +927,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 8e296bcf1cc16fecf1be1d0995bcac65
+      - 7b5ef527bad0261b51665a2c4944fe8a
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -936,26 +935,16 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 b02ddcaaeaf55b71331553483749c81c.cloudfront.net (CloudFront)
+      - 1.1 488d6066894cd05386494ee442a63fba.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
       - MNL52-P4
       X-Amz-Cf-Id:
-      - ggwMrR3Pyxfor_Ogy6i5pbroRzRoEkeCkRJf-43UVJbYsO5WfZeR3A==
+      - XzaFD1nKCgzKRyeQMu_vEt0XzXPx-s0AFxLPK0rUC1K34kXa_XFyBw==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"d700594c-e8d4-4022-9c7b-2d3a4a55fabc","object":"chat.completion","created":1781781220,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"{\n  \"status\":
-        \"auto\",\n  \"confirmation_message\": \"Queuing **Maria Trusted (CJ6G7)**
-        for the next available provider...\",\n  \"tool_names\": [\"queue_customer\"],\n  \"prompt\":
-        \"Queue customer CJ6G7. Call queue_customer(customer_code=\\\"CJ6G7\\\").
-        No provider required.\"\n}","reasoning_content":"Found one match: Maria Trusted,
-        code CJ6G7.\n\nThis is a queue-only request. queue_customer is an auto tool,
-        so status should be \"auto\" with a brief announcement. No provider or service
-        mentioned, so I''ll just queue her for the next available provider.\n\nLet
-        me construct the output:\n\n- status: \"auto\"\n- confirmation_message: \"Queuing
-        Maria Trusted (CJ6G7) for the next available provider...\"\n- tool_names:
-        [\"queue_customer\"]\n- prompt: \"Queue customer CJ6G7. Call queue_customer(customer_code=\\\"CJ6G7\\\").
-        No provider required.\""},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":8939,"completion_tokens":212,"total_tokens":9151,"prompt_tokens_details":{"cached_tokens":8832},"completion_tokens_details":{"reasoning_tokens":133},"prompt_cache_hit_tokens":8832,"prompt_cache_miss_tokens":107},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Thu, 18 Jun 2026 11:13:43 GMT
+      string: !binary |-
+        eyJpZCI6ImY1MmRiNDUwLTk3OGYtNDc0Zi05MmYwLTcyZjJjOTY0ODVlYiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODE3ODE3NTksIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwiYXV0b1wiLFxuICBcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6IFwiUXVldWluZyAqKk1hcmlhIFRydXN0ZWQgKENKNkc3KSoqIGZvciB0aGUgbmV4dCBhdmFpbGFibGUgcHJvdmlkZXIuLi5cIixcbiAgXCJ0b29sX25hbWVzXCI6IFtcInF1ZXVlX2N1c3RvbWVyXCJdLFxuICBcInByb21wdFwiOiBcIlF1ZXVlIGN1c3RvbWVyIENKNkc3LiBDYWxsIHF1ZXVlX2N1c3RvbWVyKGN1c3RvbWVyX2NvZGU9XFxcIkNKNkc3XFxcIikuIE5vIHByb3ZpZGVyIG9yIHNlcnZpY2Ugc3BlY2lmaWVkLiBObyBjb25maXJtYXRpb24gbmVlZGVkIOKAlCBhdXRvIHRvb2wuXCJcbn0iLCJyZWFzb25pbmdfY29udGVudCI6Ik1hcmlhIFRydXN0ZWQgZm91bmQgd2l0aCBjb2RlIENKNkc3LiBUaGlzIGlzIGEgcXVldWUtb25seSByZXF1ZXN0IOKAlCBqdXN0IFwicXVldWUgTWFyaWEgVHJ1c3RlZFwiIHdpdGggbm8gcHJvdmlkZXIgb3Igc2VydmljZSBtZW50aW9uZWQuIFNvIHRoaXMgaXMgYW4gYXV0byB0b29sOiBxdWV1ZV9jdXN0b21lciBhbG9uZS4gTm8gY29uZmlybWF0aW9uIG5lZWRlZC5cblxuSSBuZWVkIHRvIGVtaXQgc3RhdHVzIFwiYXV0b1wiIHdpdGggYSBicmllZiBhbm5vdW5jZW1lbnQuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6ODkyOCwiY29tcGxldGlvbl90b2tlbnMiOjE0OSwidG90YWxfdG9rZW5zIjo5MDc3LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6ODgzMn0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6NjF9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6ODgzMiwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjo5Nn0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+  recorded_at: Thu, 18 Jun 2026 11:22:41 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1031,7 +1020,7 @@ http_interactions:
         it under 3 sentences. Do not restate what the staff already told you.\n- Do
         not apologize or hedge if the action succeeded.\n"},{"role":"user","content":"Queue
         customer CJ6G7. Call queue_customer(customer_code=\"CJ6G7\"). No provider
-        required."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        or service specified. No confirmation needed — auto tool."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
         a customer to the waiting queue. If provider_code is given, queue under that
         provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. C-ABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1057,7 +1046,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Thu, 18 Jun 2026 11:13:43 GMT
+      - Thu, 18 Jun 2026 11:22:42 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1065,52 +1054,52 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019eda6f-d79e-7b9a-acfa-057e15a8a472'
+      - '019eda78-0eea-78de-88da-c25106f516e1'
       X-Kong-Request-Id:
-      - '019eda6f-d79e-7b9a-acfa-057e15a8a472'
+      - '019eda78-0eea-78de-88da-c25106f516e1'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98564'
+      - '98555'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1436'
+      - '1445'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '99'
       X-Envoy-Upstream-Service-Time:
-      - '372'
+      - '358'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '373'
+      - '359'
       X-Kong-Proxy-Latency:
-      - '16'
+      - '19'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=fpOB0Xw1JSjLZr_s9lTA4ch9CD15V9bp67._g1qecbM-1781781223.2040446-1.0.1.1-CtNi3Z25ijOvIZjvzftpNXBYWb5LNyZmDZHtagUWzXxDnLH2teLTvtoSvO3LrbeRX1cbwXphaO5toy6uXybZgWTcDLng5nBPlninnLH7xdk2Uys6Hlggb3y6lsP28vrn;
+      - __cf_bm=_mapeyRE.NGC3AlVYl6mJMDJ8M2862IjSoRZThhVYE8-1781781761.65158-1.0.1.1-ohHvfP8GIH4albuCFQnpMXHUG0pM5maRpt2GMr7or3MsqlUVN6r.MFoXxjLDYOUi2EvDfBFk9z2L28iu8zoNnVAiQKTYhoqyPm30lxB.yp1R_u7zyrYyHcwaA0M9oiMw;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 18
-        Jun 2026 11:43:43 GMT
-      - _cfuvid=N6o14057v8EmdfMPbZVaKqWK._c37_58FrI2z2EBKxs-1781781223.2040446-1.0.1.1-NbVlqeIGpDlEMOeFRTHmn77pgqnldFBW4jkFAAFIpro;
+        Jun 2026 11:52:42 GMT
+      - _cfuvid=S_qyj5jgGQ1kSkgrsQzSRUM3WE8lQCNP9pdM5vTUF7s-1781781761.65158-1.0.1.1-bJec8E62q3TVoWR6d8_4sJwpnOrVGQG5KtIgQiv3uEc;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a0d9ddc50b9ccf4c-HKG
+      - a0d9eaea5cf486e2-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"2f205d2020ef49679a30e7b23de05e5e","created":1781781223,"model":"mistral-small-latest","usage":{"prompt_tokens":1415,"total_tokens":1436,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"7P0ZKIKWc","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":
+      string: '{"id":"91853ef6b5ae41b981e70f4f59dec71c","created":1781781761,"model":"mistral-small-latest","usage":{"prompt_tokens":1424,"total_tokens":1445,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"V5sPsuTQX","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":
         \"CJ6G7\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Thu, 18 Jun 2026 11:13:43 GMT
+  recorded_at: Thu, 18 Jun 2026 11:22:42 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1186,9 +1175,9 @@ http_interactions:
         it under 3 sentences. Do not restate what the staff already told you.\n- Do
         not apologize or hedge if the action succeeded.\n"},{"role":"user","content":"Queue
         customer CJ6G7. Call queue_customer(customer_code=\"CJ6G7\"). No provider
-        required."},{"role":"assistant","content":"","tool_calls":[{"id":"7P0ZKIKWc","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":\"CJ6G7\"}"}}]},{"role":"tool","content":"{:session_code=>\"Q8RMK\",
+        or service specified. No confirmation needed — auto tool."},{"role":"assistant","content":"","tool_calls":[{"id":"V5sPsuTQX","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":\"CJ6G7\"}"}}]},{"role":"tool","content":"{:session_code=>\"QPl3K\",
         :customer_code=>\"CJ6G7\", :queue_position=>1, :summary=>\"Maria Trusted queued
-        at position 1\"}","tool_call_id":"7P0ZKIKWc"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        at position 1\"}","tool_call_id":"V5sPsuTQX"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
         a customer to the waiting queue. If provider_code is given, queue under that
         provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. C-ABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1214,7 +1203,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Thu, 18 Jun 2026 11:13:44 GMT
+      - Thu, 18 Jun 2026 11:22:43 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1222,51 +1211,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019eda6f-db3b-737b-8c1e-3a5120034d48'
+      - '019eda78-11ff-7745-bd6a-ba5b5f18a2c3'
       X-Kong-Request-Id:
-      - '019eda6f-db3b-737b-8c1e-3a5120034d48'
+      - '019eda78-11ff-7745-bd6a-ba5b5f18a2c3'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97056'
+      - '98448'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1508'
+      - '107'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '98'
       X-Envoy-Upstream-Service-Time:
-      - '454'
+      - '515'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '455'
+      - '516'
       X-Kong-Proxy-Latency:
-      - '13'
+      - '17'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=xzRJ5ijRwtrgu73q7VSmlasfmgtSWm3JnJeW_hq5G_0-1781781224.1346335-1.0.1.1-jy9cAyHXtG6GM18iswiGhMBt1dTr2G3WWsQR_50LMn5CnYTFxpIhszX7sAFxAfWVSfkEm.3BKUbV1jfm3UQK1tLY0alPK3a7L71TvMxWNlsXVrVubrkcyxxfz.lELPjT;
+      - __cf_bm=CoOG8A6IU9Gn_8L2qOITZI.HgVqAwxQxWGrzhGEaaZI-1781781762.44523-1.0.1.1-KNQfPYYmqT0iDlyTWJZVEIVXx7.uW8KaoJk4H2djxt9OgODysKnuj_u1ZC95aHlcWOPVcDMaQw6Wv0Dp2oUMbNBpJeR3vEpPAiTcCk3.ZZWwNo7hRDkqTsefhnvammhK;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 18
-        Jun 2026 11:43:44 GMT
-      - _cfuvid=4zeR1RZm5hMkEXS.iJGOR8FPH_0eJohWv.90LG0qSZ8-1781781224.1346335-1.0.1.1-3_P1h8FNFW4byJ5.N9dg8Byntp5gWZS.MGhyWC49MTk;
+        Jun 2026 11:52:43 GMT
+      - _cfuvid=tR3IcKIKBjpNLQBYzw3GL2yNfF5HTeaYCsYdNGYPbvc-1781781762.44523-1.0.1.1-EcrpLQmE8brb1tjPKRGwFBahQ.ZkrRnhkH8bmvXfe1k;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a0d9ddcad892cf4c-HKG
+      - a0d9eaef482886e2-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"faec3dda633549aab717487e0d6153f4","created":1781781224,"model":"mistral-small-latest","usage":{"prompt_tokens":1480,"total_tokens":1508,"completion_tokens":28,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
-        CJ6G7 (Maria Trusted) has been queued successfully under session code Q8RMK
-        at position 1."}}]}'
-  recorded_at: Thu, 18 Jun 2026 11:13:44 GMT
+      string: '{"id":"9eacc5cd40d24320b8028a98ee97441b","created":1781781762,"model":"mistral-small-latest","usage":{"prompt_tokens":1489,"total_tokens":1515,"completion_tokens":26,"prompt_tokens_details":{"cached_tokens":1408}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
+        CJ6G7 (Maria Trusted) has been queued under session QPl3K at position 1."}}]}'
+  recorded_at: Thu, 18 Jun 2026 11:22:43 GMT
 recorded_with: VCR 6.3.1

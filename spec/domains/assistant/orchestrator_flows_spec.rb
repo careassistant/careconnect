@@ -143,6 +143,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       event.save!(context: :queue)
       event
     end
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
 
     it "promotes the queued customer to an in-session walk-in",
       vcr: {
@@ -518,6 +519,10 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_queue_trusted",
         match_requests_on: %i[method uri]
       } do
+      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:code].present? ? maria : orig.call(**args)
+      end
+
       messages_before = chat.reload.messages.where(role: "assistant").count
 
       Assistant::Orchestrator.new(chat: chat).call(message: "queue Maria Trusted")
@@ -625,7 +630,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       # find_customer returns multiple by-name matches; stub id-based lookups to
       # consistently resolve to john_smith for the post-pick path.
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:id].present? ? john_smith : orig.call(**args)
+        args[:code].present? ? john_smith : orig.call(**args)
       end
 
       # Turn 1: ambiguous request.
