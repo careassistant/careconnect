@@ -126,20 +126,28 @@ RSpec.describe Customer::Record, type: :model do
     end
   end
 
-  describe "#flag_anonymous" do
-    it "returns today's date param when the record is anonymous" do
-      record = build(:customer_record, email: nil, msisdn: nil)
-      expect(record.flag_anonymous).to eq(Date.today.to_param)
+  describe "#last_name_required?" do
+    it "always returns false" do
+      expect(build(:customer_record).last_name_required?).to be(false)
+    end
+  end
+
+  describe "#duplicate_anonymous?" do
+    it "returns true when anonymous and a same-name anonymous record exists today" do
+      create(:customer_record, :fixed_code, name: "Ana", email: nil, msisdn: nil)
+      record = build(:customer_record, name: "Ana", email: nil, msisdn: nil)
+      expect(record.duplicate_anonymous?).to be(true)
     end
 
-    it "returns 0 when the record has an email" do
-      record = build(:customer_record, email: "a@example.com", msisdn: nil)
-      expect(record.flag_anonymous).to eq(0)
+    it "returns false when anonymous but no same-name record exists today" do
+      record = build(:customer_record, name: "Bea", email: nil, msisdn: nil)
+      expect(record.duplicate_anonymous?).to be(false)
     end
 
-    it "returns 0 when the record has a msisdn" do
-      record = build(:customer_record, email: nil, msisdn: "+639171234567")
-      expect(record.flag_anonymous).to eq(0)
+    it "returns false when the record has an email (not anonymous)" do
+      create(:customer_record, :fixed_code, name: "Cris", email: nil, msisdn: nil)
+      record = build(:customer_record, name: "Cris", email: "cris@example.com", msisdn: nil)
+      expect(record.duplicate_anonymous?).to be(false)
     end
   end
 
@@ -244,6 +252,52 @@ RSpec.describe Customer::Record, type: :model do
         duplicate = build(:customer_record, name: "John", email: "john@example.com", msisdn: nil)
         expect(duplicate).to be_valid
       end
+    end
+  end
+
+  describe "#to_string_hash_chat" do
+    subject(:hash) { record.to_string_hash_chat }
+
+    let(:record) { create(:customer_record, :fixed_code, name: "Maria Santos") }
+
+    it "includes id (hashid)" do
+      expect(hash).to include("id" => record.hashid)
+    end
+
+    it "includes name" do
+      expect(hash).to include("name" => "Maria Santos")
+    end
+
+    it "includes created_at" do
+      expect(hash.keys).to include("created_at")
+    end
+
+    it "includes bookings when the customer has booked events" do
+      create(:calendar_event, customer: record, starts_at: 1.hour.from_now, ends_at: 2.hours.from_now)
+      expect(hash.keys).to include("bookings")
+    end
+
+    it "does not include sensitive fields like email or msisdn" do
+      expect(hash.keys).not_to include("email", "msisdn")
+    end
+  end
+
+  describe "#to_string_hash_event" do
+    subject(:hash) { record.to_string_hash_event }
+
+    let(:record) { create(:customer_record, :fixed_code, name: "Jose Rizal") }
+
+    it "includes id (hashid)" do
+      expect(hash).to include("id" => record.hashid)
+    end
+
+    it "includes the full name value" do
+      # locale: true translates attribute keys; verify the name value is present
+      expect(hash.values).to include(record.full_name)
+    end
+
+    it "does not include sensitive fields like email or msisdn" do
+      expect(hash.values).not_to include(record.email, record.msisdn)
     end
   end
 end
