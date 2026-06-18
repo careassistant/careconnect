@@ -68,7 +68,7 @@ RSpec.describe Assistant::Tools::FindCustomer do
 
     describe "truncation" do
       before do
-        6.times { |i| create(:customer_record, name: "Kellephon Person #{i}") }
+        %w[one two three four five seven].map { |i| create(:customer_record, name: "Kellephon Person #{i}") }
       end
 
       it "returns at most 5 matches" do
