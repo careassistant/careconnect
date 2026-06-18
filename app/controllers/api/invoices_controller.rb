@@ -16,12 +16,7 @@ module API
               else 7.days.ago
               end
 
-      per_page = params[:per_page].present? ? params[:per_page].to_i.clamp(1, 50) : 10
-
-      scope = Commerce::Invoice.inbound.paid
-        .where(created_at: since..Time.current)
-        .order(created_at: :desc)
-        .limit(per_page)
+      scope = query_inbound_paid_invoices.where(created_at: since..Time.current)
 
       if params[:before].present?
         cursor = begin
@@ -29,7 +24,11 @@ module API
         rescue ArgumentError
           nil
         end
-        scope  = scope.where(created_at: ...cursor) if cursor
+        scope = scope.where(created_at: ...cursor) if cursor
+      end
+
+      if params[:current_cashier].present?
+        scope = scope.where(cashier: Current.cashier)
       end
 
       render json: scope.map { |i| i.to_string_hash_chat.merge("created_at" => i.created_at.iso8601) }
@@ -130,6 +129,14 @@ module API
 
     def invoice_params
       params.permit(:recipient_name, order_ids: [], payment: [:method, :tendered_cents])
+    end
+
+    def query_inbound_paid_invoices
+      per_page = params[:per_page].present? ? params[:per_page].to_i.clamp(1, 50) : 10
+
+      Commerce::Invoice.inbound.paid
+        .order(created_at: :desc)
+        .limit(per_page)
     end
   end
 end

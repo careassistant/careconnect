@@ -264,5 +264,47 @@ RSpec.describe "API::InvoicesController", type: :request do
       second_page = response.parsed_body
       expect(second_page.first["receipt_number"]).to eq(inv2.receipt_number)
     end
+
+    it "ignores an unparseable before cursor and returns results normally" do
+      paid_invoice(created_at: 1.day.ago)
+
+      sign_in account
+      get "/api/invoices", params: { period: "week", before: "not-a-date" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.size).to eq(1)
+    end
+
+    context "with current_cashier filter" do
+      it "returns only invoices stamped with the current open cashier" do
+        # Invoice created before a cashier is open — cashier will be nil.
+        invoice_no_cashier = paid_invoice(created_at: 3.days.ago)
+
+        cashier = create(:commerce_cashier, account: account)
+
+        # Invoice created while cashier is open — stamped with the cashier.
+        invoice_with_cashier = paid_invoice(created_at: 2.days.ago)
+
+        sign_in account
+        get "/api/invoices", params: { period: "month" }
+        expect(response.parsed_body.size).to eq(2)
+
+        sign_in account
+        get "/api/invoices", params: { period: "month", current_cashier: "true" }
+        receipt_numbers = response.parsed_body.map { |i| i["receipt_number"] }
+        expect(receipt_numbers).to include(invoice_with_cashier.receipt_number)
+        expect(receipt_numbers).not_to include(invoice_no_cashier.receipt_number)
+      end
+
+      it "returns invoices with nil cashier when no cashier is open" do
+        invoice_no_cashier = paid_invoice(created_at: 1.day.ago)
+
+        sign_in account
+        get "/api/invoices", params: { period: "week", current_cashier: "true" }
+
+        receipt_numbers = response.parsed_body.map { |i| i["receipt_number"] }
+        expect(receipt_numbers).to include(invoice_no_cashier.receipt_number)
+      end
+    end
   end
 end
