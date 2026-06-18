@@ -11,6 +11,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     let!(:john) { create(:customer_record, id: 815, name: "John Smith") }
     let!(:alice) { create(:provider_profile, id: 463, name: "Alice Cruz") }
     let!(:haircut) { create(:catalog_service, name: "Haircut", code: "HAIRCUT") }
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
 
     it "starts a walk-in session in two turns",
       vcr: {
@@ -178,6 +179,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         event: queued, provider: alice, services: [haircut]
       )
     end
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
 
     it "finishes John's session after confirmation",
       vcr: {
@@ -244,6 +246,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
     let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
     let!(:gel) { create(:catalog_product, code: "PRD-GEL", name: "Hair Gel", price: Money.new(1500)) }
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
     let!(:session) do
       queued = Calendar::Event.new(customer: john, owner: alice, starts_at: Time.current)
       queued.queue_with_details(title: Customer.t(:appointment, name: john.full_name))
@@ -481,6 +484,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         event: queued, provider: alice, services: [haircut]
       )
     end
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
 
     it "resolves product by name then adds it to the order after confirmation",
       vcr: {
@@ -507,6 +511,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
   describe "Queue customer — trusted write, no confirmation turn" do
     let!(:maria) { create(:customer_record, name: "Maria Trusted") }
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
 
     it "adds two assistant messages in one turn: announcement then result",
       vcr: {
@@ -610,6 +615,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   describe "Customer disambiguation on ambiguous find_customer match" do
     let!(:john_smith) { create(:customer_record, name: "John Smith") }
     let!(:john_doe) { create(:customer_record, name: "John Doe") }
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
 
     it "asks for clarification on turn 1, queues John Smith on turn 2 pick '1'",
       vcr: {
