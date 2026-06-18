@@ -6,19 +6,14 @@ module Customer
     include PersonalDetails
     include FullAddress
     include PgSearch
-    include CodeHashids
     include PublicActivity::Common
+    include HashID
 
     audited except: %i[embedding]
 
-    code_hashids_fields(
-      :full_name,
-      :email,
-      :msisdn,
-      :full_address,
-      :age,
-      :birth_date,
-      prefix: "C"
+    hashid(
+      salt: 'CustomerRecord',
+      prefix: 'C'
     )
 
     pg_search_scope(
@@ -114,7 +109,7 @@ module Customer
       booked_events
     end
 
-    def hashid = code
+    def code = hashid
 
     private
 
