@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useCareApp } from "../CareAppContext";
 import { formatMoney } from "../moneyUtils";
 import { CheckoutModal } from "@/features/Chat/Cashier/CheckoutModal";
@@ -13,13 +14,30 @@ import {
   TableRow,
 } from "@/components/catalyst/table";
 
+function csrfToken() {
+  return document.querySelector('meta[name="csrf-token"]')?.content;
+}
+
+async function fetchCashierInvoices() {
+  const res = await fetch("/api/invoices?current_cashier=1&period=month", {
+    headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() },
+    credentials: "same-origin",
+  });
+  if (!res.ok) throw new Error(`Failed to load invoices: ${res.status}`);
+  return res.json();
+}
+
 export function CashierSummary() {
-  const { cashier, invoices, perform } = useCareApp();
+  const { cashier, perform } = useCareApp();
   const [showCheckout, setShowCheckout] = useState(false);
 
-  if (!cashier) return null;
+  const { data: invoiceList = [] } = useQuery({
+    queryKey: ["cashier-invoices"],
+    queryFn: fetchCashierInvoices,
+    enabled: !!cashier,
+  });
 
-  const invoiceList = invoices.toArray();
+  if (!cashier) return null;
 
   function handleCheckout(closing_cash_cents) {
     perform("checkout", { closing_cash_cents });
@@ -60,7 +78,6 @@ export function CashierSummary() {
               {invoiceList.map((inv) => (
                 <TableRow
                   key={inv.id}
-                  href={`/invoices/${inv.id}`}
                   title={inv.receipt_number}
                 >
                   <TableCell className="font-mono text-xs">

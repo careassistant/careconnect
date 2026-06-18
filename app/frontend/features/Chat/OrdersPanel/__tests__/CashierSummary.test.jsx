@@ -1,7 +1,7 @@
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
-import { List } from "immutable";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CareAppProvider, useCareApp } from "../../CareAppContext";
 import { CashierSummary } from "../CashierSummary";
 import { mockSubscription } from "@rails/actioncable";
@@ -26,27 +26,40 @@ const INVOICE_B = {
   recipient: { name: "Bob" },
 };
 
-function ContextSeeder({ cashier, invoices, children }) {
-  const { setCashier, setInvoices } = useCareApp();
+function makeQueryClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+function mockFetch(invoices) {
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: () => Promise.resolve(invoices),
+  });
+}
+
+function ContextSeeder({ cashier, children }) {
+  const { setCashier } = useCareApp();
   useEffect(() => {
     if (cashier) setCashier(cashier);
-    if (invoices) setInvoices(invoices);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return children;
 }
 
-function renderSummary({ cashier = CASHIER, invoices } = {}) {
+function renderSummary({ cashier = CASHIER, fetchInvoices = [INVOICE_A, INVOICE_B] } = {}) {
+  mockFetch(fetchInvoices);
   return render(
-    <MemoryRouter initialEntries={["/register"]}>
-      <CareAppProvider>
-        <ContextSeeder cashier={cashier} invoices={invoices}>
-          <Routes>
-            <Route path="/register" element={<CashierSummary />} />
-            <Route path="/invoices/:invoiceId" element={<div data-testid="invoice-panel" />} />
-          </Routes>
-        </ContextSeeder>
-      </CareAppProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={makeQueryClient()}>
+      <MemoryRouter initialEntries={["/register"]}>
+        <CareAppProvider>
+          <ContextSeeder cashier={cashier}>
+            <Routes>
+              <Route path="/register" element={<CashierSummary />} />
+              <Route path="/invoices/:invoiceId" element={<div data-testid="invoice-panel" />} />
+            </Routes>
+          </ContextSeeder>
+        </CareAppProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -70,9 +83,9 @@ describe("CashierSummary", () => {
   });
 
   describe("invoice table", () => {
-    it("renders a row per invoice with receipt number, customer name, and total", () => {
-      renderSummary({ invoices: new List([INVOICE_A, INVOICE_B]) });
-      expect(screen.getByText("OR-2026-001")).toBeInTheDocument();
+    it("renders a row per invoice with receipt number, customer name, and total", async () => {
+      renderSummary({ fetchInvoices: [INVOICE_A, INVOICE_B] });
+      expect(await screen.findByText("OR-2026-001")).toBeInTheDocument();
       expect(screen.getByText("Alice")).toBeInTheDocument();
       expect(screen.getByText(/600\.00/)).toBeInTheDocument();
       expect(screen.getByText("OR-2026-002")).toBeInTheDocument();
@@ -80,29 +93,33 @@ describe("CashierSummary", () => {
       expect(screen.getByText(/650\.00/)).toBeInTheDocument();
     });
 
-    it("renders 'No invoices yet' when invoices list is empty", () => {
-      renderSummary({ invoices: new List([]) });
-      expect(screen.getByText(/no invoices yet/i)).toBeInTheDocument();
+    it("renders 'No invoices yet' when the API returns an empty array", async () => {
+      renderSummary({ fetchInvoices: [] });
+      expect(await screen.findByText(/no invoices yet/i)).toBeInTheDocument();
     });
 
-    it("renders 'No invoices yet' when no invoices have been seeded", () => {
+    it("renders '—' for invoices with no recipient", async () => {
+      renderSummary({ fetchInvoices: [{ ...INVOICE_A, recipient: null }] });
+      expect(await screen.findByText("—")).toBeInTheDocument();
+    });
+  });
+
+  describe("data fetching", () => {
+    it("fetches from /api/invoices with current_cashier param", async () => {
       renderSummary();
-      expect(screen.getByText(/no invoices yet/i)).toBeInTheDocument();
+      await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+      const url = global.fetch.mock.calls[0][0];
+      expect(url).toContain("current_cashier=1");
     });
 
-    it("renders '—' for invoices with no recipient", () => {
-      renderSummary({
-        invoices: new List([{ ...INVOICE_A, recipient: null }]),
-      });
-      expect(screen.getByText("—")).toBeInTheDocument();
+    it("does not fetch when there is no cashier", () => {
+      renderSummary({ cashier: null });
+      expect(global.fetch).not.toHaveBeenCalled();
     });
 
-    it("navigates to /invoices/:id when a row is clicked", () => {
-      renderSummary({ invoices: new List([INVOICE_A]) });
-      act(() => {
-        fireEvent.click(screen.getAllByRole("link", { name: "OR-2026-001" })[0]);
-      });
-      expect(screen.getByTestId("invoice-panel")).toBeInTheDocument();
+    it("renders nothing when there is no cashier", () => {
+      const { container } = renderSummary({ cashier: null });
+      expect(container).toBeEmptyDOMElement();
     });
   });
 
