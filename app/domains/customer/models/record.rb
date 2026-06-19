@@ -101,6 +101,14 @@ module Customer
       email.blank? && msisdn.blank?
     end
 
+    def identified?
+      email.present? || msisdn.present?
+    end
+
+    def patronage
+      identified? ? :regular : :walkin
+    end
+
     def duplicate_anonymous?
       anonymous? && scope.anonymous.today.similar_first_name(name).exists?
     end

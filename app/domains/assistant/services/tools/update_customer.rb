@@ -7,7 +7,7 @@ module Assistant
       param :customer_code,
         type: :string,
         required: true,
-        desc: "Customer code (e.g. C-ABC1), typically returned from find_customer"
+        desc: "Customer code (e.g. CABC1), typically returned from find_customer"
       param :full_name, type: :string, required: false
       param :phone, type: :string, required: false
       param :email, type: :string, required: false

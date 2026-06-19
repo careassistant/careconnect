@@ -5,7 +5,7 @@ module Assistant
     class FindActiveSession < Base
       description "Return the customer's active session, if any. " \
                   "Use before finish_session to look up the session_code."
-      param :customer_code, type: :string, required: true, desc: "Customer code (e.g. C-ABC1)"
+      param :customer_code, type: :string, required: true, desc: "Customer code (e.g. CABC1)"
 
       def self.read? = true
 
