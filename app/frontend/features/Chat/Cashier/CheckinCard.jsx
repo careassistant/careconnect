@@ -7,7 +7,7 @@ export function CheckinCard({ currency, onCheckin }) {
 
   return (
     <div className="flex items-center justify-center min-h-screen">
-      <div className="cc-panel w-full max-w-sm px-8 py-10 rounded-2xl">
+      <div className="cc-panel w-full max-w-sm px-8 py-10 rounded-2xl border-0">
 
         <div className="mb-8">
           <p className="font-mono text-xs tracking-[0.25em] uppercase text-[var(--cc-rail-icon)] mb-3">
