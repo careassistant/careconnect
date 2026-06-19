@@ -134,13 +134,18 @@ describe("ChatBox", () => {
       expect(container.firstChild.className).toContain("bottom-0");
     });
 
-    it("renders SuggestionCards inside the layout", () => {
-      // SuggestionCards is a real component — it renders (empty initially since
-      // there are no matches and editor is not focused).
-      // Verify the container div wrapping SuggestionCards is present.
-      const { container } = renderChatBox();
-      // The mb-28 div is the wrapper that contains both Pill and SuggestionCards
-      expect(container.querySelector(".mb-28")).toBeInTheDocument();
+    it("renders suggestion cards below the pill when a match exists", () => {
+      const { $getRoot } = require("lexical");
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => "show"),
+        clear: jest.fn(),
+        append: jest.fn(),
+      });
+      renderChatBox();
+      mockEditor.updateListeners.forEach((listener) => {
+        act(() => { listener({ editorState: { read: (fn) => fn() } }); });
+      });
+      expect(screen.getByRole("button", { name: /show customers/i })).toBeInTheDocument();
     });
 
     it("renders the placeholder text", () => {
