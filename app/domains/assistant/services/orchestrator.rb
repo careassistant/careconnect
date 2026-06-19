@@ -75,6 +75,9 @@ module Assistant
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
+      # :meta is a conversational aside — intentionally does NOT close an open
+      # dispatch so staff can ask "how does X work?" mid-flow and then resume.
+      # Contrast with :out_of_scope, which terminates the dispatch entirely.
       return run_guide(message: message) if category == :meta
 
       confirm_gate  = ConfirmGate.evaluate(chat, message, previous_message)
