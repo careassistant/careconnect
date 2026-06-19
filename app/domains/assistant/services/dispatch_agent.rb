@@ -2,6 +2,10 @@
 
 module Assistant
   # rubocop:disable Metrics/ClassLength -- prompt-heavy agent; bulk is heredoc text
+  # SYNC NOTE: the report concern thresholds ("## Reports") and the cashier
+  # requirement ("## Cashier requirement") in the prompt below are mirrored in
+  # Assistant::PlatformKnowledge (services/platform_knowledge.rb), which the
+  # GuideAgent uses to explain these rules to staff. Keep the two in sync.
   class DispatchAgent < RubyLLM::Agent
     include BaseAgent
 

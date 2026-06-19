@@ -25,7 +25,9 @@ Assistant::Orchestrator (turn driver, transaction-wrapped)
      │          nil (low confidence) → falls back to Mistral Small structured output
      │        (skipped on bare affirmative + open dispatch — inherits prior category)
      ├── 3. :out_of_scope → fixed refusal + close dispatch
-     ├── 4. :meta → fixed capabilities reply (no LLM call, no dispatch)
+     ├── 4. :meta → GuideAgent (read-only Q&A agent, no dispatch)
+     │        If an ops category answer lacks fulfillment, DispatchAgent returns
+     │        `status: "unfulfilled"` and Orchestrator surfaces that message.
      ├── 5. ConfirmGate.evaluate → :open | :closed   (feeds safety invariant)
      ├── 6. resolve_chat_dispatch
      │        Reuse the open DispatchAgent child chat if one exists,
@@ -79,6 +81,7 @@ scratchpads — they never reach staff directly).
 | `Assistant::DispatchAgent` | `RubyLLM::Agent` subclass — planner. Model `deepseek-v4-pro`. Reads-only callable tool set + full tool catalog in prompt. Emits structured JSON `{status, prompt, confirmation_message, tool_names}`. |
 | `Assistant::ActorAgent` | `RubyLLM::Agent` subclass — executor. Model `mistral-small-latest`. Callable tools constrained to the orchestrator's `tool_whitelist` (intersection of dispatch-named tools, category whitelist, and gate). Narrates the result. |
 | `Assistant::BaseAgent` | Concern providing `create_agent!` factory that stamps `chat.agent = <ClassName>`. |
+| `Assistant::GuideAgent` | `RubyLLM::Agent` subclass — read-only Q&A agent. Model `mistral-small-latest`. Answers staff questions about how the platform works, grounded in `Assistant::PlatformKnowledge`. Has no tools and performs no actions. The `Orchestrator` routes the `:meta` category to it. When a knowledge question slips into an ops category, the `DispatchAgent` returns `status: "unfulfilled"` and the `Orchestrator` surfaces that message. |
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
 | `Assistant::CategoryClassifier` | Hybrid classifier (7 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:report`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:attendance_ops` was added with the daily commission guarantee feature and is included in `CentroidClassifier::INTENT_CATEGORIES`. |
 | `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. |
