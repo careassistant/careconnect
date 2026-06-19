@@ -33,7 +33,7 @@ module Assistant
         organization: account&.current_tenant&.tenant_name,
         message: message
       )
-      Sentry.set_user(id: account.hashid) if account.present?
+      Sentry.set_user(id: account.id) if account.present?
     end
 
     def extract_message(data)
