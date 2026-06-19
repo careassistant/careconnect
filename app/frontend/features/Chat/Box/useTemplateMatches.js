@@ -30,7 +30,7 @@ function buildDisplaySuffix(segments, fromIndex) {
 // fully consumed; a leftover input means it went past the template boundary.
 function matchTemplateAt(input, segments, segIdx, inputPos) {
   if (segIdx >= segments.length) {
-    return inputPos >= input.length ? [] : null;
+    return input.slice(inputPos).trim() === "" ? [] : null;
   }
 
   const seg = segments[segIdx];

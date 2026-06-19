@@ -48,7 +48,7 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
   return (
     <div
       className={clsx(
-        "relative flex items-end gap-2 rounded-2xl px-4 py-2",
+        "relative flex items-center gap-2 rounded-2xl px-4 py-2",
         !cableConnected ? "animate-spin-border-red-shimmering"
         : active === "submit" ? "animate-spin-border-success"
         : active === "clear" ? "animate-spin-border-red"
@@ -57,35 +57,38 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
       onClick={() => focusRef.current?.()}
     >
       <div
-        className="relative flex-1 overflow-y-auto text-sm"
+        className="flex-1 overflow-y-auto text-sm"
         style={{
           color: "var(--cc-input-text)",
           maxHeight: "240px",
-          minHeight,
         }}
       >
-        <AutocompletePlugin
-          isTouch={isTouch}
-          onActiveChange={(active) => {
-            if (placeholderRef.current)
-              placeholderRef.current.style.display = active ? "none" : "";
-          }}
-        />
-        <PlainTextPlugin
-          contentEditable={
-            <ContentEditable
-              className="outline-none [&>p]:m-0"
-              aria-placeholder="Type a message..."
-              placeholder={
-                <CyclingPlaceholder
-                  placeholderRef={placeholderRef}
-                  isTouch={isTouch}
+        <div className="flex flex-col justify-center" style={{ minHeight }}>
+          <div className="relative">
+            <AutocompletePlugin
+              isTouch={isTouch}
+              onActiveChange={(active) => {
+                if (placeholderRef.current)
+                  placeholderRef.current.style.display = active ? "none" : "";
+              }}
+            />
+            <PlainTextPlugin
+              contentEditable={
+                <ContentEditable
+                  className="outline-none [&>p]:m-0"
+                  aria-placeholder="Type a message..."
+                  placeholder={
+                    <CyclingPlaceholder
+                      placeholderRef={placeholderRef}
+                      isTouch={isTouch}
+                    />
+                  }
                 />
               }
+              ErrorBoundary={LexicalErrorBoundary}
             />
-          }
-          ErrorBoundary={LexicalErrorBoundary}
-        />
+          </div>
+        </div>
       </div>
       <HistoryPlugin />
       <FocusPlugin focusRef={focusRef} />
@@ -118,7 +121,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
       <LexicalComposer initialConfig={initialConfig}>
         <HoldStateProvider>
           {isTouch && !cableConnected && <DisconnectedBanner />}
-          <div className="relative mb-28">
+          <div className="relative mb-45">
             <Pill
               focusRef={focusRef}
               placeholderRef={placeholderRef}
