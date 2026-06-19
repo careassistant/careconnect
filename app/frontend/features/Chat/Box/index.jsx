@@ -8,6 +8,7 @@ import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { SubmitPlugin } from "./SubmitPlugin";
 import { FocusPlugin } from "./FocusPlugin";
+import { BackspaceDeleteWordPlugin } from "./BackspaceDeleteWordPlugin";
 import { SendButton } from "./SendButton";
 import { ClearButton } from "./ClearButton";
 import { HoldStateProvider, useHoldState } from "./HoldStateContext";
@@ -93,6 +94,7 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
       <HistoryPlugin />
       <FocusPlugin focusRef={focusRef} />
       <SubmitPlugin onSubmit={onSubmit} />
+      <BackspaceDeleteWordPlugin />
       <EditablePlugin enabled={cableConnected} />
       <ClearButton isTouch={isTouch} />
       <SendButton onSubmit={onSubmit} isTouch={isTouch} />
