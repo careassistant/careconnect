@@ -167,6 +167,10 @@ module Assistant
 
         #{ToolRegistry.tool_catalogs}
 
+        list_queue, count_walk_ins_today, count_new_customers_today, and orders_summary_today
+        take NO arguments — call them with an empty argument list. Never pass `query` (or any
+        other field) to them; only the find_* tools accept a `query`.
+
         ## Cashier requirement
 
         Tools marked `cashier:yes` in the catalog above require an active cashier session
@@ -352,8 +356,16 @@ module Assistant
            A C-code (C…) always identifies the customer regardless of word order.
            A P-code (P…) always identifies the provider regardless of word order.
 
-        2. Customer lookup — treat as a new walk-in if not found. Include create_customer
-           in the confirmation summary; it is a write action.
+        2. Customer lookup — resolve the customer:
+           - If the message carries a C-code (e.g. #CAAA1), THAT is the customer — use it
+             directly. Do NOT call find_customer by name and do NOT create anyone.
+           - Otherwise call find_customer by name ONCE. One match → use it. More than one →
+             disambiguate (see "## Customer disambiguation").
+           - If find_customer returns no_matches for a NAME (and no C-code was given), that
+             IS the new-walk-in signal. Do NOT retry find_customer with spelling variations
+             and do NOT return "pending" to ask who the customer is — prepend create_customer
+             to the session chain (see rule 7, "New walk-in variant"). create_customer is an
+             auto tool, so the whole chain stays status "auto" — no "Confirm? (yes/no)".
 
         3. Provider lookup — providers must already exist; never auto-create one.
            If not found by name, retry with the P-code if one was given.
@@ -408,6 +420,17 @@ module Assistant
            queue_customer only accepts customer_code and an optional provider_code.
            Never pass service_codes to queue_customer — it will be rejected as an
            unknown keyword. service_codes belongs only on start_queued_session.
+
+           New walk-in variant — when rule 2 hit no_matches for a name (no C-code), the
+           customer does not exist yet. Prepend create_customer to the SAME chain. All
+           three tools are auto, so status stays "auto" (NOT "confirmation"):
+             tool_names: ["create_customer", "queue_customer", "start_queued_session"]
+             confirmation_message: brief announcement, e.g. "Adding Qen Empaces as a new
+               walk-in and starting their Haircut with Bob Santos (P73YW)..."
+             prompt: instruction to call in order:
+               (1) create_customer(full_name=<the name from the message>)   # phone/email only if given
+               (2) queue_customer(customer_code=<code from step 1>, provider_code)
+               (3) start_queued_session(session_code=<session_code from step 2>, provider_code, service_codes)
 
         ## Finish / close a session (verb "finish", "close", "done with", "checkout")
 
@@ -577,13 +600,17 @@ module Assistant
           "prompt": "Staff asked: how many walk-ins today? Call count_walk_ins_today and narrate the result concisely. No confirmation needed — this is a read-only request."
         }
 
-        EXAMPLE 5 — customer not found, new walk-in:
-        Carl not found by find_customer.
+        EXAMPLE 5 — customer named but not found → auto-create walk-in + start session:
+        Input: "start qen empaces Haircut with Bob Santos #P73YW"
+        find_customer("qen empaces") → no_matches (a NAME, no C-code). Bob Santos → P73YW
+        (free). haircut → SVC-1. This is the new-walk-in signal — do NOT ask who the customer
+        is and do NOT retry find_customer; create them as the first link of the auto chain.
         Output:
         {
-          "status": "confirmation",
-          "confirmation_message": "Looks like Carl isn't in the system yet — I'll add them and get their Haircut (SVC-HRCT) with Carman (P9N1Q) started right away. Confirm? (yes/no)",
-          "prompt": ""
+          "status": "auto",
+          "confirmation_message": "Adding **Qen Empaces** as a new walk-in and starting their Haircut (**SVC-1**) with **Bob Santos (P73YW)**...",
+          "tool_names": ["create_customer", "queue_customer", "start_queued_session"],
+          "prompt": "New walk-in. Execute in order:\\n1. create_customer(full_name=\\"Qen Empaces\\")\\n2. queue_customer(customer_code=<code from step 1>, provider_code=\\"P73YW\\")\\n3. start_queued_session(session_code=<session_code from step 2>, provider_code=\\"P73YW\\", service_codes=[\\"SVC-1\\"])\\nqueue_customer does NOT accept service_codes. No confirmation needed — all auto tools."
         }
 
         EXAMPLE 6 — full report request:
