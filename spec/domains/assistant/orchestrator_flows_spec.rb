@@ -46,6 +46,50 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  describe "New walk-in auto-create end-to-end" do
+    # No customer record exists for the named person, so find_customer returns
+    # no_matches. The dispatch agent must AUTO-create the walk-in and run the
+    # create -> queue -> start chain in a single "auto" turn (no confirmation).
+    let!(:bob) { create(:provider_profile, name: "Bob Santos") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
+
+    it "creates the customer, then queues and starts the session in one turn",
+      vcr: {
+        cassette_name: "features/assistant/v3_new_walk_in_auto_create",
+        match_requests_on: %i[method uri]
+      } do
+      # The customer is created mid-run by create_customer, so there is no
+      # pre-existing record to pin. On replay the LLM emits queue_customer /
+      # start_queued_session with the codes captured at record time; map any
+      # hashid lookup back to the records THIS run actually created (only one
+      # customer and one queued event exist in this example).
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        Customer::Record.order(:created_at).last || orig.call(*args)
+      end
+      allow(Calendar::Event).to receive(:find_by_hashid).and_wrap_original do |orig, code|
+        Calendar::Event.status_upcoming.order(:created_at).last || orig.call(code)
+      end
+      allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:code].present? ? bob : orig.call(**args)
+      end
+
+      expect do
+        Assistant::Orchestrator.new(chat: chat).call(
+          message: "start qen empaces Haircut with Bob Santos #P73YW"
+        )
+        expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+      end.to change(Customer::Record, :count).by(1)
+        .and change(Calendar::Event.status_in_session, :count).by(1)
+        .and change(Commerce::Order, :count).by(1)
+
+      created = Customer::Record.order(:created_at).last
+      expect(created.name).to match(/qen empaces/i)
+      expect(Calendar::Event.status_in_session.last.customer).to eq(created)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
   describe "Walk-in with busy provider end-to-end" do
     let!(:john) { create(:customer_record, name: "John Smith") }
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }

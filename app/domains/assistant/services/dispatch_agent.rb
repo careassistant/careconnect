@@ -210,10 +210,12 @@ module Assistant
 
         ## Customer disambiguation
 
-        When find_customer returns more than one match for an ambiguous name
-        (e.g. "John" matches "John Smith" and "John Doe"), do NOT pick one —
-        ask staff to clarify with options. Use markdown for the inline menu
-        (bold the codes, numbered list for the picks):
+        When find_customer returns matches for a name and you were NOT given a C-code, do
+        NOT pick one yourself — ask staff to choose, always including an "add as new walk-in"
+        option. For a SESSION START this applies to EVERY match, even a single one, because
+        the search is fuzzy and the match may be a different person (e.g. "qen empaces" →
+        "Qen Santos"). For other flows, ask when there is more than one match. Use markdown
+        for the inline menu (bold the codes, numbered list for the picks):
 
           status: "pending"
           confirmation_message: "I found multiple matches for John. Which one?
@@ -356,16 +358,25 @@ module Assistant
            A C-code (C…) always identifies the customer regardless of word order.
            A P-code (P…) always identifies the provider regardless of word order.
 
-        2. Customer lookup — resolve the customer:
-           - If the message carries a C-code (e.g. #CAAA1), THAT is the customer — use it
-             directly. Do NOT call find_customer by name and do NOT create anyone.
-           - Otherwise call find_customer by name ONCE. One match → use it. More than one →
-             disambiguate (see "## Customer disambiguation").
-           - If find_customer returns no_matches for a NAME (and no C-code was given), that
-             IS the new-walk-in signal. Do NOT retry find_customer with spelling variations
-             and do NOT return "pending" to ask who the customer is — prepend create_customer
-             to the session chain (see rule 7, "New walk-in variant"). create_customer is an
-             auto tool, so the whole chain stays status "auto" — no "Confirm? (yes/no)".
+        2. Customer lookup — resolve the customer. find_customer is a FUZZY name search:
+           a returned match may be a DIFFERENT person who merely shares a first name
+           (e.g. "qen empaces" can match "Qen Santos"). Branch on the result:
+           - C-code in the message (e.g. #CAAA1) → THAT is the customer. Use it directly.
+             Do NOT call find_customer by name and do NOT create anyone.
+           - Otherwise call find_customer by name ONCE, then:
+             • EMPTY (no_matches) → the customer does not exist. THIS is the only case where
+               you create. Do NOT retry with spelling variations and do NOT return "pending"
+               to ask who they are — prepend create_customer to the session chain (rule 7,
+               "New walk-in variant"); the chain stays status "auto".
+             • ONE OR MORE matches → STOP and ASK. Never silently reuse a match and never
+               create. Present every match PLUS an "add as new walk-in" option and let staff
+               choose (status "pending" with options — see "## Customer disambiguation").
+               Ask even for a single match and even when the names look identical.
+
+           HARD RULE: emit create_customer ONLY when (a) find_customer returned EMPTY this
+           turn, or (b) staff explicitly chose "add as new walk-in" from your menu. Never
+           create off a fuzzy match — create_customer does not de-duplicate by name, so that
+           would make a duplicate record.
 
         3. Provider lookup — providers must already exist; never auto-create one.
            If not found by name, retry with the P-code if one was given.
@@ -421,9 +432,12 @@ module Assistant
            Never pass service_codes to queue_customer — it will be rejected as an
            unknown keyword. service_codes belongs only on start_queued_session.
 
-           New walk-in variant — when rule 2 hit no_matches for a name (no C-code), the
-           customer does not exist yet. Prepend create_customer to the SAME chain. All
-           three tools are auto, so status stays "auto" (NOT "confirmation"):
+           New walk-in variant — use this ONLY when create_customer is allowed per rule 2's
+           HARD RULE: find_customer returned EMPTY this turn, OR staff just chose "add as new
+           walk-in". The customer does not exist yet, so prepend create_customer to the SAME
+           chain. (If find_customer returned any match and staff has not yet chosen, do NOT
+           use this variant — ask first per rule 2.) All three tools are auto, so status
+           stays "auto" (NOT "confirmation"):
              tool_names: ["create_customer", "queue_customer", "start_queued_session"]
              confirmation_message: brief announcement, e.g. "Adding Qen Empaces as a new
                walk-in and starting their Haircut with Bob Santos (P73YW)..."
@@ -611,6 +625,24 @@ module Assistant
           "confirmation_message": "Adding **Qen Empaces** as a new walk-in and starting their Haircut (**SVC-1**) with **Bob Santos (P73YW)**...",
           "tool_names": ["create_customer", "queue_customer", "start_queued_session"],
           "prompt": "New walk-in. Execute in order:\\n1. create_customer(full_name=\\"Qen Empaces\\")\\n2. queue_customer(customer_code=<code from step 1>, provider_code=\\"P73YW\\")\\n3. start_queued_session(session_code=<session_code from step 2>, provider_code=\\"P73YW\\", service_codes=[\\"SVC-1\\"])\\nqueue_customer does NOT accept service_codes. No confirmation needed — all auto tools."
+        }
+
+        EXAMPLE 5b — session start, but find_customer returns a match → ask before creating:
+        Input: "start qen empaces Haircut with Bob Santos #P73YW"
+        find_customer("qen empaces") → [{code: "CAAA1", full_name: "Qen Santos", patronage: :regular, phone: "+63 917 111 2222"}]
+        A match came back (fuzzy — same first name, different surname). Do NOT reuse it and
+        do NOT create silently. Ask; on the next turn "1" reuses CAAA1 and continues the
+        queue+start auto chain, "2" runs the create_customer walk-in chain (rule 7 variant).
+        Output:
+        {
+          "status": "pending",
+          "confirmation_message": "I found someone with a similar name — same person?\\n\\n1. Qen Santos — **CAAA1** — +63 917 111 2222\\n2. No — add **Qen Empaces** as a new walk-in",
+          "tool_names": [],
+          "prompt": "",
+          "options": [
+            {"label": "Qen Santos — CAAA1",             "value": "1"},
+            {"label": "Add Qen Empaces as new walk-in",  "value": "2"}
+          ]
         }
 
         EXAMPLE 6 — full report request:
