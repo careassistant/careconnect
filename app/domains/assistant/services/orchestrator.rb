@@ -48,6 +48,20 @@ module Assistant
       end
 
       run_pipeline(message: message)
+    rescue => e
+      log_error("Chat failure", e)
+      chat.add_message(
+        role: :assistant,
+        content: {
+          status: :failure,
+          message: "General failure encountered #{chat.id}",
+          error: e.message,
+          parsed: parsed
+        }.to_json
+      )
+      chat.status_error!
+      Sentry.capture_exception(e)
+
     rescue InterruptError
       # NOTE: a newer message was sent by the user
     end
@@ -183,11 +197,12 @@ module Assistant
         role: :assistant,
         content: {
           status: :failure,
-          message: 'General failure encountered',
+          message: "General failure encountered #{chat.id}",
           error: e.message,
           parsed: parsed
         }.to_json
       )
+      Sentry.capture_exception(e)
 
     rescue AbortError
       chat_dispatch.status_closed!
