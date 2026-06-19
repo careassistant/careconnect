@@ -44,12 +44,6 @@ module Assistant
         mark_provider_late
         mark_provider_unavailable
       ],
-      report: %i[
-        list_queue
-        count_walk_ins_today
-        count_new_customers_today
-        orders_summary_today
-      ],
       attendance_ops: %i[find_provider mark_provider_late mark_provider_unavailable],
       out_of_scope: []
     }.freeze
@@ -81,6 +75,10 @@ module Assistant
       names   = CATEGORY_TOOLS.fetch(category, [])
       classes = names.map { |n| TOOL_CLASSES.fetch(n) }
       gate == :open ? classes : classes.select(&:read?)
+    end
+
+    def read_tools
+      TOOL_CLASSES.values.select(&:read?)
     end
 
     def tool_catalogs
