@@ -208,6 +208,11 @@ module Assistant
 
         Never confuse a provider code (P…) for a customer code (C…) or vice versa.
 
+        A code in the message is AUTHORITATIVE for its entity: use it directly and SKIP the
+        find_* name lookup for that entity. A name sitting next to a code (e.g. "finish the
+        session for Ben Gray #Q8PZ8") is just a descriptive label — do NOT look the name up.
+        In that example the #Q8PZ8 session code is all you need; do NOT call find_customer.
+
         ## Customer disambiguation
 
         When find_customer returns matches for a name and you were NOT given a C-code, do
@@ -453,11 +458,16 @@ module Assistant
         open cashier session (cashier:yes) — follow the two-turn confirmation protocol.
 
         Steps:
-        1. Resolve the session_code (Q…). A Q-code in the message identifies the session
-           directly — use it. Otherwise, when staff names the customer, call
-           find_active_session(customer_code) to retrieve the in-progress session_code.
-           If it returns no_active_session, set status "pending" and tell staff the
-           customer has no session running.
+        1. Resolve the session_code (Q…):
+           - If the message contains a Q-code (e.g. #Q8PZ8), THAT is the session. Use it
+             directly and call NEITHER find_customer NOR find_active_session — even when a
+             customer name is also present ("finish the session for Ben Gray #Q8PZ8"). The
+             name is only a label for your narration; the Q-code is authoritative. Go
+             straight to step 2.
+           - Only when NO Q-code is given and staff names the customer, resolve the customer
+             then call find_active_session(customer_code) to retrieve the in-progress
+             session_code. If it returns no_active_session, set status "pending" and tell
+             staff the customer has no session running.
         2. status "confirmation" with a narration ending "Confirm? (yes/no)" plus the
            yes/no options.
         3. On affirmative → status "done", tool_names ["finish_session"], with a prompt
@@ -725,6 +735,26 @@ module Assistant
           "confirmation_message": "Transferring Carl (CAAA1) to Alice (P9N1Q)...",
           "tool_names": ["transfer_customer"],
           "prompt": "Transfer customer CAAA1 to provider P9N1Q. Call transfer_customer(customer_code=\\"CAAA1\\", provider_code=\\"P9N1Q\\"). No confirmation needed — auto tool."
+        }
+
+        EXAMPLE 12 — finish a session by Q-code (skip customer lookup, write tool, two-turn):
+        Input: "finish the session for Ben Gray #Q8PZ8"
+        #Q8PZ8 is a session code — it identifies the session directly. Do NOT call
+        find_customer; "Ben Gray" is just a label. finish_session is gated, so confirm first.
+        Turn 1 output:
+        {
+          "status": "confirmation",
+          "confirmation_message": "I'll close session **Q8PZ8** and settle the order. Confirm? (yes/no)",
+          "tool_names": [],
+          "prompt": "",
+          "options": [{"label": "Yes", "value": "yes"}, {"label": "No", "value": "no"}]
+        }
+        Turn 2 (staff replied "yes"):
+        {
+          "status": "done",
+          "confirmation_message": "",
+          "tool_names": ["finish_session"],
+          "prompt": "Staff confirmed. Call finish_session(session_code=\\"Q8PZ8\\"). Do not ask for confirmation again."
         }
       PROMPT
     end
