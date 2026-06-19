@@ -15,6 +15,12 @@ RSpec.describe Assistant::CategoryCentroids do
         expect(examples.size).to be >= 5, "#{category} needs at least 5 examples"
       end
     end
+
+    it "includes platform-concept phrasings in :meta examples" do
+      expect(described_class::EXAMPLES[:meta]).to include(
+        "what are the types of customer"
+      )
+    end
   end
 
   describe ".for" do

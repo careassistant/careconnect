@@ -87,5 +87,21 @@ RSpec.describe Assistant::CategoryClassifier, :mistral do
       allow(RubyLLM).to receive(:chat).and_raise(StandardError, "boom")
       expect(described_class.classify("anything")).to eq(:out_of_scope)
     end
+
+    {
+      "what are the types of customer?" => :meta,
+      "how do I start a session?" => :meta,
+      "when is a concern raised?" => :meta,
+      "start a session for John with Alice" => :session_ops
+    }.each do |message, expected|
+      it "classifies #{message.inspect} as :#{expected}",
+        vcr: {
+          cassette_name: "assistant/category_classifier/#{expected}_#{message.parameterize}",
+          match_requests_on: %i[method uri]
+        } do
+        skip "requires live Mistral API to record cassette"
+        expect(described_class.classify(message)).to eq(expected)
+      end
+    end
   end
 end

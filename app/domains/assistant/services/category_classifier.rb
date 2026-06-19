@@ -26,9 +26,24 @@ module Assistant
       - multi:         Spans both customer_ops AND session_ops AND/OR report.
                        Examples: "add John and queue him",
                                  "create Bob and give me today's stats"
-      - meta:          Questions about the assistant itself — capabilities, help,
-                       what it can do, how it works.
-                       Examples: "what can you do?", "help", "what are your capabilities?"
+      - meta:          Questions that ask you to EXPLAIN the platform or how to
+                       use it, rather than to perform an action. Covers
+                       capabilities/help, domain concepts (customer types,
+                       patronage, queue, sessions, orders, codes), how-to
+                       guidance, and business rules / policy.
+                       Examples: "what can you do?", "help",
+                                 "what are the types of customer?",
+                                 "what does patronage mean?", "walk-in vs regular?",
+                                 "how do I start a session?",
+                                 "how do I mark a provider late?",
+                                 "when is a concern raised?"
+                       Disambiguation: a request that SEEKS AN EXPLANATION (no
+                       specific entity to act on) is meta; a request to DO
+                       something is an ops category.
+                         "how do I start a session?" -> meta
+                         "start a session for John with Alice" -> session_ops
+                         "what are the types of customer?" -> meta
+                         "find customer Bob" -> customer_ops
       - out_of_scope:  Delete, payment capture, export, refund, anything else.
 
       Return ONLY the category via structured output.

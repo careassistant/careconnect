@@ -73,7 +73,17 @@ module Assistant
         "what can I ask you",
         "what do you support",
         "what are your features",
-        "what commands do you have"
+        "what commands do you have",
+        "what are the types of customer",
+        "what does patronage mean",
+        "walk-in vs regular customer",
+        "what is a walk-in",
+        "how do I start a session",
+        "how do I queue a customer",
+        "how do I mark a provider late",
+        "how does the queue work",
+        "explain how sessions work",
+        "when is a concern raised"
       ].freeze,
       affirmative: [
         "yes",
