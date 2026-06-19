@@ -6,7 +6,7 @@ export function CheckinCard({ currency, onCheckin }) {
     amount !== "" && !Number.isNaN(Number(amount)) && Number(amount) >= 0;
 
   return (
-    <div className="flex items-center justify-center min-h-screen">
+    <div className="flex items-center justify-center xmin-h-screen h-full">
       <div className="cc-panel w-full max-w-sm px-8 py-10 rounded-2xl border-0">
 
         <div className="mb-8">
