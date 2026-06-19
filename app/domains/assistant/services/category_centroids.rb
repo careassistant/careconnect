@@ -8,11 +8,8 @@ module Assistant
       customer_ops: [
         "add John Smith",
         "create a new customer",
-        "find Bob",
-        "search for Alice",
         "update Alice's phone number",
         "edit customer Maria",
-        "look up customer John",
         "register new patient",
         "new customer",
         "customer details"
@@ -21,8 +18,6 @@ module Assistant
         "walk-in John with Alice",
         "queue Carl",
         "add patient to queue",
-        "who's waiting",
-        "show waiting list",
         "start session",
         "begin session for John",
         "finish session S-ABC",
@@ -48,6 +43,18 @@ module Assistant
         "how many customers today",
         "give me a report",
         "show dashboard"
+      ].freeze,
+      lookup: [
+        "find Bob",
+        "search for Alice",
+        "look up customer John",
+        "is Alice free",
+        "is provider Alice available",
+        "what's Bob's phone number",
+        "who's in the queue",
+        "who's waiting",
+        "show the waiting list",
+        "show me Bob's details"
       ].freeze,
       attendance_ops: [
         "mark Jane late today",
