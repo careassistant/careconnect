@@ -19,7 +19,7 @@ module Assistant
       def self.cashier_required?   = true
 
       def execute(customer_code:, session_code: nil)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "not_found"} unless customer
 
         event = queued_event_for(customer, session_code)

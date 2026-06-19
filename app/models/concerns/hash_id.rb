@@ -34,6 +34,8 @@ module HashID
           skip_invalid ? nil : raise
         end
 
+        return nil if decoded_ids.blank?
+
         decoded_ids.one? ? find(decoded_ids.first) : find(decoded_ids)
       end
     end

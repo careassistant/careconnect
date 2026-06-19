@@ -17,7 +17,7 @@ module Assistant
       def self.trusted? = true
 
       def execute(customer_code:, provider_code: nil)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "not_found"} unless customer
 
         owner = resolve_owner(provider_code)

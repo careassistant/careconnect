@@ -12,7 +12,7 @@ module Assistant
       def self.write? = false
 
       def execute(customer_code:)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "customer_not_found"} unless customer
 
         event = Calendar::Event.status_in_session.where(customer: customer).first

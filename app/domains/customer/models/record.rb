@@ -90,7 +90,7 @@ module Customer
         return none if q.empty?
 
         sql_like = "%#{sanitize_sql_like(q)}%"
-        where(code: q).or(where("name ILIKE ?", sql_like))
+        where("name ILIKE ?", sql_like)
       }
 
     def last_name_required?

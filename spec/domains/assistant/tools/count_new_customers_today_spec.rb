@@ -20,11 +20,11 @@ RSpec.describe Assistant::Tools::CountNewCustomersToday do
     it "computes today vs 7-day rolling average" do
       # 14 customers spread across 7 days (=2/day avg)
       14.times do |i|
-        c = create(:customer_record, :fixed_code, name: "Past Customer #{i}")
+        c = create(:customer_record, name: "Past Customer #{i}")
         c.update_columns(created_at: ((i / 2) + 1).days.ago)
       end
       # 5 today
-      5.times { |i| create(:customer_record, :fixed_code, name: "Today #{i}") }
+      5.times { |i| create(:customer_record, name: "Today #{i}") }
 
       result = described_class.new.execute
       expect(result[:today]).to eq(5)
@@ -43,7 +43,7 @@ RSpec.describe Assistant::Tools::CountNewCustomersToday do
     it "rounds seven_day_avg to 1 decimal" do
       # 4 customers in past 7 days = 0.5714... → 0.6
       4.times do |i|
-        c = create(:customer_record, :fixed_code, name: "Past #{i}")
+        c = create(:customer_record, name: "Past #{i}")
         c.update_columns(created_at: 2.days.ago)
       end
       result = described_class.new.execute

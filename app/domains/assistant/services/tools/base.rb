@@ -37,6 +37,10 @@ module Assistant
 
         Broadcaster.orders << order
       end
+
+      def find_customer_code(hashid)
+        Customer::Record.find_by_hashid(hashid)
+      end
     end
   end
 end

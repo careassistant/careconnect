@@ -19,7 +19,7 @@ module Assistant
       def self.trusted? = true
 
       def execute(customer_code:, provider_code:)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "not_found"} unless customer
 
         event = upcoming_event_for(customer)

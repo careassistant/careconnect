@@ -17,7 +17,7 @@ module Assistant
       def self.trusted? = false
 
       def execute(customer_code:, full_name: nil, phone: nil, email: nil)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "not_found"} unless customer
 
         changed = []
