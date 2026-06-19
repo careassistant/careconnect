@@ -75,10 +75,12 @@ module Assistant
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
-      # :meta is a conversational aside — intentionally does NOT close an open
-      # dispatch so staff can ask "how does X work?" mid-flow and then resume.
+      # The read lane (:meta knowledge, :lookup live entity reads, :report
+      # stats) is answered by GuideAgent in a single call. These are
+      # conversational asides — they intentionally do NOT close an open write
+      # dispatch, so staff can ask "how's today going?" mid-flow and resume.
       # Contrast with :out_of_scope, which terminates the dispatch entirely.
-      return run_guide(message: message) if category == :meta
+      return run_guide(message: message) if %i[meta lookup report].include?(category)
 
       confirm_gate  = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
