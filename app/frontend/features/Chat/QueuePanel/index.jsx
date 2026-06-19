@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { PanelShell } from "../PanelShell";
 import { useCareApp, filterCustomersByBookings } from "../CareAppContext";
 import { QueueList } from "./QueueList";
+import { CheckinCard } from "@/features/Chat/Cashier/CheckinCard";
 
 export function QueuePanel() {
-  const { customers } = useCareApp();
+  const { account, cashier, currency, perform, orders, customers } = useCareApp();
 
   const bookings = useMemo(
     () =>
@@ -16,12 +17,24 @@ export function QueuePanel() {
     [customers],
   );
 
+  const onCheckin = useCallback(
+    (opening_cash_cents) => perform("checkin", { opening_cash_cents }),
+    [perform],
+  );
+
+  const showCheckin = account && !cashier;
+
   return (
     <PanelShell
       title="Queue"
       count={bookings.size > 0 ? bookings.size : undefined}
     >
-      <QueueList bookings={bookings} />
+      {showCheckin && (
+        <CheckinCard currency={currency} onCheckin={onCheckin} />
+      )}
+      {!showCheckin && (
+        <QueueList bookings={bookings} />
+      )}
     </PanelShell>
   );
 }
