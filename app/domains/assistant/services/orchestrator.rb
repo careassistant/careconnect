@@ -149,6 +149,15 @@ module Assistant
             options: parsed.options
           }.to_json
         )
+
+      when "unfulfilled"
+        chat.add_message(
+          role: :assistant,
+          content: {
+            status: :done,
+            message: parsed.confirmation_message
+          }.to_json
+        )
       else
         chat.add_message(
           role: :assistant,
