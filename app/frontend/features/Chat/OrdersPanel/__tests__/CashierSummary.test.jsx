@@ -8,7 +8,7 @@ import { mockSubscription } from "@rails/actioncable";
 
 const CASHIER = {
   name: "Terminal A",
-  invoices_total: { cents: 125000, currency_iso: "PHP" },
+  invoices_total: { cents: 999999, currency_iso: "PHP" }, // intentionally differs from invoice sum
   opening_cash: { cents: 50000, currency_iso: "PHP" },
 };
 
@@ -75,10 +75,19 @@ describe("CashierSummary", () => {
       expect(screen.getByText(/today's income/i)).toBeInTheDocument();
     });
 
-    it("renders cashier.invoices_total formatted as money", () => {
+    it("computes total from fetched invoiceList, not cashier.invoices_total", async () => {
+      // INVOICE_A (60000) + INVOICE_B (65000) = 125000 cents = ₱1,250.00
+      // CASHIER.invoices_total is 999999 cents (₱9,999.99) — must NOT appear
       renderSummary();
-      // 125000 cents = ₱1,250.00
-      expect(screen.getByText(/1,250\.00/)).toBeInTheDocument();
+      expect(await screen.findByText(/1,250\.00/)).toBeInTheDocument();
+      expect(screen.queryByText(/9,999\.99/)).not.toBeInTheDocument();
+    });
+
+    it("shows ₱0.00 while invoices are still loading", () => {
+      // fetch never resolves during this synchronous check
+      global.fetch = jest.fn(() => new Promise(() => {}));
+      renderSummary();
+      expect(screen.getByText(/0\.00/)).toBeInTheDocument();
     });
   });
 
