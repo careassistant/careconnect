@@ -27,8 +27,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
           orig.call(code)
       end
 
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? john : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? john : orig.call(**args)
       end
 
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
@@ -67,8 +67,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       # The cassette captures the LLM emitting queue_customer with the
       # customer_id / provider_id present at recording time. On replay those
       # AR ids differ, so map any lookup back to the records this spec creates.
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? john : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? john : orig.call(**args)
       end
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:code].present? ? alice : orig.call(**args)
@@ -113,8 +113,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_queue_customer",
         match_requests_on: %i[method uri]
       } do
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? carl : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? carl : orig.call(**args)
       end
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:code].present? ? alice : orig.call(**args)
@@ -519,8 +519,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_queue_trusted",
         match_requests_on: %i[method uri]
       } do
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? maria : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? maria : orig.call(**args)
       end
 
       messages_before = chat.reload.messages.where(role: "assistant").count
@@ -629,8 +629,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       } do
       # find_customer returns multiple by-name matches; stub id-based lookups to
       # consistently resolve to john_smith for the post-pick path.
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? john_smith : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? john_smith : orig.call(*args)
       end
 
       # Turn 1: ambiguous request.
