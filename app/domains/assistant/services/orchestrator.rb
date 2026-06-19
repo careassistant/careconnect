@@ -13,7 +13,7 @@ module Assistant
   #   5. If done → run ActorAgent with the dispatch-proposed tools (write-gated).
   #      If confirmation/pending → echo the confirmation message to the user.
   #      Otherwise → emit PARSE_FAILURE_REPLY.
-  class Orchestrator < ApplicationBase
+  class Orchestrator < ApplicationBase # rubocop:disable Metrics/ClassLength
     NEGATIVE_REPLY      = "Okay, cancelled."
     MAX_DISPATCH_TURNS  = 10
     ITERATION_CAP_REPLY = "I'm having trouble narrowing this down — could you restate the request?"
@@ -25,13 +25,14 @@ module Assistant
     SLOW_RESPONSE_THRESHOLD = 45
     SLOW_RESPONSE_MESSAGE   = "Still working on it, hang tight…"
 
-    AbortError = Class.new(StandardError)
+    AbortError     = Class.new(StandardError)
     InterruptError = Class.new(StandardError)
 
     option :chat
     option :previous_message, default: -> { chat.messages.by(:assistant).last }
     option :run_at, default: -> { Time.current.to_f }
 
+    # rubocop:disable Metrics/MethodLength
     def call(message:)
       chat.add_message(role: :user, content: message)
 
@@ -61,14 +62,12 @@ module Assistant
       )
       chat.status_error!
       Sentry.capture_exception(e)
-
     rescue InterruptError
       # NOTE: a newer message was sent by the user
     end
 
     private
 
-    # rubocop:disable Metrics/MethodLength
     def run_pipeline(message:)
       category = resolve_category(message)
       if category == :out_of_scope
@@ -158,10 +157,10 @@ module Assistant
           content: {
             status: :failure,
             message: PARSE_FAILURE_REPLY
-          }.to_json)
+          }.to_json
+        )
       end
     end
-    # rubocop:enable Metrics/MethodLength
 
     def run_actor(category:, gate:, prior_status:, parsed:, chat_dispatch:)
       transaction do
@@ -203,10 +202,10 @@ module Assistant
         }.to_json
       )
       Sentry.capture_exception(e)
-
     rescue AbortError
       chat_dispatch.status_closed!
     end
+    # rubocop:enable Metrics/MethodLength
 
     # Skip the classifier on bare affirmatives or numbered option picks when a
     # dispatch is in progress — inherit the dispatch category so "yes" or "1"

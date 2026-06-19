@@ -18,11 +18,23 @@ module Assistant
         chat    = Chat.status_open.find_or_create_by!(account: account)
         message = extract_message(data)
 
+        set_sentry_context(chat, message)
         Orchestrator.new(chat: chat).call(message: message)
       end
     end
 
     private
+
+    def set_sentry_context(chat, message)
+      account = chat.account
+      Sentry.set_tags(
+        chat_id: chat.id,
+        account_id: account&.hashid,
+        organization: account&.current_tenant&.tenant_name,
+        message: message
+      )
+      Sentry.set_user(id: account.hashid) if account.present?
+    end
 
     def extract_message(data)
       return data if data.is_a?(String)
