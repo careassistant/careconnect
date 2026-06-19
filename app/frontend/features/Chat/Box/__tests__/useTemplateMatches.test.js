@@ -257,6 +257,58 @@ describe("useTemplateMatches", () => {
     });
   });
 
+  describe("completed commands — no ghost text after a full match", () => {
+    it("returns no suggestions when a non-freeform template is completely filled", () => {
+      const results = match(
+        "start a haircut for Alice Smith",
+        [],
+        [NON_FREEFORM_TEMPLATE],
+      );
+      expect(results).toHaveLength(0);
+    });
+
+    it("suppresses ghost text when a trailing space follows a fully completed non-freeform command", () => {
+      const results = match(
+        "start a haircut for Alice Smith ",
+        [],
+        [NON_FREEFORM_TEMPLATE],
+      );
+      expect(results).toHaveLength(0);
+    });
+
+    it("suppresses ghost text when multiple trailing spaces follow a completed command", () => {
+      const results = match(
+        "start a haircut for Alice Smith   ",
+        [],
+        [NON_FREEFORM_TEMPLATE],
+      );
+      expect(results).toHaveLength(0);
+    });
+
+    it("suppresses ghost text when a trailing space follows a completed freeform + non-freeform command", () => {
+      // Regression: "start [freeform customer] [service] with [provider]" was
+      // generating suggestions like "Haircut with [provider]" after a trailing
+      // space because the freeform separator search exhausted all positions and
+      // fell back to matching [service] with an empty remaining string.
+      const START_TEMPLATE = {
+        segments: [
+          { type: "literal", text: "start " },
+          { type: "slot", name: "customer", options: [], freeform: true },
+          { type: "literal", text: " " },
+          { type: "slot", name: "service", options: ["Haircut", "Massage"] },
+          { type: "literal", text: " with " },
+          { type: "slot", name: "provider", options: ["Alice Cruz #P26LQ"] },
+        ],
+      };
+      const results = match(
+        "start John Haircut with Alice Cruz #P26LQ ",
+        [],
+        [START_TEMPLATE],
+      );
+      expect(results).toHaveLength(0);
+    });
+  });
+
   describe("combined simple and template results", () => {
     it("interleaves simple suggestions before template suggestions", () => {
       const simple = [{ label: "show customers", value: "show customers" }];
