@@ -5,10 +5,11 @@ module Assistant
   # GuideAgent answers from. Data only — no behaviour.
   #
   # SYNC NOTE: the business-rule numbers below (report concern thresholds,
-  # cashier requirement) are intentionally duplicated from the DispatchAgent
-  # prompt (app/domains/assistant/services/dispatch_agent.rb — "## Reports"
-  # and "## Cashier requirement"). If you change a threshold in one place,
-  # update the other.
+  # cashier requirement) are the canonical copy for the GuideAgent read lane,
+  # which reads them from CONTENT. They are also mirrored in the DispatchAgent
+  # prompt (services/dispatch_agent.rb — "## Reports inside a multi request"
+  # and "## Cashier requirement"). If you change a threshold here, update the
+  # DispatchAgent mirror too.
   module PlatformKnowledge
     CONTENT = <<~KNOWLEDGE.freeze
       # Care Connect — platform guide for staff
