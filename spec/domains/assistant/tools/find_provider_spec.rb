@@ -46,5 +46,23 @@ RSpec.describe Assistant::Tools::FindProvider do
       result = described_class.new.execute(query: "nobody-providers-zzz")
       expect(result).to include(error: "no_matches")
     end
+
+    context "when the query is an exact provider code" do
+      it "resolves the provider directly by code" do
+        result = described_class.new.execute(query: alice.code)
+
+        expect(result[:matches].size).to eq(1)
+        expect(result[:matches].first).to include(
+          id: alice.id,
+          code: alice.code,
+          full_name: "Alice Cruz"
+        )
+      end
+
+      it "skips the hybrid name search" do
+        expect(Provider::Profile).not_to receive(:hybrid_search)
+        described_class.new.execute(query: alice.code)
+      end
+    end
   end
 end
