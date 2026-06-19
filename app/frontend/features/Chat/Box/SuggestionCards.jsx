@@ -160,7 +160,7 @@ export function SuggestionCards() {
 
   return (
     <div
-      className={`absolute top-full left-0 right-0 pt-4 pb-12 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] grid-rows-1`}
+      className={`absolute top-full left-0 right-0 pt-4 pb-24 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] grid-rows-1`}
       style={{ gridAutoColumns: "minmax(240px, 280px)" }}
     >
       {matches.map((match) => (
