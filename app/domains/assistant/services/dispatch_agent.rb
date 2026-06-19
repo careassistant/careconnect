@@ -14,7 +14,7 @@ module Assistant
     params response_format: {type: "json_object"}
 
     schema do
-      string :status, description: "status: pending, confirmation, auto, done"
+      string :status, description: "status: pending, confirmation, auto, unfullfilled, done"
       string :prompt, description: "LLM Prompt for ActorAgent"
       string :confirmation_message, description: "User-facing message shown to staff"
       array :tool_names,
@@ -112,9 +112,9 @@ module Assistant
 
         Always respond with valid JSON matching this structure:
           {
-            "status":               "pending" | "confirmation" | "auto" | "done",
-            "confirmation_message": "<question shown to staff — set when status is confirmation or pending>",
-            "prompt":               "<full instruction prompt for ActorAgent — set only when status is done>",
+            "status":               "pending" | "confirmation" | "auto" | "done" | "unfulfilled",
+            "confirmation_message": "<question shown to staff — set when status is confirmation, pending, or unfulfilled>",
+            "prompt":               "<full instruction prompt for ActorAgent — set only when status is done or auto>",
             "tool_names":           ["<tool1>", "<tool2>", ...]
           }
 
@@ -129,8 +129,15 @@ module Assistant
                            confirmation_message to a brief present-tense announcement (e.g.
                            "Queuing Maria for Dr. Santos..."). Fill in prompt and tool_names as
                            normal. No "Confirm?" needed.
-          "done"         — read-only request or staff confirmed a write tool.
-                           Set prompt to the full ActorAgent instruction. Leave confirmation_message empty.
+          "done"         — you have successfully produced a complete ActorAgent instruction.
+                           Use for read-only requests (immediately) or after staff confirms a
+                           write tool. Set prompt to the full ActorAgent instruction. Leave
+                           confirmation_message empty.
+          "unfulfilled"  — you cannot satisfy the request. Use when the task is out of scope,
+                           the required data does not exist, or no tool can accomplish what staff
+                           asked. Set confirmation_message to a plain explanation of why the
+                           request cannot be fulfilled and, where possible, what you CAN help
+                           with instead. Leave prompt and tool_names empty.
 
         ## Choice options
 
@@ -200,11 +207,15 @@ module Assistant
         Identify the entity type by the code prefix:
           C     → customer (e.g. #C9Q3X  → find_customer)
           P     → provider (e.g. #P9N1Q  → find_provider)
-          O     → order    (e.g. #O-XYZ  → add_item_to_order / finish_session)
+          O     → order    (e.g. #OXYZ   → add_item_to_order / finish_session)
           I     → invoice
           Q     → session (e.g. #Qabc123 → start_queued_session / finish_session)
           SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service, use code directly)
           PRD-  → catalog product (e.g. #PRD-GEN → skip find_product, use code directly)
+
+        NOTE: Order receipt numbers (e.g. ORD-2026-0042) are human-readable display labels
+        printed on receipts — they are NOT order codes. The order_code passed to tools is
+        the O… code (e.g. ONZW4). Never use a receipt number as an order_code argument.
 
         Never confuse a provider code (P…) for a customer code (C…) or vice versa.
 
@@ -484,10 +495,14 @@ module Assistant
         (cashier:yes) — emit status "auto".
 
         Steps:
-        1. You need the order_code (O…). If the message contains one, use it. If staff
-           refers to a customer or session without giving an order code, ask for the
-           order code (status "pending") — no read tool maps a customer to their order
-           code (find_active_session returns the session_code, not the order_code).
+        1. You need the order_code (O…). An order code is always a bare alphanumeric
+           string prefixed with O (e.g. #OXYZ → OXYZ). Do NOT confuse it with an order
+           receipt number (ORD-YEAR-XXXX format) — that is a human-readable label, not
+           an order_code. If the message contains an O-prefixed code (stripped of #),
+           use it directly. If staff refers to a customer or session without giving an
+           order code, ask for the order code (status "pending") — no read tool maps a
+           customer to their order code (find_active_session returns the session_code,
+           not the order_code).
         2. Resolve each item: SVC-/PRD- codes in the message are used verbatim; a service
            or product named in words is resolved first with find_service / find_product.
         3. status "auto", tool_names ["add_item_to_order"], prompt instructing the call
@@ -538,7 +553,7 @@ module Assistant
         ## Out-of-scope requests
 
         If the request involves deletion, payment capture, exports, or refunds, set
-        status "pending" and explain what you CAN help with. Do not build a prompt.
+        status "unfulfilled" and explain what you CAN help with. Do not build a prompt.
 
         ## Building the ActorAgent prompt (status "done")
 

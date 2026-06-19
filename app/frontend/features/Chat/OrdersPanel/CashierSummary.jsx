@@ -28,11 +28,11 @@ async function fetchCashierInvoices() {
 }
 
 export function CashierSummary() {
-  const { cashier, perform } = useCareApp();
+  const { cashier, orders, currency, invoices, perform } = useCareApp();
   const [showCheckout, setShowCheckout] = useState(false);
 
   const { data: invoiceList = [] } = useQuery({
-    queryKey: ["cashier-invoices"],
+    queryKey: ["cashier-invoices", orders, invoices],
     queryFn: fetchCashierInvoices,
     enabled: !!cashier,
   });
@@ -51,7 +51,14 @@ export function CashierSummary() {
           Today's Income
         </p>
         <p className="font-mono text-2xl font-semibold text-[var(--cc-input-text)]">
-          {formatMoney(cashier.invoices_total)}
+          {
+            formatMoney(
+              {
+                cents: invoiceList.reduce((sum, inv) => sum + (inv.total.cents ?? 0), 0),
+                currency_iso: currency
+              }
+            )
+          }
         </p>
       </div>
 
