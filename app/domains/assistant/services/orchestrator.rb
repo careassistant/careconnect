@@ -75,9 +75,7 @@ module Assistant
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
-      if category == :meta
-        return chat.add_message(role: :assistant, content: PromptBuilder::META_REPLY)
-      end
+      return run_guide(message: message) if category == :meta
 
       confirm_gate  = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
@@ -206,6 +204,26 @@ module Assistant
       chat_dispatch.status_closed!
     end
     # rubocop:enable Metrics/MethodLength
+
+    def run_guide(message:)
+      answer = resolve_guide_chat.ask(message).content
+      chat.add_message(
+        role: :assistant,
+        content: {status: :done, message: answer}.to_json
+      )
+    rescue => e
+      log_error("Guide failure", e)
+      Sentry.capture_exception(e)
+      chat.add_message(
+        role: :assistant,
+        content: {status: :done, message: PromptBuilder::META_REPLY}.to_json
+      )
+    end
+
+    def resolve_guide_chat
+      id = chat.children.status_open.where(agent: GuideAgent.name).ids.first
+      id.present? ? GuideAgent.find(id) : GuideAgent.create_agent!(parent: chat)
+    end
 
     # Skip the classifier on bare affirmatives or numbered option picks when a
     # dispatch is in progress — inherit the dispatch category so "yes" or "1"

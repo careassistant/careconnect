@@ -607,15 +607,39 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   end
 
   describe "Meta classification" do
-    it "broadcasts META_REPLY and adds no dispatch child" do
+    it "answers via GuideAgent and stores a :done reply" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:meta)
+      fake_reply = instance_double("RubyLLM::Message", content: "Customers are **regular** or **walk-in**.")
+      allow_any_instance_of(Assistant::GuideAgent).to receive(:ask).and_return(fake_reply)
+
+      Assistant::Orchestrator.new(chat: chat).call(message: "what are the types of customer?")
+
+      msg = chat.reload.messages.where(role: "assistant").last
+      expect(msg.status).to eq("done")
+      expect(msg.resolve_text).to match(/walk-in/i)
+    end
+
+    it "creates a reusable open GuideAgent child chat" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:meta)
+      fake_reply = instance_double("RubyLLM::Message", content: "Here's how it works.")
+      allow_any_instance_of(Assistant::GuideAgent).to receive(:ask).and_return(fake_reply)
 
       expect do
-        Assistant::Orchestrator.new(chat: chat).call(message: "who are you?")
-      end.not_to change { chat.children.count }
+        Assistant::Orchestrator.new(chat: chat).call(message: "how does the queue work?")
+      end.to change { chat.children.where(agent: Assistant::GuideAgent.name).count }.by(1)
 
-      reply = chat.reload.messages.where(role: "assistant").last.content
-      expect(reply).to eq(Assistant::PromptBuilder::META_REPLY)
+      expect(chat.children.where(agent: Assistant::GuideAgent.name).first.status_open?).to be true
+    end
+
+    it "falls back to META_REPLY when the GuideAgent raises" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:meta)
+      allow_any_instance_of(Assistant::GuideAgent).to receive(:ask).and_raise(StandardError, "boom")
+      allow(Sentry).to receive(:capture_exception)
+
+      Assistant::Orchestrator.new(chat: chat).call(message: "what can you do?")
+
+      msg = chat.reload.messages.where(role: "assistant").last
+      expect(msg.resolve_text).to eq(Assistant::PromptBuilder::META_REPLY)
     end
   end
 
