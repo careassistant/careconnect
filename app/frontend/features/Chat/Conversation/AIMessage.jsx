@@ -96,7 +96,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
     const opts = message.content?.options;
     if (!isLast) return;
 
-    if (Array.isArray(opts) && opts.length > 2) {
+    if (Array.isArray(opts) && !isYesNo) {
       setSuggestions([
         ...opts.map(o => ({ label: `${o.value}. ${o.label}`, value: `${o.value}. ${o.label}` })),
         ...[{label: 'Cancel', value: 'Cancel'}]
@@ -104,7 +104,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
     } else {
       setSuggestions([])
     }
-  }, [message.content?.options, isLast, setSuggestions]);
+  }, [message.content?.options, isLast, setSuggestions, isYesNo]);
 
   const onHoldComplete = useCallback(() => {
     if (!cableConnected) return;
