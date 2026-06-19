@@ -16,11 +16,30 @@ http_interactions:
         \"how''s today going\", stats,\n                 daily report, dashboard.
         Read-only — never writes.\n                 Examples: \"report\", \"status
         update\", \"how''s today going\",\n                           \"give me today''s
-        stats\", \"summary\"\n- multi:         Spans both customer_ops AND session_ops
-        AND/OR report.\n                 Examples: \"add John and queue him\",\n                           \"create
-        Bob and give me today''s stats\"\n- out_of_scope:  Delete, payment capture,
-        export, refund, anything else.\n\nReturn ONLY the category via structured
-        output.\n"},{"role":"user","content":"export today''s sales"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","multi","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+        stats\", \"summary\"\n- attendance_ops: Mark a provider''s attendance for
+        a day — late/tardy, or\n                  unavailable (absent / sick / emergency
+        leave).\n                  Examples: \"mark Jane late today\", \"Pedro came
+        in late\",\n                            \"mark Jane absent today\", \"Pedro
+        is sick\",\n                            \"Maria on emergency leave\"\n- multi:         Spans
+        both customer_ops AND session_ops AND/OR report.\n                 Examples:
+        \"add John and queue him\",\n                           \"create Bob and give
+        me today''s stats\"\n- meta:          Questions that ask you to EXPLAIN the
+        platform or how to\n                 use it, rather than to perform an action.
+        Covers\n                 capabilities/help, domain concepts (customer types,\n                 patronage,
+        queue, sessions, orders, codes), how-to\n                 guidance, and business
+        rules / policy.\n                 Examples: \"what can you do?\", \"help\",\n                           \"what
+        are the types of customer?\",\n                           \"what does patronage
+        mean?\", \"walk-in vs regular?\",\n                           \"how do I start
+        a session?\",\n                           \"how do I mark a provider late?\",\n                           \"when
+        is a concern raised?\"\n                 Disambiguation: a request that SEEKS
+        AN EXPLANATION (no\n                 specific entity to act on) is meta; a
+        request to DO\n                 something is an ops category.\n                   \"how
+        do I start a session?\" -> meta\n                   \"start a session for
+        John with Alice\" -> session_ops\n                   \"what are the types
+        of customer?\" -> meta\n                   \"find customer Bob\" -> customer_ops\n-
+        out_of_scope:  Delete, payment capture, export, refund, anything else.\n\nReturn
+        ONLY the category via structured output.\n"},{"role":"user","content":"export
+        today''s sales"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","attendance_ops","multi","meta","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -32,13 +51,17 @@ http_interactions:
       - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
       Accept:
       - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
   response:
     status:
       code: 200
       message: OK
     headers:
       Date:
-      - Thu, 21 May 2026 21:58:25 GMT
+      - Fri, 19 Jun 2026 13:03:52 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -46,34 +69,36 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019e4c8c-027f-75af-913b-afecb1434728'
+      - '019edffb-0ba9-7191-b505-dc5beab294a1'
       X-Kong-Request-Id:
-      - '019e4c8c-027f-75af-913b-afecb1434728'
+      - '019edffb-0ba9-7191-b505-dc5beab294a1'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
-      - '4000000'
+      - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '3999757'
+      - '93862'
       X-Ratelimit-Tokens-Query-Cost:
-      - '243'
+      - '39'
       X-Ratelimit-Limit-Req-Minute:
-      - '4000'
+      - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '3999'
+      - '80'
       X-Envoy-Upstream-Service-Time:
-      - '315'
+      - '303'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '316'
+      - '304'
       X-Kong-Proxy-Latency:
       - '15'
       Set-Cookie:
-      - __cf_bm=C.iRmq3_z0cbPlZslTD9oYTJs.hxtgopgrh7k8PqliM-1779400704.5006397-1.0.1.1-14Io1yCXbWTFknb4jJURY5IDm71G9LX_5rXkG4AU4AHfD7Ych.SanZr0cydmSPZTZHZf.l54FP9Mx5HWk6NUp1qQ24_Jin_1.CED8icE_MclDSV4yJlhTTKQa2jtHlJY;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 21
-        May 2026 22:28:25 GMT
-      - _cfuvid=91Exx730Ip8F1tBPEsxXNM6SlpJwapd9HmBFV3Sc.VM-1779400704.5006397-1.0.1.1-HOVkhh5MunGARCBH3k.h1C9Zn97Y7Hmgb13WaBfK_Xs;
+      - __cf_bm=D.v4Z.EQxgVLh0EzO1tswAin6VBIzOwlohhsJlyl33k-1781874232.121523-1.0.1.1-tmuxmlXQwFvkUYgRzqupJYMMkG9FFChTrHM4Cv6bj44QJpEbfabS8AWDBOTSnrAEQNZHNeXx57LGN4G9OpFhyGBcYFJDXd_8mLZCGh08Wq83gbcMOkZjqMeapM.Gkov3;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 19
+        Jun 2026 13:33:52 GMT
+      - _cfuvid=Jvz2aGnU5fogv1lC50bu.z3DGKtSmrKxpv5j9s79pxQ-1781874232.121523-1.0.1.1-P.m4gvtt2kXCGl4xRinqR5FfQfXVxB2zIqwSEWMx6tg;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -82,12 +107,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - 9ff6d7a31cd4fee1-MNL
+      - a0e2bc7ebeff050d-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"07e1d9b73263420fb0b1d2bead0452f5","created":1779400704,"model":"mistral-small-latest","usage":{"prompt_tokens":234,"total_tokens":243,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+      string: '{"id":"af6b8f30b9da46fda244a7691ffc0fae","created":1781874232,"model":"mistral-small-latest","usage":{"prompt_tokens":517,"total_tokens":526,"completion_tokens":9,"prompt_tokens_details":{"cached_tokens":487}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
         \"out_of_scope\"}"}}]}'
-  recorded_at: Thu, 21 May 2026 21:58:25 GMT
+  recorded_at: Fri, 19 Jun 2026 13:03:52 GMT
 recorded_with: VCR 6.3.1

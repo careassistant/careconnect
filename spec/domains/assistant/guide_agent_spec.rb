@@ -10,7 +10,6 @@ RSpec.describe Assistant::GuideAgent, :mistral do
       cassette_name: "assistant/guide_agent/customer_types",
       match_requests_on: %i[method uri]
     } do
-    skip "requires live Mistral API to record cassette"
     guide = described_class.create_agent!(parent: chat)
     reply = guide.ask("what are the types of customer?")
 

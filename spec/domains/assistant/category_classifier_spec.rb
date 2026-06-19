@@ -99,7 +99,6 @@ RSpec.describe Assistant::CategoryClassifier, :mistral do
           cassette_name: "assistant/category_classifier/#{expected}_#{message.parameterize}",
           match_requests_on: %i[method uri]
         } do
-        skip "requires live Mistral API to record cassette"
         expect(described_class.classify(message)).to eq(expected)
       end
     end
