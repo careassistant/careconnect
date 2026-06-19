@@ -176,7 +176,7 @@ module Calendar
     scope :late_markers, -> { where(title: LATE_MARKER_TITLE) }
     scope :ascending_event, -> { order(starts_at: :asc) }
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
-    scope :not_done, -> { not_status_cancelled.or(not_status_occured) }
+    scope :not_done, -> { not_status_cancelled.and(not_status_occured) }
     scope :list_today, -> { where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc) }
     scope :with_statuses, -> (values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
 
