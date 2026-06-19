@@ -6,19 +6,14 @@ module Customer
     include PersonalDetails
     include FullAddress
     include PgSearch
-    include CodeHashids
     include PublicActivity::Common
+    include HashID
 
     audited except: %i[embedding]
 
-    code_hashids_fields(
-      :full_name,
-      :email,
-      :msisdn,
-      :full_address,
-      :age,
-      :birth_date,
-      prefix: "C"
+    hashid(
+      salt: 'CustomerRecord',
+      prefix: 'C'
     )
 
     pg_search_scope(
@@ -95,7 +90,7 @@ module Customer
         return none if q.empty?
 
         sql_like = "%#{sanitize_sql_like(q)}%"
-        where(code: q).or(where("name ILIKE ?", sql_like))
+        where("name ILIKE ?", sql_like)
       }
 
     def last_name_required?
@@ -106,6 +101,14 @@ module Customer
       email.blank? && msisdn.blank?
     end
 
+    def identified?
+      email.present? || msisdn.present?
+    end
+
+    def patronage
+      identified? ? :regular : :walkin
+    end
+
     def duplicate_anonymous?
       anonymous? && scope.anonymous.today.similar_first_name(name).exists?
     end
@@ -114,7 +117,7 @@ module Customer
       booked_events
     end
 
-    def hashid = code
+    def code = hashid
 
     private
 

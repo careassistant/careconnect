@@ -51,5 +51,23 @@ RSpec.describe Assistant::Tools::Base do
         expect(guarded_tool_class.new.call({})).to eq({ok: true})
       end
     end
+
+    context "when the LLM passes stray args to an argument-less tool" do
+      it "ignores the extras instead of raising ArgumentError" do
+        expect(free_tool_class.new.call({"query" => "anything"})).to eq({ok: true})
+      end
+    end
+
+    context "when a tool declares keyword params" do
+      let(:keyword_tool_class) do
+        Class.new(described_class) do
+          def execute(customer_code:) = {code: customer_code}
+        end
+      end
+
+      it "forwards the declared args untouched" do
+        expect(keyword_tool_class.new.call({"customer_code" => "CAAA1"})).to eq({code: "CAAA1"})
+      end
+    end
   end
 end

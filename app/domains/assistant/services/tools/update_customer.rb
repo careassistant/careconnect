@@ -7,7 +7,7 @@ module Assistant
       param :customer_code,
         type: :string,
         required: true,
-        desc: "Customer code (e.g. C-ABC1), typically returned from find_customer"
+        desc: "Customer code (e.g. CABC1), typically returned from find_customer"
       param :full_name, type: :string, required: false
       param :phone, type: :string, required: false
       param :email, type: :string, required: false
@@ -17,7 +17,7 @@ module Assistant
       def self.trusted? = false
 
       def execute(customer_code:, full_name: nil, phone: nil, email: nil)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "not_found"} unless customer
 
         changed = []

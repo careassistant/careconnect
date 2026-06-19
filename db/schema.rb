@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_06_16_040157) do
+ActiveRecord::Schema[8.0].define(version: 2026_06_18_122546) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -628,7 +628,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_06_16_040157) do
   end
 
   create_table "customer_records", force: :cascade do |t|
-    t.string "code"
     t.string "name"
     t.string "first_name"
     t.string "last_name"
@@ -654,7 +653,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_06_16_040157) do
     t.vector "embedding", limit: 1024
     t.tsvector "tsv_name"
     t.index ["birth_date"], name: "index_customer_records_on_birth_date"
-    t.index ["code"], name: "index_customer_records_on_code", unique: true
     t.index ["created_at"], name: "index_customer_records_on_created_at"
     t.index ["email"], name: "index_customer_records_on_email"
     t.index ["embedding"], name: "index_customer_records_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat

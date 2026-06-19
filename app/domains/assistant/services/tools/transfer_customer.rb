@@ -8,18 +8,18 @@ module Assistant
       param :customer_code,
         type: :string,
         required: true,
-        desc: "Customer code (e.g. C-ABC1)"
+        desc: "Customer code (e.g. CABC1)"
       param :provider_code,
         type: :string,
         required: true,
-        desc: "New provider code (e.g. P-XYZ), or \"generic\" to move to the any-provider line"
+        desc: "New provider code (e.g. P9N1Q), or \"generic\" to move to the any-provider line"
 
       def self.read?    = false
       def self.write?   = true
       def self.trusted? = true
 
       def execute(customer_code:, provider_code:)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "not_found"} unless customer
 
         event = upcoming_event_for(customer)

@@ -683,6 +683,7 @@ describe("useCommandTemplates", () => {
             receipt_number: "ORD-2026-0001",
             customer: { name: "John Smith" },
             total: { cents: 50000, currency_iso: "PHP" },
+            status: "checking_out",
           },
         ]),
       );
@@ -806,7 +807,7 @@ describe("useCommandTemplates", () => {
 
       act(() => {
         result.current.ctx.setOrders(
-          new List([{ id: 42, receipt_number: "ORD-2026-0042", customer: { name: "Alice" } }]),
+          new List([{ id: 42, receipt_number: "ORD-2026-0042", customer: { name: "Alice" }, status: "checking_out" }]),
         );
       });
 
@@ -823,7 +824,7 @@ describe("useCommandTemplates", () => {
 
       act(() => {
         result.current.ctx.setOrders(
-          new List([{ id: 7, receipt_number: "ORD-2026-0007", customer: { name: "Bob" } }]),
+          new List([{ id: 7, receipt_number: "ORD-2026-0007", customer: { name: "Bob" }, status: "checking_out" }]),
         );
       });
 
@@ -840,7 +841,7 @@ describe("useCommandTemplates", () => {
 
       act(() => {
         result.current.ctx.setOrders(
-          new List([{ id: 5, receipt_number: "ORD-2026-0005", customer: { name: "Carol" } }]),
+          new List([{ id: 5, receipt_number: "ORD-2026-0005", customer: { name: "Carol" }, status: "checking_out" }]),
         );
       });
 
@@ -858,7 +859,7 @@ describe("useCommandTemplates", () => {
 
       act(() => {
         result.current.ctx.setOrders(
-          new List([{ id: 9, receipt_number: "ORD-2026-0009", customer: { name: "Dave" } }]),
+          new List([{ id: 9, receipt_number: "ORD-2026-0009", customer: { name: "Dave" }, status: "checking_out" }]),
         );
       });
 
@@ -877,8 +878,8 @@ describe("useCommandTemplates", () => {
       act(() => {
         result.current.ctx.setOrders(
           new List([
-            { id: 1, receipt_number: "ORD-2026-0001", customer: { name: "John Smith" } },
-            { id: 2, receipt_number: "ORD-2026-0002", customer: { name: "Jane Doe" } },
+            { id: 1, receipt_number: "ORD-2026-0001", customer: { name: "John Smith" }, status: "checking_out" },
+            { id: 2, receipt_number: "ORD-2026-0002", customer: { name: "Jane Doe" }, status: "checking_out" },
           ]),
         );
       });
@@ -889,6 +890,71 @@ describe("useCommandTemplates", () => {
       expect(findOrderSlot(template).options).toEqual([
         "ORD-2026-0001 John Smith #1",
         "ORD-2026-0002 Jane Doe #2",
+      ]);
+    });
+  });
+
+  describe("orders templates — checking_out status filter", () => {
+    function findAddProduct(templates) {
+      return templates.find((t) => t.segments[0].text === "add product ");
+    }
+
+    function orderSlotOptions(template) {
+      return template.segments.find((s) => s.name === "order").options;
+    }
+
+    it("excludes orders whose status is not checking_out", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([
+            { id: 1, receipt_number: "ORD-2026-0001", customer: { name: "Alice" }, status: "in_progress" },
+          ]),
+        );
+      });
+
+      expect(findAddProduct(result.current.cmd.commandTemplates)).toBeUndefined();
+    });
+
+    it("excludes orders with no status", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([
+            { id: 2, receipt_number: "ORD-2026-0002", customer: { name: "Bob" } },
+          ]),
+        );
+      });
+
+      expect(findAddProduct(result.current.cmd.commandTemplates)).toBeUndefined();
+    });
+
+    it("includes only checking_out orders when statuses are mixed", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setOrders(
+          new List([
+            { id: 1, receipt_number: "ORD-2026-0001", customer: { name: "Alice" }, status: "checking_out" },
+            { id: 2, receipt_number: "ORD-2026-0002", customer: { name: "Bob" }, status: "in_progress" },
+            { id: 3, receipt_number: "ORD-2026-0003", customer: { name: "Carol" }, status: "checking_out" },
+          ]),
+        );
+      });
+
+      const template = findAddProduct(result.current.cmd.commandTemplates);
+      expect(template).toBeDefined();
+      expect(orderSlotOptions(template)).toEqual([
+        "ORD-2026-0001 Alice #1",
+        "ORD-2026-0003 Carol #3",
       ]);
     });
   });
@@ -942,6 +1008,7 @@ describe("useCommandTemplates", () => {
               receipt_number: "ORD-2026-0001",
               customer: { name: "John Smith" },
               total: { cents: 50000, currency_iso: "PHP" },
+              status: "checking_out",
             },
           ]),
         );

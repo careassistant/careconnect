@@ -5,7 +5,7 @@ module Assistant
     class QueueCustomer < Base
       description "Add a customer to the waiting queue. If provider_code is given, " \
                   "queue under that provider's line; otherwise queue in the generic line."
-      param :customer_code, type: :string, required: true, desc: "Customer code (e.g. C-ABC1)"
+      param :customer_code, type: :string, required: true, desc: "Customer code (e.g. CABC1)"
       param :provider_code,
         type: :string,
         required: false,
@@ -17,7 +17,7 @@ module Assistant
       def self.trusted? = true
 
       def execute(customer_code:, provider_code: nil)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "not_found"} unless customer
 
         owner = resolve_owner(provider_code)

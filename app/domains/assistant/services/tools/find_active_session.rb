@@ -5,14 +5,14 @@ module Assistant
     class FindActiveSession < Base
       description "Return the customer's active session, if any. " \
                   "Use before finish_session to look up the session_code."
-      param :customer_code, type: :string, required: true, desc: "Customer code (e.g. C-ABC1)"
+      param :customer_code, type: :string, required: true, desc: "Customer code (e.g. CABC1)"
 
       def self.read? = true
 
       def self.write? = false
 
       def execute(customer_code:)
-        customer = Customer::Record.find_by(code: customer_code)
+        customer = find_customer_code(customer_code)
         return {error: "customer_not_found"} unless customer
 
         event = Calendar::Event.status_in_session.where(customer: customer).first

@@ -52,13 +52,14 @@ module Assistant
         When your task directs a session start for a new walk-in:
 
         Step 1 — call queue_customer(customer_code, provider_code, service_codes).
-          Success: tool returns `{session_code: "Qabc123", customer_code: "C-AAA1", queue_position: N}`.
+          Success: tool returns `{session_code: "Qabc123", customer_code: "CAAA1", queue_position: N}`.
           Do NOT narrate yet. Proceed to step 2.
           Failure `already_queued`: narrate position and stop. Do not call start_queued_session.
 
         Step 2 — call start_queued_session(session_code, provider_code, service_codes).
           Use the session_code from step 1's return value.
-          Success: tool returns `{session_code: "E-XYZ", order_code: "O-ABC"}`. Narrate and stop.
+          Success: tool returns `{session_code: "Qabc123", order_code: "OABC1"}` — the session_code is
+          the SAME Q-code from step 1, not a new one. Narrate and stop.
           Failure `provider_busy`: narrate the conflict and stop.
 
         ### Session start (already queued — start_queued_session only)
@@ -126,7 +127,7 @@ module Assistant
 
         After all tool calls complete successfully, deliver one short paragraph to staff:
         - Lead with the key outcome (session started, customer created, session closed, etc.).
-        - Use codes (C-XYZ, P-ABC, E-XYZ, O-ABC) wherever available.
+        - Use codes (CXYZ, P9N1Q, Qabc123, OABC1) wherever available.
         - Include order code and total when a session is closed or an item is added.
         - Keep it under 3 sentences. Do not restate what the staff already told you.
         - Do not apologize or hedge if the action succeeded.

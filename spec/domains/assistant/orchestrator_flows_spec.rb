@@ -27,8 +27,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
           orig.call(code)
       end
 
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? john : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? john : orig.call(**args)
       end
 
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
@@ -42,6 +42,50 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         .and change(Commerce::Order, :count).by(1)
 
       expect(Calendar::Event.order(:created_at).last.status.to_s).to eq("in_session")
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "New walk-in auto-create end-to-end" do
+    # No customer record exists for the named person, so find_customer returns
+    # no_matches. The dispatch agent must AUTO-create the walk-in and run the
+    # create -> queue -> start chain in a single "auto" turn (no confirmation).
+    let!(:bob) { create(:provider_profile, name: "Bob Santos") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
+
+    it "creates the customer, then queues and starts the session in one turn",
+      vcr: {
+        cassette_name: "features/assistant/v3_new_walk_in_auto_create",
+        match_requests_on: %i[method uri]
+      } do
+      # The customer is created mid-run by create_customer, so there is no
+      # pre-existing record to pin. On replay the LLM emits queue_customer /
+      # start_queued_session with the codes captured at record time; map any
+      # hashid lookup back to the records THIS run actually created (only one
+      # customer and one queued event exist in this example).
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        Customer::Record.order(:created_at).last || orig.call(*args)
+      end
+      allow(Calendar::Event).to receive(:find_by_hashid).and_wrap_original do |orig, code|
+        Calendar::Event.status_upcoming.order(:created_at).last || orig.call(code)
+      end
+      allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:code].present? ? bob : orig.call(**args)
+      end
+
+      expect do
+        Assistant::Orchestrator.new(chat: chat).call(
+          message: "start qen empaces Haircut with Bob Santos #P73YW"
+        )
+        expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+      end.to change(Customer::Record, :count).by(1)
+        .and change(Calendar::Event.status_in_session, :count).by(1)
+        .and change(Commerce::Order, :count).by(1)
+
+      created = Customer::Record.order(:created_at).last
+      expect(created.name).to match(/qen empaces/i)
+      expect(Calendar::Event.status_in_session.last.customer).to eq(created)
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
   end
@@ -67,8 +111,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       # The cassette captures the LLM emitting queue_customer with the
       # customer_id / provider_id present at recording time. On replay those
       # AR ids differ, so map any lookup back to the records this spec creates.
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? john : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? john : orig.call(**args)
       end
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:code].present? ? alice : orig.call(**args)
@@ -113,8 +157,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_queue_customer",
         match_requests_on: %i[method uri]
       } do
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? carl : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? carl : orig.call(**args)
       end
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:code].present? ? alice : orig.call(**args)
@@ -519,8 +563,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_queue_trusted",
         match_requests_on: %i[method uri]
       } do
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? maria : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? maria : orig.call(**args)
       end
 
       messages_before = chat.reload.messages.where(role: "assistant").count
@@ -629,8 +673,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       } do
       # find_customer returns multiple by-name matches; stub id-based lookups to
       # consistently resolve to john_smith for the post-pick path.
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? john_smith : orig.call(**args)
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? john_smith : orig.call(*args)
       end
 
       # Turn 1: ambiguous request.

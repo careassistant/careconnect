@@ -353,7 +353,7 @@ export function useCommandTemplates() {
 
         ...inSessionCustomersCommandTemplates({ in_session_customers }),
 
-        ...ordersCommandTemplates({ orders: orders.toJS(), services, products }),
+        ...ordersCommandTemplates({ orders: orders.filter(o => (o.status == 'checking_out')).toJS(), services, products }),
       ] )
     },
     [account, cashier, services, customers, providers, orders],

@@ -13,15 +13,36 @@ RSpec.describe Assistant::Tools::FindCustomer do
     describe "payload structure" do
       let!(:customer) { create(:customer_record, name: "Portia Mendez") }
 
-      it "returns id, code, full_name, phone, and email for each match" do
+      it "returns id, code, full_name, phone, email, and patronage for each match" do
         result = described_class.new.execute(query: "Portia")
         expect(result[:matches].first).to include(
           id: customer.id,
           code: customer.code,
           full_name: "Portia Mendez",
           phone: customer.msisdn,
-          email: customer.email
+          email: customer.email,
+          patronage: :regular
         )
+      end
+    end
+
+    describe "patronage label" do
+      context "when customer is identified" do
+        let!(:customer) { create(:customer_record, name: "Patronage Regular") }
+
+        it "labels patronage as :regular" do
+          result = described_class.new.execute(query: "Patronage Regular")
+          expect(result[:matches].first[:patronage]).to eq(:regular)
+        end
+      end
+
+      context "when customer is an anonymous walk-in today" do
+        let!(:walkin) { create(:customer_record, name: "Patronage Walkin", email: nil, msisdn: nil) }
+
+        it "labels patronage as :walkin" do
+          result = described_class.new.execute(query: "Patronage Walkin")
+          expect(result[:matches].first[:patronage]).to eq(:walkin)
+        end
       end
     end
 
@@ -66,9 +87,34 @@ RSpec.describe Assistant::Tools::FindCustomer do
       end
     end
 
+    describe "identified preference" do
+      context "when results include both identified and anonymous customers" do
+        let!(:identified) { create(:customer_record, name: "Merikus Regular") }
+        let!(:walkin) { create(:customer_record, name: "Merikus Walkin", email: nil, msisdn: nil) }
+
+        it "returns only the identified customer" do
+          result = described_class.new.execute(query: "Merikus")
+          ids = result[:matches].map { |m| m[:id] }
+          expect(ids).to include(identified.id)
+          expect(ids).not_to include(walkin.id)
+        end
+      end
+
+      context "when all matching customers are anonymous walk-ins today" do
+        let!(:walkin_a) { create(:customer_record, name: "Noname Alpha", email: nil, msisdn: nil) }
+        let!(:walkin_b) { create(:customer_record, name: "Noname Beta", email: nil, msisdn: nil) }
+
+        it "returns all anonymous matches" do
+          result = described_class.new.execute(query: "Noname")
+          ids = result[:matches].map { |m| m[:id] }
+          expect(ids).to include(walkin_a.id, walkin_b.id)
+        end
+      end
+    end
+
     describe "truncation" do
       before do
-        %w[one two three four five seven].map { |i| create(:customer_record, name: "Kellephon Person #{i}") }
+        %w[one two three four five six seven].map { |i| create(:customer_record, name: "Kellephon Person #{i}") }
       end
 
       it "returns at most 5 matches" do

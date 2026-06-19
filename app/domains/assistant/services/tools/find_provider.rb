@@ -14,6 +14,11 @@ module Assistant
       def self.write? = false
 
       def execute(query:)
+        # A P-code identifies a provider exactly — skip the fuzzy name search.
+        if (provider = find_by_code(query))
+          return {matches: [payload(provider)]}
+        end
+
         records = Provider::Profile.hybrid_search(query, match: "name", limit: 5)
         return {error: "no_matches"} if records.empty?
 
@@ -21,6 +26,13 @@ module Assistant
       end
 
       private
+
+      def find_by_code(query)
+        code = query.to_s.strip
+        return nil if code.blank?
+
+        Provider::Profile.find_by(code: code)
+      end
 
       def payload(provider)
         in_session_event = current_in_session_event(provider)

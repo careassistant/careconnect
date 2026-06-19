@@ -7,10 +7,5 @@ FactoryBot.define do
     birth_date { Faker::Date.birthday }
     email { Faker::Internet.email(name: name) }
     msisdn { Faker::PhoneNumber.cell_phone_in_e164 }
-
-    trait :fixed_code do
-      sequence(:id) { |n| n }
-      sequence(:code) { |n| "C23NQ#{n}" }
-    end
   end
 end
