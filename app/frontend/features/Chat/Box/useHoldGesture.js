@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 export function useHoldGesture({
   duration = 1000,
+  startDelay = 150,
   onComplete,
   disabled = false,
 } = {}) {
@@ -16,10 +17,15 @@ export function useHoldGesture({
   const [action, setAction] = useState("idle");
   const startRef = useRef(null);
   const rafRef = useRef(null);
+  const pendingRef = useRef(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
   const cancel = useCallback(() => {
+    if (pendingRef.current != null) {
+      clearTimeout(pendingRef.current);
+      pendingRef.current = null;
+    }
     if (rafRef.current != null) {
       if (typeof cancelAnimationFrame === "function")
         cancelAnimationFrame(rafRef.current);
@@ -44,31 +50,39 @@ export function useHoldGesture({
     rafRef.current = requestAnimationFrame(tick);
   }, [duration, cancel]);
 
+  const isPressed = useCallback(
+    () => pendingRef.current != null || startRef.current != null,
+    [],
+  );
+
   const onPointerDown = useCallback(
     (e) => {
       if (disabled) return;
       e?.preventDefault?.();
-      startRef.current = Date.now();
-      setAction("holding");
-      rafRef.current = requestAnimationFrame(tick);
+      pendingRef.current = setTimeout(() => {
+        pendingRef.current = null;
+        startRef.current = Date.now();
+        setAction("holding");
+        rafRef.current = requestAnimationFrame(tick);
+      }, startDelay);
     },
-    [disabled, tick],
+    [disabled, startDelay, tick],
   );
 
   const onPointerUp = useCallback(
     (e) => {
       e?.preventDefault?.();
-      if (startRef.current != null) cancel();
+      if (isPressed()) cancel();
     },
-    [cancel],
+    [isPressed, cancel],
   );
 
   const onPointerLeave = useCallback(() => {
-    if (startRef.current != null) cancel();
-  }, [cancel]);
+    if (isPressed()) cancel();
+  }, [isPressed, cancel]);
   const onPointerCancel = useCallback(() => {
-    if (startRef.current != null) cancel();
-  }, [cancel]);
+    if (isPressed()) cancel();
+  }, [isPressed, cancel]);
 
   useEffect(() => cancel, [cancel]);
 

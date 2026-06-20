@@ -43,7 +43,7 @@ describe("useHoldGesture", () => {
       result.current.handlers.onPointerDown({ preventDefault: jest.fn() });
     });
     act(() => {
-      jest.advanceTimersByTime(500);
+      jest.advanceTimersByTime(650); // 150ms startDelay + 500ms elapsed → p ≈ 0.5
       fireRAF();
     });
 
@@ -63,7 +63,7 @@ describe("useHoldGesture", () => {
       result.current.handlers.onPointerDown({ preventDefault: jest.fn() });
     });
     act(() => {
-      jest.advanceTimersByTime(1001);
+      jest.advanceTimersByTime(1151); // 150ms startDelay + 1001ms duration
       fireRAF();
     });
 

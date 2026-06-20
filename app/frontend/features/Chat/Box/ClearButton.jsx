@@ -67,6 +67,14 @@ export function ClearButton({ isTouch }) {
     setHoldState({ active: "idle", progress: 0 });
   }, [isHolding, hasText, cancel, setHoldState]);
 
+  const onClickDeleteWord = useCallback(() => {
+    editor.update(() => {
+      $getRoot().selectEnd();
+      const selection = $getSelection();
+      if ($isRangeSelection(selection)) selection.deleteWord(true);
+    });
+  }, [editor]);
+
   if (!hasText && !isHolding) { return null; }
 
   return (
@@ -74,6 +82,7 @@ export function ClearButton({ isTouch }) {
       type="button"
       aria-label="Hold to clear (3 seconds)"
       title="Hold to clear"
+      onClick={ onClickDeleteWord }
       className={clsx(
         "flex items-center justify-center rounded-lg transition duration-300",
         "text-[var(--cc-input-icon-muted)] hover:text-[var(--cc-danger)]",
