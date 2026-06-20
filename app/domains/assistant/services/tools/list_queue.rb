@@ -12,7 +12,8 @@ module Assistant
         events = queued_events.to_a
         {
           queue: events.map { |e| payload(e) },
-          total_waiting: events.size
+          total_waiting: events.size,
+          recorded_at: Time.current.iso8601
         }
       end
 
