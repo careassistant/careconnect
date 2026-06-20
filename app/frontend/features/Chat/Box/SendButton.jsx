@@ -42,7 +42,7 @@ export function SendButton({ onSubmit = () => {}, isTouch }) {
       aria-label="Hold to send (1 second)"
       title="Hold to send"
       disabled={disabled}
-      className={`flex shrink-0 items-center justify-center rounded-full transition ${isTouch ? "size-11" : "size-7"} ${isHolding ? "scale-95 opacity-80" : ""}`}
+      className={`flex shrink-0 items-center justify-center rounded-full transition size-11 ${isHolding ? "scale-95 opacity-80" : ""}`}
       style={{
         background: !cableConnected ? "var(--cc-danger)"
           : disabled ? "var(--cc-accent-disabled)"

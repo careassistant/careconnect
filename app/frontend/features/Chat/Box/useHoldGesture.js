@@ -76,6 +76,7 @@ export function useHoldGesture({
     progress,
     action,
     isActive: action === "holding",
+    cancel,
     handlers: { onPointerDown, onPointerUp, onPointerLeave, onPointerCancel },
   };
 }

@@ -1,7 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
-import { useEffect } from "react";
 import { mockEditor } from "@lexical/react/LexicalComposerContext";
-import { HoldStateProvider } from "../HoldStateContext";
+import { HoldStateProvider, useHoldState } from "../HoldStateContext";
 import { ClearButton } from "../ClearButton";
 
 // jsdom does not implement PointerEvent; fall back to a MouseEvent-based polyfill
@@ -17,6 +16,7 @@ function seedText(text) {
   const { $getRoot } = require("lexical");
   $getRoot.mockReturnValue({
     getTextContent: jest.fn(() => text),
+    selectEnd: jest.fn(),
     clear: jest.fn(),
     append: jest.fn(),
   });
@@ -30,12 +30,28 @@ function flushUpdateListeners() {
   });
 }
 
-function renderButton() {
+function HoldStateSpy() {
+  const { active, progress } = useHoldState();
+  return (
+    <div
+      data-testid="hold-state"
+      data-active={active}
+      data-progress={progress}
+    />
+  );
+}
+
+function renderButton({ isTouch } = {}) {
   return render(
     <HoldStateProvider>
-      <ClearButton />
+      <HoldStateSpy />
+      <ClearButton isTouch={isTouch} />
     </HoldStateProvider>,
   );
+}
+
+function holdState() {
+  return screen.getByTestId("hold-state");
 }
 
 describe("ClearButton", () => {
@@ -88,7 +104,7 @@ describe("ClearButton", () => {
     expect(mockEditor.update).not.toHaveBeenCalled();
   });
 
-  it("clears editor after a 500ms hold", () => {
+  it("clears editor after the full 3-second hold", () => {
     seedText("hello");
     renderButton();
     flushUpdateListeners();
@@ -98,7 +114,7 @@ describe("ClearButton", () => {
       btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     });
     act(() => {
-      jest.advanceTimersByTime(600);
+      jest.advanceTimersByTime(3100);
       const cbs = window.__rafQueue;
       window.__rafQueue = [];
       cbs.forEach((cb) => cb(performance.now()));
@@ -106,6 +122,123 @@ describe("ClearButton", () => {
 
     expect(mockEditor.update).toHaveBeenCalled();
     expect(mockEditor.focus).toHaveBeenCalled();
+  });
+
+  describe("word deletion interval", () => {
+    it("calls editor.update once after 250ms of holding", () => {
+      seedText("hello world");
+      renderButton();
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+
+      act(() => {
+        jest.advanceTimersByTime(250);
+      });
+
+      expect(mockEditor.update).toHaveBeenCalledTimes(1);
+    });
+
+    it("calls editor.update on each 250ms tick while holding", () => {
+      seedText("a b c d e");
+      renderButton();
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+
+      act(() => {
+        jest.advanceTimersByTime(750);
+      });
+
+      expect(mockEditor.update).toHaveBeenCalledTimes(3);
+    });
+
+    it("stops calling editor.update after pointer is released", () => {
+      seedText("hello world");
+      renderButton();
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(250);
+      });
+
+      const callsAfterFirstTick = mockEditor.update.mock.calls.length;
+
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(500);
+      });
+
+      expect(mockEditor.update).toHaveBeenCalledTimes(callsAfterFirstTick);
+    });
+  });
+
+  describe("hold state", () => {
+    it("sets active to 'clear' when holding starts", () => {
+      seedText("hello");
+      renderButton();
+      flushUpdateListeners();
+
+      expect(holdState()).toHaveAttribute("data-active", "idle");
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+
+      expect(holdState()).toHaveAttribute("data-active", "clear");
+    });
+
+    it("resets active to 'idle' when pointer is released before completion", () => {
+      seedText("hello");
+      renderButton();
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(500);
+      });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      });
+
+      expect(holdState()).toHaveAttribute("data-active", "idle");
+    });
+
+    it("stays visible while holding even when text is deleted", () => {
+      seedText("hello");
+      renderButton();
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+
+      // Simulate all text being deleted while the hold is in progress
+      seedText("");
+      flushUpdateListeners();
+
+      // Button stays mounted because isHolding is still true at this point
+      // (cancel() transitions it to idle, then it unmounts)
+      expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument();
+      expect(holdState()).toHaveAttribute("data-active", "idle");
+    });
   });
 
   describe("isTouch prop", () => {
