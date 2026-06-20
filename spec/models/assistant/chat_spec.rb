@@ -256,4 +256,218 @@ RSpec.describe Assistant::Chat, type: :model do
       end
     end
   end
+
+  describe "#parent?" do
+    context "when the chat has no parent (root chat)" do
+      it "returns true" do
+        expect(chat.parent?).to be true
+      end
+    end
+
+    context "when the chat has a parent" do
+      let(:child_chat) { described_class.create!(ai_model: ai_model, account: account, parent: chat) }
+
+      it "returns false" do
+        expect(child_chat.parent?).to be false
+      end
+    end
+  end
+
+  describe "#idle_chat?" do
+    context "when there are no assistant messages" do
+      before { create_message(role: :user, content: "hello") }
+
+      it "returns true" do
+        expect(chat.idle_chat?).to be true
+      end
+    end
+
+    context "when the last assistant message is older than the since: threshold" do
+      before do
+        travel_to(25.hours.ago) { create_message(role: :assistant, content: "old reply") }
+      end
+
+      it "returns true" do
+        expect(chat.idle_chat?).to be true
+      end
+    end
+
+    context "when the last assistant message is newer than the since: threshold" do
+      before { create_message(role: :assistant, content: "recent reply") }
+
+      it "returns false" do
+        expect(chat.idle_chat?).to be false
+      end
+    end
+
+    context "when using the default 24-hour threshold" do
+      before do
+        travel_to(23.hours.ago) { create_message(role: :assistant, content: "recent-ish reply") }
+      end
+
+      it "returns false for a message within 24 hours" do
+        expect(chat.idle_chat?).to be false
+      end
+    end
+
+    context "with an explicit since: argument" do
+      before do
+        travel_to(2.hours.ago) { create_message(role: :assistant, content: "reply 2 hours ago") }
+      end
+
+      it "returns true when the message is older than the custom threshold" do
+        expect(chat.idle_chat?(since: 1.hour.ago)).to be true
+      end
+
+      it "returns false when the message is newer than the custom threshold" do
+        expect(chat.idle_chat?(since: 3.hours.ago)).to be false
+      end
+    end
+  end
+
+  describe "#all_messages" do
+    let(:child_chat) { described_class.create!(ai_model: ai_model, account: account, parent: chat) }
+    let(:unrelated_chat) { described_class.create!(ai_model: ai_model, account: account) }
+
+    before do
+      create_message(role: :user, content: "parent msg", chat_record: chat)
+      create_message(role: :assistant, content: "child msg", chat_record: child_chat)
+      create_message(role: :user, content: "unrelated msg", chat_record: unrelated_chat)
+    end
+
+    it "includes messages from the chat itself" do
+      contents = chat.all_messages.map(&:content)
+      expect(contents).to include("parent msg")
+    end
+
+    it "includes messages from child chats" do
+      contents = chat.all_messages.map(&:content)
+      expect(contents).to include("child msg")
+    end
+
+    it "excludes messages from unrelated chats" do
+      contents = chat.all_messages.map(&:content)
+      expect(contents).not_to include("unrelated msg")
+    end
+
+    it "returns messages in chronological order" do
+      timestamps = chat.all_messages.map(&:created_at)
+      expect(timestamps).to eq(timestamps.sort)
+    end
+  end
+
+  describe "after_commit :close_children_chats" do
+    let(:child_open) { described_class.create!(ai_model: ai_model, account: account, parent: chat) }
+    let(:child_already_closed) do
+      described_class.create!(ai_model: ai_model, account: account, parent: chat).tap(&:status_closed!)
+    end
+
+    context "when the parent chat transitions to closed" do
+      before do
+        child_open
+        child_already_closed
+      end
+
+      it "closes open children" do
+        expect { chat.status_closed! }
+          .to change { child_open.reload.status }.to("closed")
+      end
+
+      it "leaves already-closed children unchanged" do
+        chat.status_closed!
+        expect(child_already_closed.reload.status).to eq("closed")
+      end
+
+      it "does not close children when parent transitions to a non-closed status" do
+        chat.status_active!
+        expect(child_open.reload.status).to eq("open")
+      end
+    end
+  end
+
+  describe ".parent scope" do
+    let!(:root_chat) { described_class.create!(ai_model: ai_model, account: account) }
+    let!(:child_chat) { described_class.create!(ai_model: ai_model, account: account, parent: root_chat) }
+
+    it "returns chats with no parent" do
+      # `chat` is also a root chat (from top-level let)
+      expect(described_class.parent).to include(root_chat, chat)
+    end
+
+    it "excludes child chats" do
+      expect(described_class.parent).not_to include(child_chat)
+    end
+  end
+
+  describe ".with_responses scope" do
+    let!(:chat_with_assistant_msg) { described_class.create!(ai_model: ai_model, account: account) }
+    let!(:chat_without_assistant_msg) { described_class.create!(ai_model: ai_model, account: account) }
+
+    before do
+      create_message(role: :assistant, content: "I can help", chat_record: chat_with_assistant_msg)
+      create_message(role: :user, content: "hello", chat_record: chat_without_assistant_msg)
+    end
+
+    it "returns only chats that have at least one assistant message" do
+      expect(described_class.with_responses).to include(chat_with_assistant_msg)
+    end
+
+    it "excludes chats with no assistant messages" do
+      expect(described_class.with_responses).not_to include(chat_without_assistant_msg)
+    end
+  end
+
+  describe ".recent scope" do
+    let!(:older_chat) { described_class.create!(ai_model: ai_model, account: account) }
+    let!(:newer_chat) { described_class.create!(ai_model: ai_model, account: account) }
+
+    before do
+      older_chat.update_columns(updated_at: 2.days.ago)
+      newer_chat.update_columns(updated_at: 1.day.ago)
+    end
+
+    it "orders chats with the most recently updated first" do
+      result = described_class.recent.where(id: [older_chat.id, newer_chat.id])
+      expect(result.first).to eq(newer_chat)
+      expect(result.last).to eq(older_chat)
+    end
+  end
+
+  describe "#agent_instructions" do
+    context "when agent is blank" do
+      it "returns nil" do
+        chat.agent = nil
+        expect(chat.agent_instructions).to be_nil
+      end
+    end
+
+    context "when the agent class has a callable instructions proc" do
+      before { chat.agent = "Assistant::DeskAgent" }
+
+      it "calls the proc and returns the result string" do
+        result = chat.agent_instructions
+        expect(result).to be_a(String)
+        expect(result).to be_present
+      end
+    end
+
+    context "when the agent class has a non-callable instructions value" do
+      let(:stub_agent_class) do
+        Class.new do
+          def self.instructions
+            "Static instructions string"
+          end
+        end
+      end
+
+      before do
+        stub_const("Assistant::FakeStaticAgent", stub_agent_class)
+        chat.agent = "Assistant::FakeStaticAgent"
+      end
+
+      it "returns the string directly" do
+        expect(chat.agent_instructions).to eq("Static instructions string")
+      end
+    end
+  end
 end

@@ -29,6 +29,8 @@ module Assistant
     scope :parent, -> { where(parent: nil) }
     scope :with_responses, -> { joins(:messages).where(messages: {role: "assistant"}).distinct }
 
+    after_commit :close_children_chats, if: [:status_closed?]
+
     def agent_instructions
       return nil if agent.blank?
 
@@ -170,6 +172,10 @@ module Assistant
           #{transcript}
         PROMPT
       end
+    end
+
+    def close_children_chats
+      children.status_open.find_each(&:status_closed!)
     end
   end
 end
