@@ -12,12 +12,15 @@ module Assistant
         today_range     = Time.zone.now.beginning_of_day..Time.zone.now
         scope           = Commerce::Order.where(created_at: today_range)
         completed_scope = scope.where(status: Commerce::Order.statuses[:completed])
+        revenue_cents   = completed_scope.sum(:total_cents)
+        currency        = org_currency
 
         {
           count: scope.count,
           completed: completed_scope.count,
-          revenue_cents: completed_scope.sum(:total_cents),
-          currency: org_currency,
+          revenue_cents: revenue_cents,
+          revenue: Money.new(revenue_cents, currency).format,
+          currency: currency,
           recorded_at: Time.current.iso8601
         }
       end

@@ -45,5 +45,18 @@ RSpec.describe Assistant::Tools::OrdersSummaryToday do
       expect(result[:count]).to eq(0)
       expect(result[:revenue_cents]).to eq(0)
     end
+
+    it "returns a money-formatted revenue string matching the currency" do
+      create(:commerce_order).update_columns(status: "completed", total_cents: 125_00)
+
+      result = described_class.new.execute
+      expect(result[:revenue]).to eq(Money.new(125_00, result[:currency]).format)
+      expect(result[:revenue]).to include("125")
+    end
+
+    it "formats zero revenue when there are no completed orders" do
+      result = described_class.new.execute
+      expect(result[:revenue]).to eq(Money.new(0, result[:currency]).format)
+    end
   end
 end
