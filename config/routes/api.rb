@@ -20,7 +20,7 @@ namespace :api do
     collection { get :summary }
   end
 
-  resources :sessions, only: [] do
+  resources :sessions, only: [:update] do
     collection { get :summary }
   end
 

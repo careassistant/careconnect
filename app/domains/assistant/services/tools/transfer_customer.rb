@@ -13,16 +13,21 @@ module Assistant
         type: :string,
         required: true,
         desc: "New provider code (e.g. P9N1Q), or \"generic\" to move to the any-provider line"
+      param :session_code,
+        type: :string,
+        required: false,
+        desc: "Queue session code (e.g. Qabc123). Disambiguates when the customer " \
+              "is in more than one queue; omit to transfer the oldest entry."
 
       def self.read?    = false
       def self.write?   = true
       def self.trusted? = true
 
-      def execute(customer_code:, provider_code:)
+      def execute(customer_code:, provider_code:, session_code: nil)
         customer = find_customer_code(customer_code)
         return {error: "not_found"} unless customer
 
-        event = upcoming_event_for(customer)
+        event = upcoming_event_for(customer, session_code)
         return {error: "not_queued", customer_code: customer_code} unless event
 
         new_owner = resolve_owner(provider_code)
@@ -50,8 +55,14 @@ module Assistant
 
       private
 
-      def upcoming_event_for(customer)
-        Calendar::Event.status_upcoming.where(customer: customer).order(:starts_at).first
+      def upcoming_event_for(customer, session_code = nil)
+        scope = Calendar::Event.status_upcoming.where(customer: customer)
+        return scope.order(:starts_at).first if session_code.blank?
+
+        event = Calendar::Event.find_by_hashid(session_code)
+        return nil unless event&.status_upcoming? && event.customer == customer
+
+        event
       end
 
       def resolve_owner(provider_code)

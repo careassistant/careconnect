@@ -5,7 +5,15 @@ import { QueueList } from "./QueueList";
 import { CheckinCard } from "@/features/Chat/Cashier/CheckinCard";
 
 export function QueuePanel() {
-  const { account, cashier, currency, perform, orders, customers } = useCareApp();
+  const {
+    account,
+    cashier,
+    currency,
+    perform,
+    customers,
+    services,
+    updateSession,
+  } = useCareApp();
 
   const bookings = useMemo(
     () =>
@@ -29,11 +37,13 @@ export function QueuePanel() {
       title="Queue"
       count={bookings.size > 0 ? bookings.size : undefined}
     >
-      {showCheckin && (
-        <CheckinCard currency={currency} onCheckin={onCheckin} />
-      )}
+      {showCheckin && <CheckinCard currency={currency} onCheckin={onCheckin} />}
       {!showCheckin && (
-        <QueueList bookings={bookings} />
+        <QueueList
+          bookings={bookings}
+          services={services}
+          updateSession={updateSession}
+        />
       )}
     </PanelShell>
   );
