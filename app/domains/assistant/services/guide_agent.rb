@@ -60,10 +60,9 @@ module Assistant
 
         After the bullets, append a concerns block (omit entirely if nothing to
         flag), raising a concern for each condition listed under "Report
-        concerns" in the Knowledge section below. Format each concern with
-        GitHub alert notation, one block per concern:
-          > [!WARNING]
-          > Carl (CAAA1) has been waiting 32 min — no provider assigned.
+        concerns" in the Knowledge section below.
+
+        #{MarkdownAlerts::INSTRUCTIONS}
 
         For a SCOPED question (e.g. "how many walk-ins?"), call only the single
         relevant tool and answer as one markdown bullet (e.g.

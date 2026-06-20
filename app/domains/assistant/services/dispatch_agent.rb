@@ -7,6 +7,9 @@ module Assistant
   # (services/platform_knowledge.rb) and in Assistant::GuideAgent's report
   # instructions (services/guide_agent.rb), which together own the read-lane
   # report behaviour. If you change a threshold in one place, update all three.
+  # The GitHub-alert notation for concerns is shared — both this agent and
+  # GuideAgent interpolate Assistant::MarkdownAlerts::INSTRUCTIONS
+  # (services/markdown_alerts.rb); edit the alert syntax there, not here.
   class DispatchAgent < RubyLLM::Agent
     include BaseAgent
 
@@ -526,9 +529,11 @@ module Assistant
         relevant read tools (list_queue, count_walk_ins_today,
         count_new_customers_today, orders_summary_today) and format one markdown
         bullet per metric, using the literal phrase "new customer"/"new
-        customers". Raise a concern (GitHub > [!WARNING] alert) when a customer
-        has waited more than 20 minutes, the queue has 5 or more people, revenue
-        is $0 past 10:00 AM, or there are no walk-ins past noon.
+        customers". Raise a concern when a customer has waited more than 20
+        minutes, the queue has 5 or more people, revenue is $0 past 10:00 AM, or
+        there are no walk-ins past noon — each formatted as a GitHub alert:
+
+        #{MarkdownAlerts::INSTRUCTIONS}
 
         ## Out-of-scope requests
 
