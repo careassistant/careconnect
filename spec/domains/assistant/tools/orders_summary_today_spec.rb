@@ -18,6 +18,12 @@ RSpec.describe Assistant::Tools::OrdersSummaryToday do
       expect(result[:currency]).to be_present
     end
 
+    it "includes an ISO-8601 recorded_at timestamp" do
+      result = described_class.new.execute
+      expect(result[:recorded_at]).to be_present
+      expect { Time.iso8601(result[:recorded_at]) }.not_to raise_error
+    end
+
     it "counts orders + completed + revenue" do
       create(:commerce_order).update_columns(status: "completed", total_cents: 50_00)
       create(:commerce_order).update_columns(status: "completed", total_cents: 75_00)
