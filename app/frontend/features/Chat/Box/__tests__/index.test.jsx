@@ -686,7 +686,7 @@ describe("ChatBox", () => {
         const autocomplete = getAutocomplete();
         expect(autocomplete).toBeInTheDocument();
         expect(autocomplete).toHaveTextContent("haircut");
-        expect(screen.getByText("1/6")).toBeInTheDocument();
+        expect(screen.getByText("1/3")).toBeInTheDocument();
       });
 
       it("inserts customer value and next literal on confirm", () => {
@@ -741,7 +741,7 @@ describe("ChatBox", () => {
 
         // "h" prefix matches "haircut" and "hair color"
         expect(getAutocomplete()).toHaveTextContent("aircut");
-        expect(screen.getByText("1/4")).toBeInTheDocument();
+        expect(screen.getByText("1/2")).toBeInTheDocument();
       });
 
       it("shows full template label when only queue templates exist and Tab is pressed", () => {
