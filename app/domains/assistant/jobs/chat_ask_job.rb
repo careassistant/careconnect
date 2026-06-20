@@ -15,7 +15,7 @@ module Assistant
       Current.organization = organization
 
       organization.switch do
-        chat    = Chat.status_open.find_or_create_by!(account: account)
+        chat    = resolve_chat(account: account)
         message = extract_message(data)
 
         set_sentry_context(chat, message)
@@ -41,6 +41,15 @@ module Assistant
       return data[:message] || data["message"] if data.is_a?(Hash)
 
       data.to_s
+    end
+
+    def resolve_chat(account:)
+      record = Chat.status_open.find_or_create_by!(account: account)
+      if record.idle_chat?(since: 12.hours.ago)
+        record.status_closed!
+        record = Chat.create!(account: account)
+      end
+      record
     end
   end
 end

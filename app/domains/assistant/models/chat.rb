@@ -29,6 +29,8 @@ module Assistant
     scope :parent, -> { where(parent: nil) }
     scope :with_responses, -> { joins(:messages).where(messages: {role: "assistant"}).distinct }
 
+    after_commit :close_children_chats, if: [:status_closed?]
+
     def agent_instructions
       return nil if agent.blank?
 
@@ -55,7 +57,7 @@ module Assistant
     def all_messages_and_tool_calls
 
       all_messages.map do |m|
-        # content = [m.content, m.content_raw].compact.first
+        content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content)
         # begin
         #   json = JSON.parse(content)
         #   content = [json['status'], json['message']].join('> ')
@@ -68,7 +70,7 @@ module Assistant
           m.chat.parent? ? nil : :SUBAGENT,
           m.chat.agent,
           m.role.to_sym,
-          m.send(:extract_content), # content,
+          content,
           m.tool_calls
            .map { |t| ['tool_call', t.name, t.arguments] }
         ].flatten.select(&:present?)
@@ -170,6 +172,10 @@ module Assistant
           #{transcript}
         PROMPT
       end
+    end
+
+    def close_children_chats
+      children.status_open.find_each(&:status_closed!)
     end
   end
 end

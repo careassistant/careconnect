@@ -4,9 +4,9 @@ require "rails_helper"
 
 RSpec.describe Assistant::CategoryClassifier do
   describe "CATEGORIES" do
-    it "contains the seven category symbols" do
+    it "contains the eight category symbols" do
       expect(described_class::CATEGORIES).to contain_exactly(
-        :customer_ops, :session_ops, :report, :attendance_ops, :multi, :meta, :out_of_scope
+        :customer_ops, :session_ops, :report, :lookup, :attendance_ops, :multi, :meta, :out_of_scope
       )
     end
   end
@@ -17,7 +17,7 @@ RSpec.describe Assistant::CategoryClassifier do
   describe ".classify — centroid-first routing (primary path)" do
     context "when CentroidClassifier is confident" do
       {
-        "find Bob" => :customer_ops,
+        "find Bob" => :lookup,
         "walk-in John with Alice" => :session_ops,
         "queue Carl" => :session_ops,
         "how's today going" => :report,
@@ -56,11 +56,13 @@ RSpec.describe Assistant::CategoryClassifier, :mistral do
     cases = {
       "add John Smith" => :customer_ops,
       "update Alice's phone" => :customer_ops,
-      "find Bob" => :customer_ops,
       "walk-in John with Alice" => :session_ops,
       "queue Carl" => :session_ops,
-      "who's waiting?" => :session_ops,
       "finish session S-ABC" => :session_ops,
+      "find Bob" => :lookup,
+      "who's waiting?" => :lookup,
+      "is Alice free?" => :lookup,
+      "what's Bob's phone?" => :lookup,
       "report" => :report,
       "status update" => :report,
       "how's today going" => :report,
@@ -86,6 +88,21 @@ RSpec.describe Assistant::CategoryClassifier, :mistral do
     it "defaults to :out_of_scope when ruby_llm raises" do
       allow(RubyLLM).to receive(:chat).and_raise(StandardError, "boom")
       expect(described_class.classify("anything")).to eq(:out_of_scope)
+    end
+
+    {
+      "what are the types of customer?" => :meta,
+      "how do I start a session?" => :meta,
+      "when is a concern raised?" => :meta,
+      "start a session for John with Alice" => :session_ops
+    }.each do |message, expected|
+      it "classifies #{message.inspect} as :#{expected}",
+        vcr: {
+          cassette_name: "assistant/category_classifier/#{expected}_#{message.parameterize}",
+          match_requests_on: %i[method uri]
+        } do
+        expect(described_class.classify(message)).to eq(expected)
+      end
     end
   end
 end

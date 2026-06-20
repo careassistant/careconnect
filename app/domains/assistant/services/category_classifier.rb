@@ -2,33 +2,55 @@
 
 module Assistant
   class CategoryClassifier
-    CATEGORIES = %i[customer_ops session_ops report attendance_ops multi meta out_of_scope].freeze
+    CATEGORIES = %i[customer_ops session_ops report lookup attendance_ops multi meta out_of_scope].freeze
 
     SYSTEM_PROMPT = <<~PROMPT
       Classify the user's request into ONE category:
 
-      - customer_ops:  Create / update / find customers.
-                       Examples: "add John", "update Alice's phone", "find Bob"
+      - customer_ops:  Create or update customers.
+                       Examples: "add John", "update Alice's phone"
       - session_ops:   Walk-in sessions, queue, providers, services, finishing,
                        adding items/products to in-progress orders.
                        Examples: "walk-in John with Alice", "finish S-ABC",
-                                 "queue Carl", "who's waiting?",
-                                 "add hair gel x2 to order O-ABC"
+                                 "queue Carl", "add hair gel x2 to order O-ABC"
       - report:        Operational status, summary, "how's today going", stats,
                        daily report, dashboard. Read-only — never writes.
                        Examples: "report", "status update", "how's today going",
                                  "give me today's stats", "summary"
+      - lookup:        Read-only questions about the CURRENT STATE of ONE
+                       specific entity — a customer, provider, service, product,
+                       session, or the queue. No aggregation, no writes.
+                       Examples: "find Bob", "look up customer John",
+                                 "is Alice free?", "what's Bob's phone?",
+                                 "who's in the queue?", "who's waiting?"
       - attendance_ops: Mark a provider's attendance for a day — late/tardy, or
                         unavailable (absent / sick / emergency leave).
                         Examples: "mark Jane late today", "Pedro came in late",
                                   "mark Jane absent today", "Pedro is sick",
                                   "Maria on emergency leave"
-      - multi:         Spans both customer_ops AND session_ops AND/OR report.
+      - multi:         Spans two or more of customer_ops, session_ops, lookup,
+                       or report.
                        Examples: "add John and queue him",
                                  "create Bob and give me today's stats"
-      - meta:          Questions about the assistant itself — capabilities, help,
-                       what it can do, how it works.
-                       Examples: "what can you do?", "help", "what are your capabilities?"
+      - meta:          Questions that ask you to EXPLAIN the platform or how to
+                       use it, rather than to perform an action. Covers
+                       capabilities/help, domain concepts (customer types,
+                       patronage, queue, sessions, orders, codes), how-to
+                       guidance, and business rules / policy.
+                       Examples: "what can you do?", "help",
+                                 "what are the types of customer?",
+                                 "what does patronage mean?", "walk-in vs regular?",
+                                 "how do I start a session?",
+                                 "how do I mark a provider late?",
+                                 "when is a concern raised?"
+                       Disambiguation: a request that SEEKS AN EXPLANATION (no
+                       specific entity to act on) is meta; a request to DO
+                       something is an ops category.
+                         "how do I start a session?" -> meta
+                         "start a session for John with Alice" -> session_ops
+                         "what are the types of customer?" -> meta
+                         "find customer Bob" -> lookup
+                         "update Bob's phone" -> customer_ops
       - out_of_scope:  Delete, payment capture, export, refund, anything else.
 
       Return ONLY the category via structured output.

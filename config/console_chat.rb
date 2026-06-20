@@ -39,3 +39,25 @@ def close_all_open_chat
   Assistant::Chat.status_open.map(&:status_closed!)
   reset_chat
 end
+
+def today_messages
+  Current.account
+    .messages
+    .parent_chat
+    .assistant_user_conversations
+    .exclude_statuses(%w[ephemeral failure])
+    .created(Time.current.beginning_of_day..)
+    .limit(100)
+    .chronological.map do |m|
+      content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content)
+      [
+        m.id,
+        m.chat.parent? ? nil : :SUBAGENT,
+        m.chat.agent,
+        m.role.to_sym,
+        content,
+        m.tool_calls
+         .map { |t| ['tool_call', t.name, t.arguments] }
+      ].flatten.select(&:present?)
+    end
+end

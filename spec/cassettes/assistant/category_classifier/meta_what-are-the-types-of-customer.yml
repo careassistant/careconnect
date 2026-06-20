@@ -1,0 +1,123 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user''s request into ONE category:\n\n- customer_ops:  Create or update
+        customers.\n                 Examples: \"add John\", \"update Alice''s phone\"\n-
+        session_ops:   Walk-in sessions, queue, providers, services, finishing,\n                 adding
+        items/products to in-progress orders.\n                 Examples: \"walk-in
+        John with Alice\", \"finish S-ABC\",\n                           \"queue Carl\",
+        \"add hair gel x2 to order O-ABC\"\n- report:        Operational status, summary,
+        \"how''s today going\", stats,\n                 daily report, dashboard.
+        Read-only — never writes.\n                 Examples: \"report\", \"status
+        update\", \"how''s today going\",\n                           \"give me today''s
+        stats\", \"summary\"\n- lookup:        Read-only questions about the CURRENT
+        STATE of ONE\n                 specific entity — a customer, provider, service,
+        product,\n                 session, or the queue. No aggregation, no writes.\n                 Examples:
+        \"find Bob\", \"look up customer John\",\n                           \"is
+        Alice free?\", \"what''s Bob''s phone?\",\n                           \"who''s
+        in the queue?\", \"who''s waiting?\"\n- attendance_ops: Mark a provider''s
+        attendance for a day — late/tardy, or\n                  unavailable (absent
+        / sick / emergency leave).\n                  Examples: \"mark Jane late today\",
+        \"Pedro came in late\",\n                            \"mark Jane absent today\",
+        \"Pedro is sick\",\n                            \"Maria on emergency leave\"\n-
+        multi:         Spans two or more of customer_ops, session_ops, lookup,\n                 or
+        report.\n                 Examples: \"add John and queue him\",\n                           \"create
+        Bob and give me today''s stats\"\n- meta:          Questions that ask you
+        to EXPLAIN the platform or how to\n                 use it, rather than to
+        perform an action. Covers\n                 capabilities/help, domain concepts
+        (customer types,\n                 patronage, queue, sessions, orders, codes),
+        how-to\n                 guidance, and business rules / policy.\n                 Examples:
+        \"what can you do?\", \"help\",\n                           \"what are the
+        types of customer?\",\n                           \"what does patronage mean?\",
+        \"walk-in vs regular?\",\n                           \"how do I start a session?\",\n                           \"how
+        do I mark a provider late?\",\n                           \"when is a concern
+        raised?\"\n                 Disambiguation: a request that SEEKS AN EXPLANATION
+        (no\n                 specific entity to act on) is meta; a request to DO\n                 something
+        is an ops category.\n                   \"how do I start a session?\" -> meta\n                   \"start
+        a session for John with Alice\" -> session_ops\n                   \"what
+        are the types of customer?\" -> meta\n                   \"find customer Bob\"
+        -> lookup\n                   \"update Bob''s phone\" -> customer_ops\n- out_of_scope:  Delete,
+        payment capture, export, refund, anything else.\n\nReturn ONLY the category
+        via structured output.\n"},{"role":"user","content":"what are the types of
+        customer?"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","report","lookup","attendance_ops","multi","meta","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Fri, 19 Jun 2026 23:19:24 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019ee22e-955a-7d97-85ac-d666241efe60'
+      X-Kong-Request-Id:
+      - '019ee22e-955a-7d97-85ac-d666241efe60'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '90672'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '46'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '80'
+      X-Envoy-Upstream-Service-Time:
+      - '305'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '307'
+      X-Kong-Proxy-Latency:
+      - '16'
+      Set-Cookie:
+      - __cf_bm=iZMa4FVUqEoZKtTzjyUK80TkU7URAOqFFzouXWPABB0-1781911164.0360458-1.0.1.1-HdEQYngF9xxcgLERgTwvG014SbxXKVPR4Dl1Qp03RHlZKQdYRAngw9ynsS6rrw9ODbJNz6nkwOF6RC2JJrSIIaolblMiZBZ8WFCb14y3ueSAZEk.sNhMmL4CmlFHq7D6;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 19
+        Jun 2026 23:49:24 GMT
+      - _cfuvid=bAVtBFqnqaafw79DMExlxZjQLI9NZGr4lLwbfRxaDC0-1781911164.0360458-1.0.1.1-qFrAemoedw0O5a0kKrZg1GdOmFn_5F4zHC.JpaWM.hk;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a0e642273fa6846f-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"1fd8bdc467904ed093a9ae0829e0a943","created":1781911164,"model":"mistral-small-latest","usage":{"prompt_tokens":603,"total_tokens":610,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":564}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+        \"meta\"}"}}]}'
+  recorded_at: Fri, 19 Jun 2026 23:19:24 GMT
+recorded_with: VCR 6.3.1

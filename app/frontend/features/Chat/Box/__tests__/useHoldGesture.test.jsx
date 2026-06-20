@@ -43,7 +43,7 @@ describe("useHoldGesture", () => {
       result.current.handlers.onPointerDown({ preventDefault: jest.fn() });
     });
     act(() => {
-      jest.advanceTimersByTime(500);
+      jest.advanceTimersByTime(650); // 150ms startDelay + 500ms elapsed → p ≈ 0.5
       fireRAF();
     });
 
@@ -63,7 +63,7 @@ describe("useHoldGesture", () => {
       result.current.handlers.onPointerDown({ preventDefault: jest.fn() });
     });
     act(() => {
-      jest.advanceTimersByTime(1001);
+      jest.advanceTimersByTime(1151); // 150ms startDelay + 1001ms duration
       fireRAF();
     });
 
@@ -134,6 +134,31 @@ describe("useHoldGesture", () => {
 
     expect(onComplete).not.toHaveBeenCalled();
     expect(result.current.progress).toBe(0);
+  });
+
+  it("exposes cancel() which stops the RAF loop and resets to idle mid-hold", () => {
+    const onComplete = jest.fn();
+    const { result } = renderHook(() =>
+      useHoldGesture({ duration: 1000, onComplete }),
+    );
+
+    act(() => {
+      result.current.handlers.onPointerDown({ preventDefault: jest.fn() });
+    });
+    act(() => {
+      jest.advanceTimersByTime(400);
+      fireRAF();
+    });
+
+    expect(result.current.action).toBe("holding");
+
+    act(() => {
+      result.current.cancel();
+    });
+
+    expect(result.current.progress).toBe(0);
+    expect(result.current.action).toBe("idle");
+    expect(onComplete).not.toHaveBeenCalled();
   });
 
   it("disabled=true is a no-op on pointer down", () => {

@@ -208,13 +208,22 @@ export function useTemplateMatches(rawText, simpleSuggestions, templates) {
     // so the dropdown acts as a command palette. value is set to the first
     // segment's text so accepting a template starts the user at the beginning
     // of the literal prefix rather than inserting the entire template at once.
+    const dedup = (arr) => {
+      const seen = new Set();
+      return arr.filter((r) => {
+        if (seen.has(r.label)) return false;
+        seen.add(r.label);
+        return true;
+      });
+    };
+
     if (!input) {
       const templateLabels = templates.map((t) => ({
         label: buildDisplaySuffix(t.segments, 0),
         value: t.segments[0].text,
         slots: buildDisplaySuffix(t.segments, 0).split(/(\[[^\]]+\])/),
       }));
-      return [...simpleSuggestions, ...templateLabels];
+      return dedup([...simpleSuggestions, ...templateLabels]);
     }
 
     const results = [];
@@ -246,6 +255,6 @@ export function useTemplateMatches(rawText, simpleSuggestions, templates) {
       }
     }
 
-    return results;
+    return dedup(results);
   }, [rawText, simpleSuggestions, templates]);
 }

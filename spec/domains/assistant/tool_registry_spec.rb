@@ -68,25 +68,32 @@ RSpec.describe Assistant::ToolRegistry do
       end
     end
 
-    context "category :report" do
-      it "returns 4 read tools regardless of gate (read-only category)" do
-        [:closed, :open].each do |gate|
-          tools = described_class.for(category: :report, gate: gate)
-          expect(tools).to contain_exactly(
-            Assistant::Tools::ListQueue,
-            Assistant::Tools::CountWalkInsToday,
-            Assistant::Tools::CountNewCustomersToday,
-            Assistant::Tools::OrdersSummaryToday
-          )
-        end
-      end
-    end
-
     context "category :out_of_scope" do
       it "returns an empty list regardless of gate" do
         expect(described_class.for(category: :out_of_scope, gate: :open)).to eq([])
         expect(described_class.for(category: :out_of_scope, gate: :closed)).to eq([])
       end
+    end
+  end
+
+  describe ".read_tools" do
+    it "returns exactly the tool classes whose read? is true" do
+      expect(described_class.read_tools).to contain_exactly(
+        Assistant::Tools::FindCustomer,
+        Assistant::Tools::FindProvider,
+        Assistant::Tools::FindService,
+        Assistant::Tools::FindProduct,
+        Assistant::Tools::FindActiveSession,
+        Assistant::Tools::ListQueue,
+        Assistant::Tools::ListAvailableProviders,
+        Assistant::Tools::CountWalkInsToday,
+        Assistant::Tools::CountNewCustomersToday,
+        Assistant::Tools::OrdersSummaryToday
+      )
+    end
+
+    it "returns only read tools (no write/auto tools)" do
+      expect(described_class.read_tools).to all(satisfy(&:read?))
     end
   end
 

@@ -16,6 +16,12 @@ RSpec.describe Assistant::Tools::ListQueue do
         expect(result[:queue]).to eq([])
         expect(result[:total_waiting]).to eq(0)
       end
+
+      it "includes an ISO-8601 recorded_at timestamp" do
+        result = described_class.new.execute
+        expect(result[:recorded_at]).to be_present
+        expect { Time.iso8601(result[:recorded_at]) }.not_to raise_error
+      end
     end
 
     context "with queued customers" do

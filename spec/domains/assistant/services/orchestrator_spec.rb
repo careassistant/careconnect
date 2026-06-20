@@ -100,4 +100,49 @@ RSpec.describe Assistant::Orchestrator do
       expect(result).to include(queue_class)
     end
   end
+
+  describe "read-lane failure fallback" do
+    let(:chat) { create(:assistant_chat) }
+
+    it "replies with DeskAgent::READ_FAILURE_REPLY when a desk read raises" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:report)
+      desk = instance_double(Assistant::DeskAgent)
+      allow(Assistant::DeskAgent).to receive(:create_agent!).and_return(desk)
+      allow(desk).to receive(:ask).and_raise(StandardError, "boom")
+
+      described_class.new(chat: chat).call(message: "how's today going?")
+
+      last = chat.messages.by(:assistant).last
+      expect(JSON.parse(last.content)["message"]).to eq(Assistant::DeskAgent::READ_FAILURE_REPLY)
+    end
+  end
+
+  describe "#route_dispatch — unfulfilled" do
+    let(:chat) { create(:assistant_chat) }
+    let(:orchestrator) { described_class.new(chat: chat) }
+
+    let(:parsed) do
+      Assistant::ParsedDispatchResponse.from_content(
+        {
+          "status" => "unfulfilled",
+          "confirmation_message" => "I can't list customer types, but patronage shows regular vs walk-in."
+        }.to_json
+      )
+    end
+
+    it "surfaces the dispatch's confirmation_message instead of PARSE_FAILURE_REPLY" do
+      orchestrator.send(
+        :route_dispatch,
+        category: :customer_ops,
+        gate: :closed,
+        prior_status: nil,
+        parsed: parsed,
+        chat_dispatch: nil
+      )
+
+      msg = chat.reload.messages.where(role: "assistant").last
+      expect(msg.resolve_text).to eq("I can't list customer types, but patronage shows regular vs walk-in.")
+      expect(msg.resolve_text).not_to eq(described_class::PARSE_FAILURE_REPLY)
+    end
+  end
 end

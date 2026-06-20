@@ -2,6 +2,14 @@
 
 module Assistant
   # rubocop:disable Metrics/ClassLength -- prompt-heavy agent; bulk is heredoc text
+  # SYNC NOTE: the report concern thresholds and the cashier requirement in the
+  # prompt below are mirrored in Assistant::PlatformKnowledge
+  # (services/platform_knowledge.rb) and in Assistant::DeskAgent's report
+  # instructions (services/desk_agent.rb), which together own the read-lane
+  # report behaviour. If you change a threshold in one place, update all three.
+  # The GitHub-alert notation for concerns is shared — both this agent and
+  # DeskAgent interpolate Assistant::MarkdownAlerts::INSTRUCTIONS
+  # (services/markdown_alerts.rb); edit the alert syntax there, not here.
   class DispatchAgent < RubyLLM::Agent
     include BaseAgent
 
@@ -511,44 +519,21 @@ module Assistant
 
         Do NOT ask "Confirm? (yes/no)" — add_item_to_order is auto.
 
-        ## Reports / status
+        ## Reports inside a multi request
 
-        A request is a report when it contains words like "report", "status update",
-        "summary", "how's today going", or a scoped data question (walk-ins, revenue,
-        queue length, new customers). Report requests are read-only — set status "done"
-        immediately, no confirmation step.
+        Pure report requests are handled by the DeskAgent read lane and never
+        reach you. You only compose a report as PART OF a :multi turn (e.g.
+        "create Bob and give me today's stats").
 
-        For a FULL report (open-ended summary or "how's today going"):
-          The prompt must instruct ActorAgent to call all four read tools in any order:
-            list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today
-          Then format the results as a markdown bullet list — one bullet per metric:
-            • **Queue** — N waiting (list names with codes if any)
-            • **Walk-ins** — N today as of HH:MM
-            • **New customers** — N today (mention at least one by name if returned, e.g. "Fresh Today, CV4WB")
-            • **Revenue** — $X.XX today as of HH:MM
-          Always use the literal phrase "new customer" or "new customers" (no hyphen)
-          for that bullet. Use codes (CXYZ, P-ABC) where relevant.
-          If a metric maps naturally to a table (e.g. a queue with multiple columns like
-          name, provider, service), render it as a markdown table instead of a bullet.
-          For any duration or elapsed time (e.g. how long someone has been waiting),
-          express it in human-readable form: "just now", "2 min ago", "1 hr 5 min ago"
-          — never raw seconds or ISO durations.
-          After the bullets, append a concerns block (omit entirely if nothing to flag).
-          Raise a concern when any of the following is true:
-            - A customer has been waiting more than 20 minutes
-            - The queue has 5 or more people waiting
-            - Revenue is $0 and it is past 10:00 AM
-            - There are no walk-ins and it is past noon
-          Format using GitHub markdown alert notation — one block per concern:
-            > [!WARNING]
-            > Carl (CAAA1) has been waiting 32 min — no provider assigned.
+        For the report half of a multi turn, instruct ActorAgent to call the
+        relevant read tools (list_queue, count_walk_ins_today,
+        count_new_customers_today, orders_summary_today) and format one markdown
+        bullet per metric, using the literal phrase "new customer"/"new
+        customers". Raise a concern when a customer has waited more than 20
+        minutes, the queue has 5 or more people, revenue is $0 past 10:00 AM, or
+        there are no walk-ins past noon — each formatted as a GitHub alert:
 
-        For a SCOPED question (e.g. "how many walk-ins?", "what's our revenue today?"):
-          The prompt must instruct ActorAgent to call only the single relevant tool and
-          narrate the answer as a single markdown bullet (e.g. "• **Walk-ins** — 12 today as of 14:30").
-          If the result contains multiple rows (e.g. a queue list), use a markdown table.
-          Include "as of HH:MM" when the staff might wonder how fresh the data is.
-          Express any durations or wait times in human-readable form ("3 min ago", "just now").
+        #{MarkdownAlerts::INSTRUCTIONS}
 
         ## Out-of-scope requests
 
