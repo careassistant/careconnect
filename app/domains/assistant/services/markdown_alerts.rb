@@ -2,7 +2,7 @@
 
 module Assistant
   # Single source of truth for the GitHub-alert markdown notation shared by the
-  # read lane (GuideAgent) and the :multi report half (DispatchAgent). Both
+  # read lane (DeskAgent) and the :multi report half (DispatchAgent). Both
   # agents interpolate INSTRUCTIONS so the alert syntax and severity mapping
   # stay identical. Data only — no behaviour.
   module MarkdownAlerts

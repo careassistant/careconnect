@@ -2,12 +2,12 @@
 
 require "rails_helper"
 
-RSpec.describe Assistant::GuideAgent, :mistral do
+RSpec.describe Assistant::DeskAgent, :mistral do
   let(:chat) { create(:assistant_chat) }
 
   it "answers a domain-concept question from the knowledge doc",
     vcr: {
-      cassette_name: "assistant/guide_agent/customer_types",
+      cassette_name: "assistant/desk_agent/customer_types",
       match_requests_on: %i[method uri]
     } do
     guide = described_class.create_agent!(parent: chat)
@@ -36,7 +36,7 @@ RSpec.describe Assistant::GuideAgent, :mistral do
 
   it "answers a live lookup by calling a read tool",
     vcr: {
-      cassette_name: "assistant/guide_agent/lookup_provider_free",
+      cassette_name: "assistant/desk_agent/lookup_provider_free",
       match_requests_on: %i[method uri]
     } do
     create(:provider_profile, name: "Alice Cruz")
@@ -49,7 +49,7 @@ RSpec.describe Assistant::GuideAgent, :mistral do
 
   it "answers a scoped stat with a single tool",
     vcr: {
-      cassette_name: "assistant/guide_agent/scoped_walk_ins",
+      cassette_name: "assistant/desk_agent/scoped_walk_ins",
       match_requests_on: %i[method uri]
     } do
     guide = described_class.create_agent!(parent: chat)
@@ -61,7 +61,7 @@ RSpec.describe Assistant::GuideAgent, :mistral do
 
   it "composes a full report from the read tools",
     vcr: {
-      cassette_name: "assistant/guide_agent/full_report",
+      cassette_name: "assistant/desk_agent/full_report",
       match_requests_on: %i[method uri]
     } do
     guide = described_class.create_agent!(parent: chat)

@@ -2,10 +2,10 @@
 
 module Assistant
   # Single source of truth for staff-facing platform knowledge that the
-  # GuideAgent answers from. Data only — no behaviour.
+  # DeskAgent answers from. Data only — no behaviour.
   #
   # SYNC NOTE: the business-rule numbers below (report concern thresholds,
-  # cashier requirement) are the canonical copy for the GuideAgent read lane,
+  # cashier requirement) are the canonical copy for the DeskAgent read lane,
   # which reads them from CONTENT. They are also mirrored in the DispatchAgent
   # prompt (services/dispatch_agent.rb — "## Reports inside a multi request"
   # and "## Cashier requirement"). If you change a threshold here, update the

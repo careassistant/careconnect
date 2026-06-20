@@ -76,11 +76,11 @@ module Assistant
       end
 
       # The read lane (:meta knowledge, :lookup live entity reads, :report
-      # stats) is answered by GuideAgent in a single call. These are
+      # stats) is answered by DeskAgent in a single call. These are
       # conversational asides — they intentionally do NOT close an open write
       # dispatch, so staff can ask "how's today going?" mid-flow and resume.
       # Contrast with :out_of_scope, which terminates the dispatch entirely.
-      return run_guide(message: message) if %i[meta lookup report].include?(category)
+      return run_desk(message: message) if %i[meta lookup report].include?(category)
 
       confirm_gate  = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
@@ -219,24 +219,24 @@ module Assistant
     end
     # rubocop:enable Metrics/MethodLength
 
-    def run_guide(message:)
-      answer = resolve_guide_chat.ask(message).content
+    def run_desk(message:)
+      answer = resolve_desk_chat.ask(message).content
       chat.add_message(
         role: :assistant,
         content: {status: :done, message: answer}.to_json
       )
     rescue => e
-      log_error("Guide failure", e)
+      log_error("Desk failure", e)
       Sentry.capture_exception(e)
       chat.add_message(
         role: :assistant,
-        content: {status: :done, message: PromptBuilder::META_REPLY}.to_json
+        content: {status: :done, message: DeskAgent::READ_FAILURE_REPLY}.to_json
       )
     end
 
-    def resolve_guide_chat
-      id = chat.children.status_open.where(agent: GuideAgent.name).ids.first
-      id.present? ? GuideAgent.find(id) : GuideAgent.create_agent!(parent: chat)
+    def resolve_desk_chat
+      id = chat.children.status_open.where(agent: DeskAgent.name).ids.first
+      id.present? ? DeskAgent.find(id) : DeskAgent.create_agent!(parent: chat)
     end
 
     # Skip the classifier on bare affirmatives or numbered option picks when a

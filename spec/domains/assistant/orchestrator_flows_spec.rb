@@ -607,7 +607,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   end
 
   describe "Meta classification" do
-    it "answers via GuideAgent and stores a :done reply" do
+    it "answers via DeskAgent and stores a :done reply" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:meta)
       fake_reply = instance_double("RubyLLM::Message", content: "Customers are **regular** or **walk-in**.")
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_reply)
@@ -619,19 +619,19 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       expect(msg.resolve_text).to match(/walk-in/i)
     end
 
-    it "creates a reusable open GuideAgent child chat" do
+    it "creates a reusable open DeskAgent child chat" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:meta)
       fake_reply = instance_double("RubyLLM::Message", content: "Here's how it works.")
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_reply)
 
       expect do
         Assistant::Orchestrator.new(chat: chat).call(message: "how does the queue work?")
-      end.to change { chat.children.where(agent: Assistant::GuideAgent.name).count }.by(1)
+      end.to change { chat.children.where(agent: Assistant::DeskAgent.name).count }.by(1)
 
-      expect(chat.children.where(agent: Assistant::GuideAgent.name).first.status_open?).to be true
+      expect(chat.children.where(agent: Assistant::DeskAgent.name).first.status_open?).to be true
     end
 
-    it "falls back to META_REPLY when the GuideAgent raises" do
+    it "falls back to READ_FAILURE_REPLY when the DeskAgent raises" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:meta)
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_raise(StandardError, "boom")
       allow(Sentry).to receive(:capture_exception)
@@ -639,13 +639,13 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       Assistant::Orchestrator.new(chat: chat).call(message: "what can you do?")
 
       msg = chat.reload.messages.where(role: "assistant").last
-      expect(msg.resolve_text).to eq(Assistant::PromptBuilder::META_REPLY)
+      expect(msg.resolve_text).to eq(Assistant::DeskAgent::READ_FAILURE_REPLY)
     end
   end
 
   describe "Read-lane routing (lookup + report)" do
     %i[lookup report].each do |category|
-      it "routes :#{category} to GuideAgent without a DispatchAgent" do
+      it "routes :#{category} to DeskAgent without a DispatchAgent" do
         allow(Assistant::CategoryClassifier).to receive(:classify).and_return(category)
         fake_reply = instance_double("RubyLLM::Message", content: "Here are the numbers.")
         allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_reply)

@@ -25,7 +25,7 @@ Assistant::Orchestrator (turn driver, transaction-wrapped)
      │          nil (low confidence) → falls back to Mistral Small structured output
      │        (skipped on bare affirmative + open dispatch — inherits prior category)
      ├── 3. :out_of_scope → fixed refusal + close dispatch
-     ├── 4. :meta → GuideAgent (read-only Q&A agent, no dispatch)
+     ├── 4. :meta → DeskAgent (read-only Q&A agent, no dispatch)
      │        If an ops category answer lacks fulfillment, DispatchAgent returns
      │        `status: "unfulfilled"` and Orchestrator surfaces that message.
      ├── 5. ConfirmGate.evaluate → :open | :closed   (feeds safety invariant)
@@ -81,9 +81,9 @@ scratchpads — they never reach staff directly).
 | `Assistant::DispatchAgent` | `RubyLLM::Agent` subclass — planner. Model `deepseek-v4-pro`. Reads-only callable tool set + full tool catalog in prompt. Emits structured JSON `{status, prompt, confirmation_message, tool_names}`. |
 | `Assistant::ActorAgent` | `RubyLLM::Agent` subclass — executor. Model `mistral-small-latest`. Callable tools constrained to the orchestrator's `tool_whitelist` (intersection of dispatch-named tools, category whitelist, and gate). Narrates the result. |
 | `Assistant::BaseAgent` | Concern providing `create_agent!` factory that stamps `chat.agent = <ClassName>`. |
-| `Assistant::GuideAgent` | `RubyLLM::Agent` subclass — read-only lane. Model `mistral-small-latest`. Answers `:meta` (platform knowledge from `Assistant::PlatformKnowledge`), `:lookup` (live entity reads), and `:report` (stats composed from the four read tools). Has only read tools; never writes or confirms. The `Orchestrator` routes `:meta`, `:lookup`, and `:report` to it. |
+| `Assistant::DeskAgent` | `RubyLLM::Agent` subclass — read-only lane. Model `mistral-small-latest`. Answers `:meta` (platform knowledge from `Assistant::PlatformKnowledge`), `:lookup` (live entity reads), and `:report` (stats composed from the four read tools). Has only read tools; never writes or confirms. The `Orchestrator` routes `:meta`, `:lookup`, and `:report` to it. |
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
-| `Assistant::CategoryClassifier` | Hybrid classifier (8 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:report`, `:lookup`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:lookup` routes single-entity read questions ("find Bob", "is Alice free?") to the GuideAgent read lane. |
+| `Assistant::CategoryClassifier` | Hybrid classifier (8 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:report`, `:lookup`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:lookup` routes single-entity read questions ("find Bob", "is Alice free?") to the DeskAgent read lane. |
 | `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. `INTENT_CATEGORIES` covers 6 embeddable categories: `:customer_ops`, `:session_ops`, `:report`, `:lookup`, `:attendance_ops`, `:meta`. |
 | `Assistant::CategoryCentroids` | Corpus of example phrases (6 embeddable categories: `:customer_ops`, `:session_ops`, `:report`, `:lookup`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
@@ -119,7 +119,7 @@ mark_provider_late, mark_provider_unavailable
 | `:meta`         | none (static reply, short-circuit before LLM call) |
 | `:out_of_scope` | none (static refusal, short-circuit before LLM call) |
 
-**Read categories** (`:meta`, `:lookup`, `:report`) are answered by `GuideAgent` in a single call and do not open a dispatch.
+**Read categories** (`:meta`, `:lookup`, `:report`) are answered by `DeskAgent` in a single call and do not open a dispatch.
 
 DispatchAgent's *callable* tool set is the category list filtered to reads only
 (`.select(&:read?)`). ActorAgent's *callable* tool set is the dispatch's named

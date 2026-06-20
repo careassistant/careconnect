@@ -4,11 +4,11 @@ module Assistant
   # rubocop:disable Metrics/ClassLength -- prompt-heavy agent; bulk is heredoc text
   # SYNC NOTE: the report concern thresholds and the cashier requirement in the
   # prompt below are mirrored in Assistant::PlatformKnowledge
-  # (services/platform_knowledge.rb) and in Assistant::GuideAgent's report
-  # instructions (services/guide_agent.rb), which together own the read-lane
+  # (services/platform_knowledge.rb) and in Assistant::DeskAgent's report
+  # instructions (services/desk_agent.rb), which together own the read-lane
   # report behaviour. If you change a threshold in one place, update all three.
   # The GitHub-alert notation for concerns is shared — both this agent and
-  # GuideAgent interpolate Assistant::MarkdownAlerts::INSTRUCTIONS
+  # DeskAgent interpolate Assistant::MarkdownAlerts::INSTRUCTIONS
   # (services/markdown_alerts.rb); edit the alert syntax there, not here.
   class DispatchAgent < RubyLLM::Agent
     include BaseAgent
@@ -521,7 +521,7 @@ module Assistant
 
         ## Reports inside a multi request
 
-        Pure report requests are handled by the GuideAgent read lane and never
+        Pure report requests are handled by the DeskAgent read lane and never
         reach you. You only compose a report as PART OF a :multi turn (e.g.
         "create Bob and give me today's stats").
 

@@ -4,8 +4,12 @@ module Assistant
   # Read-only desk. Answers staff questions about how the platform works
   # (grounded in PlatformKnowledge), performs live entity lookups, and composes
   # operational reports. It has only read tools and never writes or confirms.
-  class GuideAgent < RubyLLM::Agent
+  class DeskAgent < RubyLLM::Agent
     include BaseAgent
+
+    # Shown when a read turn (knowledge, lookup, or report) fails — neutral
+    # for all three modes, unlike the platform-help META_REPLY.
+    READ_FAILURE_REPLY = "I couldn't pull that just now — please try again in a moment."
 
     chat_model Chat
     temperature 0.3
