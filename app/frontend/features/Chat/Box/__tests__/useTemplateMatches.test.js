@@ -309,6 +309,71 @@ describe("useTemplateMatches", () => {
     });
   });
 
+  describe("deduplication by label", () => {
+    describe("empty-input path", () => {
+      it("returns only the first when simpleSuggestions has two entries with the same label", () => {
+        const simple = [
+          { label: "show customers", value: "show customers" },
+          { label: "show customers", value: "DUPLICATE" },
+        ];
+        const results = match("", simple, []);
+        expect(results).toHaveLength(1);
+        expect(results[0].label).toBe("show customers");
+        expect(results[0].value).toBe("show customers");
+      });
+
+      it("returns only the first when two templates expand to the same label", () => {
+        // Both templates have identical segment structure so buildDisplaySuffix
+        // produces the same label ("hello [name]") for each.
+        const templateA = {
+          segments: [
+            { type: "literal", text: "hello " },
+            { type: "slot", name: "name", options: ["Alice"] },
+          ],
+        };
+        const templateB = {
+          segments: [
+            { type: "literal", text: "hello " },
+            { type: "slot", name: "name", options: ["Bob"] },
+          ],
+        };
+        const results = match("", [], [templateA, templateB]);
+        expect(results).toHaveLength(1);
+        expect(results[0].label).toBe("hello [name]");
+      });
+    });
+
+    describe("non-empty path", () => {
+      it("returns only the first when two simpleSuggestions share a label and both match the input prefix", () => {
+        const simple = [
+          { label: "show customers", value: "show customers" },
+          { label: "show customers", value: "DUPLICATE" },
+        ];
+        const results = match("show", simple, []);
+        expect(results).toHaveLength(1);
+        expect(results[0].label).toBe("show customers");
+        expect(results[0].value).toBe("show customers");
+      });
+
+      it("returns a duplicate option in the slot only once when the options list contains the same string twice", () => {
+        const template = {
+          segments: [
+            { type: "literal", text: "hello " },
+            {
+              type: "slot",
+              name: "name",
+              options: ["Alice", "Alice"],
+            },
+          ],
+        };
+        // "hello A" partially matches both "Alice" entries — dedup collapses them.
+        const results = match("hello A", [], [template]);
+        expect(results).toHaveLength(1);
+        expect(results[0].label).toBe("hello Alice");
+      });
+    });
+  });
+
   describe("combined simple and template results", () => {
     it("interleaves simple suggestions before template suggestions", () => {
       const simple = [{ label: "show customers", value: "show customers" }];

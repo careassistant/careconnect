@@ -30,6 +30,7 @@ function makeAssignedCustomer(name, { queueId, proName, proCode }) {
 }
 
 const AVAILABLE_PROVIDER = { id: "P-001", name: "Dr. Smith", availability: "available" };
+const UNAVAILABLE_PROVIDER = { id: "P-002", name: "Dr. Jones", availability: "unavailable" };
 
 // Simulate the ActionCable channel delivering account + cashier to the CareAppProvider.
 // Must be called after renderHook so that the subscription is registered.
@@ -89,19 +90,7 @@ describe("useCommandTemplates", () => {
       expect(startTemplate).toBeUndefined();
     });
 
-    it("always includes the queue new customer template", () => {
-      const { result } = renderHook(() => useCommandTemplates(), {
-        wrapper: CareAppProvider,
-      });
-      const queueTemplate = result.current.commandTemplates.find(
-        (t) =>
-          t.segments[0].type === "literal" &&
-          t.segments[0].text === "queue new customer ",
-      );
-      expect(queueTemplate).toBeDefined();
-    });
-
-    it("always includes the queue customer template", () => {
+    it("always includes the queue customer template (no cashier required)", () => {
       const { result } = renderHook(() => useCommandTemplates(), {
         wrapper: CareAppProvider,
       });
@@ -123,6 +112,157 @@ describe("useCommandTemplates", () => {
           t.segments[0].text === "finish the session for ",
       );
       expect(finishTemplate).toBeUndefined();
+    });
+
+    it("always includes the attendance template (no cashier required)", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+      const attendanceTemplate = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "attendance: ",
+      );
+      expect(attendanceTemplate).toBeDefined();
+    });
+  });
+
+  describe("non-cashier commandTemplates (always present)", () => {
+    it("contains queue and attendance templates even when no cashier is set", () => {
+      // These four template families must be present without a logged-in cashier:
+      // cancel, transfer, queue, attendance
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const templates = result.current.cmd.commandTemplates;
+
+      // cancel queued
+      expect(templates.find((t) => t.segments[0].text === "cancel queued ")).toBeDefined();
+      // transfer
+      expect(templates.find((t) => t.segments[0].text === "transfer ")).toBeDefined();
+      // queue customer
+      expect(templates.find((t) => t.segments[0].text === "queue customer ")).toBeDefined();
+      // attendance
+      expect(templates.find((t) => t.segments[0].text === "attendance: ")).toBeDefined();
+    });
+
+    it("does not include cashier-gated templates (start/finish/orders) when no cashier", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([
+            makeCustomerWithBookings("Alice", "Upcoming"),
+            makeCustomerWithBookings("Bob", "In session"),
+          ]),
+        );
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+        result.current.ctx.setOrders(
+          new List([{ id: 1, receipt_number: "ORD-001", customer: { name: "Alice" }, status: "checking_out" }]),
+        );
+      });
+
+      const templates = result.current.cmd.commandTemplates;
+
+      expect(findUnassignedStartTemplate(templates)).toBeUndefined();
+      expect(templates.find((t) => t.segments[0].text === "finish the session for ")).toBeUndefined();
+      expect(templates.find((t) => t.segments[0].text === "add product ")).toBeUndefined();
+    });
+  });
+
+  describe("available_providers filter", () => {
+    it("start template provider slot excludes unavailable providers", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(
+          new List([AVAILABLE_PROVIDER, UNAVAILABLE_PROVIDER]),
+        );
+      });
+
+      const startTemplate = findUnassignedStartTemplate(result.current.cmd.commandTemplates);
+      const providerSlot = startTemplate.segments.find((s) => s.name === "provider");
+      // Dr. Jones (unavailable) must not appear
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001"]);
+      expect(providerSlot.options).not.toContain("Dr. Jones #P-002");
+    });
+
+    it("transfer template provider slot excludes unavailable providers", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setCustomers(
+          new List([makeCustomerWithBookings("Alice", "Upcoming")]),
+        );
+        result.current.ctx.setProviders(
+          new List([AVAILABLE_PROVIDER, UNAVAILABLE_PROVIDER]),
+        );
+      });
+
+      const transferTemplate = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "transfer ",
+      );
+      const providerSlot = transferTemplate.segments.find((s) => s.name === "provider");
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001"]);
+    });
+
+    it("enqueue template provider slot includes ALL providers regardless of availability", () => {
+      // queue customer uses all_providers (not filtered by availability)
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setProviders(
+          new List([AVAILABLE_PROVIDER, UNAVAILABLE_PROVIDER]),
+        );
+      });
+
+      const enqueueTemplate = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "queue customer " &&
+          t.segments.some((s) => s.type === "slot" && s.name === "provider"),
+      );
+      const providerSlot = enqueueTemplate.segments.find(
+        (s) => s.type === "slot" && s.name === "provider",
+      );
+      // Both available and unavailable providers appear in enqueue
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001", "Dr. Jones #P-002"]);
+    });
+
+    it("attendance template provider slot includes ALL providers regardless of availability", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setProviders(
+          new List([AVAILABLE_PROVIDER, UNAVAILABLE_PROVIDER]),
+        );
+      });
+
+      const attendanceTemplate = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "attendance: ",
+      );
+      const providerSlot = attendanceTemplate.segments.find((s) => s.name === "provider");
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001", "Dr. Jones #P-002"]);
     });
   });
 
@@ -510,7 +650,7 @@ describe("useCommandTemplates", () => {
       expect(template.segments[3]).toMatchObject({ type: "slot", name: "provider" });
     });
 
-    it("provider slot uses available providers", () => {
+    it("provider slot uses available providers only", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -618,7 +758,7 @@ describe("useCommandTemplates", () => {
 
       const enqueueTemplate = result.current.cmd.commandTemplates.find(
         (t) =>
-          t.segments[0].text === "queue new customer " &&
+          t.segments[0].text === "queue customer " &&
           t.segments.some((s) => s.type === "slot" && s.name === "provider"),
       );
       const providerSlot = enqueueTemplate.segments.find(

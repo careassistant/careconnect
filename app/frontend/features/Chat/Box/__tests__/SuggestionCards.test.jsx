@@ -59,19 +59,24 @@ const TWO_SLOTTED_MATCHES = [
   { label: "start [customer]", value: "start ", slots: ["start ", "[customer]", ""] },
 ];
 
+function connectedIdleContext(overrides = {}) {
+  return {
+    cableConnected: true,
+    thinking: false,
+    sending: null,
+    perform: jest.fn(),
+    setSending: jest.fn(),
+    ...overrides,
+  };
+}
+
 // ── Setup ────────────────────────────────────────────────────────────────────
 beforeEach(() => {
   jest.clearAllMocks();
   mockEditor.updateListeners.length = 0;
   mockEditor.registeredCommands.clear();
 
-  useCareApp.mockReturnValue({
-    cableConnected: true,
-    thinking: false,
-    sending: null,
-    perform: jest.fn(),
-    setSending: jest.fn(),
-  });
+  useCareApp.mockReturnValue(connectedIdleContext());
   useHoldState.mockReturnValue({ active: "idle" });
   useCommandTemplates.mockReturnValue({ commandTemplates: [] });
   useAutocompleteSuggestions.mockReturnValue({ suggestions: [] });
@@ -95,7 +100,7 @@ describe("SuggestionCards", () => {
     });
 
     it("always renders the container div even when disconnected", () => {
-      useCareApp.mockReturnValue({ cableConnected: false });
+      useCareApp.mockReturnValue(connectedIdleContext({ cableConnected: false }));
       const { container } = render(<SuggestionCards />);
       expect(container.firstChild).toBeTruthy();
     });
@@ -134,6 +139,52 @@ describe("SuggestionCards", () => {
       const button = screen.getByRole("button");
       const textWrapper = button.querySelector(".line-clamp-3");
       expect(textWrapper).toBeTruthy();
+    });
+  });
+
+  describe("connected + idle card state", () => {
+    it("slotted card does not receive hold gesture handlers (no onPointerDown from holdHandlers)", () => {
+      // Slotted cards never get holdHandlers spread — only onPointerDown from the
+      // parent-supplied selectSuggestion callback (when conditions are met).
+      useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      // data-isslotted signals the slotted code path
+      expect(button.getAttribute("data-isslotted")).toBe("true");
+    });
+
+    it("non-slotted empty-text card receives hold gesture handlers (data-isslotted=false)", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      expect(button.getAttribute("data-isslotted")).toBe("false");
+    });
+
+    it("thinking=true makes card behave as busy: onPointerDown is not set for slotted card", () => {
+      useCareApp.mockReturnValue(connectedIdleContext({ thinking: true }));
+      useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      // When !idle, onPointerDown is null — dispatching pointer event should not call selectSuggestion
+      act(() => {
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+      expect(selectSuggestion).not.toHaveBeenCalled();
+    });
+
+    it("sending!=null makes card behave as busy: onPointerDown is not set for slotted card", () => {
+      useCareApp.mockReturnValue(connectedIdleContext({ sending: "some message" }));
+      useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      act(() => {
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+      expect(selectSuggestion).not.toHaveBeenCalled();
     });
   });
 
@@ -233,11 +284,21 @@ describe("SuggestionCards", () => {
       // The slot span lives inside the ghost suffix span
       expect(button.contains(slotSpan)).toBe(true);
     });
+
+    it("progress bar is absent before holding starts", () => {
+      // Progress bar element only exists while isHolding — never at rest
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      // No inline bg-emerald-400 div should exist at idle
+      const progressBar = button.querySelector(".bg-emerald-400");
+      expect(progressBar).toBeNull();
+    });
   });
 
   describe("selectSuggestion on pointer down", () => {
-    // onPointerDown fires only when idle && (isSlotted || rawText != '').
-    // Non-slotted cards with empty rawText use hold-to-send instead.
+    // onPointerDown fires when cableConnected && idle && (isSlotted || rawText != '').
+    // Non-slotted cards with empty rawText use hold-to-send instead (onPointerDown=null).
 
     it("calls selectSuggestion when tapping a slotted card", () => {
       useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
@@ -265,6 +326,7 @@ describe("SuggestionCards", () => {
     });
 
     it("does NOT call selectSuggestion when tapping a non-slotted card with empty rawText (hold-to-send only)", () => {
+      // Empty rawText + non-slotted → onPointerDown is null; hold gesture handles sending
       useTemplateMatches.mockReturnValue(ONE_MATCH);
       render(<SuggestionCards />);
       const button = screen.getByRole("button");
@@ -276,7 +338,10 @@ describe("SuggestionCards", () => {
       expect(selectSuggestion).not.toHaveBeenCalled();
     });
 
-    it("does NOT call selectSuggestion when tapping a non-slotted card even with typed rawText (holdHandlers take priority)", () => {
+    it("does NOT call selectSuggestion on a non-slotted card with rawText typed (holdHandlers spread overrides)", () => {
+      // For non-slotted cards, holdHandlers is spread after the explicit onPointerDown,
+      // so holdHandlers.onPointerDown wins. When rawText != '', hold is disabled and
+      // returns early — neither selectSuggestion nor hold fires.
       useTemplateMatches.mockReturnValue(ONE_MATCH);
       render(<SuggestionCards />);
       seedText("show");
@@ -291,13 +356,20 @@ describe("SuggestionCards", () => {
     });
 
     it("does NOT call selectSuggestion on a slotted card when disconnected (cableConnected=false)", () => {
-      useCareApp.mockReturnValue({
-        cableConnected: false,
-        thinking: false,
-        sending: null,
-        perform: jest.fn(),
-        setSending: jest.fn(),
+      useCareApp.mockReturnValue(connectedIdleContext({ cableConnected: false }));
+      useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
+      render(<SuggestionCards />);
+      const button = screen.getByRole("button");
+      act(() => {
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
       });
+      expect(selectSuggestion).not.toHaveBeenCalled();
+    });
+
+    it("does NOT call selectSuggestion on a slotted card when thinking=true", () => {
+      useCareApp.mockReturnValue(connectedIdleContext({ thinking: true }));
       useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
       render(<SuggestionCards />);
       const button = screen.getByRole("button");

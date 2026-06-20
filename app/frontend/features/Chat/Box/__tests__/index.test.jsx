@@ -431,20 +431,19 @@ describe("ChatBox", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("queue");
 
-        // Four variants: "queue new customer", "queue new customer ... for [provider]",
-        // "queue customer", "queue customer ... for [provider]"
+        // Two variants: "queue customer [name]", "queue customer [name] for [provider]"
         expect(getAutocomplete()).toBeInTheDocument();
-        expect(screen.getByText("1/4")).toBeInTheDocument();
+        expect(screen.getByText("1/2")).toBeInTheDocument();
       });
 
-      it("shows ghost text for queue template — ' new customer [customer name]'", () => {
+      it("shows ghost text for queue template — ' customer [customer name]'", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("queue");
 
-        expect(getAutocomplete()).toHaveTextContent("new customer");
+        expect(getAutocomplete()).toHaveTextContent("customer");
       });
 
-      it("inserts 'queue new customer ' on Enter confirm", () => {
+      it("inserts 'queue customer ' on Enter confirm", () => {
         const { $getRoot, $createTextNode } = require("lexical");
         $getRoot.mockReturnValue({
           getTextContent: jest.fn(() => "queue"),
@@ -461,7 +460,7 @@ describe("ChatBox", () => {
         });
 
         const insertedText = $createTextNode.mock.calls.at(-1)[0];
-        expect(insertedText).toBe("queue new customer ");
+        expect(insertedText).toBe("queue customer ");
       });
 
       it("places cursor at end of text after confirming a suggestion", () => {
@@ -502,7 +501,7 @@ describe("ChatBox", () => {
         simulateTyping("queue");
 
         expect(getAutocomplete()).toBeInTheDocument();
-        expect(getAutocomplete()).toHaveTextContent("new customer");
+        expect(getAutocomplete()).toHaveTextContent("customer");
       });
     });
 
