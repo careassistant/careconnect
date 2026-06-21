@@ -101,6 +101,20 @@ RSpec.describe Assistant::Analytics::Query do
     end
   end
 
+  describe "time group hour bucket keys" do
+    it "formats hour bucket keys as integer strings not floats" do
+      event = create(:calendar_event)
+      event.update_columns(
+        starts_at: Time.zone.parse("2026-01-01 08:30:00"),
+        ends_at: Time.zone.parse("2026-01-01 09:00:00"),
+        status: Calendar::Event.statuses[:occured]
+      )
+      result = described_class.call(spec_for(model: "sessions", metric: "count", group_by: "hour"))
+      keys = result[:groups].map { |g| g[:key] }
+      expect(keys).to all(match(/\A\d+\z/))
+    end
+  end
+
   describe "line-item groups" do
     it "ranks services by revenue across completed orders" do
       service = create(:catalog_service, name: "Haircut")

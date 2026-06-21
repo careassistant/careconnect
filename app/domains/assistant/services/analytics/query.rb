@@ -55,9 +55,12 @@ module Assistant
       private_class_method :column_group
 
       def time_group(spec)
-        col  = spec.config[:date_column]
-        expr = spec.group_def[:unit] == :hour ? "EXTRACT(HOUR FROM #{col})" : "DATE(#{col})"
-        base_relation(spec).group(Arel.sql(expr)).then { |rel| aggregate(rel, spec) }.map { |k, v| [k.to_s, v] }
+        col      = spec.config[:date_column]
+        is_hour  = spec.group_def[:unit] == :hour
+        expr     = is_hour ? "EXTRACT(HOUR FROM #{col})" : "DATE(#{col})"
+        base_relation(spec).group(Arel.sql(expr)).then { |rel| aggregate(rel, spec) }.map do |k, v|
+          [is_hour ? k.to_i.to_s : k.to_s, v]
+        end
       end
       private_class_method :time_group
 
@@ -79,7 +82,9 @@ module Assistant
 
         grouped = items.group(:catalog_item_id)
         totals  = spec.metric_alias == "revenue" ? grouped.sum(:amount_cents) : grouped.count
-        klass   = spec.group_def[:item_type].constantize
+        klass   = spec.group_def[:item_type].safe_constantize
+        return [] if klass.nil?
+
         labels  = klass.where(id: totals.keys).index_by(&:id)
 
         totals.map { |id, value| [labels[id]&.name || "—", value] }
@@ -141,8 +146,9 @@ module Assistant
                   end
 
         money = spec.config[:money].include?(spec.metric_alias)
+        curr  = currency
         ordered.first(spec.limit).map do |key, value|
-          {key: key.to_s, value: money ? Money.new(value.to_i, currency).format : value}
+          {key: key.to_s, value: money ? Money.new(value.to_i, curr).format : value}
         end
       end
       private_class_method :finalize

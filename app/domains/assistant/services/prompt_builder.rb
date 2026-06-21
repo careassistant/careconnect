@@ -118,7 +118,7 @@ module Assistant
 
       Reports / status:
       - When staff asks for a "report", "status update", "summary", or "how's
-        today going", classify as :report and call the report tools.
+        today going", classify as :analytics and call the report tools.
       - For a FULL report, call all four read tools (in any order is fine):
           list_queue
           count_walk_ins_today
