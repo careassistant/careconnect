@@ -8,8 +8,8 @@ const SERVICES = [
 ];
 
 const PROVIDERS = [
-  { code: "PRO-1", name: "Dr. Santos", availability: "available" },
-  { code: "PRO-2", name: "Dr. Cruz", availability: "available" },
+  { id: "P-001", code: "PRO-1", name: "Dr. Santos", availability: "available" },
+  { id: "P-002", code: "PRO-2", name: "Dr. Cruz", availability: "available" },
 ];
 
 const BOOKING_WITH_PRO = {
@@ -97,11 +97,11 @@ describe("StartSessionSheet — unassigned booking", () => {
     expect(screen.queryByRole("button", { name: /haircut/i })).not.toBeInTheDocument();
   });
 
-  it("calls onTransfer and advances to services when a provider is selected", async () => {
+  it("calls onTransfer with provider id and advances to services when a provider is selected", async () => {
     const user = userEvent.setup();
     const { props } = renderSheet({ booking: BOOKING_UNASSIGNED });
     await user.click(screen.getByRole("button", { name: /dr\. santos/i }));
-    expect(props.onTransfer).toHaveBeenCalledWith("PRO-1");
+    expect(props.onTransfer).toHaveBeenCalledWith("P-001");
     expect(screen.getByRole("button", { name: /haircut/i })).toBeInTheDocument();
   });
 
@@ -141,11 +141,11 @@ describe("StartSessionSheet — transfer-only mode (canStart=false)", () => {
     expect(screen.getByText(/transfer to a different provider/i)).toBeInTheDocument();
   });
 
-  it("calls onTransfer and dismisses (no services step) when a provider is selected", async () => {
+  it("calls onTransfer with provider id and dismisses (no services step) when a provider is selected", async () => {
     const user = userEvent.setup();
     const { props } = renderSheet({ booking: BOOKING_UNASSIGNED, canStart: false });
     await user.click(screen.getByRole("button", { name: /dr\. santos/i }));
-    expect(props.onTransfer).toHaveBeenCalledWith("PRO-1");
+    expect(props.onTransfer).toHaveBeenCalledWith("P-001");
     expect(props.onDismiss).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /haircut/i })).not.toBeInTheDocument();
   });

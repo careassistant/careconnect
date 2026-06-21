@@ -33,7 +33,7 @@ const SERVICES = [
 ];
 
 const PROVIDERS = [
-  { code: "PRO-2", name: "Dr. Santos", availability: "available" },
+  { id: "PRO-2", code: "PRO-2", name: "Dr. Santos", availability: "available" },
 ];
 
 function swipeLeft(name) {
