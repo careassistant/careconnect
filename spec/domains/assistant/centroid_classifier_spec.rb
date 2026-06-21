@@ -39,7 +39,7 @@ RSpec.describe Assistant::CentroidClassifier do
       before do
         allow(Assistant::CategoryCentroids).to receive(:for).with(:customer_ops).and_return([1.0, 0.0] + Array.new(dim - 2, 0.0))
         allow(Assistant::CategoryCentroids).to receive(:for).with(:session_ops).and_return([0.6, 0.8] + Array.new(dim - 2, 0.0))
-        allow(Assistant::CategoryCentroids).to receive(:for).with(:report).and_return([0.0, 0.0, 1.0] + Array.new(dim - 3, 0.0))
+        allow(Assistant::CategoryCentroids).to receive(:for).with(:analytics).and_return([0.0, 0.0, 1.0] + Array.new(dim - 3, 0.0))
         allow(Assistant::CategoryCentroids).to receive(:for).with(:meta).and_return([0.0, 0.0, 0.0, 1.0] + Array.new(dim - 4, 0.0))
       end
 

@@ -2,7 +2,7 @@
 
 module Assistant
   class CategoryClassifier
-    CATEGORIES = %i[customer_ops session_ops report lookup attendance_ops multi meta out_of_scope].freeze
+    CATEGORIES = %i[customer_ops session_ops analytics lookup attendance_ops multi meta out_of_scope].freeze
 
     SYSTEM_PROMPT = <<~PROMPT
       Classify the user's request into ONE category:
@@ -13,10 +13,13 @@ module Assistant
                        adding items/products to in-progress orders.
                        Examples: "walk-in John with Alice", "finish S-ABC",
                                  "queue Carl", "add hair gel x2 to order O-ABC"
-      - report:        Operational status, summary, "how's today going", stats,
-                       daily report, dashboard. Read-only — never writes.
-                       Examples: "report", "status update", "how's today going",
-                                 "give me today's stats", "summary"
+      - analytics:     Operational status, summaries, stats, and any data
+                       question over a time range, ranking/breakdown, or specific
+                       records. Read-only — never writes.
+                       Examples: "report", "how's today going", "summary",
+                                 "revenue this week", "top services by revenue",
+                                 "busiest provider last month",
+                                 "list Alice's sessions", "show unpaid invoices"
       - lookup:        Read-only questions about the CURRENT STATE of ONE
                        specific entity — a customer, provider, service, product,
                        session, or the queue. No aggregation, no writes.
@@ -29,7 +32,7 @@ module Assistant
                                   "mark Jane absent today", "Pedro is sick",
                                   "Maria on emergency leave"
       - multi:         Spans two or more of customer_ops, session_ops, lookup,
-                       or report.
+                       or analytics.
                        Examples: "add John and queue him",
                                  "create Bob and give me today's stats"
       - meta:          Questions that ask you to EXPLAIN the platform or how to
