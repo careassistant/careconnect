@@ -103,6 +103,22 @@ export function CareAppProvider({ children }) {
     channelRef.current?.perform(action, data);
   }, [channelRef]);
 
+  // REST queue mutations (start / cancel / transfer). The controller
+  // re-broadcasts the affected records over the chat channel, so the
+  // queue refreshes through the same `received` path as everything else.
+  const updateSession = useCallback(async (queueId, body) => {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content;
+    const res = await fetch(`/api/sessions/${queueId}`, {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok)
+      throw await res.json().catch(() => ({ error: "request_failed" }));
+    return res.json();
+  }, []);
+
   return (
     <CareAppContext.Provider
       value={{
@@ -125,6 +141,7 @@ export function CareAppProvider({ children }) {
         cashierError,
         setCashierError,
         perform,
+        updateSession,
         addBroadcastListener,
         cableConnected,
         account,

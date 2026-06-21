@@ -93,7 +93,7 @@ module Calendar
 
     validates :starts_at, presence: true
     validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
-    validates :ends_at, presence: true, comparison: {greater_than: :starts_at}
+    validates :ends_at, presence: true, comparison: {greater_than: :starts_at} #, if: [:status_in_session?]
     validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability,
       unless: lambda {
@@ -115,7 +115,9 @@ module Calendar
     end
 
     before_validation do
-      self.ends_at ||= starts_at + duration
+      self.ends_at ||= compute_ends_at
+
+      self.ends_at = compute_ends_at if starts_at_changed? && status_in_session?
 
       if new_record? && customer.present?
         self.title       ||= customer.full_name
@@ -241,7 +243,7 @@ module Calendar
     end
 
     def verify_schedule_availability
-      errors.add(:ends_at, :blocked) if owner.events.blocked?(ends_at)
+      errors.add(:ends_at, :blocked) if !status_cancelled? && owner.events.blocked?(ends_at)
     end
 
     def verify_booked_slot_availability
@@ -389,6 +391,10 @@ module Calendar
 
     def service
       title
+    end
+
+    def compute_ends_at
+      starts_at + duration
     end
   end
   # rubocop:enable Metrics/ClassLength

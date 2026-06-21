@@ -1240,6 +1240,15 @@ describe("useCommandTemplates", () => {
   });
 
   describe("walk-in freeform template (no waiting customers, available providers, cashier active)", () => {
+    // The walk-in template opens with the literal "start new customer " (all in one segment).
+    function findWalkInTemplate(templates) {
+      return templates.find(
+        (t) =>
+          t.segments[0].text === "start new customer " &&
+          t.segments.some((s) => s.name === "new customer name" && s.freeform === true),
+      );
+    }
+
     it("appears when there are no waiting customers but there are available providers", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
@@ -1248,20 +1257,13 @@ describe("useCommandTemplates", () => {
       simulateCheckedInCashier();
 
       act(() => {
-        // available providers but NO customers in queue
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      // Should return the walk-in freeform template (no waiting customers path)
-      const walkInTemplate = result.current.cmd.commandTemplates.find(
-        (t) =>
-          t.segments[0].text === "start " &&
-          t.segments.some((s) => s.name === "new customer name" && s.freeform === true),
-      );
-      expect(walkInTemplate).toBeDefined();
+      expect(findWalkInTemplate(result.current.cmd.commandTemplates)).toBeDefined();
     });
 
-    it("walk-in template has a freeform new customer name slot, not a customer options slot", () => {
+    it("has a freeform new-customer-name slot with empty options", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -1272,17 +1274,68 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      const walkInTemplate = result.current.cmd.commandTemplates.find(
-        (t) =>
-          t.segments[0].text === "start " &&
-          t.segments.some((s) => s.name === "new customer name"),
-      );
-      const nameSlot = walkInTemplate.segments.find((s) => s.name === "new customer name");
+      const template = findWalkInTemplate(result.current.cmd.commandTemplates);
+      const nameSlot = template.segments.find((s) => s.name === "new customer name");
       expect(nameSlot.freeform).toBe(true);
       expect(nameSlot.options).toEqual([]);
     });
 
-    it("walk-in template is absent when there are no available providers even with cashier", () => {
+    it("has the correct six-segment structure", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+        result.current.ctx.setServices(new List([{ name: "haircut" }]));
+      });
+
+      const template = findWalkInTemplate(result.current.cmd.commandTemplates);
+      expect(template.segments).toHaveLength(6);
+      expect(template.segments[0]).toMatchObject({ type: "literal", text: "start new customer " });
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "new customer name", freeform: true, options: [] });
+      expect(template.segments[2]).toMatchObject({ type: "literal", text: " " });
+      expect(template.segments[3]).toMatchObject({ type: "slot", name: "service" });
+      expect(template.segments[4]).toMatchObject({ type: "literal", text: " with " });
+      expect(template.segments[5]).toMatchObject({ type: "slot", name: "provider" });
+    });
+
+    it("service slot reflects current services", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+        result.current.ctx.setServices(new List([{ name: "haircut" }, { name: "massage" }]));
+      });
+
+      const template = findWalkInTemplate(result.current.cmd.commandTemplates);
+      const serviceSlot = template.segments.find((s) => s.name === "service");
+      expect(serviceSlot.options).toEqual(["haircut", "massage"]);
+    });
+
+    it("provider slot contains only available providers", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      simulateCheckedInCashier();
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER, UNAVAILABLE_PROVIDER]));
+      });
+
+      const template = findWalkInTemplate(result.current.cmd.commandTemplates);
+      const providerSlot = template.segments.find((s) => s.name === "provider");
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001"]);
+    });
+
+    it("is absent when there are no available providers even with cashier", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -1290,15 +1343,23 @@ describe("useCommandTemplates", () => {
       simulateCheckedInCashier();
 
       // no providers set
-      const walkInTemplate = result.current.cmd.commandTemplates.find(
-        (t) =>
-          t.segments[0].text === "start " &&
-          t.segments.some((s) => s.name === "new customer name"),
-      );
-      expect(walkInTemplate).toBeUndefined();
+      expect(findWalkInTemplate(result.current.cmd.commandTemplates)).toBeUndefined();
     });
 
-    it("walk-in template coexists alongside the queued customer start template when waiting customers exist", () => {
+    it("is absent without a checked-in cashier even when providers are available", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      // no simulateCheckedInCashier
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      expect(findWalkInTemplate(result.current.cmd.commandTemplates)).toBeUndefined();
+    });
+
+    it("coexists alongside the queued-customer start template when unassigned waiting customers exist", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
       });
@@ -1312,14 +1373,8 @@ describe("useCommandTemplates", () => {
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
       });
 
-      // Both the queued customer template (customer slot) AND the walk-in template (new customer name slot) should exist
       expect(findUnassignedStartTemplate(result.current.cmd.commandTemplates)).toBeDefined();
-      const walkInTemplate = result.current.cmd.commandTemplates.find(
-        (t) =>
-          t.segments[0].text === "start " &&
-          t.segments.some((s) => s.name === "new customer name" && s.freeform === true),
-      );
-      expect(walkInTemplate).toBeDefined();
+      expect(findWalkInTemplate(result.current.cmd.commandTemplates)).toBeDefined();
     });
   });
 });

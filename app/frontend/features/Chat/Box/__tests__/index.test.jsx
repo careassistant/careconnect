@@ -579,9 +579,9 @@ describe("ChatBox", () => {
 
         triggerKey("KEY_ARROW_UP_COMMAND");
 
-        // Last match: the walk-in "start [new customer name] [service] with [provider]" template
+        // Last match: the walk-in "start new customer [new customer name] [service] with [provider]"
         expect(getAutocomplete()).toHaveTextContent(
-          "tart [new customer name] [service] with [provider]",
+          "tart new customer [new customer name] [service] with [provider]",
         );
       });
 
@@ -673,9 +673,10 @@ describe("ChatBox", () => {
         simulateCheckedInCashier();
         simulateTyping("start J");
 
-        // "J" prefix matches "John Smith #Q-001" and "Jane Doe #Q-002" plus the freeform walk-in template
+        // "J" prefix matches "John Smith #Q-001" and "Jane Doe #Q-002".
+        // The walk-in template ("start new customer ...") does NOT match because "J" ≠ "n".
         expect(getAutocomplete()).toHaveTextContent("ohn Smith");
-        expect(screen.getByText("1/3")).toBeInTheDocument();
+        expect(screen.getByText("1/2")).toBeInTheDocument();
       });
 
       it("shows service options after completing customer slot", () => {

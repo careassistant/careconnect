@@ -26,7 +26,7 @@ module Assistant
       def self.cashier_required?   = true
 
       # rubocop:disable Metrics/MethodLength
-      def execute(session_code:, provider_code:, service_codes:)
+      def execute(session_code:, provider_code: nil, service_codes:)
         event = find_event(session_code)
         return {error: "not_found"} unless event
 
@@ -34,7 +34,7 @@ module Assistant
           return {error: "not_queued", current_status: event.status.to_s}
         end
 
-        provider = Provider::Profile.find_by(code: provider_code)
+        provider = resolve_provider(event, provider_code)
         return {error: "provider_not_found"} unless provider
 
         services = Catalog::Service.where(code: service_codes)
@@ -66,6 +66,12 @@ module Assistant
       # rubocop:enable Metrics/MethodLength
 
       private
+
+      def resolve_provider(event, provider_code)
+        return event.owner if provider_code.blank?
+
+        Provider::Profile.find_by(code: provider_code)
+      end
 
       def find_event(session_code)
         result = Calendar::Event.find_by_hashid(session_code)

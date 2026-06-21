@@ -81,6 +81,28 @@ RSpec.describe Assistant::Tools::TransferCustomer do
       expect(result).to include(error: "already_assigned")
     end
 
+    context "when a session_code is given" do
+      it "transfers the event matching the session_code" do
+        target = Calendar::Event.status_upcoming.where(customer: carl).first
+
+        described_class.new.execute(
+          customer_code: carl.code, provider_code: bob.code, session_code: target.hashid
+        )
+
+        expect(target.reload.owner).to eq(bob)
+      end
+
+      it "returns not_queued when the session_code belongs to a different customer" do
+        other = create(:calendar_event, :queued_customer)
+
+        result = described_class.new.execute(
+          customer_code: carl.code, provider_code: bob.code, session_code: other.hashid
+        )
+
+        expect(result).to include(error: "not_queued")
+      end
+    end
+
     it "rejects transferring to a provider who is unavailable today" do
       customer = create(:customer_record, name: "Cust Two")
       from     = create(:provider_profile, name: "From Pro")

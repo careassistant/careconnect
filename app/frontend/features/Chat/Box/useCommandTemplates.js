@@ -20,7 +20,7 @@ function unAssignedWaitingCustomersCommandTemplates({
   const walk_in_customers = [
     {
       segments: [
-        { type: "literal", text: "start " },
+        { type: "literal", text: "start new customer " },
         {
           type: "slot",
           name: "new customer name",
@@ -378,14 +378,18 @@ export function useCommandTemplates() {
   );
 
   const allCommandTemplates = useMemo(
-    () => [...commandTemplates, ...checkedInCashierCommandTemplates],
+    () => [...checkedInCashierCommandTemplates, ...commandTemplates],
     [commandTemplates, checkedInCashierCommandTemplates],
   );
 
   console_log({
     customers: customers.toJS(),
     unassigned_waiting_customers,
-    assigned_waiting_customers,
+    assigned_waiting_customers: assignedWaitingCustomersCommandTemplates({
+      waiting_customers: assigned_waiting_customers,
+      services,
+      available_providers,
+    }),
     in_session_customers,
     available_providers,
     orders,
