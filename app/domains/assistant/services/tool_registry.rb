@@ -68,7 +68,8 @@ module Assistant
       count_new_customers_today: Tools::CountNewCustomersToday,
       orders_summary_today: Tools::OrdersSummaryToday,
       mark_provider_late: Tools::MarkProviderLate,
-      mark_provider_unavailable: Tools::MarkProviderUnavailable
+      mark_provider_unavailable: Tools::MarkProviderUnavailable,
+      analyze: Tools::Analyze
     }.freeze
 
     def for(category:, gate:)

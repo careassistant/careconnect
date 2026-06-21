@@ -88,7 +88,8 @@ RSpec.describe Assistant::ToolRegistry do
         Assistant::Tools::ListAvailableProviders,
         Assistant::Tools::CountWalkInsToday,
         Assistant::Tools::CountNewCustomersToday,
-        Assistant::Tools::OrdersSummaryToday
+        Assistant::Tools::OrdersSummaryToday,
+        Assistant::Tools::Analyze
       )
     end
 
