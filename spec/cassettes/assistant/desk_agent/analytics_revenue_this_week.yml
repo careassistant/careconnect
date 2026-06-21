@@ -192,7 +192,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 21 Jun 2026 11:22:02 GMT
+      - Sun, 21 Jun 2026 11:50:47 GMT
       Server:
       - elb
       Vary:
@@ -200,7 +200,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 2d2e485893ed292250612a6b13b7f6ae
+      - 6e73cfa1801df0bbd8d9a42d8f892996
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -208,18 +208,21 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 e256fa8c6a670c3045e7a5503bfbc2f0.cloudfront.net (CloudFront)
+      - 1.1 ef72233bf5fdf73e468e330458a13bf4.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
       - MNL52-P4
       X-Amz-Cf-Id:
-      - Xi7KZF7XcT8M-ou6w5EpRlWNxMnXSUecy-d_JIlhrLCP6kbrAO0sAg==
+      - S5qwNAcyQqIKeTwDKnKXmO9rvWjGPBFmPmwWRyRG8147VTPXEzLLzw==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"155a9696-5242-4654-8c14-390b83316ee9","object":"chat.completion","created":1782040922,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
-        user wants to know revenue for this week. I''ll use the `analyze` tool with
-        model \"orders\", metric \"revenue\", and date_range \"this_week\".","tool_calls":[{"index":0,"id":"call_00_vn0OUasdqPxEjoCeJMia8089","type":"function","function":{"name":"assistant--tools--analyze","arguments":"{\"model\":
-        \"orders\", \"metric\": \"revenue\", \"date_range\": \"this_week\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":3815,"completion_tokens":122,"total_tokens":3937,"prompt_tokens_details":{"cached_tokens":3712},"completion_tokens_details":{"reasoning_tokens":37},"prompt_cache_hit_tokens":3712,"prompt_cache_miss_tokens":103},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 21 Jun 2026 11:22:04 GMT
+      string: '{"id":"ff3e5f11-16f6-43da-8c01-7df3a0e87440","object":"chat.completion","created":1782042647,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user is asking for revenue this week. This is a scoped question beyond the
+        canonical daily report, so I should use the `analyze` tool. I''ll query the
+        orders model with the \"revenue\" metric, grouped by something appropriate.
+        Let me use date_range \"this_week\".\n\nLet me call analyze with model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\".","tool_calls":[{"index":0,"id":"call_00_fEIg9exG32FUdEQAohgy0103","type":"function","function":{"name":"assistant--tools--analyze","arguments":"{\"model\":
+        \"orders\", \"metric\": \"revenue\", \"date_range\": \"this_week\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":3815,"completion_tokens":167,"total_tokens":3982,"prompt_tokens_details":{"cached_tokens":3712},"completion_tokens_details":{"reasoning_tokens":82},"prompt_cache_hit_tokens":3712,"prompt_cache_miss_tokens":103},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Sun, 21 Jun 2026 11:50:49 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -347,12 +350,18 @@ http_interactions:
         a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
         more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
         there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"what''s
-        our revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_vn0OUasdqPxEjoCeJMia8089","type":"function","function":{"name":"assistant--tools--analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"date_range\":\"this_week\"}"}}],"reasoning":"The
-        user wants to know revenue for this week. I''ll use the `analyze` tool with
-        model \"orders\", metric \"revenue\", and date_range \"this_week\".","reasoning_content":"The
-        user wants to know revenue for this week. I''ll use the `analyze` tool with
-        model \"orders\", metric \"revenue\", and date_range \"this_week\"."},{"role":"tool","content":"{:metric=>\"revenue\",
-        :group_by=>nil, :groups=>[{:key=>\"all\", :value=>\"₱250.00\"}], :recorded_at=>\"2026-06-21T19:22:04+08:00\"}","tool_call_id":"call_00_vn0OUasdqPxEjoCeJMia8089"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        our revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_fEIg9exG32FUdEQAohgy0103","type":"function","function":{"name":"assistant--tools--analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"date_range\":\"this_week\"}"}}],"reasoning":"The
+        user is asking for revenue this week. This is a scoped question beyond the
+        canonical daily report, so I should use the `analyze` tool. I''ll query the
+        orders model with the \"revenue\" metric, grouped by something appropriate.
+        Let me use date_range \"this_week\".\n\nLet me call analyze with model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\".","reasoning_content":"The user
+        is asking for revenue this week. This is a scoped question beyond the canonical
+        daily report, so I should use the `analyze` tool. I''ll query the orders model
+        with the \"revenue\" metric, grouped by something appropriate. Let me use
+        date_range \"this_week\".\n\nLet me call analyze with model:\"orders\", metric:\"revenue\",
+        date_range:\"this_week\"."},{"role":"tool","content":"{:metric=>\"revenue\",
+        :group_by=>nil, :groups=>[{:key=>\"all\", :value=>\"₱250.00\"}], :recorded_at=>\"2026-06-21T19:50:49+08:00\"}","tool_call_id":"call_00_fEIg9exG32FUdEQAohgy0103"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -417,7 +426,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 21 Jun 2026 11:22:05 GMT
+      - Sun, 21 Jun 2026 11:50:49 GMT
       Server:
       - elb
       Vary:
@@ -425,7 +434,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 54d16c187024996bfd0364e36029a6ab
+      - ef4e7dda42e6c336a82f0f2a73ac7c47
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -433,14 +442,14 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 e256fa8c6a670c3045e7a5503bfbc2f0.cloudfront.net (CloudFront)
+      - 1.1 ef72233bf5fdf73e468e330458a13bf4.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
       - MNL52-P4
       X-Amz-Cf-Id:
-      - 3qEuhCbNMXtaewUVq0f5slO_xXtVjWK29JcB0oEzpv5SPxL_oOI9kA==
+      - EAK6wIMOFX5d1n5LUv7_4UelAscs-NODPYVzF92yumdoQ9p083b3aQ==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6ImJkNDk0MjhlLTIzNTEtNDdjMS05MTI5LWQyODM0MTNjY2UwNSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDA5MjUsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiLigKIgKipSZXZlbnVlIHRoaXMgd2VlayoqIOKAlCDigrEyNTAuMDAiLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSBhbmFseXplIHRvb2wgcmV0dXJuZWQgcmV2ZW51ZSBmb3IgdGhpcyB3ZWVrOiDigrEyNTAuMDAgYXMgb2YgMTk6MjIuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6NDAwNiwiY29tcGxldGlvbl90b2tlbnMiOjM0LCJ0b3RhbF90b2tlbnMiOjQwNDAsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjozODQwfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjoyMX0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjozODQwLCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjE2Nn0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
-  recorded_at: Sun, 21 Jun 2026 11:22:06 GMT
+        eyJpZCI6ImZkMzlhOWRhLWJiYWYtNGFlZS1iOTMzLTFhYTFjZTRkZWQ2MSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDI2NDksIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiIqKlJldmVudWUgdGhpcyB3ZWVrKiog4oCUIOKCsTI1MC4wMCBhcyBvZiAxOTo1MCAoU3VuZGF5LCBKdW5lIDIxKS4iLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSByZXN1bHQgc2hvd3MgcmV2ZW51ZSBvZiDigrEyNTAuMDAgZm9yIHRoaXMgd2VlaywgcmVjb3JkZWQgYXQgMjAyNi0wNi0yMVQxOTo1MDo0OSswODowMC4gVGhhdCdzIGEgU3VuZGF5LCBzbyBcInRoaXMgd2Vla1wiIHdvdWxkIGJlIE1vbmRheS1TdW5kYXkuIExldCBtZSBwcmVzZW50IHRoaXMgY2xlYXJseS5cblxuVGhlIHVzZXIganVzdCBhc2tlZCBmb3IgcmV2ZW51ZSB0aGlzIHdlZWssIHNvIGEgc2luZ2xlIGJ1bGxldCBpcyBhcHByb3ByaWF0ZS4gSSdsbCBpbmNsdWRlIHRoZSBhcy1vZiB0aW1lIGZvciBmcmVzaG5lc3MuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6NDA1MSwiY29tcGxldGlvbl90b2tlbnMiOjEwNywidG90YWxfdG9rZW5zIjo0MTU4LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6Mzk2OH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6ODJ9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6Mzk2OCwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjo4M30sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+  recorded_at: Sun, 21 Jun 2026 11:50:51 GMT
 recorded_with: VCR 6.3.1
