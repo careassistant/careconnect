@@ -234,6 +234,10 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:code].present? ? john : orig.call(**args)
       end
+      # find_by_hashid decodes the hashid to the original integer ID and calls
+      # find(id). The cassette has john's old ID, so route any hashid lookup to
+      # the john created in this run.
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(john)
       # The LLM emits finish_session with the session_code it saw at recording
       # time (via find_active_session); on replay that code is stale, so map any
       # Calendar::Event lookup to the in-session event this spec set up.
@@ -278,6 +282,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:code].present? ? john : orig.call(**args)
       end
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(john)
 
       Assistant::Orchestrator.new(chat: chat).call(message: "is John still in session?")
       last = chat.reload.messages.where(role: "assistant").last.content
@@ -450,9 +455,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         Assistant::Orchestrator.new(chat: chat).call(message: "yes")
       end.to change(Calendar::Event, :count).by(0)
 
-      reply = chat.reload.messages.where(role: "assistant").last.content
-      expect(reply).to be_present
-      expect(reply).to match(/What action/i)  # not asking for confirmation either — there's nothing to confirm
+      reply = JSON.parse(chat.reload.messages.where(role: "assistant").last.content)
+      expect(reply["status"]).to eq("done")  # benign read-lane response, not a write confirmation
     end
   end
 

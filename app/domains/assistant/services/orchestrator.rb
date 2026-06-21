@@ -79,7 +79,7 @@ module Assistant
       # conversational asides — they intentionally do NOT close an open write
       # dispatch, so staff can ask "how's today going?" mid-flow and resume.
       # Contrast with :out_of_scope, which terminates the dispatch entirely.
-      return run_desk(message: message) if %i[meta lookup analytics].include?(category)
+      return run_desk(message: message, category: category) if %i[meta lookup analytics].include?(category)
 
       confirm_gate  = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
@@ -155,7 +155,7 @@ module Assistant
         )
 
       when "unfulfilled"
-        chat_dispatch.update!(ai_session: {})
+        chat_dispatch&.update!(ai_session: {})
         chat.add_message(
           role: :assistant,
           content: {
@@ -219,8 +219,15 @@ module Assistant
     end
     # rubocop:enable Metrics/MethodLength
 
-    def run_desk(message:)
-      answer = resolve_desk_chat.ask(message).content
+    def run_desk(message:, category:)
+      desk   = resolve_desk_chat
+      answer = desk.ask(message).content
+      desk.update!(
+        ai_session: desk.ai_session.merge(
+          "pending_followup" => answer.to_s.strip.end_with?("?"),
+          "last_category" => category.to_s
+        )
+      )
       chat.add_message(
         role: :assistant,
         content: {status: :done, message: answer}.to_json
@@ -242,9 +249,16 @@ module Assistant
     # Skip the classifier on bare affirmatives or numbered option picks when a
     # dispatch is in progress — inherit the dispatch category so "yes" or "1"
     # continues the prior flow rather than being misclassified.
+    #
+    # The desk pending branch handles DeskAgent follow-up questions (e.g. the
+    # agent ends with "Want me to break it down by day?"). A bare affirmative
+    # routes back to the same DeskAgent child which has full conversation context.
+    # Write dispatches always take precedence over desk pending.
     def resolve_category(message)
       if dispatch_open? && answered_confirmation?(message)
         dispatch_category || CategoryClassifier.classify(message)
+      elsif desk_pending? && ConfirmGate.affirmative?(message)
+        desk_last_category
       else
         CategoryClassifier.classify(message)
       end
@@ -253,6 +267,20 @@ module Assistant
     def answered_confirmation?(message)
       ConfirmGate.affirmative?(message) \
         || ConfirmGate.option_pick?(message, previous_message)
+    end
+
+    # True when the DeskAgent's last response ended with an open question,
+    # signalling it expects a follow-up from the user.
+    def desk_pending?
+      ai_session = chat.children.status_open.where(agent: DeskAgent.name).pick(:ai_session)
+      ai_session.is_a?(Hash) && ai_session["pending_followup"] == true
+    end
+
+    def desk_last_category
+      ai_session = chat.children.status_open.where(agent: DeskAgent.name).pick(:ai_session)
+      return :analytics unless ai_session.is_a?(Hash) && ai_session["last_category"].present?
+
+      ai_session["last_category"].to_sym
     end
 
     def dispatch_category
