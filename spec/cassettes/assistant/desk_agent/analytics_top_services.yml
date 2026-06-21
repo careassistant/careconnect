@@ -77,56 +77,57 @@ http_interactions:
         order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
         her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
         aggregate groups as a markdown table (dimension | value) and record\nlists
-        as a table of the returned fields. Express durations human-readably.\nNever
-        compute or invent a number — report only what `analyze` returns. If\nit returns
-        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
-        that way. For a specific person''s contact details, use the find\nlookup tools,
-        not `analyze` (it never returns raw phone/email).\n\n# Knowledge\n\n# Care
-        Connect — platform guide for staff\n\nCare Connect helps front-desk staff
-        run a salon / barbershop / spa:\nmanaging customers, the waiting queue, walk-in
-        sessions, and orders.\n\n## Core concepts\n\n- Customer — a person you serve.
-        Every customer has a `patronage`:\n  - regular — has contact info (phone and/or
-        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
-        info.\n  A walk-in becomes a regular once you add a phone or email to their
-        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
-        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
-        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
-        Both can be added to an order.\n- Session — one customer being served by one
-        provider. Sessions always go\n  through the queue first: a customer is queued,
-        then their session starts.\n- Queue — the waiting line. A queued customer
-        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
-        session\".\n- Order — the bill for a session. Items (services/products) are
-        added to it\n  while open; finishing the session settles the order.\n\n##
-        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
-        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
-        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
-        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
-        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
-        or transfer them to another provider.\n- Start a walk-in session and finish
-        / check out a session.\n- Add services or products to an in-progress order.\n-
-        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
-        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
-        refunds, exports, and payment capture are not available here — those\nare
-        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
-        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
-        A customer who isn''t on file\n  is added automatically as a new walk-in.
-        If the provider is busy, the\n  options are to queue anyway, pick the next
-        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
-        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
-        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
-        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
-        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
-        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
-        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
-        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
-        Cashier session: finishing a session and adding items to an order require
-        a\n  cashier to be checked in at the register first.\n- Attendance impact:
-        marking a provider unavailable means they take no\n  customers that day and
-        forfeit their daily commission guarantee; marking\n  them late affects that
-        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
-        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
-        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
-        there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"top
+        as a table of the returned fields. Express durations human-readably.\nNEVER
+        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
+        directly so the UI renders it correctly.\nNever compute or invent a number
+        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
+        refine the query or say you can''t break\nit down that way. For a specific
+        person''s contact details, use the find\nlookup tools, not `analyze` (it never
+        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
+        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
+        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
+        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
+        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
+        anonymous walk-in served today with no contact info.\n  A walk-in becomes
+        a regular once you add a phone or email to their record.\n- Provider — a practitioner
+        who serves customers (e.g. a stylist). A\n  provider can be free or currently
+        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
+        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
+        — one customer being served by one provider. Sessions always go\n  through
+        the queue first: a customer is queued, then their session starts.\n- Queue
+        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
+        their session promotes it to \"in session\".\n- Order — the bill for a session.
+        Items (services/products) are added to it\n  while open; finishing the session
+        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
+        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
+        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
+        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
+        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
+        a customer, cancel a queue entry, or transfer them to another provider.\n-
+        Start a walk-in session and finish / check out a session.\n- Add services
+        or products to an in-progress order.\n- Mark a provider late or unavailable
+        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
+        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
+        payment capture are not available here — those\nare done in the admin panel.\n\n##
+        How-to\n\n- Start a session: name the customer, the provider, and the service
+        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
+        on file\n  is added automatically as a new walk-in. If the provider is busy,
+        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
+        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
+        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
+        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
+        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
+        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
+        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
+        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
+        rules\n\n- Cashier session: finishing a session and adding items to an order
+        require a\n  cashier to be checked in at the register first.\n- Attendance
+        impact: marking a provider unavailable means they take no\n  customers that
+        day and forfeit their daily commission guarantee; marking\n  them late affects
+        that guarantee.\n- Report concerns — in a status report a concern is flagged
+        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
+        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
+        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"top
         services by revenue this month"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
@@ -192,7 +193,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 21 Jun 2026 11:50:52 GMT
+      - Sun, 21 Jun 2026 12:14:25 GMT
       Server:
       - elb
       Vary:
@@ -200,7 +201,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - db02754d91f23c05e62fb7651263c3ab
+      - c6ed3e46d46a07b66c4e404f1e07a1b1
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -208,24 +209,20 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 8ae35613e6dc7ddbe484e2b67b9586fe.cloudfront.net (CloudFront)
+      - 1.1 88babb95b7d3ee87f865a52733f38b9c.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - MNL52-P2
+      - MNL52-P3
       X-Amz-Cf-Id:
-      - 35XshvMje3y9MuQH4HsCNxaIRb--o8Y6pAC7SbkDJEVsKcFikL2nmQ==
+      - BL7o-wKR78dFkquG41xJ61g_mITpwu-xBcnlfLnReszSmZqov9JNPw==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"4d4c1bd8-7a65-409a-8b50-38be07b81bbe","object":"chat.completion","created":1782042652,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
-        user wants to know the top services by revenue this month. This is an analytics
-        query that goes beyond the canonical daily report, so I''ll use the `analyze`
-        tool. I need to query the `orders` model (or maybe `services` model), with
-        `revenue` metric, grouped by `service`, for `this_month` date range, ordered
-        by value descending.\n\nLet me construct the query:\n- model: \"orders\"\n-
-        metric: \"revenue\" \n- group_by: \"service\"\n- date_range: \"this_month\"\n-
-        order: \"value desc\"","tool_calls":[{"index":0,"id":"call_00_KazQvIvKKR5RMj148yUk4543","type":"function","function":{"name":"assistant--tools--analyze","arguments":"{\"model\":
+      string: '{"id":"32db675c-811c-4405-8e25-1dc4082d2010","object":"chat.completion","created":1782044065,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user wants the top services by revenue this month. I''ll use the analyze tool
+        with model \"orders\", metric \"revenue\", group_by \"service\", date_range
+        \"this_month\", and order \"value desc\".","tool_calls":[{"index":0,"id":"call_00_cUENo5jViowAbADwdU5N7232","type":"function","function":{"name":"assistant--tools--analyze","arguments":"{\"model\":
         \"orders\", \"metric\": \"revenue\", \"group_by\": \"service\", \"date_range\":
-        \"this_month\", \"order\": \"value desc\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":3814,"completion_tokens":239,"total_tokens":4053,"prompt_tokens_details":{"cached_tokens":3712},"completion_tokens_details":{"reasoning_tokens":121},"prompt_cache_hit_tokens":3712,"prompt_cache_miss_tokens":102},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 21 Jun 2026 11:50:54 GMT
+        \"this_month\", \"order\": \"value desc\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":3844,"completion_tokens":162,"total_tokens":4006,"prompt_tokens_details":{"cached_tokens":1280},"completion_tokens_details":{"reasoning_tokens":44},"prompt_cache_hit_tokens":1280,"prompt_cache_miss_tokens":2564},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Sun, 21 Jun 2026 12:14:27 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -303,72 +300,66 @@ http_interactions:
         order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
         her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
         aggregate groups as a markdown table (dimension | value) and record\nlists
-        as a table of the returned fields. Express durations human-readably.\nNever
-        compute or invent a number — report only what `analyze` returns. If\nit returns
-        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
-        that way. For a specific person''s contact details, use the find\nlookup tools,
-        not `analyze` (it never returns raw phone/email).\n\n# Knowledge\n\n# Care
-        Connect — platform guide for staff\n\nCare Connect helps front-desk staff
-        run a salon / barbershop / spa:\nmanaging customers, the waiting queue, walk-in
-        sessions, and orders.\n\n## Core concepts\n\n- Customer — a person you serve.
-        Every customer has a `patronage`:\n  - regular — has contact info (phone and/or
-        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
-        info.\n  A walk-in becomes a regular once you add a phone or email to their
-        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
-        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
-        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
-        Both can be added to an order.\n- Session — one customer being served by one
-        provider. Sessions always go\n  through the queue first: a customer is queued,
-        then their session starts.\n- Queue — the waiting line. A queued customer
-        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
-        session\".\n- Order — the bill for a session. Items (services/products) are
-        added to it\n  while open; finishing the session settles the order.\n\n##
-        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
-        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
-        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
-        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
-        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
-        or transfer them to another provider.\n- Start a walk-in session and finish
-        / check out a session.\n- Add services or products to an in-progress order.\n-
-        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
-        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
-        refunds, exports, and payment capture are not available here — those\nare
-        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
-        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
-        A customer who isn''t on file\n  is added automatically as a new walk-in.
-        If the provider is busy, the\n  options are to queue anyway, pick the next
-        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
-        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
-        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
-        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
-        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
-        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
-        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
-        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
-        Cashier session: finishing a session and adding items to an order require
-        a\n  cashier to be checked in at the register first.\n- Attendance impact:
-        marking a provider unavailable means they take no\n  customers that day and
-        forfeit their daily commission guarantee; marking\n  them late affects that
-        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
-        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
-        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
-        there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"top
-        services by revenue this month"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_KazQvIvKKR5RMj148yUk4543","type":"function","function":{"name":"assistant--tools--analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"group_by\":\"service\",\"date_range\":\"this_month\",\"order\":\"value
-        desc\"}"}}],"reasoning":"The user wants to know the top services by revenue
-        this month. This is an analytics query that goes beyond the canonical daily
-        report, so I''ll use the `analyze` tool. I need to query the `orders` model
-        (or maybe `services` model), with `revenue` metric, grouped by `service`,
-        for `this_month` date range, ordered by value descending.\n\nLet me construct
-        the query:\n- model: \"orders\"\n- metric: \"revenue\" \n- group_by: \"service\"\n-
-        date_range: \"this_month\"\n- order: \"value desc\"","reasoning_content":"The
-        user wants to know the top services by revenue this month. This is an analytics
-        query that goes beyond the canonical daily report, so I''ll use the `analyze`
-        tool. I need to query the `orders` model (or maybe `services` model), with
-        `revenue` metric, grouped by `service`, for `this_month` date range, ordered
-        by value descending.\n\nLet me construct the query:\n- model: \"orders\"\n-
-        metric: \"revenue\" \n- group_by: \"service\"\n- date_range: \"this_month\"\n-
-        order: \"value desc\""},{"role":"tool","content":"{:metric=>\"revenue\", :group_by=>\"service\",
-        :groups=>[{:key=>\"Haircut\", :value=>\"₱200.00\"}], :recorded_at=>\"2026-06-21T19:50:54+08:00\"}","tool_call_id":"call_00_KazQvIvKKR5RMj148yUk4543"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        as a table of the returned fields. Express durations human-readably.\nNEVER
+        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
+        directly so the UI renders it correctly.\nNever compute or invent a number
+        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
+        refine the query or say you can''t break\nit down that way. For a specific
+        person''s contact details, use the find\nlookup tools, not `analyze` (it never
+        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
+        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
+        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
+        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
+        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
+        anonymous walk-in served today with no contact info.\n  A walk-in becomes
+        a regular once you add a phone or email to their record.\n- Provider — a practitioner
+        who serves customers (e.g. a stylist). A\n  provider can be free or currently
+        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
+        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
+        — one customer being served by one provider. Sessions always go\n  through
+        the queue first: a customer is queued, then their session starts.\n- Queue
+        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
+        their session promotes it to \"in session\".\n- Order — the bill for a session.
+        Items (services/products) are added to it\n  while open; finishing the session
+        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
+        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
+        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
+        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
+        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
+        a customer, cancel a queue entry, or transfer them to another provider.\n-
+        Start a walk-in session and finish / check out a session.\n- Add services
+        or products to an in-progress order.\n- Mark a provider late or unavailable
+        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
+        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
+        payment capture are not available here — those\nare done in the admin panel.\n\n##
+        How-to\n\n- Start a session: name the customer, the provider, and the service
+        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
+        on file\n  is added automatically as a new walk-in. If the provider is busy,
+        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
+        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
+        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
+        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
+        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
+        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
+        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
+        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
+        rules\n\n- Cashier session: finishing a session and adding items to an order
+        require a\n  cashier to be checked in at the register first.\n- Attendance
+        impact: marking a provider unavailable means they take no\n  customers that
+        day and forfeit their daily commission guarantee; marking\n  them late affects
+        that guarantee.\n- Report concerns — in a status report a concern is flagged
+        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
+        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
+        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"top
+        services by revenue this month"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_cUENo5jViowAbADwdU5N7232","type":"function","function":{"name":"assistant--tools--analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"group_by\":\"service\",\"date_range\":\"this_month\",\"order\":\"value
+        desc\"}"}}],"reasoning":"The user wants the top services by revenue this month.
+        I''ll use the analyze tool with model \"orders\", metric \"revenue\", group_by
+        \"service\", date_range \"this_month\", and order \"value desc\".","reasoning_content":"The
+        user wants the top services by revenue this month. I''ll use the analyze tool
+        with model \"orders\", metric \"revenue\", group_by \"service\", date_range
+        \"this_month\", and order \"value desc\"."},{"role":"tool","content":"{:metric=>\"revenue\",
+        :group_by=>\"service\", :groups=>[{:key=>\"Haircut\", :value=>\"₱200.00\"}],
+        :recorded_at=>\"2026-06-21T20:14:27+08:00\"}","tool_call_id":"call_00_cUENo5jViowAbADwdU5N7232"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -433,7 +424,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 21 Jun 2026 11:50:55 GMT
+      - Sun, 21 Jun 2026 12:14:27 GMT
       Server:
       - elb
       Vary:
@@ -441,7 +432,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 8423239b79f840382c283945f6707db7
+      - f0040d8c35e142892a21474175f5ad0e
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -449,14 +440,14 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 8ae35613e6dc7ddbe484e2b67b9586fe.cloudfront.net (CloudFront)
+      - 1.1 88babb95b7d3ee87f865a52733f38b9c.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - MNL52-P2
+      - MNL52-P3
       X-Amz-Cf-Id:
-      - lTH93zMK_T94kj1Pnh2WqkYYXd3pgSmvCxbB7-mlCykBoD8hWtxVlw==
+      - 6dIaJwCc-WrGVQf5wb-WC1dgvrNZdvN83IlR8cYIt29vfDa44Hq-LQ==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjA3OGY3ZTAwLWVhZmUtNDgwZS05NDUzLTk0MDIzYTgxYTQxMSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDI2NTUsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiIqKlRvcCBzZXJ2aWNlcyBieSByZXZlbnVlIOKAlCB0aGlzIG1vbnRoKiogKGFzIG9mIDE5OjUwKVxuXG58IFNlcnZpY2UgfCBSZXZlbnVlIHxcbnwtLS0tLS0tLS18LS0tLS0tLS0tfFxufCBIYWlyY3V0IHwg4oKxMjAwLjAwIHxcblxuT25seSBvbmUgc2VydmljZSBoYXMgZ2VuZXJhdGVkIHJldmVudWUgc28gZmFyIHRoaXMgbW9udGguIiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgcmVzdWx0IHNob3dzIG9ubHkgb25lIHNlcnZpY2U6IEhhaXJjdXQgd2l0aCDigrEyMDAuMDAgaW4gcmV2ZW51ZSB0aGlzIG1vbnRoLiBMZXQgbWUgcHJlc2VudCB0aGlzIGluIGEgY2xlYXIgbWFya2Rvd24gdGFibGUuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6NDEyNSwiY29tcGxldGlvbl90b2tlbnMiOjgwLCJ0b3RhbF90b2tlbnMiOjQyMDUsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjozOTY4fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjozMX0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjozOTY4LCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjE1N30sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
-  recorded_at: Sun, 21 Jun 2026 11:50:56 GMT
+        eyJpZCI6ImVjMjViYzdlLTg2ZjAtNDVkOS05ZTI4LTNiNWJmYzY3MDQ1ZCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDQwNjcsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiIqKlRvcCBzZXJ2aWNlcyBieSByZXZlbnVlIOKAlCB0aGlzIG1vbnRoKiogKGFzIG9mIDIwOjE0KVxuXG58IFNlcnZpY2UgfCBSZXZlbnVlIHxcbnwtLS0tLS0tLS18LS0tLS0tLS0tfFxufCBIYWlyY3V0IHwg4oKxMjAwLjAwIHxcblxuT25seSBvbmUgc2VydmljZSDigJQgKipIYWlyY3V0KiogKGBTVkMtSFJDVGApIOKAlCBoYXMgZ2VuZXJhdGVkIHJldmVudWUgc28gZmFyIHRoaXMgbW9udGguIE5vIG90aGVyIHNlcnZpY2VzIGFwcGVhciBpbiB0aGUgb3JkZXIgZGF0YSBmb3IgdGhlIHBlcmlvZC4iLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSByZXN1bHQgc2hvd3Mgb25seSBvbmUgc2VydmljZSB3aXRoIHJldmVudWUgdGhpcyBtb250aDogSGFpcmN1dCBhdCDigrEyMDAuMDAuIExldCBtZSBwcmVzZW50IHRoaXMgYXMgYSBtYXJrZG93biB0YWJsZS4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjo0MDc4LCJjb21wbGV0aW9uX3Rva2VucyI6MTA1LCJ0b3RhbF90b2tlbnMiOjQxODMsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjozOTY4fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjozMH0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjozOTY4LCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjExMH0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+  recorded_at: Sun, 21 Jun 2026 12:14:29 GMT
 recorded_with: VCR 6.3.1

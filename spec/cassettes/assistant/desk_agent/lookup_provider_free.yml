@@ -77,56 +77,57 @@ http_interactions:
         order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
         her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
         aggregate groups as a markdown table (dimension | value) and record\nlists
-        as a table of the returned fields. Express durations human-readably.\nNever
-        compute or invent a number — report only what `analyze` returns. If\nit returns
-        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
-        that way. For a specific person''s contact details, use the find\nlookup tools,
-        not `analyze` (it never returns raw phone/email).\n\n# Knowledge\n\n# Care
-        Connect — platform guide for staff\n\nCare Connect helps front-desk staff
-        run a salon / barbershop / spa:\nmanaging customers, the waiting queue, walk-in
-        sessions, and orders.\n\n## Core concepts\n\n- Customer — a person you serve.
-        Every customer has a `patronage`:\n  - regular — has contact info (phone and/or
-        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
-        info.\n  A walk-in becomes a regular once you add a phone or email to their
-        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
-        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
-        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
-        Both can be added to an order.\n- Session — one customer being served by one
-        provider. Sessions always go\n  through the queue first: a customer is queued,
-        then their session starts.\n- Queue — the waiting line. A queued customer
-        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
-        session\".\n- Order — the bill for a session. Items (services/products) are
-        added to it\n  while open; finishing the session settles the order.\n\n##
-        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
-        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
-        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
-        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
-        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
-        or transfer them to another provider.\n- Start a walk-in session and finish
-        / check out a session.\n- Add services or products to an in-progress order.\n-
-        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
-        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
-        refunds, exports, and payment capture are not available here — those\nare
-        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
-        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
-        A customer who isn''t on file\n  is added automatically as a new walk-in.
-        If the provider is busy, the\n  options are to queue anyway, pick the next
-        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
-        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
-        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
-        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
-        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
-        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
-        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
-        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
-        Cashier session: finishing a session and adding items to an order require
-        a\n  cashier to be checked in at the register first.\n- Attendance impact:
-        marking a provider unavailable means they take no\n  customers that day and
-        forfeit their daily commission guarantee; marking\n  them late affects that
-        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
-        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
-        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
-        there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"is
+        as a table of the returned fields. Express durations human-readably.\nNEVER
+        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
+        directly so the UI renders it correctly.\nNever compute or invent a number
+        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
+        refine the query or say you can''t break\nit down that way. For a specific
+        person''s contact details, use the find\nlookup tools, not `analyze` (it never
+        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
+        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
+        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
+        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
+        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
+        anonymous walk-in served today with no contact info.\n  A walk-in becomes
+        a regular once you add a phone or email to their record.\n- Provider — a practitioner
+        who serves customers (e.g. a stylist). A\n  provider can be free or currently
+        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
+        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
+        — one customer being served by one provider. Sessions always go\n  through
+        the queue first: a customer is queued, then their session starts.\n- Queue
+        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
+        their session promotes it to \"in session\".\n- Order — the bill for a session.
+        Items (services/products) are added to it\n  while open; finishing the session
+        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
+        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
+        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
+        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
+        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
+        a customer, cancel a queue entry, or transfer them to another provider.\n-
+        Start a walk-in session and finish / check out a session.\n- Add services
+        or products to an in-progress order.\n- Mark a provider late or unavailable
+        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
+        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
+        payment capture are not available here — those\nare done in the admin panel.\n\n##
+        How-to\n\n- Start a session: name the customer, the provider, and the service
+        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
+        on file\n  is added automatically as a new walk-in. If the provider is busy,
+        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
+        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
+        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
+        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
+        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
+        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
+        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
+        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
+        rules\n\n- Cashier session: finishing a session and adding items to an order
+        require a\n  cashier to be checked in at the register first.\n- Attendance
+        impact: marking a provider unavailable means they take no\n  customers that
+        day and forfeit their daily commission guarantee; marking\n  them late affects
+        that guarantee.\n- Report concerns — in a status report a concern is flagged
+        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
+        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
+        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"is
         Alice free?"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
@@ -192,7 +193,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 21 Jun 2026 11:50:43 GMT
+      - Sun, 21 Jun 2026 12:14:43 GMT
       Server:
       - elb
       Vary:
@@ -200,7 +201,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 866cb93d727acca2649d3d586f63f195
+      - 0f86f0e8e745752442fbea36e622419f
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -208,18 +209,17 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 7c0c7f2def24593122ff1a0fda994620.cloudfront.net (CloudFront)
+      - 1.1 25a83a69fd8e833e18790d3971b848a8.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
       - MNL51-P1
       X-Amz-Cf-Id:
-      - G1Lo8FU6pENpcpXmzVwEy5MKYKvRkfyB9NKgHBsmIl3Pz5cRoOlNhQ==
+      - KSELbUAu5KgOnCLs1doMfM1RUJCbI5uXAzoOQQXgAXiQ-YAMAzPUGg==
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"2c7d0488-7dc9-43a9-b3e3-b0745c4106cd","object":"chat.completion","created":1782042643,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
-        user is asking if Alice is free. I''ll look up the provider Alice using the
-        find_provider tool.","tool_calls":[{"index":0,"id":"call_00_wEDZqR3SsWON4trhNxlP0026","type":"function","function":{"name":"assistant--tools--find_provider","arguments":"{\"query\":
-        \"Alice\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":3812,"completion_tokens":73,"total_tokens":3885,"prompt_tokens_details":{"cached_tokens":3712},"completion_tokens_details":{"reasoning_tokens":23},"prompt_cache_hit_tokens":3712,"prompt_cache_miss_tokens":100},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 21 Jun 2026 11:50:45 GMT
+      string: '{"id":"d017c55c-fb5e-4bcd-8946-86d6937f4a6a","object":"chat.completion","created":1782044083,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
+        user wants to know if provider Alice is free. Let me look her up.","tool_calls":[{"index":0,"id":"call_00_nncQHqXyq8s9v5B0VQ2C0202","type":"function","function":{"name":"assistant--tools--find_provider","arguments":"{\"query\":
+        \"Alice\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":3842,"completion_tokens":67,"total_tokens":3909,"prompt_tokens_details":{"cached_tokens":3712},"completion_tokens_details":{"reasoning_tokens":17},"prompt_cache_hit_tokens":3712,"prompt_cache_miss_tokens":130},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Sun, 21 Jun 2026 12:14:45 GMT
 - request:
     method: post
     uri: https://api.deepseek.com/chat/completions
@@ -297,61 +297,61 @@ http_interactions:
         order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
         her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
         aggregate groups as a markdown table (dimension | value) and record\nlists
-        as a table of the returned fields. Express durations human-readably.\nNever
-        compute or invent a number — report only what `analyze` returns. If\nit returns
-        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
-        that way. For a specific person''s contact details, use the find\nlookup tools,
-        not `analyze` (it never returns raw phone/email).\n\n# Knowledge\n\n# Care
-        Connect — platform guide for staff\n\nCare Connect helps front-desk staff
-        run a salon / barbershop / spa:\nmanaging customers, the waiting queue, walk-in
-        sessions, and orders.\n\n## Core concepts\n\n- Customer — a person you serve.
-        Every customer has a `patronage`:\n  - regular — has contact info (phone and/or
-        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
-        info.\n  A walk-in becomes a regular once you add a phone or email to their
-        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
-        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
-        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
-        Both can be added to an order.\n- Session — one customer being served by one
-        provider. Sessions always go\n  through the queue first: a customer is queued,
-        then their session starts.\n- Queue — the waiting line. A queued customer
-        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
-        session\".\n- Order — the bill for a session. Items (services/products) are
-        added to it\n  while open; finishing the session settles the order.\n\n##
-        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
-        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
-        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
-        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
-        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
-        or transfer them to another provider.\n- Start a walk-in session and finish
-        / check out a session.\n- Add services or products to an in-progress order.\n-
-        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
-        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
-        refunds, exports, and payment capture are not available here — those\nare
-        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
-        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
-        A customer who isn''t on file\n  is added automatically as a new walk-in.
-        If the provider is busy, the\n  options are to queue anyway, pick the next
-        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
-        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
-        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
-        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
-        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
-        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
-        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
-        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
-        Cashier session: finishing a session and adding items to an order require
-        a\n  cashier to be checked in at the register first.\n- Attendance impact:
-        marking a provider unavailable means they take no\n  customers that day and
-        forfeit their daily commission guarantee; marking\n  them late affects that
-        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
-        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
-        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
-        there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"is
-        Alice free?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_wEDZqR3SsWON4trhNxlP0026","type":"function","function":{"name":"assistant--tools--find_provider","arguments":"{\"query\":\"Alice\"}"}}],"reasoning":"The
-        user is asking if Alice is free. I''ll look up the provider Alice using the
-        find_provider tool.","reasoning_content":"The user is asking if Alice is free.
-        I''ll look up the provider Alice using the find_provider tool."},{"role":"tool","content":"{:matches=>[{:id=>5733,
-        :code=>\"PXNY4\", :full_name=>\"Alice Cruz\", :currently_busy=>false, :next_free_at=>nil}]}","tool_call_id":"call_00_wEDZqR3SsWON4trhNxlP0026"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        as a table of the returned fields. Express durations human-readably.\nNEVER
+        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
+        directly so the UI renders it correctly.\nNever compute or invent a number
+        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
+        refine the query or say you can''t break\nit down that way. For a specific
+        person''s contact details, use the find\nlookup tools, not `analyze` (it never
+        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
+        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
+        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
+        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
+        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
+        anonymous walk-in served today with no contact info.\n  A walk-in becomes
+        a regular once you add a phone or email to their record.\n- Provider — a practitioner
+        who serves customers (e.g. a stylist). A\n  provider can be free or currently
+        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
+        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
+        — one customer being served by one provider. Sessions always go\n  through
+        the queue first: a customer is queued, then their session starts.\n- Queue
+        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
+        their session promotes it to \"in session\".\n- Order — the bill for a session.
+        Items (services/products) are added to it\n  while open; finishing the session
+        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
+        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
+        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
+        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
+        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
+        a customer, cancel a queue entry, or transfer them to another provider.\n-
+        Start a walk-in session and finish / check out a session.\n- Add services
+        or products to an in-progress order.\n- Mark a provider late or unavailable
+        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
+        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
+        payment capture are not available here — those\nare done in the admin panel.\n\n##
+        How-to\n\n- Start a session: name the customer, the provider, and the service
+        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
+        on file\n  is added automatically as a new walk-in. If the provider is busy,
+        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
+        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
+        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
+        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
+        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
+        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
+        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
+        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
+        rules\n\n- Cashier session: finishing a session and adding items to an order
+        require a\n  cashier to be checked in at the register first.\n- Attendance
+        impact: marking a provider unavailable means they take no\n  customers that
+        day and forfeit their daily commission guarantee; marking\n  them late affects
+        that guarantee.\n- Report concerns — in a status report a concern is flagged
+        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
+        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
+        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"is
+        Alice free?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_nncQHqXyq8s9v5B0VQ2C0202","type":"function","function":{"name":"assistant--tools--find_provider","arguments":"{\"query\":\"Alice\"}"}}],"reasoning":"The
+        user wants to know if provider Alice is free. Let me look her up.","reasoning_content":"The
+        user wants to know if provider Alice is free. Let me look her up."},{"role":"tool","content":"{:matches=>[{:id=>5734,
+        :code=>\"PY1NG\", :full_name=>\"Alice Cruz\", :currently_busy=>false, :next_free_at=>nil}]}","tool_call_id":"call_00_nncQHqXyq8s9v5B0VQ2C0202"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -416,7 +416,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 21 Jun 2026 11:50:45 GMT
+      - Sun, 21 Jun 2026 12:14:45 GMT
       Server:
       - elb
       Vary:
@@ -424,7 +424,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - fcf74b38a0177328b58cf2acc0aecf06
+      - 6c4f7d2fcef77719804e1178571334be
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -432,14 +432,15 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 7c0c7f2def24593122ff1a0fda994620.cloudfront.net (CloudFront)
+      - 1.1 25a83a69fd8e833e18790d3971b848a8.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
       - MNL51-P1
       X-Amz-Cf-Id:
-      - puWfW6XImDV_W63Is9PzV8AWcPpYgA-5KXwAay39e91NUmjkazL58w==
+      - wM93Eb7Cs4xYcl5LSwLaFFQdZVTIkss3GN-w6HamkGX4o5lm-DMeOg==
     body:
       encoding: ASCII-8BIT
-      string: !binary |-
-        eyJpZCI6ImY2N2QwNTI4LWQ1YTYtNDQ0OS1hMGE0LTM4ZWI1OGI2NTdjNSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDI2NDUsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJZZXMsICoqQWxpY2UgQ3J1eioqIChgUFhOWTRgKSBpcyBmcmVlIGFuZCBhdmFpbGFibGUgcmlnaHQgbm93LiIsInJlYXNvbmluZ19jb250ZW50IjoiQWxpY2UgQ3J1eiAoUFhOWTQpIGlzIG5vdCBjdXJyZW50bHkgYnVzeSDigJQgYGN1cnJlbnRseV9idXN5YCBpcyBmYWxzZSBhbmQgYG5leHRfZnJlZV9hdGAgaXMgbmlsLiBTbyB5ZXMsIHNoZSdzIGZyZWUuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MzkzOCwiY29tcGxldGlvbl90b2tlbnMiOjU1LCJ0b3RhbF90b2tlbnMiOjM5OTMsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjozODQwfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjozNn0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjozODQwLCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjk4fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
-  recorded_at: Sun, 21 Jun 2026 11:50:46 GMT
+      string: '{"id":"8e0bee00-b74b-45a4-a357-a227fb129569","object":"chat.completion","created":1782044085,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"Yes,
+        **Alice Cruz** (`PY1NG`) is currently **free**.","reasoning_content":"Alice
+        Cruz is found with code PY1NG and `currently_busy` is false, so she''s free."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":3962,"completion_tokens":41,"total_tokens":4003,"prompt_tokens_details":{"cached_tokens":3840},"completion_tokens_details":{"reasoning_tokens":24},"prompt_cache_hit_tokens":3840,"prompt_cache_miss_tokens":122},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
+  recorded_at: Sun, 21 Jun 2026 12:14:46 GMT
 recorded_with: VCR 6.3.1

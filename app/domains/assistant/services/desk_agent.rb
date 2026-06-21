@@ -98,6 +98,8 @@ module Assistant
           filters:[{col:"customer_id",op:"eq",value:<id>}]).
         Render aggregate groups as a markdown table (dimension | value) and record
         lists as a table of the returned fields. Express durations human-readably.
+        NEVER wrap tables or any output in a code fence (``` or ```markdown) —
+        output markdown directly so the UI renders it correctly.
         Never compute or invent a number — report only what `analyze` returns. If
         it returns {error:"invalid_query"}, refine the query or say you can't break
         it down that way. For a specific person's contact details, use the find

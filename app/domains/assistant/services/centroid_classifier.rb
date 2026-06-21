@@ -2,9 +2,12 @@
 
 module Assistant
   module CentroidClassifier
-    CONFIDENCE_THRESHOLD = 0.80
-    MARGIN_THRESHOLD     = 0.08
-    INTENT_CATEGORIES    = %i[customer_ops session_ops analytics lookup attendance_ops meta].freeze
+    TEMPERATURE           = 20.0
+    PROBABILITY_THRESHOLD = 0.38  # top category must reach this share to win
+    PROBABILITY_MARGIN    = 0.15  # top must lead second by this many percentage points
+    MULTI_MIN_PROBABILITY = 0.20  # both top categories need this share for :multi
+    MULTI_MAX_MARGIN      = 0.10  # top two must be within this pp gap for :multi
+    INTENT_CATEGORIES     = %i[customer_ops session_ops analytics lookup attendance_ops meta].freeze
 
     module_function
 
@@ -16,20 +19,31 @@ module Assistant
         cosine_similarity(embedding, CategoryCentroids.for(category))
       end
 
-      sorted = scores.sort_by { |_, v| -v }
-      above  = sorted.select { |_, score| score >= CONFIDENCE_THRESHOLD }
-      return :multi if above.size >= 2
+      probs = softmax_probabilities(scores)
+      sorted = probs.sort_by { |_, p| -p }
 
-      top_category, top_score = sorted[0]
-      _, second_score         = sorted[1] || [nil, 0.0]
-      margin                  = top_score - second_score.to_f
+      top_category, top_prob = sorted[0]
+      _, second_prob         = sorted[1] || [nil, 0.0]
+      margin                 = top_prob - second_prob.to_f
 
-      return top_category if top_score >= CONFIDENCE_THRESHOLD && margin >= MARGIN_THRESHOLD
+      return :multi if top_prob    >= MULTI_MIN_PROBABILITY &&
+                       second_prob >= MULTI_MIN_PROBABILITY &&
+                       margin       < MULTI_MAX_MARGIN
+
+      return top_category if top_prob >= PROBABILITY_THRESHOLD && margin >= PROBABILITY_MARGIN
 
       nil
     rescue Embedder::Error
       nil
     end
+
+    def softmax_probabilities(scores)
+      max        = scores.values.max
+      exp_scores = scores.transform_values { |s| Math.exp((s - max) * TEMPERATURE) }
+      total      = exp_scores.values.sum
+      exp_scores.transform_values { |e| e / total }
+    end
+    private_class_method :softmax_probabilities
 
     def cosine_similarity(vec_a, vec_b)
       raise ArgumentError, "Vector dimension mismatch: #{vec_a.size} vs #{vec_b.size}" unless vec_a.size == vec_b.size

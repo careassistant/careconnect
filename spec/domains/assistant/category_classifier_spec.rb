@@ -33,6 +33,15 @@ RSpec.describe Assistant::CategoryClassifier do
       end
     end
 
+    context "analytics queries routed by centroid (real embedder)", :embedder do
+      before { allow(Assistant::CategoryCentroids).to receive(:for).and_call_original }
+
+      it "classifies 'top services by revenue this week' as :analytics without calling Mistral" do
+        expect(RubyLLM).not_to receive(:chat)
+        expect(described_class.classify("top services by revenue this week")).to eq(:analytics)
+      end
+    end
+
     context "when CentroidClassifier returns nil" do
       it "falls back to the LLM classifier" do
         allow(Assistant::CentroidClassifier).to receive(:classify).and_return(nil)

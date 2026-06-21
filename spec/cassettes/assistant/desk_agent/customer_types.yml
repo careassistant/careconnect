@@ -77,56 +77,57 @@ http_interactions:
         order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
         her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
         aggregate groups as a markdown table (dimension | value) and record\nlists
-        as a table of the returned fields. Express durations human-readably.\nNever
-        compute or invent a number — report only what `analyze` returns. If\nit returns
-        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
-        that way. For a specific person''s contact details, use the find\nlookup tools,
-        not `analyze` (it never returns raw phone/email).\n\n# Knowledge\n\n# Care
-        Connect — platform guide for staff\n\nCare Connect helps front-desk staff
-        run a salon / barbershop / spa:\nmanaging customers, the waiting queue, walk-in
-        sessions, and orders.\n\n## Core concepts\n\n- Customer — a person you serve.
-        Every customer has a `patronage`:\n  - regular — has contact info (phone and/or
-        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
-        info.\n  A walk-in becomes a regular once you add a phone or email to their
-        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
-        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
-        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
-        Both can be added to an order.\n- Session — one customer being served by one
-        provider. Sessions always go\n  through the queue first: a customer is queued,
-        then their session starts.\n- Queue — the waiting line. A queued customer
-        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
-        session\".\n- Order — the bill for a session. Items (services/products) are
-        added to it\n  while open; finishing the session settles the order.\n\n##
-        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
-        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
-        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
-        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
-        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
-        or transfer them to another provider.\n- Start a walk-in session and finish
-        / check out a session.\n- Add services or products to an in-progress order.\n-
-        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
-        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
-        refunds, exports, and payment capture are not available here — those\nare
-        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
-        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
-        A customer who isn''t on file\n  is added automatically as a new walk-in.
-        If the provider is busy, the\n  options are to queue anyway, pick the next
-        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
-        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
-        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
-        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
-        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
-        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
-        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
-        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
-        Cashier session: finishing a session and adding items to an order require
-        a\n  cashier to be checked in at the register first.\n- Attendance impact:
-        marking a provider unavailable means they take no\n  customers that day and
-        forfeit their daily commission guarantee; marking\n  them late affects that
-        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
-        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
-        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
-        there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"what
+        as a table of the returned fields. Express durations human-readably.\nNEVER
+        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
+        directly so the UI renders it correctly.\nNever compute or invent a number
+        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
+        refine the query or say you can''t break\nit down that way. For a specific
+        person''s contact details, use the find\nlookup tools, not `analyze` (it never
+        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
+        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
+        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
+        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
+        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
+        anonymous walk-in served today with no contact info.\n  A walk-in becomes
+        a regular once you add a phone or email to their record.\n- Provider — a practitioner
+        who serves customers (e.g. a stylist). A\n  provider can be free or currently
+        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
+        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
+        — one customer being served by one provider. Sessions always go\n  through
+        the queue first: a customer is queued, then their session starts.\n- Queue
+        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
+        their session promotes it to \"in session\".\n- Order — the bill for a session.
+        Items (services/products) are added to it\n  while open; finishing the session
+        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
+        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
+        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
+        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
+        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
+        a customer, cancel a queue entry, or transfer them to another provider.\n-
+        Start a walk-in session and finish / check out a session.\n- Add services
+        or products to an in-progress order.\n- Mark a provider late or unavailable
+        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
+        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
+        payment capture are not available here — those\nare done in the admin panel.\n\n##
+        How-to\n\n- Start a session: name the customer, the provider, and the service
+        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
+        on file\n  is added automatically as a new walk-in. If the provider is busy,
+        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
+        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
+        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
+        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
+        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
+        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
+        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
+        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
+        rules\n\n- Cashier session: finishing a session and adding items to an order
+        require a\n  cashier to be checked in at the register first.\n- Attendance
+        impact: marking a provider unavailable means they take no\n  customers that
+        day and forfeit their daily commission guarantee; marking\n  them late affects
+        that guarantee.\n- Report concerns — in a status report a concern is flagged
+        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
+        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
+        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"what
         are the types of customer?"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
@@ -192,7 +193,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sun, 21 Jun 2026 11:51:00 GMT
+      - Sun, 21 Jun 2026 12:14:30 GMT
       Server:
       - elb
       Vary:
@@ -200,7 +201,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - cefdfb608fc9e5cd6275c0065c9d0037
+      - 860f0e5e2012da1747bcd1a5b505f67f
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -208,14 +209,14 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 6dcffcd8c41164384cf753e7b88ccfcc.cloudfront.net (CloudFront)
+      - 1.1 0ddee7112cc7f4949bbbbc92886224e2.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - MNL52-P1
+      - MNL52-P4
       X-Amz-Cf-Id:
-      - zkqun1u-ch6s6cg0c7uRSzj8LUT3h6-PU7oqaFbb-rL9lzrZIK_UdQ==
+      - 6Tr-u3EChWGsoYP8ptve6JDRMLVyrAmja6aSC0_UWIQ27D3SXmBpmg==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6ImQyZDY3NzA1LWQ5NzItNDlmZC1hOGE3LWQ5ZmVmNjE1NzhhZCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDI2NjAsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJDYXJlIENvbm5lY3QgcmVjb2duaXNlcyB0d28gY3VzdG9tZXIgKipwYXRyb25hZ2UqKiB0eXBlczpcblxuLSAqKlJlZ3VsYXIqKiDigJQgaGFzIGNvbnRhY3QgaW5mbyBvbiBmaWxlIChwaG9uZSBhbmQvb3IgZW1haWwpLlxuLSAqKldhbGstaW4qKiDigJQgYW4gYW5vbnltb3VzIHdhbGstaW4gc2VydmVkIHRvZGF5IHdpdGggbm8gY29udGFjdCBpbmZvLlxuXG5BIHdhbGstaW4gYXV0b21hdGljYWxseSBiZWNvbWVzIGEgcmVndWxhciBvbmNlIHlvdSBhZGQgYSBwaG9uZSBvciBlbWFpbCB0byB0aGVpciByZWNvcmQuIiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgdXNlciBpcyBhc2tpbmcgYWJvdXQgdGhlIHR5cGVzIG9mIGN1c3RvbWVycy4gVGhpcyBpcyBhIGtub3dsZWRnZSBxdWVzdGlvbiwgc28gSSBzaG91bGQgdXNlIHRoZSBLbm93bGVkZ2Ugc2VjdGlvbi4gQWNjb3JkaW5nIHRvIHRoZSBLbm93bGVkZ2U6XG5cbi0gKipDdXN0b21lcioqIOKAlCBhIHBlcnNvbiB5b3Ugc2VydmUuIEV2ZXJ5IGN1c3RvbWVyIGhhcyBhIGBwYXRyb25hZ2VgOlxuICAtICoqcmVndWxhcioqIOKAlCBoYXMgY29udGFjdCBpbmZvIChwaG9uZSBhbmQvb3IgZW1haWwpIG9uIGZpbGUuXG4gIC0gKip3YWxrLWluKiog4oCUIGFuIGFub255bW91cyB3YWxrLWluIHNlcnZlZCB0b2RheSB3aXRoIG5vIGNvbnRhY3QgaW5mby5cbiAgQSB3YWxrLWluIGJlY29tZXMgYSByZWd1bGFyIG9uY2UgeW91IGFkZCBhIHBob25lIG9yIGVtYWlsIHRvIHRoZWlyIHJlY29yZC5cblxuSSdsbCBhbnN3ZXIgY29uY2lzZWx5IGluIG1hcmtkb3duLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV0sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjM4MTUsImNvbXBsZXRpb25fdG9rZW5zIjoxNzcsInRvdGFsX3Rva2VucyI6Mzk5MiwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjM3MTJ9LCJjb21wbGV0aW9uX3Rva2Vuc19kZXRhaWxzIjp7InJlYXNvbmluZ190b2tlbnMiOjExM30sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjozNzEyLCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjEwM30sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
-  recorded_at: Sun, 21 Jun 2026 11:51:02 GMT
+        eyJpZCI6IjAyOGNlODAxLTk2Y2MtNDE3Mi05ZjZmLWVlMjFjNjk3MGRkZCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDQwNjksIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJUaGVyZSBhcmUgdHdvICoqY3VzdG9tZXIgcGF0cm9uYWdlIHR5cGVzKiogaW4gQ2FyZSBDb25uZWN0OlxuXG4tICoqUmVndWxhcioqIOKAlCBoYXMgY29udGFjdCBpbmZvIG9uIGZpbGUgKHBob25lLCBlbWFpbCwgb3IgYm90aCkuXG4tICoqV2Fsay1pbioqIOKAlCBhbiBhbm9ueW1vdXMgd2Fsay1pbiBzZXJ2ZWQgdG9kYXksIHdpdGggbm8gY29udGFjdCBpbmZvIG9uIGZpbGUuXG5cbkEgd2Fsay1pbiBhdXRvbWF0aWNhbGx5IGJlY29tZXMgYSByZWd1bGFyIG9uY2UgeW91IGFkZCBhIHBob25lIG51bWJlciBvciBlbWFpbCB0byB0aGVpciByZWNvcmQuIiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgdXNlciBpcyBhc2tpbmcgYWJvdXQgY3VzdG9tZXIgdHlwZXMuIFRoaXMgaXMgYSBrbm93bGVkZ2UgcXVlc3Rpb24sIGFuZCB0aGUgYW5zd2VyIGlzIGluIHRoZSBLbm93bGVkZ2Ugc2VjdGlvbiB1bmRlciBcIkNvcmUgY29uY2VwdHNcIiAtIHNwZWNpZmljYWxseSB0aGUgYHBhdHJvbmFnZWAgZmllbGQgb24gQ3VzdG9tZXIuXG5cbkZyb20gdGhlIGtub3dsZWRnZTpcblxuLSBDdXN0b21lciDigJQgYSBwZXJzb24geW91IHNlcnZlLiBFdmVyeSBjdXN0b21lciBoYXMgYSBgcGF0cm9uYWdlYDpcbiAgLSByZWd1bGFyIOKAlCBoYXMgY29udGFjdCBpbmZvIChwaG9uZSBhbmQvb3IgZW1haWwpIG9uIGZpbGUuXG4gIC0gd2Fsay1pbiDigJQgYW4gYW5vbnltb3VzIHdhbGstaW4gc2VydmVkIHRvZGF5IHdpdGggbm8gY29udGFjdCBpbmZvLlxuICBBIHdhbGstaW4gYmVjb21lcyBhIHJlZ3VsYXIgb25jZSB5b3UgYWRkIGEgcGhvbmUgb3IgZW1haWwgdG8gdGhlaXIgcmVjb3JkLlxuXG5JIGNhbiBhbnN3ZXIgZGlyZWN0bHkgZnJvbSBrbm93bGVkZ2UsIG5vIHRvb2xzIG5lZWRlZC4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjozODQ1LCJjb21wbGV0aW9uX3Rva2VucyI6MTkyLCJ0b3RhbF90b2tlbnMiOjQwMzcsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjozNzEyfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjoxMjJ9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6MzcxMiwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjoxMzN9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF85OTU0YjMxY2E3X3Byb2QwODIwX2ZwOF9rdmNhY2hlXzIwMjYwNDAyIn0=
+  recorded_at: Sun, 21 Jun 2026 12:14:32 GMT
 recorded_with: VCR 6.3.1
