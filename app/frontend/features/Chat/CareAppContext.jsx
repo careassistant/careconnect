@@ -65,6 +65,7 @@ export function CareAppProvider({ children }) {
   const [ephemeralMsg, setEphemeralMsg] = useState(null);
 
   const listenersRef = useRef(new Set());
+  const chatEditorRef = useRef(null);
 
   const addBroadcastListener = useCallback((fn) => {
     listenersRef.current.add(fn);
@@ -98,6 +99,14 @@ export function CareAppProvider({ children }) {
     connected() { console_log("channel-connected"); },
     disconnected() { console_log("channel-disconnected"); },
   });
+
+  const registerChatEditor = useCallback((fn) => {
+    chatEditorRef.current = fn;
+  }, []);
+
+  const setChatInput = useCallback((text) => {
+    chatEditorRef.current?.(text);
+  }, []);
 
   const perform = useCallback((action, data) => {
     channelRef.current?.perform(action, data);
@@ -149,6 +158,8 @@ export function CareAppProvider({ children }) {
         sending,
         setSending,
         ephemeralMsg,
+        registerChatEditor,
+        setChatInput,
       }}
     >
       {children}

@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Assistant::DeskAgent, :mistral do
+RSpec.describe Assistant::DeskAgent, :deepseek do
   let(:chat) { create(:assistant_chat) }
 
   it "answers a domain-concept question from the knowledge doc",
@@ -96,5 +96,58 @@ RSpec.describe Assistant::DeskAgent, :mistral do
       expect(prompt).to include("{revenue from orders_summary_today}")
       expect(prompt).not_to include("$X.XX")
     end
+  end
+
+  describe "analytics instructions" do
+    subject(:prompt) { described_class.instructions.call }
+
+    it "documents the analyze tool" do
+      expect(prompt).to match(/analyze/)
+      expect(prompt).to match(/analytics/i)
+    end
+
+    it "keeps the canonical daily report on the fixed tools" do
+      expect(prompt).to include("orders_summary_today")
+    end
+
+    it "tells the model never to compute or invent numbers" do
+      expect(prompt).to match(/never (compute|invent)/i)
+    end
+  end
+
+  it "exposes the analyze tool in its tool set" do
+    expect(described_class.tools.call).to include(Assistant::Tools::Analyze)
+  end
+
+  it "answers a ranged revenue question via analyze",
+    vcr: {
+      cassette_name: "assistant/desk_agent/analytics_revenue_this_week",
+      match_requests_on: %i[method uri]
+    } do
+    create(:commerce_order, :completed).update_columns(total_cents: 250_00)
+    guide = described_class.create_agent!(parent: chat)
+    reply = guide.ask("what's our revenue this week?")
+    expect(reply.content).to match(/revenue/i)
+  end
+
+  it "ranks top services by revenue via analyze",
+    vcr: {
+      cassette_name: "assistant/desk_agent/analytics_top_services",
+      match_requests_on: %i[method uri]
+    } do
+    service = create(:catalog_service, name: "Haircut")
+    order   = create(:commerce_order)
+    order.line_items.create!(
+      kind: :service,
+      description: "Haircut",
+      catalog_item: service,
+      amount_type: :fixed,
+      unit_price: Money.new(200_00),
+      unit_qty: 1
+    )
+    order.update_columns(status: "completed")
+    guide   = described_class.create_agent!(parent: chat)
+    reply   = guide.ask("top services by revenue this month")
+    expect(reply.content).to match(/haircut/i)
   end
 end

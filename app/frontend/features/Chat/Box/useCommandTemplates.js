@@ -252,26 +252,6 @@ function transferQueuedCustomerTemplate({ waiting_customers, available_providers
 
 function enqueueCustomerTemplates({ providers }) {
   return [
-    // {
-    //   segments: [
-    //     { type: "literal", text: "queue new customer " },
-    //     { type: "slot", name: "customer name", options: [], freeform: true },
-    //   ],
-    // },
-    // {
-    //   segments: [
-    //     { type: "literal", text: "queue new customer " },
-    //     { type: "slot", name: "customer name", options: [], freeform: true },
-    //     { type: "literal", text: " for " },
-    //     { type: "slot", name: "provider", options: providers },
-    //   ],
-    // },
-    {
-      segments: [
-        { type: "literal", text: "queue customer " },
-        { type: "slot", name: "customer name", options: [], freeform: true },
-      ],
-    },
     {
       segments: [
         { type: "literal", text: "queue customer " },
@@ -378,7 +358,18 @@ export function useCommandTemplates() {
   );
 
   const allCommandTemplates = useMemo(
-    () => [...checkedInCashierCommandTemplates, ...commandTemplates],
+    () => [
+      ...[
+        {
+          segments: [
+            { type: "literal", text: "queue customer " },
+            { type: "slot", name: "customer name", options: [], freeform: true },
+          ],
+        },
+      ],
+      ...checkedInCashierCommandTemplates,
+      ...commandTemplates
+    ],
     [commandTemplates, checkedInCashierCommandTemplates],
   );
 

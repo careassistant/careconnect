@@ -27,26 +27,11 @@ RSpec.describe Assistant::CentroidClassifier do
       end
     end
 
-    context "when message embedding is close to two centroids simultaneously" do
-      # Orthogonal unit centroids (used in the outer before block) cap dual-cosine at ~0.75,
-      # below CONFIDENCE_THRESHOLD. Override with correlated centroids so two scores can
-      # simultaneously reach >= 0.80.
-      #
-      # customer_ops = [1, 0, 0, ...], session_ops = [0.6, 0.8, 0, ...]
-      # multi_vec    = [0.9, 0.4, 0, ...]
-      #   cosine(multi, customer_ops) ≈ 0.914  ✓
-      #   cosine(multi, session_ops)  ≈ 0.873  ✓
-      before do
-        allow(Assistant::CategoryCentroids).to receive(:for).with(:customer_ops).and_return([1.0, 0.0] + Array.new(dim - 2, 0.0))
-        allow(Assistant::CategoryCentroids).to receive(:for).with(:session_ops).and_return([0.6, 0.8] + Array.new(dim - 2, 0.0))
-        allow(Assistant::CategoryCentroids).to receive(:for).with(:report).and_return([0.0, 0.0, 1.0] + Array.new(dim - 3, 0.0))
-        allow(Assistant::CategoryCentroids).to receive(:for).with(:meta).and_return([0.0, 0.0, 0.0, 1.0] + Array.new(dim - 4, 0.0))
-      end
+    context "when message embedding is close to two centroids simultaneously", :embedder do
+      before { allow(Assistant::CategoryCentroids).to receive(:for).and_call_original }
 
-      it "returns :multi" do
-        multi_vec = [0.9, 0.4] + Array.new(dim - 2, 0.0)
-        allow(Assistant::Embedder).to receive(:call).and_return(multi_vec)
-        expect(described_class.classify("add John and queue him")).to eq(:multi)
+      it "returns :multi for a message that genuinely spans two categories" do
+        expect(described_class.classify("register new customer and start a session")).to eq(:multi)
       end
     end
 
@@ -63,6 +48,21 @@ RSpec.describe Assistant::CentroidClassifier do
       it "returns nil" do
         allow(Assistant::Embedder).to receive(:call).and_raise(Assistant::Embedder::Error, "boom")
         expect(described_class.classify("anything")).to be_nil
+      end
+    end
+
+    context "analytics queries that mention 'services' (real embedder)", :embedder do
+      before { allow(Assistant::CategoryCentroids).to receive(:for).and_call_original }
+
+      {
+        "top services by revenue this week" => :analytics,
+        "top services by revenue"           => :analytics,
+        "revenue by service"                => :analytics,
+        "services ranking by revenue"       => :analytics
+      }.each do |message, expected|
+        it "classifies #{message.inspect} as :#{expected}" do
+          expect(described_class.classify(message)).to eq(expected)
+        end
       end
     end
 

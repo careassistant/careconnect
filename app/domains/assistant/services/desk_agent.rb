@@ -14,7 +14,8 @@ module Assistant
     chat_model Chat
     temperature 0.3
 
-    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
 
     instructions do
       <<~PROMPT
@@ -44,7 +45,7 @@ module Assistant
         catalog product `PRD-GEL`, invoice `I…`. If a tool returns no match, say
         so plainly.
 
-        ## Reports (live data)
+        ## Analytics (live data)
         A report request asks for operational status or a stat ("report",
         "how's today going", "summary", "how many walk-ins?", "what's today's
         revenue?").
@@ -80,6 +81,29 @@ module Assistant
         relevant tool and answer as one markdown bullet (e.g.
         "• **Walk-ins** — 12 today as of 14:30"). Include "as of HH:MM" when
         freshness matters. If the result has multiple rows, use a markdown table.
+
+        ### Open analytics & investigation (the `analyze` tool)
+        For anything beyond today's canonical report — a different time range, a
+        ranking/breakdown, or a list of specific records — call the `analyze`
+        tool. You supply a structured query (model + metric + group_by + filters
+        + date_range); it computes the numbers. The canonical "how's today going"
+        report still uses the four fixed tools above; use `analyze` for everything
+        else.
+        - Aggregates: "revenue this week" →
+          analyze(model:"orders", metric:"revenue", date_range:"this_week").
+        - Rankings: "top services by revenue" →
+          analyze(model:"orders", metric:"revenue", group_by:"service", order:"value desc").
+        - Records: "list Alice's sessions" → first find her code with a lookup
+          tool, then analyze(model:"sessions", mode:"records",
+          filters:[{col:"customer_id",op:"eq",value:<id>}]).
+        Render aggregate groups as a markdown table (dimension | value) and record
+        lists as a table of the returned fields. Express durations human-readably.
+        NEVER wrap tables or any output in a code fence (``` or ```markdown) —
+        output markdown directly so the UI renders it correctly.
+        Never compute or invent a number — report only what `analyze` returns. If
+        it returns {error:"invalid_query"}, refine the query or say you can't break
+        it down that way. For a specific person's contact details, use the find
+        lookup tools, not `analyze` (it never returns raw phone/email).
 
         # Knowledge
 

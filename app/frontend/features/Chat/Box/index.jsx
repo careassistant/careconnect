@@ -16,12 +16,23 @@ import { CyclingPlaceholder } from "./CyclingPlaceholder";
 import { SuggestionCards } from "./SuggestionCards";
 import { useTouchDevice } from "./useTouchDevice";
 import { useCareApp } from "@/features/Chat/CareAppContext";
+import { selectSuggestion } from "./suggestionUtils";
 
 function EditablePlugin({ enabled }) {
   const [editor] = useLexicalComposerContext();
   useEffect(() => {
     editor.setEditable(enabled);
   }, [editor, enabled]);
+  return null;
+}
+
+function RegisterEditorPlugin() {
+  const [editor] = useLexicalComposerContext();
+  const { registerChatEditor } = useCareApp();
+  useEffect(() => {
+    registerChatEditor((text) => selectSuggestion(editor, text));
+    return () => registerChatEditor(null);
+  }, [editor, registerChatEditor]);
   return null;
 }
 
@@ -93,6 +104,7 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
       <HistoryPlugin />
       <FocusPlugin focusRef={focusRef} />
       <SubmitPlugin onSubmit={onSubmit} />
+      <RegisterEditorPlugin />
       <EditablePlugin enabled={cableConnected} />
       <ClearButton isTouch={isTouch} />
       <SendButton onSubmit={onSubmit} isTouch={isTouch} />

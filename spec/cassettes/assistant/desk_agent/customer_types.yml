@@ -2,10 +2,10 @@
 http_interactions:
 - request:
     method: post
-    uri: https://api.mistral.ai/v1/chat/completions
+    uri: https://api.deepseek.com/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
         are the Care Connect staff assistant''s guide and read-only desk.\nStaff ask
         you to (a) explain how the platform works, (b) look up the\ncurrent state
         of a specific customer, provider, service, product,\nsession, or the queue,
@@ -21,72 +21,114 @@ http_interactions:
         panel.\n\n## Lookups (live data)\nWhen staff ask about the current state of
         a specific entity (\"is Alice\nfree?\", \"what''s Bob''s phone?\", \"who''s
         in the queue?\"), call the matching\nread tool and narrate the result in one
-        or two short sentences. Use\nentity codes (CXYZ, P-ABC, Qabc123, OABC1) where
-        available. If a tool\nreturns no match, say so plainly.\n\n## Reports (live
-        data)\nA report request asks for operational status or a stat (\"report\",\n\"how''s
-        today going\", \"summary\", \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor
-        a FULL report (open-ended summary or \"how''s today going\"), call all\nfour
-        read tools in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        or two short sentences. Use\nentity codes where available — customer `C9Q3X`,
+        provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order `ONZW4`, catalog service
+        `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`. If a tool returns no
+        match, say\nso plainly.\n\n## Analytics (live data)\nA report request asks
+        for operational status or a stat (\"report\",\n\"how''s today going\", \"summary\",
+        \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor a FULL report
+        (open-ended summary or \"how''s today going\"), call all\nfour read tools
+        in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
         orders_summary_today — then format one bullet\nper metric:\n  - **Queue**
         — N waiting (list names with codes if any)\n  - **Walk-ins** — N today as
         of HH:MM\n  - **New customers** — N today (mention at least one by name with
-        code\n    if returned)\n  - **Revenue** — $X.XX today as of HH:MM\nAlways
-        write the literal phrase \"new customer\"/\"new customers\" (no\nhyphen).
-        If a metric maps naturally to columns (e.g. a queue with\nname/provider/service),
-        render a markdown table instead of a bullet.\nExpress any duration in human-readable
-        form (\"just now\", \"2 min ago\",\n\"1 hr 5 min ago\") — never raw seconds.\n\nAfter
+        code\n    if returned)\n  - **Revenue** — {revenue from orders_summary_today}
+        today as of HH:MM\nAlways write the literal phrase \"new customer\"/\"new
+        customers\" (no\nhyphen). If a metric maps naturally to columns (e.g. a queue
+        with\nname/provider/service), render a markdown table instead of a bullet.\nExpress
+        any duration in human-readable form (\"just now\", \"2 min ago\",\n\"1 hr
+        5 min ago\") — never raw seconds.\nThe read tools return a `recorded_at` timestamp
+        (ISO-8601) — treat it as\nthe current time. Use it for \"as of HH:MM\" and
+        to judge the time-based\nconcerns (\"past 10:00 AM\", \"past noon\").\nIf
+        a metric''s tool returned no data — or you did not call it — say that\nmetric
+        is unavailable. Never invent a number or a name you did not get\nfrom a tool.\n\nAfter
         the bullets, append a concerns block (omit entirely if nothing to\nflag),
         raising a concern for each condition listed under \"Report\nconcerns\" in
-        the Knowledge section below. Format each concern with\nGitHub alert notation,
-        one block per concern:\n  > [!WARNING]\n  > Carl (CAAA1) has been waiting
-        32 min — no provider assigned.\n\nFor a SCOPED question (e.g. \"how many walk-ins?\"),
-        call only the single\nrelevant tool and answer as one markdown bullet (e.g.\n\"•
-        **Walk-ins** — 12 today as of 14:30\"). Include \"as of HH:MM\" when\nfreshness
-        matters. If the result has multiple rows, use a markdown table.\n\n# Knowledge\n\n#
-        Care Connect — platform guide for staff\n\nCare Connect helps front-desk staff
-        run a salon / barbershop / spa:\nmanaging customers, the waiting queue, walk-in
-        sessions, and orders.\n\n## Core concepts\n\n- Customer — a person you serve.
-        Every customer has a `patronage`:\n  - regular — has contact info (phone and/or
-        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
-        info.\n  A walk-in becomes a regular once you add a phone or email to their
-        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
-        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
-        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
-        Both can be added to an order.\n- Session — one customer being served by one
-        provider. Sessions always go\n  through the queue first: a customer is queued,
-        then their session starts.\n- Queue — the waiting line. A queued customer
-        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
-        session\".\n- Order — the bill for a session. Items (services/products) are
-        added to it\n  while open; finishing the session settles the order.\n\n##
-        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
-        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
-        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
-        are printed labels, not order codes.\n\n## What you can ask me to do\n\n-
-        Find, create, or update customers.\n- Queue a customer, cancel a queue entry,
-        or transfer them to another provider.\n- Start a walk-in session and finish
-        / check out a session.\n- Add services or products to an in-progress order.\n-
-        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
-        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nFor
-        deletes, refunds, exports, or payment capture, use the admin panel — I\ncan''t
-        do those.\n\n## How-to\n\n- Start a session: tell me the customer, the provider,
-        and the service —\n  e.g. \"walk-in John with Alice for a haircut\". If the
-        customer isn''t on\n  file I''ll add them as a new walk-in. If the provider
-        is busy I''ll offer to\n  queue anyway, pick the next available provider,
-        or cancel.\n- Queue only (no session yet): \"queue Carl\" — provider and service
-        optional.\n- Cancel a queue entry: \"remove Carl from the queue\" (I''ll confirm
-        first).\n- Transfer: \"move Carl to Bob\" reassigns their queued spot.\n-
-        Finish / checkout: \"finish Carl''s session\" or \"close #Qabc1\" (I''ll confirm;\n  needs
-        an open cashier session).\n- Add items: \"add a gel to order #OXYZ\" (needs
-        an open cashier session).\n- Attendance: \"mark Jane late today\" or \"mark
-        Jane absent today\" (I''ll confirm).\n\n## Business rules\n\n- Cashier session:
-        finishing a session and adding items to an order require a\n  cashier to be
-        checked in at the register first.\n- Attendance impact: marking a provider
-        unavailable means they take no\n  customers that day and forfeit their daily
-        commission guarantee; marking\n  them late affects that guarantee.\n- Report
-        concerns — in a status report I flag a concern when:\n  - a customer has been
-        waiting more than 20 minutes,\n  - the queue has 5 or more people waiting,\n  -
-        revenue is $0 and it is past 10:00 AM, or\n  - there are no walk-ins and it
-        is past noon.\n\n"},{"role":"user","content":"what are the types of customer?"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        the Knowledge section below.\n\nFormat each concern as a GitHub alert. The
+        EXACT syntax is required:\nevery line of the alert starts with \"> \" (blockquote
+        marker), the type\ntoken (e.g. \"[!WARNING]\") sits ALONE on the first line,
+        and the message\ntext goes on the following line(s) — also prefixed with \">
+        \". One alert\nblock per concern, separated by a blank line:\n  > [!WARNING]\n  >
+        Carl (CAAA1) has been waiting 32 min — no provider assigned.\n\nPick the alert
+        type that matches the severity — do not default every\nconcern to WARNING.
+        Only these five tokens render as alerts on GitHub:\n  - [!WARNING]   — needs
+        attention soon: a long wait, the queue backing\n                   up, no
+        walk-ins past noon, $0 revenue past 10:00.\n  - [!CAUTION]   — risk of a bad
+        outcome if ignored: likely-stale queue\n                   entries (queued
+        on an earlier day), a session left\n                   open overnight.\n  -
+        [!IMPORTANT] — a key fact staff must not miss but that is not itself\n                   a
+        problem.\n  - [!NOTE]      — neutral context worth surfacing.\n  - [!TIP]       —
+        a helpful suggestion for acting on the report.\n\nDo NOT put the type token
+        on the same line as the message, and never\ndrop the \"> \" prefixes. For
+        example, \"[!WARNING] Carl has been\nwaiting...\" is WRONG — without the leading
+        \"> \" on each line GitHub\nrenders it as plain text, not an alert.\n\n\nFor
+        a SCOPED question (e.g. \"how many walk-ins?\"), call only the single\nrelevant
+        tool and answer as one markdown bullet (e.g.\n\"• **Walk-ins** — 12 today
+        as of 14:30\"). Include \"as of HH:MM\" when\nfreshness matters. If the result
+        has multiple rows, use a markdown table.\n\n### Open analytics & investigation
+        (the `analyze` tool)\nFor anything beyond today''s canonical report — a different
+        time range, a\nranking/breakdown, or a list of specific records — call the
+        `analyze`\ntool. You supply a structured query (model + metric + group_by
+        + filters\n+ date_range); it computes the numbers. The canonical \"how''s
+        today going\"\nreport still uses the four fixed tools above; use `analyze`
+        for everything\nelse.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
+        by revenue\" →\n  analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
+        order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
+        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
+        aggregate groups as a markdown table (dimension | value) and record\nlists
+        as a table of the returned fields. Express durations human-readably.\nNEVER
+        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
+        directly so the UI renders it correctly.\nNever compute or invent a number
+        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
+        refine the query or say you can''t break\nit down that way. For a specific
+        person''s contact details, use the find\nlookup tools, not `analyze` (it never
+        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
+        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
+        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
+        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
+        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
+        anonymous walk-in served today with no contact info.\n  A walk-in becomes
+        a regular once you add a phone or email to their record.\n- Provider — a practitioner
+        who serves customers (e.g. a stylist). A\n  provider can be free or currently
+        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
+        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
+        — one customer being served by one provider. Sessions always go\n  through
+        the queue first: a customer is queued, then their session starts.\n- Queue
+        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
+        their session promotes it to \"in session\".\n- Order — the bill for a session.
+        Items (services/products) are added to it\n  while open; finishing the session
+        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
+        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
+        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
+        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
+        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
+        a customer, cancel a queue entry, or transfer them to another provider.\n-
+        Start a walk-in session and finish / check out a session.\n- Add services
+        or products to an in-progress order.\n- Mark a provider late or unavailable
+        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
+        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
+        payment capture are not available here — those\nare done in the admin panel.\n\n##
+        How-to\n\n- Start a session: name the customer, the provider, and the service
+        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
+        on file\n  is added automatically as a new walk-in. If the provider is busy,
+        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
+        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
+        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
+        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
+        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
+        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
+        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
+        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
+        rules\n\n- Cashier session: finishing a session and adding items to an order
+        require a\n  cashier to be checked in at the register first.\n- Attendance
+        impact: marking a provider unavailable means they take no\n  customers that
+        day and forfeit their daily commission guarantee; marking\n  them late affects
+        that guarantee.\n- Report concerns — in a status report a concern is flagged
+        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
+        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
+        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"what
+        are the types of customer?"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -106,7 +148,24 @@ http_interactions:
         code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
         walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
         customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
-        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--analyze","description":"Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns {error:\"invalid_query\", detail}.
+        Never invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
+        (default) or records"},"metric":{"type":"string","description":"aggregate
+        alias; default count"},"group_by":{"type":"string","description":"dimension
+        to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -127,59 +186,37 @@ http_interactions:
       code: 200
       message: OK
     headers:
-      Date:
-      - Fri, 19 Jun 2026 23:14:31 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Mistral-Correlation-Id:
-      - '019ee22a-1b13-7879-b1e0-41749e5b5d07'
-      X-Kong-Request-Id:
-      - '019ee22a-1b13-7879-b1e0-41749e5b5d07'
-      X-Max-Retry-Attempts-Reached:
-      - 'false'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '100000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '89645'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2505'
-      X-Ratelimit-Limit-Req-Minute:
-      - '100'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '95'
-      X-Envoy-Upstream-Service-Time:
-      - '496'
+      Date:
+      - Sun, 21 Jun 2026 12:14:30 GMT
       Server:
-      - cloudflare
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '497'
-      X-Kong-Proxy-Latency:
-      - '9'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=lXq_JypDbe3gmUq6RqlJeh2pXWU1I4HNzf3_lJSVC7k-1781910870.6845644-1.0.1.1-gVuewPYj22JMrO9AkHwfz4tA5.BzZXLvZVQ9S0aI8ePpWnVdIpeqH2PK87MHs9DTZc6LCpucGr_7dTRlADTvLtigsJ.oYUrk5i97OMV1U_SfzibyEk1dPyUnZUkreeF9;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 19
-        Jun 2026 23:44:31 GMT
-      - _cfuvid=6To4hKyBPBOk37Un7GHtxv6bGk_K8qI7LCUXdUnmYDw-1781910870.6845644-1.0.1.1-hVw.yJZDT8iMw3BW9h9FSDvP85b9d_ZW7bHW04FQKpM;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 860f0e5e2012da1747bcd1a5b505f67f
       Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
-      Cf-Ray:
-      - a0e63afdcbde069f-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 0ddee7112cc7f4949bbbbc92886224e2.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - 6Tr-u3EChWGsoYP8ptve6JDRMLVyrAmja6aSC0_UWIQ27D3SXmBpmg==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjRhMDhmZGM5NmIwMDRjNjRhZGQzYzZjZTc0NmY5OWU2IiwiY3JlYXRlZCI6MTc4MTkxMDg3MCwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjI0NjMsInRvdGFsX3Rva2VucyI6MjUwNSwiY29tcGxldGlvbl90b2tlbnMiOjQyLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiLSAqKkN1c3RvbWVyIHR5cGVzKipcbiAgLSAqKnJlZ3VsYXIqKiDigJMgaGFzIGNvbnRhY3QgaW5mbyAocGhvbmUgYW5kL29yIGVtYWlsKSBvbiBmaWxlLlxuICAtICoqd2Fsay1pbioqIOKAkyBhbiBhbm9ueW1vdXMgd2Fsay1pbiBzZXJ2ZWQgdG9kYXkgd2l0aCBubyBjb250YWN0IGluZm8uIn19XX0=
-  recorded_at: Fri, 19 Jun 2026 23:14:31 GMT
+        eyJpZCI6IjAyOGNlODAxLTk2Y2MtNDE3Mi05ZjZmLWVlMjFjNjk3MGRkZCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDQwNjksIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJUaGVyZSBhcmUgdHdvICoqY3VzdG9tZXIgcGF0cm9uYWdlIHR5cGVzKiogaW4gQ2FyZSBDb25uZWN0OlxuXG4tICoqUmVndWxhcioqIOKAlCBoYXMgY29udGFjdCBpbmZvIG9uIGZpbGUgKHBob25lLCBlbWFpbCwgb3IgYm90aCkuXG4tICoqV2Fsay1pbioqIOKAlCBhbiBhbm9ueW1vdXMgd2Fsay1pbiBzZXJ2ZWQgdG9kYXksIHdpdGggbm8gY29udGFjdCBpbmZvIG9uIGZpbGUuXG5cbkEgd2Fsay1pbiBhdXRvbWF0aWNhbGx5IGJlY29tZXMgYSByZWd1bGFyIG9uY2UgeW91IGFkZCBhIHBob25lIG51bWJlciBvciBlbWFpbCB0byB0aGVpciByZWNvcmQuIiwicmVhc29uaW5nX2NvbnRlbnQiOiJUaGUgdXNlciBpcyBhc2tpbmcgYWJvdXQgY3VzdG9tZXIgdHlwZXMuIFRoaXMgaXMgYSBrbm93bGVkZ2UgcXVlc3Rpb24sIGFuZCB0aGUgYW5zd2VyIGlzIGluIHRoZSBLbm93bGVkZ2Ugc2VjdGlvbiB1bmRlciBcIkNvcmUgY29uY2VwdHNcIiAtIHNwZWNpZmljYWxseSB0aGUgYHBhdHJvbmFnZWAgZmllbGQgb24gQ3VzdG9tZXIuXG5cbkZyb20gdGhlIGtub3dsZWRnZTpcblxuLSBDdXN0b21lciDigJQgYSBwZXJzb24geW91IHNlcnZlLiBFdmVyeSBjdXN0b21lciBoYXMgYSBgcGF0cm9uYWdlYDpcbiAgLSByZWd1bGFyIOKAlCBoYXMgY29udGFjdCBpbmZvIChwaG9uZSBhbmQvb3IgZW1haWwpIG9uIGZpbGUuXG4gIC0gd2Fsay1pbiDigJQgYW4gYW5vbnltb3VzIHdhbGstaW4gc2VydmVkIHRvZGF5IHdpdGggbm8gY29udGFjdCBpbmZvLlxuICBBIHdhbGstaW4gYmVjb21lcyBhIHJlZ3VsYXIgb25jZSB5b3UgYWRkIGEgcGhvbmUgb3IgZW1haWwgdG8gdGhlaXIgcmVjb3JkLlxuXG5JIGNhbiBhbnN3ZXIgZGlyZWN0bHkgZnJvbSBrbm93bGVkZ2UsIG5vIHRvb2xzIG5lZWRlZC4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjozODQ1LCJjb21wbGV0aW9uX3Rva2VucyI6MTkyLCJ0b3RhbF90b2tlbnMiOjQwMzcsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjozNzEyfSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjoxMjJ9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6MzcxMiwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjoxMzN9LCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJmcF85OTU0YjMxY2E3X3Byb2QwODIwX2ZwOF9rdmNhY2hlXzIwMjYwNDAyIn0=
+  recorded_at: Sun, 21 Jun 2026 12:14:32 GMT
 recorded_with: VCR 6.3.1

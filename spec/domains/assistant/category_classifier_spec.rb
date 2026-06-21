@@ -6,7 +6,7 @@ RSpec.describe Assistant::CategoryClassifier do
   describe "CATEGORIES" do
     it "contains the eight category symbols" do
       expect(described_class::CATEGORIES).to contain_exactly(
-        :customer_ops, :session_ops, :report, :lookup, :attendance_ops, :multi, :meta, :out_of_scope
+        :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :multi, :meta, :out_of_scope
       )
     end
   end
@@ -20,7 +20,7 @@ RSpec.describe Assistant::CategoryClassifier do
         "find Bob" => :lookup,
         "walk-in John with Alice" => :session_ops,
         "queue Carl" => :session_ops,
-        "how's today going" => :report,
+        "how's today going" => :analytics,
         "add John and queue him" => :multi,
         "what can you do?" => :meta,
         "delete everything" => :out_of_scope
@@ -30,6 +30,15 @@ RSpec.describe Assistant::CategoryClassifier do
           expect(RubyLLM).not_to receive(:chat)
           expect(described_class.classify(message)).to eq(category)
         end
+      end
+    end
+
+    context "analytics queries routed by centroid (real embedder)", :embedder do
+      before { allow(Assistant::CategoryCentroids).to receive(:for).and_call_original }
+
+      it "classifies 'top services by revenue this week' as :analytics without calling Mistral" do
+        expect(RubyLLM).not_to receive(:chat)
+        expect(described_class.classify("top services by revenue this week")).to eq(:analytics)
       end
     end
 
@@ -63,11 +72,11 @@ RSpec.describe Assistant::CategoryClassifier, :mistral do
       "who's waiting?" => :lookup,
       "is Alice free?" => :lookup,
       "what's Bob's phone?" => :lookup,
-      "report" => :report,
-      "status update" => :report,
-      "how's today going" => :report,
-      "give me today's stats" => :report,
-      "summary" => :report,
+      "report" => :analytics,
+      "status update" => :analytics,
+      "how's today going" => :analytics,
+      "give me today's stats" => :analytics,
+      "summary" => :analytics,
       "add John and queue him" => :multi,
       "what can you do?" => :meta,
       "help" => :meta,
@@ -88,6 +97,14 @@ RSpec.describe Assistant::CategoryClassifier, :mistral do
     it "defaults to :out_of_scope when ruby_llm raises" do
       allow(RubyLLM).to receive(:chat).and_raise(StandardError, "boom")
       expect(described_class.classify("anything")).to eq(:out_of_scope)
+    end
+
+    it "classifies \"revenue this week\" as :analytics" do
+      skip "needs cassette with live Mistral key"
+    end
+
+    it "classifies \"top services by revenue\" as :analytics" do
+      skip "needs cassette with live Mistral key"
     end
 
     {

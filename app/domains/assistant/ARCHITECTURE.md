@@ -81,11 +81,11 @@ scratchpads — they never reach staff directly).
 | `Assistant::DispatchAgent` | `RubyLLM::Agent` subclass — planner. Model `deepseek-v4-pro`. Reads-only callable tool set + full tool catalog in prompt. Emits structured JSON `{status, prompt, confirmation_message, tool_names}`. |
 | `Assistant::ActorAgent` | `RubyLLM::Agent` subclass — executor. Model `mistral-small-latest`. Callable tools constrained to the orchestrator's `tool_whitelist` (intersection of dispatch-named tools, category whitelist, and gate). Narrates the result. |
 | `Assistant::BaseAgent` | Concern providing `create_agent!` factory that stamps `chat.agent = <ClassName>`. |
-| `Assistant::DeskAgent` | `RubyLLM::Agent` subclass — read-only lane. Model `mistral-small-latest`. Answers `:meta` (platform knowledge from `Assistant::PlatformKnowledge`), `:lookup` (live entity reads), and `:report` (stats composed from the four read tools). Has only read tools; never writes or confirms. The `Orchestrator` routes `:meta`, `:lookup`, and `:report` to it. |
+| `Assistant::DeskAgent` | `RubyLLM::Agent` subclass — read-only lane. Model `mistral-small-latest`. Answers `:meta` (platform knowledge from `Assistant::PlatformKnowledge`), `:lookup` (live entity reads), and `:analytics` (stats composed from read tools + the `analyze` tool). Has only read tools; never writes or confirms. The `Orchestrator` routes `:meta`, `:lookup`, and `:analytics` to it. |
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
-| `Assistant::CategoryClassifier` | Hybrid classifier (8 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:report`, `:lookup`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:lookup` routes single-entity read questions ("find Bob", "is Alice free?") to the DeskAgent read lane. |
-| `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. `INTENT_CATEGORIES` covers 6 embeddable categories: `:customer_ops`, `:session_ops`, `:report`, `:lookup`, `:attendance_ops`, `:meta`. |
-| `Assistant::CategoryCentroids` | Corpus of example phrases (6 embeddable categories: `:customer_ops`, `:session_ops`, `:report`, `:lookup`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
+| `Assistant::CategoryClassifier` | Hybrid classifier (8 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:lookup` routes single-entity read questions ("find Bob", "is Alice free?") to the DeskAgent read lane. `:analytics` (formerly `:report`) routes stats/revenue/trend queries to the DeskAgent analytics lane. |
+| `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. `INTENT_CATEGORIES` covers 6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:meta`. |
+| `Assistant::CategoryCentroids` | Corpus of example phrases (6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
 | `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY`, `META_REPLY`, and other shared prompt strings. |
 | `Assistant::ToolRegistry` | category × gate → tool classes. `TOOL_CLASSES` is also the source of the dispatch tool catalog. |
@@ -113,13 +113,13 @@ mark_provider_late, mark_provider_unavailable
 |---|---|
 | `:customer_ops` | find_customer + (writes: create/update_customer) |
 | `:session_ops`  | find_customer, create_customer, find_provider, find_service, find_product, list_queue, list_available_providers, find_active_session, add_item_to_order + (writes: queue_customer, start_queued_session, finish_session) |
-| `:report`       | list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today (read-only; gate forced :closed) |
+| `:analytics`    | list_queue, count_walk_ins_today, count_new_customers_today, orders_summary_today + `analyze` tool (read-only; gate forced :closed) |
 | `:attendance_ops` | find_provider + (writes: mark_provider_late, mark_provider_unavailable) |
 | `:multi`        | all 20 tools |
 | `:meta`         | none (static reply, short-circuit before LLM call) |
 | `:out_of_scope` | none (static refusal, short-circuit before LLM call) |
 
-**Read categories** (`:meta`, `:lookup`, `:report`) are answered by `DeskAgent` in a single call and do not open a dispatch.
+**Read categories** (`:meta`, `:lookup`, `:analytics`) are answered by `DeskAgent` in a single call and do not open a dispatch.
 
 DispatchAgent's *callable* tool set is the category list filtered to reads only
 (`.select(&:read?)`). ActorAgent's *callable* tool set is the dispatch's named
@@ -139,16 +139,47 @@ For a customer already queued, only `start_queued_session` is named.
 `finish_session` is called after `find_active_session(customer_id)` resolves
 the event_id during the dispatch read-tool phase.
 
-## Report intent
+## Analytics lane (`:analytics` category)
 
-Pure-read operational snapshot. Triggered by phrasings like "report",
-"status update", "how's today going", "summary". DispatchAgent emits
-`status: "done"` immediately (no confirmation step) with a prompt that
-instructs ActorAgent to call the relevant read tool(s) and narrate.
+The `:analytics` category (formerly `:report`) routes to `DeskAgent` for a
+single call — no `DispatchAgent`, no confirmation gate. It covers two sub-modes:
 
-For a FULL report, `tool_names` lists all four read tools (list_queue,
-count_walk_ins_today, count_new_customers_today, orders_summary_today). For a
-SCOPED query ("how many walk-ins?"), `tool_names` lists only the single tool.
+**Canonical reports** — fixed operational snapshots triggered by "report",
+"status update", "how's today going", "summary". DeskAgent composes the answer
+from the four fixed read tools: `list_queue`, `count_walk_ins_today`,
+`count_new_customers_today`, `orders_summary_today`. These tools remain
+unchanged from v3.
+
+**Analytics query builder** — flexible aggregated queries ("revenue this week",
+"top services by revenue", "busiest provider"). DeskAgent calls the `analyze`
+tool, which accepts a JSON spec and executes it against whitelisted AR models.
+Three internal units:
+
+- `Analytics::Registry` — whitelist data: 8 queryable models (`Calendar::Event`,
+  `Commerce::Order`, `Commerce::OrderItem`, `Customer::Record`,
+  `Provider::Profile`, `Catalog::Service`, `Catalog::Product`,
+  `Practitioner::Profile`), whitelisted filters (indexed columns only),
+  groups, aggregates, and projections per model.
+- `Analytics::Spec` — validates the incoming JSON query spec against the
+  registry; returns `Result(query:)` or `Result(error:)`.
+- `Analytics::Query` — executes a validated `Spec::Query` against ActiveRecord,
+  returning aggregate results or record projections.
+
+**Guarantees:**
+- Read-only: no `INSERT`/`UPDATE`/`DELETE`; no `unscoped` or cross-tenant
+  `switch`.
+- No bulk PII: record-mode projection whitelist excludes raw identifiers;
+  capped at ~25 rows per result.
+- Indexed filters only: every whitelisted filter column has a database index
+  (enforced by `Analytics::Registry` guard).
+- Aggregate cap: ~50 group rows maximum.
+- Multi-tenant safe: all models are tenant-scoped via `ros-apartment`; the
+  `analyze` tool never calls `Apartment::Tenant.switch`.
+- Line-item grouping (Order → OrderItem → Catalog::Service/Product) is the
+  only cross-table path — no other join chains in v1.
+
+DeepSeek v4 Pro drives the analytics lane (same model as the existing
+`DeskAgent` / `DispatchAgent`).
 
 ## Dispatch / actor chat lifecycle
 
@@ -225,11 +256,14 @@ responds in time.
 | Classification (primary) | Local (`informers`) | `intfloat/multilingual-e5-large` | Cosine similarity via `CentroidClassifier`; no API call |
 | Dispatch (planner) | DeepSeek | `deepseek-v4-pro` | `assume_model_exists: true`; structured JSON output |
 | Actor (executor) | Mistral | `mistral-small-latest` | Tool-use loop, constrained whitelist |
+| Desk (meta/lookup/analytics) | DeepSeek | `deepseek-v4-pro` | `assume_model_exists: true`; read-only lane; drives the analytics query builder via the `analyze` tool |
 
 DeepSeek registered via `config/initializers/ruby_llm.rb` (`config.deepseek_api_key`).
 
 ## See also
 
+- Analytics query builder design: `docs/superpowers/specs/2026-06-21-deskagent-analytics-query-builder-design.md`
+- Analytics query builder plan: `docs/superpowers/plans/2026-06-21-deskagent-analytics-query-builder.md`
 - Centroid classifier plan: `docs/superpowers/plans/2026-05-25-centroid-classifier.md`
 - Two-agent pipeline spec: `docs/superpowers/specs/2026-05-22-orchestrator-v3-gap-fixes-design.md`
 - Original v3 design spec: `docs/superpowers/specs/2026-05-20-care-connect-v3-design.md`

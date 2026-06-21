@@ -16,12 +16,32 @@ function ContextSeeder({ customers, children }) {
   return children;
 }
 
+// Registers a spy as the chat editor callback so setChatInput calls are
+// observable in tests without needing a real Lexical editor.
+function RegisterSpy({ spy }) {
+  const { registerChatEditor } = useCareApp();
+  useEffect(() => {
+    registerChatEditor(spy);
+    return () => registerChatEditor(null);
+  }, [registerChatEditor, spy]);
+  return null;
+}
+
 function renderPanel(customers) {
   return render(
     <CareAppProvider>
       <ContextSeeder customers={customers}>
         <QueuePanel />
       </ContextSeeder>
+    </CareAppProvider>,
+  );
+}
+
+function renderPanelWithSpy(spy) {
+  return render(
+    <CareAppProvider>
+      <RegisterSpy spy={spy} />
+      <QueuePanel />
     </CareAppProvider>,
   );
 }
@@ -175,6 +195,28 @@ describe("QueuePanel", () => {
       expect(mockSubscription.perform).toHaveBeenCalledWith("checkin", {
         opening_cash_cents: 50000,
       });
+    });
+  });
+
+  // ── AddToQueue footer button ─────────────────────────────────────────────────
+
+  describe("AddToQueue", () => {
+    it("renders a 'Queue Customer' button in the panel footer", () => {
+      renderPanel();
+      expect(
+        screen.getByRole("button", { name: /queue customer/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("calls setChatInput with 'queue customer ' when the button is clicked", async () => {
+      const user = userEvent.setup();
+      const spy = jest.fn();
+      renderPanelWithSpy(spy);
+
+      await user.click(screen.getByRole("button", { name: /queue customer/i }));
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith("queue customer ");
     });
   });
 

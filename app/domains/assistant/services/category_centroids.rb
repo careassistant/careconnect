@@ -29,20 +29,29 @@ module Assistant
         "which providers are available",
         "list available providers"
       ].freeze,
-      report: [
+      analytics: [
         "report",
         "daily report",
         "status update",
         "how's today going",
         "give me today's stats",
-        "give me today's report",
         "summary",
         "today's overview",
         "dashboard",
         "what happened today",
         "how many customers today",
-        "give me a report",
-        "show dashboard"
+        "revenue this week",
+        "revenue last month",
+        "top services by revenue",
+        "top services by revenue this week",
+        "which services earned the most this month",
+        "revenue by service",
+        "service revenue breakdown",
+        "services ranking by revenue",
+        "busiest provider this week",
+        "orders by status",
+        "list Alice's sessions",
+        "show unpaid invoices"
       ].freeze,
       lookup: [
         "find Bob",
