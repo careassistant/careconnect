@@ -11,12 +11,15 @@ RSpec.describe Assistant::Orchestrator do
       allow_any_instance_of(described_class).to receive(:interrupt_on_updated_instructions!)
 
       dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :customer_ops)
-      dispatch.update!(ai_session: { "category" => "customer_ops", "intent" => "create" })
+      dispatch.update!(ai_session: {"category" => "customer_ops", "intent" => "create"})
 
-      unfulfilled_resp = double("response", content: {
-        "status"               => "unfulfilled",
-        "confirmation_message" => "I couldn't figure that out — could you rephrase?"
-      })
+      unfulfilled_resp = double(
+        "response",
+        content: {
+          "status" => "unfulfilled",
+          "confirmation_message" => "I couldn't figure that out — could you rephrase?"
+        }
+      )
       allow(dispatch).to receive(:ask).and_return(unfulfilled_resp)
       allow(Assistant::DispatchAgent).to receive(:find).and_return(dispatch)
 
@@ -35,12 +38,46 @@ RSpec.describe Assistant::Orchestrator do
   describe ".call — read lane routing" do
     it "routes an :analytics message to the DeskAgent read lane" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
-      desk = instance_double(Assistant::DeskAgent, ask: double(content: "Revenue today: ₱0.00"))
+      desk = Assistant::DeskAgent.create_agent!(parent: chat)
+      allow(desk).to receive(:ask).and_return(double(content: "Revenue today: ₱0.00"))
       allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk)
 
       described_class.new(chat: chat).call(message: "revenue this week")
 
       expect(desk).to have_received(:ask).with("revenue this week")
+    end
+
+    it "sets pending_followup on the DeskAgent child when the response ends with a question" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+      desk_chat  = Assistant::DeskAgent.create_agent!(parent: chat)
+      allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk_chat)
+      fake_reply = instance_double(
+        "RubyLLM::Message",
+        content: "Revenue this week was ₱7,800. Want me to break it down by day?"
+      )
+      allow(desk_chat).to receive(:ask).and_return(fake_reply)
+
+      described_class.new(chat: chat).call(message: "revenue this week")
+
+      expect(desk_chat.reload.ai_session).to include(
+        "pending_followup" => true,
+        "last_category" => "analytics"
+      )
+    end
+
+    it "routes a bare affirmative back to the DeskAgent when it has a pending follow-up question" do
+      # Simulate a prior DeskAgent response that ended with a question
+      desk_chat = Assistant::DeskAgent.create_agent!(parent: chat)
+      desk_chat.update!(ai_session: {"pending_followup" => true, "last_category" => "analytics"})
+
+      fake_reply = instance_double("RubyLLM::Message", content: "Here's the day-by-day breakdown.")
+      allow(desk_chat).to receive(:ask).and_return(fake_reply)
+      allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk_chat)
+
+      described_class.new(chat: chat).call(message: "yes")
+
+      # CategoryClassifier must NOT be called — routing is short-circuited
+      expect(desk_chat).to have_received(:ask).with("yes")
     end
   end
 
