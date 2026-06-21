@@ -53,7 +53,10 @@ RSpec.describe Assistant::Orchestrator do
       allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk_chat)
       fake_reply = instance_double(
         "RubyLLM::Message",
-        content: "Revenue this week was ₱7,800. Want me to break it down by day?"
+        content: {
+          'status' => 'done',
+          'message' => "Revenue this week was ₱7,800. Want me to break it down by day?"
+        }
       )
       allow(desk_chat).to receive(:ask).and_return(fake_reply)
 

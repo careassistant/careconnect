@@ -613,7 +613,14 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   describe "Meta classification" do
     it "answers via DeskAgent and stores a :done reply" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:meta)
-      fake_reply = instance_double("RubyLLM::Message", content: "Customers are **regular** or **walk-in**.")
+      fake_reply = instance_double(
+        "RubyLLM::Message",
+        content: {
+          "status" => "done",
+          "message" => "Customers are **regular** or **walk-in**."
+
+        }
+      )
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_reply)
 
       Assistant::Orchestrator.new(chat: chat).call(message: "what are the types of customer?")
@@ -651,7 +658,13 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     %i[lookup analytics].each do |category|
       it "routes :#{category} to DeskAgent without a DispatchAgent" do
         allow(Assistant::CategoryClassifier).to receive(:classify).and_return(category)
-        fake_reply = instance_double("RubyLLM::Message", content: "Here are the numbers.")
+        fake_reply = instance_double(
+          "RubyLLM::Message",
+          content: {
+            "status" => "done",
+            "message" => "Here are the numbers."
+          }
+        )
         allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_reply)
 
         expect do

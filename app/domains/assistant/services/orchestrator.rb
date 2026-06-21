@@ -220,17 +220,18 @@ module Assistant
     # rubocop:enable Metrics/MethodLength
 
     def run_desk(message:, category:)
-      desk   = resolve_desk_chat
-      answer = desk.ask(message).content
+      desk = resolve_desk_chat
+      response = desk.ask(message).content
+      answer = response['message']
       desk.update!(
         ai_session: desk.ai_session.merge(
-          "pending_followup" => answer.to_s.strip.end_with?("?"),
+          "pending_followup" => answer.to_s.strip.end_with?("?") || response['status'] == 'confirmation',
           "last_category" => category.to_s
         )
       )
       chat.add_message(
         role: :assistant,
-        content: {status: :done, message: answer}.to_json
+        content: response.to_json
       )
     rescue => e
       log_error("Desk failure", e)

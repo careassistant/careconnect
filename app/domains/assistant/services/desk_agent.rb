@@ -16,6 +16,20 @@ module Assistant
 
     # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
     model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
+    params response_format: {type: "json_object"}
+
+    schema do
+      string :status, description: "status: pending, confirmation, unfullfilled, done"
+      string :message, description: "User-facing message shown to staff"
+      array :options,
+        description: "Optional choice menu — {label,value} objects when staff picks from discrete options. " \
+                     "Empty/omitted on status auto/done." do
+        object do
+          string :label, description: "Human-readable option text shown to staff"
+          string :value, description: "Token staff types/picks to choose this option (e.g. '1', '2', 'yes', 'cancel')"
+        end
+      end
+    end
 
     instructions do
       <<~PROMPT
@@ -108,6 +122,59 @@ module Assistant
         # Knowledge
 
         #{PlatformKnowledge::CONTENT}
+
+        ## Output schema
+
+        Always respond with valid JSON matching this structure:
+          {
+            "status":  "pending" | "confirmation" | "done" | "unfulfilled",
+            "message": "<answers shown to staff - set when status is done> or <question shown to staff — set when status is confirmation, pending, or unfulfilled>",
+          }
+
+        Status meanings:
+          "pending"      — you need more information from the staff.
+                           Set confirmation_message to your clarifying question. Leave prompt empty.
+          "confirmation" — the action requires a write tool (update_customer or finish_session).
+                           Set confirmation_message to a short narration ending in "Confirm? (yes/no)".
+                           Leave prompt empty.
+          "done"         — you have successfully produced a complete ActorAgent instruction.
+                           Use for read-only requests (immediately) or after staff confirms a
+                           write tool. Set prompt to the full ActorAgent instruction. Leave
+                           confirmation_message empty.
+          "unfulfilled"  — you cannot satisfy the request. Use when the task is out of scope,
+                           the required data does not exist, or no tool can accomplish what staff
+                           asked. Set confirmation_message to a plain explanation of why the
+                           request cannot be fulfilled and, where possible, what you CAN help
+                           with instead. Leave prompt and tool_names empty.
+
+        ## Choice options
+
+        When you need staff to pick from a discrete set of choices (busy-provider
+        fallback, ambiguous customer match, etc.), populate the `options` field with
+        an array of {label, value} objects. Use options ONLY with status "pending" or
+        "confirmation" — never with "auto" or "done".
+
+        Schema:
+          "options": [
+            {"label": "Queue for Carman (P9N1Q)",     "value": "1"},
+            {"label": "Queue for next available",      "value": "2"},
+            {"label": "Cancel",                        "value": "3"}
+          ]
+
+        Rules:
+          - ALWAYS include the numbered menu inline in confirmation_message too. The
+            label text must match between options and the inline list. Plain-text
+            channels (Messenger, console) render confirmation_message; UI clients
+            may render options as buttons.
+          - `value` is what staff will type. Use "1", "2", "3" for numbered menus.
+            For yes/no-style menus, use the literal words ("yes", "no").
+          - For ANY confirmation turn ending in "Confirm? (yes/no)", you MUST include
+            options: [{"label": "Yes", "value": "yes"}, {"label": "No", "value": "no"}].
+            Never omit options on a confirmation turn.
+          - When staff replies with a value matching one of your options, treat the
+            pick as their choice on the next turn. If they freeform reply ("actually
+            try Sarah"), interpret that normally. Options is a suggestion, not a
+            constraint.
       PROMPT
     end
 
