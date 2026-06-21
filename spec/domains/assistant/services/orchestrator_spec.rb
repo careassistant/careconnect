@@ -105,7 +105,7 @@ RSpec.describe Assistant::Orchestrator do
     let(:chat) { create(:assistant_chat) }
 
     it "replies with DeskAgent::READ_FAILURE_REPLY when a desk read raises" do
-      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:report)
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
       desk = instance_double(Assistant::DeskAgent)
       allow(Assistant::DeskAgent).to receive(:create_agent!).and_return(desk)
       allow(desk).to receive(:ask).and_raise(StandardError, "boom")

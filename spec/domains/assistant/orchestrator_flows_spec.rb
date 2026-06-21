@@ -643,8 +643,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
-  describe "Read-lane routing (lookup + report)" do
-    %i[lookup report].each do |category|
+  describe "Read-lane routing (lookup + analytics)" do
+    %i[lookup analytics].each do |category|
       it "routes :#{category} to DeskAgent without a DispatchAgent" do
         allow(Assistant::CategoryClassifier).to receive(:classify).and_return(category)
         fake_reply = instance_double("RubyLLM::Message", content: "Here are the numbers.")
@@ -662,7 +662,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
     it "answers a read aside without closing an open write dispatch" do
       dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :session_ops)
-      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:report)
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
       fake_reply = instance_double("RubyLLM::Message", content: "All good.")
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_reply)
 

@@ -6,7 +6,7 @@ RSpec.describe Assistant::CategoryCentroids do
   describe "EXAMPLES" do
     it "defines examples for all eight centroid categories" do
       expect(described_class::EXAMPLES.keys).to contain_exactly(
-        :customer_ops, :session_ops, :report, :lookup, :attendance_ops, :meta, :affirmative, :negative
+        :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :meta, :affirmative, :negative
       )
     end
 
@@ -53,8 +53,8 @@ RSpec.describe Assistant::CategoryCentroids do
 
     it "memoizes — returns the same object on repeated calls" do
       described_class.instance_variable_set(:@centroids, nil)
-      first  = described_class.for(:report)
-      second = described_class.for(:report)
+      first  = described_class.for(:analytics)
+      second = described_class.for(:analytics)
       expect(first).to equal(second)
     end
   end
@@ -73,7 +73,7 @@ RSpec.describe Assistant::CategoryCentroids do
       described_class.instance_variable_set(:@centroids, nil)
       described_class.preload!
       expect(described_class.centroids.keys).to contain_exactly(
-        :customer_ops, :session_ops, :report, :lookup, :attendance_ops, :meta, :affirmative, :negative
+        :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :meta, :affirmative, :negative
       )
     end
   end

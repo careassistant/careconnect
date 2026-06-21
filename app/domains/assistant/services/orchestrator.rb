@@ -56,8 +56,7 @@ module Assistant
         content: {
           status: :failure,
           message: "General failure encountered #{chat.id}",
-          error: e.message,
-          parsed: parsed
+          error: e.message
         }.to_json
       )
       chat.status_error!
