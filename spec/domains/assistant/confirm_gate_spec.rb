@@ -122,7 +122,7 @@ RSpec.describe Assistant::ConfirmGate do
     let(:chat_with_pending) do
       build_stubbed(
         :assistant_chat,
-        ai_session: {"pending_action" => {"summary" => "Create John", "category" => "customer_ops"}}
+        ai_session: {"category" => "customer_ops", "awaiting" => "confirmation"}
       )
     end
     let(:chat_idle) { build_stubbed(:assistant_chat, ai_session: {}) }
@@ -171,7 +171,7 @@ RSpec.describe Assistant::ConfirmGate do
     let(:chat_with_pending) do
       build_stubbed(
         :assistant_chat,
-        ai_session: {"pending_action" => {"summary" => "options...", "category" => "session_ops"}}
+        ai_session: {"category" => "session_ops", "awaiting" => "confirmation"}
       )
     end
     let(:chat_idle) { build_stubbed(:assistant_chat, ai_session: {}) }

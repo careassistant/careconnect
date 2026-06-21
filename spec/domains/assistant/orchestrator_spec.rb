@@ -10,8 +10,8 @@ RSpec.describe Assistant::Orchestrator do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:customer_ops)
       allow_any_instance_of(described_class).to receive(:interrupt_on_updated_instructions!)
 
+      chat.update!(ai_session: {"category" => "customer_ops", "awaiting" => "confirmation"})
       dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :customer_ops)
-      dispatch.update!(ai_session: {"category" => "customer_ops", "intent" => "create"})
 
       unfulfilled_resp = double(
         "response",
@@ -25,7 +25,7 @@ RSpec.describe Assistant::Orchestrator do
 
       described_class.new(chat: chat).call(message: "do something unclear")
 
-      expect(dispatch.reload.ai_session).to eq({})
+      expect(chat.reload.ai_session).to eq({})
 
       payload = JSON.parse(chat.reload.messages.where(role: "assistant").last.content)
       expect(payload["status"]).to eq("done")
@@ -47,7 +47,7 @@ RSpec.describe Assistant::Orchestrator do
       expect(desk).to have_received(:ask).with("revenue this week")
     end
 
-    it "sets pending_followup on the DeskAgent child when the response ends with a question" do
+    it "sets awaiting=followup on the parent chat when the response ends with a question" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
       desk_chat  = Assistant::DeskAgent.create_agent!(parent: chat)
       allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk_chat)
@@ -62,16 +62,16 @@ RSpec.describe Assistant::Orchestrator do
 
       described_class.new(chat: chat).call(message: "revenue this week")
 
-      expect(desk_chat.reload.ai_session).to include(
-        "pending_followup" => true,
-        "last_category" => "analytics"
+      expect(chat.reload.ai_session).to include(
+        "awaiting" => "followup",
+        "category" => "analytics"
       )
     end
 
     it "routes a bare affirmative back to the DeskAgent when it has a pending follow-up question" do
       # Simulate a prior DeskAgent response that ended with a question
+      chat.update!(ai_session: {"category" => "analytics", "awaiting" => "followup"})
       desk_chat = Assistant::DeskAgent.create_agent!(parent: chat)
-      desk_chat.update!(ai_session: {"pending_followup" => true, "last_category" => "analytics"})
 
       fake_reply = instance_double("RubyLLM::Message", content: "Here's the day-by-day breakdown.")
       allow(desk_chat).to receive(:ask).and_return(fake_reply)
@@ -86,18 +86,52 @@ RSpec.describe Assistant::Orchestrator do
 
   describe ".call — short-circuit: negative + pending" do
     it "broadcasts cancelled and clears pending when message is bare 'no'" do
-      # Seed an open dispatch child to simulate a pending confirmation
-      chat.children.create!(
-        agent: Assistant::DispatchAgent.name,
-        status: :open,
-        ai_model: chat.ai_model
-      )
+      # Seed a pending write confirmation on the parent chat
+      chat.update!(ai_session: {"category" => "session_ops", "awaiting" => "confirmation"})
 
       expect { described_class.new(chat: chat).call(message: "no") }
         .to change { chat.reload.messages.where(role: "assistant").count }.by(1)
 
       expect(chat.messages.where(role: "assistant").last.content).to match(/cancelled/i)
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe ".call — confirmation-first category resolution" do
+    it "reuses the stored category on a bare affirmative without re-classifying" do
+      chat.update!(ai_session: {"category" => "analytics", "awaiting" => "followup"})
+      expect(Assistant::CategoryClassifier).not_to receive(:classify)
+
+      desk = Assistant::DeskAgent.create_agent!(parent: chat)
+      allow(desk).to receive(:ask).and_return(double(content: "Here's the breakdown."))
+      allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk)
+
+      described_class.new(chat: chat).call(message: "yes")
+
+      expect(desk).to have_received(:ask).with("yes")
+    end
+
+    it "classifies a new goal when the message is not a confirmation of the prior turn" do
+      chat.update!(ai_session: {"category" => "analytics", "awaiting" => "followup"})
+      expect(Assistant::CategoryClassifier).to receive(:classify).with("queue Carl").and_return(:out_of_scope)
+
+      described_class.new(chat: chat).call(message: "queue Carl")
+
+      reply = chat.reload.messages.where(role: "assistant").last.content
+      expect(reply).to eq(Assistant::PromptBuilder::OUT_OF_SCOPE_REPLY)
+    end
+
+    it "preserves a pending write awaiting across a read-lane aside" do
+      chat.update!(ai_session: {"category" => "session_ops", "awaiting" => "confirmation"})
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+
+      desk = Assistant::DeskAgent.create_agent!(parent: chat)
+      allow(desk).to receive(:ask).and_return(double(content: {"status" => "done", "message" => "All good today."}))
+      allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk)
+
+      described_class.new(chat: chat).call(message: "how's today going?")
+
+      expect(chat.reload.ai_session).to eq({"category" => "session_ops", "awaiting" => "confirmation"})
     end
   end
 end
