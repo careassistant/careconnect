@@ -1,11 +1,13 @@
-import { useRef, useState } from "react";
-// import { useDraggable } from "@dnd-kit/core";
+import { useState } from "react";
+import { useDrag } from "@use-gesture/react";
 import clsx from "clsx";
-import { formatTime, formatDuration } from "../Box/timeUtils";
+import { formatTime, formatDuration } from "../../Box/timeUtils";
 
 const WARN_MINUTES = 15;
 const URGENT_MINUTES = 30;
-const SWIPE_THRESHOLD_PX = 72;
+const SWIPE_THRESHOLD_PX = 150;
+// Velocity (px/ms) at which a fast flick triggers the action even under threshold
+const SWIPE_VELOCITY = 0.3;
 
 function waitingMinutes(isoString) {
   if (!isoString) return 0;
@@ -31,68 +33,60 @@ export function BookingRow({
 
   const [dragX, setDragX] = useState(0);
   const [settling, setSettling] = useState(false);
-  const swipeRef = useRef({ startX: null });
 
-  // const {
-  //   attributes,
-  //   listeners,
-  //   setNodeRef: setDragRef,
-  //   isDragging,
-  // } = useDraggable({
-  //   id: booking.queue_id,
-  //   data: { booking },
-  //   disabled: isInSession || busy,
-  // });
+  const bind = useDrag(
+    ({ active, movement: [mx], velocity: [vx], direction: [dx], cancel }) => {
+      if (!actionable) return;
 
-  function onBodyPointerDown(e) {
-    if (!actionable || settling) return;
-    swipeRef.current.startX = e.clientX;
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }
+      // Prevent left swipe when start is not allowed
+      if (mx < 0 && !canStart) {
+        cancel();
+        return;
+      }
 
-  function onBodyPointerMove(e) {
-    if (swipeRef.current.startX == null) return;
-    const dx = e.clientX - swipeRef.current.startX;
-    if (dx < 0 && !canStart) return;
-    setDragX(dx);
-  }
+      if (active) {
+        setDragX(mx);
+        return;
+      }
 
-  function onBodyPointerUp(e) {
-    if (swipeRef.current.startX == null) return;
-    const dx = e.clientX - swipeRef.current.startX;
-    swipeRef.current.startX = null;
-    setSettling(true);
+      // On release: check distance OR velocity flick
+      const pastThreshold = mx <= -SWIPE_THRESHOLD_PX || mx >= SWIPE_THRESHOLD_PX;
+      const fastFlick = vx > SWIPE_VELOCITY;
+      const shouldAct = pastThreshold || fastFlick;
 
-    if (dx <= -SWIPE_THRESHOLD_PX && canStart) {
-      setDragX(-window.innerWidth);
-      setTimeout(() => {
-        onStart?.(booking);
+      setSettling(true);
+
+      if (shouldAct && mx < 0 && canStart) {
+        setDragX(-window.innerWidth);
+        setTimeout(() => {
+          // onStart?.(booking);
+          setDragX(0);
+          setSettling(false);
+        }, 220);
+      } else if (shouldAct && mx > 0) {
+        setDragX(window.innerWidth);
+        setTimeout(() => {
+          // onCancel?.(booking);
+          setDragX(0);
+          setSettling(false);
+        }, 220);
+      } else {
         setDragX(0);
-        setSettling(false);
-      }, 220);
-    } else if (dx >= SWIPE_THRESHOLD_PX) {
-      setDragX(window.innerWidth);
-      setTimeout(() => {
-        onCancel?.(booking);
-        setDragX(0);
-        setSettling(false);
-      }, 220);
-    } else {
-      setDragX(0);
-      setTimeout(() => setSettling(false), 180);
-    }
-  }
-
-  function onBodyPointerCancel() {
-    if (swipeRef.current.startX == null) return;
-    swipeRef.current.startX = null;
-    setSettling(true);
-    setDragX(0);
-    setTimeout(() => setSettling(false), 180);
-  }
+        setTimeout(() => setSettling(false), 180);
+      }
+    },
+    {
+      axis: "x",
+      filterTaps: true,
+      enabled: actionable && !settling,
+      from: () => [dragX, 0],
+    },
+  );
 
   const atStartThreshold = dragX <= -SWIPE_THRESHOLD_PX;
   const atCancelThreshold = dragX >= SWIPE_THRESHOLD_PX;
+  const swipeRight = dragX > 0
+  const swipeLeft = dragX < 0
 
   return (
     <div
@@ -100,7 +94,7 @@ export function BookingRow({
       style={{ borderColor: "var(--cc-panel-divider)" }}
     >
       {/* Cancel affordance revealed when swiping right */}
-      {!isInSession && (
+      {!isInSession && swipeRight && (
         <div
           className={clsx(
             "absolute inset-0 flex items-center px-5",
@@ -119,7 +113,7 @@ export function BookingRow({
       )}
 
       {/* Start affordance revealed when swiping left */}
-      {!isInSession && canStart && (
+      {!isInSession && canStart && swipeLeft && (
         <div
           className={clsx(
             "absolute inset-0 flex items-center justify-end px-5",
@@ -139,11 +133,7 @@ export function BookingRow({
 
       {/* Sliding row body */}
       <div
-        className={clsx(
-          "relative",
-          busy && "opacity-50",
-          isDragging && "opacity-40",
-        )}
+        className={clsx("relative", busy && "opacity-50")}
         style={{
           transform: `translateX(${dragX}px)`,
           transition: settling ? "transform 0.22s ease" : "none",
@@ -153,15 +143,12 @@ export function BookingRow({
         }}
       >
         <div
+          {...bind()}
           className={clsx(
             "relative flex items-start gap-3 px-4 py-2.5",
             isUrgent && "bg-red-50/60 dark:bg-red-900/10",
             isWarning && "bg-amber-50/50 dark:bg-amber-900/10",
           )}
-          onPointerDown={onBodyPointerDown}
-          onPointerMove={onBodyPointerMove}
-          onPointerUp={onBodyPointerUp}
-          onPointerCancel={onBodyPointerCancel}
         >
           <span
             className={clsx(
@@ -238,18 +225,6 @@ export function BookingRow({
           </div>
 
           <span className="mt-0.5 flex-shrink-0 text-xs text-zinc-300 dark:text-zinc-600">
-            {/* {!isInSession && ( */}
-            {/*   <button */}
-            {/*     ref={setDragRef} */}
-            {/*     type="button" */}
-            {/*     aria-label="Drag to transfer" */}
-            {/*     className="mt-0.5 flex-shrink-0 cursor-grab touch-none leading-none text-zinc-300 dark:text-zinc-600 mr-1" */}
-            {/*     {...listeners} */}
-            {/*     {...attributes} */}
-            {/*   > */}
-            {/*     #{booking.position} */}
-            {/*   </button> */}
-            {/* )} */}
             #{booking.position}
           </span>
         </div>
