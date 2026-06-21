@@ -1,20 +1,18 @@
 # frozen_string_literal: true
 
 module Assistant
+  # Single source of truth for "is there a pending action awaiting the user".
+  # Pending state lives on the PARENT chat's ai_session (key "awaiting"), not on
+  # child dispatch/desk chats.
   module SessionStore
     module_function
 
     def pending?(chat)
-      chat.children.status_open.exists?(agent: DispatchAgent.name)
+      chat.ai_session.is_a?(Hash) && chat.ai_session["awaiting"].present?
     end
 
-    # Legacy no-ops retained so callers don't crash during the transition.
-    # Removed entirely once Orchestrator#call2 is deleted (Task 9).
-    def set_pending(_chat, **_kwargs)
-    end
-
-    def clear_pending(chat)
-      chat.children.status_open.where(agent: DispatchAgent.name).find_each(&:status_closed!)
+    def clear(chat)
+      chat.update!(ai_session: {})
     end
   end
 end

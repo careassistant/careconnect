@@ -332,6 +332,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
   describe "force_abort! on bare 'no' with an open dispatch" do
     it "calls force_abort!, closes the dispatch, and returns NEGATIVE_REPLY" do
+      chat.update!(ai_session: {"category" => "session_ops", "awaiting" => "confirmation"})
       Assistant::DispatchAgent.create_agent!(parent: chat, category: :session_ops)
 
       expect_any_instance_of(Assistant::Orchestrator).to receive(:force_abort!).and_call_original
@@ -613,7 +614,14 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   describe "Meta classification" do
     it "answers via DeskAgent and stores a :done reply" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:meta)
-      fake_reply = instance_double("RubyLLM::Message", content: "Customers are **regular** or **walk-in**.")
+      fake_reply = instance_double(
+        "RubyLLM::Message",
+        content: {
+          "status" => "done",
+          "message" => "Customers are **regular** or **walk-in**."
+
+        }
+      )
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_reply)
 
       Assistant::Orchestrator.new(chat: chat).call(message: "what are the types of customer?")
@@ -651,7 +659,13 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     %i[lookup analytics].each do |category|
       it "routes :#{category} to DeskAgent without a DispatchAgent" do
         allow(Assistant::CategoryClassifier).to receive(:classify).and_return(category)
-        fake_reply = instance_double("RubyLLM::Message", content: "Here are the numbers.")
+        fake_reply = instance_double(
+          "RubyLLM::Message",
+          content: {
+            "status" => "done",
+            "message" => "Here are the numbers."
+          }
+        )
         allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_reply)
 
         expect do
@@ -680,9 +694,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     it "falls back to CategoryClassifier when dispatch has no stored category" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:out_of_scope)
 
-      # Open dispatch without a stored category in ai_session
-      dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :customer_ops)
-      dispatch.update_column(:ai_session, {})
+      # Awaiting set on the parent but no stored category → must fall back to classify
+      chat.update!(ai_session: {"awaiting" => "confirmation"})
 
       Assistant::Orchestrator.new(chat: chat).call(message: "yes")
 
@@ -697,15 +710,13 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:customer_ops)
       allow(Assistant::ConfirmGate).to receive(:option_pick?).and_raise(Assistant::Embedder::Error, "model failed")
 
-      # Stage an open dispatch chat so dispatch_open? is true and resolve_category's
-      # ConfirmGate.option_pick? branch is taken. The dispatch needs at least one
-      # assistant message so previous_dispatch_status doesn't blow up.
+      # Awaiting set on the parent (dispatch lane) so resolve_category takes the
+      # continuation branch and calls ConfirmGate.option_pick? (stubbed to raise).
+      chat.update!(ai_session: {"category" => "customer_ops", "awaiting" => "confirmation"})
       dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :customer_ops)
-      dispatch.update!(ai_session: dispatch.ai_session.merge("category" => "customer_ops"))
-      dispatch.messages.create!(role: :assistant, content: '{"status":"confirmation","options":[{"label":"X","value":"1"}]}')
 
-      # Stage the parent chat's last assistant message to have options so
-      # previous_message.options is non-empty (triggering the cosine branch).
+      # Parent's last assistant message carries options so previous_message.options
+      # is non-empty (the path that would hit the cosine branch).
       chat.messages.create!(role: :assistant, content: '{"status":"confirmation","options":[{"label":"X","value":"1"}]}')
 
       Assistant::Orchestrator.new(chat: chat).call(message: "donnie")

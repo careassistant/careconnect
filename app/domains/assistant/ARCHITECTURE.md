@@ -33,7 +33,7 @@ Assistant::Orchestrator (turn driver, transaction-wrapped)
      │        Reuse the open DispatchAgent child chat if one exists,
      │        otherwise create a fresh DispatchAgent (chat.children).
      ├── 7. iteration cap check (>= 10 user turns → forced fallback + close)
-     ├── 8. prior_status = previous_dispatch_status(chat_dispatch)
+     ├── 8. prior_status = chat.ai_session["awaiting"]  # captured before this turn mutates it
      ├── 9. dispatch_resp = chat_dispatch.ask(message)
      │        DeepSeek v4 Pro — structured JSON output:
      │          { status, prompt, confirmation_message, tool_names }
@@ -89,7 +89,7 @@ scratchpads — they never reach staff directly).
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
 | `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY`, `META_REPLY`, and other shared prompt strings. |
 | `Assistant::ToolRegistry` | category × gate → tool classes. `TOOL_CLASSES` is also the source of the dispatch tool catalog. |
-| `Assistant::SessionStore` | `pending?(chat)` queries `chat.children.status_open.where(agent: DispatchAgent.name)`. Open dispatch chat IS the pending state. |
+| `Assistant::SessionStore` | `pending?(chat)` returns `chat.ai_session["awaiting"].present?` — parent chat `ai_session` is the single source of truth; `clear(chat)` sets `ai_session = {}` |
 | `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
 | `Assistant::Embedder` | Thin wrapper over `VectorEmbedding::Model.embed`. Raises `Embedder::Error` on failure, isolating the Assistant domain from the shared concern. |
 | `Assistant::Tools::*` | Twenty `RubyLLM::Tool` subclasses (10 read, 5 write, 5 auto). |
@@ -197,22 +197,35 @@ DeepSeek v4 Pro drives the analytics lane (same model as the existing
 
 ## Pending state
 
-Pending state lives in the **open dispatch chat**, not in `ai_session`.
+Pending state lives on the **parent chat's `ai_session`**, the single source of
+truth for "is there an action awaiting the user":
 
 ```ruby
+chat.ai_session
+  # => { "category" => "session_ops", "awaiting" => "confirmation" }
+
 SessionStore.pending?(chat)
-  == chat.children.status_open.where(agent: "Assistant::DispatchAgent").exists?
+  == chat.ai_session["awaiting"].present?
 ```
 
-`ai_session.pending_action` is no longer written by the orchestrator. The
-column is retained for compatibility but its v3 contents are deprecated.
+`awaiting` is one of `"confirmation"` / `"pending"` (write/dispatch lane) or
+`"followup"` (read/desk lane). The orchestrator sets it on confirmation,
+pending, and follow-up turns (`set_awaiting!`) and clears it on execution,
+cancellation, out-of-scope, and iteration-cap (`SessionStore.clear`). Child
+dispatch/desk chats are pure LLM scratchpads and no longer carry `ai_session`.
+
+`resolve_category` reuses `ai_session["category"]` when the user's message is a
+confirmation of the prior turn (deterministic `ConfirmGate` check, branched per
+lane); otherwise it re-classifies as a new goal. A read-lane aside preserves an
+open write `awaiting` so staff can ask "how's today going?" mid-confirmation and
+resume.
 
 ## Safety invariants
 
 Write tools fire only when **both** of these hold simultaneously:
 
-1. **Prior turn rule** — the immediately preceding assistant message in the
-   open dispatch chat had `status: "confirmation"`.
+1. **Prior turn rule** — the parent chat's `ai_session["awaiting"]` was
+   `"confirmation"` at the start of the turn (captured before this turn mutates it).
 2. **Regex floor** — the current user message matches
    `ConfirmGate.affirmative?` (so `ConfirmGate.evaluate(chat, message, previous_message) == :open`).
 
