@@ -74,7 +74,6 @@ module Assistant
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
-      binding.pry if $pry
       # The read lane (:meta knowledge, :lookup live entity reads, :analytics
       # stats) is answered by DeskAgent in a single call. These are
       # conversational asides — they intentionally do NOT close an open write
