@@ -68,11 +68,9 @@ module Assistant
       private
 
       def resolve_provider(event, provider_code)
-        # if provider_code.nil?
-        #
-        # end
-        provider = Provider::Profile.find_by(code: provider_code)
+        return event.owner if provider_code.blank?
 
+        Provider::Profile.find_by(code: provider_code)
       end
 
       def find_event(session_code)

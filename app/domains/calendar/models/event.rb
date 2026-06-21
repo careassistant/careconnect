@@ -243,7 +243,7 @@ module Calendar
     end
 
     def verify_schedule_availability
-      errors.add(:ends_at, :blocked) if owner.events.blocked?(ends_at)
+      errors.add(:ends_at, :blocked) if !status_cancelled? && owner.events.blocked?(ends_at)
     end
 
     def verify_booked_slot_availability
