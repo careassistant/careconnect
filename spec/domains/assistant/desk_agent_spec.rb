@@ -97,4 +97,25 @@ RSpec.describe Assistant::DeskAgent, :mistral do
       expect(prompt).not_to include("$X.XX")
     end
   end
+
+  describe "analytics instructions" do
+    subject(:prompt) { described_class.instructions.call }
+
+    it "documents the analyze tool" do
+      expect(prompt).to match(/analyze/)
+      expect(prompt).to match(/analytics/i)
+    end
+
+    it "keeps the canonical daily report on the fixed tools" do
+      expect(prompt).to include("orders_summary_today")
+    end
+
+    it "tells the model never to compute or invent numbers" do
+      expect(prompt).to match(/never (compute|invent)/i)
+    end
+  end
+
+  it "exposes the analyze tool in its tool set" do
+    expect(described_class.tools.call).to include(Assistant::Tools::Analyze)
+  end
 end
