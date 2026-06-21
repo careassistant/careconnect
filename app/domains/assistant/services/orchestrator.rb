@@ -22,6 +22,8 @@ module Assistant
     INVALID_ANSWER_REPLY =
       "I couldn't make sense of that reply — could you rephrase or pick one of the options I showed?"
 
+    DESK_CATEGORIES = %i[meta lookup analytics].freeze
+
     SLOW_RESPONSE_THRESHOLD = 45
     SLOW_RESPONSE_MESSAGE   = "Still working on it, hang tight…"
 
@@ -36,9 +38,8 @@ module Assistant
     def call(message:)
       chat.add_message(role: :user, content: message)
 
-      if ConfirmGate.negative?(message) && dispatch_open?
-        close_dispatch!
-        force_abort!
+      if ConfirmGate.negative?(message) && dispatch_awaiting?
+        cancel_pending!
         return chat.add_message(
           role: :assistant,
           content: {
@@ -68,9 +69,12 @@ module Assistant
     private
 
     def run_pipeline(message:)
+      prior_status = chat.ai_session.is_a?(Hash) ? chat.ai_session["awaiting"] : nil
+
       category = resolve_category(message)
       if category == :out_of_scope
         close_dispatch!
+        SessionStore.clear(chat)
         return chat.add_message(role: :assistant, content: PromptBuilder::OUT_OF_SCOPE_REPLY)
       end
 
@@ -79,17 +83,17 @@ module Assistant
       # conversational asides — they intentionally do NOT close an open write
       # dispatch, so staff can ask "how's today going?" mid-flow and resume.
       # Contrast with :out_of_scope, which terminates the dispatch entirely.
-      return run_desk(message: message, category: category) if %i[meta lookup analytics].include?(category)
+      return run_desk(message: message, category: category) if desk_category?(category)
 
       confirm_gate  = ConfirmGate.evaluate(chat, message, previous_message)
       chat_dispatch = resolve_chat_dispatch(category)
 
       if dispatch_user_turns(chat_dispatch) >= MAX_DISPATCH_TURNS
         chat_dispatch.status_closed!
+        SessionStore.clear(chat)
         return chat.add_message(role: :assistant, content: ITERATION_CAP_REPLY)
       end
 
-      prior_status  = previous_dispatch_status(chat_dispatch)
       dispatch_resp = with_slow_response_warning { chat_dispatch.ask(message) }
 
       interrupt_on_updated_instructions!(chat_dispatch)
@@ -145,6 +149,7 @@ module Assistant
         )
 
       when "confirmation", "pending"
+        set_awaiting!(category, parsed.status)
         chat.add_message(
           role: :assistant,
           content: {
@@ -155,7 +160,7 @@ module Assistant
         )
 
       when "unfulfilled"
-        chat_dispatch&.update!(ai_session: {})
+        SessionStore.clear(chat)
         chat.add_message(
           role: :assistant,
           content: {
@@ -189,6 +194,7 @@ module Assistant
         )
         actor_chat.status_closed!
         chat_dispatch.status_closed!
+        SessionStore.clear(chat)
         actor_resp = actor_chat.ask(parsed.prompt)
 
         raise_abort! if force_abort?
@@ -216,19 +222,22 @@ module Assistant
       Sentry.capture_exception(e)
     rescue AbortError
       chat_dispatch.status_closed!
+      SessionStore.clear(chat)
     end
     # rubocop:enable Metrics/MethodLength
 
     def run_desk(message:, category:)
-      desk = resolve_desk_chat
-      response = desk.ask(message).content
-      answer = response['message']
-      desk.update!(
-        ai_session: desk.ai_session.merge(
-          "pending_followup" => answer.to_s.strip.end_with?("?") || response['status'] == 'confirmation',
-          "last_category" => category.to_s
-        )
-      )
+      preserve_awaiting = dispatch_awaiting? # read aside must not clobber a pending write
+      desk              = resolve_desk_chat
+      response          = desk.ask(message).content
+      answer            = response.is_a?(Hash) ? response["message"] : nil
+      followup          = answer.to_s.strip.end_with?("?") ||
+        (response.is_a?(Hash) && response["status"] == "confirmation")
+
+      unless preserve_awaiting
+        followup ? set_awaiting!(category, "followup") : SessionStore.clear(chat)
+      end
+
       chat.add_message(
         role: :assistant,
         content: response.to_json
@@ -242,54 +251,63 @@ module Assistant
       )
     end
 
-    def resolve_desk_chat
-      id = chat.children.status_open.where(agent: DeskAgent.name).ids.first
-      id.present? ? DeskAgent.find(id) : DeskAgent.create_agent!(parent: chat)
-    end
-
-    # Skip the classifier on bare affirmatives or numbered option picks when a
-    # dispatch is in progress — inherit the dispatch category so "yes" or "1"
-    # continues the prior flow rather than being misclassified.
-    #
-    # The desk pending branch handles DeskAgent follow-up questions (e.g. the
-    # agent ends with "Want me to break it down by day?"). A bare affirmative
-    # routes back to the same DeskAgent child which has full conversation context.
-    # Write dispatches always take precedence over desk pending.
+    # Reuse the in-flight category when the user's message confirms / answers the
+    # prior turn; otherwise classify a fresh goal. The "is this a confirmation"
+    # test is deterministic (ConfirmGate regex + embeddings), branched per lane to
+    # preserve prior behaviour:
+    #   - desk lane (read): only an explicit affirmative continues a follow-up.
+    #   - dispatch lane (write): an affirmative, an option pick, OR a free-form
+    #     answer to a pending question continues the flow.
     def resolve_category(message)
-      if dispatch_open? && answered_confirmation?(message)
-        dispatch_category || CategoryClassifier.classify(message)
-      elsif desk_pending? && ConfirmGate.affirmative?(message)
-        desk_last_category
+      if awaiting? && continuation?(message) && session_category
+        session_category
       else
         CategoryClassifier.classify(message)
       end
     end
 
-    def answered_confirmation?(message)
-      ConfirmGate.affirmative?(message) \
-        || ConfirmGate.option_pick?(message, previous_message)
+    def continuation?(message)
+      if desk_category?(session_category)
+        ConfirmGate.affirmative?(message)
+      else
+        ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message, previous_message)
+      end
     end
 
-    # True when the DeskAgent's last response ended with an open question,
-    # signalling it expects a follow-up from the user.
-    def desk_pending?
-      ai_session = chat.children.status_open.where(agent: DeskAgent.name).pick(:ai_session)
-      ai_session.is_a?(Hash) && ai_session["pending_followup"] == true
+    def awaiting?
+      chat.ai_session.is_a?(Hash) && chat.ai_session["awaiting"].present?
     end
 
-    def desk_last_category
-      ai_session = chat.children.status_open.where(agent: DeskAgent.name).pick(:ai_session)
-      return :analytics unless ai_session.is_a?(Hash) && ai_session["last_category"].present?
+    def session_category
+      return nil unless chat.ai_session.is_a?(Hash)
 
-      ai_session["last_category"].to_sym
-    end
-
-    def dispatch_category
-      ai_session = chat.children.status_open.where(agent: DispatchAgent.name).pick :ai_session
-      return nil unless ai_session
-
-      raw = ai_session["category"]
+      raw = chat.ai_session["category"]
       raw.present? ? raw.to_sym : nil
+    end
+
+    def desk_category?(category)
+      DESK_CATEGORIES.include?(category)
+    end
+
+    # True only when there is a pending action in the WRITE (dispatch) lane — a
+    # bare "no" cancels it; read-lane follow-ups are not cancelled this way.
+    def dispatch_awaiting?
+      awaiting? && !desk_category?(session_category)
+    end
+
+    def set_awaiting!(category, status)
+      chat.update!(ai_session: {"category" => category.to_s, "awaiting" => status})
+    end
+
+    def cancel_pending!
+      SessionStore.clear(chat)
+      close_dispatch!
+      force_abort!
+    end
+
+    def resolve_desk_chat
+      id = chat.children.status_open.where(agent: DeskAgent.name).ids.first
+      id.present? ? DeskAgent.find(id) : DeskAgent.create_agent!(parent: chat)
     end
 
     def pending_dispatch_agent(category)
@@ -298,15 +316,7 @@ module Assistant
     end
 
     def resolve_chat_dispatch(category)
-      pending_dispatch_agent(category) || begin
-        agent = DispatchAgent.create_agent!(parent: chat, category: category)
-        agent.update!(ai_session: agent.ai_session.merge("category" => category.to_s))
-        agent
-      end
-    end
-
-    def dispatch_open?
-      chat.children.status_open.exists?(agent: DispatchAgent.name)
+      pending_dispatch_agent(category) || DispatchAgent.create_agent!(parent: chat, category: category)
     end
 
     def close_dispatch!
@@ -334,19 +344,6 @@ module Assistant
 
     def dispatch_user_turns(chat_dispatch)
       chat_dispatch.messages.where(role: "user").count
-    end
-
-    def previous_dispatch_status(chat_dispatch)
-      msg = chat_dispatch.messages.where(role: "assistant").order(:created_at).last
-      return nil unless msg
-
-      # ruby_llm structured-output responses store the JSON Hash in content_raw;
-      # msg.content can be blank in that case. Prefer content_raw when it's a Hash.
-      payload = msg.content_raw.is_a?(Hash) ? msg.content_raw : msg.content
-      parsed  = Assistant::ParsedDispatchResponse.from_content(payload)
-      return nil unless %w[confirmation pending done].include?(parsed.status)
-
-      parsed.status
     end
 
     def interrupt_on_updated_instructions!(chat_dispatch)

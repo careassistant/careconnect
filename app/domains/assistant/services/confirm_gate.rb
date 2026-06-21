@@ -19,7 +19,7 @@ module Assistant
     def affirmative?(message)
       msg = message.to_s.strip
       return false if msg.empty?
-      return true  if AFFIRMATIVE.match?(msg)
+      return true if AFFIRMATIVE.match?(msg)
       return false if OPTION_PICK.match?(msg) # option digits are never affirmatives
 
       gate_match?(msg, :affirmative)
@@ -30,7 +30,7 @@ module Assistant
     def negative?(message)
       msg = message.to_s.strip
       return false if msg.empty?
-      return true  if NEGATIVE.match?(msg)
+      return true if NEGATIVE.match?(msg)
       return false if OPTION_PICK.match?(msg) # option digits are never negatives
 
       gate_match?(msg, :negative)
@@ -79,12 +79,10 @@ module Assistant
       :closed
     end
 
-    # A "pending" signal exists when either:
-    #   - legacy ai_session has a pending_action (v2 / pre-v3 paths), OR
-    #   - v3 dispatch child chat is still open (SessionStore.pending?).
+    # A "pending" signal exists when the parent chat has a stored `awaiting`
+    # action (see Assistant::SessionStore).
     def pending_signal?(chat)
-      legacy = chat.ai_session.is_a?(Hash) && chat.ai_session["pending_action"].present?
-      legacy || SessionStore.pending?(chat)
+      SessionStore.pending?(chat)
     end
 
     # --- private helpers ---
@@ -102,8 +100,8 @@ module Assistant
     end
 
     def gate_match?(msg, category)
-      other = category == :affirmative ? :negative : :affirmative
-      vec   = Embedder.call(msg)
+      other       = category == :affirmative ? :negative : :affirmative
+      vec         = Embedder.call(msg)
       score       = cosine(vec, CategoryCentroids.for(category))
       other_score = cosine(vec, CategoryCentroids.for(other))
       (score - other_score) >= GATE_MARGIN
