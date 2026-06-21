@@ -1,25 +1,21 @@
 import { useState } from "react";
-import { DndContext, useDroppable } from "@dnd-kit/core";
 import { SectionHeader } from "./SectionHeader";
 import { BookingRow } from "./BookingRow";
-import { ServicePickerSheet } from "./ServicePickerSheet";
-import { UNASSIGNED, resolveDrop } from "./queueDnd";
+import { StartSessionSheet } from "./StartSessionSheet";
+import { UNASSIGNED } from "./queueDnd";
+import {
+  Dialog,
+  DialogTitle,
+  DialogDescription,
+  DialogActions,
+} from "@/components/catalyst/dialog";
+import { Button } from "@/components/catalyst/button";
 
-function DroppableGroup({ groupKey, children }) {
-  const { setNodeRef, isOver } = useDroppable({ id: groupKey });
-  return (
-    <div
-      ref={setNodeRef}
-      className={isOver ? "bg-[var(--cc-accent)]/5" : undefined}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function QueueList({ bookings, services, updateSession }) {
+export function QueueList({ bookings, services, providers, updateSession }) {
   const [busyIds, setBusyIds] = useState(() => new Set());
   const [pickerBooking, setPickerBooking] = useState(null);
+  const [pickerCanStart, setPickerCanStart] = useState(true);
+  const [finishBooking, setFinishBooking] = useState(null);
 
   if (bookings.size === 0) {
     return (
@@ -49,14 +45,22 @@ export function QueueList({ bookings, services, updateSession }) {
     }
   };
 
-  const onStart = (booking) => setPickerBooking(booking);
+  const onStart = (booking) => { setPickerBooking(booking); setPickerCanStart(true); };
+  const onTransfer = (booking) => { setPickerBooking({ ...booking, pro_code: null }); setPickerCanStart(false); };
 
-  const confirmStart = (serviceCodes) => {
+  const executeTransfer = (providerCode) =>
+    runAction(pickerBooking.queue_id, {
+      op: "transfer",
+      customer_code: pickerBooking.customer_code,
+      provider_code: providerCode,
+    });
+
+  const confirmStart = (serviceCodes, providerCode) => {
     const booking = pickerBooking;
     setPickerBooking(null);
     runAction(booking.queue_id, {
       op: "start",
-      provider_code: booking.pro_code,
+      provider_code: providerCode,
       service_codes: serviceCodes,
     });
   };
@@ -67,18 +71,12 @@ export function QueueList({ bookings, services, updateSession }) {
       customer_code: booking.customer_code,
     });
 
-  const onDragEnd = ({ active, over }) => {
-    if (!over) return;
-    const payload = resolveDrop(active?.data?.current?.booking, over.id);
-    if (!payload) return;
-    runAction(payload.queueId, {
-      op: "transfer",
-      customer_code: payload.customer_code,
-      provider_code: payload.provider_code,
-    });
-  };
+  const onFinish = (booking) => setFinishBooking(booking);
 
   const byPro = bookings
+    .sortBy((b) =>
+      (b.queue_status === "In session" ? 0 : 1) * 10000 + (b.position ?? 9999),
+    )
     .groupBy((b) => b.pro_code ?? UNASSIGNED)
     .sortBy((proBookings, key) =>
       key === UNASSIGNED
@@ -87,7 +85,7 @@ export function QueueList({ bookings, services, updateSession }) {
     );
 
   return (
-    <DndContext onDragEnd={onDragEnd}>
+    <div>
       <div>
         {byPro.entrySeq().map(([proCode, proBookings]) => {
           const label = proBookings.first()?.pro_full_name || "Unassigned";
@@ -96,35 +94,61 @@ export function QueueList({ bookings, services, updateSession }) {
             (b) => b.queue_status !== "In session",
           );
           return (
-            <DroppableGroup key={proCode} groupKey={proCode}>
+            <div key={proCode}>
               <SectionHeader label={label} count={proBookings.size} />
               {rows.map((b, i) => (
                 <BookingRow
                   key={b.queue_id ?? i}
                   booking={b}
-                  canStart={
-                    proCode !== UNASSIGNED &&
-                    i === firstUpcomingIdx &&
-                    !!b.pro_full_name
-                  }
+                  canStart={i === firstUpcomingIdx}
                   busy={busyIds.has(b.queue_id)}
                   onStart={onStart}
                   onCancel={onCancel}
+                  onTransfer={i !== firstUpcomingIdx ? onTransfer : undefined}
+                  onFinish={onFinish}
                 />
               ))}
-            </DroppableGroup>
+            </div>
           );
         })}
       </div>
 
       {pickerBooking && (
-        <ServicePickerSheet
+        <StartSessionSheet
+          booking={pickerBooking}
           services={services?.toArray ? services.toArray() : (services ?? [])}
-          customerName={pickerBooking.customer_full_name}
+          providers={providers?.toArray ? providers.toArray() : (providers ?? [])}
+          canStart={pickerCanStart}
+          onTransfer={executeTransfer}
           onConfirm={confirmStart}
           onDismiss={() => setPickerBooking(null)}
         />
       )}
-    </DndContext>
+
+      {finishBooking && (
+        <Dialog open onClose={() => setFinishBooking(null)} size="sm">
+          <DialogTitle>Finish session?</DialogTitle>
+          <DialogDescription>
+            End the session for{" "}
+            <strong>{finishBooking.customer_full_name}</strong>?
+          </DialogDescription>
+          <DialogActions>
+            <Button plain onClick={() => setFinishBooking(null)}>
+              Cancel
+            </Button>
+            <Button
+              color="teal"
+              onClick={() => {
+                const b = finishBooking;
+                setFinishBooking(null);
+                runAction(b.queue_id, { op: "finish" });
+              }}
+            >
+              Finish
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+    </div>
   );
 }

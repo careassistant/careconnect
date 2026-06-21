@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDrag } from "@use-gesture/react";
 import clsx from "clsx";
-import { formatTime, formatDuration } from "../../Box/timeUtils";
+import { formatTime, formatDuration } from "../Box/timeUtils";
 
 const WARN_MINUTES = 15;
 const URGENT_MINUTES = 30;
@@ -19,10 +19,13 @@ export function BookingRow({
   canStart = false,
   onStart,
   onCancel,
+  onTransfer,
+  onFinish,
   busy = false,
 }) {
   const isInSession = booking.queue_status === "In session";
   const actionable = !isInSession && !busy;
+  const canFinish = isInSession && !!onFinish && !busy;
   const waitingSince = booking.waiting_since;
   const inSessionSince = booking.in_session_since;
   const proName = booking.pro_full_name;
@@ -35,18 +38,17 @@ export function BookingRow({
   const [settling, setSettling] = useState(false);
 
   const bind = useDrag(
-    ({ active, movement: [mx], velocity: [vx], direction: [dx], cancel }) => {
-      if (!actionable) return;
+    ({ active, movement: [mx], velocity: [vx], cancel }) => {
+      if (!actionable && !canFinish) return;
 
-      // Prevent left swipe when start is not allowed
-      if (mx < 0 && !canStart) {
-        cancel();
-        return;
-      }
-
-      if (active) {
-        setDragX(mx);
-        return;
+      if (canFinish) {
+        // In-session rows: only left swipe to finish
+        if (mx > 0) { cancel(); return; }
+        if (active) { setDragX(mx); return; }
+      } else {
+        // Block left swipe when neither start nor transfer is available
+        if (mx < 0 && !canStart && !onTransfer) { cancel(); return; }
+        if (active) { setDragX(mx); return; }
       }
 
       // On release: check distance OR velocity flick
@@ -56,17 +58,31 @@ export function BookingRow({
 
       setSettling(true);
 
-      if (shouldAct && mx < 0 && canStart) {
+      if (shouldAct && mx < 0 && canFinish) {
         setDragX(-window.innerWidth);
         setTimeout(() => {
-          // onStart?.(booking);
+          onFinish?.(booking);
+          setDragX(0);
+          setSettling(false);
+        }, 220);
+      } else if (shouldAct && mx < 0 && canStart) {
+        setDragX(-window.innerWidth);
+        setTimeout(() => {
+          onStart?.(booking);
+          setDragX(0);
+          setSettling(false);
+        }, 220);
+      } else if (shouldAct && mx < 0 && onTransfer) {
+        setDragX(-window.innerWidth);
+        setTimeout(() => {
+          onTransfer?.(booking);
           setDragX(0);
           setSettling(false);
         }, 220);
       } else if (shouldAct && mx > 0) {
         setDragX(window.innerWidth);
         setTimeout(() => {
-          // onCancel?.(booking);
+          onCancel?.(booking);
           setDragX(0);
           setSettling(false);
         }, 220);
@@ -78,21 +94,40 @@ export function BookingRow({
     {
       axis: "x",
       filterTaps: true,
-      enabled: actionable && !settling,
+      enabled: (actionable || canFinish) && !settling,
       from: () => [dragX, 0],
     },
   );
 
-  const atStartThreshold = dragX <= -SWIPE_THRESHOLD_PX;
+  const atLeftThreshold = dragX <= -SWIPE_THRESHOLD_PX;
   const atCancelThreshold = dragX >= SWIPE_THRESHOLD_PX;
-  const swipeRight = dragX > 0
-  const swipeLeft = dragX < 0
+  const swipeRight = dragX > 0;
+  const swipeLeft = dragX < 0;
 
   return (
     <div
       className="relative overflow-hidden border-b last:border-0"
       style={{ borderColor: "var(--cc-panel-divider)" }}
     >
+      {/* Finish affordance revealed when swiping left on in-session rows */}
+      {isInSession && canFinish && swipeLeft && (
+        <div
+          className={clsx(
+            "absolute inset-0 flex items-center justify-end px-5",
+            atLeftThreshold ? "bg-teal-500" : "bg-teal-400",
+          )}
+        >
+          <span
+            className={clsx(
+              "text-lg font-bold text-white transition-transform duration-100",
+              atLeftThreshold ? "scale-125" : "scale-100",
+            )}
+          >
+            ✓
+          </span>
+        </div>
+      )}
+
       {/* Cancel affordance revealed when swiping right */}
       {!isInSession && swipeRight && (
         <div
@@ -112,21 +147,40 @@ export function BookingRow({
         </div>
       )}
 
-      {/* Start affordance revealed when swiping left */}
+      {/* Start affordance revealed when swiping left (canStart) */}
       {!isInSession && canStart && swipeLeft && (
         <div
           className={clsx(
             "absolute inset-0 flex items-center justify-end px-5",
-            atStartThreshold ? "bg-teal-500" : "bg-teal-400",
+            atLeftThreshold ? "bg-teal-500" : "bg-teal-400",
           )}
         >
           <span
             className={clsx(
               "text-lg font-bold text-white transition-transform duration-100",
-              atStartThreshold ? "scale-125" : "scale-100",
+              atLeftThreshold ? "scale-125" : "scale-100",
             )}
           >
             ▶
+          </span>
+        </div>
+      )}
+
+      {/* Transfer affordance revealed when swiping left (!canStart) */}
+      {!isInSession && !canStart && onTransfer && swipeLeft && (
+        <div
+          className={clsx(
+            "absolute inset-0 flex items-center justify-end px-5",
+            atLeftThreshold ? "bg-blue-500" : "bg-blue-400",
+          )}
+        >
+          <span
+            className={clsx(
+              "text-lg font-bold text-white transition-transform duration-100",
+              atLeftThreshold ? "scale-125" : "scale-100",
+            )}
+          >
+            ⇄
           </span>
         </div>
       )}

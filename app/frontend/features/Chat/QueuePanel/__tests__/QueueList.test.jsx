@@ -57,10 +57,14 @@ const BOOKING_UPCOMING_URGENT = {
   position: 4,
 };
 
+const PROVIDERS = [
+  { code: "PRO-1", name: "Dr. Santos", availability: "available" },
+];
+
 function renderList(
   bookings = new List([BOOKING_IN_SESSION, BOOKING_UPCOMING_NORMAL]),
 ) {
-  return render(<QueueList bookings={bookings} />);
+  return render(<QueueList bookings={bookings} services={[]} providers={PROVIDERS} />);
 }
 
 describe("QueueList", () => {
@@ -159,8 +163,27 @@ describe("QueueList", () => {
 
   describe("empty state", () => {
     it("renders 'No one in queue' when bookings is empty", () => {
-      render(<QueueList bookings={new List([])} />);
+      render(<QueueList bookings={new List([])} services={[]} providers={[]} />);
       expect(screen.getByText(/no one in queue/i)).toBeInTheDocument();
+    });
+  });
+
+  describe("sort order within a provider group", () => {
+    it("renders in-session rows before upcoming rows", () => {
+      const upcoming = { ...BOOKING_UPCOMING_NORMAL, pro_code: "P-PC1", pro_full_name: "Perry Connelly", position: 2 };
+      renderList(new List([upcoming, BOOKING_IN_SESSION]));
+
+      const names = screen.getAllByText(/^(Ben|Ana)$/).map((el) => el.textContent);
+      expect(names.indexOf("Ben")).toBeLessThan(names.indexOf("Ana"));
+    });
+
+    it("orders upcoming rows by position within a group", () => {
+      const first = { ...BOOKING_UPCOMING_NORMAL, pro_code: "P-PC1", pro_full_name: "Perry Connelly", customer_full_name: "First", position: 1 };
+      const second = { ...BOOKING_UPCOMING_NORMAL, queue_id: "Q-9", pro_code: "P-PC1", pro_full_name: "Perry Connelly", customer_full_name: "Second", position: 2 };
+      renderList(new List([second, first]));
+
+      const names = screen.getAllByText(/^(First|Second)$/).map((el) => el.textContent);
+      expect(names.indexOf("First")).toBeLessThan(names.indexOf("Second"));
     });
   });
 });

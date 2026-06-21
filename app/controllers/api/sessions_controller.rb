@@ -41,6 +41,10 @@ module API
           provider_code: params[:provider_code],
           session_code: params[:id]
         )
+      when "finish"
+        ::Assistant::Tools::FinishSession.new.call(
+          session_code: params[:id]
+        )
       else
         {error: "unknown_op"}
       end

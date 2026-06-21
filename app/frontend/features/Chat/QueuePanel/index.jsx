@@ -12,6 +12,7 @@ export function QueuePanel() {
     perform,
     customers,
     services,
+    providers,
     updateSession,
   } = useCareApp();
 
@@ -42,6 +43,7 @@ export function QueuePanel() {
         <QueueList
           bookings={bookings}
           services={services}
+          providers={providers}
           updateSession={updateSession}
         />
       )}

@@ -91,6 +91,56 @@ RSpec.describe Calendar::Event, type: :model do
     end
   end
 
+  describe "before_validation: ends_at recomputation on starts_at change" do
+    let(:base_start) { Time.zone.parse("2026-06-21 10:00:00") }
+    let(:base_end)   { Time.zone.parse("2026-06-21 11:00:00") }
+
+    # Builds a persisted in-session event bypassing validations so tests focus
+    # solely on the before_validation callback at line 120.
+    let!(:in_session_event) do
+      e = build(:calendar_event, owner: owner, starts_at: base_start)
+      e.ends_at = base_end
+      e.status  = :in_session
+      e.save!(validate: false)
+      e.reload
+      e
+    end
+
+    context "when starts_at changes on an in_session event" do
+      it "recomputes ends_at to preserve duration" do
+        new_start = Time.zone.parse("2026-06-21 14:00:00")
+        expected_end = new_start + in_session_event.duration
+
+        in_session_event.starts_at = new_start
+        in_session_event.valid?(context: :create_overlapping_event)
+
+        expect(in_session_event.ends_at).to be_within(1.second).of(expected_end)
+      end
+    end
+
+    context "when starts_at has not changed on an in_session event" do
+      it "leaves ends_at untouched" do
+        in_session_event.title = "Updated title"
+        in_session_event.valid?(context: :create_overlapping_event)
+
+        expect(in_session_event.ends_at).to eq(base_end)
+      end
+    end
+
+    context "when starts_at changes but the event is not in_session" do
+      let!(:upcoming_event) do
+        create(:calendar_event, owner: owner, starts_at: base_start, ends_at: base_end)
+      end
+
+      it "does not recompute ends_at" do
+        upcoming_event.starts_at = Time.zone.parse("2026-06-21 14:00:00")
+        upcoming_event.valid?(context: :create_overlapping_event)
+
+        expect(upcoming_event.ends_at).to eq(base_end)
+      end
+    end
+  end
+
   describe "#verify_schedule_availability" do
     let!(:patient) { create(:customer_record) }
     let(:event_duration) { 1.hour.to_i }
