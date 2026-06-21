@@ -14,7 +14,8 @@ module Assistant
     chat_model Chat
     temperature 0.3
 
-    model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
+    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
 
     instructions do
       <<~PROMPT
