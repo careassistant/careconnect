@@ -38,6 +38,18 @@ module Assistant
     def call(message:)
       chat.add_message(role: :user, content: message)
 
+      if ConfirmGate.reset?(message)
+        cancel_pending!
+        chat.add_message(
+          role: :assistant,
+          content: {
+            status: :abort,
+            message: "Reset Chat #{chat.id}, closed."
+          }.to_json
+        )
+        return chat.status_closed!
+      end
+
       if ConfirmGate.negative?(message) && dispatch_awaiting?
         cancel_pending!
         return chat.add_message(

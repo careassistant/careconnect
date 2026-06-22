@@ -103,6 +103,31 @@ RSpec.describe Assistant::ConfirmGate do
     end
   end
 
+  describe ".reset?" do
+    it "returns true for the exact keyword without calling embedder" do
+      expect(Assistant::Embedder).not_to receive(:call)
+      expect(described_class.reset?("reset")).to be true
+    end
+
+    it "ignores surrounding whitespace" do
+      expect(described_class.reset?("  reset  ")).to be true
+    end
+
+    it "returns false when 'reset' is part of a longer message" do
+      expect(described_class.reset?("reset the queue")).to be false
+      expect(described_class.reset?("please reset")).to be false
+    end
+
+    it "is case-sensitive" do
+      expect(described_class.reset?("Reset")).to be false
+      expect(described_class.reset?("RESET")).to be false
+    end
+
+    it "returns false for empty string" do
+      expect(described_class.reset?("")).to be false
+    end
+  end
+
   describe ".confirmation_request?" do
     it "matches 'Confirm? (yes/no)'" do
       expect(described_class.confirmation_request?("Confirm? (yes/no)")).to be true
