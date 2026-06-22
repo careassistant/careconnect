@@ -148,7 +148,12 @@ module Assistant
         money = spec.config[:money].include?(spec.metric_alias)
         curr  = currency
         ordered.first(spec.limit).map do |key, value|
-          {key: key.to_s, value: money ? Money.new(value.to_i, curr).format : value}
+          if money
+            money_value = Money.new(value.to_i, curr)
+            {key: key.to_s, value: money_value.format, magnitude: money_value.to_f}
+          else
+            {key: key.to_s, value: value, magnitude: value.to_f}
+          end
         end
       end
       private_class_method :finalize

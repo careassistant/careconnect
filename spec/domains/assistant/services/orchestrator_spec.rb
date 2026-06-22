@@ -117,6 +117,37 @@ RSpec.describe Assistant::Orchestrator do
     end
   end
 
+  describe "read-lane charts" do
+    let(:chat) { create(:assistant_chat) }
+
+    it "replaces the LLM chart directive with server-computed rows" do
+      create(:commerce_order)               # draft
+      create(:commerce_order, :completed)
+
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+      desk     = instance_double(Assistant::DeskAgent)
+      response = instance_double(RubyLLM::Message, content: {
+        "status" => "done",
+        "message" => "Here's the breakdown.",
+        "charts" => [
+          {"type" => "bar", "title" => "Orders by status", "series" => [
+            {"label" => "Orders", "model" => "orders", "metric" => "count", "group_by" => "status"}
+          ]}
+        ]
+      })
+      allow(Assistant::DeskAgent).to receive(:create_agent!).and_return(desk)
+      allow(desk).to receive(:ask).and_return(response)
+
+      described_class.new(chat: chat).call(message: "orders by status")
+
+      charts = JSON.parse(chat.messages.by(:assistant).last.content)["charts"]
+      expect(charts.size).to eq(1)
+      buckets = charts.first["rows"].to_h { |r| [r["x"], r["Orders"]] }
+      expect(buckets["draft"]).to eq(1)
+      expect(buckets["completed"]).to eq(1)
+    end
+  end
+
   describe "#route_dispatch — unfulfilled" do
     let(:chat) { create(:assistant_chat) }
     let(:orchestrator) { described_class.new(chat: chat) }

@@ -10,8 +10,23 @@ RSpec.describe Assistant::Analytics::Query do
       create(:commerce_order)
       create(:commerce_order)
       result = described_class.call(spec_for(model: "orders", metric: "count"))
-      expect(result[:groups]).to eq([{ key: "all", value: 2 }])
+      expect(result[:groups]).to eq([{ key: "all", value: 2, magnitude: 2.0 }])
       expect(result[:recorded_at]).to be_present
+    end
+
+    it "exposes a numeric magnitude alongside the formatted money value" do
+      create(:commerce_order, :completed).update_columns(total_cents: 100_00)
+      result = described_class.call(spec_for(model: "orders", metric: "revenue", filters: '[{"col":"status","op":"eq","value":"completed"}]'))
+      group  = result[:groups].first
+      expect(group[:value]).to eq(Money.new(100_00, result_currency).format)
+      expect(group[:magnitude]).to eq(100.0) # major units, plottable
+    end
+
+    it "sets magnitude equal to the count for non-money metrics" do
+      create(:commerce_order, :completed)
+      result = described_class.call(spec_for(model: "orders", metric: "count", group_by: "status"))
+      expect(result[:groups]).to all(include(:magnitude))
+      expect(result[:groups].map { |g| g[:magnitude] }).to all(be_a(Numeric))
     end
 
     it "groups order count by status" do

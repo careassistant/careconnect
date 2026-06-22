@@ -181,6 +181,20 @@ Three internal units:
 DeepSeek v4 Pro drives the analytics lane (same model as the existing
 `DeskAgent` / `DispatchAgent`).
 
+**Charts** — for chartable analytics answers (a breakdown, a time-series, or a
+two-date-range comparison) `DeskAgent` additionally emits a `charts` array in its
+structured output. Each chart's `series` carries the SAME query shape passed to
+the `analyze` tool — never the numbers. `Orchestrator#attach_charts!` runs the
+directives through `Assistant::ChartBuilder`, which re-validates each series via
+`Analytics::Spec` + `Analytics::Query` (the canonical path) and returns
+render-ready `{type, title, x_key, series, rows}`. The figures are therefore
+server-computed and faithful — the LLM never transcribes a number. Two time-based
+series (differing only in `date_range`) are aligned by position for comparison;
+categorical series merge by key. Money values carry a numeric `magnitude` (for
+the bar height) plus a `…__display` cell (formatted, for tooltips). A chart
+failure silently drops `charts` and never breaks the text reply. The frontend
+renders them with `AnalyticsChart.jsx` (recharts) under the message text.
+
 ## Dispatch / actor chat lifecycle
 
 - The orchestrator's `chat:` parameter is the **parent** chat — what staff sees.

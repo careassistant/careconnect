@@ -230,6 +230,7 @@ module Assistant
       preserve_awaiting = dispatch_awaiting? # read aside must not clobber a pending write
       desk              = resolve_desk_chat
       response          = desk.ask(message).content
+      attach_charts!(response)
       answer            = response.is_a?(Hash) ? response["message"] : nil
       followup          = answer.to_s.strip.end_with?("?") ||
         (response.is_a?(Hash) && response["status"] == "confirmation")
@@ -249,6 +250,22 @@ module Assistant
         role: :assistant,
         content: {status: :done, message: DeskAgent::READ_FAILURE_REPLY}.to_json
       )
+    end
+
+    # Replace the LLM's chart directives with server-computed, render-ready charts.
+    # A chart failure must never break the text reply, so on any error drop charts.
+    def attach_charts!(response)
+      return unless response.is_a?(Hash) && response["charts"].present?
+
+      charts = ChartBuilder.call(charts: response["charts"])
+      if charts.present?
+        response["charts"] = charts
+      else
+        response.delete("charts")
+      end
+    rescue => e
+      log_error("Chart build failure", e)
+      response.delete("charts") if response.is_a?(Hash)
     end
 
     # Reuse the in-flight category when the user's message confirms / answers the

@@ -15,6 +15,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { AIAvatar } from "./AIAvatar";
 import { DataTable } from "./DataTable";
+import { AnalyticsChart } from "./AnalyticsChart";
 import { MessageTime } from "./MessageTime";
 import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.jsx";
 import { useCareApp } from "@/features/Chat/CareAppContext";
@@ -139,6 +140,10 @@ export function AIMessage({ message, isLast, avatar = false }) {
           {...(isYesNo && isLast ? handlers : {})}
         >
           <Markdown remarkPlugins={[remarkGfm, remarkBreaks, remarkAlert]}>{message.text}</Markdown>
+          {Array.isArray(message.content?.charts) &&
+            message.content.charts.map((chart, i) => (
+              <AnalyticsChart key={i} chart={chart} />
+            ))}
           {isYesNo && isLast && (
             <div className="mt-2 flex justify-end">
               <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
