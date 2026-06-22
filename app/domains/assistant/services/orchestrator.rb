@@ -249,7 +249,12 @@ module Assistant
         (response.is_a?(Hash) && response["status"] == "confirmation")
 
       unless preserve_awaiting
-        followup ? set_awaiting!(category, "followup") : SessionStore.clear(chat)
+        if followup
+          set_awaiting!(category, "followup")
+        else
+          SessionStore.clear(chat)
+          desk.status_closed!
+        end
       end
 
       chat.add_message(
