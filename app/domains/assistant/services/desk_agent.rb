@@ -15,7 +15,8 @@ module Assistant
     temperature 0.3
 
     # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
-    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
+    # model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
+    model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
     params response_format: {type: "json_object"}
 
     schema do
