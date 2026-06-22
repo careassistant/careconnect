@@ -116,6 +116,24 @@ RSpec.describe Assistant::Analytics::Query do
     end
   end
 
+  describe "day buckets honor the tenant time zone" do
+    it "buckets a just-after-local-midnight session into the local date, not the UTC date" do
+      # Asia/Manila is UTC+8: 2026-06-15 02:00 local == 2026-06-14 18:00 UTC.
+      # Bucketing on the raw UTC column would wrongly land this on Jun 14.
+      local = ActiveSupport::TimeZone["Asia/Manila"].parse("2026-06-15 02:00:00")
+      event = create(:calendar_event)
+      event.update_columns(
+        starts_at: local,
+        ends_at: local + 1800,
+        status: Calendar::Event.statuses[:occured]
+      )
+      result = described_class.call(spec_for(model: "sessions", metric: "count", group_by: "day"))
+      keys   = result[:groups].map { |g| g[:key] }
+      expect(keys).to include("2026-06-15")
+      expect(keys).not_to include("2026-06-14")
+    end
+  end
+
   describe "time group hour bucket keys" do
     it "formats hour bucket keys as integer strings not floats" do
       event = create(:calendar_event)
