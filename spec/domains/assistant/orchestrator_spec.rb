@@ -97,6 +97,37 @@ RSpec.describe Assistant::Orchestrator do
     end
   end
 
+  describe ".call — short-circuit: reset" do
+    it "emits an :abort reply naming the closed chat for a bare 'reset'" do
+      expect { described_class.new(chat: chat).call(message: "reset") }
+        .to change { chat.reload.messages.where(role: "assistant").count }.by(1)
+
+      payload = JSON.parse(chat.messages.where(role: "assistant").last.content)
+      expect(payload["status"]).to eq("abort")
+      expect(payload["message"]).to match(/reset chat #{chat.id}.*closed/i)
+    end
+
+    it "marks the parent chat closed" do
+      expect { described_class.new(chat: chat).call(message: "reset") }
+        .to change { chat.reload.status_closed? }.from(false).to(true)
+    end
+
+    it "clears a pending action and closes an open dispatch child" do
+      chat.update!(ai_session: {"category" => "session_ops", "awaiting" => "confirmation"})
+      dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :session_ops)
+
+      described_class.new(chat: chat).call(message: "reset")
+
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+      expect(dispatch.reload.status_closed?).to be true
+    end
+
+    it "short-circuits before classifying the message" do
+      expect(Assistant::CategoryClassifier).not_to receive(:classify)
+      described_class.new(chat: chat).call(message: "reset")
+    end
+  end
+
   describe ".call — confirmation-first category resolution" do
     it "reuses the stored category on a bare affirmative without re-classifying" do
       chat.update!(ai_session: {"category" => "analytics", "awaiting" => "followup"})

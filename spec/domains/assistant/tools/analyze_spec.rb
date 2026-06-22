@@ -13,7 +13,7 @@ RSpec.describe Assistant::Tools::Analyze do
     it "returns an aggregate result for a valid query" do
       create(:commerce_order)
       result = described_class.new.execute(model: "orders", metric: "count")
-      expect(result[:groups]).to eq([{key: "all", value: 1}])
+      expect(result[:groups]).to eq([{key: "all", value: 1, magnitude: 1.0}])
     end
 
     it "passes invalid_query through to the caller" do

@@ -15,6 +15,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { AIAvatar } from "./AIAvatar";
 import { DataTable } from "./DataTable";
+import { AnalyticsChart } from "./AnalyticsChart";
 import { MessageTime } from "./MessageTime";
 import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.jsx";
 import { useCareApp } from "@/features/Chat/CareAppContext";
@@ -155,6 +156,11 @@ export function AIMessage({ message, isLast, avatar = false }) {
           )}
         </div>
       </div>
+
+      {Array.isArray(message.content?.charts) &&
+        message.content.charts.map((chart, i) => (
+          <AnalyticsChart key={i} chart={chart} />
+        ))}
       <MessageTime time={message.time} className={avatar ? "pl-10" : ""}>
         {statusConfig && (
           <>

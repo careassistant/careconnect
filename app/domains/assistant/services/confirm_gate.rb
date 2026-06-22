@@ -38,6 +38,10 @@ module Assistant
       false
     end
 
+    def reset?(message)
+      message.to_s.strip == 'reset'
+    end
+
     def confirmation_request?(text)
       CONFIRM_REQUEST.match?(text.to_s) || OPTION_REQUEST.match?(text.to_s)
     end

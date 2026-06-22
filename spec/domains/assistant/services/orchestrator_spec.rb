@@ -108,12 +108,54 @@ RSpec.describe Assistant::Orchestrator do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
       desk = instance_double(Assistant::DeskAgent)
       allow(Assistant::DeskAgent).to receive(:create_agent!).and_return(desk)
+      allow(desk).to receive(:messages).and_return(Assistant::Message.none)
       allow(desk).to receive(:ask).and_raise(StandardError, "boom")
 
       described_class.new(chat: chat).call(message: "how's today going?")
 
       last = chat.messages.by(:assistant).last
       expect(JSON.parse(last.content)["message"]).to eq(Assistant::DeskAgent::READ_FAILURE_REPLY)
+    end
+  end
+
+  describe "read-lane charts" do
+    let(:chat) { create(:assistant_chat) }
+    let(:desk) { create(:assistant_chat, parent: chat, agent: Assistant::DeskAgent.name) }
+
+    it "derives server-computed charts from the analyze calls that ran this turn" do
+      create(:commerce_order)               # draft
+      create(:commerce_order, :completed)
+
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+      orchestrator = described_class.new(chat: chat)
+      allow(orchestrator).to receive(:resolve_desk_chat).and_return(desk)
+
+      # Simulate the desk turn: the agent runs an `analyze` call (recorded as a
+      # tool call), reads the request as a "line" chart via chart_hint, and
+      # returns its structured text answer.
+      allow(desk).to receive(:ask) do
+        msg = desk.messages.create!(role: :assistant)
+        msg.tool_calls.create!(
+          tool_call_id: SecureRandom.uuid,
+          name: Assistant::ChartDeriver::ANALYZE_TOOL_NAME,
+          arguments: {"model" => "orders", "metric" => "count", "group_by" => "status"}
+        )
+        instance_double(
+          RubyLLM::Message,
+          content: {"status" => "done", "message" => "Here's the breakdown.", "chart_hint" => {"type" => "line"}}
+        )
+      end
+
+      orchestrator.call(message: "orders by status")
+
+      content = JSON.parse(chat.messages.by(:assistant).last.content)
+      expect(content).not_to have_key("chart_hint") # internal-only, stripped before persist
+      charts  = content["charts"]
+      expect(charts.size).to eq(1)
+      expect(charts.first["type"]).to eq("line") # hint overrode the inferred "bar"
+      buckets = charts.first.fetch("rows").to_h { |r| [r["x"], r["Count"]] }
+      expect(buckets["draft"]).to eq(1)
+      expect(buckets["completed"]).to eq(1)
     end
   end
 

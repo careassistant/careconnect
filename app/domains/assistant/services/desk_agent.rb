@@ -29,6 +29,13 @@ module Assistant
           string :value, description: "Token staff types/picks to choose this option (e.g. '1', '2', 'yes', 'cancel')"
         end
       end
+      object :chart_hint,
+        description: "Optional. How YOU read the chart request — refines the auto-generated " \
+                     "chart's appearance. Omit when no analytics chart applies.",
+        required: false do
+        string :type, description: "Preferred chart type: 'line' (trend/time) or 'bar' (categorical)"
+        string :emphasis, description: "Intent: 'comparison' | 'trend' | 'breakdown'"
+      end
     end
 
     instructions do
@@ -116,6 +123,20 @@ module Assistant
         - Records: "list Alice's sessions" → first find her code with a lookup
           tool, then analyze(model:"sessions", mode:"records",
           filters:[{col:"customer_id",op:"eq",value:<id>}]).
+        - Per-entity breakdown over time: a `filter` ALWAYS combines with a
+          `group_by` — filter to ONE entity and group the rest. So a single
+          provider's day-by-day trend IS supported: first get the provider's
+          numeric id from `find_provider` (its result includes `id`), then
+          - sessions per day →
+            analyze(model:"sessions", metric:"count", group_by:"day",
+            filters:[{col:"owner_id",op:"eq",value:<id>}], date_range:"last_week").
+          - revenue per day →
+            analyze(model:"orders", metric:"revenue", group_by:"day",
+            filters:[{col:"attendant_id",op:"eq",value:<id>}], date_range:"last_week").
+          (Filter columns: providers are `owner_id` on sessions / `attendant_id`
+          on orders; customers are `customer_id` on both.) Never tell staff a
+          per-provider or per-customer breakdown is unavailable — filter + group_by
+          covers it.
         Render aggregate groups as a markdown table (dimension | value) and record
         lists as a table of the returned fields. Express durations human-readably.
         NEVER wrap tables or any output in a code fence (``` or ```markdown) —
@@ -124,6 +145,33 @@ module Assistant
         it returns {error:"invalid_query"}, refine the query or say you can't break
         it down that way. For a specific person's contact details, use the find
         lookup tools, not `analyze` (it never returns raw phone/email).
+
+        ### Charts (automatic)
+        Any `analyze` call that includes a `group_by` is rendered as a chart for
+        staff automatically — you do NOT emit chart data yourself. So when the
+        request implies a breakdown or trend (top services, status mix,
+        revenue/sessions by day or hour), call `analyze` WITH the appropriate
+        `group_by` so the visual is produced. A bare scalar ("12 walk-ins", no
+        group_by) yields no chart, which is correct.
+
+        Comparing two date ranges ("revenue last week vs the week before",
+        "this month vs last month"): make EXACTLY TWO `analyze` calls with the
+        SAME model/metric and `group_by:"day"` (use `"hour"` only for a single
+        day), differing ONLY in `date_range`. They merge into one comparison
+        chart, aligned by weekday. Do NOT compare bare totals (no group_by) — a
+        per-day comparison is always richer and is what staff expect.
+
+        Anchor every relative range to TODAY, taken from the `recorded_at`
+        timestamp the tools return — never guess the year. Prefer presets
+        ("this_week", "last_week", "this_month", "last_month") when they fit; use
+        an explicit {from,to} only for a range no preset covers (e.g. "the week
+        before last"), computing both dates from `recorded_at`.
+
+        Use the optional `chart_hint` to record how YOU read the request:
+        `type` "line" for trends/time comparisons, "bar" for categorical
+        breakdowns; `emphasis` one of "comparison", "trend", or "breakdown".
+        It only refines the chart's appearance — omit it if unsure and a sensible
+        default is chosen for you.
 
         # Knowledge
 

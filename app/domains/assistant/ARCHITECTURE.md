@@ -181,6 +181,26 @@ Three internal units:
 DeepSeek v4 Pro drives the analytics lane (same model as the existing
 `DeskAgent` / `DispatchAgent`).
 
+**Charts** — charts are derived from the `analyze` tool **calls** that actually
+ran during the desk turn, not from an LLM directive (the model frequently omits
+one even when the answer is obviously chartable). After `desk.ask`,
+`Orchestrator#attach_charts!` collects the new `analyze` tool calls on the desk
+chat (`recent_analyze_calls`, matched by `ChartDeriver::ANALYZE_TOOL_NAME`).
+`Assistant::ChartDeriver` turns each aggregate call that has a `group_by` into a
+`ChartBuilder` directive — inferring `line` vs `bar` from the dimension and
+merging calls that differ only in `date_range` into one comparison chart.
+`Assistant::ChartBuilder` then recomputes faithful numbers via `Analytics::Spec`
++ `Analytics::Query` (the canonical path) and returns render-ready
+`{type, title, x_key, series, rows}`. The figures are therefore server-computed —
+the LLM never transcribes a number. Two time-based series (differing only in
+`date_range`) align by position for comparison; categorical series merge by key.
+Money values carry a numeric `magnitude` (bar height) plus a `…__display` cell
+(formatted, for tooltips). A scalar `analyze` call (no `group_by`) yields no
+chart. A chart failure silently drops `charts` and never breaks the text reply.
+The frontend renders them with `AnalyticsChart.jsx` (recharts) under the message
+text. `DeskAgent` is instructed to call `analyze` WITH a `group_by` (and to make
+two date-ranged calls for comparisons) so the visuals get produced.
+
 ## Dispatch / actor chat lifecycle
 
 - The orchestrator's `chat:` parameter is the **parent** chat — what staff sees.
