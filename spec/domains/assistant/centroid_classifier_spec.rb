@@ -66,6 +66,27 @@ RSpec.describe Assistant::CentroidClassifier do
       end
     end
 
+    # Session-metric and chart/graph phrasings are read-only analytics, but the
+    # word "session" pulls hard toward :session_ops (start/finish/queue). Without
+    # analytics anchors for these phrasings the two centroids tie, and the tie is
+    # reported as :multi — which the orchestrator routes to the WRITE lane. These
+    # must resolve to :analytics so they reach the read-only DeskAgent.
+    context "session-metric and chart phrasings (real embedder)", :embedder do
+      before { allow(Assistant::CategoryCentroids).to receive(:for).and_call_original }
+
+      {
+        "chart bob's avg session duration for this week" => :analytics,
+        "bob's average session duration this week" => :analytics,
+        "average session duration this week" => :analytics,
+        "sessions per day this week" => :analytics,
+        "chart revenue by day this week" => :analytics
+      }.each do |message, expected|
+        it "classifies #{message.inspect} as :#{expected}" do
+          expect(described_class.classify(message)).to eq(expected)
+        end
+      end
+    end
+
     context "gate categories" do
       it "never returns :affirmative even when message embeds close to that centroid" do
         # :affirmative is at index 4 in EXAMPLES.keys — point the embedding there
