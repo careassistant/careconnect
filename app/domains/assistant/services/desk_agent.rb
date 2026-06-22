@@ -29,26 +29,12 @@ module Assistant
           string :value, description: "Token staff types/picks to choose this option (e.g. '1', '2', 'yes', 'cancel')"
         end
       end
-      array :charts,
-        description: "Optional chart directives for chartable analytics answers. Each chart is " \
-                     "the SAME query you passed to the `analyze` tool — never the numbers. One " \
-                     "series per analyze query; two series (same query, different date_range) for " \
-                     "a date-range comparison. Omit for scalar, knowledge, or lookup answers." do
-        object do
-          string :type, description: "Chart type: 'bar' (categorical) or 'line' (time-series)"
-          string :title, description: "Short chart title, e.g. 'Revenue by day'"
-          array :series,
-            description: "One entry per analyze query — its results become one chart series." do
-            object do
-              string :label, description: "Legend label for this series, e.g. 'This week'"
-              string :model, description: "analyze model: orders|invoices|cashiers|sessions|customers|providers|services|products"
-              string :metric, description: "analyze metric alias; default 'count'"
-              string :group_by, description: "analyze dimension: day|hour|status|service|product|provider|attendant|…"
-              string :filters, description: "Optional JSON array of {col,op,value}, same as analyze"
-              string :date_range, description: "analyze preset ('this_week') or {from,to} JSON"
-            end
-          end
-        end
+      object :chart_hint,
+        description: "Optional. How YOU read the chart request — refines the auto-generated " \
+                     "chart's appearance. Omit when no analytics chart applies.",
+        required: false do
+        string :type, description: "Preferred chart type: 'line' (trend/time) or 'bar' (categorical)"
+        string :emphasis, description: "Intent: 'comparison' | 'trend' | 'breakdown'"
       end
     end
 
@@ -146,23 +132,32 @@ module Assistant
         it down that way. For a specific person's contact details, use the find
         lookup tools, not `analyze` (it never returns raw phone/email).
 
-        ### Charts
-        When an analytics answer is CHARTABLE — a breakdown across a dimension
-        (top services, status mix), a time-series (revenue/sessions by day or
-        hour), or a comparison of two date ranges — ALSO populate the `charts`
-        field, in addition to your text answer and any table. The chart is
-        additive; keep narrating as usual.
-        - Each chart's `series` carries the SAME query params you gave the
-          `analyze` tool (model, metric, group_by, filters, date_range). You
-          supply only the query shape — NEVER the numbers; the server recomputes
-          them. Put NO data points in `charts`.
-        - Use `type:"line"` for time-series (group_by day/hour), `type:"bar"`
-          for categorical breakdowns.
-        - For a two-date-range comparison, emit ONE chart with TWO series that
-          differ only in `date_range` (e.g. label "This week"/"Last week"). For
-          a single trend or breakdown, emit ONE chart with ONE series.
-        - Omit `charts` entirely for a single scalar answer ("12 walk-ins"),
-          knowledge questions, and lookups.
+        ### Charts (automatic)
+        Any `analyze` call that includes a `group_by` is rendered as a chart for
+        staff automatically — you do NOT emit chart data yourself. So when the
+        request implies a breakdown or trend (top services, status mix,
+        revenue/sessions by day or hour), call `analyze` WITH the appropriate
+        `group_by` so the visual is produced. A bare scalar ("12 walk-ins", no
+        group_by) yields no chart, which is correct.
+
+        Comparing two date ranges ("revenue last week vs the week before",
+        "this month vs last month"): make EXACTLY TWO `analyze` calls with the
+        SAME model/metric and `group_by:"day"` (use `"hour"` only for a single
+        day), differing ONLY in `date_range`. They merge into one comparison
+        chart, aligned by weekday. Do NOT compare bare totals (no group_by) — a
+        per-day comparison is always richer and is what staff expect.
+
+        Anchor every relative range to TODAY, taken from the `recorded_at`
+        timestamp the tools return — never guess the year. Prefer presets
+        ("this_week", "last_week", "this_month", "last_month") when they fit; use
+        an explicit {from,to} only for a range no preset covers (e.g. "the week
+        before last"), computing both dates from `recorded_at`.
+
+        Use the optional `chart_hint` to record how YOU read the request:
+        `type` "line" for trends/time comparisons, "bar" for categorical
+        breakdowns; `emphasis` one of "comparison", "trend", or "breakdown".
+        It only refines the chart's appearance — omit it if unsure and a sensible
+        default is chosen for you.
 
         # Knowledge
 

@@ -229,8 +229,9 @@ module Assistant
     def run_desk(message:, category:)
       preserve_awaiting = dispatch_awaiting? # read aside must not clobber a pending write
       desk              = resolve_desk_chat
+      baseline          = desk.messages.maximum(:id).to_i
       response          = desk.ask(message).content
-      attach_charts!(response)
+      attach_charts!(response, desk: desk, since_id: baseline)
       answer            = response.is_a?(Hash) ? response["message"] : nil
       followup          = answer.to_s.strip.end_with?("?") ||
         (response.is_a?(Hash) && response["status"] == "confirmation")
@@ -252,12 +253,18 @@ module Assistant
       )
     end
 
-    # Replace the LLM's chart directives with server-computed, render-ready charts.
-    # A chart failure must never break the text reply, so on any error drop charts.
-    def attach_charts!(response)
-      return unless response.is_a?(Hash) && response["charts"].present?
+    # Build render-ready charts from the `analyze` tool calls that actually ran
+    # this desk turn (not from a separate LLM directive, which the model often
+    # omits). ChartDeriver turns the structured tool-call arguments into chart
+    # specs; ChartBuilder recomputes faithful numbers via the canonical analytics
+    # path. A chart failure must never break the text reply, so on any error the
+    # charts are simply dropped.
+    def attach_charts!(response, desk:, since_id:)
+      return unless response.is_a?(Hash)
 
-      charts = ChartBuilder.call(charts: response["charts"])
+      hint       = response.delete("chart_hint") # internal-only: refines type, not shown
+      directives = ChartDeriver.call(tool_calls: recent_analyze_calls(desk, since_id), hint: hint)
+      charts     = ChartBuilder.call(charts: directives)
       if charts.present?
         response["charts"] = charts
       else
@@ -266,6 +273,15 @@ module Assistant
     rescue => e
       log_error("Chart build failure", e)
       response.delete("charts") if response.is_a?(Hash)
+    end
+
+    # The analyze tool calls recorded on the desk chat after `since_id` — i.e.
+    # those produced by the just-completed `desk.ask`.
+    def recent_analyze_calls(desk, since_id)
+      message_ids = desk.messages.where("#{Message.table_name}.id > ?", since_id).ids
+      return [] if message_ids.empty?
+
+      ToolCall.where(assistant_message_id: message_ids, name: ChartDeriver::ANALYZE_TOOL_NAME).order(:id)
     end
 
     # Reuse the in-flight category when the user's message confirms / answers the

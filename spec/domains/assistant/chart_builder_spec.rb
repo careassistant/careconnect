@@ -54,9 +54,13 @@ RSpec.describe Assistant::ChartBuilder do
       expect(row["Revenue__display"]).to eq(Money.new(250_00, Organization.current.currency).format)
     end
 
-    it "aligns two time-series ranges by position for a date-range comparison" do
-      create(:commerce_order).update_columns(created_at: Time.zone.now.beginning_of_week + 1.hour)
-      create(:commerce_order).update_columns(created_at: 1.week.ago.beginning_of_week + 1.hour)
+    it "aligns two day-bucketed ranges by weekday for a date-range comparison" do
+      # Same weekday (Tuesday) in each week — they must land on the same x row
+      # even though the absolute dates differ.
+      this_tue = Time.zone.now.beginning_of_week + 1.day + 10.hours
+      last_tue = this_tue - 1.week
+      create(:commerce_order).update_columns(created_at: this_tue)
+      create(:commerce_order).update_columns(created_at: last_tue)
 
       charts = described_class.call(
         charts: [
@@ -71,11 +75,39 @@ RSpec.describe Assistant::ChartBuilder do
         ]
       )
 
-      built = charts.first
+      built   = charts.first
       expect(built[:type]).to eq("line")
       expect(built[:series]).to eq(["This week", "Last week"])
-      # index-aligned: each row carries both series, even though absolute dates differ
-      expect(built[:rows].first).to include("This week", "Last week")
+      # x labels are weekdays; the Tuesday row carries a count for BOTH weeks.
+      tue_row = built[:rows].find { |r| r["x"] == "Tue" }
+      expect(tue_row["This week"]).to eq(1)
+      expect(tue_row["Last week"]).to eq(1)
+    end
+
+    it "sorts a single day-series chronologically with formatted x labels" do
+      create(:commerce_order).update_columns(created_at: Time.zone.parse("2026-06-15 10:00"))
+      create(:commerce_order).update_columns(created_at: Time.zone.parse("2026-06-17 10:00"))
+
+      charts = described_class.call(
+        charts: [
+          chart(
+            type: "line",
+            title: "Orders by day",
+            series: [
+              {
+                "label" => "Orders",
+                "model" => "orders",
+                "metric" => "count",
+                "group_by" => "day",
+                "date_range" => '{"from":"2026-06-15","to":"2026-06-21"}'
+              }
+            ]
+          )
+        ]
+      )
+
+      xs = charts.first[:rows].map { |r| r["x"] }
+      expect(xs).to eq(["Jun 15", "Jun 17"]) # chronological + humanized
     end
 
     it "drops a chart whose series spec is invalid without raising" do

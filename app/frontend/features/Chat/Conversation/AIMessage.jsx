@@ -140,10 +140,6 @@ export function AIMessage({ message, isLast, avatar = false }) {
           {...(isYesNo && isLast ? handlers : {})}
         >
           <Markdown remarkPlugins={[remarkGfm, remarkBreaks, remarkAlert]}>{message.text}</Markdown>
-          {Array.isArray(message.content?.charts) &&
-            message.content.charts.map((chart, i) => (
-              <AnalyticsChart key={i} chart={chart} />
-            ))}
           {isYesNo && isLast && (
             <div className="mt-2 flex justify-end">
               <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
@@ -160,6 +156,11 @@ export function AIMessage({ message, isLast, avatar = false }) {
           )}
         </div>
       </div>
+
+      {Array.isArray(message.content?.charts) &&
+        message.content.charts.map((chart, i) => (
+          <AnalyticsChart key={i} chart={chart} />
+        ))}
       <MessageTime time={message.time} className={avatar ? "pl-10" : ""}>
         {statusConfig && (
           <>
