@@ -7,8 +7,8 @@ module Assistant
     module Spec
       module_function
 
-      RECORD_CAP = 25
-      GROUP_CAP  = 50
+      RECORD_CAP = 150
+      GROUP_CAP  = 100
 
       VALID_OPS   = %w[eq in gt lt gte lte between not_null].freeze
       DATE_OPS    = %w[gt lt gte lte between].freeze
