@@ -15,11 +15,20 @@ module Assistant
                                  "queue Carl", "add hair gel x2 to order O-ABC"
       - analytics:     Operational status, summaries, stats, and any data
                        question over a time range, ranking/breakdown, or specific
-                       records. Read-only — never writes.
+                       records. Read-only — never writes. This INCLUDES measuring
+                       or charting sessions (count, average duration, per-provider
+                       or per-day breakdowns) and any "chart/graph X" request.
                        Examples: "report", "how's today going", "summary",
                                  "revenue this week", "top services by revenue",
                                  "busiest provider last month",
-                                 "list Alice's sessions", "show unpaid invoices"
+                                 "list Alice's sessions", "show unpaid invoices",
+                                 "chart Bob's average session duration this week",
+                                 "sessions per day this week"
+                       Disambiguation vs session_ops: MEASURING or CHARTING
+                       sessions is analytics; ACTING on a session (start, finish,
+                       queue, add item) is session_ops.
+                         "chart Bob's session duration this week" -> analytics
+                         "finish Bob's session" -> session_ops
       - lookup:        Read-only questions about the CURRENT STATE of ONE
                        specific entity — a customer, provider, service, product,
                        session, or the queue. No aggregation, no writes.

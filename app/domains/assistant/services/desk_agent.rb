@@ -15,8 +15,8 @@ module Assistant
     temperature 0.3
 
     # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
-    # model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
-    model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
+    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
+    # model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
     params response_format: {type: "json_object"}
 
     schema do
@@ -116,7 +116,10 @@ module Assistant
         tool. You supply a structured query (model + metric + group_by + filters
         + date_range); it computes the numbers. The canonical "how's today going"
         report still uses the four fixed tools above; use `analyze` for everything
-        else.
+        else. For an `analyze` request, call `analyze` ONLY — do NOT also call the
+        canonical report tools (list_queue, count_walk_ins_today,
+        count_new_customers_today, orders_summary_today). They are unrelated to a
+        stat/breakdown/trend question and only add noise.
         - Aggregates: "revenue this week" →
           analyze(model:"orders", metric:"revenue", date_range:"this_week").
         - Rankings: "top services by revenue" →
@@ -147,6 +150,16 @@ module Assistant
         it down that way. For a specific person's contact details, use the find
         lookup tools, not `analyze` (it never returns raw phone/email).
 
+        ALWAYS present the data as the primary answer — the table (and, for a
+        comparison, the per-bucket numbers) comes FIRST. A concern or `[!CAUTION]`
+        is APPENDED AFTER the data, never in its place: never return only an alert
+        with no figures. If a value looks anomalous (e.g. an average session
+        duration of several hours or more, which usually means sessions left open
+        and never closed), STILL show the number, then flag it as likely stale —
+        do not drop or silently "fix" it. Begin `message` with the answer itself:
+        no leading or trailing whitespace, no blank lines before the first
+        character.
+
         ### Charts (automatic)
         Any `analyze` call that includes a `group_by` is rendered as a chart for
         staff automatically — you do NOT emit chart data yourself. So when the
@@ -161,6 +174,16 @@ module Assistant
         day), differing ONLY in `date_range`. They merge into one comparison
         chart, aligned by weekday. Do NOT compare bare totals (no group_by) — a
         per-day comparison is always richer and is what staff expect.
+        Alongside the chart, ALWAYS write a comparison table with the weekdays as
+        COLUMNS (Mon…Sun, left to right) and one ROW per range — last week and the
+        previous week — so the two weeks line up column by column:
+          | Range | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+          |-------|-----|-----|-----|-----|-----|-----|-----|
+          | Last week | 28 min | — | 33 min | 41 min | 30 min | — | 12 min |
+          | Previous week | 31 min | 25 min | — | 29 min | — | 18 min | — |
+        Use "—" for a weekday with no data in that range. Both ranges should be
+        the SAME length and start on the SAME weekday (e.g. both Monday-starting)
+        so the columns align.
 
         Anchor every relative range to TODAY, taken from the `recorded_at`
         timestamp the tools return — never guess the year. Prefer presets

@@ -55,14 +55,30 @@ module Assistant
       private_class_method :column_group
 
       def time_group(spec)
-        col      = spec.config[:date_column]
         is_hour  = spec.group_def[:unit] == :hour
-        expr     = is_hour ? "EXTRACT(HOUR FROM #{col})" : "DATE(#{col})"
+        local    = local_time_expr(spec.config[:date_column])
+        expr     = is_hour ? "EXTRACT(HOUR FROM #{local})" : "DATE(#{local})"
         base_relation(spec).group(Arel.sql(expr)).then { |rel| aggregate(rel, spec) }.map do |k, v|
           [is_hour ? k.to_i.to_s : k.to_s, v]
         end
       end
       private_class_method :time_group
+
+      # Day/hour buckets must use the tenant's local time, not the stored UTC
+      # value. `starts_at`/`created_at` are `timestamp without time zone` (UTC);
+      # truncating the raw column lands a session just after local midnight on the
+      # previous UTC day. Re-interpret as UTC, then convert to the tenant zone.
+      def local_time_expr(col)
+        tz = ActiveRecord::Base.connection.quote(tenant_time_zone)
+        "(#{col} AT TIME ZONE 'UTC' AT TIME ZONE #{tz})"
+      end
+      private_class_method :local_time_expr
+
+      def tenant_time_zone
+        org = Organization.current
+        (org.respond_to?(:timezone) && org.timezone.presence) || Time.zone.name
+      end
+      private_class_method :tenant_time_zone
 
       def belongs_to_group(spec)
         fk      = spec.group_def[:fk]

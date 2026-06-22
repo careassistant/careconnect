@@ -51,7 +51,22 @@ module Assistant
         "busiest provider this week",
         "orders by status",
         "list Alice's sessions",
-        "show unpaid invoices"
+        "show unpaid invoices",
+        "average session duration this week",
+        "chart average session duration",
+        "average session duration per provider",
+        "chart a provider's average session duration this week",
+        "chart John's average session duration this week",
+        "Alice's average session duration",
+        "Maria's average session duration this week",
+        "how long are sessions on average",
+        "session duration by provider this week",
+        "sessions per day this week",
+        "sessions per provider this month",
+        "number of sessions per day",
+        "chart a provider's sessions this week",
+        "chart revenue by day",
+        "graph today's revenue"
       ].freeze,
       lookup: [
         "find Bob",

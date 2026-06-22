@@ -84,6 +84,46 @@ RSpec.describe Assistant::Orchestrator do
     end
   end
 
+  describe ".call — read lane desk chat lifecycle" do
+    def stub_desk(message_text)
+      desk  = Assistant::DeskAgent.create_agent!(parent: chat)
+      reply = instance_double("RubyLLM::Message", content: {"status" => "done", "message" => message_text})
+      allow(desk).to receive(:ask).and_return(reply)
+      allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk)
+      desk
+    end
+
+    before { allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics) }
+
+    it "closes the desk child chat after a terminal (non-followup) read" do
+      desk = stub_desk("Revenue this week was ₱7,800.")
+
+      described_class.new(chat: chat).call(message: "revenue this week")
+
+      expect(desk.reload.status_closed?).to be true
+    end
+
+    it "leaves the desk child chat open when the read ends in a follow-up question" do
+      desk = stub_desk("Revenue this week was ₱7,800. Break it down by day?")
+
+      described_class.new(chat: chat).call(message: "revenue this week")
+
+      expect(desk.reload.status_open?).to be true
+    end
+
+    it "leaves the desk child chat open during a read aside that preserves a pending write" do
+      chat.update!(ai_session: {"category" => "session_ops", "awaiting" => "confirmation"})
+      # Keep routing deterministic: the message is not a continuation of the
+      # pending write, so it classifies fresh into the read lane.
+      allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+      desk = stub_desk("Today's revenue is ₱500.")
+
+      described_class.new(chat: chat).call(message: "today's revenue")
+
+      expect(desk.reload.status_open?).to be true
+    end
+  end
+
   describe ".call — short-circuit: negative + pending" do
     it "broadcasts cancelled and clears pending when message is bare 'no'" do
       # Seed a pending write confirmation on the parent chat
