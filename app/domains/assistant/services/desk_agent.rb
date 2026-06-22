@@ -123,6 +123,20 @@ module Assistant
         - Records: "list Alice's sessions" → first find her code with a lookup
           tool, then analyze(model:"sessions", mode:"records",
           filters:[{col:"customer_id",op:"eq",value:<id>}]).
+        - Per-entity breakdown over time: a `filter` ALWAYS combines with a
+          `group_by` — filter to ONE entity and group the rest. So a single
+          provider's day-by-day trend IS supported: first get the provider's
+          numeric id from `find_provider` (its result includes `id`), then
+          - sessions per day →
+            analyze(model:"sessions", metric:"count", group_by:"day",
+            filters:[{col:"owner_id",op:"eq",value:<id>}], date_range:"last_week").
+          - revenue per day →
+            analyze(model:"orders", metric:"revenue", group_by:"day",
+            filters:[{col:"attendant_id",op:"eq",value:<id>}], date_range:"last_week").
+          (Filter columns: providers are `owner_id` on sessions / `attendant_id`
+          on orders; customers are `customer_id` on both.) Never tell staff a
+          per-provider or per-customer breakdown is unavailable — filter + group_by
+          covers it.
         Render aggregate groups as a markdown table (dimension | value) and record
         lists as a table of the returned fields. Express durations human-readably.
         NEVER wrap tables or any output in a code fence (``` or ```markdown) —
