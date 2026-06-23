@@ -357,7 +357,12 @@ module Assistant
 
     def resolve_desk_chat
       id = chat.children.status_open.where(agent: DeskAgent.name).ids.first
-      id.present? ? DeskAgent.find(id) : DeskAgent.create_agent!(parent: chat)
+      agent = id.present? ? DeskAgent.find(id) : DeskAgent.create_agent!(parent: chat)
+      if agent.idle_chat?(since: 1.hour.ago)
+        agent.status_closed!
+        agent = DeskAgent.create_agent!(parent: chat)
+      end
+      agent
     end
 
     def pending_dispatch_agent(category)
