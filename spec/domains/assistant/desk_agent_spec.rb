@@ -13,8 +13,8 @@ RSpec.describe Assistant::DeskAgent, :deepseek do
     guide = described_class.create_agent!(parent: chat)
     reply = guide.ask("what are the types of customer?")
 
-    expect(reply.content).to match(/walk-?in/i)
-    expect(reply.content).to match(/regular/i)
+    expect(reply.content["message"]).to match(/walk-?in/i)
+    expect(reply.content["message"]).to match(/regular/i)
   end
 
   it "embeds the platform knowledge in its instructions" do
@@ -44,7 +44,7 @@ RSpec.describe Assistant::DeskAgent, :deepseek do
 
     reply = guide.ask("is Alice free?")
 
-    expect(reply.content).to match(/alice/i)
+    expect(reply.content["message"]).to match(/alice/i)
   end
 
   it "answers a scoped stat with a single tool",
@@ -56,7 +56,7 @@ RSpec.describe Assistant::DeskAgent, :deepseek do
 
     reply = guide.ask("how many walk-ins today?")
 
-    expect(reply.content).to match(/walk-?in/i)
+    expect(reply.content["message"]).to match(/walk-?in/i)
   end
 
   it "composes a full report from the read tools",
@@ -68,8 +68,8 @@ RSpec.describe Assistant::DeskAgent, :deepseek do
 
     reply = guide.ask("how's today going?")
 
-    expect(reply.content).to match(/queue/i)
-    expect(reply.content).to match(/revenue/i)
+    expect(reply.content["message"]).to match(/queue/i)
+    expect(reply.content["message"]).to match(/revenue/i)
   end
 
   it "renders revenue with the organization currency symbol in a full report",
@@ -127,7 +127,7 @@ RSpec.describe Assistant::DeskAgent, :deepseek do
     create(:commerce_order, :completed).update_columns(total_cents: 250_00)
     guide = described_class.create_agent!(parent: chat)
     reply = guide.ask("what's our revenue this week?")
-    expect(reply.content).to match(/revenue/i)
+    expect(reply.content["message"]).to match(/revenue/i)
   end
 
   it "ranks top services by revenue via analyze",
@@ -148,6 +148,6 @@ RSpec.describe Assistant::DeskAgent, :deepseek do
     order.update_columns(status: "completed")
     guide   = described_class.create_agent!(parent: chat)
     reply   = guide.ask("top services by revenue this month")
-    expect(reply.content).to match(/haircut/i)
+    expect(reply.content["message"]).to match(/haircut/i)
   end
 end

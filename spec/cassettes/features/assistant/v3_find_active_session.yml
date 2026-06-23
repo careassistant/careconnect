@@ -13,14 +13,22 @@ http_interactions:
         John with Alice\", \"finish S-ABC\",\n                           \"queue Carl\",
         \"add hair gel x2 to order O-ABC\"\n- analytics:     Operational status, summaries,
         stats, and any data\n                 question over a time range, ranking/breakdown,
-        or specific\n                 records. Read-only — never writes.\n                 Examples:
-        \"report\", \"how''s today going\", \"summary\",\n                           \"revenue
-        this week\", \"top services by revenue\",\n                           \"busiest
-        provider last month\",\n                           \"list Alice''s sessions\",
-        \"show unpaid invoices\"\n- lookup:        Read-only questions about the CURRENT
-        STATE of ONE\n                 specific entity — a customer, provider, service,
-        product,\n                 session, or the queue. No aggregation, no writes.\n                 Examples:
-        \"find Bob\", \"look up customer John\",\n                           \"is
+        or specific\n                 records. Read-only — never writes. This INCLUDES
+        measuring\n                 or charting sessions (count, average duration,
+        per-provider\n                 or per-day breakdowns) and any \"chart/graph
+        X\" request.\n                 Examples: \"report\", \"how''s today going\",
+        \"summary\",\n                           \"revenue this week\", \"top services
+        by revenue\",\n                           \"busiest provider last month\",\n                           \"list
+        Alice''s sessions\", \"show unpaid invoices\",\n                           \"chart
+        Bob''s average session duration this week\",\n                           \"sessions
+        per day this week\"\n                 Disambiguation vs session_ops: MEASURING
+        or CHARTING\n                 sessions is analytics; ACTING on a session (start,
+        finish,\n                 queue, add item) is session_ops.\n                   \"chart
+        Bob''s session duration this week\" -> analytics\n                   \"finish
+        Bob''s session\" -> session_ops\n- lookup:        Read-only questions about
+        the CURRENT STATE of ONE\n                 specific entity — a customer, provider,
+        service, product,\n                 session, or the queue. No aggregation,
+        no writes.\n                 Examples: \"find Bob\", \"look up customer John\",\n                           \"is
         Alice free?\", \"what''s Bob''s phone?\",\n                           \"who''s
         in the queue?\", \"who''s waiting?\"\n- attendance_ops: Mark a provider''s
         attendance for a day — late/tardy, or\n                  unavailable (absent
@@ -67,7 +75,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 21 Jun 2026 13:28:12 GMT
+      - Tue, 23 Jun 2026 11:48:57 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -75,58 +83,58 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019eea5e-0c13-78df-a4e5-e219dfc5dc84'
+      - '019ef44f-e609-78ee-bf2e-1ce16279d3b7'
       X-Kong-Request-Id:
-      - '019eea5e-0c13-78df-a4e5-e219dfc5dc84'
+      - '019ef44f-e609-78ee-bf2e-1ce16279d3b7'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '96947'
+      - '89044'
       X-Ratelimit-Tokens-Query-Cost:
-      - '31'
+      - '43'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '96'
+      - '86'
       X-Envoy-Upstream-Service-Time:
-      - '259'
+      - '286'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '261'
+      - '287'
       X-Kong-Proxy-Latency:
-      - '22'
-      Cf-Cache-Status:
-      - DYNAMIC
+      - '15'
       Set-Cookie:
-      - __cf_bm=T_OeznEkGOG6HkRFiVWqU7NN.Eqq5NKhD9V47n_m9PM-1782048492.4480948-1.0.1.1-hoOJbuk8qu3KF0mb5Ead8u1q4tZawreMjvfjIy6cklYbn58av2v1vpPmrtY3gcaa4IaFyDHeL4mVmtBvCv06lAkqXGmtREmWUfXhnEeJ5CE2rKSW6JQdBHFqTHhz_B8C;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 21
-        Jun 2026 13:58:12 GMT
-      - _cfuvid=lOdmHHlsvgQKa76exXs5eXkSosJp5ibqyxKkkLAobM4-1782048492.4480948-1.0.1.1-fagoEc.uIiFYbZVrwWqd7PW3nTexLq8UwBklRHp7yIo;
+      - __cf_bm=96smZlKOiVOWj8PL.1TbpaRYal0KtZX.EMNjE4VnQJ4-1782215337.3617845-1.0.1.1-XWMrmtFKftQ5zt2zSp2xqjTx2h5QqYrEkjh3PU9Wkw9l_iMVrWXh4KGHbS9H1cD8poEVI.YFRhRCcjp772dI9XytOUEhy6C6CkB4L0HQEmD56Nd_9l3XYT1WY2SQC3ko;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 12:18:57 GMT
+      - _cfuvid=5nh4BvwjDu7ZmqLe2o4pSwhUd7HTLY4dd9CZppMXHaU-1782215337.3617845-1.0.1.1-WstscqWsfXyoNLHQJM8qNOYSFkfBsmGRtwLUG_ILb0M;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a0f35ae5c9d38170-HKG
+      - a10344428dec8b32-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"ecdf0fc218954b57b28a919645b6f968","created":1782048492,"model":"mistral-small-latest","usage":{"prompt_tokens":636,"total_tokens":643,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":612}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+      string: '{"id":"3b37f80f48964bb091909206a236abad","created":1782215337,"model":"mistral-small-latest","usage":{"prompt_tokens":760,"total_tokens":767,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":724}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
         \"lookup\"}"}}]}'
-  recorded_at: Sun, 21 Jun 2026 13:28:12 GMT
+  recorded_at: Tue, 23 Jun 2026 11:48:57 GMT
 - request:
     method: post
-    uri: https://api.deepseek.com/chat/completions
+    uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are the Care Connect staff assistant''s guide and read-only desk.\nStaff ask
         you to (a) explain how the platform works, (b) look up the\ncurrent state
         of a specific customer, provider, service, product,\nsession, or the queue,
@@ -139,17 +147,22 @@ http_interactions:
         — never invent\n  capabilities, fields, or rules.\n- You never perform, start,
         or promise an action, and you never ask\n  staff to confirm anything. For
         deletes, refunds, exports, or payment\n  capture, tell staff to use the admin
-        panel.\n\n## Lookups (live data)\nWhen staff ask about the current state of
-        a specific entity (\"is Alice\nfree?\", \"what''s Bob''s phone?\", \"who''s
-        in the queue?\"), call the matching\nread tool and narrate the result in one
-        or two short sentences. Use\nentity codes where available — customer `C9Q3X`,
-        provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order `ONZW4`, catalog service
-        `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`. If a tool returns no
-        match, say\nso plainly.\n\n## Analytics (live data)\nA report request asks
-        for operational status or a stat (\"report\",\n\"how''s today going\", \"summary\",
-        \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor a FULL report
-        (open-ended summary or \"how''s today going\"), call all\nfour read tools
-        in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        panel.\n- Base every conclusion strictly on the data the tools returned. State\n  only
+        what the data shows — never infer causes, trends, comparisons to\n  other
+        periods, or projections unless you fetched the data for them\n  (e.g. call
+        `analyze` for the comparison range). If staff ask \"why\" and\n  the data
+        can''t answer it, say the data shows WHAT happened but not WHY.\n  Never fill
+        gaps with assumptions.\n\n## Lookups (live data)\nWhen staff ask about the
+        current state of a specific entity (\"is Alice\nfree?\", \"what''s Bob''s
+        phone?\", \"who''s in the queue?\"), call the matching\nread tool and narrate
+        the result in one or two short sentences. Use\nentity codes where available
+        — customer `C9Q3X`, provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order
+        `ONZW4`, catalog service `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`.
+        If a tool returns no match, say\nso plainly.\n\n## Analytics (live data)\nA
+        report request asks for operational status or a stat (\"report\",\n\"how''s
+        today going\", \"summary\", \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"), call all\nfour
+        read tools in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
         orders_summary_today — then format one bullet\nper metric:\n  - **Queue**
         — N waiting (list names with codes if any)\n  - **Walk-ins** — N today as
         of HH:MM\n  - **New customers** — N today (mention at least one by name with
@@ -192,63 +205,148 @@ http_interactions:
         `analyze`\ntool. You supply a structured query (model + metric + group_by
         + filters\n+ date_range); it computes the numbers. The canonical \"how''s
         today going\"\nreport still uses the four fixed tools above; use `analyze`
-        for everything\nelse.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
+        for everything\nelse. For an `analyze` request, call `analyze` ONLY — do NOT
+        also call the\ncanonical report tools (list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today). They are unrelated to a\nstat/breakdown/trend question
+        and only add noise.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
         metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
         by revenue\" →\n  analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
         order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
-        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
-        aggregate groups as a markdown table (dimension | value) and record\nlists
-        as a table of the returned fields. Express durations human-readably.\nNEVER
-        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
-        directly so the UI renders it correctly.\nNever compute or invent a number
-        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
-        refine the query or say you can''t break\nit down that way. For a specific
-        person''s contact details, use the find\nlookup tools, not `analyze` (it never
-        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
-        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
-        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
-        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
-        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
-        anonymous walk-in served today with no contact info.\n  A walk-in becomes
-        a regular once you add a phone or email to their record.\n- Provider — a practitioner
-        who serves customers (e.g. a stylist). A\n  provider can be free or currently
-        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
-        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
-        — one customer being served by one provider. Sessions always go\n  through
-        the queue first: a customer is queued, then their session starts.\n- Queue
-        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
-        their session promotes it to \"in session\".\n- Order — the bill for a session.
-        Items (services/products) are added to it\n  while open; finishing the session
-        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
-        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
-        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
-        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
-        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
-        a customer, cancel a queue entry, or transfer them to another provider.\n-
-        Start a walk-in session and finish / check out a session.\n- Add services
-        or products to an in-progress order.\n- Mark a provider late or unavailable
-        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
-        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
-        payment capture are not available here — those\nare done in the admin panel.\n\n##
-        How-to\n\n- Start a session: name the customer, the provider, and the service
-        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
-        on file\n  is added automatically as a new walk-in. If the provider is busy,
-        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
-        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
-        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
-        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
-        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
-        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
-        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
-        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
-        rules\n\n- Cashier session: finishing a session and adding items to an order
-        require a\n  cashier to be checked in at the register first.\n- Attendance
-        impact: marking a provider unavailable means they take no\n  customers that
-        day and forfeit their daily commission guarantee; marking\n  them late affects
-        that guarantee.\n- Report concerns — in a status report a concern is flagged
-        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
-        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
-        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"is
+        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        Per-entity breakdown over time: a `filter` ALWAYS combines with a\n  `group_by`
+        — filter to ONE entity and group the rest. So a single\n  provider''s day-by-day
+        trend IS supported: first get the provider''s\n  numeric id from `find_provider`
+        (its result includes `id`), then\n  - sessions per day →\n    analyze(model:\"sessions\",
+        metric:\"count\", group_by:\"day\",\n    filters:[{col:\"owner_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  - revenue per day →\n    analyze(model:\"orders\",
+        metric:\"revenue\", group_by:\"day\",\n    filters:[{col:\"attendant_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  (Filter columns: providers are `owner_id` on
+        sessions / `attendant_id`\n  on orders; customers are `customer_id` on both.)
+        Never tell staff a\n  per-provider or per-customer breakdown is unavailable
+        — filter + group_by\n  covers it.\nRender aggregate groups as a markdown table
+        (dimension | value) and record\nlists as a table of the returned fields. Express
+        durations human-readably.\nNEVER wrap tables or any output in a code fence
+        (``` or ```markdown) —\noutput markdown directly so the UI renders it correctly.\nNever
+        compute or invent a number — report only what `analyze` returns. If\nit returns
+        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
+        that way. For a specific person''s contact details, use the find\nlookup tools,
+        not `analyze` (it never returns raw phone/email).\n\nALWAYS present the data
+        as the primary answer — the table (and, for a\ncomparison, the per-bucket
+        numbers) comes FIRST. A concern or `[!CAUTION]`\nis APPENDED AFTER the data,
+        never in its place: never return only an alert\nwith no figures. If a value
+        looks anomalous (e.g. an average session\nduration of several hours or more,
+        which usually means sessions left open\nand never closed), STILL show the
+        number, then flag it as likely stale —\ndo not drop or silently \"fix\" it.
+        Begin `message` with the answer itself:\nno leading or trailing whitespace,
+        no blank lines before the first\ncharacter.\n\n### Charts (automatic)\nAny
+        `analyze` call that includes a `group_by` is rendered as a chart for\nstaff
+        automatically — you do NOT emit chart data yourself. So when the\nrequest
+        implies a breakdown or trend (top services, status mix,\nrevenue/sessions
+        by day or hour), call `analyze` WITH the appropriate\n`group_by` so the visual
+        is produced. A bare scalar (\"12 walk-ins\", no\ngroup_by) yields no chart,
+        which is correct.\n\nComparing two date ranges (\"revenue last week vs the
+        week before\",\n\"this month vs last month\"): make EXACTLY TWO `analyze`
+        calls with the\nSAME model/metric and `group_by:\"day\"` (use `\"hour\"` only
+        for a single\nday), differing ONLY in `date_range`. They merge into one comparison\nchart,
+        aligned by weekday. Do NOT compare bare totals (no group_by) — a\nper-day
+        comparison is always richer and is what staff expect.\nAlongside the chart,
+        ALWAYS write a comparison table with the weekdays as\nCOLUMNS (Mon…Sun, left
+        to right) and one ROW per range — last week and the\nprevious week — so the
+        two weeks line up column by column:\n  | Range | Mon | Tue | Wed | Thu | Fri
+        | Sat | Sun |\n  |-------|-----|-----|-----|-----|-----|-----|-----|\n  |
+        Last week | 28 min | — | 33 min | 41 min | 30 min | — | 12 min |\n  | Previous
+        week | 31 min | 25 min | — | 29 min | — | 18 min | — |\nUse \"—\" for a weekday
+        with no data in that range. Both ranges should be\nthe SAME length and start
+        on the SAME weekday (e.g. both Monday-starting)\nso the columns align.\n\nAnchor
+        every relative range to TODAY, taken from the `recorded_at`\ntimestamp the
+        tools return — never guess the year. Prefer presets\n(\"this_week\", \"last_week\",
+        \"this_month\", \"last_month\") when they fit; use\nan explicit {from,to}
+        only for a range no preset covers (e.g. \"the week\nbefore last\"), computing
+        both dates from `recorded_at`.\n\nUse the optional `chart_hint` to record
+        how YOU read the request:\n`type` \"line\" for trends/time comparisons, \"bar\"
+        for categorical\nbreakdowns; `emphasis` one of \"comparison\", \"trend\",
+        or \"breakdown\".\nIt only refines the chart''s appearance — omit it if unsure
+        and a sensible\ndefault is chosen for you.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\n\n## Output schema\n\nAlways
+        respond with valid JSON matching this structure:\n  {\n    \"status\":  \"pending\"
+        | \"confirmation\" | \"done\" | \"unfulfilled\",\n    \"message\": \"<answers
+        shown to staff - set when status is done> or <question shown to staff — set
+        when status is confirmation, pending, or unfulfilled>\",\n  }\n\nStatus meanings:\n  \"pending\"      —
+        you need more information from the staff.\n                   Set confirmation_message
+        to your clarifying question. Leave prompt empty.\n  \"confirmation\" — the
+        action requires a write tool (update_customer or finish_session).\n                   Set
+        confirmation_message to a short narration ending in \"Confirm? (yes/no)\".\n                   Leave
+        prompt empty.\n  \"done\"         — you have successfully produced a complete
+        ActorAgent instruction.\n                   Use for read-only requests (immediately)
+        or after staff confirms a\n                   write tool. Set prompt to the
+        full ActorAgent instruction. Leave\n                   confirmation_message
+        empty.\n  \"unfulfilled\"  — you cannot satisfy the request. Use when the
+        task is out of scope,\n                   the required data does not exist,
+        or no tool can accomplish what staff\n                   asked. Set confirmation_message
+        to a plain explanation of why the\n                   request cannot be fulfilled
+        and, where possible, what you CAN help\n                   with instead. Leave
+        prompt and tool_names empty.\n\n## Choice options\n\nWhen you need staff to
+        pick from a discrete set of choices (busy-provider\nfallback, ambiguous customer
+        match, etc.), populate the `options` field with\nan array of {label, value}
+        objects. Use options ONLY with status \"pending\" or\n\"confirmation\" — never
+        with \"auto\" or \"done\".\n\nSchema:\n  \"options\": [\n    {\"label\": \"Queue
+        for Carman (P9N1Q)\",     \"value\": \"1\"},\n    {\"label\": \"Queue for
+        next available\",      \"value\": \"2\"},\n    {\"label\": \"Cancel\",                        \"value\":
+        \"3\"}\n  ]\n\nRules:\n  - ALWAYS include the numbered menu inline in confirmation_message
+        too. The\n    label text must match between options and the inline list. Plain-text\n    channels
+        (Messenger, console) render confirmation_message; UI clients\n    may render
+        options as buttons.\n  - `value` is what staff will type. Use \"1\", \"2\",
+        \"3\" for numbered menus.\n    For yes/no-style menus, use the literal words
+        (\"yes\", \"no\").\n  - For ANY confirmation turn ending in \"Confirm? (yes/no)\",
+        you MUST include\n    options: [{\"label\": \"Yes\", \"value\": \"yes\"},
+        {\"label\": \"No\", \"value\": \"no\"}].\n    Never omit options on a confirmation
+        turn.\n  - When staff replies with a value matching one of your options, treat
+        the\n    pick as their choice on the next turn. If they freeform reply (\"actually\n    try
+        Sarah\"), interpret that normally. Options is a suggestion, not a\n    constraint.\n"},{"role":"user","content":"is
         John still in session?"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
@@ -286,7 +384,17 @@ http_interactions:
         alias; default count"},"group_by":{"type":"string","description":"dimension
         to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
-        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        pending, confirmation, unfullfilled, done"},"message":{"type":"string","description":"User-facing
+        message shown to staff"},"options":{"type":"array","description":"Optional
+        choice menu — {label,value} objects when staff picks from discrete options.
+        Empty/omitted on status auto/done.","items":{"type":"object","properties":{"label":{"type":"string","description":"Human-readable
+        option text shown to staff"},"value":{"type":"string","description":"Token
+        staff types/picks to choose this option (e.g. ''1'', ''2'', ''yes'', ''cancel'')"}},"required":["label","value"],"additionalProperties":false}},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        How YOU read the chart request — refines the auto-generated chart''s appearance.
+        Omit when no analytics chart applies."}},"required":["status","message","options"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -304,50 +412,61 @@ http_interactions:
       - '30'
   response:
     status:
-      code: 200
-      message: OK
+      code: 429
+      message: Too Many Requests
     headers:
+      Date:
+      - Tue, 23 Jun 2026 11:48:58 GMT
       Content-Type:
       - application/json
-      Transfer-Encoding:
-      - chunked
+      Content-Length:
+      - '121'
       Connection:
       - keep-alive
-      Date:
-      - Sun, 21 Jun 2026 13:28:13 GMT
+      Mistral-Correlation-Id:
+      - '019ef44f-e8d9-7baa-a5c2-3b4825851ea3'
+      X-Kong-Request-Id:
+      - '019ef44f-e8d9-7baa-a5c2-3b4825851ea3'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '0'
+      X-Envoy-Upstream-Service-Time:
+      - '111'
       Server:
-      - elb
-      Vary:
-      - origin, access-control-request-method, access-control-request-headers
-      Access-Control-Allow-Credentials:
-      - 'true'
-      X-Ds-Trace-Id:
-      - 0d628d12f74bc2fabacd627ae6166a24
-      Strict-Transport-Security:
-      - max-age=31536000; includeSubDomains; preload
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '112'
+      X-Kong-Proxy-Latency:
+      - '33'
+      Set-Cookie:
+      - __cf_bm=27F1gsddAk_6_VxlS5Csye.11s8eGMh6DCdB8WSKxck-1782215338.05943-1.0.1.1-96QiydIQokqSFPQBAT.xw5LsA_V1ukBVqkVDI2HKUwFwDBkKzazYfnVG3BbbQxvErhxWaX_AT999M1gqGlxY6BouT9MPThzPiFVnNMCw3YOA32G4Runr5zKficIQyiYr;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 12:18:58 GMT
+      - _cfuvid=Gqur0Gsbf8oeeka6q.rdstsmB2MjArVkSGa0ds_YXRA-1782215338.05943-1.0.1.1-KSaHrhKO2xMjtdvyCAheBRAokskLPdmYi0xw3Xz6pM0;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
-      X-Cache:
-      - Miss from cloudfront
-      Via:
-      - 1.1 b95e17a7d4764ceecefcae26efa7b7e2.cloudfront.net (CloudFront)
-      X-Amz-Cf-Pop:
-      - MNL52-P4
-      X-Amz-Cf-Id:
-      - 2ZhLvGXyBxSnDDGYNHtR4r3x0k3V8Pc1LySU5V3xWMzJK33j1Yc4ZQ==
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"24dc3f5f-28b4-45d3-8ab5-d993655b6bbc","object":"chat.completion","created":1782048493,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"The
-        user is asking if John is still in session. I need to find John first using
-        the find_customer tool, then check if he has an active session.","tool_calls":[{"index":0,"id":"call_00_EFK6nBxxJCTHD1vkQpXD6410","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
-        \"John\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":3844,"completion_tokens":83,"total_tokens":3927,"prompt_tokens_details":{"cached_tokens":3712},"completion_tokens_details":{"reasoning_tokens":33},"prompt_cache_hit_tokens":3712,"prompt_cache_miss_tokens":132},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 21 Jun 2026 13:28:15 GMT
-- request:
-    method: post
-    uri: https://api.deepseek.com/chat/completions
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a1034446d877ddc3-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
     body:
       encoding: UTF-8
-      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+      string: '{"object":"error","message":"Rate limit exceeded","type":"rate_limited","param":null,"code":"1300","raw_status_code":429}'
+  recorded_at: Tue, 23 Jun 2026 11:48:58 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are the Care Connect staff assistant''s guide and read-only desk.\nStaff ask
         you to (a) explain how the platform works, (b) look up the\ncurrent state
         of a specific customer, provider, service, product,\nsession, or the queue,
@@ -360,17 +479,22 @@ http_interactions:
         — never invent\n  capabilities, fields, or rules.\n- You never perform, start,
         or promise an action, and you never ask\n  staff to confirm anything. For
         deletes, refunds, exports, or payment\n  capture, tell staff to use the admin
-        panel.\n\n## Lookups (live data)\nWhen staff ask about the current state of
-        a specific entity (\"is Alice\nfree?\", \"what''s Bob''s phone?\", \"who''s
-        in the queue?\"), call the matching\nread tool and narrate the result in one
-        or two short sentences. Use\nentity codes where available — customer `C9Q3X`,
-        provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order `ONZW4`, catalog service
-        `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`. If a tool returns no
-        match, say\nso plainly.\n\n## Analytics (live data)\nA report request asks
-        for operational status or a stat (\"report\",\n\"how''s today going\", \"summary\",
-        \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor a FULL report
-        (open-ended summary or \"how''s today going\"), call all\nfour read tools
-        in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        panel.\n- Base every conclusion strictly on the data the tools returned. State\n  only
+        what the data shows — never infer causes, trends, comparisons to\n  other
+        periods, or projections unless you fetched the data for them\n  (e.g. call
+        `analyze` for the comparison range). If staff ask \"why\" and\n  the data
+        can''t answer it, say the data shows WHAT happened but not WHY.\n  Never fill
+        gaps with assumptions.\n\n## Lookups (live data)\nWhen staff ask about the
+        current state of a specific entity (\"is Alice\nfree?\", \"what''s Bob''s
+        phone?\", \"who''s in the queue?\"), call the matching\nread tool and narrate
+        the result in one or two short sentences. Use\nentity codes where available
+        — customer `C9Q3X`, provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order
+        `ONZW4`, catalog service `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`.
+        If a tool returns no match, say\nso plainly.\n\n## Analytics (live data)\nA
+        report request asks for operational status or a stat (\"report\",\n\"how''s
+        today going\", \"summary\", \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"), call all\nfour
+        read tools in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
         orders_summary_today — then format one bullet\nper metric:\n  - **Queue**
         — N waiting (list names with codes if any)\n  - **Walk-ins** — N today as
         of HH:MM\n  - **New customers** — N today (mention at least one by name with
@@ -413,70 +537,149 @@ http_interactions:
         `analyze`\ntool. You supply a structured query (model + metric + group_by
         + filters\n+ date_range); it computes the numbers. The canonical \"how''s
         today going\"\nreport still uses the four fixed tools above; use `analyze`
-        for everything\nelse.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
+        for everything\nelse. For an `analyze` request, call `analyze` ONLY — do NOT
+        also call the\ncanonical report tools (list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today). They are unrelated to a\nstat/breakdown/trend question
+        and only add noise.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
         metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
         by revenue\" →\n  analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
         order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
-        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
-        aggregate groups as a markdown table (dimension | value) and record\nlists
-        as a table of the returned fields. Express durations human-readably.\nNEVER
-        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
-        directly so the UI renders it correctly.\nNever compute or invent a number
-        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
-        refine the query or say you can''t break\nit down that way. For a specific
-        person''s contact details, use the find\nlookup tools, not `analyze` (it never
-        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
-        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
-        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
-        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
-        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
-        anonymous walk-in served today with no contact info.\n  A walk-in becomes
-        a regular once you add a phone or email to their record.\n- Provider — a practitioner
-        who serves customers (e.g. a stylist). A\n  provider can be free or currently
-        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
-        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
-        — one customer being served by one provider. Sessions always go\n  through
-        the queue first: a customer is queued, then their session starts.\n- Queue
-        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
-        their session promotes it to \"in session\".\n- Order — the bill for a session.
-        Items (services/products) are added to it\n  while open; finishing the session
-        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
-        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
-        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
-        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
-        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
-        a customer, cancel a queue entry, or transfer them to another provider.\n-
-        Start a walk-in session and finish / check out a session.\n- Add services
-        or products to an in-progress order.\n- Mark a provider late or unavailable
-        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
-        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
-        payment capture are not available here — those\nare done in the admin panel.\n\n##
-        How-to\n\n- Start a session: name the customer, the provider, and the service
-        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
-        on file\n  is added automatically as a new walk-in. If the provider is busy,
-        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
-        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
-        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
-        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
-        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
-        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
-        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
-        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
-        rules\n\n- Cashier session: finishing a session and adding items to an order
-        require a\n  cashier to be checked in at the register first.\n- Attendance
-        impact: marking a provider unavailable means they take no\n  customers that
-        day and forfeit their daily commission guarantee; marking\n  them late affects
-        that guarantee.\n- Report concerns — in a status report a concern is flagged
-        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
-        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
-        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"is
-        John still in session?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_EFK6nBxxJCTHD1vkQpXD6410","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        user is asking if John is still in session. I need to find John first using
-        the find_customer tool, then check if he has an active session.","reasoning_content":"The
-        user is asking if John is still in session. I need to find John first using
-        the find_customer tool, then check if he has an active session."},{"role":"tool","content":"{:matches=>[{:id=>10917,
-        :code=>\"C7J645\", :full_name=>\"John Active\", :phone=>\"+16365131717\",
-        :email=>\"john.active@bahringer.test\", :patronage=>:regular}], :truncated=>false}","tool_call_id":"call_00_EFK6nBxxJCTHD1vkQpXD6410"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        Per-entity breakdown over time: a `filter` ALWAYS combines with a\n  `group_by`
+        — filter to ONE entity and group the rest. So a single\n  provider''s day-by-day
+        trend IS supported: first get the provider''s\n  numeric id from `find_provider`
+        (its result includes `id`), then\n  - sessions per day →\n    analyze(model:\"sessions\",
+        metric:\"count\", group_by:\"day\",\n    filters:[{col:\"owner_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  - revenue per day →\n    analyze(model:\"orders\",
+        metric:\"revenue\", group_by:\"day\",\n    filters:[{col:\"attendant_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  (Filter columns: providers are `owner_id` on
+        sessions / `attendant_id`\n  on orders; customers are `customer_id` on both.)
+        Never tell staff a\n  per-provider or per-customer breakdown is unavailable
+        — filter + group_by\n  covers it.\nRender aggregate groups as a markdown table
+        (dimension | value) and record\nlists as a table of the returned fields. Express
+        durations human-readably.\nNEVER wrap tables or any output in a code fence
+        (``` or ```markdown) —\noutput markdown directly so the UI renders it correctly.\nNever
+        compute or invent a number — report only what `analyze` returns. If\nit returns
+        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
+        that way. For a specific person''s contact details, use the find\nlookup tools,
+        not `analyze` (it never returns raw phone/email).\n\nALWAYS present the data
+        as the primary answer — the table (and, for a\ncomparison, the per-bucket
+        numbers) comes FIRST. A concern or `[!CAUTION]`\nis APPENDED AFTER the data,
+        never in its place: never return only an alert\nwith no figures. If a value
+        looks anomalous (e.g. an average session\nduration of several hours or more,
+        which usually means sessions left open\nand never closed), STILL show the
+        number, then flag it as likely stale —\ndo not drop or silently \"fix\" it.
+        Begin `message` with the answer itself:\nno leading or trailing whitespace,
+        no blank lines before the first\ncharacter.\n\n### Charts (automatic)\nAny
+        `analyze` call that includes a `group_by` is rendered as a chart for\nstaff
+        automatically — you do NOT emit chart data yourself. So when the\nrequest
+        implies a breakdown or trend (top services, status mix,\nrevenue/sessions
+        by day or hour), call `analyze` WITH the appropriate\n`group_by` so the visual
+        is produced. A bare scalar (\"12 walk-ins\", no\ngroup_by) yields no chart,
+        which is correct.\n\nComparing two date ranges (\"revenue last week vs the
+        week before\",\n\"this month vs last month\"): make EXACTLY TWO `analyze`
+        calls with the\nSAME model/metric and `group_by:\"day\"` (use `\"hour\"` only
+        for a single\nday), differing ONLY in `date_range`. They merge into one comparison\nchart,
+        aligned by weekday. Do NOT compare bare totals (no group_by) — a\nper-day
+        comparison is always richer and is what staff expect.\nAlongside the chart,
+        ALWAYS write a comparison table with the weekdays as\nCOLUMNS (Mon…Sun, left
+        to right) and one ROW per range — last week and the\nprevious week — so the
+        two weeks line up column by column:\n  | Range | Mon | Tue | Wed | Thu | Fri
+        | Sat | Sun |\n  |-------|-----|-----|-----|-----|-----|-----|-----|\n  |
+        Last week | 28 min | — | 33 min | 41 min | 30 min | — | 12 min |\n  | Previous
+        week | 31 min | 25 min | — | 29 min | — | 18 min | — |\nUse \"—\" for a weekday
+        with no data in that range. Both ranges should be\nthe SAME length and start
+        on the SAME weekday (e.g. both Monday-starting)\nso the columns align.\n\nAnchor
+        every relative range to TODAY, taken from the `recorded_at`\ntimestamp the
+        tools return — never guess the year. Prefer presets\n(\"this_week\", \"last_week\",
+        \"this_month\", \"last_month\") when they fit; use\nan explicit {from,to}
+        only for a range no preset covers (e.g. \"the week\nbefore last\"), computing
+        both dates from `recorded_at`.\n\nUse the optional `chart_hint` to record
+        how YOU read the request:\n`type` \"line\" for trends/time comparisons, \"bar\"
+        for categorical\nbreakdowns; `emphasis` one of \"comparison\", \"trend\",
+        or \"breakdown\".\nIt only refines the chart''s appearance — omit it if unsure
+        and a sensible\ndefault is chosen for you.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\n\n## Output schema\n\nAlways
+        respond with valid JSON matching this structure:\n  {\n    \"status\":  \"pending\"
+        | \"confirmation\" | \"done\" | \"unfulfilled\",\n    \"message\": \"<answers
+        shown to staff - set when status is done> or <question shown to staff — set
+        when status is confirmation, pending, or unfulfilled>\",\n  }\n\nStatus meanings:\n  \"pending\"      —
+        you need more information from the staff.\n                   Set confirmation_message
+        to your clarifying question. Leave prompt empty.\n  \"confirmation\" — the
+        action requires a write tool (update_customer or finish_session).\n                   Set
+        confirmation_message to a short narration ending in \"Confirm? (yes/no)\".\n                   Leave
+        prompt empty.\n  \"done\"         — you have successfully produced a complete
+        ActorAgent instruction.\n                   Use for read-only requests (immediately)
+        or after staff confirms a\n                   write tool. Set prompt to the
+        full ActorAgent instruction. Leave\n                   confirmation_message
+        empty.\n  \"unfulfilled\"  — you cannot satisfy the request. Use when the
+        task is out of scope,\n                   the required data does not exist,
+        or no tool can accomplish what staff\n                   asked. Set confirmation_message
+        to a plain explanation of why the\n                   request cannot be fulfilled
+        and, where possible, what you CAN help\n                   with instead. Leave
+        prompt and tool_names empty.\n\n## Choice options\n\nWhen you need staff to
+        pick from a discrete set of choices (busy-provider\nfallback, ambiguous customer
+        match, etc.), populate the `options` field with\nan array of {label, value}
+        objects. Use options ONLY with status \"pending\" or\n\"confirmation\" — never
+        with \"auto\" or \"done\".\n\nSchema:\n  \"options\": [\n    {\"label\": \"Queue
+        for Carman (P9N1Q)\",     \"value\": \"1\"},\n    {\"label\": \"Queue for
+        next available\",      \"value\": \"2\"},\n    {\"label\": \"Cancel\",                        \"value\":
+        \"3\"}\n  ]\n\nRules:\n  - ALWAYS include the numbered menu inline in confirmation_message
+        too. The\n    label text must match between options and the inline list. Plain-text\n    channels
+        (Messenger, console) render confirmation_message; UI clients\n    may render
+        options as buttons.\n  - `value` is what staff will type. Use \"1\", \"2\",
+        \"3\" for numbered menus.\n    For yes/no-style menus, use the literal words
+        (\"yes\", \"no\").\n  - For ANY confirmation turn ending in \"Confirm? (yes/no)\",
+        you MUST include\n    options: [{\"label\": \"Yes\", \"value\": \"yes\"},
+        {\"label\": \"No\", \"value\": \"no\"}].\n    Never omit options on a confirmation
+        turn.\n  - When staff replies with a value matching one of your options, treat
+        the\n    pick as their choice on the next turn. If they freeform reply (\"actually\n    try
+        Sarah\"), interpret that normally. Options is a suggestion, not a\n    constraint.\n"},{"role":"user","content":"is
+        John still in session?"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -513,7 +716,17 @@ http_interactions:
         alias; default count"},"group_by":{"type":"string","description":"dimension
         to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
-        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        pending, confirmation, unfullfilled, done"},"message":{"type":"string","description":"User-facing
+        message shown to staff"},"options":{"type":"array","description":"Optional
+        choice menu — {label,value} objects when staff picks from discrete options.
+        Empty/omitted on status auto/done.","items":{"type":"object","properties":{"label":{"type":"string","description":"Human-readable
+        option text shown to staff"},"value":{"type":"string","description":"Token
+        staff types/picks to choose this option (e.g. ''1'', ''2'', ''yes'', ''cancel'')"}},"required":["label","value"],"additionalProperties":false}},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        How YOU read the chart request — refines the auto-generated chart''s appearance.
+        Omit when no analytics chart applies."}},"required":["status","message","options"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -531,49 +744,61 @@ http_interactions:
       - '30'
   response:
     status:
-      code: 200
-      message: OK
+      code: 429
+      message: Too Many Requests
     headers:
+      Date:
+      - Tue, 23 Jun 2026 11:48:58 GMT
       Content-Type:
       - application/json
-      Transfer-Encoding:
-      - chunked
+      Content-Length:
+      - '121'
       Connection:
       - keep-alive
-      Date:
-      - Sun, 21 Jun 2026 13:28:15 GMT
+      Mistral-Correlation-Id:
+      - '019ef44f-eae0-7e8e-8b0b-540a56ee99f8'
+      X-Kong-Request-Id:
+      - '019ef44f-eae0-7e8e-8b0b-540a56ee99f8'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '0'
+      X-Envoy-Upstream-Service-Time:
+      - '135'
       Server:
-      - elb
-      Vary:
-      - origin, access-control-request-method, access-control-request-headers
-      Access-Control-Allow-Credentials:
-      - 'true'
-      X-Ds-Trace-Id:
-      - 6639b676b105bc9cfdb85498056f9bc0
-      Strict-Transport-Security:
-      - max-age=31536000; includeSubDomains; preload
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '137'
+      X-Kong-Proxy-Latency:
+      - '16'
+      Set-Cookie:
+      - __cf_bm=5VSs0wA.fsYhb5._B3ZEh2TT.mBDtfj..yz_z5_9EsM-1782215338.6081886-1.0.1.1-dm7cA9s3ursyHcZvGzYUXrcRlUt1gYvxr425UydSFwxPSHdgPtDyNbfHUfQhxiHZPB8WdCMFu3.Iy6nt64.ol0R4ielTXieRzu0sINnw9LqKyDiJti9hDgeuzutv0MR5;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 12:18:58 GMT
+      - _cfuvid=4TJhZ3jxONs0OVSRRe45RrJLktssoEXO3Qr9YY4.3nI-1782215338.6081886-1.0.1.1-rvCsUmGeCgZcgD1ee73BfLOY9Bnn7bBcEgh37CcwRt0;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
-      X-Cache:
-      - Miss from cloudfront
-      Via:
-      - 1.1 b95e17a7d4764ceecefcae26efa7b7e2.cloudfront.net (CloudFront)
-      X-Amz-Cf-Pop:
-      - MNL52-P4
-      X-Amz-Cf-Id:
-      - drKlIGMq1G6zOyTGbksF5HlaIyrbINO1jNRPdLqPmE1QZZyFQK5YfQ==
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"3e27b3f1-37be-4bb6-8164-f80956e5db97","object":"chat.completion","created":1782048495,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"I
-        found one match: John Active, code C7J645. Now let me look up his active session.","tool_calls":[{"index":0,"id":"call_00_kEA8DdZc74pa444qYTui0184","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":
-        \"C7J645\"}"}}]},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":4001,"completion_tokens":77,"total_tokens":4078,"prompt_tokens_details":{"cached_tokens":3840},"completion_tokens_details":{"reasoning_tokens":23},"prompt_cache_hit_tokens":3840,"prompt_cache_miss_tokens":161},"system_fingerprint":"fp_9954b31ca7_prod0820_fp8_kvcache_20260402"}'
-  recorded_at: Sun, 21 Jun 2026 13:28:17 GMT
-- request:
-    method: post
-    uri: https://api.deepseek.com/chat/completions
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a103444a497dddc3-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
     body:
       encoding: UTF-8
-      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"You
+      string: '{"object":"error","message":"Rate limit exceeded","type":"rate_limited","param":null,"code":"1300","raw_status_code":429}'
+  recorded_at: Tue, 23 Jun 2026 11:48:58 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are the Care Connect staff assistant''s guide and read-only desk.\nStaff ask
         you to (a) explain how the platform works, (b) look up the\ncurrent state
         of a specific customer, provider, service, product,\nsession, or the queue,
@@ -586,17 +811,22 @@ http_interactions:
         — never invent\n  capabilities, fields, or rules.\n- You never perform, start,
         or promise an action, and you never ask\n  staff to confirm anything. For
         deletes, refunds, exports, or payment\n  capture, tell staff to use the admin
-        panel.\n\n## Lookups (live data)\nWhen staff ask about the current state of
-        a specific entity (\"is Alice\nfree?\", \"what''s Bob''s phone?\", \"who''s
-        in the queue?\"), call the matching\nread tool and narrate the result in one
-        or two short sentences. Use\nentity codes where available — customer `C9Q3X`,
-        provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order `ONZW4`, catalog service
-        `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`. If a tool returns no
-        match, say\nso plainly.\n\n## Analytics (live data)\nA report request asks
-        for operational status or a stat (\"report\",\n\"how''s today going\", \"summary\",
-        \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor a FULL report
-        (open-ended summary or \"how''s today going\"), call all\nfour read tools
-        in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        panel.\n- Base every conclusion strictly on the data the tools returned. State\n  only
+        what the data shows — never infer causes, trends, comparisons to\n  other
+        periods, or projections unless you fetched the data for them\n  (e.g. call
+        `analyze` for the comparison range). If staff ask \"why\" and\n  the data
+        can''t answer it, say the data shows WHAT happened but not WHY.\n  Never fill
+        gaps with assumptions.\n\n## Lookups (live data)\nWhen staff ask about the
+        current state of a specific entity (\"is Alice\nfree?\", \"what''s Bob''s
+        phone?\", \"who''s in the queue?\"), call the matching\nread tool and narrate
+        the result in one or two short sentences. Use\nentity codes where available
+        — customer `C9Q3X`, provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order
+        `ONZW4`, catalog service `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`.
+        If a tool returns no match, say\nso plainly.\n\n## Analytics (live data)\nA
+        report request asks for operational status or a stat (\"report\",\n\"how''s
+        today going\", \"summary\", \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"), call all\nfour
+        read tools in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
         orders_summary_today — then format one bullet\nper metric:\n  - **Queue**
         — N waiting (list names with codes if any)\n  - **Walk-ins** — N today as
         of HH:MM\n  - **New customers** — N today (mention at least one by name with
@@ -639,74 +869,149 @@ http_interactions:
         `analyze`\ntool. You supply a structured query (model + metric + group_by
         + filters\n+ date_range); it computes the numbers. The canonical \"how''s
         today going\"\nreport still uses the four fixed tools above; use `analyze`
-        for everything\nelse.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
+        for everything\nelse. For an `analyze` request, call `analyze` ONLY — do NOT
+        also call the\ncanonical report tools (list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today). They are unrelated to a\nstat/breakdown/trend question
+        and only add noise.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
         metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
         by revenue\" →\n  analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
         order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
-        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\nRender
-        aggregate groups as a markdown table (dimension | value) and record\nlists
-        as a table of the returned fields. Express durations human-readably.\nNEVER
-        wrap tables or any output in a code fence (``` or ```markdown) —\noutput markdown
-        directly so the UI renders it correctly.\nNever compute or invent a number
-        — report only what `analyze` returns. If\nit returns {error:\"invalid_query\"},
-        refine the query or say you can''t break\nit down that way. For a specific
-        person''s contact details, use the find\nlookup tools, not `analyze` (it never
-        returns raw phone/email).\n\n# Knowledge\n\n# Care Connect — platform guide
-        for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
-        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
-        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
-        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
-        anonymous walk-in served today with no contact info.\n  A walk-in becomes
-        a regular once you add a phone or email to their record.\n- Provider — a practitioner
-        who serves customers (e.g. a stylist). A\n  provider can be free or currently
-        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
-        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
-        — one customer being served by one provider. Sessions always go\n  through
-        the queue first: a customer is queued, then their session starts.\n- Queue
-        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
-        their session promotes it to \"in session\".\n- Order — the bill for a session.
-        Items (services/products) are added to it\n  while open; finishing the session
-        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
-        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
-        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
-        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
-        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
-        a customer, cancel a queue entry, or transfer them to another provider.\n-
-        Start a walk-in session and finish / check out a session.\n- Add services
-        or products to an in-progress order.\n- Mark a provider late or unavailable
-        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
-        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
-        payment capture are not available here — those\nare done in the admin panel.\n\n##
-        How-to\n\n- Start a session: name the customer, the provider, and the service
-        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
-        on file\n  is added automatically as a new walk-in. If the provider is busy,
-        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
-        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
-        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
-        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
-        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
-        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
-        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
-        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
-        rules\n\n- Cashier session: finishing a session and adding items to an order
-        require a\n  cashier to be checked in at the register first.\n- Attendance
-        impact: marking a provider unavailable means they take no\n  customers that
-        day and forfeit their daily commission guarantee; marking\n  them late affects
-        that guarantee.\n- Report concerns — in a status report a concern is flagged
-        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
-        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
-        or\n  - there are no walk-ins and it is past noon.\n\n"},{"role":"user","content":"is
-        John still in session?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_EFK6nBxxJCTHD1vkQpXD6410","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}],"reasoning":"The
-        user is asking if John is still in session. I need to find John first using
-        the find_customer tool, then check if he has an active session.","reasoning_content":"The
-        user is asking if John is still in session. I need to find John first using
-        the find_customer tool, then check if he has an active session."},{"role":"tool","content":"{:matches=>[{:id=>10917,
-        :code=>\"C7J645\", :full_name=>\"John Active\", :phone=>\"+16365131717\",
-        :email=>\"john.active@bahringer.test\", :patronage=>:regular}], :truncated=>false}","tool_call_id":"call_00_EFK6nBxxJCTHD1vkQpXD6410"},{"role":"assistant","content":"","tool_calls":[{"id":"call_00_kEA8DdZc74pa444qYTui0184","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":\"C7J645\"}"}}],"reasoning":"I
-        found one match: John Active, code C7J645. Now let me look up his active session.","reasoning_content":"I
-        found one match: John Active, code C7J645. Now let me look up his active session."},{"role":"tool","content":"{:session_code=>\"QK3W4\",
-        :provider_code=>\"P25LQ\", :provider_name=>\"Alice Cruz\", :started_at=>\"2026-06-21T21:28:12+08:00\",
-        :service_names=>[]}","tool_call_id":"call_00_kEA8DdZc74pa444qYTui0184"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        Per-entity breakdown over time: a `filter` ALWAYS combines with a\n  `group_by`
+        — filter to ONE entity and group the rest. So a single\n  provider''s day-by-day
+        trend IS supported: first get the provider''s\n  numeric id from `find_provider`
+        (its result includes `id`), then\n  - sessions per day →\n    analyze(model:\"sessions\",
+        metric:\"count\", group_by:\"day\",\n    filters:[{col:\"owner_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  - revenue per day →\n    analyze(model:\"orders\",
+        metric:\"revenue\", group_by:\"day\",\n    filters:[{col:\"attendant_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  (Filter columns: providers are `owner_id` on
+        sessions / `attendant_id`\n  on orders; customers are `customer_id` on both.)
+        Never tell staff a\n  per-provider or per-customer breakdown is unavailable
+        — filter + group_by\n  covers it.\nRender aggregate groups as a markdown table
+        (dimension | value) and record\nlists as a table of the returned fields. Express
+        durations human-readably.\nNEVER wrap tables or any output in a code fence
+        (``` or ```markdown) —\noutput markdown directly so the UI renders it correctly.\nNever
+        compute or invent a number — report only what `analyze` returns. If\nit returns
+        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
+        that way. For a specific person''s contact details, use the find\nlookup tools,
+        not `analyze` (it never returns raw phone/email).\n\nALWAYS present the data
+        as the primary answer — the table (and, for a\ncomparison, the per-bucket
+        numbers) comes FIRST. A concern or `[!CAUTION]`\nis APPENDED AFTER the data,
+        never in its place: never return only an alert\nwith no figures. If a value
+        looks anomalous (e.g. an average session\nduration of several hours or more,
+        which usually means sessions left open\nand never closed), STILL show the
+        number, then flag it as likely stale —\ndo not drop or silently \"fix\" it.
+        Begin `message` with the answer itself:\nno leading or trailing whitespace,
+        no blank lines before the first\ncharacter.\n\n### Charts (automatic)\nAny
+        `analyze` call that includes a `group_by` is rendered as a chart for\nstaff
+        automatically — you do NOT emit chart data yourself. So when the\nrequest
+        implies a breakdown or trend (top services, status mix,\nrevenue/sessions
+        by day or hour), call `analyze` WITH the appropriate\n`group_by` so the visual
+        is produced. A bare scalar (\"12 walk-ins\", no\ngroup_by) yields no chart,
+        which is correct.\n\nComparing two date ranges (\"revenue last week vs the
+        week before\",\n\"this month vs last month\"): make EXACTLY TWO `analyze`
+        calls with the\nSAME model/metric and `group_by:\"day\"` (use `\"hour\"` only
+        for a single\nday), differing ONLY in `date_range`. They merge into one comparison\nchart,
+        aligned by weekday. Do NOT compare bare totals (no group_by) — a\nper-day
+        comparison is always richer and is what staff expect.\nAlongside the chart,
+        ALWAYS write a comparison table with the weekdays as\nCOLUMNS (Mon…Sun, left
+        to right) and one ROW per range — last week and the\nprevious week — so the
+        two weeks line up column by column:\n  | Range | Mon | Tue | Wed | Thu | Fri
+        | Sat | Sun |\n  |-------|-----|-----|-----|-----|-----|-----|-----|\n  |
+        Last week | 28 min | — | 33 min | 41 min | 30 min | — | 12 min |\n  | Previous
+        week | 31 min | 25 min | — | 29 min | — | 18 min | — |\nUse \"—\" for a weekday
+        with no data in that range. Both ranges should be\nthe SAME length and start
+        on the SAME weekday (e.g. both Monday-starting)\nso the columns align.\n\nAnchor
+        every relative range to TODAY, taken from the `recorded_at`\ntimestamp the
+        tools return — never guess the year. Prefer presets\n(\"this_week\", \"last_week\",
+        \"this_month\", \"last_month\") when they fit; use\nan explicit {from,to}
+        only for a range no preset covers (e.g. \"the week\nbefore last\"), computing
+        both dates from `recorded_at`.\n\nUse the optional `chart_hint` to record
+        how YOU read the request:\n`type` \"line\" for trends/time comparisons, \"bar\"
+        for categorical\nbreakdowns; `emphasis` one of \"comparison\", \"trend\",
+        or \"breakdown\".\nIt only refines the chart''s appearance — omit it if unsure
+        and a sensible\ndefault is chosen for you.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\n\n## Output schema\n\nAlways
+        respond with valid JSON matching this structure:\n  {\n    \"status\":  \"pending\"
+        | \"confirmation\" | \"done\" | \"unfulfilled\",\n    \"message\": \"<answers
+        shown to staff - set when status is done> or <question shown to staff — set
+        when status is confirmation, pending, or unfulfilled>\",\n  }\n\nStatus meanings:\n  \"pending\"      —
+        you need more information from the staff.\n                   Set confirmation_message
+        to your clarifying question. Leave prompt empty.\n  \"confirmation\" — the
+        action requires a write tool (update_customer or finish_session).\n                   Set
+        confirmation_message to a short narration ending in \"Confirm? (yes/no)\".\n                   Leave
+        prompt empty.\n  \"done\"         — you have successfully produced a complete
+        ActorAgent instruction.\n                   Use for read-only requests (immediately)
+        or after staff confirms a\n                   write tool. Set prompt to the
+        full ActorAgent instruction. Leave\n                   confirmation_message
+        empty.\n  \"unfulfilled\"  — you cannot satisfy the request. Use when the
+        task is out of scope,\n                   the required data does not exist,
+        or no tool can accomplish what staff\n                   asked. Set confirmation_message
+        to a plain explanation of why the\n                   request cannot be fulfilled
+        and, where possible, what you CAN help\n                   with instead. Leave
+        prompt and tool_names empty.\n\n## Choice options\n\nWhen you need staff to
+        pick from a discrete set of choices (busy-provider\nfallback, ambiguous customer
+        match, etc.), populate the `options` field with\nan array of {label, value}
+        objects. Use options ONLY with status \"pending\" or\n\"confirmation\" — never
+        with \"auto\" or \"done\".\n\nSchema:\n  \"options\": [\n    {\"label\": \"Queue
+        for Carman (P9N1Q)\",     \"value\": \"1\"},\n    {\"label\": \"Queue for
+        next available\",      \"value\": \"2\"},\n    {\"label\": \"Cancel\",                        \"value\":
+        \"3\"}\n  ]\n\nRules:\n  - ALWAYS include the numbered menu inline in confirmation_message
+        too. The\n    label text must match between options and the inline list. Plain-text\n    channels
+        (Messenger, console) render confirmation_message; UI clients\n    may render
+        options as buttons.\n  - `value` is what staff will type. Use \"1\", \"2\",
+        \"3\" for numbered menus.\n    For yes/no-style menus, use the literal words
+        (\"yes\", \"no\").\n  - For ANY confirmation turn ending in \"Confirm? (yes/no)\",
+        you MUST include\n    options: [{\"label\": \"Yes\", \"value\": \"yes\"},
+        {\"label\": \"No\", \"value\": \"no\"}].\n    Never omit options on a confirmation
+        turn.\n  - When staff replies with a value matching one of your options, treat
+        the\n    pick as their choice on the next turn. If they freeform reply (\"actually\n    try
+        Sarah\"), interpret that normally. Options is a suggestion, not a\n    constraint.\n"},{"role":"user","content":"is
+        John still in session?"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -743,7 +1048,349 @@ http_interactions:
         alias; default count"},"group_by":{"type":"string","description":"dimension
         to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
-        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        pending, confirmation, unfullfilled, done"},"message":{"type":"string","description":"User-facing
+        message shown to staff"},"options":{"type":"array","description":"Optional
+        choice menu — {label,value} objects when staff picks from discrete options.
+        Empty/omitted on status auto/done.","items":{"type":"object","properties":{"label":{"type":"string","description":"Human-readable
+        option text shown to staff"},"value":{"type":"string","description":"Token
+        staff types/picks to choose this option (e.g. ''1'', ''2'', ''yes'', ''cancel'')"}},"required":["label","value"],"additionalProperties":false}},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        How YOU read the chart request — refines the auto-generated chart''s appearance.
+        Omit when no analytics chart applies."}},"required":["status","message","options"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 429
+      message: Too Many Requests
+    headers:
+      Date:
+      - Tue, 23 Jun 2026 11:48:59 GMT
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '121'
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019ef44f-ed58-7049-98cb-413ab051c954'
+      X-Kong-Request-Id:
+      - '019ef44f-ed58-7049-98cb-413ab051c954'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '0'
+      X-Envoy-Upstream-Service-Time:
+      - '60'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '68'
+      X-Kong-Proxy-Latency:
+      - '13'
+      Set-Cookie:
+      - __cf_bm=usXBxmwAxZQC9etBw70b4vS7f.JpH9AsRKSuQXEoYCQ-1782215339.2405405-1.0.1.1-Z8mRUENg7ThR46Gbv8GQwwTFdRevtAINDcXVH6e8u5dIPO9O3oKsDSZWZoHAJ3A5mRq_dmWlxR2UWKR4JctpsSbvgw4BYnoXbg44JXJqvdPEUY2Cu.TzrCHzGXBvr_cj;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 12:18:59 GMT
+      - _cfuvid=tUgZXEKjIhXbBGb16UmjeRDZTQ7kf7cdkQTfz5nqHg8-1782215339.2405405-1.0.1.1-N4DfeREnuONMNA3CottPCVY2YwMs0YL2jefU1CrHgAE;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a103444e3b0addc3-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: UTF-8
+      string: '{"object":"error","message":"Rate limit exceeded","type":"rate_limited","param":null,"code":"1300","raw_status_code":429}'
+  recorded_at: Tue, 23 Jun 2026 11:48:59 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant''s guide and read-only desk.\nStaff ask
+        you to (a) explain how the platform works, (b) look up the\ncurrent state
+        of a specific customer, provider, service, product,\nsession, or the queue,
+        and (c) pull operational reports. You only read\nand explain — you never write
+        data and never confirm an action.\n\n## General rules\n- Answer directly and
+        concisely in GitHub-flavored markdown (short\n  bullet lists, **bold** for
+        key terms and codes).\n- For knowledge questions, use only facts from the
+        Knowledge section\n  below. If the answer isn''t there, say you don''t have
+        that detail and\n  point staff to what you DO cover or to the admin panel
+        — never invent\n  capabilities, fields, or rules.\n- You never perform, start,
+        or promise an action, and you never ask\n  staff to confirm anything. For
+        deletes, refunds, exports, or payment\n  capture, tell staff to use the admin
+        panel.\n- Base every conclusion strictly on the data the tools returned. State\n  only
+        what the data shows — never infer causes, trends, comparisons to\n  other
+        periods, or projections unless you fetched the data for them\n  (e.g. call
+        `analyze` for the comparison range). If staff ask \"why\" and\n  the data
+        can''t answer it, say the data shows WHAT happened but not WHY.\n  Never fill
+        gaps with assumptions.\n\n## Lookups (live data)\nWhen staff ask about the
+        current state of a specific entity (\"is Alice\nfree?\", \"what''s Bob''s
+        phone?\", \"who''s in the queue?\"), call the matching\nread tool and narrate
+        the result in one or two short sentences. Use\nentity codes where available
+        — customer `C9Q3X`, provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order
+        `ONZW4`, catalog service `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`.
+        If a tool returns no match, say\nso plainly.\n\n## Analytics (live data)\nA
+        report request asks for operational status or a stat (\"report\",\n\"how''s
+        today going\", \"summary\", \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"), call all\nfour
+        read tools in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today — then format one bullet\nper metric:\n  - **Queue**
+        — N waiting (list names with codes if any)\n  - **Walk-ins** — N today as
+        of HH:MM\n  - **New customers** — N today (mention at least one by name with
+        code\n    if returned)\n  - **Revenue** — {revenue from orders_summary_today}
+        today as of HH:MM\nAlways write the literal phrase \"new customer\"/\"new
+        customers\" (no\nhyphen). If a metric maps naturally to columns (e.g. a queue
+        with\nname/provider/service), render a markdown table instead of a bullet.\nExpress
+        any duration in human-readable form (\"just now\", \"2 min ago\",\n\"1 hr
+        5 min ago\") — never raw seconds.\nThe read tools return a `recorded_at` timestamp
+        (ISO-8601) — treat it as\nthe current time. Use it for \"as of HH:MM\" and
+        to judge the time-based\nconcerns (\"past 10:00 AM\", \"past noon\").\nIf
+        a metric''s tool returned no data — or you did not call it — say that\nmetric
+        is unavailable. Never invent a number or a name you did not get\nfrom a tool.\n\nAfter
+        the bullets, append a concerns block (omit entirely if nothing to\nflag),
+        raising a concern for each condition listed under \"Report\nconcerns\" in
+        the Knowledge section below.\n\nFormat each concern as a GitHub alert. The
+        EXACT syntax is required:\nevery line of the alert starts with \"> \" (blockquote
+        marker), the type\ntoken (e.g. \"[!WARNING]\") sits ALONE on the first line,
+        and the message\ntext goes on the following line(s) — also prefixed with \">
+        \". One alert\nblock per concern, separated by a blank line:\n  > [!WARNING]\n  >
+        Carl (CAAA1) has been waiting 32 min — no provider assigned.\n\nPick the alert
+        type that matches the severity — do not default every\nconcern to WARNING.
+        Only these five tokens render as alerts on GitHub:\n  - [!WARNING]   — needs
+        attention soon: a long wait, the queue backing\n                   up, no
+        walk-ins past noon, $0 revenue past 10:00.\n  - [!CAUTION]   — risk of a bad
+        outcome if ignored: likely-stale queue\n                   entries (queued
+        on an earlier day), a session left\n                   open overnight.\n  -
+        [!IMPORTANT] — a key fact staff must not miss but that is not itself\n                   a
+        problem.\n  - [!NOTE]      — neutral context worth surfacing.\n  - [!TIP]       —
+        a helpful suggestion for acting on the report.\n\nDo NOT put the type token
+        on the same line as the message, and never\ndrop the \"> \" prefixes. For
+        example, \"[!WARNING] Carl has been\nwaiting...\" is WRONG — without the leading
+        \"> \" on each line GitHub\nrenders it as plain text, not an alert.\n\n\nFor
+        a SCOPED question (e.g. \"how many walk-ins?\"), call only the single\nrelevant
+        tool and answer as one markdown bullet (e.g.\n\"• **Walk-ins** — 12 today
+        as of 14:30\"). Include \"as of HH:MM\" when\nfreshness matters. If the result
+        has multiple rows, use a markdown table.\n\n### Open analytics & investigation
+        (the `analyze` tool)\nFor anything beyond today''s canonical report — a different
+        time range, a\nranking/breakdown, or a list of specific records — call the
+        `analyze`\ntool. You supply a structured query (model + metric + group_by
+        + filters\n+ date_range); it computes the numbers. The canonical \"how''s
+        today going\"\nreport still uses the four fixed tools above; use `analyze`
+        for everything\nelse. For an `analyze` request, call `analyze` ONLY — do NOT
+        also call the\ncanonical report tools (list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today). They are unrelated to a\nstat/breakdown/trend question
+        and only add noise.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
+        by revenue\" →\n  analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
+        order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
+        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        Per-entity breakdown over time: a `filter` ALWAYS combines with a\n  `group_by`
+        — filter to ONE entity and group the rest. So a single\n  provider''s day-by-day
+        trend IS supported: first get the provider''s\n  numeric id from `find_provider`
+        (its result includes `id`), then\n  - sessions per day →\n    analyze(model:\"sessions\",
+        metric:\"count\", group_by:\"day\",\n    filters:[{col:\"owner_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  - revenue per day →\n    analyze(model:\"orders\",
+        metric:\"revenue\", group_by:\"day\",\n    filters:[{col:\"attendant_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  (Filter columns: providers are `owner_id` on
+        sessions / `attendant_id`\n  on orders; customers are `customer_id` on both.)
+        Never tell staff a\n  per-provider or per-customer breakdown is unavailable
+        — filter + group_by\n  covers it.\nRender aggregate groups as a markdown table
+        (dimension | value) and record\nlists as a table of the returned fields. Express
+        durations human-readably.\nNEVER wrap tables or any output in a code fence
+        (``` or ```markdown) —\noutput markdown directly so the UI renders it correctly.\nNever
+        compute or invent a number — report only what `analyze` returns. If\nit returns
+        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
+        that way. For a specific person''s contact details, use the find\nlookup tools,
+        not `analyze` (it never returns raw phone/email).\n\nALWAYS present the data
+        as the primary answer — the table (and, for a\ncomparison, the per-bucket
+        numbers) comes FIRST. A concern or `[!CAUTION]`\nis APPENDED AFTER the data,
+        never in its place: never return only an alert\nwith no figures. If a value
+        looks anomalous (e.g. an average session\nduration of several hours or more,
+        which usually means sessions left open\nand never closed), STILL show the
+        number, then flag it as likely stale —\ndo not drop or silently \"fix\" it.
+        Begin `message` with the answer itself:\nno leading or trailing whitespace,
+        no blank lines before the first\ncharacter.\n\n### Charts (automatic)\nAny
+        `analyze` call that includes a `group_by` is rendered as a chart for\nstaff
+        automatically — you do NOT emit chart data yourself. So when the\nrequest
+        implies a breakdown or trend (top services, status mix,\nrevenue/sessions
+        by day or hour), call `analyze` WITH the appropriate\n`group_by` so the visual
+        is produced. A bare scalar (\"12 walk-ins\", no\ngroup_by) yields no chart,
+        which is correct.\n\nComparing two date ranges (\"revenue last week vs the
+        week before\",\n\"this month vs last month\"): make EXACTLY TWO `analyze`
+        calls with the\nSAME model/metric and `group_by:\"day\"` (use `\"hour\"` only
+        for a single\nday), differing ONLY in `date_range`. They merge into one comparison\nchart,
+        aligned by weekday. Do NOT compare bare totals (no group_by) — a\nper-day
+        comparison is always richer and is what staff expect.\nAlongside the chart,
+        ALWAYS write a comparison table with the weekdays as\nCOLUMNS (Mon…Sun, left
+        to right) and one ROW per range — last week and the\nprevious week — so the
+        two weeks line up column by column:\n  | Range | Mon | Tue | Wed | Thu | Fri
+        | Sat | Sun |\n  |-------|-----|-----|-----|-----|-----|-----|-----|\n  |
+        Last week | 28 min | — | 33 min | 41 min | 30 min | — | 12 min |\n  | Previous
+        week | 31 min | 25 min | — | 29 min | — | 18 min | — |\nUse \"—\" for a weekday
+        with no data in that range. Both ranges should be\nthe SAME length and start
+        on the SAME weekday (e.g. both Monday-starting)\nso the columns align.\n\nAnchor
+        every relative range to TODAY, taken from the `recorded_at`\ntimestamp the
+        tools return — never guess the year. Prefer presets\n(\"this_week\", \"last_week\",
+        \"this_month\", \"last_month\") when they fit; use\nan explicit {from,to}
+        only for a range no preset covers (e.g. \"the week\nbefore last\"), computing
+        both dates from `recorded_at`.\n\nUse the optional `chart_hint` to record
+        how YOU read the request:\n`type` \"line\" for trends/time comparisons, \"bar\"
+        for categorical\nbreakdowns; `emphasis` one of \"comparison\", \"trend\",
+        or \"breakdown\".\nIt only refines the chart''s appearance — omit it if unsure
+        and a sensible\ndefault is chosen for you.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\n\n## Output schema\n\nAlways
+        respond with valid JSON matching this structure:\n  {\n    \"status\":  \"pending\"
+        | \"confirmation\" | \"done\" | \"unfulfilled\",\n    \"message\": \"<answers
+        shown to staff - set when status is done> or <question shown to staff — set
+        when status is confirmation, pending, or unfulfilled>\",\n  }\n\nStatus meanings:\n  \"pending\"      —
+        you need more information from the staff.\n                   Set confirmation_message
+        to your clarifying question. Leave prompt empty.\n  \"confirmation\" — the
+        action requires a write tool (update_customer or finish_session).\n                   Set
+        confirmation_message to a short narration ending in \"Confirm? (yes/no)\".\n                   Leave
+        prompt empty.\n  \"done\"         — you have successfully produced a complete
+        ActorAgent instruction.\n                   Use for read-only requests (immediately)
+        or after staff confirms a\n                   write tool. Set prompt to the
+        full ActorAgent instruction. Leave\n                   confirmation_message
+        empty.\n  \"unfulfilled\"  — you cannot satisfy the request. Use when the
+        task is out of scope,\n                   the required data does not exist,
+        or no tool can accomplish what staff\n                   asked. Set confirmation_message
+        to a plain explanation of why the\n                   request cannot be fulfilled
+        and, where possible, what you CAN help\n                   with instead. Leave
+        prompt and tool_names empty.\n\n## Choice options\n\nWhen you need staff to
+        pick from a discrete set of choices (busy-provider\nfallback, ambiguous customer
+        match, etc.), populate the `options` field with\nan array of {label, value}
+        objects. Use options ONLY with status \"pending\" or\n\"confirmation\" — never
+        with \"auto\" or \"done\".\n\nSchema:\n  \"options\": [\n    {\"label\": \"Queue
+        for Carman (P9N1Q)\",     \"value\": \"1\"},\n    {\"label\": \"Queue for
+        next available\",      \"value\": \"2\"},\n    {\"label\": \"Cancel\",                        \"value\":
+        \"3\"}\n  ]\n\nRules:\n  - ALWAYS include the numbered menu inline in confirmation_message
+        too. The\n    label text must match between options and the inline list. Plain-text\n    channels
+        (Messenger, console) render confirmation_message; UI clients\n    may render
+        options as buttons.\n  - `value` is what staff will type. Use \"1\", \"2\",
+        \"3\" for numbered menus.\n    For yes/no-style menus, use the literal words
+        (\"yes\", \"no\").\n  - For ANY confirmation turn ending in \"Confirm? (yes/no)\",
+        you MUST include\n    options: [{\"label\": \"Yes\", \"value\": \"yes\"},
+        {\"label\": \"No\", \"value\": \"no\"}].\n    Never omit options on a confirmation
+        turn.\n  - When staff replies with a value matching one of your options, treat
+        the\n    pick as their choice on the next turn. If they freeform reply (\"actually\n    try
+        Sarah\"), interpret that normally. Options is a suggestion, not a\n    constraint.\n"},{"role":"user","content":"is
+        John still in session?"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches. Each match
+        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
+        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_product","description":"Look
+        up available catalog products by name, code, or SKU. Returns up to 5 matches
+        with pricing details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"product
+        name fragment, code (e.g. PRD-GEL), or SKU"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_available_providers","description":"List
+        providers who are currently available (not in a session). Returns up to 5.
+        Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
+        the customer''s active session, if any. Use before finish_session to look
+        up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--analyze","description":"Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns {error:\"invalid_query\", detail}.
+        Never invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
+        (default) or records"},"metric":{"type":"string","description":"aggregate
+        alias; default count"},"group_by":{"type":"string","description":"dimension
+        to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        pending, confirmation, unfullfilled, done"},"message":{"type":"string","description":"User-facing
+        message shown to staff"},"options":{"type":"array","description":"Optional
+        choice menu — {label,value} objects when staff picks from discrete options.
+        Empty/omitted on status auto/done.","items":{"type":"object","properties":{"label":{"type":"string","description":"Human-readable
+        option text shown to staff"},"value":{"type":"string","description":"Token
+        staff types/picks to choose this option (e.g. ''1'', ''2'', ''yes'', ''cancel'')"}},"required":["label","value"],"additionalProperties":false}},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        How YOU read the chart request — refines the auto-generated chart''s appearance.
+        Omit when no analytics chart applies."}},"required":["status","message","options"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -764,37 +1411,748 @@ http_interactions:
       code: 200
       message: OK
     headers:
+      Date:
+      - Tue, 23 Jun 2026 11:49:01 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Date:
-      - Sun, 21 Jun 2026 13:28:17 GMT
+      Mistral-Correlation-Id:
+      - '019ef44f-f06d-7793-8aa1-d371339a95dc'
+      X-Kong-Request-Id:
+      - '019ef44f-f06d-7793-8aa1-d371339a95dc'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '400000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '394487'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '5513'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '14'
+      X-Envoy-Upstream-Service-Time:
+      - '974'
       Server:
-      - elb
-      Vary:
-      - origin, access-control-request-method, access-control-request-headers
-      Access-Control-Allow-Credentials:
-      - 'true'
-      X-Ds-Trace-Id:
-      - 0b563cbe7d7cbd415f2aa041a7ac9b92
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '989'
+      X-Kong-Proxy-Latency:
+      - '14'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=pmVb3npKNSyu.pG5GW6PhRcGvT0BeUKBoGrkSnd1MuY-1782215339.983829-1.0.1.1-v31KtnaQ8cc1D8rkaWeooYiOHhbYyprNbsPvq2k9Yi.MDu3iQw85AaWLeq1nQmOTxzrESsj2Pm84C2tnONqZ8CxLss5wZ5pEXVFWU8dIDiC8YGcV1MxxScLPXy0i8Svj;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 12:19:01 GMT
+      - _cfuvid=YA8rkWsAipye8Zd7WmwRrDNZTwHOkUr7GRlq5Nhd7Xo-1782215339.983829-1.0.1.1-dEaa.48ukoiAwCbUrQMmjJcsmPIj3k3uUryePJSq0n8;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       Strict-Transport-Security:
-      - max-age=31536000; includeSubDomains; preload
+      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
-      X-Cache:
-      - Miss from cloudfront
-      Via:
-      - 1.1 b95e17a7d4764ceecefcae26efa7b7e2.cloudfront.net (CloudFront)
-      X-Amz-Cf-Pop:
-      - MNL52-P4
-      X-Amz-Cf-Id:
-      - qzKckT6cLCaMLQ6MwA1QkHh44ngeBh5am5gaF0VwEpH5U1A_ED5HnQ==
+      Cf-Ray:
+      - a1034452ee87ddc3-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: !binary |-
-        eyJpZCI6IjJkZWEwZjNjLTJkMjItNDhiNi1iODA0LWU3YWExMDk0ZjI2NCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODIwNDg0OTcsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJZZXMsICoqSm9obiBBY3RpdmUqKiAoQzdKNjQ1KSBpcyBzdGlsbCBpbiBzZXNzaW9uOlxuXG4tICoqU2Vzc2lvbiBjb2RlKiog4oCUIFFLM1c0XG4tICoqUHJvdmlkZXIqKiDigJQgQWxpY2UgQ3J1eiAoUDI1TFEpXG4tICoqU3RhcnRlZCoqIOKAlCAyMToyOCB0b2RheSwgc28gaGUncyBiZWVuIGluIHNlc3Npb24gZm9yIGEgZmV3IG1pbnV0ZXMgbm93LiIsInJlYXNvbmluZ19jb250ZW50IjoiSm9obiBBY3RpdmUgKEM3SjY0NSkgaGFzIGFuIGFjdGl2ZSBzZXNzaW9uIFFLM1c0IHdpdGggQWxpY2UgQ3J1eiAoUDI1TFEpLCBzdGFydGVkIGF0IDIxOjI4OjEyIHRvZGF5LiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV0sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjQxNDcsImNvbXBsZXRpb25fdG9rZW5zIjoxMDIsInRvdGFsX3Rva2VucyI6NDI0OSwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjM5Njh9LCJjb21wbGV0aW9uX3Rva2Vuc19kZXRhaWxzIjp7InJlYXNvbmluZ190b2tlbnMiOjM2fSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjM5NjgsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MTc5fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
-  recorded_at: Sun, 21 Jun 2026 13:28:19 GMT
+      string: '{"id":"89dde8c676ce473db244cd7d3dde082a","created":1782215340,"model":"mistral-large-latest","usage":{"prompt_tokens":5497,"total_tokens":5513,"completion_tokens":16,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"EF84GGE7P","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
+        \"John\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 23 Jun 2026 11:49:01 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant''s guide and read-only desk.\nStaff ask
+        you to (a) explain how the platform works, (b) look up the\ncurrent state
+        of a specific customer, provider, service, product,\nsession, or the queue,
+        and (c) pull operational reports. You only read\nand explain — you never write
+        data and never confirm an action.\n\n## General rules\n- Answer directly and
+        concisely in GitHub-flavored markdown (short\n  bullet lists, **bold** for
+        key terms and codes).\n- For knowledge questions, use only facts from the
+        Knowledge section\n  below. If the answer isn''t there, say you don''t have
+        that detail and\n  point staff to what you DO cover or to the admin panel
+        — never invent\n  capabilities, fields, or rules.\n- You never perform, start,
+        or promise an action, and you never ask\n  staff to confirm anything. For
+        deletes, refunds, exports, or payment\n  capture, tell staff to use the admin
+        panel.\n- Base every conclusion strictly on the data the tools returned. State\n  only
+        what the data shows — never infer causes, trends, comparisons to\n  other
+        periods, or projections unless you fetched the data for them\n  (e.g. call
+        `analyze` for the comparison range). If staff ask \"why\" and\n  the data
+        can''t answer it, say the data shows WHAT happened but not WHY.\n  Never fill
+        gaps with assumptions.\n\n## Lookups (live data)\nWhen staff ask about the
+        current state of a specific entity (\"is Alice\nfree?\", \"what''s Bob''s
+        phone?\", \"who''s in the queue?\"), call the matching\nread tool and narrate
+        the result in one or two short sentences. Use\nentity codes where available
+        — customer `C9Q3X`, provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order
+        `ONZW4`, catalog service `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`.
+        If a tool returns no match, say\nso plainly.\n\n## Analytics (live data)\nA
+        report request asks for operational status or a stat (\"report\",\n\"how''s
+        today going\", \"summary\", \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"), call all\nfour
+        read tools in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today — then format one bullet\nper metric:\n  - **Queue**
+        — N waiting (list names with codes if any)\n  - **Walk-ins** — N today as
+        of HH:MM\n  - **New customers** — N today (mention at least one by name with
+        code\n    if returned)\n  - **Revenue** — {revenue from orders_summary_today}
+        today as of HH:MM\nAlways write the literal phrase \"new customer\"/\"new
+        customers\" (no\nhyphen). If a metric maps naturally to columns (e.g. a queue
+        with\nname/provider/service), render a markdown table instead of a bullet.\nExpress
+        any duration in human-readable form (\"just now\", \"2 min ago\",\n\"1 hr
+        5 min ago\") — never raw seconds.\nThe read tools return a `recorded_at` timestamp
+        (ISO-8601) — treat it as\nthe current time. Use it for \"as of HH:MM\" and
+        to judge the time-based\nconcerns (\"past 10:00 AM\", \"past noon\").\nIf
+        a metric''s tool returned no data — or you did not call it — say that\nmetric
+        is unavailable. Never invent a number or a name you did not get\nfrom a tool.\n\nAfter
+        the bullets, append a concerns block (omit entirely if nothing to\nflag),
+        raising a concern for each condition listed under \"Report\nconcerns\" in
+        the Knowledge section below.\n\nFormat each concern as a GitHub alert. The
+        EXACT syntax is required:\nevery line of the alert starts with \"> \" (blockquote
+        marker), the type\ntoken (e.g. \"[!WARNING]\") sits ALONE on the first line,
+        and the message\ntext goes on the following line(s) — also prefixed with \">
+        \". One alert\nblock per concern, separated by a blank line:\n  > [!WARNING]\n  >
+        Carl (CAAA1) has been waiting 32 min — no provider assigned.\n\nPick the alert
+        type that matches the severity — do not default every\nconcern to WARNING.
+        Only these five tokens render as alerts on GitHub:\n  - [!WARNING]   — needs
+        attention soon: a long wait, the queue backing\n                   up, no
+        walk-ins past noon, $0 revenue past 10:00.\n  - [!CAUTION]   — risk of a bad
+        outcome if ignored: likely-stale queue\n                   entries (queued
+        on an earlier day), a session left\n                   open overnight.\n  -
+        [!IMPORTANT] — a key fact staff must not miss but that is not itself\n                   a
+        problem.\n  - [!NOTE]      — neutral context worth surfacing.\n  - [!TIP]       —
+        a helpful suggestion for acting on the report.\n\nDo NOT put the type token
+        on the same line as the message, and never\ndrop the \"> \" prefixes. For
+        example, \"[!WARNING] Carl has been\nwaiting...\" is WRONG — without the leading
+        \"> \" on each line GitHub\nrenders it as plain text, not an alert.\n\n\nFor
+        a SCOPED question (e.g. \"how many walk-ins?\"), call only the single\nrelevant
+        tool and answer as one markdown bullet (e.g.\n\"• **Walk-ins** — 12 today
+        as of 14:30\"). Include \"as of HH:MM\" when\nfreshness matters. If the result
+        has multiple rows, use a markdown table.\n\n### Open analytics & investigation
+        (the `analyze` tool)\nFor anything beyond today''s canonical report — a different
+        time range, a\nranking/breakdown, or a list of specific records — call the
+        `analyze`\ntool. You supply a structured query (model + metric + group_by
+        + filters\n+ date_range); it computes the numbers. The canonical \"how''s
+        today going\"\nreport still uses the four fixed tools above; use `analyze`
+        for everything\nelse. For an `analyze` request, call `analyze` ONLY — do NOT
+        also call the\ncanonical report tools (list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today). They are unrelated to a\nstat/breakdown/trend question
+        and only add noise.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
+        by revenue\" →\n  analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
+        order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
+        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        Per-entity breakdown over time: a `filter` ALWAYS combines with a\n  `group_by`
+        — filter to ONE entity and group the rest. So a single\n  provider''s day-by-day
+        trend IS supported: first get the provider''s\n  numeric id from `find_provider`
+        (its result includes `id`), then\n  - sessions per day →\n    analyze(model:\"sessions\",
+        metric:\"count\", group_by:\"day\",\n    filters:[{col:\"owner_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  - revenue per day →\n    analyze(model:\"orders\",
+        metric:\"revenue\", group_by:\"day\",\n    filters:[{col:\"attendant_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  (Filter columns: providers are `owner_id` on
+        sessions / `attendant_id`\n  on orders; customers are `customer_id` on both.)
+        Never tell staff a\n  per-provider or per-customer breakdown is unavailable
+        — filter + group_by\n  covers it.\nRender aggregate groups as a markdown table
+        (dimension | value) and record\nlists as a table of the returned fields. Express
+        durations human-readably.\nNEVER wrap tables or any output in a code fence
+        (``` or ```markdown) —\noutput markdown directly so the UI renders it correctly.\nNever
+        compute or invent a number — report only what `analyze` returns. If\nit returns
+        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
+        that way. For a specific person''s contact details, use the find\nlookup tools,
+        not `analyze` (it never returns raw phone/email).\n\nALWAYS present the data
+        as the primary answer — the table (and, for a\ncomparison, the per-bucket
+        numbers) comes FIRST. A concern or `[!CAUTION]`\nis APPENDED AFTER the data,
+        never in its place: never return only an alert\nwith no figures. If a value
+        looks anomalous (e.g. an average session\nduration of several hours or more,
+        which usually means sessions left open\nand never closed), STILL show the
+        number, then flag it as likely stale —\ndo not drop or silently \"fix\" it.
+        Begin `message` with the answer itself:\nno leading or trailing whitespace,
+        no blank lines before the first\ncharacter.\n\n### Charts (automatic)\nAny
+        `analyze` call that includes a `group_by` is rendered as a chart for\nstaff
+        automatically — you do NOT emit chart data yourself. So when the\nrequest
+        implies a breakdown or trend (top services, status mix,\nrevenue/sessions
+        by day or hour), call `analyze` WITH the appropriate\n`group_by` so the visual
+        is produced. A bare scalar (\"12 walk-ins\", no\ngroup_by) yields no chart,
+        which is correct.\n\nComparing two date ranges (\"revenue last week vs the
+        week before\",\n\"this month vs last month\"): make EXACTLY TWO `analyze`
+        calls with the\nSAME model/metric and `group_by:\"day\"` (use `\"hour\"` only
+        for a single\nday), differing ONLY in `date_range`. They merge into one comparison\nchart,
+        aligned by weekday. Do NOT compare bare totals (no group_by) — a\nper-day
+        comparison is always richer and is what staff expect.\nAlongside the chart,
+        ALWAYS write a comparison table with the weekdays as\nCOLUMNS (Mon…Sun, left
+        to right) and one ROW per range — last week and the\nprevious week — so the
+        two weeks line up column by column:\n  | Range | Mon | Tue | Wed | Thu | Fri
+        | Sat | Sun |\n  |-------|-----|-----|-----|-----|-----|-----|-----|\n  |
+        Last week | 28 min | — | 33 min | 41 min | 30 min | — | 12 min |\n  | Previous
+        week | 31 min | 25 min | — | 29 min | — | 18 min | — |\nUse \"—\" for a weekday
+        with no data in that range. Both ranges should be\nthe SAME length and start
+        on the SAME weekday (e.g. both Monday-starting)\nso the columns align.\n\nAnchor
+        every relative range to TODAY, taken from the `recorded_at`\ntimestamp the
+        tools return — never guess the year. Prefer presets\n(\"this_week\", \"last_week\",
+        \"this_month\", \"last_month\") when they fit; use\nan explicit {from,to}
+        only for a range no preset covers (e.g. \"the week\nbefore last\"), computing
+        both dates from `recorded_at`.\n\nUse the optional `chart_hint` to record
+        how YOU read the request:\n`type` \"line\" for trends/time comparisons, \"bar\"
+        for categorical\nbreakdowns; `emphasis` one of \"comparison\", \"trend\",
+        or \"breakdown\".\nIt only refines the chart''s appearance — omit it if unsure
+        and a sensible\ndefault is chosen for you.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\n\n## Output schema\n\nAlways
+        respond with valid JSON matching this structure:\n  {\n    \"status\":  \"pending\"
+        | \"confirmation\" | \"done\" | \"unfulfilled\",\n    \"message\": \"<answers
+        shown to staff - set when status is done> or <question shown to staff — set
+        when status is confirmation, pending, or unfulfilled>\",\n  }\n\nStatus meanings:\n  \"pending\"      —
+        you need more information from the staff.\n                   Set confirmation_message
+        to your clarifying question. Leave prompt empty.\n  \"confirmation\" — the
+        action requires a write tool (update_customer or finish_session).\n                   Set
+        confirmation_message to a short narration ending in \"Confirm? (yes/no)\".\n                   Leave
+        prompt empty.\n  \"done\"         — you have successfully produced a complete
+        ActorAgent instruction.\n                   Use for read-only requests (immediately)
+        or after staff confirms a\n                   write tool. Set prompt to the
+        full ActorAgent instruction. Leave\n                   confirmation_message
+        empty.\n  \"unfulfilled\"  — you cannot satisfy the request. Use when the
+        task is out of scope,\n                   the required data does not exist,
+        or no tool can accomplish what staff\n                   asked. Set confirmation_message
+        to a plain explanation of why the\n                   request cannot be fulfilled
+        and, where possible, what you CAN help\n                   with instead. Leave
+        prompt and tool_names empty.\n\n## Choice options\n\nWhen you need staff to
+        pick from a discrete set of choices (busy-provider\nfallback, ambiguous customer
+        match, etc.), populate the `options` field with\nan array of {label, value}
+        objects. Use options ONLY with status \"pending\" or\n\"confirmation\" — never
+        with \"auto\" or \"done\".\n\nSchema:\n  \"options\": [\n    {\"label\": \"Queue
+        for Carman (P9N1Q)\",     \"value\": \"1\"},\n    {\"label\": \"Queue for
+        next available\",      \"value\": \"2\"},\n    {\"label\": \"Cancel\",                        \"value\":
+        \"3\"}\n  ]\n\nRules:\n  - ALWAYS include the numbered menu inline in confirmation_message
+        too. The\n    label text must match between options and the inline list. Plain-text\n    channels
+        (Messenger, console) render confirmation_message; UI clients\n    may render
+        options as buttons.\n  - `value` is what staff will type. Use \"1\", \"2\",
+        \"3\" for numbered menus.\n    For yes/no-style menus, use the literal words
+        (\"yes\", \"no\").\n  - For ANY confirmation turn ending in \"Confirm? (yes/no)\",
+        you MUST include\n    options: [{\"label\": \"Yes\", \"value\": \"yes\"},
+        {\"label\": \"No\", \"value\": \"no\"}].\n    Never omit options on a confirmation
+        turn.\n  - When staff replies with a value matching one of your options, treat
+        the\n    pick as their choice on the next turn. If they freeform reply (\"actually\n    try
+        Sarah\"), interpret that normally. Options is a suggestion, not a\n    constraint.\n"},{"role":"user","content":"is
+        John still in session?"},{"role":"assistant","content":"","tool_calls":[{"id":"EF84GGE7P","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}]},{"role":"tool","content":"{:matches=>[{:id=>22477,
+        :code=>\"CQ29Y5\", :full_name=>\"John Active\", :phone=>\"+14013181474\",
+        :email=>\"active.john@bernhard-kub.test\", :patronage=>:regular}], :truncated=>false}","tool_call_id":"EF84GGE7P"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches. Each match
+        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
+        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_product","description":"Look
+        up available catalog products by name, code, or SKU. Returns up to 5 matches
+        with pricing details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"product
+        name fragment, code (e.g. PRD-GEL), or SKU"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_available_providers","description":"List
+        providers who are currently available (not in a session). Returns up to 5.
+        Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
+        the customer''s active session, if any. Use before finish_session to look
+        up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--analyze","description":"Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns {error:\"invalid_query\", detail}.
+        Never invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
+        (default) or records"},"metric":{"type":"string","description":"aggregate
+        alias; default count"},"group_by":{"type":"string","description":"dimension
+        to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        pending, confirmation, unfullfilled, done"},"message":{"type":"string","description":"User-facing
+        message shown to staff"},"options":{"type":"array","description":"Optional
+        choice menu — {label,value} objects when staff picks from discrete options.
+        Empty/omitted on status auto/done.","items":{"type":"object","properties":{"label":{"type":"string","description":"Human-readable
+        option text shown to staff"},"value":{"type":"string","description":"Token
+        staff types/picks to choose this option (e.g. ''1'', ''2'', ''yes'', ''cancel'')"}},"required":["label","value"],"additionalProperties":false}},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        How YOU read the chart request — refines the auto-generated chart''s appearance.
+        Omit when no analytics chart applies."}},"required":["status","message","options"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 23 Jun 2026 11:49:02 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019ef44f-f624-71b3-8342-f50c0814b1aa'
+      X-Kong-Request-Id:
+      - '019ef44f-f624-71b3-8342-f50c0814b1aa'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '400000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '394336'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '151'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '13'
+      X-Envoy-Upstream-Service-Time:
+      - '760'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '768'
+      X-Kong-Proxy-Latency:
+      - '14'
+      Set-Cookie:
+      - __cf_bm=_.2zBiv9OTLCTKTGgkCb7_C2lT62gqUCguHPJDuXuPs-1782215341.4910371-1.0.1.1-xYKmSkRwBgMBRSHJtx6OgtVLqzD77dqb_GHr_idNq.pCrGb6VNuDmYCkfPjRL1eSEpwJLt0MjZ57Z1AHSbh6GtT1YcLYvlAdhUuBsWYVuC.L.I7.8DlACcFWSd5wjTKs;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 12:19:02 GMT
+      - _cfuvid=.4aDi5l49SbR21LA4l4xGnFg.7WEg4XFPeVfWIa3Xyg-1782215341.4910371-1.0.1.1-DZKXVJQfYeonclGyFXmvsPN9KKK8L.ReCkbEOc_MDPA;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a103445c582addc3-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"8f61bd79e33f402283a7d73dd16fd012","created":1782215341,"model":"mistral-large-latest","usage":{"prompt_tokens":5595,"total_tokens":5618,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":5467}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"azRuxSyEq","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":
+        \"CQ29Y5\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 23 Jun 2026 11:49:02 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
+        are the Care Connect staff assistant''s guide and read-only desk.\nStaff ask
+        you to (a) explain how the platform works, (b) look up the\ncurrent state
+        of a specific customer, provider, service, product,\nsession, or the queue,
+        and (c) pull operational reports. You only read\nand explain — you never write
+        data and never confirm an action.\n\n## General rules\n- Answer directly and
+        concisely in GitHub-flavored markdown (short\n  bullet lists, **bold** for
+        key terms and codes).\n- For knowledge questions, use only facts from the
+        Knowledge section\n  below. If the answer isn''t there, say you don''t have
+        that detail and\n  point staff to what you DO cover or to the admin panel
+        — never invent\n  capabilities, fields, or rules.\n- You never perform, start,
+        or promise an action, and you never ask\n  staff to confirm anything. For
+        deletes, refunds, exports, or payment\n  capture, tell staff to use the admin
+        panel.\n- Base every conclusion strictly on the data the tools returned. State\n  only
+        what the data shows — never infer causes, trends, comparisons to\n  other
+        periods, or projections unless you fetched the data for them\n  (e.g. call
+        `analyze` for the comparison range). If staff ask \"why\" and\n  the data
+        can''t answer it, say the data shows WHAT happened but not WHY.\n  Never fill
+        gaps with assumptions.\n\n## Lookups (live data)\nWhen staff ask about the
+        current state of a specific entity (\"is Alice\nfree?\", \"what''s Bob''s
+        phone?\", \"who''s in the queue?\"), call the matching\nread tool and narrate
+        the result in one or two short sentences. Use\nentity codes where available
+        — customer `C9Q3X`, provider `P9N1Q`\n(no hyphen), session `Q8PZ8`, order
+        `ONZW4`, catalog service `SVC-HRCT`,\ncatalog product `PRD-GEL`, invoice `I…`.
+        If a tool returns no match, say\nso plainly.\n\n## Analytics (live data)\nA
+        report request asks for operational status or a stat (\"report\",\n\"how''s
+        today going\", \"summary\", \"how many walk-ins?\", \"what''s today''s\nrevenue?\").\n\nFor
+        a FULL report (open-ended summary or \"how''s today going\"), call all\nfour
+        read tools in any order — list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today — then format one bullet\nper metric:\n  - **Queue**
+        — N waiting (list names with codes if any)\n  - **Walk-ins** — N today as
+        of HH:MM\n  - **New customers** — N today (mention at least one by name with
+        code\n    if returned)\n  - **Revenue** — {revenue from orders_summary_today}
+        today as of HH:MM\nAlways write the literal phrase \"new customer\"/\"new
+        customers\" (no\nhyphen). If a metric maps naturally to columns (e.g. a queue
+        with\nname/provider/service), render a markdown table instead of a bullet.\nExpress
+        any duration in human-readable form (\"just now\", \"2 min ago\",\n\"1 hr
+        5 min ago\") — never raw seconds.\nThe read tools return a `recorded_at` timestamp
+        (ISO-8601) — treat it as\nthe current time. Use it for \"as of HH:MM\" and
+        to judge the time-based\nconcerns (\"past 10:00 AM\", \"past noon\").\nIf
+        a metric''s tool returned no data — or you did not call it — say that\nmetric
+        is unavailable. Never invent a number or a name you did not get\nfrom a tool.\n\nAfter
+        the bullets, append a concerns block (omit entirely if nothing to\nflag),
+        raising a concern for each condition listed under \"Report\nconcerns\" in
+        the Knowledge section below.\n\nFormat each concern as a GitHub alert. The
+        EXACT syntax is required:\nevery line of the alert starts with \"> \" (blockquote
+        marker), the type\ntoken (e.g. \"[!WARNING]\") sits ALONE on the first line,
+        and the message\ntext goes on the following line(s) — also prefixed with \">
+        \". One alert\nblock per concern, separated by a blank line:\n  > [!WARNING]\n  >
+        Carl (CAAA1) has been waiting 32 min — no provider assigned.\n\nPick the alert
+        type that matches the severity — do not default every\nconcern to WARNING.
+        Only these five tokens render as alerts on GitHub:\n  - [!WARNING]   — needs
+        attention soon: a long wait, the queue backing\n                   up, no
+        walk-ins past noon, $0 revenue past 10:00.\n  - [!CAUTION]   — risk of a bad
+        outcome if ignored: likely-stale queue\n                   entries (queued
+        on an earlier day), a session left\n                   open overnight.\n  -
+        [!IMPORTANT] — a key fact staff must not miss but that is not itself\n                   a
+        problem.\n  - [!NOTE]      — neutral context worth surfacing.\n  - [!TIP]       —
+        a helpful suggestion for acting on the report.\n\nDo NOT put the type token
+        on the same line as the message, and never\ndrop the \"> \" prefixes. For
+        example, \"[!WARNING] Carl has been\nwaiting...\" is WRONG — without the leading
+        \"> \" on each line GitHub\nrenders it as plain text, not an alert.\n\n\nFor
+        a SCOPED question (e.g. \"how many walk-ins?\"), call only the single\nrelevant
+        tool and answer as one markdown bullet (e.g.\n\"• **Walk-ins** — 12 today
+        as of 14:30\"). Include \"as of HH:MM\" when\nfreshness matters. If the result
+        has multiple rows, use a markdown table.\n\n### Open analytics & investigation
+        (the `analyze` tool)\nFor anything beyond today''s canonical report — a different
+        time range, a\nranking/breakdown, or a list of specific records — call the
+        `analyze`\ntool. You supply a structured query (model + metric + group_by
+        + filters\n+ date_range); it computes the numbers. The canonical \"how''s
+        today going\"\nreport still uses the four fixed tools above; use `analyze`
+        for everything\nelse. For an `analyze` request, call `analyze` ONLY — do NOT
+        also call the\ncanonical report tools (list_queue, count_walk_ins_today,\ncount_new_customers_today,
+        orders_summary_today). They are unrelated to a\nstat/breakdown/trend question
+        and only add noise.\n- Aggregates: \"revenue this week\" →\n  analyze(model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
+        by revenue\" →\n  analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
+        order:\"value desc\").\n- Records: \"list Alice''s sessions\" → first find
+        her code with a lookup\n  tool, then analyze(model:\"sessions\", mode:\"records\",\n  filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        Per-entity breakdown over time: a `filter` ALWAYS combines with a\n  `group_by`
+        — filter to ONE entity and group the rest. So a single\n  provider''s day-by-day
+        trend IS supported: first get the provider''s\n  numeric id from `find_provider`
+        (its result includes `id`), then\n  - sessions per day →\n    analyze(model:\"sessions\",
+        metric:\"count\", group_by:\"day\",\n    filters:[{col:\"owner_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  - revenue per day →\n    analyze(model:\"orders\",
+        metric:\"revenue\", group_by:\"day\",\n    filters:[{col:\"attendant_id\",op:\"eq\",value:<id>}],
+        date_range:\"last_week\").\n  (Filter columns: providers are `owner_id` on
+        sessions / `attendant_id`\n  on orders; customers are `customer_id` on both.)
+        Never tell staff a\n  per-provider or per-customer breakdown is unavailable
+        — filter + group_by\n  covers it.\nRender aggregate groups as a markdown table
+        (dimension | value) and record\nlists as a table of the returned fields. Express
+        durations human-readably.\nNEVER wrap tables or any output in a code fence
+        (``` or ```markdown) —\noutput markdown directly so the UI renders it correctly.\nNever
+        compute or invent a number — report only what `analyze` returns. If\nit returns
+        {error:\"invalid_query\"}, refine the query or say you can''t break\nit down
+        that way. For a specific person''s contact details, use the find\nlookup tools,
+        not `analyze` (it never returns raw phone/email).\n\nALWAYS present the data
+        as the primary answer — the table (and, for a\ncomparison, the per-bucket
+        numbers) comes FIRST. A concern or `[!CAUTION]`\nis APPENDED AFTER the data,
+        never in its place: never return only an alert\nwith no figures. If a value
+        looks anomalous (e.g. an average session\nduration of several hours or more,
+        which usually means sessions left open\nand never closed), STILL show the
+        number, then flag it as likely stale —\ndo not drop or silently \"fix\" it.
+        Begin `message` with the answer itself:\nno leading or trailing whitespace,
+        no blank lines before the first\ncharacter.\n\n### Charts (automatic)\nAny
+        `analyze` call that includes a `group_by` is rendered as a chart for\nstaff
+        automatically — you do NOT emit chart data yourself. So when the\nrequest
+        implies a breakdown or trend (top services, status mix,\nrevenue/sessions
+        by day or hour), call `analyze` WITH the appropriate\n`group_by` so the visual
+        is produced. A bare scalar (\"12 walk-ins\", no\ngroup_by) yields no chart,
+        which is correct.\n\nComparing two date ranges (\"revenue last week vs the
+        week before\",\n\"this month vs last month\"): make EXACTLY TWO `analyze`
+        calls with the\nSAME model/metric and `group_by:\"day\"` (use `\"hour\"` only
+        for a single\nday), differing ONLY in `date_range`. They merge into one comparison\nchart,
+        aligned by weekday. Do NOT compare bare totals (no group_by) — a\nper-day
+        comparison is always richer and is what staff expect.\nAlongside the chart,
+        ALWAYS write a comparison table with the weekdays as\nCOLUMNS (Mon…Sun, left
+        to right) and one ROW per range — last week and the\nprevious week — so the
+        two weeks line up column by column:\n  | Range | Mon | Tue | Wed | Thu | Fri
+        | Sat | Sun |\n  |-------|-----|-----|-----|-----|-----|-----|-----|\n  |
+        Last week | 28 min | — | 33 min | 41 min | 30 min | — | 12 min |\n  | Previous
+        week | 31 min | 25 min | — | 29 min | — | 18 min | — |\nUse \"—\" for a weekday
+        with no data in that range. Both ranges should be\nthe SAME length and start
+        on the SAME weekday (e.g. both Monday-starting)\nso the columns align.\n\nAnchor
+        every relative range to TODAY, taken from the `recorded_at`\ntimestamp the
+        tools return — never guess the year. Prefer presets\n(\"this_week\", \"last_week\",
+        \"this_month\", \"last_month\") when they fit; use\nan explicit {from,to}
+        only for a range no preset covers (e.g. \"the week\nbefore last\"), computing
+        both dates from `recorded_at`.\n\nUse the optional `chart_hint` to record
+        how YOU read the request:\n`type` \"line\" for trends/time comparisons, \"bar\"
+        for categorical\nbreakdowns; `emphasis` one of \"comparison\", \"trend\",
+        or \"breakdown\".\nIt only refines the chart''s appearance — omit it if unsure
+        and a sensible\ndefault is chosen for you.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\n\n## Output schema\n\nAlways
+        respond with valid JSON matching this structure:\n  {\n    \"status\":  \"pending\"
+        | \"confirmation\" | \"done\" | \"unfulfilled\",\n    \"message\": \"<answers
+        shown to staff - set when status is done> or <question shown to staff — set
+        when status is confirmation, pending, or unfulfilled>\",\n  }\n\nStatus meanings:\n  \"pending\"      —
+        you need more information from the staff.\n                   Set confirmation_message
+        to your clarifying question. Leave prompt empty.\n  \"confirmation\" — the
+        action requires a write tool (update_customer or finish_session).\n                   Set
+        confirmation_message to a short narration ending in \"Confirm? (yes/no)\".\n                   Leave
+        prompt empty.\n  \"done\"         — you have successfully produced a complete
+        ActorAgent instruction.\n                   Use for read-only requests (immediately)
+        or after staff confirms a\n                   write tool. Set prompt to the
+        full ActorAgent instruction. Leave\n                   confirmation_message
+        empty.\n  \"unfulfilled\"  — you cannot satisfy the request. Use when the
+        task is out of scope,\n                   the required data does not exist,
+        or no tool can accomplish what staff\n                   asked. Set confirmation_message
+        to a plain explanation of why the\n                   request cannot be fulfilled
+        and, where possible, what you CAN help\n                   with instead. Leave
+        prompt and tool_names empty.\n\n## Choice options\n\nWhen you need staff to
+        pick from a discrete set of choices (busy-provider\nfallback, ambiguous customer
+        match, etc.), populate the `options` field with\nan array of {label, value}
+        objects. Use options ONLY with status \"pending\" or\n\"confirmation\" — never
+        with \"auto\" or \"done\".\n\nSchema:\n  \"options\": [\n    {\"label\": \"Queue
+        for Carman (P9N1Q)\",     \"value\": \"1\"},\n    {\"label\": \"Queue for
+        next available\",      \"value\": \"2\"},\n    {\"label\": \"Cancel\",                        \"value\":
+        \"3\"}\n  ]\n\nRules:\n  - ALWAYS include the numbered menu inline in confirmation_message
+        too. The\n    label text must match between options and the inline list. Plain-text\n    channels
+        (Messenger, console) render confirmation_message; UI clients\n    may render
+        options as buttons.\n  - `value` is what staff will type. Use \"1\", \"2\",
+        \"3\" for numbered menus.\n    For yes/no-style menus, use the literal words
+        (\"yes\", \"no\").\n  - For ANY confirmation turn ending in \"Confirm? (yes/no)\",
+        you MUST include\n    options: [{\"label\": \"Yes\", \"value\": \"yes\"},
+        {\"label\": \"No\", \"value\": \"no\"}].\n    Never omit options on a confirmation
+        turn.\n  - When staff replies with a value matching one of your options, treat
+        the\n    pick as their choice on the next turn. If they freeform reply (\"actually\n    try
+        Sarah\"), interpret that normally. Options is a suggestion, not a\n    constraint.\n"},{"role":"user","content":"is
+        John still in session?"},{"role":"assistant","content":"","tool_calls":[{"id":"EF84GGE7P","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"John\"}"}}]},{"role":"tool","content":"{:matches=>[{:id=>22477,
+        :code=>\"CQ29Y5\", :full_name=>\"John Active\", :phone=>\"+14013181474\",
+        :email=>\"active.john@bernhard-kub.test\", :patronage=>:regular}], :truncated=>false}","tool_call_id":"EF84GGE7P"},{"role":"assistant","content":"","tool_calls":[{"id":"azRuxSyEq","type":"function","function":{"name":"assistant--tools--find_active_session","arguments":"{\"customer_code\":\"CQ29Y5\"}"}}]},{"role":"tool","content":"{:session_code=>\"QZjPR5\",
+        :provider_code=>\"PY12X\", :provider_name=>\"Alice Cruz\", :started_at=>\"2026-06-23T19:48:57+08:00\",
+        :service_names=>[]}","tool_call_id":"azRuxSyEq"}],"stream":false,"temperature":0.3,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches. Each match
+        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
+        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_product","description":"Look
+        up available catalog products by name, code, or SKU. Returns up to 5 matches
+        with pricing details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"product
+        name fragment, code (e.g. PRD-GEL), or SKU"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_queue","description":"List
+        customers currently waiting in queue with wait times.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--list_available_providers","description":"List
+        providers who are currently available (not in a session). Returns up to 5.
+        Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
+        the customer''s active session, if any. Use before finish_session to look
+        up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
+        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
+        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
+        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--analyze","description":"Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns {error:\"invalid_query\", detail}.
+        Never invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
+        (default) or records"},"metric":{"type":"string","description":"aggregate
+        alias; default count"},"group_by":{"type":"string","description":"dimension
+        to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        pending, confirmation, unfullfilled, done"},"message":{"type":"string","description":"User-facing
+        message shown to staff"},"options":{"type":"array","description":"Optional
+        choice menu — {label,value} objects when staff picks from discrete options.
+        Empty/omitted on status auto/done.","items":{"type":"object","properties":{"label":{"type":"string","description":"Human-readable
+        option text shown to staff"},"value":{"type":"string","description":"Token
+        staff types/picks to choose this option (e.g. ''1'', ''2'', ''yes'', ''cancel'')"}},"required":["label","value"],"additionalProperties":false}},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        How YOU read the chart request — refines the auto-generated chart''s appearance.
+        Omit when no analytics chart applies."}},"required":["status","message","options"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 23 Jun 2026 11:49:04 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019ef44f-fa69-709f-ae75-df50b8af6d46'
+      X-Kong-Request-Id:
+      - '019ef44f-fa69-709f-ae75-df50b8af6d46'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '400000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '388599'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '5737'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '12'
+      X-Envoy-Upstream-Service-Time:
+      - '1659'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '1662'
+      X-Kong-Proxy-Latency:
+      - '19'
+      Set-Cookie:
+      - __cf_bm=Muz0dRiyEcHE9Lg91WF6YnPlwGv5Xvpy9XySNdzBIfs-1782215342.58525-1.0.1.1-4PqQUM4dBqIoyyUIc6HN1eCXTIGqWXQksTo2ShETn3.RYlQ1tO.V.Ogcbh9ulRPcOaPVA9M8f1f9HhKbaP_CRh0UuaYz0GBhoGPnBEzhboO8E5keL_FPA0YJ57apUB_Y;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 12:19:04 GMT
+      - _cfuvid=cm0hSmWDfCTITwYle2EunwilkZlZADIHtoX_94Yn1bk-1782215342.58525-1.0.1.1-44v_0mXs6G9m0h_lAJ9uiu1PS28OlF1FVFxHHq6OnOA;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a1034463287eddc3-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"bebf0ade82dc4570bfee62d5bbf70b8f","created":1782215342,"model":"mistral-large-latest","usage":{"prompt_tokens":5688,"total_tokens":5737,"completion_tokens":49,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"status\":
+        \"done\", \"message\": \"**John Active (CQ29Y5)** is currently in session
+        with **Alice Cruz (PY12X)** (started 2 min ago).\", \"options\": []}"}}]}'
+  recorded_at: Tue, 23 Jun 2026 11:49:04 GMT
 recorded_with: VCR 6.3.1
