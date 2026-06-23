@@ -20,12 +20,16 @@ def reset_chat
   @chat = Assistant::Chat.status_open.find_or_create_by!(account: Account.first)
 end
 
+def reload_chat
+  @chat = Assistant::Chat.status_open.find_or_create_by!(account: @account)
+end
+
 # NOTE: v2 router/send_message helpers removed in Task 2 of the v3 plan.
 # v3 will reintroduce a console entry point once the OrchestratorAgent lands.
 
-def all_messages_and_tool_calls
-  chat.reload
-  chat.all_messages_and_tool_calls
+def all_messages_and_tool_calls(from_last_user_message: true)
+  reload_chat
+  chat.all_messages_and_tool_calls(from_last_user_message:)
 end
 
 def ask(message)

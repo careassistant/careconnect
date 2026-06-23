@@ -108,6 +108,14 @@ RSpec.describe Assistant::Analytics::Query do
       expect(row.values.join).not_to include("alice@example.com")
     end
 
+    it "orders records by the model's date column, most recent first" do
+      create(:customer_record, name: "Older").update_columns(created_at: 3.days.ago)
+      create(:customer_record, name: "Newer").update_columns(created_at: 1.hour.ago)
+      result = described_class.call(spec_for(model: "customers", mode: "records", date_range: "last_7_days"))
+      names  = result[:records].map { |r| r[:full_name] }
+      expect(names.index("Newer")).to be < names.index("Older")
+    end
+
     it "caps records at RECORD_CAP and flags truncation", skip: "unnecessary test" do
       create_list(:commerce_order, 26)
       result = described_class.call(spec_for(model: "orders", mode: "records"))

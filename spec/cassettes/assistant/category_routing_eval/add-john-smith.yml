@@ -1,0 +1,142 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user''s request into ONE category:\n\n- customer_ops:  Create or update
+        customers.\n                 Examples: \"add John\", \"update Alice''s phone\"\n-
+        session_ops:   Walk-in sessions, queue, providers, services, finishing,\n                 adding
+        items/products to in-progress orders.\n                 Examples: \"walk-in
+        John with Alice\", \"finish S-ABC\",\n                           \"queue Carl\",
+        \"add hair gel x2 to order O-ABC\"\n- analytics:     Operational status, summaries,
+        stats, and any data\n                 question over a time range, ranking/breakdown,
+        or specific\n                 records. Read-only — never writes. This INCLUDES
+        measuring\n                 or charting sessions (count, average duration,
+        per-provider\n                 or per-day breakdowns), any \"chart/graph X\"
+        request, and\n                 counting/listing/reporting CUSTOMERS over a
+        range —\n                 including the walk-in vs regular (patronage) split.\n                 Examples:
+        \"report\", \"how''s today going\", \"summary\",\n                           \"revenue
+        this week\", \"top services by revenue\",\n                           \"busiest
+        provider last month\",\n                           \"list Alice''s sessions\",
+        \"show unpaid invoices\",\n                           \"chart Bob''s average
+        session duration this week\",\n                           \"sessions per day
+        this week\",\n                           \"report customers last week, walk-in
+        vs regular\",\n                           \"list new customers this week\"\n                 Disambiguation
+        vs session_ops: MEASURING or CHARTING\n                 sessions is analytics;
+        ACTING on a session (start, finish,\n                 queue, add item) is
+        session_ops.\n                   \"chart Bob''s session duration this week\"
+        -> analytics\n                   \"finish Bob''s session\" -> session_ops\n                 Disambiguation
+        vs meta/customer_ops: REPORTING customers —\n                 counts, sign-ups
+        over a range, or the walk-in-vs-regular\n                 split — is analytics;
+        EXPLAINING what walk-in/regular MEANS\n                 is meta; CREATING
+        or UPDATING a customer is customer_ops.\n                   \"report walk-in
+        vs regular customers last week\" -> analytics\n                   \"what does
+        walk-in vs regular mean?\" -> meta\n                   \"add a new customer\"
+        -> customer_ops\n- lookup:        Read-only questions about the CURRENT STATE
+        of ONE\n                 specific entity — a customer, provider, service,
+        product,\n                 session, or the queue. No aggregation, no writes.\n                 Examples:
+        \"find Bob\", \"look up customer John\",\n                           \"is
+        Alice free?\", \"what''s Bob''s phone?\",\n                           \"who''s
+        in the queue?\", \"who''s waiting?\"\n- attendance_ops: Mark a provider''s
+        attendance for a day — late/tardy, or\n                  unavailable (absent
+        / sick / emergency leave).\n                  Examples: \"mark Jane late today\",
+        \"Pedro came in late\",\n                            \"mark Jane absent today\",
+        \"Pedro is sick\",\n                            \"Maria on emergency leave\"\n-
+        multi:         Spans two or more of customer_ops, session_ops, lookup,\n                 or
+        analytics.\n                 Examples: \"add John and queue him\",\n                           \"create
+        Bob and give me today''s stats\"\n- meta:          Questions that ask you
+        to EXPLAIN the platform or how to\n                 use it, rather than to
+        perform an action. Covers\n                 capabilities/help, domain concepts
+        (customer types,\n                 patronage, queue, sessions, orders, codes),
+        how-to\n                 guidance, and business rules / policy.\n                 Examples:
+        \"what can you do?\", \"help\",\n                           \"what are the
+        types of customer?\",\n                           \"what does patronage mean?\",
+        \"walk-in vs regular?\",\n                           \"how do I start a session?\",\n                           \"how
+        do I mark a provider late?\",\n                           \"when is a concern
+        raised?\"\n                 Disambiguation: a request that SEEKS AN EXPLANATION
+        (no\n                 specific entity to act on) is meta; a request to DO\n                 something
+        is an ops category.\n                   \"how do I start a session?\" -> meta\n                   \"start
+        a session for John with Alice\" -> session_ops\n                   \"what
+        are the types of customer?\" -> meta\n                   \"find customer Bob\"
+        -> lookup\n                   \"update Bob''s phone\" -> customer_ops\n- out_of_scope:  Delete,
+        payment capture, export, refund, anything else.\n\nReturn ONLY the category
+        via structured output.\n"},{"role":"user","content":"add John Smith"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","analytics","lookup","attendance_ops","multi","meta","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 23 Jun 2026 12:54:35 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019ef48b-fb18-781a-963a-1759bcf611a6'
+      X-Kong-Request-Id:
+      - '019ef48b-fb18-781a-963a-1759bcf611a6'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '95325'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '925'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '94'
+      X-Envoy-Upstream-Service-Time:
+      - '315'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '315'
+      X-Kong-Proxy-Latency:
+      - '13'
+      Set-Cookie:
+      - __cf_bm=XgIM_5zshAVROiJOaxmM6gAlC062LulJ5KBHZa1oX5E-1782219274.9186022-1.0.1.1-YnFnSCxcEyAjSSKhsxkuMj8hWedfKxJBZcEfwBKJEHWj3xAqBvgnHeSF44EUCflRtQQO0KcqJoPZ7fqw_fgPqUF3CAG9QzV637WoKwedwHNAgfrloJ_dsE56Eu4W_lcW;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 13:24:35 GMT
+      - _cfuvid=MLHfsYPIylNCa2iJq_FkTup.o7tkIeG5s_i5tJANUvM-1782219274.9186022-1.0.1.1-7PEMkbdDqZ0UEA9AKtMpzv7Jcnw8l20wO41nI4g4Qn0;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a103a4643b421a5b-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"a911aea37c9b44c8a47bfb6830488671","created":1782219275,"model":"mistral-small-latest","usage":{"prompt_tokens":917,"total_tokens":925,"completion_tokens":8,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+        \"customer_ops\"}"}}]}'
+  recorded_at: Tue, 23 Jun 2026 12:54:35 GMT
+recorded_with: VCR 6.3.1

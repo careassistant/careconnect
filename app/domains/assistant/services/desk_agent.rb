@@ -128,6 +128,16 @@ module Assistant
         - Records: "list Alice's sessions" → first find her code with a lookup
           tool, then analyze(model:"sessions", mode:"records",
           filters:[{col:"customer_id",op:"eq",value:<id>}]).
+        - Customers in a date range: "list new customers this week", "customers
+          who first walked in last month" →
+          analyze(model:"customers", mode:"records", date_range:"this_week").
+          A customer's date is `created_at` — when they were first added (their
+          first walk-in), NOT a self-service signup. Records come back newest-
+          first; the projection is code, full_name, patronage, and that first-
+          added date — never raw email/phone. Use a preset or an explicit
+          {from,to} for the range. To COUNT instead of list, use metric:"count"
+          (optionally group_by:"day" for a per-day chart, or group_by:"patronage"
+          for the walk-in vs regular split).
         - Per-entity breakdown over time: a `filter` ALWAYS combines with a
           `group_by` — filter to ONE entity and group the rest. So a single
           provider's day-by-day trend IS supported: first get the provider's
