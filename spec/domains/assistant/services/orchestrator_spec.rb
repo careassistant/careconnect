@@ -106,9 +106,8 @@ RSpec.describe Assistant::Orchestrator do
 
     it "replies with DeskAgent::READ_FAILURE_REPLY when a desk read raises" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
-      desk = instance_double(Assistant::DeskAgent)
-      allow(Assistant::DeskAgent).to receive(:create_agent!).and_return(desk)
-      allow(desk).to receive(:messages).and_return(Assistant::Message.none)
+      desk = Assistant::DeskAgent.create_agent!(parent: chat)
+      allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk)
       allow(desk).to receive(:ask).and_raise(StandardError, "boom")
 
       described_class.new(chat: chat).call(message: "how's today going?")
@@ -185,6 +184,104 @@ RSpec.describe Assistant::Orchestrator do
       msg = chat.reload.messages.where(role: "assistant").last
       expect(msg.resolve_text).to eq("I can't list customer types, but patronage shows regular vs walk-in.")
       expect(msg.resolve_text).not_to eq(described_class::PARSE_FAILURE_REPLY)
+    end
+  end
+
+  describe "#route_dispatch — pending" do
+    let(:chat) { create(:assistant_chat) }
+    let(:orchestrator) { described_class.new(chat: chat) }
+    let(:parsed) do
+      Assistant::ParsedDispatchResponse.from_content(
+        {"status" => "pending", "confirmation_message" => "Which service do you want?"}.to_json
+      )
+    end
+
+    it "emits a :confirmation status reply with the pending message" do
+      orchestrator.send(:route_dispatch, category: :customer_ops, gate: :closed, prior_status: nil, parsed: parsed, chat_dispatch: nil)
+      payload = JSON.parse(chat.messages.where(role: "assistant").last.content)
+      expect(payload["status"]).to eq("confirmation")
+      expect(payload["message"]).to eq("Which service do you want?")
+    end
+
+    it "stores awaiting='pending' on the parent chat" do
+      orchestrator.send(:route_dispatch, category: :customer_ops, gate: :closed, prior_status: nil, parsed: parsed, chat_dispatch: nil)
+      expect(chat.reload.ai_session).to include("awaiting" => "pending", "category" => "customer_ops")
+    end
+  end
+
+  describe "#route_dispatch — confirmation" do
+    let(:chat) { create(:assistant_chat) }
+    let(:orchestrator) { described_class.new(chat: chat) }
+    let(:parsed) do
+      Assistant::ParsedDispatchResponse.from_content(
+        {"status" => "confirmation", "confirmation_message" => "Queue John Smith for haircut?", "options" => []}.to_json
+      )
+    end
+
+    it "emits a :confirmation status reply with the message" do
+      orchestrator.send(:route_dispatch, category: :customer_ops, gate: :closed, prior_status: nil, parsed: parsed, chat_dispatch: nil)
+      payload = JSON.parse(chat.messages.where(role: "assistant").last.content)
+      expect(payload["status"]).to eq("confirmation")
+      expect(payload["message"]).to eq("Queue John Smith for haircut?")
+    end
+
+    it "stores awaiting='confirmation' on the parent chat" do
+      orchestrator.send(:route_dispatch, category: :customer_ops, gate: :closed, prior_status: nil, parsed: parsed, chat_dispatch: nil)
+      expect(chat.reload.ai_session).to include("awaiting" => "confirmation", "category" => "customer_ops")
+    end
+  end
+
+  describe "#route_dispatch — unrecognised status" do
+    let(:chat) { create(:assistant_chat) }
+    let(:orchestrator) { described_class.new(chat: chat) }
+    let(:parsed) do
+      Assistant::ParsedDispatchResponse.from_content(
+        {"status" => "unknown_status", "confirmation_message" => ""}.to_json
+      )
+    end
+
+    it "falls through to PARSE_FAILURE_REPLY" do
+      orchestrator.send(:route_dispatch, category: :customer_ops, gate: :closed, prior_status: nil, parsed: parsed, chat_dispatch: nil)
+      payload = JSON.parse(chat.messages.where(role: "assistant").last.content)
+      expect(payload["status"]).to eq("failure")
+      expect(payload["message"]).to eq(described_class::PARSE_FAILURE_REPLY)
+    end
+  end
+
+  describe ".call — resolve_desk_chat idle desk replacement" do
+    let(:chat) { create(:assistant_chat) }
+
+    it "closes a desk chat whose last assistant message is over an hour old and opens a fresh one" do
+      stale_desk = Assistant::DeskAgent.create_agent!(parent: chat)
+      travel_to(2.hours.ago) { stale_desk.messages.create!(role: :assistant, content: "old answer") }
+
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+      fresh_reply = instance_double(
+        "RubyLLM::Message",
+        content: {"status" => "done", "message" => "Fresh numbers."}
+      )
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fresh_reply)
+
+      described_class.new(chat: chat).call(message: "how's today?")
+
+      expect(stale_desk.reload.status_closed?).to be true
+      expect(chat.children.status_open.where(agent: Assistant::DeskAgent.name).count).to eq(1)
+    end
+  end
+
+  describe ".call — general failure rescue" do
+    let(:chat) { create(:assistant_chat) }
+
+    it "records a :failure assistant message and marks the chat as error when the pipeline raises unexpectedly" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_raise(StandardError, "classifier down")
+      allow(Sentry).to receive(:capture_exception)
+
+      described_class.new(chat: chat).call(message: "queue someone")
+
+      payload = JSON.parse(chat.messages.where(role: "assistant").last.content)
+      expect(payload["status"]).to eq("failure")
+      expect(chat.reload.status_error?).to be true
+      expect(Sentry).to have_received(:capture_exception)
     end
   end
 end

@@ -67,7 +67,7 @@ module Assistant
         fetch_content('message').compact.last, # NOTE: prioritize value in content
         content,
         content_raw
-      ].compact.first
+      ].compact.first&.gsub("", "\n")
     end
 
     def text_present?

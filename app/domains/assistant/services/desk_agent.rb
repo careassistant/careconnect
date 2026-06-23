@@ -138,6 +138,8 @@ module Assistant
           {from,to} for the range. To COUNT instead of list, use metric:"count"
           (optionally group_by:"day" for a per-day chart, or group_by:"patronage"
           for the walk-in vs regular split).
+          When no date range is specified ("show customers", "list customers"),
+          default to date_range:"today".
         - Per-entity breakdown over time: a `filter` ALWAYS combines with a
           `group_by` — filter to ONE entity and group the rest. So a single
           provider's day-by-day trend IS supported: first get the provider's

@@ -5,10 +5,10 @@ import {
 } from "lexical";
 
 export const SIMPLE_SUGGESTIONS = [
-  { label: "list available professionals", value: "list available professionals" },
-  { label: "show customers", value: "show customers" },
   { label: "waiting customers", value: "waiting customers" },
   { label: "in-session customers", value: "in-session customers" },
+  { label: "show customers", value: "show customers" },
+  { label: "list available professionals", value: "list available professionals" },
 ];
 
 export function selectSuggestion(editor, text) {
