@@ -17,18 +17,29 @@ module Assistant
                        question over a time range, ranking/breakdown, or specific
                        records. Read-only — never writes. This INCLUDES measuring
                        or charting sessions (count, average duration, per-provider
-                       or per-day breakdowns) and any "chart/graph X" request.
+                       or per-day breakdowns), any "chart/graph X" request, and
+                       counting/listing/reporting CUSTOMERS over a range —
+                       including the walk-in vs regular (patronage) split.
                        Examples: "report", "how's today going", "summary",
                                  "revenue this week", "top services by revenue",
                                  "busiest provider last month",
                                  "list Alice's sessions", "show unpaid invoices",
                                  "chart Bob's average session duration this week",
-                                 "sessions per day this week"
+                                 "sessions per day this week",
+                                 "report customers last week, walk-in vs regular",
+                                 "list new customers this week"
                        Disambiguation vs session_ops: MEASURING or CHARTING
                        sessions is analytics; ACTING on a session (start, finish,
                        queue, add item) is session_ops.
                          "chart Bob's session duration this week" -> analytics
                          "finish Bob's session" -> session_ops
+                       Disambiguation vs meta/customer_ops: REPORTING customers —
+                       counts, sign-ups over a range, or the walk-in-vs-regular
+                       split — is analytics; EXPLAINING what walk-in/regular MEANS
+                       is meta; CREATING or UPDATING a customer is customer_ops.
+                         "report walk-in vs regular customers last week" -> analytics
+                         "what does walk-in vs regular mean?" -> meta
+                         "add a new customer" -> customer_ops
       - lookup:        Read-only questions about the CURRENT STATE of ONE
                        specific entity — a customer, provider, service, product,
                        session, or the queue. No aggregation, no writes.
@@ -74,7 +85,12 @@ module Assistant
 
     def self.classify(message)
       centroid_result = CentroidClassifier.classify(message)
-      return centroid_result if centroid_result
+      # A centroid `:multi` is a low-confidence TIE, not a real decision — and it
+      # would otherwise route straight to the write lane without ever consulting
+      # the LLM. Treat it as "uncertain" and defer to the LLM, which reasons about
+      # intent (e.g. a patronage REPORT vs the walk-in-vs-regular CONCEPT) and
+      # still returns :multi for a genuine multi-intent message.
+      return centroid_result if centroid_result && centroid_result != :multi
 
       llm_classify(message)
     end

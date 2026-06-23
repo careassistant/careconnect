@@ -21,7 +21,6 @@ RSpec.describe Assistant::CategoryClassifier do
         "walk-in John with Alice" => :session_ops,
         "queue Carl" => :session_ops,
         "how's today going" => :analytics,
-        "add John and queue him" => :multi,
         "what can you do?" => :meta,
         "delete everything" => :out_of_scope
       }.each do |message, category|
@@ -30,6 +29,30 @@ RSpec.describe Assistant::CategoryClassifier do
           expect(RubyLLM).not_to receive(:chat)
           expect(described_class.classify(message)).to eq(category)
         end
+      end
+    end
+
+    context "when CentroidClassifier returns :multi (a low-confidence tie)" do
+      # A centroid tie is "uncertain", not a decision — and routing it straight
+      # to the write lane is the bug we fixed. It must defer to the LLM, which
+      # reasons about intent and still confirms a genuine multi as :multi.
+      it "defers to the LLM rather than treating the tie as a final category" do
+        allow(Assistant::CentroidClassifier).to receive(:classify).with("add John and queue him").and_return(:multi)
+        allow(RubyLLM).to receive(:chat).and_return(
+          double(with_instructions: double(with_schema: double(ask: double(content: {"category" => "multi"}))))
+        )
+
+        expect(described_class.classify("add John and queue him")).to eq(:multi)
+        expect(RubyLLM).to have_received(:chat)
+      end
+
+      it "lets the LLM resolve an ambiguous read-lane tie to a single category" do
+        allow(Assistant::CentroidClassifier).to receive(:classify).and_return(:multi)
+        allow(RubyLLM).to receive(:chat).and_return(
+          double(with_instructions: double(with_schema: double(ask: double(content: {"category" => "analytics"}))))
+        )
+
+        expect(described_class.classify("report customers last week, compare walkin vs regular")).to eq(:analytics)
       end
     end
 
