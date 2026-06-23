@@ -14,10 +14,11 @@ module Assistant
     chat_model Chat
     temperature 0.3
 
-    # model "mistral-small-latest", provider: :mistral, assume_model_exists: true
-    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
+    # model "mistral-medium-latest", provider: :mistral, assume_model_exists: true
+    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
+    # model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
     # model "deepseek-v4-flash", provider: :deepseek, assume_model_exists: true
-    params response_format: {type: "json_object"}
+    # params response_format: {type: "json_object"}
 
     schema do
       string :status, description: "status: pending, confirmation, unfullfilled, done"

@@ -85,9 +85,9 @@ RSpec.describe Assistant::Orchestrator do
   end
 
   describe ".call — read lane desk chat lifecycle" do
-    def stub_desk(message_text)
+    def stub_desk(message_text, status: "done")
       desk  = Assistant::DeskAgent.create_agent!(parent: chat)
-      reply = instance_double("RubyLLM::Message", content: {"status" => "done", "message" => message_text})
+      reply = instance_double("RubyLLM::Message", content: {"status" => status, "message" => message_text})
       allow(desk).to receive(:ask).and_return(reply)
       allow_any_instance_of(described_class).to receive(:resolve_desk_chat).and_return(desk)
       desk
@@ -95,12 +95,30 @@ RSpec.describe Assistant::Orchestrator do
 
     before { allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics) }
 
-    it "closes the desk child chat after a terminal (non-followup) read" do
+    it "closes the desk child chat when the read is unfulfilled" do
+      desk = stub_desk("I can't break it down that way.", status: "unfulfilled")
+
+      described_class.new(chat: chat).call(message: "chart something impossible")
+
+      expect(desk.reload.status_closed?).to be true
+    end
+
+    it "clears any session state when the read is unfulfilled" do
+      chat.update!(ai_session: {"category" => "analytics", "awaiting" => "followup"})
+      allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+      stub_desk("I can't break it down that way.", status: "unfulfilled")
+
+      described_class.new(chat: chat).call(message: "chart something impossible")
+
+      expect(chat.reload.ai_session).to eq({})
+    end
+
+    it "leaves the desk child chat open after a fulfilled (done) read" do
       desk = stub_desk("Revenue this week was ₱7,800.")
 
       described_class.new(chat: chat).call(message: "revenue this week")
 
-      expect(desk.reload.status_closed?).to be true
+      expect(desk.reload.status_open?).to be true
     end
 
     it "leaves the desk child chat open when the read ends in a follow-up question" do

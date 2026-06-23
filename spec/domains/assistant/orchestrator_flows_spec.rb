@@ -428,9 +428,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_queue_customer",
         match_requests_on: %i[method uri]
       } do
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? carl : orig.call(**args)
-      end
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(carl)
 
       Assistant::Orchestrator.new(chat: chat).call(message: "queue Carl")
       open_dispatches = chat.reload.children.status_open.where(agent: "Assistant::DispatchAgent")
@@ -568,9 +566,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_queue_trusted",
         match_requests_on: %i[method uri]
       } do
-      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
-        args.any? ? maria : orig.call(**args)
-      end
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(maria)
 
       messages_before = chat.reload.messages.where(role: "assistant").count
 
