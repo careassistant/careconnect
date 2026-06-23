@@ -47,6 +47,7 @@ module Assistant
                 .includes(:chat, :tool_calls)
                 .reorder(created_at: :asc, id: :asc)
       scope = scope.where(id: start_message.id...) if start_message&.id.present?
+      scope
     end
 
     def all_tool_calls
