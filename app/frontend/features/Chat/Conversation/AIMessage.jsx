@@ -139,7 +139,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
           )}
           {...(isYesNo && isLast ? handlers : {})}
         >
-          <Markdown remarkPlugins={[remarkGfm, remarkBreaks, remarkAlert]}>{message.text}</Markdown>
+          <Markdown remarkPlugins={[remarkGfm, remarkAlert, remarkBreaks]}>{message.text}</Markdown>
           {isYesNo && isLast && (
             <div className="mt-2 flex justify-end">
               <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
