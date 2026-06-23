@@ -383,7 +383,7 @@ describe("ChatBox", () => {
 
       const autocomplete = getAutocomplete();
       expect(autocomplete).toBeInTheDocument();
-      expect(autocomplete).toHaveTextContent("list available professionals");
+      expect(autocomplete).toHaveTextContent("waiting customers");
     });
 
     it("shows ghost text completion for the first match", () => {
@@ -758,7 +758,7 @@ describe("ChatBox", () => {
 
         // First simple suggestion is "list available professionals"
         expect(getAutocomplete()).toHaveTextContent(
-          "list available professionals",
+          "waiting customers",
         );
       });
     });
