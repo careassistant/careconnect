@@ -194,9 +194,8 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
         cassette_name: "features/assistant/v3_start_queued_session",
         match_requests_on: %i[method uri]
       } do
-      allow(Customer::Record).to receive(:find_by).and_wrap_original do |orig, **args|
-        args[:code].present? ? john : orig.call(**args)
-      end
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(john)
+
       allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
         args[:code].present? ? alice : orig.call(**args)
       end

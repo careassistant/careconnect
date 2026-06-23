@@ -5,6 +5,145 @@ http_interactions:
     uri: https://api.mistral.ai/v1/chat/completions
     body:
       encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"Classify
+        the user''s request into ONE category:\n\n- customer_ops:  Create or update
+        customers.\n                 Examples: \"add John\", \"update Alice''s phone\"\n-
+        session_ops:   Walk-in sessions, queue, providers, services, finishing,\n                 adding
+        items/products to in-progress orders.\n                 Examples: \"walk-in
+        John with Alice\", \"finish S-ABC\",\n                           \"queue Carl\",
+        \"add hair gel x2 to order O-ABC\"\n- analytics:     Operational status, summaries,
+        stats, and any data\n                 question over a time range, ranking/breakdown,
+        or specific\n                 records. Read-only — never writes. This INCLUDES
+        measuring\n                 or charting sessions (count, average duration,
+        per-provider\n                 or per-day breakdowns), any \"chart/graph X\"
+        request, and\n                 counting/listing/reporting CUSTOMERS over a
+        range —\n                 including the walk-in vs regular (patronage) split.\n                 Examples:
+        \"report\", \"how''s today going\", \"summary\",\n                           \"revenue
+        this week\", \"top services by revenue\",\n                           \"busiest
+        provider last month\",\n                           \"list Alice''s sessions\",
+        \"show unpaid invoices\",\n                           \"chart Bob''s average
+        session duration this week\",\n                           \"sessions per day
+        this week\",\n                           \"report customers last week, walk-in
+        vs regular\",\n                           \"list new customers this week\"\n                 Disambiguation
+        vs session_ops: MEASURING or CHARTING\n                 sessions is analytics;
+        ACTING on a session (start, finish,\n                 queue, add item) is
+        session_ops.\n                   \"chart Bob''s session duration this week\"
+        -> analytics\n                   \"finish Bob''s session\" -> session_ops\n                 Disambiguation
+        vs meta/customer_ops: REPORTING customers —\n                 counts, sign-ups
+        over a range, or the walk-in-vs-regular\n                 split — is analytics;
+        EXPLAINING what walk-in/regular MEANS\n                 is meta; CREATING
+        or UPDATING a customer is customer_ops.\n                   \"report walk-in
+        vs regular customers last week\" -> analytics\n                   \"what does
+        walk-in vs regular mean?\" -> meta\n                   \"add a new customer\"
+        -> customer_ops\n- lookup:        Read-only questions about the CURRENT STATE
+        of ONE\n                 specific entity — a customer, provider, service,
+        product,\n                 session, or the queue. No aggregation, no writes.\n                 Examples:
+        \"find Bob\", \"look up customer John\",\n                           \"is
+        Alice free?\", \"what''s Bob''s phone?\",\n                           \"who''s
+        in the queue?\", \"who''s waiting?\"\n- attendance_ops: Mark a provider''s
+        attendance for a day — late/tardy, or\n                  unavailable (absent
+        / sick / emergency leave).\n                  Examples: \"mark Jane late today\",
+        \"Pedro came in late\",\n                            \"mark Jane absent today\",
+        \"Pedro is sick\",\n                            \"Maria on emergency leave\"\n-
+        multi:         Spans two or more of customer_ops, session_ops, lookup,\n                 or
+        analytics.\n                 Examples: \"add John and queue him\",\n                           \"create
+        Bob and give me today''s stats\"\n- meta:          Questions that ask you
+        to EXPLAIN the platform or how to\n                 use it, rather than to
+        perform an action. Covers\n                 capabilities/help, domain concepts
+        (customer types,\n                 patronage, queue, sessions, orders, codes),
+        how-to\n                 guidance, and business rules / policy.\n                 Examples:
+        \"what can you do?\", \"help\",\n                           \"what are the
+        types of customer?\",\n                           \"what does patronage mean?\",
+        \"walk-in vs regular?\",\n                           \"how do I start a session?\",\n                           \"how
+        do I mark a provider late?\",\n                           \"when is a concern
+        raised?\"\n                 Disambiguation: a request that SEEKS AN EXPLANATION
+        (no\n                 specific entity to act on) is meta; a request to DO\n                 something
+        is an ops category.\n                   \"how do I start a session?\" -> meta\n                   \"start
+        a session for John with Alice\" -> session_ops\n                   \"what
+        are the types of customer?\" -> meta\n                   \"find customer Bob\"
+        -> lookup\n                   \"update Bob''s phone\" -> customer_ops\n- out_of_scope:  Delete,
+        payment capture, export, refund, anything else.\n\nReturn ONLY the category
+        via structured output.\n"},{"role":"user","content":"queue Carl"}],"stream":false,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__CategoryClassifier__Schema","schema":{"type":"object","properties":{"category":{"type":"string","enum":["customer_ops","session_ops","analytics","lookup","attendance_ops","multi","meta","out_of_scope"]}},"required":["category"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 23 Jun 2026 13:05:55 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019ef496-5acc-7c78-8b43-f2daf08bab13'
+      X-Kong-Request-Id:
+      - '019ef496-5acc-7c78-8b43-f2daf08bab13'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '90070'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '924'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '90'
+      X-Envoy-Upstream-Service-Time:
+      - '326'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '326'
+      X-Kong-Proxy-Latency:
+      - '13'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=_c8XBZs3xWLXT0iMOOlRrQhGSvDDWlHh0oktqSkQaxw-1782219954.7781835-1.0.1.1-NCMqNEAMjuLsh4Ia9CZuDOIygrdMAwqpPCPvY.INbcZNf03iTTjFPmy7tQCpN5mWYcuPLiO6RLT7.juBe7Yv0yFGOWQP7P4ihyXxXW1M9INyvk5.WxQS6QxzZp5o.Ye.;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
+        Jun 2026 13:35:55 GMT
+      - _cfuvid=y1xgyhjhBmuoYlkeVuoVf3RrDmaEPeKZzmPLjA_euq8-1782219954.7781835-1.0.1.1-C7K2t4.5gsKzpDRAcAaW5o2Li_lmil0bVWKz6mHS7X0;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a103b4fd5b502442-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"390a22c6ad4e4ad8a87607a978f8b24b","created":1782219954,"model":"mistral-small-latest","usage":{"prompt_tokens":916,"total_tokens":924,"completion_tokens":8,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"category\":
+        \"session_ops\"}"}}]}'
+  recorded_at: Tue, 23 Jun 2026 13:05:55 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"You
         are the DispatchAgent for Care Connect — a salon/barbershop/spa staff assistant.\nYour
         only job is to gather requirements, confirm write actions with the user, and
@@ -543,10 +682,7 @@ http_interactions:
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
         the customer''s active session, if any. Use before finish_session to look
         up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
-        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
-        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
-        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
         pending, confirmation, auto, unfullfilled, done"},"prompt":{"type":"string","description":"LLM
         Prompt for ActorAgent"},"confirmation_message":{"type":"string","description":"User-facing
         message shown to staff"},"tool_names":{"type":"array","description":"Tool
@@ -576,7 +712,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 23 Jun 2026 11:53:08 GMT
+      - Tue, 23 Jun 2026 13:05:57 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -584,36 +720,36 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019ef453-b6dd-7650-81cd-d3d706d5584c'
+      - '019ef496-5dc5-71c7-bd62-9e98567ad485'
       X-Kong-Request-Id:
-      - '019ef453-b6dd-7650-81cd-d3d706d5584c'
+      - '019ef496-5dc5-71c7-bd62-9e98567ad485'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '388696'
+      - '343022'
       X-Ratelimit-Tokens-Query-Cost:
-      - '11304'
+      - '11091'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
-      - '14'
+      - '8'
       X-Envoy-Upstream-Service-Time:
-      - '1192'
+      - '1425'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1199'
+      - '1430'
       X-Kong-Proxy-Latency:
-      - '13'
+      - '16'
       Set-Cookie:
-      - __cf_bm=fzzCt_50_I2jYGoMhk6IYiu1hFstTtlcjOVX4oPNFzs-1782215587.37434-1.0.1.1-Y98.iD2DfnQlXLiEzOPn8jix.nedaeAEa3V5ey24iuG.9hl9T1uF.JzT1S0OsWu5j21l7rQacyhOpmMXnR1LcPxa1ulJaEeDEWE8jVxkEFC0Z3Rv3obtHFi6jq82jl71;
+      - __cf_bm=SnYLrd6H.93f9epgiaEKfi0mSclQU9jqeomseE0OHac-1782219955.4784365-1.0.1.1-pNaiQoPyKcRnD5Y2J3llVcAbfmPMvWHlUYxObfSw4hPPU7WRgpUUOHvujtyHJ4jfE._yErf1RE5RQBhCxWxl7ceobkuZOBdOe3Zn_g79ajdc5VHMFRRCwveF9qomNRaB;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
-        Jun 2026 12:23:08 GMT
-      - _cfuvid=VVYWAYlH.liSV1b4KWOeTqmA04r8MpVd8ZLUjaQYExE-1782215587.37434-1.0.1.1-3GcyNntVoieEE46Nc.zIC7KllomZ8.UVhJ3uJjaoW6s;
+        Jun 2026 13:35:57 GMT
+      - _cfuvid=vOKdIHhpG546ddhm84SSCyD_H_RxjXzzhlFyf6FwyhM-1782219955.4784365-1.0.1.1-y8wp4Zie1d.UWXC_Ds9FMr7tUoBaUtO.1X26JkkTdUc;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -622,14 +758,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a1034a5d1d881fcd-HKG
+      - a103b501bc88dd4d-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"3e38468dfdef4bc988394b6a57c9ac0a","created":1782215587,"model":"mistral-large-latest","usage":{"prompt_tokens":11288,"total_tokens":11304,"completion_tokens":16,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"FgHP1vBxd","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
+      string: '{"id":"e1dbef4e218f4e18b0730e6cf8457d8b","created":1782219955,"model":"mistral-large-latest","usage":{"prompt_tokens":11075,"total_tokens":11091,"completion_tokens":16,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"jNPTkoQ5c","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":
         \"Carl\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 23 Jun 2026 11:53:08 GMT
+  recorded_at: Tue, 23 Jun 2026 13:05:57 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1156,9 +1292,9 @@ http_interactions:
         \"No\", \"value\": \"no\"}]\n}\nTurn 2 (staff replied \"yes\"):\n{\n  \"status\":
         \"done\",\n  \"confirmation_message\": \"\",\n  \"tool_names\": [\"finish_session\"],\n  \"prompt\":
         \"Staff confirmed. Call finish_session(session_code=\\\"Q8PZ8\\\"). Do not
-        ask for confirmation again.\"\n}\n"},{"role":"user","content":"queue Carl"},{"role":"assistant","content":"","tool_calls":[{"id":"FgHP1vBxd","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"Carl\"}"}}]},{"role":"tool","content":"{:matches=>[{:id=>22726,
-        :code=>\"CKW47K\", :full_name=>\"Carl Lifecycle\", :phone=>\"+18597188419\",
-        :email=>\"carl_lifecycle@macejkovic.example\", :patronage=>:regular}], :truncated=>false}","tool_call_id":"FgHP1vBxd"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
+        ask for confirmation again.\"\n}\n"},{"role":"user","content":"queue Carl"},{"role":"assistant","content":"","tool_calls":[{"id":"jNPTkoQ5c","type":"function","function":{"name":"assistant--tools--find_customer","arguments":"{\"query\":\"Carl\"}"}}]},{"role":"tool","content":"{:matches=>[{:id=>24179,
+        :code=>\"C147EG\", :full_name=>\"Carl Lifecycle\", :phone=>\"+17132149096\",
+        :email=>\"lifecycle.carl@weber.test\", :patronage=>:regular}], :truncated=>false}","tool_call_id":"jNPTkoQ5c"}],"stream":false,"temperature":0.0,"tools":[{"type":"function","function":{"name":"assistant--tools--find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -1175,10 +1311,7 @@ http_interactions:
         Use when no provider is named in a walk-in request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--find_active_session","description":"Return
         the customer''s active session, if any. Use before finish_session to look
         up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_walk_ins_today","description":"Count
-        walk-in sessions started today. Returns total + hourly breakdown.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--count_new_customers_today","description":"Count
-        customers created today vs 7-day rolling average. Helps spot trends.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"assistant--tools--orders_summary_today","description":"Today''s
-        order count, completion rate, and revenue.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"Schema","schema":{"type":"object","properties":{"status":{"type":"string","description":"status:
         pending, confirmation, auto, unfullfilled, done"},"prompt":{"type":"string","description":"LLM
         Prompt for ActorAgent"},"confirmation_message":{"type":"string","description":"User-facing
         message shown to staff"},"tool_names":{"type":"array","description":"Tool
@@ -1208,7 +1341,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 23 Jun 2026 11:53:12 GMT
+      - Tue, 23 Jun 2026 13:06:00 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1216,36 +1349,36 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019ef453-bd9a-7b9c-af02-55998dfab3fd'
+      - '019ef496-64bb-7758-8ed8-037f73fbd3d5'
       X-Kong-Request-Id:
-      - '019ef453-bd9a-7b9c-af02-55998dfab3fd'
+      - '019ef496-64bb-7758-8ed8-037f73fbd3d5'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '377217'
+      - '331755'
       X-Ratelimit-Tokens-Query-Cost:
-      - '11479'
+      - '11267'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
-      - '13'
+      - '7'
       X-Envoy-Upstream-Service-Time:
-      - '3154'
+      - '2905'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '3177'
+      - '2935'
       X-Kong-Proxy-Latency:
-      - '19'
+      - '12'
       Set-Cookie:
-      - __cf_bm=LC.F6WpiZUbU4Kyc2t8snDJ9HRMrlY5uyvN16KzW9kA-1782215589.1375682-1.0.1.1-y59F_2Mbriy6USIPOZBtq6w_4.UwqRe7WRDz3iQ0tcr1jMGs3ciI.Vn0wdPEJ3ZtotsRBNCZ4YsNNmRzce3Mxq8Z5ltx1fAxcVjVQP5lQOKd95VB7rJORIUws_Zn2pZk;
+      - __cf_bm=YWWw1ZjS8IsR1s9grK3NKiG2YbfyLVL119k11PqSiws-1782219957.3253124-1.0.1.1-dbc1h21gaqKBNFS5wazdel_fhA9hKlwFZCbZLyrVm4SHyMZCnx8U4CQAI9InsLq3SFYyjti5Qllk9Q70UmGFjYmEOIpWBV5HeypAnRRqfPYcgVnuyeL5ZDVI7o8MDwoH;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
-        Jun 2026 12:23:12 GMT
-      - _cfuvid=Ajvr_CE5WrujkHwNwO_bDku1cgj3dUxaQ.j3YETh.Rg-1782215589.1375682-1.0.1.1-AYCjDuFXA6ocAOpFqTxCXluTyE4_etFl79FCNrvpe.g;
+        Jun 2026 13:36:00 GMT
+      - _cfuvid=ziRCykEle48zAu0qjALpjrqve4hqIlHYyTLEFDevxxs-1782219957.3253124-1.0.1.1-lKeuRZWR0zauWbVYawa7KPfWpjdbsUcIGqJ_k_nw02o;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -1254,14 +1387,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a1034a681dab1fcd-HKG
+      - a103b50d4b5add4d-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6ImFhMjNjNjFjNGUxMDRhNmZiY2QzMTcxNmFiZDk3NmUxIiwiY3JlYXRlZCI6MTc4MjIxNTU4OSwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjExMzg3LCJ0b3RhbF90b2tlbnMiOjExNDc5LCJjb21wbGV0aW9uX3Rva2VucyI6OTIsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjowfX0sIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNob2ljZXMiOlt7ImluZGV4IjowLCJmaW5pc2hfcmVhc29uIjoic3RvcCIsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsInRvb2xfY2FsbHMiOm51bGwsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwiYXV0b1wiLFxuICBcInByb21wdFwiOiBcIlF1ZXVlIGN1c3RvbWVyIENhcmwgKENLVzQ3SykgZm9yIHRoZSBuZXh0IGF2YWlsYWJsZSBwcm92aWRlci4gQ2FsbCBxdWV1ZV9jdXN0b21lcihjdXN0b21lcl9jb2RlPVxcXCJDS1c0N0tcXFwiKS4gTm8gcHJvdmlkZXIgb3Igc2VydmljZSBzcGVjaWZpZWQg4oCUIG9taXQgdGhvc2UgZmllbGRzLlwiLFxuICBcImNvbmZpcm1hdGlvbl9tZXNzYWdlXCI6IFwiUXVldWluZyBDYXJsICgqKkNLVzQ3SyoqKSBmb3IgdGhlIG5leHQgYXZhaWxhYmxlIHByb3ZpZGVyLi4uXCIsXG4gIFwidG9vbF9uYW1lc1wiOiBbXCJxdWV1ZV9jdXN0b21lclwiXSxcbiAgXCJvcHRpb25zXCI6IFtdXG59In19XX0=
-  recorded_at: Tue, 23 Jun 2026 11:53:12 GMT
+        eyJpZCI6ImRmNWRkNDJjMDMxMjQ3ZTZhYjJlY2ZkNmFiYTA0YTBlIiwiY3JlYXRlZCI6MTc4MjIxOTk1NywibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjExMTcxLCJ0b3RhbF90b2tlbnMiOjExMjY3LCJjb21wbGV0aW9uX3Rva2VucyI6OTYsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjowfX0sIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNob2ljZXMiOlt7ImluZGV4IjowLCJmaW5pc2hfcmVhc29uIjoic3RvcCIsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsInRvb2xfY2FsbHMiOm51bGwsImNvbnRlbnQiOiJ7XG4gIFwic3RhdHVzXCI6IFwiYXV0b1wiLFxuICBcInByb21wdFwiOiBcIlF1ZXVlIGN1c3RvbWVyIENhcmwgKEMxNDdFRykgZm9yIHRoZSBuZXh0IGF2YWlsYWJsZSBwcm92aWRlci4gQ2FsbCBxdWV1ZV9jdXN0b21lcihjdXN0b21lcl9jb2RlPVxcXCJDMTQ3RUdcXFwiKS4gTm8gcHJvdmlkZXIgb3Igc2VydmljZSBzcGVjaWZpZWQg4oCUIG9taXQgcHJvdmlkZXJfY29kZSBhbmQgc2VydmljZV9jb2Rlcy5cIixcbiAgXCJjb25maXJtYXRpb25fbWVzc2FnZVwiOiBcIlF1ZXVpbmcgQ2FybCAoKipDMTQ3RUcqKikgZm9yIHRoZSBuZXh0IGF2YWlsYWJsZSBwcm92aWRlci4uLlwiLFxuICBcInRvb2xfbmFtZXNcIjogW1wicXVldWVfY3VzdG9tZXJcIl0sXG4gIFwib3B0aW9uc1wiOiBbXVxufSJ9fV19
+  recorded_at: Tue, 23 Jun 2026 13:06:00 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1337,8 +1470,8 @@ http_interactions:
         order code and total when a session is closed or an item is added.\n- Keep
         it under 3 sentences. Do not restate what the staff already told you.\n- Do
         not apologize or hedge if the action succeeded.\n"},{"role":"user","content":"Queue
-        customer Carl (CKW47K) for the next available provider. Call queue_customer(customer_code=\"CKW47K\").
-        No provider or service specified — omit those fields."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        customer Carl (C147EG) for the next available provider. Call queue_customer(customer_code=\"C147EG\").
+        No provider or service specified — omit provider_code and service_codes."}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
         a customer to the waiting queue. If provider_code is given, queue under that
         provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1364,7 +1497,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 23 Jun 2026 11:53:13 GMT
+      - Tue, 23 Jun 2026 13:06:01 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1372,36 +1505,36 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019ef453-cc14-7ffb-b97d-45180a8a5240'
+      - '019ef496-71ab-7dd2-8888-23eccae2e8b0'
       X-Kong-Request-Id:
-      - '019ef453-cc14-7ffb-b97d-45180a8a5240'
+      - '019ef496-71ab-7dd2-8888-23eccae2e8b0'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98527'
+      - '98523'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1473'
+      - '1477'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '99'
       X-Envoy-Upstream-Service-Time:
-      - '371'
+      - '773'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '372'
+      - '773'
       X-Kong-Proxy-Latency:
-      - '18'
+      - '17'
       Set-Cookie:
-      - __cf_bm=g1HbvSwDoEnnExDf7EdkeV24LtZC5LCtfZocAIU362w-1782215592.8243306-1.0.1.1-gpn7hznw2S0J.iOoP_yJRCIcHCA_8PA0NgSiRAvkYbZquuo61lxQ8U4LxKUpPlJQdpHgfd81OIshV6ogRenNY7u.5lChjwXMzv5eJ0dALa_KpSThYRA6BXP4Dh9aak0N;
+      - __cf_bm=iMvTeUwB9PGGZFZqT91QoUeNYJKe3c0jUeZUIizNYg4-1782219960.6297445-1.0.1.1-MRcSzUxZwJM8xDJnyharfRD83UL6GTY3zG0I3GTPnxQTPef.1HBsINKDRbwYH.fLXBXB1GfgYCdawIJd_eB4QjduJoX.ufMu8u0nL3nMgu8VfiD2_0IIHJmrit6jfuLB;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
-        Jun 2026 12:23:13 GMT
-      - _cfuvid=h4.Y41fjwsd6Pqwyurh1gp0mwxmINk5TzckHasYex6M-1782215592.8243306-1.0.1.1-zZtp_jo5_gFHptGeheEaVmwWd0_bfXm3UvqwNw0btM0;
+        Jun 2026 13:36:01 GMT
+      - _cfuvid=KGJ6Av2L.D4gi6Zn6pa7UIIGDcogvJzOXh64kNjrvlA-1782219960.6297445-1.0.1.1-1DuPPS3KJGA5zCYKKv1sVOo.wy6gwgBfFgGNxHec1XI;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
       X-Content-Type-Options:
       - nosniff
@@ -1410,14 +1543,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a1034a7f2bd202c6-HKG
+      - a103b521ea4fe2fc-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"b20040e0184b4a9db714fa3d2a2beba5","created":1782215593,"model":"mistral-small-latest","usage":{"prompt_tokens":1452,"total_tokens":1473,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"keuPhHBUd","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":
-        \"CKW47K\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 23 Jun 2026 11:53:13 GMT
+      string: '{"id":"8c310fa44fe34dde9c135da3409c20e2","created":1782219960,"model":"mistral-small-latest","usage":{"prompt_tokens":1456,"total_tokens":1477,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"eKlrqbvpw","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":
+        \"C147EG\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 23 Jun 2026 13:06:01 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1493,10 +1626,10 @@ http_interactions:
         order code and total when a session is closed or an item is added.\n- Keep
         it under 3 sentences. Do not restate what the staff already told you.\n- Do
         not apologize or hedge if the action succeeded.\n"},{"role":"user","content":"Queue
-        customer Carl (CKW47K) for the next available provider. Call queue_customer(customer_code=\"CKW47K\").
-        No provider or service specified — omit those fields."},{"role":"assistant","content":"","tool_calls":[{"id":"keuPhHBUd","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":\"CKW47K\"}"}}]},{"role":"tool","content":"{:session_code=>\"QZjPW5\",
-        :customer_code=>\"CKW47K\", :queue_position=>1, :summary=>\"Carl Lifecycle
-        queued at position 1\"}","tool_call_id":"keuPhHBUd"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
+        customer Carl (C147EG) for the next available provider. Call queue_customer(customer_code=\"C147EG\").
+        No provider or service specified — omit provider_code and service_codes."},{"role":"assistant","content":"","tool_calls":[{"id":"eKlrqbvpw","type":"function","function":{"name":"assistant--tools--queue_customer","arguments":"{\"customer_code\":\"C147EG\"}"}}]},{"role":"tool","content":"{:session_code=>\"Ql1l13\",
+        :customer_code=>\"C147EG\", :queue_position=>1, :summary=>\"Carl Lifecycle
+        queued at position 1\"}","tool_call_id":"eKlrqbvpw"}],"stream":false,"temperature":0.2,"tools":[{"type":"function","function":{"name":"assistant--tools--queue_customer","description":"Add
         a customer to the waiting queue. If provider_code is given, queue under that
         provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1522,7 +1655,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 23 Jun 2026 11:53:14 GMT
+      - Tue, 23 Jun 2026 13:06:02 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1530,50 +1663,51 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019ef453-cf8a-757f-b137-07f8f6502ba7'
+      - '019ef496-762a-7d79-9d5d-2c93dff2b1fb'
       X-Kong-Request-Id:
-      - '019ef453-cf8a-757f-b137-07f8f6502ba7'
+      - '019ef496-762a-7d79-9d5d-2c93dff2b1fb'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '96981'
+      - '98360'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1546'
+      - '163'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '98'
       X-Envoy-Upstream-Service-Time:
-      - '410'
+      - '623'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '411'
+      - '624'
       X-Kong-Proxy-Latency:
-      - '14'
-      Cf-Cache-Status:
-      - DYNAMIC
+      - '32'
       Set-Cookie:
-      - __cf_bm=GsYVd.LD5tp1R2KMA4OyVF1mjVxc1PoVEjAFqUSPCt0-1782215593.708496-1.0.1.1-PX32aj3s0TqtAfapoJgOA3JOFRmJfEXIAHufV7QzRtg6KBz6loUNYmSjgCGqXaIvecZlS06w4xozfbkhlqtCzmNSDTIcDwTrI9LOmTx2LfF0ibAvhTFuW2K4aaqRN1My;
+      - __cf_bm=WB4FbDcBwCNA2eCWVKs1Qb2y7fh2DNXylPbszQvun_8-1782219961.7841055-1.0.1.1-LDO59XShgGMJlX9PW2geJCZuJ7fs3pBsEZLRuLiEbTl34mRup8q5ruZIbM6b46Qqkl1YemxvYdtBB4Gi_mtXIdmb4q8EPKpRQlRdUHHt218Ql4lG3utw6dr4E5Umkkyf;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 23
-        Jun 2026 12:23:14 GMT
-      - _cfuvid=kiCOcoINQDps4EzuowGJUIsPE6ERCYBnEMgmLxp0.lE-1782215593.708496-1.0.1.1-V8Y8XgskdmDjJ0YII9PcOse.uKPLJ.TJFh.xKkKictc;
+        Jun 2026 13:36:02 GMT
+      - _cfuvid=LLZ1nhgiYaoLESuG5mAH.uNT_uz8HqaCKPqbSKg77SU-1782219961.7841055-1.0.1.1-dbyl3zxdT3uJnjqQNms5qLQnhG9mYIaiizXLlxf.6Eg;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a1034a84a9d102c6-HKG
+      - a103b5292c67e2fc-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"0a335667e57147fb9ba10454c5874e27","created":1782215593,"model":"mistral-small-latest","usage":{"prompt_tokens":1518,"total_tokens":1546,"completion_tokens":28,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Carl
-        Lifecycle (CKW47K) has been queued at position 1 under session code QZjPW5."}}]}'
-  recorded_at: Tue, 23 Jun 2026 11:53:14 GMT
+      string: '{"id":"542482c53bfd4de78736385926f1f5d3","created":1782219962,"model":"mistral-small-latest","usage":{"prompt_tokens":1523,"total_tokens":1555,"completion_tokens":32,"prompt_tokens_details":{"cached_tokens":1392}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Carl
+        Lifecycle (C147EG) is now queued at position 1 under the next available provider
+        (Ql1l13)."}}]}'
+  recorded_at: Tue, 23 Jun 2026 13:06:02 GMT
 recorded_with: VCR 6.3.1

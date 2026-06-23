@@ -3,6 +3,8 @@
 require "rails_helper"
 
 RSpec.describe Assistant::Chat, type: :model do
+  subject(:chat_instance) { described_class.new }
+
   let!(:account) { create(:account) }
   let(:ai_model) { Assistant::AIModel.create!(model_id: "test-model", provider: "mistral", name: "Test") }
   let(:chat) { described_class.create!(ai_model: ai_model, account: account) }
@@ -13,6 +15,17 @@ RSpec.describe Assistant::Chat, type: :model do
 
   def create_messages(roles, chat_record: chat)
     roles.each { |role| create_message(role: role, chat_record: chat_record) }
+  end
+
+  it { is_expected.to belong_to(:account).optional }
+  it { is_expected.to belong_to(:parent).class_name("Assistant::Chat").optional }
+  it { is_expected.to have_many(:children).class_name("Assistant::Chat") }
+
+  it do
+    is_expected.to define_enum_for(:status)
+      .with_values(open: 0, active: 1, closed: 2, error: 3)
+      .with_prefix(:status)
+      .backed_by_column_of_type(:integer)
   end
 
   describe "#order_messages_for_llm (private)" do
@@ -325,6 +338,28 @@ RSpec.describe Assistant::Chat, type: :model do
     end
   end
 
+  describe "#last_user_message" do
+    context "when there are no user messages" do
+      before { create_message(role: :assistant, content: "hi") }
+
+      it "returns nil" do
+        expect(chat.last_user_message).to be_nil
+      end
+    end
+
+    context "when user messages exist" do
+      before do
+        create_message(role: :user, content: "first")
+        create_message(role: :assistant, content: "reply")
+        create_message(role: :user, content: "second")
+      end
+
+      it "returns the most recent user message" do
+        expect(chat.last_user_message.content).to eq("second")
+      end
+    end
+  end
+
   describe "#all_messages" do
     let(:child_chat) { described_class.create!(ai_model: ai_model, account: account, parent: chat) }
     let(:unrelated_chat) { described_class.create!(ai_model: ai_model, account: account) }
@@ -353,6 +388,18 @@ RSpec.describe Assistant::Chat, type: :model do
     it "returns messages in chronological order" do
       timestamps = chat.all_messages.map(&:created_at)
       expect(timestamps).to eq(timestamps.sort)
+    end
+
+    context "with start_message:" do
+      let!(:msg1) { create_message(role: :user, content: "first msg") }
+      let!(:msg2) { create_message(role: :assistant, content: "second msg") }
+      let!(:msg3) { create_message(role: :user, content: "third msg") }
+
+      it "returns only messages from start_message onward" do
+        contents = chat.all_messages(start_message: msg2).map(&:content)
+        expect(contents).to include("second msg", "third msg")
+        expect(contents).not_to include("first msg")
+      end
     end
   end
 
