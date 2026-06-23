@@ -33,7 +33,11 @@ module Assistant
       private_class_method :run_aggregate
 
       def run_records(spec)
-        rows = base_relation(spec).limit(spec.limit + 1).to_a
+        rel  = base_relation(spec)
+        # Deterministic newest-first order so a date-range listing is stable and
+        # the RECORD_CAP keeps the most recent rows, not an arbitrary slice.
+        rel  = rel.order(spec.config[:date_column] => :desc) if spec.config[:date_column]
+        rows = rel.limit(spec.limit + 1).to_a
         {
           records: rows.first(spec.limit).map { |r| spec.config[:projection].call(r) },
           truncated: rows.size > spec.limit,
