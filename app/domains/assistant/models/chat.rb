@@ -41,11 +41,12 @@ module Assistant
       end
     end
 
-    def all_messages
+    def all_messages(start_message: nil)
       ids = children.ids + [id]
-      Message.where(assistant_chat_id: ids)
-        .includes(:chat, :tool_calls)
-        .reorder(created_at: :asc, id: :asc)
+      scope = Message.where(assistant_chat_id: ids)
+                .includes(:chat, :tool_calls)
+                .reorder(created_at: :asc, id: :asc)
+      scope = scope.where(id: start_message.id...) if start_message&.id.present?
     end
 
     def all_tool_calls
@@ -54,9 +55,12 @@ module Assistant
         .reorder(created_at: :asc, id: :asc)
     end
 
-    def all_messages_and_tool_calls
+    def last_user_message
+      messages.by(:user).last
+    end
 
-      all_messages.map do |m|
+    def all_messages_and_tool_calls(from_last_user_message: true)
+      all_messages(start_message: (from_last_user_message ? last_user_message : nil)).map do |m|
         content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content)
         # begin
         #   json = JSON.parse(content)
