@@ -15,9 +15,10 @@ function groupLineItems(items) {
   return { core, adjustments };
 }
 
-export function OrderRow({ order, onRemoveItem }) {
+export function OrderRow({ order, onRemoveItem, onUpdateQty }) {
   const { core, adjustments } = groupLineItems(order.line_items ?? []);
   const hasItems = core.length > 0 || adjustments.length > 0;
+  const attendant = order.attendant;
 
   return (
     <div className="px-4 py-3 border-b border-zinc-100 dark:border-zinc-700/60 last:border-0">
@@ -29,6 +30,14 @@ export function OrderRow({ order, onRemoveItem }) {
           {order.receipt_number}
         </span>
       </div>
+      {attendant && (
+        <div className="flex items-center gap-1.5 mb-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="truncate">{attendant.name}</span>
+          <span className="text-zinc-400 dark:text-zinc-500">
+            · {attendant.id}
+          </span>
+        </div>
+      )}
       {hasItems ? (
         <>
           {core.map((item) => (
@@ -36,6 +45,7 @@ export function OrderRow({ order, onRemoveItem }) {
               key={item.id}
               item={item}
               onRemove={() => onRemoveItem(order, item)}
+              onUpdateQty={onUpdateQty ? (newQty) => onUpdateQty(order, item, newQty) : undefined}
             />
           ))}
           {adjustments.length > 0 && (
