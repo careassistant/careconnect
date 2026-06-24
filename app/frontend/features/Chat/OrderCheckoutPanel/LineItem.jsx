@@ -6,9 +6,9 @@ import { useClickOutside } from "@/hooks/useClickOutside";
 
 const OPEN_THRESHOLD_PX = 80;
 const COMMIT_THRESHOLD_PX = 200;
-const DELETE_THRESHOLD_PX = 150;
+const DELETE_THRESHOLD_PX = 250;
 const SWIPE_VELOCITY = 0.3;
-const STEPPER_OPEN_PX = 112;
+const STEPPER_OPEN_PX = 152;
 const SETTLE_MS = 220;
 
 function Amount({ item }) {
@@ -77,8 +77,8 @@ export function LineItem({
 
   const bind = useDrag(
     ({ active, movement: [mx], velocity: [vx], cancel }) => {
-      // Swipe left → remove (all items).
-      if (mx < 0) {
+      // Swipe right → remove (all items).
+      if (mx > 0) {
         if (open) {
           cancel();
           return;
@@ -87,11 +87,11 @@ export function LineItem({
           setDragX(mx);
           return;
         }
-        // vx is unsigned (magnitude only); the mx < 0 outer guard ensures this only fires on leftward flicks.
-        const shouldRemove = mx <= -DELETE_THRESHOLD_PX || vx > SWIPE_VELOCITY;
+        // vx is unsigned (magnitude only); the mx > 0 outer guard ensures this only fires on rightward flicks.
+        const shouldRemove = mx >= DELETE_THRESHOLD_PX || vx > SWIPE_VELOCITY;
         setSettling(true);
         if (shouldRemove) {
-          setDragX(-window.innerWidth);
+          setDragX(window.innerWidth);
           setTimeout(() => {
             onRemove?.();
             setDragX(0);
@@ -104,7 +104,7 @@ export function LineItem({
         return;
       }
 
-      // Swipe right → qty stepper (core items only).
+      // Swipe left → qty stepper (core items only).
       if (!canEditQty) {
         cancel();
         return;
@@ -114,10 +114,10 @@ export function LineItem({
         return;
       }
 
-      const pastCommit = mx >= COMMIT_THRESHOLD_PX || vx > SWIPE_VELOCITY;
+      const pastCommit = mx <= -COMMIT_THRESHOLD_PX || vx > SWIPE_VELOCITY;
       if (open && changed && pastCommit) {
         setSettling(true);
-        setDragX(window.innerWidth);
+        setDragX(-window.innerWidth);
         const committedQty = qty;
         setTimeout(() => {
           onUpdateQty?.(committedQty);
@@ -128,9 +128,9 @@ export function LineItem({
       }
 
       setSettling(true);
-      if (mx >= OPEN_THRESHOLD_PX || open) {
+      if (mx <= -OPEN_THRESHOLD_PX || open) {
         setOpen(true);
-        setDragX(STEPPER_OPEN_PX);
+        setDragX(-STEPPER_OPEN_PX);
       } else {
         setDragX(0);
       }
@@ -144,17 +144,17 @@ export function LineItem({
     },
   );
 
-  const swipeLeft = dragX < 0;
-  const showStepper = canEditQty && (dragX > 0 || open);
-  const atDeleteThreshold = dragX <= -DELETE_THRESHOLD_PX;
-  const atCommitThreshold = changed && dragX >= COMMIT_THRESHOLD_PX;
+  const swipeRight = dragX > 0;
+  const showStepper = canEditQty && (dragX < 0 || open);
+  const atDeleteThreshold = dragX >= DELETE_THRESHOLD_PX;
+  const atCommitThreshold = changed && dragX <= -COMMIT_THRESHOLD_PX;
 
   return (
     <div ref={rowRef} className="relative overflow-hidden">
-      {swipeLeft && (
+      {swipeRight && (
         <div
           className={clsx(
-            "absolute inset-0 flex items-center justify-end px-5",
+            "absolute inset-0 flex items-center px-5",
             atDeleteThreshold ? "bg-red-500" : "bg-red-400",
           )}
         >
@@ -175,12 +175,17 @@ export function LineItem({
       {showStepper && (
         <div
           className={clsx(
-            "absolute inset-0 flex items-center gap-3 px-4",
+            "absolute inset-0 flex items-center justify-end gap-3 px-4",
             atCommitThreshold
               ? "bg-teal-500"
               : "bg-teal-50 dark:bg-teal-900/20",
           )}
         >
+          {atCommitThreshold && (
+            <span className="mr-auto text-xs font-bold text-white">
+              Save × {qty}
+            </span>
+          )}
           <StepperButton
             label="Decrease quantity"
             disabled={qty <= 1}
@@ -197,11 +202,6 @@ export function LineItem({
           >
             +
           </StepperButton>
-          {atCommitThreshold && (
-            <span className="ml-auto text-xs font-bold text-white">
-              Save × {qty}
-            </span>
-          )}
         </div>
       )}
 

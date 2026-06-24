@@ -19,10 +19,10 @@ const ITEM_CREDIT = {
   percentage_display: null,
 };
 
-function swipeLeft(target) {
+function swipeLeft(target, toX = 40) {
   act(() => fireEvent.pointerDown(target, { clientX: 300, pointerId: 1, button: 0, buttons: 1, isPrimary: true }));
-  act(() => fireEvent.pointerMove(target, { clientX: 40, pointerId: 1, buttons: 1, isPrimary: true }));
-  act(() => fireEvent.pointerUp(target, { clientX: 40, pointerId: 1, button: 0, buttons: 0, isPrimary: true }));
+  act(() => fireEvent.pointerMove(target, { clientX: toX, pointerId: 1, buttons: 1, isPrimary: true }));
+  act(() => fireEvent.pointerUp(target, { clientX: toX, pointerId: 1, button: 0, buttons: 0, isPrimary: true }));
 }
 
 function swipeRight(target, toX = 320) {
@@ -69,19 +69,19 @@ describe("LineItem", () => {
     });
   });
 
-  describe("swipe left → remove", () => {
-    it("calls onRemove after swiping left past the threshold", () => {
+  describe("swipe right → remove", () => {
+    it("calls onRemove after swiping right past the threshold", () => {
       const { props } = renderItem();
-      swipeLeft(screen.getByText("Haircut"));
+      swipeRight(screen.getByText("Haircut"));
       act(() => jest.advanceTimersByTime(220));
       expect(props.onRemove).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe("swipe right → qty stepper (core items)", () => {
-    it("reveals the stepper after swiping right past the open threshold", () => {
+  describe("swipe left → qty stepper (core items)", () => {
+    it("reveals the stepper after swiping left past the open threshold", () => {
       renderItem();
-      swipeRight(screen.getByText("Haircut"), 140);
+      swipeLeft(screen.getByText("Haircut"), 40);
       act(() => jest.advanceTimersByTime(200));
       expect(screen.getByRole("button", { name: /increase quantity/i })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /decrease quantity/i })).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe("LineItem", () => {
 
     it("disables the decrement button at qty 1", () => {
       renderItem();
-      swipeRight(screen.getByText("Haircut"), 140);
+      swipeLeft(screen.getByText("Haircut"), 40);
       act(() => jest.advanceTimersByTime(200));
       expect(screen.getByRole("button", { name: /decrease quantity/i })).toBeDisabled();
     });
@@ -97,21 +97,21 @@ describe("LineItem", () => {
     it("commits the new qty via onUpdateQty after increment + deeper swipe", () => {
       const { props } = renderItem();
       // Open the stepper
-      swipeRight(screen.getByText("Haircut"), 140);
+      swipeLeft(screen.getByText("Haircut"), 40);
       act(() => jest.advanceTimersByTime(200));
       // Increment to 2
       fireEvent.click(screen.getByRole("button", { name: /increase quantity/i }));
       // Deeper swipe to commit
-      swipeRight(screen.getByText("Haircut"), 360);
+      swipeLeft(screen.getByText("Haircut"), -170);
       act(() => jest.advanceTimersByTime(240));
       expect(props.onUpdateQty).toHaveBeenCalledWith(2);
     });
 
     it("does not commit when qty is unchanged", () => {
       const { props } = renderItem();
-      swipeRight(screen.getByText("Haircut"), 140);
+      swipeLeft(screen.getByText("Haircut"), 40);
       act(() => jest.advanceTimersByTime(200));
-      swipeRight(screen.getByText("Haircut"), 360);
+      swipeLeft(screen.getByText("Haircut"), -170);
       act(() => jest.advanceTimersByTime(240));
       expect(props.onUpdateQty).not.toHaveBeenCalled();
     });
@@ -120,14 +120,14 @@ describe("LineItem", () => {
   describe("adjustment / non-core items", () => {
     it("renders no stepper when onUpdateQty is not provided", () => {
       renderItem({ item: ITEM_CREDIT, isAdjustment: true, onUpdateQty: undefined });
-      swipeRight(screen.getByText("Discount"), 200);
+      swipeLeft(screen.getByText("Discount"), 40);
       act(() => jest.advanceTimersByTime(200));
       expect(screen.queryByRole("button", { name: /increase quantity/i })).not.toBeInTheDocument();
     });
 
-    it("still allows swipe-left remove for adjustment items", () => {
+    it("still allows swipe-right remove for adjustment items", () => {
       const { props } = renderItem({ item: ITEM_CREDIT, isAdjustment: true, onUpdateQty: undefined });
-      swipeLeft(screen.getByText("Discount"));
+      swipeRight(screen.getByText("Discount"));
       act(() => jest.advanceTimersByTime(220));
       expect(props.onRemove).toHaveBeenCalledTimes(1);
     });

@@ -122,7 +122,7 @@ function renderPanelWithContextRef({
   return { ...result, mockNavigate, setOrdersRef };
 }
 
-function swipeLeftEl(target) {
+function swipeLeftEl(target, toX = 40) {
   act(() =>
     fireEvent.pointerDown(target, {
       clientX: 300,
@@ -134,7 +134,7 @@ function swipeLeftEl(target) {
   );
   act(() =>
     fireEvent.pointerMove(target, {
-      clientX: 40,
+      clientX: toX,
       pointerId: 1,
       buttons: 1,
       isPrimary: true,
@@ -142,7 +142,7 @@ function swipeLeftEl(target) {
   );
   act(() =>
     fireEvent.pointerUp(target, {
-      clientX: 40,
+      clientX: toX,
       pointerId: 1,
       button: 0,
       buttons: 0,
@@ -376,7 +376,7 @@ describe("OrderCheckoutPanel", () => {
       await screen.findByText("Hair color");
 
       await act(async () => {
-        swipeLeftEl(screen.getByText("Hair color"));
+        swipeRightEl(screen.getByText("Hair color"), 300);
         jest.advanceTimersByTime(240);
       });
 
@@ -397,7 +397,7 @@ describe("OrderCheckoutPanel", () => {
       renderPanel({ orderIds: "2", fetchResponse: [ORDER_MULTI_ITEM] });
       await screen.findByText("Haircut");
       await act(async () => {
-        swipeLeftEl(screen.getByText("Haircut"));
+        swipeRightEl(screen.getByText("Haircut"), 300);
         jest.advanceTimersByTime(240);
       });
       expect(screen.queryByText(/cancel order\?/i)).not.toBeInTheDocument();
@@ -406,12 +406,12 @@ describe("OrderCheckoutPanel", () => {
   });
 
   describe("removing the last item (shows CancelOrderModal)", () => {
-    it("shows CancelOrderModal when the only item is swiped left", async () => {
+    it("shows CancelOrderModal when the only item is swiped right", async () => {
       jest.useFakeTimers();
       renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] });
       await screen.findByText("Haircut");
       await act(async () => {
-        swipeLeftEl(screen.getByText("Haircut"));
+        swipeRightEl(screen.getByText("Haircut"), 300);
         jest.advanceTimersByTime(240);
       });
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument();
@@ -423,7 +423,7 @@ describe("OrderCheckoutPanel", () => {
       renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] });
       await screen.findByText("Haircut");
       await act(async () => {
-        swipeLeftEl(screen.getByText("Haircut"));
+        swipeRightEl(screen.getByText("Haircut"), 300);
         jest.advanceTimersByTime(240);
       });
       expect(screen.getByPlaceholderText("ORD-2026-0001")).toBeInTheDocument();
@@ -435,7 +435,7 @@ describe("OrderCheckoutPanel", () => {
       renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] });
       await screen.findByText("Haircut");
       await act(async () => {
-        swipeLeftEl(screen.getByText("Haircut"));
+        swipeRightEl(screen.getByText("Haircut"), 300);
         jest.advanceTimersByTime(240);
       });
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument();
@@ -466,7 +466,7 @@ describe("OrderCheckoutPanel", () => {
       await screen.findByText("Haircut");
 
       await act(async () => {
-        swipeLeftEl(screen.getByText("Haircut"));
+        swipeRightEl(screen.getByText("Haircut"), 300);
         jest.advanceTimersByTime(240);
       });
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument();
@@ -522,14 +522,14 @@ describe("OrderCheckoutPanel", () => {
 
       // Open the stepper, increment, then commit via deeper swipe.
       await act(async () => {
-        swipeRightEl(screen.getByText("Haircut"), 140);
+        swipeLeftEl(screen.getByText("Haircut"), 40);
         jest.advanceTimersByTime(200);
       });
       fireEvent.click(
         screen.getByRole("button", { name: /increase quantity/i }),
       );
       await act(async () => {
-        swipeRightEl(screen.getByText("Haircut"), 360);
+        swipeLeftEl(screen.getByText("Haircut"), -170);
         jest.advanceTimersByTime(240);
       });
 

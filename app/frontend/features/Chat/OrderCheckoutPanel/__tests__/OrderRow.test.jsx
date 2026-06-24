@@ -40,10 +40,10 @@ const ORDER = {
   total: { cents: 160000, currency_iso: "PHP" },
 };
 
-function swipeLeft(target) {
+function swipeLeft(target, toX = 40) {
   act(() => fireEvent.pointerDown(target, { clientX: 300, pointerId: 1, button: 0, buttons: 1, isPrimary: true }));
-  act(() => fireEvent.pointerMove(target, { clientX: 40, pointerId: 1, buttons: 1, isPrimary: true }));
-  act(() => fireEvent.pointerUp(target, { clientX: 40, pointerId: 1, button: 0, buttons: 0, isPrimary: true }));
+  act(() => fireEvent.pointerMove(target, { clientX: toX, pointerId: 1, buttons: 1, isPrimary: true }));
+  act(() => fireEvent.pointerUp(target, { clientX: toX, pointerId: 1, button: 0, buttons: 0, isPrimary: true }));
 }
 
 function swipeRight(target, toX) {
@@ -100,9 +100,9 @@ describe("OrderRow", () => {
   });
 
   describe("interactions", () => {
-    it("calls onRemoveItem with (order, item) when a line item is swiped left", () => {
+    it("calls onRemoveItem with (order, item) when a line item is swiped right", () => {
       const { props } = renderRow();
-      swipeLeft(screen.getByText("Haircut"));
+      swipeRight(screen.getByText("Haircut"), 300);
       act(() => jest.advanceTimersByTime(220));
       expect(props.onRemoveItem).toHaveBeenCalledWith(ORDER, ITEM_A);
     });
@@ -110,20 +110,20 @@ describe("OrderRow", () => {
 
   describe("qty plumbing", () => {
     it("passes onUpdateQty to core line items", () => {
-      // Confirm core items get an onUpdateQty prop by verifying the stepper appears on swipe-right
+      // Confirm core items get an onUpdateQty prop by verifying the stepper appears on swipe-left
       jest.useFakeTimers();
       renderRow();
-      swipeRight(screen.getByText("Haircut"), 140);
+      swipeLeft(screen.getByText("Haircut"), 40);
       act(() => jest.advanceTimersByTime(200));
       expect(screen.getByRole("button", { name: /increase quantity/i })).toBeInTheDocument();
       jest.useRealTimers();
     });
 
     it("does not pass onUpdateQty to adjustment items (no stepper)", () => {
-      // Swipe right on the adjustment item — no stepper should appear
+      // Swipe left on the adjustment item — no stepper should appear
       jest.useFakeTimers();
       renderRow();
-      swipeRight(screen.getByText("Loyalty discount"), 200);
+      swipeLeft(screen.getByText("Loyalty discount"), 40);
       act(() => jest.advanceTimersByTime(200));
       expect(screen.queryByRole("button", { name: /increase quantity/i })).not.toBeInTheDocument();
       jest.useRealTimers();
