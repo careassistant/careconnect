@@ -68,7 +68,11 @@ export function OrderCheckoutPanel() {
   const { orders, setOrders } = useCareApp();
   const [cancelTarget, setCancelTarget] = useState(null);
 
-  const { data: fetchedOrders, isLoading, isError } = useQuery({
+  const {
+    data: fetchedOrders,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["orders", orderIds],
     queryFn: () => fetchOrders(orderIds),
     enabled: !!orderIds,
@@ -105,14 +109,43 @@ export function OrderCheckoutPanel() {
       setOrders((prev) =>
         prev.map((o) => {
           if (o.id !== order.id) return o;
-          const newItems = (o.line_items ?? []).filter((li) => li.id !== item.id);
+          const newItems = (o.line_items ?? []).filter(
+            (li) => li.id !== item.id,
+          );
           const newTotalCents = newItems.reduce(
             (sum, li) => sum + (li.amount?.cents ?? 0),
             0,
           );
-          return { ...o, line_items: newItems, total: { ...o.total, cents: newTotalCents } };
+          return {
+            ...o,
+            line_items: newItems,
+            total: { ...o.total, cents: newTotalCents },
+          };
         }),
       );
+    },
+  });
+
+  const { mutate: updateQty } = useMutation({
+    mutationFn: ({ orderId, itemId, unitQty }) =>
+      fetch(`/api/orders/${orderId}/line_items/${itemId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRF-Token": csrfToken(),
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({ unit_qty: unitQty }),
+      }).then(async (res) => {
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error ?? "Failed to update quantity");
+        }
+        return res.json();
+      }),
+    onSuccess: (updated) => {
+      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
     },
   });
 
@@ -128,7 +161,8 @@ export function OrderCheckoutPanel() {
     },
   });
 
-  if (isLoading || (!isError && checkoutOrders.length === 0)) return <LoadingShell />;
+  if (isLoading || (!isError && checkoutOrders.length === 0))
+    return <LoadingShell />;
 
   if (isError) return <ErrorShell />;
 
@@ -160,6 +194,10 @@ export function OrderCheckoutPanel() {
     }
   }
 
+  function handleUpdateQty(order, item, newQty) {
+    updateQty({ orderId: order.id, itemId: item.id, unitQty: newQty });
+  }
+
   function handleCancelOrder({ reason }) {
     doCancel({ orderId: cancelTarget.order.id, reason });
   }
@@ -188,6 +226,7 @@ export function OrderCheckoutPanel() {
             key={order.id}
             order={order}
             onRemoveItem={handleRemoveItem}
+            onUpdateQty={handleUpdateQty}
           />
         ))}
         {cancelTarget && (

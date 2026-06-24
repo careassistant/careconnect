@@ -24,6 +24,7 @@ module Commerce
       # so they reflect unsaved items during the save cycle.
       has_many( # rubocop:disable Metrics/BlockLength
         :line_items,
+        -> { order(:created_at, :id) },
         class_name: "Commerce::OrderItem",
         dependent: :destroy,
         inverse_of: :order,

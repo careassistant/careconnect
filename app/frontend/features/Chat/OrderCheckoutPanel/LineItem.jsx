@@ -1,7 +1,15 @@
 import { useState, useRef } from "react";
+import { useDrag } from "@use-gesture/react";
 import clsx from "clsx";
 import { formatMoney } from "../moneyUtils";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { SwipeHintEdge } from "../SwipeHintEdge";
+
+const OPEN_THRESHOLD_PX = 80;
+const DELETE_THRESHOLD_PX = 250;
+const SWIPE_VELOCITY = 0.3;
+const STEPPER_OPEN_PX = 152;
+const SETTLE_MS = 220;
 
 function Amount({ item }) {
   const isCredit = item.direction === "credit";
@@ -10,7 +18,9 @@ function Amount({ item }) {
     <span
       className={clsx(
         "ml-auto text-xs flex-shrink-0 font-medium tabular-nums",
-        isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-600 dark:text-zinc-300",
+        isCredit
+          ? "text-green-600 dark:text-green-400"
+          : "text-zinc-600 dark:text-zinc-300",
       )}
     >
       {isCredit ? "−" : ""}
@@ -19,63 +29,209 @@ function Amount({ item }) {
   );
 }
 
-export function LineItem({ item, isAdjustment = false, onRemove }) {
-  const [selected, setSelected] = useState(false);
-  const rowRef = useRef(null);
-  const isCredit = item.direction === "credit";
-
-  useClickOutside(rowRef, () => setSelected(false), { enabled: selected });
-
+function StepperButton({ label, disabled, onClick, children }) {
   return (
-    <div
-      ref={rowRef}
-      role="button"
-      tabIndex={0}
-      onClick={() => setSelected((s) => !s)}
-      onKeyDown={(e) => e.key === "Enter" && setSelected((s) => !s)}
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
       className={clsx(
-        "flex items-center gap-2 min-h-[44px] px-1 -mx-1 rounded cursor-pointer transition-colors select-none",
-        selected ? "bg-zinc-100 dark:bg-zinc-700/60" : "hover:bg-zinc-50 dark:hover:bg-zinc-700/30",
+        "inline-flex size-9 items-center justify-center rounded-full text-lg font-bold leading-none",
+        "bg-white/80 text-zinc-700 shadow-sm dark:bg-zinc-900/70 dark:text-zinc-100",
+        disabled && "opacity-40",
       )}
     >
-      <span
-        className={clsx(
-          "text-xs truncate",
-          isCredit ? "text-green-600 dark:text-green-400" : "text-zinc-500 dark:text-zinc-400",
-        )}
-      >
-        <span className={clsx(isAdjustment && "pl-10")}>
-          {selected && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemove?.();
-              }}
-              className="cursor-pointer inline-flex items-center justify-center size-7 -ml-1 mr-0.5 rounded-full text-zinc-400 hover:text-red-500 active:bg-red-50 dark:active:bg-red-900/30 dark:hover:text-red-400 transition-colors"
-              aria-label={`Remove ${item.description}`}
-            >
-              <svg viewBox="0 0 16 16" fill="currentColor" className="size-3.5">
-                <path d="M6.5 1h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1 0-1Z" />
-                <path
-                  fillRule="evenodd"
-                  d="M2 4.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1H13v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5H2.5a.5.5 0 0 1-.5-.5ZM5 5v8h6V5H5Z"
-                />
-              </svg>
-            </button>
+      {children}
+    </button>
+  );
+}
+
+export function LineItem({
+  item,
+  isAdjustment = false,
+  onRemove,
+  onUpdateQty,
+}) {
+  const canEditQty = !!onUpdateQty;
+  const isCredit = item.direction === "credit";
+
+  const rowRef = useRef(null);
+  const [dragX, setDragX] = useState(0);
+  const [settling, setSettling] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [qty, setQty] = useState(item.unit_qty);
+
+  const changed = qty !== item.unit_qty;
+
+  // Closing the stepper commits the pending qty change (e.g. on click-outside);
+  // an unchanged qty simply collapses the row.
+  const close = () => {
+    if (changed) onUpdateQty?.(qty);
+    setOpen(false);
+    setDragX(0);
+  };
+
+  useClickOutside(rowRef, close, { enabled: open });
+
+  const bind = useDrag(
+    ({ active, movement: [mx], velocity: [vx], cancel }) => {
+      // Swipe right → remove (all items).
+      if (mx > 0) {
+        if (open) {
+          cancel();
+          return;
+        }
+        if (active) {
+          setDragX(mx);
+          return;
+        }
+        // vx is unsigned (magnitude only); the mx > 0 outer guard ensures this only fires on rightward flicks.
+        const shouldRemove = mx >= DELETE_THRESHOLD_PX || vx > SWIPE_VELOCITY;
+        setSettling(true);
+        if (shouldRemove) {
+          setDragX(window.innerWidth);
+          setTimeout(() => {
+            onRemove?.();
+            setDragX(0);
+            setSettling(false);
+          }, SETTLE_MS);
+        } else {
+          setDragX(0);
+          setTimeout(() => setSettling(false), 180);
+        }
+        return;
+      }
+
+      // Swipe left → qty stepper (core items only).
+      if (!canEditQty) {
+        cancel();
+        return;
+      }
+      if (active) {
+        setDragX(mx);
+        return;
+      }
+
+      setSettling(true);
+      if (mx <= -OPEN_THRESHOLD_PX || open) {
+        setOpen(true);
+        setDragX(-STEPPER_OPEN_PX);
+      } else {
+        setDragX(0);
+      }
+      setTimeout(() => setSettling(false), 180);
+    },
+    {
+      axis: "x",
+      filterTaps: true,
+      enabled: !settling,
+      from: () => [dragX, 0],
+    },
+  );
+
+  const swipeRight = dragX > 0;
+  const showStepper = canEditQty && (dragX < 0 || open);
+  const atDeleteThreshold = dragX >= DELETE_THRESHOLD_PX;
+
+  const atRest = dragX === 0 && !open;
+
+  return (
+    <div ref={rowRef} className="group relative overflow-hidden">
+      {atRest && onRemove && (
+        <SwipeHintEdge
+          edge="left"
+          colorClass="bg-red-400"
+          testId="swipe-hint-remove"
+        />
+      )}
+      {atRest && canEditQty && (
+        <SwipeHintEdge
+          edge="right"
+          colorClass="bg-teal-400"
+          testId="swipe-hint-qty"
+        />
+      )}
+      {swipeRight && (
+        <div
+          className={clsx(
+            "absolute inset-0 flex items-center px-5",
+            atDeleteThreshold ? "bg-red-500" : "bg-red-400",
           )}
-          {item.description}
-        </span>
-        {item.unit_qty > 1 && (
-          <span className="ml-1 text-zinc-400">× {item.unit_qty}</span>
-        )}
-        {item.percentage_display && (
-          <span className="ml-1 text-zinc-400">
-            ({item.percentage_display})
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            className="size-4 text-white"
+          >
+            <path d="M6.5 1h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1 0-1Z" />
+            <path
+              fillRule="evenodd"
+              d="M2 4.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1H13v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5H2.5a.5.5 0 0 1-.5-.5ZM5 5v8h6V5H5Z"
+            />
+          </svg>
+        </div>
+      )}
+
+      {showStepper && (
+        <div className="absolute inset-0 flex items-center justify-end gap-3 px-4 bg-teal-50 dark:bg-teal-900/20">
+          <StepperButton
+            label="Decrease quantity"
+            disabled={qty <= 1}
+            onClick={() => setQty((q) => Math.max(1, q - 1))}
+          >
+            −
+          </StepperButton>
+          <span className="min-w-5 text-center text-sm font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">
+            {qty}
           </span>
-        )}
-      </span>
-      <Amount item={item} />
+          <StepperButton
+            label="Increase quantity"
+            onClick={() => setQty((q) => q + 1)}
+          >
+            +
+          </StepperButton>
+        </div>
+      )}
+
+      <div
+        {...bind()}
+        role="button"
+        tabIndex={0}
+        className="relative flex min-h-[52px] cursor-grab items-center gap-2 px-1 -mx-1 select-none px-5"
+        style={{
+          transform: `translateX(${dragX}px)`,
+          transition: settling ? `transform ${SETTLE_MS}ms ease` : "none",
+          backgroundColor: "var(--cc-panel-bg)",
+          touchAction: "pan-y",
+          willChange: "transform",
+        }}
+      >
+        <span
+          className={clsx(
+            "text-xs truncate",
+            isCredit
+              ? "text-green-600 dark:text-green-400"
+              : "text-zinc-500 dark:text-zinc-400",
+          )}
+        >
+          <span className={clsx(isAdjustment && "pl-10")}>
+            {item.description}
+          </span>
+          {item.unit_qty > 1 && (
+            <span className="ml-1 text-zinc-400">× {item.unit_qty}</span>
+          )}
+          {item.percentage_display && (
+            <span className="ml-1 text-zinc-400">
+              ({item.percentage_display})
+            </span>
+          )}
+        </span>
+        <Amount item={item} />
+      </div>
     </div>
   );
 }

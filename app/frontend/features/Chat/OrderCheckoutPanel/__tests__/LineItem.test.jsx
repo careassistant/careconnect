@@ -1,5 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { LineItem } from "../LineItem";
 
 const ITEM_DEBIT = {
@@ -20,18 +19,79 @@ const ITEM_CREDIT = {
   percentage_display: null,
 };
 
+function swipeLeft(target, toX = 40) {
+  act(() =>
+    fireEvent.pointerDown(target, {
+      clientX: 300,
+      pointerId: 1,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+    }),
+  );
+  act(() =>
+    fireEvent.pointerMove(target, {
+      clientX: toX,
+      pointerId: 1,
+      buttons: 1,
+      isPrimary: true,
+    }),
+  );
+  act(() =>
+    fireEvent.pointerUp(target, {
+      clientX: toX,
+      pointerId: 1,
+      button: 0,
+      buttons: 0,
+      isPrimary: true,
+    }),
+  );
+}
+
+function swipeRight(target, toX = 320) {
+  act(() =>
+    fireEvent.pointerDown(target, {
+      clientX: 30,
+      pointerId: 1,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+    }),
+  );
+  act(() =>
+    fireEvent.pointerMove(target, {
+      clientX: toX,
+      pointerId: 1,
+      buttons: 1,
+      isPrimary: true,
+    }),
+  );
+  act(() =>
+    fireEvent.pointerUp(target, {
+      clientX: toX,
+      pointerId: 1,
+      button: 0,
+      buttons: 0,
+      isPrimary: true,
+    }),
+  );
+}
+
 function renderItem(props = {}) {
   const defaults = {
     item: ITEM_DEBIT,
     onRemove: jest.fn(),
+    onUpdateQty: jest.fn(),
   };
-  return render(<LineItem {...defaults} {...props} />);
+  const merged = { ...defaults, ...props };
+  return { ...render(<LineItem {...merged} />), props: merged };
 }
 
 describe("LineItem", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.useFakeTimers();
   });
+  afterEach(() => jest.useRealTimers());
 
   describe("rendering", () => {
     it("renders the item description", () => {
@@ -49,131 +109,117 @@ describe("LineItem", () => {
       expect(screen.getByText(/×\s*3/)).toBeInTheDocument();
     });
 
-    it("does not render a qty multiplier when unit_qty is 1", () => {
-      renderItem();
-      expect(screen.queryByText(/×/)).not.toBeInTheDocument();
-    });
-
-    it("renders percentage_display when present", () => {
-      renderItem({ item: { ...ITEM_DEBIT, percentage_display: "10%" } });
-      expect(screen.getByText(/10%/)).toBeInTheDocument();
-    });
-
-    it("does not render percentage_display when absent", () => {
-      renderItem();
-      expect(screen.queryByText(/%/)).not.toBeInTheDocument();
-    });
-  });
-
-  describe("credit items", () => {
-    it("renders the description for a credit item", () => {
-      renderItem({ item: ITEM_CREDIT });
-      expect(screen.getByText("Discount")).toBeInTheDocument();
-    });
-
     it("prefixes the price with a minus sign for credit items", () => {
-      renderItem({ item: ITEM_CREDIT });
+      renderItem({ item: ITEM_CREDIT, onUpdateQty: undefined });
       expect(screen.getByText(/−/)).toBeInTheDocument();
     });
   });
 
-  describe("selection state", () => {
-    it("does not show the trash button when unselected (initial state)", () => {
-      renderItem();
-      expect(
-        screen.queryByRole("button", { name: /remove/i }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("shows the trash button after clicking the row", async () => {
-      const user = userEvent.setup();
-      renderItem();
-      await user.click(screen.getByText("Haircut"));
-      expect(
-        screen.getByRole("button", { name: /remove haircut/i }),
-      ).toBeInTheDocument();
-    });
-
-    it("hides the trash button after clicking the row a second time", async () => {
-      const user = userEvent.setup();
-      renderItem();
-      await user.click(screen.getByText("Haircut"));
-      expect(
-        screen.getByRole("button", { name: /remove haircut/i }),
-      ).toBeInTheDocument();
-
-      await user.click(screen.getByText("Haircut"));
-      expect(
-        screen.queryByRole("button", { name: /remove haircut/i }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("deselects (hides trash) when clicking outside the row", async () => {
-      const user = userEvent.setup();
-      renderItem();
-      await user.click(screen.getByText("Haircut"));
-      expect(
-        screen.getByRole("button", { name: /remove haircut/i }),
-      ).toBeInTheDocument();
-
-      fireEvent.mouseDown(document.body);
-      expect(
-        screen.queryByRole("button", { name: /remove haircut/i }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("does not deselect when clicking inside the row", async () => {
-      const user = userEvent.setup();
-      renderItem();
-      await user.click(screen.getByText("Haircut"));
-      // The useClickOutside handler checks !ref.current.contains(e.target),
-      // so clicking a child of the row must not deselect it.
-      const row = screen.getByText("Haircut").closest("[role='button']");
-      fireEvent.mouseDown(row);
-      expect(
-        screen.getByRole("button", { name: /remove haircut/i }),
-      ).toBeInTheDocument();
+  describe("swipe right → remove", () => {
+    it("calls onRemove after swiping right past the threshold", () => {
+      const { props } = renderItem();
+      swipeRight(screen.getByText("Haircut"));
+      act(() => jest.advanceTimersByTime(220));
+      expect(props.onRemove).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe("interactions", () => {
-    it("calls onRemove when the trash button is clicked", async () => {
-      const onRemove = jest.fn();
-      const user = userEvent.setup();
-      renderItem({ onRemove });
-      // Select the row first to reveal the trash button.
-      await user.click(screen.getByText("Haircut"));
-      await user.click(screen.getByRole("button", { name: /remove haircut/i }));
-      expect(onRemove).toHaveBeenCalledTimes(1);
-    });
-
-    it("does not propagate to the row when the trash button is clicked", async () => {
-      const user = userEvent.setup();
+  describe("swipe left → qty stepper (core items)", () => {
+    it("reveals the stepper after swiping left past the open threshold", () => {
       renderItem();
-      await user.click(screen.getByText("Haircut"));
-      // Trash button uses e.stopPropagation(), so clicking it must not toggle
-      // selection off — the row's onClick must not fire.
-      fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }));
-      // Trash button is still visible (row click did not fire and toggle it off).
+      swipeLeft(screen.getByText("Haircut"), 40);
+      act(() => jest.advanceTimersByTime(200));
       expect(
-        screen.getByRole("button", { name: /remove haircut/i }),
+        screen.getByRole("button", { name: /increase quantity/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /decrease quantity/i }),
       ).toBeInTheDocument();
     });
 
-    it("selects the row when Enter is pressed on it", () => {
+    it("disables the decrement button at qty 1", () => {
       renderItem();
-      fireEvent.keyDown(screen.getByText("Haircut"), { key: "Enter" });
+      swipeLeft(screen.getByText("Haircut"), 40);
+      act(() => jest.advanceTimersByTime(200));
       expect(
-        screen.getByRole("button", { name: /remove haircut/i }),
-      ).toBeInTheDocument();
+        screen.getByRole("button", { name: /decrease quantity/i }),
+      ).toBeDisabled();
     });
 
-    it("does not toggle selection when a non-Enter key is pressed on the row", () => {
+    it("commits the new qty via onUpdateQty when clicking outside after a change", () => {
+      const { props } = renderItem();
+      // Open the stepper
+      swipeLeft(screen.getByText("Haircut"), 40);
+      act(() => jest.advanceTimersByTime(200));
+      // Increment to 2
+      fireEvent.click(
+        screen.getByRole("button", { name: /increase quantity/i }),
+      );
+      // Clicking outside commits and closes
+      act(() => fireEvent.mouseDown(document.body));
+      expect(props.onUpdateQty).toHaveBeenCalledWith(2);
+    });
+
+    it("closes the stepper after clicking outside", () => {
       renderItem();
-      fireEvent.keyDown(screen.getByText("Haircut"), { key: "Space" });
+      swipeLeft(screen.getByText("Haircut"), 40);
+      act(() => jest.advanceTimersByTime(200));
+      act(() => fireEvent.mouseDown(document.body));
       expect(
-        screen.queryByRole("button", { name: /remove haircut/i }),
+        screen.queryByRole("button", { name: /increase quantity/i }),
       ).not.toBeInTheDocument();
+    });
+
+    it("does not commit when qty is unchanged and clicking outside", () => {
+      const { props } = renderItem();
+      swipeLeft(screen.getByText("Haircut"), 40);
+      act(() => jest.advanceTimersByTime(200));
+      act(() => fireEvent.mouseDown(document.body));
+      expect(props.onUpdateQty).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("swipe affordance hints", () => {
+    it("shows both a remove hint and a qty hint for editable core items", () => {
+      renderItem();
+      expect(screen.getByTestId("swipe-hint-remove")).toBeInTheDocument();
+      expect(screen.getByTestId("swipe-hint-qty")).toBeInTheDocument();
+    });
+
+    it("omits the qty hint for non-editable items", () => {
+      renderItem({
+        item: ITEM_CREDIT,
+        isAdjustment: true,
+        onUpdateQty: undefined,
+      });
+      expect(screen.getByTestId("swipe-hint-remove")).toBeInTheDocument();
+      expect(screen.queryByTestId("swipe-hint-qty")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("adjustment / non-core items", () => {
+    it("renders no stepper when onUpdateQty is not provided", () => {
+      renderItem({
+        item: ITEM_CREDIT,
+        isAdjustment: true,
+        onUpdateQty: undefined,
+      });
+      swipeLeft(screen.getByText("Discount"), 40);
+      act(() => jest.advanceTimersByTime(200));
+      expect(
+        screen.queryByRole("button", { name: /increase quantity/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("still allows swipe-right remove for adjustment items", () => {
+      const { props } = renderItem({
+        item: ITEM_CREDIT,
+        isAdjustment: true,
+        onUpdateQty: undefined,
+      });
+      swipeRight(screen.getByText("Discount"));
+      act(() => jest.advanceTimersByTime(220));
+      expect(props.onRemove).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -293,6 +293,21 @@ RSpec.describe Commerce::Order, type: :model do
     end
   end
 
+  describe "line_items ordering" do
+    let(:persisted_order) { create(:commerce_order) }
+
+    it "returns line items ordered by created_at" do
+      # Insert out of creation order, then back-date created_at to control it.
+      later   = create(:commerce_order_item, :service, order: persisted_order, description: "Later")
+      earlier = create(:commerce_order_item, :service, order: persisted_order, description: "Earlier")
+
+      later.update_column(:created_at, 2.minutes.ago)
+      earlier.update_column(:created_at, 5.minutes.ago)
+
+      expect(persisted_order.reload.line_items.map(&:description)).to eq(%w[Earlier Later])
+    end
+  end
+
   describe "#on_completed (integration)" do
     let(:attendant) { create(:provider_profile) }
     let(:catalog_service) { create(:catalog_service, price: Money.new(1_000_00), commission_rate: 20, max_commission_rate: 40) }

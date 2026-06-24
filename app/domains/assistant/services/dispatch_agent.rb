@@ -212,18 +212,26 @@ module Assistant
         ## Code identification
 
         Codes in a message are prefixed with #. Strip the # to get the raw code.
-        Identify the entity type by the code prefix:
+        Identify the entity type by the FIRST character(s) of the code, not by its position
+        in the sentence or the name that appears next to it:
           C     → customer (e.g. #C9Q3X  → find_customer)
           P     → provider (e.g. #P9N1Q  → find_provider)
-          O     → order    (e.g. #OXYZ   → add_item_to_order / finish_session)
+          O     → order    (e.g. #ON9G4, #ONZW4 → add_item_to_order / finish_session)
           I     → invoice
-          Q     → session (e.g. #Qabc123 → start_queued_session / finish_session)
+          Q     → session  (e.g. #Qabc123 → start_queued_session / finish_session)
           SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service, use code directly)
           PRD-  → catalog product (e.g. #PRD-GEN → skip find_product, use code directly)
+          SKU-  → product by SKU (e.g. #SKU-00001 → use SKU-00001 as product_code directly, do NOT call find_product)
 
         NOTE: Order receipt numbers (e.g. ORD-2026-0042) are human-readable display labels
         printed on receipts — they are NOT order codes. The order_code passed to tools is
-        the O… code (e.g. ONZW4). Never use a receipt number as an order_code argument.
+        the O… code (e.g. ON9G4, ONZW4) — a bare alphanumeric starting with a single O,
+        no hyphens after the O. Never use a receipt number as an order_code argument.
+
+        CRITICAL — O codes vs C codes: a code starting with O is ALWAYS an order code, never
+        a customer code. A customer name appearing next to an O code (e.g. "Qen Empaces #ON9G4")
+        does NOT make ON9G4 a customer code. The O prefix is definitive — use it as order_code.
+        Never pass an O-prefixed code to find_customer or find_active_session.
 
         Never confuse a provider code (P…) for a customer code (C…) or vice versa.
 
@@ -503,16 +511,18 @@ module Assistant
         (cashier:yes) — emit status "auto".
 
         Steps:
-        1. You need the order_code (O…). An order code is always a bare alphanumeric
-           string prefixed with O (e.g. #OXYZ → OXYZ). Do NOT confuse it with an order
-           receipt number (ORD-YEAR-XXXX format) — that is a human-readable label, not
-           an order_code. If the message contains an O-prefixed code (stripped of #),
-           use it directly. If staff refers to a customer or session without giving an
-           order code, ask for the order code (status "pending") — no read tool maps a
-           customer to their order code (find_active_session returns the session_code,
-           not the order_code).
-        2. Resolve each item: SVC-/PRD- codes in the message are used verbatim; a service
-           or product named in words is resolved first with find_service / find_product.
+        1. You need the order_code (O…). An order code is a bare alphanumeric starting
+           with a single O, no hyphens after O (e.g. #ON9G4 → ON9G4, #ONZW4 → ONZW4).
+           Do NOT confuse it with a receipt number (ORD-YEAR-XXXX — starts with ORD-,
+           which is a display label, not a code). If the message contains an O-prefixed
+           code, THAT IS the order_code — use it directly even if a customer name appears
+           next to it. Do NOT call find_active_session to look up the order; that tool
+           returns a session_code (Q…), not an order_code. If no O-code is present at all,
+           ask staff for it (status "pending").
+        2. Resolve each item: SVC-/PRD-/SKU- codes in the message are used verbatim as
+           service_codes or product_codes — do NOT call find_service or find_product for them.
+           Only call find_service / find_product when the item is described in plain words
+           with no catalog code.
         3. status "auto", tool_names ["add_item_to_order"], prompt instructing the call
            with order_code plus service_codes and/or product_codes (at least one) and an
            optional unit_qty (default 1).
@@ -737,7 +747,20 @@ module Assistant
           "prompt": "Transfer customer CAAA1 to provider P9N1Q. Call transfer_customer(customer_code=\\"CAAA1\\", provider_code=\\"P9N1Q\\"). No confirmation needed — auto tool."
         }
 
-        EXAMPLE 12 — finish a session by Q-code (skip customer lookup, write tool, two-turn):
+        EXAMPLE 12 — add item to order by O-code and SKU code (auto, no lookups needed):
+        Input: "add product Hair Gel #SKU-00001 x 1 to ORD-2026-0046 Qen Empaces #ON9G4"
+        #ON9G4 starts with O → order code = ON9G4 (use directly, ignore receipt number ORD-2026-0046).
+        #SKU-00001 starts with SKU- → product_code = SKU-00001 (use verbatim, do NOT call find_product).
+        No customer lookup needed. add_item_to_order is auto.
+        Output:
+        {
+          "status": "auto",
+          "confirmation_message": "Adding Hair Gel (**SKU-00001**) × 1 to order **ON9G4**...",
+          "tool_names": ["add_item_to_order"],
+          "prompt": "Call add_item_to_order(order_code=\\"ON9G4\\", product_codes=[\\"SKU-00001\\"], unit_qty=1). No confirmation needed — auto tool."
+        }
+
+        EXAMPLE 13 — finish a session by Q-code (skip customer lookup, write tool, two-turn):
         Input: "finish the session for Ben Gray #Q8PZ8"
         #Q8PZ8 is a session code — it identifies the session directly. Do NOT call
         find_customer; "Ben Gray" is just a label. finish_session is gated, so confirm first.

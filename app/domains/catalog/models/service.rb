@@ -22,6 +22,8 @@ module Catalog
 
     embedding_attributes(
       :name,
+      :sku,
+      :code,
       :description
     )
 

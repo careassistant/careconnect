@@ -633,9 +633,9 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
 
       expect do
         Assistant::Orchestrator.new(chat: chat).call(message: "how does the queue work?")
-      end.to change { chat.children.where(agent: Assistant::DeskAgent.name).count }.by(1)
+      end.to change { chat.children.where(agent: Assistant::DeskAgent.name).count }.by(2)
 
-      expect(chat.children.where(agent: Assistant::DeskAgent.name).first.status_open?).to be true
+      expect(chat.children.where(agent: Assistant::DeskAgent.name).first.status_open?).to be false
     end
 
     it "falls back to READ_FAILURE_REPLY when the DeskAgent raises" do

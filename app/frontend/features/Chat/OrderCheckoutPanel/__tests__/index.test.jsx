@@ -5,12 +5,14 @@ import {
   act,
   waitFor,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
-import { List } from "immutable";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OrderCheckoutPanel } from "../index";
-import { CareAppProvider, useCareApp, updateCollection } from "../../CareAppContext";
+import {
+  CareAppProvider,
+  useCareApp,
+  updateCollection,
+} from "../../CareAppContext";
 
 jest.mock("react-router-dom", () => ({
   useParams: jest.fn(),
@@ -26,6 +28,7 @@ function makeQueryClient() {
 function makeItem(overrides = {}) {
   return {
     id: overrides.id ?? 1,
+    kind: overrides.kind ?? "service",
     description: overrides.description ?? "Haircut",
     amount: { cents: 50000, currency_iso: "PHP" },
     unit_qty: 1,
@@ -97,7 +100,9 @@ function renderPanelWithContextRef({
 
   function ContextCapture() {
     const { setOrders } = useCareApp();
-    useEffect(() => { setOrdersRef.current = setOrders; }, [setOrders]);
+    useEffect(() => {
+      setOrdersRef.current = setOrders;
+    }, [setOrders]);
     return null;
   }
 
@@ -117,6 +122,64 @@ function renderPanelWithContextRef({
   return { ...result, mockNavigate, setOrdersRef };
 }
 
+function swipeLeftEl(target, toX = 40) {
+  act(() =>
+    fireEvent.pointerDown(target, {
+      clientX: 300,
+      pointerId: 1,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+    }),
+  );
+  act(() =>
+    fireEvent.pointerMove(target, {
+      clientX: toX,
+      pointerId: 1,
+      buttons: 1,
+      isPrimary: true,
+    }),
+  );
+  act(() =>
+    fireEvent.pointerUp(target, {
+      clientX: toX,
+      pointerId: 1,
+      button: 0,
+      buttons: 0,
+      isPrimary: true,
+    }),
+  );
+}
+
+function swipeRightEl(target, toX) {
+  act(() =>
+    fireEvent.pointerDown(target, {
+      clientX: 30,
+      pointerId: 1,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+    }),
+  );
+  act(() =>
+    fireEvent.pointerMove(target, {
+      clientX: toX,
+      pointerId: 1,
+      buttons: 1,
+      isPrimary: true,
+    }),
+  );
+  act(() =>
+    fireEvent.pointerUp(target, {
+      clientX: toX,
+      pointerId: 1,
+      button: 0,
+      buttons: 0,
+      isPrimary: true,
+    }),
+  );
+}
+
 describe("OrderCheckoutPanel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -132,7 +195,6 @@ describe("OrderCheckoutPanel", () => {
       renderPanel();
       expect(screen.getByText(/checkout/i)).toBeInTheDocument();
     });
-
   });
 
   describe("error state", () => {
@@ -265,7 +327,11 @@ describe("OrderCheckoutPanel", () => {
 
       await screen.findByText("Haircut");
 
-      const newItem = makeItem({ id: 99, description: "Head massage", amount: { cents: 50000, currency_iso: "PHP" } });
+      const newItem = makeItem({
+        id: 99,
+        description: "Head massage",
+        amount: { cents: 50000, currency_iso: "PHP" },
+      });
       const updatedOrder = {
         ...ORDER_SINGLE_ITEM,
         line_items: [...ORDER_SINGLE_ITEM.line_items, newItem],
@@ -285,10 +351,11 @@ describe("OrderCheckoutPanel", () => {
 
   describe("removeItem mutation — panel reflects context update", () => {
     it("removes the item from the panel after a successful DELETE", async () => {
-      const user = userEvent.setup();
+      jest.useFakeTimers();
 
       // First call: initial GET. Second call: DELETE line item.
-      global.fetch = jest.fn()
+      global.fetch = jest
+        .fn()
         .mockResolvedValueOnce({
           ok: true,
           json: () => Promise.resolve([ORDER_MULTI_ITEM]),
@@ -308,11 +375,9 @@ describe("OrderCheckoutPanel", () => {
 
       await screen.findByText("Hair color");
 
-      // Select the "Hair color" row to reveal its remove button
-      await user.click(screen.getByText("Hair color"));
-
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: /remove hair color/i }));
+        swipeRightEl(screen.getByText("Hair color"), 300);
+        jest.advanceTimersByTime(240);
       });
 
       await waitFor(() => {
@@ -321,64 +386,92 @@ describe("OrderCheckoutPanel", () => {
 
       // "Haircut" should still be visible
       expect(screen.getByText("Haircut")).toBeInTheDocument();
+
+      jest.useRealTimers();
     });
   });
 
   describe("removing a non-last item (no modal)", () => {
     it("does not show CancelOrderModal when a non-last item is removed", async () => {
-      const user = userEvent.setup();
+      jest.useFakeTimers();
       renderPanel({ orderIds: "2", fetchResponse: [ORDER_MULTI_ITEM] });
       await screen.findByText("Haircut");
-      await user.click(screen.getByText("Haircut"));
-      fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }));
+      await act(async () => {
+        swipeRightEl(screen.getByText("Haircut"), 300);
+        jest.advanceTimersByTime(240);
+      });
       expect(screen.queryByText(/cancel order\?/i)).not.toBeInTheDocument();
+      jest.useRealTimers();
     });
   });
 
   describe("removing the last item (shows CancelOrderModal)", () => {
-    it("shows CancelOrderModal when the only item's trash button is clicked", async () => {
-      const user = userEvent.setup();
+    it("shows CancelOrderModal when the only item is swiped right", async () => {
+      jest.useFakeTimers();
       renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] });
       await screen.findByText("Haircut");
-      await user.click(screen.getByText("Haircut"));
-      fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }));
+      await act(async () => {
+        swipeRightEl(screen.getByText("Haircut"), 300);
+        jest.advanceTimersByTime(240);
+      });
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument();
+      jest.useRealTimers();
     });
 
     it("shows the correct receipt number in the modal", async () => {
-      const user = userEvent.setup();
+      jest.useFakeTimers();
       renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] });
       await screen.findByText("Haircut");
-      await user.click(screen.getByText("Haircut"));
-      fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }));
+      await act(async () => {
+        swipeRightEl(screen.getByText("Haircut"), 300);
+        jest.advanceTimersByTime(240);
+      });
       expect(screen.getByPlaceholderText("ORD-2026-0001")).toBeInTheDocument();
+      jest.useRealTimers();
     });
 
     it("closes the modal without removing when Dismiss is clicked", async () => {
-      const user = userEvent.setup();
+      jest.useFakeTimers();
       renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] });
       await screen.findByText("Haircut");
-      await user.click(screen.getByText("Haircut"));
-      fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }));
+      await act(async () => {
+        swipeRightEl(screen.getByText("Haircut"), 300);
+        jest.advanceTimersByTime(240);
+      });
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument();
+      jest.useRealTimers();
       fireEvent.click(screen.getByRole("button", { name: /dismiss/i }));
       expect(screen.queryByText(/cancel order\?/i)).not.toBeInTheDocument();
       expect(screen.getByText("Haircut")).toBeInTheDocument();
     });
 
     it("closes the modal when Confirm is clicked with matching receipt number", async () => {
-      const user = userEvent.setup();
+      jest.useFakeTimers();
       // Mock fetch to succeed for both the initial GET and the cancel DELETE
       global.fetch = jest.fn().mockResolvedValue({
         ok: true,
         json: () => Promise.resolve([ORDER_SINGLE_ITEM]),
       });
-      renderPanel({ orderIds: "1", fetchResponse: [ORDER_SINGLE_ITEM] });
+      useParams.mockReturnValue({ orderIds: "1" });
+      useNavigate.mockReturnValue(jest.fn());
+
+      render(
+        <QueryClientProvider client={makeQueryClient()}>
+          <CareAppProvider>
+            <OrderCheckoutPanel />
+          </CareAppProvider>
+        </QueryClientProvider>,
+      );
+
       await screen.findByText("Haircut");
 
-      await user.click(screen.getByText("Haircut"));
-      fireEvent.click(screen.getByRole("button", { name: /remove haircut/i }));
+      await act(async () => {
+        swipeRightEl(screen.getByText("Haircut"), 300);
+        jest.advanceTimersByTime(240);
+      });
       expect(screen.getByText(/cancel order\?/i)).toBeInTheDocument();
+
+      jest.useRealTimers();
 
       const input = screen.getByPlaceholderText("ORD-2026-0001");
       fireEvent.change(input, { target: { value: "ORD-2026-0001" } });
@@ -390,6 +483,65 @@ describe("OrderCheckoutPanel", () => {
       await waitFor(() => {
         expect(screen.queryByText(/cancel order\?/i)).not.toBeInTheDocument();
       });
+    });
+  });
+
+  describe("updateQty mutation", () => {
+    it("PATCHes the line item and reflects the returned order", async () => {
+      jest.useFakeTimers();
+
+      const updatedOrder = {
+        ...ORDER_SINGLE_ITEM,
+        line_items: [makeItem({ id: 1, description: "Haircut", unit_qty: 2 })],
+        total: { cents: 100000, currency_iso: "PHP" },
+      };
+
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve([ORDER_SINGLE_ITEM]),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(updatedOrder),
+        });
+
+      useParams.mockReturnValue({ orderIds: "1" });
+      useNavigate.mockReturnValue(jest.fn());
+
+      render(
+        <QueryClientProvider client={makeQueryClient()}>
+          <CareAppProvider>
+            <OrderCheckoutPanel />
+          </CareAppProvider>
+        </QueryClientProvider>,
+      );
+
+      await screen.findByText("Haircut");
+
+      // Open the stepper, increment, then commit by clicking outside.
+      await act(async () => {
+        swipeLeftEl(screen.getByText("Haircut"), 40);
+        jest.advanceTimersByTime(200);
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: /increase quantity/i }),
+      );
+      await act(async () => {
+        fireEvent.mouseDown(document.body);
+      });
+
+      await waitFor(() => {
+        const patchCall = global.fetch.mock.calls.find(
+          ([_url, opts]) => opts?.method === "PATCH",
+        );
+        expect(patchCall).toBeTruthy();
+        expect(patchCall[0]).toBe("/api/orders/1/line_items/1");
+        expect(JSON.parse(patchCall[1].body)).toEqual({ unit_qty: 2 });
+      });
+
+      jest.useRealTimers();
     });
   });
 });
