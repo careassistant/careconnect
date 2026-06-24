@@ -35,7 +35,6 @@ module Assistant
     option :previous_message, default: -> { chat.messages.by(:assistant).last }
     option :run_at, default: -> { Time.current.to_f }
 
-    # rubocop:disable Metrics/MethodLength
     def call(message:)
       chat.add_message(role: :user, content: message)
 
