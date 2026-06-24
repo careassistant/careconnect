@@ -3,13 +3,24 @@
 module API
   class MeController < API::BaseController
     def show
-      affiliation = Organization.current.affiliations.find_by!(account: current_account)
-      roles       = %i[owner admin user].select { |r| affiliation.roles.set?(r) }
       render json: {
         id:    current_account.id,
         name:  current_account.full_name,
-        roles: roles
+        organizations: current_account.affiliations.by_recently_switched.map.with_index do |affiliate, idx|
+          {
+            id: affiliate.hashid,
+            roles: roles.select { |r| affiliate.roles.set?(r) },
+            current: Organization.current == affiliate.organization,
+            organization: affiliate.organization.name
+          }
+        end
       }
+    end
+
+    private
+
+    def roles
+      %i[owner admin user]
     end
   end
 end
