@@ -186,4 +186,30 @@ describe("BookingRow", () => {
       expect(props.onStart).not.toHaveBeenCalled();
     });
   });
+
+  describe("swipe affordance hints", () => {
+    it("shows cancel and action hints for an actionable upcoming row", () => {
+      renderRow();
+      expect(screen.getByTestId("swipe-hint-cancel")).toBeInTheDocument();
+      expect(screen.getByTestId("swipe-hint-action")).toBeInTheDocument();
+    });
+
+    it("shows only the action (finish) hint for an in-session row", () => {
+      renderRow({ booking: IN_SESSION });
+      expect(screen.queryByTestId("swipe-hint-cancel")).not.toBeInTheDocument();
+      expect(screen.getByTestId("swipe-hint-action")).toBeInTheDocument();
+    });
+
+    it("shows no hints when busy", () => {
+      renderRow({ busy: true });
+      expect(screen.queryByTestId("swipe-hint-cancel")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("swipe-hint-action")).not.toBeInTheDocument();
+    });
+
+    it("shows no action hint when there is no left-swipe action", () => {
+      renderRow({ canStart: false, onTransfer: undefined });
+      expect(screen.queryByTestId("swipe-hint-action")).not.toBeInTheDocument();
+      expect(screen.getByTestId("swipe-hint-cancel")).toBeInTheDocument();
+    });
+  });
 });

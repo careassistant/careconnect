@@ -520,7 +520,7 @@ describe("OrderCheckoutPanel", () => {
 
       await screen.findByText("Haircut");
 
-      // Open the stepper, increment, then commit via deeper swipe.
+      // Open the stepper, increment, then commit by clicking outside.
       await act(async () => {
         swipeLeftEl(screen.getByText("Haircut"), 40);
         jest.advanceTimersByTime(200);
@@ -529,8 +529,7 @@ describe("OrderCheckoutPanel", () => {
         screen.getByRole("button", { name: /increase quantity/i }),
       );
       await act(async () => {
-        swipeLeftEl(screen.getByText("Haircut"), -170);
-        jest.advanceTimersByTime(240);
+        fireEvent.mouseDown(document.body);
       });
 
       await waitFor(() => {

@@ -3,9 +3,9 @@ import { useDrag } from "@use-gesture/react";
 import clsx from "clsx";
 import { formatMoney } from "../moneyUtils";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { SwipeHintEdge } from "../SwipeHintEdge";
 
 const OPEN_THRESHOLD_PX = 80;
-const COMMIT_THRESHOLD_PX = 200;
 const DELETE_THRESHOLD_PX = 250;
 const SWIPE_VELOCITY = 0.3;
 const STEPPER_OPEN_PX = 152;
@@ -67,9 +67,11 @@ export function LineItem({
 
   const changed = qty !== item.unit_qty;
 
+  // Closing the stepper commits the pending qty change (e.g. on click-outside);
+  // an unchanged qty simply collapses the row.
   const close = () => {
+    if (changed) onUpdateQty?.(qty);
     setOpen(false);
-    setQty(item.unit_qty);
     setDragX(0);
   };
 
@@ -114,19 +116,6 @@ export function LineItem({
         return;
       }
 
-      const pastCommit = mx <= -COMMIT_THRESHOLD_PX || vx > SWIPE_VELOCITY;
-      if (open && changed && pastCommit) {
-        setSettling(true);
-        setDragX(-window.innerWidth);
-        const committedQty = qty;
-        setTimeout(() => {
-          onUpdateQty?.(committedQty);
-          close();
-          setSettling(false);
-        }, SETTLE_MS);
-        return;
-      }
-
       setSettling(true);
       if (mx <= -OPEN_THRESHOLD_PX || open) {
         setOpen(true);
@@ -147,10 +136,25 @@ export function LineItem({
   const swipeRight = dragX > 0;
   const showStepper = canEditQty && (dragX < 0 || open);
   const atDeleteThreshold = dragX >= DELETE_THRESHOLD_PX;
-  const atCommitThreshold = changed && dragX <= -COMMIT_THRESHOLD_PX;
+
+  const atRest = dragX === 0 && !open;
 
   return (
-    <div ref={rowRef} className="relative overflow-hidden">
+    <div ref={rowRef} className="group relative overflow-hidden">
+      {atRest && onRemove && (
+        <SwipeHintEdge
+          edge="left"
+          colorClass="bg-red-400"
+          testId="swipe-hint-remove"
+        />
+      )}
+      {atRest && canEditQty && (
+        <SwipeHintEdge
+          edge="right"
+          colorClass="bg-teal-400"
+          testId="swipe-hint-qty"
+        />
+      )}
       {swipeRight && (
         <div
           className={clsx(
@@ -173,19 +177,7 @@ export function LineItem({
       )}
 
       {showStepper && (
-        <div
-          className={clsx(
-            "absolute inset-0 flex items-center justify-end gap-3 px-4",
-            atCommitThreshold
-              ? "bg-teal-500"
-              : "bg-teal-50 dark:bg-teal-900/20",
-          )}
-        >
-          {atCommitThreshold && (
-            <span className="mr-auto text-xs font-bold text-white">
-              Save × {qty}
-            </span>
-          )}
+        <div className="absolute inset-0 flex items-center justify-end gap-3 px-4 bg-teal-50 dark:bg-teal-900/20">
           <StepperButton
             label="Decrease quantity"
             disabled={qty <= 1}
@@ -209,7 +201,7 @@ export function LineItem({
         {...bind()}
         role="button"
         tabIndex={0}
-        className="relative flex min-h-[52px] cursor-grab items-center gap-2 px-1 -mx-1 select-none"
+        className="relative flex min-h-[52px] cursor-grab items-center gap-2 px-1 -mx-1 select-none px-5"
         style={{
           transform: `translateX(${dragX}px)`,
           transition: settling ? `transform ${SETTLE_MS}ms ease` : "none",

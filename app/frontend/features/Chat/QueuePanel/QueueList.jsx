@@ -45,8 +45,14 @@ export function QueueList({ bookings, services, providers, updateSession }) {
     }
   };
 
-  const onStart = (booking) => { setPickerBooking(booking); setPickerCanStart(true); };
-  const onTransfer = (booking) => { setPickerBooking({ ...booking, pro_code: null }); setPickerCanStart(false); };
+  const onStart = (booking) => {
+    setPickerBooking(booking);
+    setPickerCanStart(true);
+  };
+  const onTransfer = (booking) => {
+    setPickerBooking({ ...booking, pro_code: null });
+    setPickerCanStart(false);
+  };
 
   const executeTransfer = (providerCode) =>
     runAction(pickerBooking.queue_id, {
@@ -74,8 +80,10 @@ export function QueueList({ bookings, services, providers, updateSession }) {
   const onFinish = (booking) => setFinishBooking(booking);
 
   const byPro = bookings
-    .sortBy((b) =>
-      (b.queue_status === "In session" ? 0 : 1) * 10000 + (b.position ?? 9999),
+    .sortBy(
+      (b) =>
+        (b.queue_status === "In session" ? 0 : 1) * 10000 +
+        (b.position ?? 9999),
     )
     .groupBy((b) => b.pro_code ?? UNASSIGNED)
     .sortBy((proBookings, key) =>
@@ -117,7 +125,9 @@ export function QueueList({ bookings, services, providers, updateSession }) {
         <StartSessionSheet
           booking={pickerBooking}
           services={services?.toArray ? services.toArray() : (services ?? [])}
-          providers={providers?.toArray ? providers.toArray() : (providers ?? [])}
+          providers={
+            providers?.toArray ? providers.toArray() : (providers ?? [])
+          }
           canStart={pickerCanStart}
           onTransfer={executeTransfer}
           onConfirm={confirmStart}

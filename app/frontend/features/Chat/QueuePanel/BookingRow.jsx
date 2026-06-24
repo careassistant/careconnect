@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDrag } from "@use-gesture/react";
 import clsx from "clsx";
 import { formatTime, formatDuration } from "../Box/timeUtils";
+import { SwipeHintEdge } from "../SwipeHintEdge";
 
 const WARN_MINUTES = 15;
 const URGENT_MINUTES = 30;
@@ -43,16 +44,29 @@ export function BookingRow({
 
       if (canFinish) {
         // In-session rows: only left swipe to finish
-        if (mx > 0) { cancel(); return; }
-        if (active) { setDragX(mx); return; }
+        if (mx > 0) {
+          cancel();
+          return;
+        }
+        if (active) {
+          setDragX(mx);
+          return;
+        }
       } else {
         // Block left swipe when neither start nor transfer is available
-        if (mx < 0 && !canStart && !onTransfer) { cancel(); return; }
-        if (active) { setDragX(mx); return; }
+        if (mx < 0 && !canStart && !onTransfer) {
+          cancel();
+          return;
+        }
+        if (active) {
+          setDragX(mx);
+          return;
+        }
       }
 
       // On release: check distance OR velocity flick
-      const pastThreshold = mx <= -SWIPE_THRESHOLD_PX || mx >= SWIPE_THRESHOLD_PX;
+      const pastThreshold =
+        mx <= -SWIPE_THRESHOLD_PX || mx >= SWIPE_THRESHOLD_PX;
       const fastFlick = vx > SWIPE_VELOCITY;
       const shouldAct = pastThreshold || fastFlick;
 
@@ -104,11 +118,35 @@ export function BookingRow({
   const swipeRight = dragX > 0;
   const swipeLeft = dragX < 0;
 
+  // Resting swipe affordances: left edge = swipe-right cancel; right edge =
+  // swipe-left action (finish / start / transfer), colour-matched to the action.
+  const hasStart = actionable && canStart;
+  const hasTransfer = actionable && !canStart && !!onTransfer;
+  const hasLeftAction = canFinish || hasStart || hasTransfer;
+  const leftActionColor = canFinish || hasStart ? "bg-teal-400" : "bg-blue-400";
+  const showCancelHint = actionable && !!onCancel;
+  const atRest = dragX === 0;
+
   return (
     <div
-      className="relative overflow-hidden border-b last:border-0"
+      className="group relative overflow-hidden border-b last:border-0"
       style={{ borderColor: "var(--cc-panel-divider)" }}
     >
+      {atRest && showCancelHint && (
+        <SwipeHintEdge
+          edge="left"
+          colorClass="bg-red-400"
+          testId="swipe-hint-cancel"
+        />
+      )}
+      {atRest && hasLeftAction && (
+        <SwipeHintEdge
+          edge="right"
+          colorClass={leftActionColor}
+          testId="swipe-hint-action"
+        />
+      )}
+
       {/* Finish affordance revealed when swiping left on in-session rows */}
       {isInSession && canFinish && swipeLeft && (
         <div
