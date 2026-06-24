@@ -32,10 +32,15 @@ export function OrderRow({ order, onRemoveItem, onUpdateQty }) {
           </span>
         </div>
         {attendant && (
-          <div className="flex items-center gap-1.5 mb-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="truncate">{attendant.name}</span>
-            <span className="text-zinc-400 dark:text-zinc-500">
-              · #{attendant.id}
+          <div className="flex items-center justify-between gap-2 mb-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{attendant.name}</span>
+              <span className="text-zinc-400 dark:text-zinc-500">
+                · #{attendant.id}
+              </span>
+            </div>
+            <span className="text-zinc-400 dark:text-zinc-500 flex-shrink-0">
+              #{order.id}
             </span>
           </div>
         )}
