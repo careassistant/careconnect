@@ -13,7 +13,7 @@ namespace :api do
   end
 
   resources :orders, only: [:index, :destroy] do
-    resources :line_items, only: [:destroy], module: :orders
+    resources :line_items, only: [:update, :destroy], module: :orders
   end
 
   resources :invoices, only: [:index, :create, :show] do
