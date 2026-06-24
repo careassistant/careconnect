@@ -22,6 +22,8 @@ module Catalog
 
     embedding_attributes(
       :name,
+      :sku,
+      :code,
       :description
     )
 
@@ -48,7 +50,7 @@ module Catalog
       self.sku ||= code
     end
 
-    def hashid = sku
+    def hashid = code
 
     def kind
       :product
