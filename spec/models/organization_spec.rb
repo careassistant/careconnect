@@ -180,6 +180,72 @@ RSpec.describe Organization, type: :model do
     end
   end
 
+  describe "#switch" do
+    let(:org) { Organization.first }
+    let!(:affiliation) { create(:affiliation, organization: org) }
+
+    before { org.account_affiliation = affiliation }
+
+    it "updates switched_at on the account_affiliation" do
+      expect { org.switch { } }
+        .to change { affiliation.reload.switched_at }.from(nil)
+    end
+
+    it "stamps switched_at to the current time" do
+      travel_to(Time.current) do
+        org.switch { }
+        expect(affiliation.reload.switched_at).to eq(Time.current)
+      end
+    end
+
+    it "yields control inside the tenant" do
+      yielded = false
+      org.switch { yielded = true }
+      expect(yielded).to be true
+    end
+
+    context "when no block is given" do
+      it "returns nil without raising" do
+        expect(org.switch).to be_nil
+      end
+    end
+
+    context "when account_affiliation is nil" do
+      before { org.account_affiliation = nil }
+
+      it "does not raise" do
+        expect { org.switch { } }.not_to raise_error
+      end
+    end
+  end
+
+  describe "#switch!" do
+    let(:org) { Organization.first }
+    let!(:affiliation) { create(:affiliation, organization: org) }
+
+    before { org.account_affiliation = affiliation }
+
+    it "updates switched_at on the account_affiliation" do
+      expect { org.switch! }
+        .to change { affiliation.reload.switched_at }.from(nil)
+    end
+
+    it "stamps switched_at to the current time" do
+      travel_to(Time.current) do
+        org.switch!
+        expect(affiliation.reload.switched_at).to eq(Time.current)
+      end
+    end
+
+    context "when account_affiliation is nil" do
+      before { org.account_affiliation = nil }
+
+      it "does not raise" do
+        expect { org.switch! }.not_to raise_error
+      end
+    end
+  end
+
   describe "#create_tenant!" do
     subject(:org) { build(:organization, tenant_name: "test-create-tenant-01") }
 
