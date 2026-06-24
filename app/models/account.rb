@@ -62,6 +62,7 @@ class Account < ApplicationRecord
   end
 
   def current_tenant
-    affiliations.first&.organization
+    current = affiliations.current
+    current.affiliated_organization
   end
 end
