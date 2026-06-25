@@ -36,6 +36,7 @@ import {
   SidebarSpacer,
 } from "@/components/catalyst/sidebar";
 import { useSidebarCollapse } from "@/layouts/AppSidebarLayout";
+import { useCurrentUser, useSwitchOrganization } from "@/features/Catalog/useCatalog";
 
 function csrfToken(): string {
   const meta = document.querySelector<HTMLMetaElement>(
@@ -95,13 +96,18 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 function WorkspaceDropdown({ collapsed }: { collapsed: boolean }) {
+  const { data: me } = useCurrentUser();
+  const switchOrg = useSwitchOrganization();
+  const orgs = me?.organizations ?? [];
+  const currentOrg = orgs.find((o) => o.current);
+
   return (
     <Dropdown>
       <DropdownButton as={SidebarItem} className="lg:mb-2">
         <CCAvatar initials="CC" square />
         {!collapsed && (
           <>
-            <SidebarLabel>Care Connect</SidebarLabel>
+            <SidebarLabel>{currentOrg?.organization ?? "Care Connect"}</SidebarLabel>
             <svg
               viewBox="0 0 20 20"
               fill="currentColor"
@@ -123,10 +129,23 @@ function WorkspaceDropdown({ collapsed }: { collapsed: boolean }) {
           <Cog6ToothIcon />
           <DropdownLabel>Organization settings</DropdownLabel>
         </DropdownItem>
-        <DropdownDivider />
-        <DropdownItem disabled>
-          <DropdownLabel>Switch organization</DropdownLabel>
-        </DropdownItem>
+        {orgs.length > 1 && (
+          <>
+            <DropdownDivider />
+            {orgs.map((org) => (
+              <DropdownItem
+                key={org.id}
+                onClick={() => !org.current && switchOrg.mutate(org.id)}
+                disabled={org.current || switchOrg.isPending}
+              >
+                <DropdownLabel>
+                  {org.organization}
+                  {org.current ? " ✓" : ""}
+                </DropdownLabel>
+              </DropdownItem>
+            ))}
+          </>
+        )}
       </DropdownMenu>
     </Dropdown>
   );

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 namespace :api do
-  resource :me, only: [:show], controller: :me
+  resource :me, only: [:show, :update], controller: :me
 
   namespace :catalog do
     resources :services, only: [:index, :show, :create, :update, :destroy]

@@ -24,10 +24,17 @@ export type CatalogProduct = {
   max_commission_rate: number;
 };
 
+export type MeOrganization = {
+  id: string;
+  roles: string[];
+  current: boolean;
+  organization: string;
+};
+
 type CurrentUser = {
   id: number;
   name: string;
-  roles: string[];
+  organizations: MeOrganization[];
 };
 
 export function useCurrentUser() {
@@ -38,9 +45,18 @@ export function useCurrentUser() {
   });
 }
 
+export function useSwitchOrganization() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch("/api/me", { method: "PATCH", body: JSON.stringify({ op: "switch", id }) }),
+    onSuccess: () => window.location.reload(),
+  });
+}
+
 export function useIsAdmin(): boolean {
   const { data } = useCurrentUser();
-  return data?.roles.some((r) => r === "admin" || r === "owner") ?? false;
+  const currentOrg = data?.organizations?.find((o) => o.current);
+  return currentOrg?.roles.some((r) => r === "admin" || r === "owner") ?? false;
 }
 
 export function useCatalogServices(q?: string) {

@@ -27,6 +27,7 @@ class Organization < ApplicationRecord
   enum :status, {active: 0, disabled: 1}, prefix: true
   flag :addons, %i[]
   attr_readonly :tenant_name
+  attr_accessor :account_affiliation
 
   # INFO: org.affiliations.where_roles(:user).register(email: 'hellofoo@example.com')
   has_many :affiliations, dependent: :destroy do
@@ -67,6 +68,7 @@ class Organization < ApplicationRecord
 
     last_locale   = I18n.locale
     last_timezone = Time.zone
+    account_affiliation&.update_column(:switched_at, Time.current)
     Apartment::Tenant.switch(tenant_name) do
       switch_tenant_locale_and_timezone
       yield(self)
@@ -77,6 +79,7 @@ class Organization < ApplicationRecord
 
   def switch!
     tap do
+      account_affiliation&.update_column(:switched_at, Time.current)
       Apartment::Tenant.switch!(tenant_name)
       Current.organization = Organization.current
       switch_tenant_locale_and_timezone

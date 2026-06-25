@@ -21,6 +21,9 @@ class Account < ApplicationRecord
     ]
 
   has_many :identities, as: :user, dependent: :destroy
+  # NOTE: including Hashid::Rails overrides has_many to extend association proxies with
+  # Hashid::Rails::ClassMethods, so affiliations.find_by_hashid uses the gem's salt (table name)
+  # instead of our HashID concern's org-specific salt. Always call Affiliation.find_by_hashid directly.
   has_many :affiliations, dependent: :destroy
   has_many :organizations, through: :affiliations
   has_many :chats, class_name: 'Assistant::Chat', dependent: :destroy
@@ -62,6 +65,7 @@ class Account < ApplicationRecord
   end
 
   def current_tenant
-    affiliations.first&.organization
+    current = affiliations.current
+    current.affiliated_organization
   end
 end
