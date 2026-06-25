@@ -28,9 +28,9 @@ jest.mock("@/features/Catalog/useCatalog", () => ({
   useDeleteProduct: jest.fn().mockReturnValue({ mutate: jest.fn() }),
 }));
 
-function renderPage() {
+function renderPage(initialEntries: string[] = ["/"]) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={initialEntries}>
       <CatalogPage />
     </MemoryRouter>,
   );
@@ -48,6 +48,18 @@ describe("CatalogPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /products/i }));
     expect(screen.getByText("Shampoo")).toBeInTheDocument();
     expect(screen.queryByText("Haircut")).not.toBeInTheDocument();
+  });
+
+  it("shows Products tab by default when initial URL ends with /products", () => {
+    renderPage(["/catalogs/products"]);
+    expect(screen.getByText("Shampoo")).toBeInTheDocument();
+    expect(screen.queryByText("Haircut")).not.toBeInTheDocument();
+  });
+
+  it("shows Services tab by default when initial URL ends with /services", () => {
+    renderPage(["/catalogs/services"]);
+    expect(screen.getByText("Haircut")).toBeInTheDocument();
+    expect(screen.queryByText("Shampoo")).not.toBeInTheDocument();
   });
 
   it("hides New Item button when not admin", () => {

@@ -276,16 +276,29 @@ function markProviderAttendance({ providers }) {
   ];
 }
 
+function customerUtilsTemplates() {
+  return [
+    {
+      segments: [
+        { type: "literal", text: "new customer " },
+        { type: "slot", name: "first name last name", options: [], freeform: true },
+        { type: "literal", text: " " },
+        { type: "slot", name: "contact number", options: [], freeform: true  },
+      ],
+    },
+  ];
+}
+
 export function useCommandTemplates() {
   const { account, cashier, services, customers, providers, orders, products } = useCareApp();
 
   const unassigned_waiting_customers = filterCustomersByBookings(
-    customers.filter((c) => c.bookings.every((b) => !b.pro_code)),
+    customers.filter((c) => c.bookings?.every((b) => !b.pro_code)),
     "Upcoming",
   ).toJS();
 
   const assigned_waiting_customers = filterCustomersByBookings(
-    customers.filter((c) => c.bookings.every((b) => b.pro_code)),
+    customers.filter((c) => c.bookings?.every((b) => b.pro_code)),
     "Upcoming",
     (booking, customer) => [
       [customer.name, booking.queue_id].join(" #"),
@@ -353,6 +366,8 @@ export function useCommandTemplates() {
       ...enqueueCustomerTemplates({ providers: all_providers }),
 
       ...markProviderAttendance({ providers: all_providers }),
+
+      ...customerUtilsTemplates(),
     ],
     [account, cashier, services, customers, providers, orders],
   );
@@ -368,7 +383,7 @@ export function useCommandTemplates() {
         },
       ],
       ...checkedInCashierCommandTemplates,
-      ...commandTemplates
+      ...commandTemplates,
     ],
     [commandTemplates, checkedInCashierCommandTemplates],
   );

@@ -58,4 +58,21 @@ describe("ServiceForm", () => {
     renderForm({ isSubmitting: true });
     expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
   });
+
+  describe("serverErrors", () => {
+    it("shows error message under the Name field when serverErrors has a name key", () => {
+      renderForm({ serverErrors: { name: ["can't be blank"] } });
+      expect(screen.getByText("can't be blank")).toBeInTheDocument();
+    });
+
+    it("shows error message under the Price field when serverErrors has price_cents key", () => {
+      renderForm({ serverErrors: { price_cents: ["must be greater than 0"] } });
+      expect(screen.getByText("must be greater than 0")).toBeInTheDocument();
+    });
+
+    it("joins multiple messages for one field with a comma", () => {
+      renderForm({ serverErrors: { name: ["is too short", "can't be blank"] } });
+      expect(screen.getByText("is too short, can't be blank")).toBeInTheDocument();
+    });
+  });
 });

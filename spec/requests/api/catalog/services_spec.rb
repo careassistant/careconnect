@@ -93,11 +93,13 @@ RSpec.describe "API::Catalog::ServicesController", type: :request do
         expect(response.parsed_body["name"]).to eq("Deep Tissue Massage")
       end
 
-      it "returns 422 with errors on invalid params" do
+      it "returns 422 with field-keyed errors on invalid params" do
         post "/api/catalog/services", params: {name: "Hi", commission_rate: 150}
 
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.parsed_body["errors"]).to be_present
+        errors = response.parsed_body["errors"]
+        expect(errors).to be_a(Hash)
+        expect(errors["commission_rate"]).to be_present
       end
     end
   end
@@ -122,6 +124,15 @@ RSpec.describe "API::Catalog::ServicesController", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(service.reload.name).to eq("New Name")
+      end
+
+      it "returns 422 with field-keyed errors on invalid params" do
+        patch "/api/catalog/services/#{service.id}", params: {commission_rate: 999}
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        errors = response.parsed_body["errors"]
+        expect(errors).to be_a(Hash)
+        expect(errors["commission_rate"]).to be_present
       end
 
       it "returns 404 for unknown id" do

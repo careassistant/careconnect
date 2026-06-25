@@ -90,10 +90,13 @@ RSpec.describe "API::Catalog::ProductsController", type: :request do
         expect(response.parsed_body["name"]).to eq("Argan Oil Shampoo")
       end
 
-      it "returns 422 on invalid params" do
+      it "returns 422 with field-keyed errors on invalid params" do
         post "/api/catalog/products", params: {name: "Hi", commission_rate: 150}
+
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.parsed_body["errors"]).to be_present
+        errors = response.parsed_body["errors"]
+        expect(errors).to be_a(Hash)
+        expect(errors["commission_rate"]).to be_present
       end
     end
   end
@@ -117,6 +120,15 @@ RSpec.describe "API::Catalog::ProductsController", type: :request do
         patch "/api/catalog/products/#{product.id}", params: {name: "New Name"}
         expect(response).to have_http_status(:ok)
         expect(product.reload.name).to eq("New Name")
+      end
+
+      it "returns 422 with field-keyed errors on invalid params" do
+        patch "/api/catalog/products/#{product.id}", params: {commission_rate: 999}
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        errors = response.parsed_body["errors"]
+        expect(errors).to be_a(Hash)
+        expect(errors["commission_rate"]).to be_present
       end
     end
   end
