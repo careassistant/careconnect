@@ -24,10 +24,18 @@ export type CatalogProduct = {
   max_commission_rate: number;
 };
 
+export type MeOrganization = {
+  id: string;
+  roles: string[];
+  current: boolean;
+  organization: string;
+};
+
 type CurrentUser = {
   id: number;
   name: string;
   roles: string[];
+  organizations: MeOrganization[];
 };
 
 export function useCurrentUser() {
@@ -35,6 +43,14 @@ export function useCurrentUser() {
     queryKey: ["me"],
     queryFn: () => apiFetch("/api/me"),
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useSwitchOrganization() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch("/api/me", { method: "PATCH", body: JSON.stringify({ op: "switch", id }) }),
+    onSuccess: () => window.location.reload(),
   });
 }
 
