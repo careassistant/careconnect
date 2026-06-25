@@ -21,7 +21,7 @@ module API
         service.save!
         render json: service_payload(service), status: :created
       rescue ActiveRecord::RecordInvalid => e
-        render json: {errors: e.record.errors.full_messages}, status: :unprocessable_entity
+        render json: {errors: e.record.errors.messages}, status: :unprocessable_entity
       end
 
       def update
@@ -29,7 +29,7 @@ module API
         @service.update!(service_params)
         render json: service_payload(@service)
       rescue ActiveRecord::RecordInvalid => e
-        render json: {errors: e.record.errors.full_messages}, status: :unprocessable_entity
+        render json: {errors: e.record.errors.messages}, status: :unprocessable_entity
       end
 
       def destroy

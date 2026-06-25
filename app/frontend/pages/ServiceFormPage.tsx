@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Heading } from "@/components/catalyst/heading";
 import { Link } from "@/components/catalyst/link";
@@ -15,9 +16,16 @@ export function ServiceFormPage() {
 
   const mutation = isEdit ? updateMutation : createMutation;
 
+  const [serverErrors, setServerErrors] = useState<Record<string, string[]> | undefined>();
+
   function handleSubmit(data: Record<string, unknown>) {
+    setServerErrors(undefined);
     mutation.mutate(data, {
       onSuccess: () => navigate("/catalogs"),
+      onError: (error: unknown) => {
+        const body = (error as { body?: { errors?: Record<string, string[]> } }).body;
+        if (body?.errors) setServerErrors(body.errors);
+      },
     });
   }
 
@@ -37,6 +45,7 @@ export function ServiceFormPage() {
         onSubmit={handleSubmit}
         isSubmitting={mutation.isPending}
         onCancel={() => navigate("/catalogs")}
+        serverErrors={serverErrors}
       />
     </div>
   );
