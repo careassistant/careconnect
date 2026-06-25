@@ -19,6 +19,7 @@ module API
         service = ::Catalog::Service.new(service_params)
         authorize! service
         service.save!
+        ::Assistant::SendAvailableProductsServicesJob.perform_later
         render json: service_payload(service), status: :created
       rescue ActiveRecord::RecordInvalid => e
         render json: {errors: e.record.errors.messages}, status: :unprocessable_entity
@@ -27,6 +28,7 @@ module API
       def update
         authorize! @service
         @service.update!(service_params)
+        ::Assistant::SendAvailableProductsServicesJob.perform_later
         render json: service_payload(@service)
       rescue ActiveRecord::RecordInvalid => e
         render json: {errors: e.record.errors.messages}, status: :unprocessable_entity
