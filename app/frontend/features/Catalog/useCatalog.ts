@@ -34,7 +34,6 @@ export type MeOrganization = {
 type CurrentUser = {
   id: number;
   name: string;
-  roles: string[];
   organizations: MeOrganization[];
 };
 
@@ -56,7 +55,8 @@ export function useSwitchOrganization() {
 
 export function useIsAdmin(): boolean {
   const { data } = useCurrentUser();
-  return data?.roles.some((r) => r === "admin" || r === "owner") ?? false;
+  const currentOrg = data?.organizations?.find((o) => o.current);
+  return currentOrg?.roles.some((r) => r === "admin" || r === "owner") ?? false;
 }
 
 export function useCatalogServices(q?: string) {

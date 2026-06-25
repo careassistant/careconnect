@@ -31,7 +31,7 @@ module API
       raise ActiveRecord::RecordNotFound unless affiliation&.account_id == current_account.id
 
       affiliation.affiliated_organization.switch!
-      head :ok
+      head :no_content
     end
 
     def roles

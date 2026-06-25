@@ -110,9 +110,9 @@ RSpec.describe "GET /api/me", type: :request do
             .to change { affiliation.reload.switched_at }.from(nil)
         end
 
-        it "returns 200" do
+        it "returns 204" do
           patch "/api/me", params: {op: "switch", id: affiliation.hashid}
-          expect(response).to have_http_status(:ok)
+          expect(response).to have_http_status(:no_content)
         end
       end
     end

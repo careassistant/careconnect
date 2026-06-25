@@ -132,9 +132,6 @@ function WorkspaceDropdown({ collapsed }: { collapsed: boolean }) {
         {orgs.length > 1 && (
           <>
             <DropdownDivider />
-            <DropdownItem disabled>
-              <DropdownLabel>Switch organization</DropdownLabel>
-            </DropdownItem>
             {orgs.map((org) => (
               <DropdownItem
                 key={org.id}
