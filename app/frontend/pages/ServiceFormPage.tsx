@@ -21,7 +21,7 @@ export function ServiceFormPage() {
   function handleSubmit(data: Record<string, unknown>) {
     setServerErrors(undefined);
     mutation.mutate(data, {
-      onSuccess: () => navigate("/catalogs"),
+      onSuccess: () => navigate("/catalogs/services"),
       onError: (error: unknown) => {
         const body = (error as { body?: { errors?: Record<string, string[]> } }).body;
         if (body?.errors) setServerErrors(body.errors);
@@ -32,7 +32,7 @@ export function ServiceFormPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
       <div>
-        <Link href="/catalogs" className="text-sm text-zinc-500 data-hover:text-zinc-950 dark:text-zinc-400 dark:data-hover:text-white">
+        <Link href="/catalogs/services" className="text-sm text-zinc-500 data-hover:text-zinc-950 dark:text-zinc-400 dark:data-hover:text-white">
           ← Back to Catalog
         </Link>
         <Heading className="mt-2">
@@ -44,7 +44,7 @@ export function ServiceFormPage() {
         defaultValues={isEdit ? service : undefined}
         onSubmit={handleSubmit}
         isSubmitting={mutation.isPending}
-        onCancel={() => navigate("/catalogs")}
+        onCancel={() => navigate("/catalogs/services")}
         serverErrors={serverErrors}
       />
     </div>

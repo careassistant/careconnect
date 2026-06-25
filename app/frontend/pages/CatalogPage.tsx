@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { CatalogList } from "@/features/Catalog/CatalogList";
 import {
   useCatalogServices,
@@ -12,7 +12,8 @@ import {
 type Tab = "services" | "products";
 
 export function CatalogPage() {
-  const [tab, setTab] = useState<Tab>("services");
+  const location = useLocation();
+  const tab: Tab = location.pathname.endsWith("/products") ? "products" : "services";
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
@@ -64,8 +65,8 @@ export function CatalogPage() {
             type="button"
             aria-label={t}
             onClick={() => {
-              setTab(t);
               setQ("");
+              navigate(`/catalogs/${t}`);
             }}
             className={[
               "px-4 py-2 text-sm font-medium capitalize",
