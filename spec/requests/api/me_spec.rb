@@ -92,6 +92,31 @@ RSpec.describe "GET /api/me", type: :request do
       end
     end
 
+    describe "PATCH /api/me with op=switch" do
+      let(:affiliation) { account.affiliations.first }
+
+      context "when not authenticated" do
+        before { sign_out :account }
+
+        it "returns 401" do
+          patch "/api/me", params: {op: "switch", id: affiliation.hashid}
+          expect(response).to have_http_status(:unauthorized)
+        end
+      end
+
+      context "with a valid affiliation hashid" do
+        it "stamps switched_at on the affiliation" do
+          expect { patch "/api/me", params: {op: "switch", id: affiliation.hashid} }
+            .to change { affiliation.reload.switched_at }.from(nil)
+        end
+
+        it "returns 200" do
+          patch "/api/me", params: {op: "switch", id: affiliation.hashid}
+          expect(response).to have_http_status(:ok)
+        end
+      end
+    end
+
     describe "ordering" do
       let!(:second_affiliation) { create(:affiliation, account: account, switched_at: 1.minute.from_now) }
 
