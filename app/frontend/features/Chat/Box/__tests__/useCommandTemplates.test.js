@@ -1377,4 +1377,54 @@ describe("useCommandTemplates", () => {
       expect(findWalkInTemplate(result.current.cmd.commandTemplates)).toBeDefined();
     });
   });
+
+  describe("customerUtilsTemplates — new customer with contact number", () => {
+    it("is always present regardless of cashier or context state", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+
+      const template = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "new customer ",
+      );
+      expect(template).toBeDefined();
+    });
+
+    it("has four segments: literal, freeform name slot, literal space, freeform contact slot", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+
+      const template = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "new customer ",
+      );
+      expect(template.segments).toHaveLength(4);
+      expect(template.segments[0]).toMatchObject({ type: "literal", text: "new customer " });
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "first name last name", freeform: true, options: [] });
+      expect(template.segments[2]).toMatchObject({ type: "literal", text: " " });
+      expect(template.segments[3]).toMatchObject({ type: "slot", name: "contact number", freeform: true, options: [] });
+    });
+  });
+
+  describe("standalone queue customer template (name-only, no provider slot)", () => {
+    it("is always the first template in the list", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+
+      const first = result.current.commandTemplates[0];
+      expect(first.segments[0]).toMatchObject({ type: "literal", text: "queue customer " });
+      expect(first.segments).toHaveLength(2);
+    });
+
+    it("has a freeform customer name slot with no provider slot", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+
+      const template = result.current.commandTemplates[0];
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "customer name", freeform: true, options: [] });
+      expect(template.segments.every((s) => s.name !== "provider")).toBe(true);
+    });
+  });
 });

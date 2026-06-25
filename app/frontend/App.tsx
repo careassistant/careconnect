@@ -66,6 +66,8 @@ export default function App() {
         <Route path="/providers/:id/working-hours" element={<WorkingHoursPage />} />
         <Route path="/customers/*" element={<CustomersPage />} />
         <Route path="/catalogs" element={<CatalogPage />} />
+        <Route path="/catalogs/services" element={<CatalogPage />} />
+        <Route path="/catalogs/products" element={<CatalogPage />} />
         <Route path="/catalogs/services/new" element={<ServiceFormPage />} />
         <Route path="/catalogs/services/:id/edit" element={<ServiceFormPage />} />
         <Route path="/catalogs/products/new" element={<ProductFormPage />} />
