@@ -37,10 +37,10 @@ export function ProviderDashboardPage() {
           <Button href={`/providers/${id}/working-hours`}>
             Working Hours
           </Button>
-          <Button outline href={`/providers/${id}/edit`}>Edit</Button>
-          <Button href={`/providers/${provider.id}/payouts`}>
+          <Button href={`/providers/${id}/payouts`}>
             Payouts
           </Button>
+          <Button outline href={`/providers/${id}/edit`}>Edit</Button>
         </div>
       </div>
 
