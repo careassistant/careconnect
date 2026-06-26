@@ -41,7 +41,7 @@ module API
       private
 
       def set_provider
-        @provider = Provider::Profile.find(params[:provider_id])
+        @provider = Provider::Profile.find_by!(code: params[:provider_id])
       rescue ActiveRecord::RecordNotFound
         render_error(:provider_not_found, :not_found)
       end

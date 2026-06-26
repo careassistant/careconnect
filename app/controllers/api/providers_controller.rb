@@ -20,6 +20,7 @@ module API
         provider.save!
         upsert_contacts(provider)
       end
+      ::Assistant::BroadcastOnSubscribeJob.perform_later
       render json: provider_detail(provider), status: :created
     rescue ActiveRecord::RecordInvalid => e
       render json: {errors: e.record.errors.full_messages}, status: :unprocessable_entity
@@ -30,6 +31,7 @@ module API
         @provider.update!(profile_params)
         upsert_contacts(@provider)
       end
+      ::Assistant::BroadcastOnSubscribeJob.perform_later
       render json: provider_detail(@provider)
     rescue ActiveRecord::RecordInvalid => e
       render json: {errors: e.record.errors.full_messages}, status: :unprocessable_entity
@@ -37,13 +39,14 @@ module API
 
     def destroy
       @provider.destroy!
+      ::Assistant::BroadcastOnSubscribeJob.perform_later
       head :no_content
     end
 
     private
 
     def set_provider
-      @provider = Provider::Profile.find(params[:id])
+      @provider = Provider::Profile.find_by!(code: params[:id])
     rescue ActiveRecord::RecordNotFound
       render_error(:provider_not_found, :not_found)
     end
@@ -89,7 +92,7 @@ module API
 
     def provider_summary(profile)
       {
-        id: profile.id,
+        id: profile.code,
         code: profile.code,
         name: profile.name,
         status: profile.status
