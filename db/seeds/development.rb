@@ -72,11 +72,25 @@ bob   = create(
 carol = create(:provider_profile, name: "Carol Reyes", commission_modifier: 0)   # flagged late → forfeits guarantee
 dan   = create(:provider_profile, name: "Dan Lopez", commission_modifier: 0)   # marked unavailable (sick)
 
-# Helper: a paid, attended service order → generates a debit Commission on payment.
-# Orders MUST have an attendant (Commission.generate_from skips orders without one),
-# and the invoice must be :issued before payment can transition it to :paid.
+# Helper: a paid, attended service order with full session lifecycle.
+# Creates a Calendar::Event (occured), links it to the order via created_by,
+# then pays the invoice so Commission.generate_from fires.
+# Uses :create_overlapping_event context so multiple same-day sessions for the
+# same provider don't fail slot-availability validations.
 attended_paid_order = lambda do |provider:, service:, customer: nil|
-  order = build(:commerce_order, attendant: provider, customer: customer || create(:customer_record))
+  customer ||= create(:customer_record)
+
+  event = Calendar::Event.new(
+    customer: customer,
+    owner: provider,
+    starts_at: Time.zone.now,
+    ends_at: 45.minutes.from_now,
+    title: service.name,
+    status: :occured
+  )
+  event.save!(context: :create_overlapping_event)
+
+  order = build(:commerce_order, attendant: provider, customer: customer, created_by: event)
   order.line_items.build(
     kind: :service,
     description: service.name,
@@ -86,7 +100,6 @@ attended_paid_order = lambda do |provider:, service:, customer: nil|
   )
   order.save!
   order.update_columns(status: "checking_out", checking_out_at: Time.current)
-  order.save!
 
   invoice = Commerce::Order.where(id: order.id).issue_invoice.dispatch_inbound
   # NOTE: dispatch_inbound already calls issued! internally and stamps order.invoice_id.
