@@ -1,15 +1,17 @@
 # frozen_string_literal: true
 
 require "factory_bot"
+require "active_support/testing/time_helpers"
 
 # rubocop:disable Style/MixinUsage
 include FactoryBot::Syntax::Methods
+include ActiveSupport::Testing::TimeHelpers
 # rubocop:enable Style/MixinUsage
 
 # NOTE: confirmed account
-account = Account.find_or_initialize_by(email: "account@example.com")
+account         = Account.find_or_initialize_by(email: "account@example.com")
 if account.new_record?
-  account = create(
+  account     = create(
     :account,
     skip_confirmation: true,
     name: "foo bar",
@@ -17,7 +19,7 @@ if account.new_record?
     password: "c@r3C0nnect"
   )
   account.skip_confirmation!
-  org = Organization.find_by!(tenant_name: Apartment::Tenant.current)
+  org         = Organization.find_by!(tenant_name: Apartment::Tenant.current)
   affiliation = Affiliation.find_or_create_by!(account: account, organization: org)
   affiliation.roles.set!(:admin)
   account.save!
@@ -34,7 +36,7 @@ Current.cashier = Commerce::Cashier.open.find_by(account: account) ||
   create(:commerce_cashier, account: account)
 
 # NOTE: unconfirmed account
-account = Account.find_by(email: "unconfirmed@example.com") ||
+account         = Account.find_by(email: "unconfirmed@example.com") ||
   create(:account, email: "unconfirmed@example.com")
 # rubocop:disable Rails/Output
 ap "--------------------------------------"
@@ -73,8 +75,8 @@ dan   = create(:provider_profile, name: "Dan Lopez", commission_modifier: 0)   #
 # Helper: a paid, attended service order → generates a debit Commission on payment.
 # Orders MUST have an attendant (Commission.generate_from skips orders without one),
 # and the invoice must be :issued before payment can transition it to :paid.
-attended_paid_order = lambda do |provider:, service:|
-  order = build(:commerce_order, attendant: provider, customer: create(:customer_record))
+attended_paid_order = lambda do |provider:, service:, customer: nil|
+  order = build(:commerce_order, attendant: provider, customer: customer || create(:customer_record))
   order.line_items.build(
     kind: :service,
     description: service.name,
@@ -87,14 +89,59 @@ attended_paid_order = lambda do |provider:, service:|
   order.save!
 
   invoice = Commerce::Order.where(id: order.id).issue_invoice.dispatch_inbound
-  invoice.transition_to!(:issued)   # draft → issued
-  invoice.payments.in_full_cash!    # → on_paid → Commission.generate_from
+  # NOTE: dispatch_inbound already calls issued! internally and stamps order.invoice_id.
+  # in_full_cash! flips invoice → paid → on_paid → Commission.generate_from.
+  # transition_to!(:completed) stamps the order as done; on_completed returns early
+  # because invoice_id is already set (idempotency guard in Order#on_completed).
+  invoice.payments.in_full_cash!
+  order.reload.transition_to!(:completed)
   order
 end
 
-attended_paid_order.call(provider: alice, service: haircut)        # 200 × 40% = ₱80 commission
-attended_paid_order.call(provider: bob, service: hair_coloring)  # 400 × 40% = ₱160 commission
-attended_paid_order.call(provider: carol, service: haircut)        # 200 × 40% = ₱80 commission
+# --- Two-week commission history (alice, bob, carol, dan) -------------------
+# Builds realistic payout data so the commission payout UI has something to
+# work with out of the box.  Each provider earns 1-3 sessions per day across
+# the past 14 days; sessions are spread over haircut/face_massage/hair_coloring
+# so the outstanding totals vary.  A small customer pool is reused to keep
+# the customer table tidy.
+srand(20_260_626) # deterministic so re-seeding produces the same history
+
+history_customers = create_list(:customer_record, 20)
+history_services  = [haircut, face_massage, hair_coloring]
+history_providers = [alice, bob, carol, dan]
+
+14.downto(1) do |days_ago|
+  travel_to(days_ago.days.ago.beginning_of_day + rand(8..18).hours) do
+    history_providers.each do |provider|
+      rand(1..3).times do
+        attended_paid_order.call(
+          provider: provider,
+          service: history_services.sample,
+          customer: history_customers.sample
+        )
+      end
+    end
+  end
+end
+
+# rubocop:disable Rails/Output
+ap "--------------------------------------"
+ap "Two-week commission history seeded"
+ap "--------------------------------------"
+history_providers.each do |p|
+  outstanding = Commerce::Commission.debit
+    .where(recipient: p).where.not(status: :cancelled)
+    .select { |c| c.remaining_amount.positive? }
+    .sum(Money.new(0, "PHP"), &:remaining_amount)
+  puts "#{p.name}: #{outstanding.format} outstanding".yellow
+end
+ap "--------------------------------------"
+# rubocop:enable Rails/Output
+
+# --- Today's demo orders (used by daily guarantee reconciliation) -----------
+attended_paid_order.call(provider: alice, service: haircut)       # 200 × 40% = ₱80 commission
+attended_paid_order.call(provider: bob, service: hair_coloring)   # 400 × 40% = ₱160 commission
+attended_paid_order.call(provider: carol, service: haircut)       # 200 × 40% = ₱80 commission
 
 # An open, not-yet-paid checkout (awaiting the cashier).
 create(
