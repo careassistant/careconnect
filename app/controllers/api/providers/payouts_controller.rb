@@ -13,6 +13,15 @@ module API
         }
       end
 
+      def show
+        invoice = Commerce::Invoice.find_by_hashid(params[:id], skip_invalid: true)
+        return render_error(:payout_not_found, :not_found) unless payout_for_provider?(invoice)
+
+        render json: payout_detail(invoice)
+      rescue ActiveRecord::RecordNotFound
+        render_error(:payout_not_found, :not_found)
+      end
+
       def create
         invoice = Commerce::CommissionPayoutDispatch.new(
           provider: @provider,
@@ -35,6 +44,10 @@ module API
         @provider = Provider::Profile.find(params[:provider_id])
       rescue ActiveRecord::RecordNotFound
         render_error(:provider_not_found, :not_found)
+      end
+
+      def payout_for_provider?(invoice)
+        invoice.present? && invoice.outbound? && invoice.recipient == @provider
       end
 
       def payout_params

@@ -74,6 +74,34 @@ RSpec.describe "API::Providers::PayoutsController", type: :request do
     end
   end
 
+  describe "GET /api/providers/:provider_id/payouts/:id" do
+    it "returns the payout with its settled commissions" do
+      earn!(500_00, created_at: 2.days.ago)
+      earn!(500_00)
+      invoice = Commerce::CommissionPayoutDispatch.new(provider: provider, amount: Money.new(700_00, "PHP")).call
+
+      get "/api/providers/#{provider.id}/payouts/#{invoice.hashid}"
+
+      expect(response).to have_http_status(:ok)
+      body      = response.parsed_body
+      expect(body["receipt"]).to eq(invoice.receipt_number)
+      expect(body["amount"]).to eq({"cents" => 700_00, "currency_iso" => "PHP"})
+      expect(body["settled"].size).to eq(2)
+      coverages = body["settled"].map { |s| s["coverage"] }
+      expect(coverages).to contain_exactly("full", "partial")
+    end
+
+    it "returns 404 for a payout belonging to another provider" do
+      other   = create(:provider_profile, :without_default_working_hours, name: "Other Person")
+      earn!(300_00)
+      invoice = Commerce::CommissionPayoutDispatch.new(provider: provider, amount: Money.new(300_00, "PHP")).call
+
+      get "/api/providers/#{other.id}/payouts/#{invoice.hashid}"
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "GET /api/providers/:provider_id/payouts" do
     it "returns the summary, unpaid commissions, and payout history" do
       earn!(500_00, created_at: 2.days.ago)
