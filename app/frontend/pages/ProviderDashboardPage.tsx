@@ -34,10 +34,13 @@ export function ProviderDashboardPage() {
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button outline href={`/providers/${id}/working-hours`}>
+          <Button href={`/providers/${id}/working-hours`}>
             Working Hours
           </Button>
-          <Button href={`/providers/${id}/edit`}>Edit</Button>
+          <Button outline href={`/providers/${id}/edit`}>Edit</Button>
+          <Button href={`/providers/${provider.id}/payouts`}>
+            Payouts
+          </Button>
         </div>
       </div>
 
