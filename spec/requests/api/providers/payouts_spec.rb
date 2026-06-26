@@ -73,4 +73,47 @@ RSpec.describe "API::Providers::PayoutsController", type: :request do
       expect(response).to have_http_status(:not_found)
     end
   end
+
+  describe "GET /api/providers/:provider_id/payouts" do
+    it "returns the summary, unpaid commissions, and payout history" do
+      earn!(500_00, created_at: 2.days.ago)
+      earn!(300_00)
+      Commerce::CommissionPayoutDispatch.new(provider: provider, amount: Money.new(500_00, "PHP")).call
+
+      get "/api/providers/#{provider.id}/payouts"
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body
+
+      expect(body["summary"]).to include(
+        "total_earned",
+        "paid_out",
+        "outstanding",
+        "commissions_count",
+        "payouts_count",
+        "unpaid_count",
+        "oldest_unpaid_date"
+      )
+      expect(body["summary"]["paid_out"]).to eq({"cents" => 500_00, "currency_iso" => "PHP"})
+      expect(body["summary"]["outstanding"]).to eq({"cents" => 300_00, "currency_iso" => "PHP"})
+      expect(body["summary"]["payouts_count"]).to eq(1)
+
+      expect(body["unpaid_commissions"]).to be_an(Array)
+      expect(body["unpaid_commissions"].first).to include("code", "date", "remaining")
+
+      expect(body["payouts"].size).to eq(1)
+      expect(body["payouts"].first).to include("receipt", "hashid", "date", "amount", "settled_count", "status")
+      expect(body["payouts"].first["settled_count"]).to eq(1)
+    end
+
+    it "returns empty data for a provider with no commissions" do
+      get "/api/providers/#{provider.id}/payouts"
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body
+      expect(body["summary"]["outstanding"]).to eq({"cents" => 0, "currency_iso" => "PHP"})
+      expect(body["payouts"]).to eq([])
+      expect(body["unpaid_commissions"]).to eq([])
+    end
+  end
 end
