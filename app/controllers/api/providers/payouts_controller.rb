@@ -72,7 +72,7 @@ module API
         commission = commission_payout.commission
         full       = commission_payout.amount == commission.total_payout_amount
         {
-          commission_id: commission.id,
+          commission_code: commission.id.to_s,
           date: commission.created_at.to_date.iso8601,
           earned: money(commission.total_payout_amount),
           allocated: money(commission_payout.amount),
