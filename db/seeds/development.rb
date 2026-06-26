@@ -186,36 +186,34 @@ ap "--------------------------------------"
 # rubocop:enable Rails/Output
 
 # --- Queue / session lifecycle examples -------------------------------------
-# Created AFTER reconciliation so these providers aren't swept into the guarantee.
-queue_pro   = create(:provider_profile, name: "Quincy Queue")
-session_pro = create(:provider_profile, name: "Selena Session")
-finish_pro  = create(:provider_profile, name: "Felix Finish")
+# Reuse alice/bob/carol (created AFTER reconciliation so these events don't
+# affect today's guarantee calculation).
 
-# Queued (waiting): an upcoming queue entry, no session yet.
+# Queued (waiting): Alice has a walk-in customer waiting in her queue.
 Calendar::Event.enqueue!(
   customer: create(:customer_record, name: "Wendy Waiting"),
-  provider: queue_pro,
+  provider: alice,
   title: "Walk-in — waiting"
 )
 
-# In session: queued then started with a service order.
+# In session: Bob is actively serving a customer.
 in_session_event = Calendar::Event.enqueue!(
   customer: create(:customer_record, name: "Ian Session"),
-  provider: session_pro,
+  provider: bob,
   title: "Walk-in — in session"
 )
 Assistant::SessionOrchestrator.start_from_queue!(
-  event: in_session_event, provider: session_pro, services: [haircut]
+  event: in_session_event, provider: bob, services: [haircut]
 )
 
-# Finished: started then finished (event → occured, order completed).
+# Finished: Carol just wrapped up a session (event → occured, order completed).
 finished_event   = Calendar::Event.enqueue!(
   customer: create(:customer_record, name: "Fred Finished"),
-  provider: finish_pro,
+  provider: carol,
   title: "Walk-in — finished"
 )
 finished_session = Assistant::SessionOrchestrator.start_from_queue!(
-  event: finished_event, provider: finish_pro, services: [face_massage]
+  event: finished_event, provider: carol, services: [face_massage]
 )
 Assistant::SessionOrchestrator.finish!(event: finished_session[:event])
 
