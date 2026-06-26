@@ -32,4 +32,22 @@ describe("useCreatePayout", () => {
       body: JSON.stringify({ amount_cents: 70000, payment: { method: "cash" } }),
     });
   });
+
+  it("invalidates payouts and earnings queries on success", () => {
+    const invalidateQueries = jest.fn();
+    const { useQueryClient } = require("@tanstack/react-query");
+    useQueryClient.mockReturnValue({ invalidateQueries });
+
+    let onSuccess: () => void;
+    useMutation.mockImplementation(({ onSuccess: fn }: any) => {
+      onSuccess = fn!;
+      return { mutate: jest.fn(), isPending: false };
+    });
+
+    renderHook(() => useCreatePayout(7));
+    onSuccess!();
+
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["provider", 7, "payouts"] });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["provider", 7, "earnings"] });
+  });
 });
