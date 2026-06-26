@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Heading } from "@/components/catalyst/heading";
-import { Link } from "@/components/catalyst/link";
 import { Button } from "@/components/catalyst/button";
+import { Divider } from "@/components/catalyst/divider";
 import { WorkingHourList } from "@/features/Provider/WorkingHours/WorkingHourList";
 import { WorkingHourForm } from "@/features/Provider/WorkingHours/WorkingHourForm";
 import {
@@ -15,7 +15,7 @@ export function WorkingHoursPage() {
   const { id } = useParams<{ id: string }>();
   const providerId = id!;
 
-  const { data: provider } = useProviderProfile(providerId);
+  const { data: provider, isLoading: profileLoading } = useProviderProfile(providerId);
   const { data: workingHours = [], isLoading } = useWorkingHours(providerId);
 
   const [showForm, setShowForm] = useState(false);
@@ -38,18 +38,22 @@ export function WorkingHoursPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
-      <div>
-        <Link
-          href={`/providers/${providerId}`}
-          className="text-sm text-zinc-500 hover:text-zinc-900"
-        >
-          ← {provider?.name ?? "Provider"} ({provider?.code})
-        </Link>
-        <div className="flex items-center justify-between mt-2">
-          <Heading>Working Hours</Heading>
-          <Button onClick={openAdd}>+ Add Slot</Button>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <Button plain href={`/providers/${providerId}`}>‹ Back to dashboard</Button>
+          {profileLoading ? (
+            <div className="h-6 w-40 bg-zinc-200 dark:bg-zinc-700 rounded animate-pulse mt-2" />
+          ) : (
+            <Heading>{provider?.name}</Heading>
+          )}
+          {provider?.code && (
+            <p className="text-sm text-zinc-500 font-mono mt-0.5">{provider.code} · Working hours</p>
+          )}
         </div>
+        <Button onClick={openAdd}>+ Add Slot</Button>
       </div>
+
+      <Divider />
 
       {showForm && (
         <WorkingHourForm
