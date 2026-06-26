@@ -5,6 +5,7 @@ import { Heading } from "@/components/catalyst/heading";
 import { useProviderProfile } from "@/features/Provider/useProvider";
 import { useProviderEarnings, type EarningsPeriod } from "@/features/Provider/Earnings/useProviderEarnings";
 import { ProviderEarningsCards } from "@/features/Provider/Earnings/ProviderEarningsCards";
+import { useProviderPayouts } from "@/features/Provider/Payouts/useProviderPayouts";
 import { ProviderEarningsChart } from "@/features/Provider/Earnings/ProviderEarningsChart";
 
 const PERIODS: { label: string; value: EarningsPeriod }[] = [
@@ -19,6 +20,7 @@ export function ProviderDashboardPage() {
 
   const { data: provider, isLoading: profileLoading } = useProviderProfile(id!);
   const { data: earnings, isLoading: earningsLoading } = useProviderEarnings(id!, period);
+  const { data: payouts, isLoading: payoutsLoading } = useProviderPayouts(id!);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 space-y-6">
@@ -61,7 +63,12 @@ export function ProviderDashboardPage() {
         ))}
       </div>
 
-      <ProviderEarningsCards data={earnings} isLoading={earningsLoading} />
+      <ProviderEarningsCards
+        data={earnings}
+        isLoading={earningsLoading}
+        payoutSummary={payouts?.summary}
+        payoutsLoading={payoutsLoading}
+      />
       <ProviderEarningsChart daily={earnings?.daily ?? []} isLoading={earningsLoading} />
     </div>
   );

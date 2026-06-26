@@ -19,8 +19,7 @@ describe("ProviderEarningsCards", () => {
     const counts = screen.getAllByText("8");
     expect(counts.length).toBeGreaterThanOrEqual(2); // sessions and orders both = 8
 
-    const sixCounts = screen.getAllByText("6");
-    expect(sixCounts.length).toBeGreaterThanOrEqual(2); // invoices and commissions both = 6
+    expect(screen.getAllByText("6").length).toBeGreaterThanOrEqual(1); // commissions = 6
   });
 
   it("renders formatted money totals", () => {
