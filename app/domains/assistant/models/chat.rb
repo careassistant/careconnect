@@ -60,6 +60,10 @@ module Assistant
       messages.by(:user).last
     end
 
+    def last_assistant_message
+      messages.by(:assistant).last
+    end
+
     def all_messages_and_tool_calls(from_last_user_message: true)
       all_messages(start_message: (from_last_user_message ? last_user_message : nil)).map do |m|
         content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content)
