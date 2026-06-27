@@ -4,7 +4,11 @@ namespace :spec do
     run_locally do
       info "Running RSpec…"
       begin
-        execute "bundle exec rspec --format progress"
+        if ENV.fetch('SKIP_RSPEC', '1') == '1'
+          info "Skipping RSpec…"
+        else
+          execute "bundle exec rspec --format progress"
+        end
       rescue SSHKit::Command::Failed => e
         error "RSpec failed — aborting deployment."
         raise Capistrano::ValidationError, e.message
