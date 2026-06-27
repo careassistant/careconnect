@@ -146,6 +146,7 @@ overlaps the previous turn. That is the desired default — an unrelated message
 | `topic_shift?(prev, curr)` | `Boolean` | `true` ⇒ new topic. Safe-defaults to `false` on `Embedder::Error`. |
 | `continuation?(prev, curr)` | `Boolean` | `!topic_shift?`. |
 | `score(prev, curr)` | `Score` struct | Raw features for logging / threshold tuning: `cue_margin`, `topic_margin`, `cont_sim`, `new_sim`, `topic_sim`. |
+| `response_to?(reply, options:/frame_anchor:/prior_user_message:/…)` | `Boolean` | **Different question** — is a user reply *answering the assistant's prompt* vs shifting topic. Delegates to `Assistant::ResponseGate` (a local cross-encoder reranker). See [`answer_vs_shift_investigation.md`](./answer_vs_shift_investigation.md). |
 
 `prev` / `curr` accept **raw strings or message records** — `text_of` coerces via `.content` when the
 argument responds to it, else `.to_s`. Pass the **user** message text for both.

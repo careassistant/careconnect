@@ -90,6 +90,38 @@ RSpec.describe Assistant::DiscourseContinuity do
     end
   end
 
+  # response_to? end-to-end through Assistant::ResponseGate + the local reranker
+  # (no mocks). Gated behind RUN_RERANKER_TESTS (loads jina-v2-base-multilingual).
+  describe ".response_to? (real reranker)", :reranker do
+    context "with a bounded prompt (options)" do
+      it "treats an option pick as a response" do
+        expect(described_class.response_to?("Alice", options: %w[Alice Bob])).to be(true)
+      end
+
+      it "treats an off-topic reply as a shift" do
+        expect(described_class.response_to?("how is revenue today", options: %w[Alice Bob])).to be(false)
+      end
+    end
+
+    context "with an open-ended prompt (frame + prior user message)" do
+      let(:anchor) do
+        {frame_anchor: "Bob order: add or change services and products", prior_user_message: "queue Bob for a haircut"}
+      end
+
+      it "treats a task continuation as a response" do
+        expect(described_class.response_to?("also a beard trim", **anchor)).to be(true)
+      end
+
+      it "treats a task switch as a shift" do
+        expect(described_class.response_to?("report today revenue", **anchor)).to be(false)
+      end
+
+      it "treats a catalog item as a response (pre-gate)" do
+        expect(described_class.response_to?("add a shampoo", **anchor, catalog: ["shampoo"])).to be(true)
+      end
+    end
+  end
+
   # Real informers embedder — gated behind RUN_EMBEDDER_TESTS (slow, offline).
   # These assert the *calibration* holds: the constants were tuned against this
   # exact model, so each case below documents the measured margins it relies on.
