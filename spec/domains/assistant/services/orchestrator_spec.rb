@@ -284,4 +284,66 @@ RSpec.describe Assistant::Orchestrator do
       expect(Sentry).to have_received(:capture_exception)
     end
   end
+
+  describe "#dispatch_continuation? (ResponseGate routing)" do
+    let(:chat) { double("chat", ai_session: {"category" => "session_ops", "awaiting" => "confirmation"}) }
+    let(:previous_message) { double("assistant_message") }
+
+    subject(:orchestrator) { described_class.new(chat: chat, previous_message: previous_message) }
+
+    def context(options:, **overrides)
+      Assistant::PendingPromptContext::Context.new(
+        options: options,
+        frame_anchor: "frame",
+        prior_user_message: "queue Bob",
+        catalog: ["shampoo"],
+        entities: {"her" => "Maria"},
+        **overrides
+      )
+    end
+
+    context "when the flag is ON" do
+      before do
+        allow(Assistant).to receive(:response_gate?).and_return(true)
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+      end
+
+      it "routes a bounded prompt through response_to? with option labels" do
+        allow(Assistant::PendingPromptContext).to receive(:build).and_return(context(options: %w[Alice Bob]))
+        expect(Assistant::DiscourseContinuity).to receive(:response_to?)
+          .with("Alice", options: %w[Alice Bob]).and_return(true)
+        expect(orchestrator.send(:dispatch_continuation?, "Alice")).to be(true)
+      end
+
+      it "routes an open-ended prompt through response_to? with frame/prior/catalog/entities" do
+        allow(Assistant::PendingPromptContext).to receive(:build).and_return(context(options: []))
+        expect(Assistant::DiscourseContinuity).to receive(:response_to?)
+          .with("add a shampoo",
+            frame_anchor: "frame",
+            prior_user_message: "queue Bob",
+            catalog: ["shampoo"],
+            entities: {"her" => "Maria"})
+          .and_return(false)
+        expect(orchestrator.send(:dispatch_continuation?, "add a shampoo")).to be(false)
+      end
+
+      it "short-circuits an explicit affirmative without invoking ResponseGate" do
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(true)
+        expect(Assistant::PendingPromptContext).not_to receive(:build)
+        expect(Assistant::DiscourseContinuity).not_to receive(:response_to?)
+        expect(orchestrator.send(:dispatch_continuation?, "sige")).to be(true)
+      end
+    end
+
+    context "when the flag is OFF (legacy ConfirmGate path)" do
+      before { allow(Assistant).to receive(:response_gate?).and_return(false) }
+
+      it "uses ConfirmGate.option_pick? and never calls ResponseGate" do
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+        allow(Assistant::ConfirmGate).to receive(:option_pick?).with("John Doe", previous_message).and_return(true)
+        expect(Assistant::DiscourseContinuity).not_to receive(:response_to?)
+        expect(orchestrator.send(:dispatch_continuation?, "John Doe")).to be(true)
+      end
+    end
+  end
 end

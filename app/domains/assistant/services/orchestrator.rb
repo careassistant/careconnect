@@ -147,10 +147,38 @@ module Assistant
     end
 
     def continuation?(message)
-      if desk_category?(session_category)
-        ConfirmGate.affirmative?(message)
+      return ConfirmGate.affirmative?(message) if desk_category?(session_category)
+
+      dispatch_continuation?(message)
+    end
+
+    # Dispatch (write) lane: when the ResponseGate flag is OFF, keep the legacy
+    # ConfirmGate behaviour exactly. When ON, an explicit affirmative still
+    # short-circuits (cheap + Tagalog-aware), otherwise the cross-encoder
+    # ResponseGate decides response-vs-shift against the pending prompt.
+    def dispatch_continuation?(message)
+      unless Assistant.response_gate?
+        return ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message, previous_message)
+      end
+
+      return true if ConfirmGate.affirmative?(message)
+
+      responds_to_pending?(message)
+    end
+
+    def responds_to_pending?(message)
+      ctx = PendingPromptContext.build(chat: chat, previous_message: previous_message, category: session_category)
+
+      if ctx.options.present?
+        DiscourseContinuity.response_to?(message, options: ctx.options)
       else
-        ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message, previous_message)
+        DiscourseContinuity.response_to?(
+          message,
+          frame_anchor: ctx.frame_anchor,
+          prior_user_message: ctx.prior_user_message,
+          catalog: ctx.catalog,
+          entities: ctx.entities
+        )
       end
     end
 
