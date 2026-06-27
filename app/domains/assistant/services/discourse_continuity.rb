@@ -1,0 +1,106 @@
+# frozen_string_literal: true
+
+module Assistant
+  # Embedding-only (no LLM) detector for whether the latest user message
+  # *continues* the prior turn's subject or *shifts* to a new topic.
+  #
+  # Naive cosine between the two raw messages inverts on the cases that matter:
+  # an elliptical follow-up ("compare from last week") shares few tokens with
+  # its antecedent yet is a continuation, while a self-contained new request
+  # that reuses a template ("report avg revenue" after "report avg session
+  # duration") looks topically *similar* yet is a shift. And multilingual-e5
+  # clusters everything at cos 0.83-0.93 (see ConfirmGate), so absolute
+  # thresholds are unreliable.
+  #
+  # So the primary signal is discourse *shape*, measured as a relative margin
+  # against two contrastive centroids (the proven ConfirmGate idiom):
+  #
+  #   cue_margin   = cos(curr, :continuation) - cos(curr, :new_request)
+  #   topic_margin = cos(curr, prev) - cos(curr, BACKGROUND)
+  #
+  # Decision mirrors CentroidClassifier's threshold/margin/defer shape:
+  #   strong cue  -> continuation
+  #   weak   cue  -> shift
+  #   ambiguous   -> lean on topical overlap with the prior turn.
+  module DiscourseContinuity
+    # Empirically calibrated against intfloat/multilingual-e5-large.
+    # See the plan's calibration step — re-tune if the embedding model changes.
+    CUE_MARGIN_HIGH = 0.02
+    CUE_MARGIN_LOW  = -0.02
+    TOPIC_MARGIN    = 0.05
+
+    Score = Struct.new(:cue_margin, :topic_margin, :cont_sim, :new_sim, :topic_sim, keyword_init: true)
+
+    module_function
+
+    # True when `current_message` starts a new topic rather than continuing
+    # `previous_message`. Safe-defaults to false (continue) on any embed
+    # failure so a transient error never silently drops the user's context.
+    def topic_shift?(previous_message, current_message)
+      curr = text_of(current_message)
+      return false if curr.empty?            # nothing to compare → not a shift
+      return true if text_of(previous_message).empty? # no prior context → fresh topic
+
+      s = score(previous_message, current_message)
+      return false if s.cue_margin >= CUE_MARGIN_HIGH # clearly a follow-up
+      return true if s.cue_margin <= CUE_MARGIN_LOW  # clearly self-contained
+
+      s.topic_margin < TOPIC_MARGIN                    # ambiguous → topical overlap breaks the tie
+    rescue Embedder::Error
+      false
+    end
+
+    def continuation?(previous_message, current_message)
+      !topic_shift?(previous_message, current_message)
+    end
+
+    # Exposes the raw features for logging / threshold tuning.
+    def score(previous_message, current_message)
+      curr_vec = Embedder.call(text_of(current_message))
+      prev_vec = Embedder.call(text_of(previous_message))
+
+      cont_sim  = cosine(curr_vec, CategoryCentroids.for(:continuation))
+      new_sim   = cosine(curr_vec, CategoryCentroids.for(:new_request))
+      topic_sim = cosine(curr_vec, prev_vec)
+
+      Score.new(
+        cue_margin: cont_sim - new_sim,
+        topic_margin: topic_sim - cosine(curr_vec, background_centroid),
+        cont_sim: cont_sim,
+        new_sim: new_sim,
+        topic_sim: topic_sim
+      )
+    end
+
+    # --- private helpers ---
+
+    # Mean of the intent centroids: a generic baseline that normalizes away the
+    # 0.83-0.93 cosine inflation so topic_margin reflects real overlap.
+    def background_centroid
+      @background_centroid ||= mean_centroid(
+        CentroidClassifier::INTENT_CATEGORIES.map { |c| CategoryCentroids.for(c) }
+      )
+    end
+
+    def mean_centroid(vectors)
+      size  = vectors.size.to_f
+      means = vectors.transpose.map { |column| column.sum / size }
+      CategoryCentroids.normalize(means)
+    end
+
+    def text_of(message)
+      return "" if message.nil?
+      return message.content.to_s.strip if message.respond_to?(:content)
+
+      message.to_s.strip
+    end
+
+    def cosine(vec_a, vec_b)
+      dot       = vec_a.zip(vec_b).sum { |x, y| x * y }
+      magnitude = Math.sqrt(vec_a.sum { |x| x**2 }) * Math.sqrt(vec_b.sum { |x| x**2 })
+      magnitude.zero? ? 0.0 : dot / magnitude
+    end
+
+    private_class_method :background_centroid, :mean_centroid, :text_of, :cosine
+  end
+end
