@@ -33,9 +33,19 @@ module Assistant
 
     module_function
 
+    # NOTE:
     # True when `current_message` starts a new topic rather than continuing
     # `previous_message`. Safe-defaults to false (continue) on any embed
     # failure so a transient error never silently drops the user's context.
+    #
+    # WARN:
+    # INPUT CONTRACT: both arguments must be *user-content* turns. This models
+    # the user's own subject thread, so `previous_message` must be the prior
+    # USER message — NOT the assistant's reply. Do not pass
+    # Orchestrator#previous_message (it is the last assistant message, whose
+    # `content` is a JSON blob); assistant replies are not valid anchors, and
+    # answers to a pending confirmation/option-pick belong to ConfirmGate, not
+    # here. See docs/assistant/discourse_continuity.md §5.1.
     def topic_shift?(previous_message, current_message)
       curr = text_of(current_message)
       return false if curr.empty?            # nothing to compare → not a shift
@@ -50,6 +60,10 @@ module Assistant
       false
     end
 
+    # WARN:
+    # Inverse of #topic_shift?. Same INPUT CONTRACT applies: both arguments must
+    # be user-content turns and `previous_message` must be the prior USER message
+    # (never the assistant's reply). See docs/assistant/discourse_continuity.md §5.1.
     def continuation?(previous_message, current_message)
       !topic_shift?(previous_message, current_message)
     end

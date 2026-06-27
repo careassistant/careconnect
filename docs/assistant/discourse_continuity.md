@@ -26,6 +26,11 @@ bare affirmative / option-pick answering the open pending question?"* via `Confi
 notion of subject continuity** between two *content* messages. This module fills that gap as an
 isolated, callable helper. (Wiring into `Orchestrator` is intentionally left to the caller — see §8.)
 
+> **⚠️ Input contract — both messages must be *user* turns.** `prev` and `curr` are compared as the
+> user's own subject thread. The previous message **must be the prior user message**, never the
+> assistant's reply. The orchestrator's `previous_message` (`orchestrator.rb:35`) is the last
+> *assistant* message and is **not** a valid anchor — see §5.1 and §8.
+
 ---
 
 ## 2. Why naive cosine similarity is the wrong tool
@@ -76,9 +81,12 @@ topic_margin = cos(curr, prev)          − cos(curr, BACKGROUND)
 
 - **`cue_margin`** (primary) — discourse shape. Positive ⇒ looks like a follow-up; negative ⇒ looks
   self-contained. Depends only on the current message.
-- **`topic_margin`** (secondary) — topical overlap with the *actual prior turn*, **margin-normalized**
-  against a `BACKGROUND` centroid (the mean of the six intent centroids). The background subtraction
-  defeats the 0.83–0.93 inflation so the number reflects *real* overlap rather than the baseline.
+- **`topic_margin`** (secondary) — topical overlap with the *prior **user** turn* (`prev`),
+  **margin-normalized** against a `BACKGROUND` centroid (the mean of the six intent centroids). The
+  background subtraction defeats the 0.83–0.93 inflation so the number reflects *real* overlap rather
+  than the baseline. Because `prev` anchors this signal, it must be the user's prior message — feeding
+  an assistant reply here measures overlap with the *assistant's* phrasing, not the user's subject
+  (see §5.1).
 
 ### 3.2 The decision (three zones)
 
@@ -140,8 +148,7 @@ overlaps the previous turn. That is the desired default — an unrelated message
 | `score(prev, curr)` | `Score` struct | Raw features for logging / threshold tuning: `cue_margin`, `topic_margin`, `cont_sim`, `new_sim`, `topic_sim`. |
 
 `prev` / `curr` accept **raw strings or message records** — `text_of` coerces via `.content` when the
-argument responds to it, else `.to_s`. So the orchestrator can pass the same `previous_message`
-record and `message` string it already holds.
+argument responds to it, else `.to_s`. Pass the **user** message text for both.
 
 ```ruby
 DC = Assistant::DiscourseContinuity
@@ -149,6 +156,24 @@ DC.topic_shift?("report avg session duration past week", "compare from last week
 DC.topic_shift?("report avg session duration past week", "report avg revenue")     # => true
 DC.score(prev, curr)                                                               # inspect margins
 ```
+
+### 5.1 Input contract — both inputs must be *user-content* messages
+
+This is load-bearing and easy to get wrong:
+
+- **Both `prev` and `curr` must be user turns.** The detector models the *user's* subject thread.
+  `prev` is the prior **user** message; assistant replies are **not** valid anchors.
+- **Do not pass `Orchestrator#previous_message`.** It defaults to `chat.messages.by(:assistant).last`
+  (`orchestrator.rb:35`) — an *assistant* record. Use the last `by(:user)` message instead.
+- **Assistant `content` is JSON, not text.** A pending confirmation/question is stored as
+  `{"status":"confirmation","message":"Queue Bob for Alice?","options":[…]}`. `text_of` calls
+  `.content`, so passing that record embeds the **raw JSON blob** (braces, `status`, `options`), not
+  the question. If you must read a record's human text, use `Assistant::Message#resolve_text`
+  (`message.rb`), which extracts the `"message"` field.
+- **`ConfirmGate` owns the pending case.** When a confirmation/option-pick is awaiting, the reply
+  ("yes", "1", "the first one") is resolved deterministically upstream by `ConfirmGate` *before* any
+  topic check. Such replies also sit near the `:affirmative`/`:negative` centroids (ambiguous
+  `cue_margin`), so `topic_shift?` is not designed to — and must not — adjudicate them.
 
 ---
 
@@ -197,8 +222,19 @@ The `cosine` helper is a small private copy (matching the existing duplication i
 
 Not yet wired in. The natural seam is `Orchestrator#resolve_category` / `#continuation?`
 (`orchestrator.rb`) and the child-chat reuse guards (`resolve_desk_chat`, `resolve_chat_dispatch`):
-use `topic_shift?(previous_message, message)` to decide whether to **reset** a child desk/dispatch
-chat (drop stale context on a new topic) versus **continue** it (preserve context for a refinement).
+use `topic_shift?` to decide whether to **reset** a child desk/dispatch chat (drop stale context on a
+new topic) versus **continue** it (preserve context for a refinement).
+
+**Anchor on the prior user turn, not `previous_message`** (per §5.1). `previous_message` is the last
+*assistant* message; pass the previous user message instead:
+
+```ruby
+prev_user = chat.messages.by(:user).where.not(id: current_message.id).last
+DiscourseContinuity.topic_shift?(prev_user&.resolve_text, message)
+```
+
+And let `ConfirmGate` keep ownership of confirmation/option-pick replies — only consult
+`topic_shift?` for content turns that are *not* answers to a pending prompt.
 
 ---
 
