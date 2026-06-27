@@ -7,6 +7,7 @@ namespace :spec do
         if ENV.fetch('SKIP_RSPEC', '1') == '1'
           info "Skipping RSpec…"
         else
+          execute "RAILS_ENV=test bin/rails db:drop db:create db:schema:load"
           execute "bundle exec rspec --format progress"
         end
       rescue SSHKit::Command::Failed => e
