@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { formatTime } from "../Box/timeUtils";
 
 function SectionHeader({ label, count }) {
@@ -23,12 +24,14 @@ function SectionHeader({ label, count }) {
 }
 
 function ProviderRow({ provider }) {
+  const navigate = useNavigate();
   const isInSession = provider.availability === "busy";
   const queue = provider.in_progress_queue;
 
   return (
     <div
-      className="px-4 py-2.5 flex items-start gap-3 border-b last:border-0"
+      onClick={() => navigate(`/providers/${provider.id}`)}
+      className="px-4 py-2.5 flex items-start gap-3 border-b last:border-0 cursor-pointer hover:bg-zinc-950/5 dark:hover:bg-white/5"
       style={{ borderColor: "var(--cc-panel-divider)" }}
     >
       <span

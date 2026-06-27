@@ -4,7 +4,7 @@ module API
   module Providers
     class EarningsController < API::BaseController
       def show
-        provider   = Provider::Profile.find(params[:id])
+        provider   = Provider::Profile.find_by!(code: params[:id])
         date_range = resolve_date_range(params[:period])
         render json: Provider::EarningsReport.new(provider:, date_range:).call
       rescue ActiveRecord::RecordNotFound

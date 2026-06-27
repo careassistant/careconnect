@@ -10,7 +10,7 @@ RSpec.describe "API::Providers::EarningsController", type: :request do
 
   describe "GET /api/providers/:provider_id/earnings" do
     it "returns the earnings summary with default (today) period" do
-      get "/api/providers/#{provider.id}/earnings"
+      get "/api/providers/#{provider.code}/earnings"
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
@@ -21,19 +21,19 @@ RSpec.describe "API::Providers::EarningsController", type: :request do
     end
 
     it "accepts period=week" do
-      get "/api/providers/#{provider.id}/earnings", params: {period: "week"}
+      get "/api/providers/#{provider.code}/earnings", params: {period: "week"}
 
       expect(response).to have_http_status(:ok)
     end
 
     it "accepts period=month" do
-      get "/api/providers/#{provider.id}/earnings", params: {period: "month"}
+      get "/api/providers/#{provider.code}/earnings", params: {period: "month"}
 
       expect(response).to have_http_status(:ok)
     end
 
     it "returns 404 for unknown provider" do
-      get "/api/providers/0/earnings"
+      get "/api/providers/UNKNOWN/earnings"
 
       expect(response).to have_http_status(:not_found)
     end

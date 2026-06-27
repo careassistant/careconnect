@@ -93,6 +93,13 @@ RSpec.describe "API::Catalog::ServicesController", type: :request do
         expect(response.parsed_body["name"]).to eq("Deep Tissue Massage")
       end
 
+      it "enqueues SendAvailableProductsServicesJob after create" do
+        expect do
+          post "/api/catalog/services",
+            params: {name: "Hot Stone Therapy", price_cents: 95000}
+        end.to have_enqueued_job(Assistant::SendAvailableProductsServicesJob)
+      end
+
       it "returns 422 with field-keyed errors on invalid params" do
         post "/api/catalog/services", params: {name: "Hi", commission_rate: 150}
 
@@ -124,6 +131,12 @@ RSpec.describe "API::Catalog::ServicesController", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(service.reload.name).to eq("New Name")
+      end
+
+      it "enqueues SendAvailableProductsServicesJob after update" do
+        expect do
+          patch "/api/catalog/services/#{service.id}", params: {name: "Updated Name"}
+        end.to have_enqueued_job(Assistant::SendAvailableProductsServicesJob)
       end
 
       it "returns 422 with field-keyed errors on invalid params" do

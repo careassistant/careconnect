@@ -29,5 +29,6 @@ namespace :api do
     resources :working_hours,
       only: [:index, :create, :update, :destroy],
       module: :providers
+    resources :payouts, only: [:index, :create, :show], module: :providers
   end
 end

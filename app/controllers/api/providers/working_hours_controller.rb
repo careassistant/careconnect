@@ -13,6 +13,7 @@ module API
       def create
         working_hour = @provider.working_hours.build(working_hour_params)
         if working_hour.save
+          ::Assistant::BroadcastOnSubscribeJob.perform_later
           render json: serialize(working_hour), status: :created
         else
           render json: {errors: working_hour.errors.full_messages}, status: :unprocessable_entity
@@ -21,6 +22,7 @@ module API
 
       def update
         if @working_hour.update(working_hour_params)
+          ::Assistant::BroadcastOnSubscribeJob.perform_later
           render json: serialize(@working_hour)
         else
           render json: {errors: @working_hour.errors.full_messages}, status: :unprocessable_entity
@@ -29,13 +31,14 @@ module API
 
       def destroy
         @working_hour.destroy!
+        ::Assistant::BroadcastOnSubscribeJob.perform_later
         head :no_content
       end
 
       private
 
       def set_provider
-        @provider = Provider::Profile.find(params[:provider_id])
+        @provider = Provider::Profile.find_by!(code: params[:provider_id])
       rescue ActiveRecord::RecordNotFound
         render_error(:provider_not_found, :not_found)
       end

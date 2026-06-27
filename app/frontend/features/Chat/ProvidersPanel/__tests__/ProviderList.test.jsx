@@ -1,6 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { List } from "immutable";
 import { ProviderList } from "../ProviderList";
+
+const mockNavigate = jest.fn();
+jest.mock("react-router-dom", () => ({
+  useNavigate: () => mockNavigate,
+}));
+
+beforeEach(() => mockNavigate.mockClear());
 
 const PROVIDER_IN_SESSION = {
   id: "p1",
@@ -45,13 +52,52 @@ describe("ProviderList", () => {
     expect(screen.getByText("Zenia Paucek")).toBeInTheDocument();
   });
 
+  it("renders provider codes", () => {
+    renderList();
+    expect(screen.getByText("#P9R7Y")).toBeInTheDocument();
+    expect(screen.getByText("#PMWLK")).toBeInTheDocument();
+  });
+
   it("renders current customer on busy providers", () => {
     renderList();
     expect(screen.getByText(/John/)).toBeInTheDocument();
   });
 
+  it("renders service name on busy provider", () => {
+    renderList();
+    expect(screen.getByText(/Haircut/)).toBeInTheDocument();
+  });
+
+  it("renders queue position on busy provider", () => {
+    renderList();
+    expect(screen.getByText("#2")).toBeInTheDocument();
+  });
+
+  it("shows 'Available' status for available providers", () => {
+    render(<ProviderList providers={new List([PROVIDER_AVAILABLE])} />);
+    expect(screen.getAllByText("Available").length).toBeGreaterThanOrEqual(1);
+  });
+
   it("renders empty state when no providers", () => {
     render(<ProviderList providers={new List([])} />);
     expect(screen.getByText(/no providers on duty/i)).toBeInTheDocument();
+  });
+
+  it("navigates to provider page on row click", () => {
+    render(<ProviderList providers={new List([PROVIDER_AVAILABLE])} />);
+    fireEvent.click(screen.getByText("Zenia Paucek"));
+    expect(mockNavigate).toHaveBeenCalledWith("/providers/p2");
+  });
+
+  it("does not show In session section when all providers are available", () => {
+    render(<ProviderList providers={new List([PROVIDER_AVAILABLE])} />);
+    expect(screen.queryByText("In session")).not.toBeInTheDocument();
+  });
+
+  it("does not show Available section when all providers are in session", () => {
+    render(<ProviderList providers={new List([PROVIDER_IN_SESSION])} />);
+    // "Available" appears only as a section header, not as a status row
+    const availableSection = screen.queryByText(/^Available$/);
+    expect(availableSection).not.toBeInTheDocument();
   });
 });

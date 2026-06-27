@@ -11,6 +11,8 @@ import { ProviderPage } from "@/pages/ProviderPage";
 import { ProviderDashboardPage } from "@/pages/ProviderDashboardPage";
 import { ProviderFormPage } from "@/pages/ProviderFormPage";
 import { WorkingHoursPage } from "@/pages/WorkingHoursPage";
+import { ProviderPayoutsPage } from "@/pages/ProviderPayoutsPage";
+import { ProviderPayoutDetailPage } from "@/pages/ProviderPayoutDetailPage";
 import { CatalogPage } from "@/pages/CatalogPage";
 import { CustomersPage } from "@/pages/CustomersPage";
 import { ServiceFormPage } from "@/pages/ServiceFormPage";
@@ -64,6 +66,8 @@ export default function App() {
         <Route path="/providers/:id/edit" element={<ProviderFormPage />} />
         <Route path="/providers/:id" element={<ProviderDashboardPage />} />
         <Route path="/providers/:id/working-hours" element={<WorkingHoursPage />} />
+        <Route path="/providers/:id/payouts" element={<ProviderPayoutsPage />} />
+        <Route path="/providers/:id/payouts/:receipt" element={<ProviderPayoutDetailPage />} />
         <Route path="/customers/*" element={<CustomersPage />} />
         <Route path="/catalogs" element={<CatalogPage />} />
         <Route path="/catalogs/services" element={<CatalogPage />} />

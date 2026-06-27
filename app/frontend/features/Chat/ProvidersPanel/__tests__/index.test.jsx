@@ -4,6 +4,10 @@ import { List } from "immutable";
 import { CareAppProvider, useCareApp } from "../../CareAppContext";
 import { ProvidersPanel } from "../index";
 
+jest.mock("react-router-dom", () => ({
+  useNavigate: () => jest.fn(),
+}));
+
 function ContextSeeder({ providers, children }) {
   const { setProviders } = useCareApp();
   useEffect(() => {
@@ -22,6 +26,14 @@ function renderPanel(providers) {
   );
 }
 
+const AVAILABLE_PROVIDER = {
+  name: "Theo",
+  id: "p1",
+  code: "P1",
+  availability: "available",
+  in_progress_queue: null,
+};
+
 describe("ProvidersPanel", () => {
   it("shows 'Providers' title", () => {
     renderPanel();
@@ -34,16 +46,17 @@ describe("ProvidersPanel", () => {
   });
 
   it("renders provider names from context", () => {
-    renderPanel(
-      new List([
-        {
-          name: "Theo",
-          code: "P1",
-          availability: "available",
-          in_progress_queue: null,
-        },
-      ]),
-    );
+    renderPanel(new List([AVAILABLE_PROVIDER]));
     expect(screen.getByText("Theo")).toBeInTheDocument();
+  });
+
+  it("shows provider count badge when providers are present", () => {
+    renderPanel(new List([AVAILABLE_PROVIDER]));
+    expect(screen.getAllByText("1").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("omits count badge when list is empty", () => {
+    renderPanel(new List([]));
+    expect(screen.queryByText(/^\d+$/)).not.toBeInTheDocument();
   });
 });

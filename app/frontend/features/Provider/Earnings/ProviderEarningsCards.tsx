@@ -1,5 +1,6 @@
 import { formatMoney } from "@/features/Chat/moneyUtils";
 import type { ProviderEarnings } from "./useProviderEarnings";
+import type { PayoutSummary } from "@/features/Provider/Payouts/useProviderPayouts";
 
 function formatDuration(seconds: number | null) {
   if (seconds == null) return "–";
@@ -13,14 +14,18 @@ function StatCard({
   count,
   countLabel,
   secondary,
+  secondaryLabel = "Total",
   tertiary,
+  tertiaryLabel = "Avg",
   isLoading,
 }: {
   title: string;
   count: number | string;
   countLabel: string;
   secondary?: string;
+  secondaryLabel?: string;
   tertiary?: string;
+  tertiaryLabel?: string;
   isLoading: boolean;
 }) {
   const borderClass = isLoading
@@ -39,13 +44,13 @@ function StatCard({
         </div>
         {secondary && (
           <div className="flex items-center gap-2">
-            <dt className="text-zinc-500 w-10">Total</dt>
+            <dt className="text-zinc-500 w-10">{secondaryLabel}</dt>
             <dd className="font-medium">{isLoading ? "—" : secondary}</dd>
           </div>
         )}
         {tertiary && (
           <div className="flex items-center gap-2">
-            <dt className="text-zinc-500 w-10">Avg</dt>
+            <dt className="text-zinc-500 w-10">{tertiaryLabel}</dt>
             <dd className="font-medium">{isLoading ? "—" : tertiary}</dd>
           </div>
         )}
@@ -57,9 +62,11 @@ function StatCard({
 type Props = {
   data: ProviderEarnings | undefined;
   isLoading: boolean;
+  payoutSummary?: PayoutSummary;
+  payoutsLoading?: boolean;
 };
 
-export function ProviderEarningsCards({ data, isLoading }: Props) {
+export function ProviderEarningsCards({ data, isLoading, payoutSummary, payoutsLoading }: Props) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <StatCard
@@ -78,20 +85,20 @@ export function ProviderEarningsCards({ data, isLoading }: Props) {
         isLoading={isLoading}
       />
       <StatCard
-        title="Invoices"
-        count={data?.invoices.count ?? 0}
-        countLabel="invoices"
-        secondary={data ? formatMoney(data.invoices.total) : undefined}
-        tertiary={data ? formatMoney(data.invoices.avg) : undefined}
-        isLoading={isLoading}
-      />
-      <StatCard
         title="Commissions"
         count={data?.commissions.count ?? 0}
         countLabel="commissions"
         secondary={data ? formatMoney(data.commissions.total) : undefined}
         tertiary={data ? formatMoney(data.commissions.avg) : undefined}
         isLoading={isLoading}
+      />
+      <StatCard
+        title="Payouts"
+        count={payoutSummary ? formatMoney(payoutSummary.total_earned) : "—"}
+        countLabel="earned"
+        secondary={payoutSummary ? formatMoney(payoutSummary.outstanding) : undefined}
+        secondaryLabel="Owed"
+        isLoading={payoutsLoading ?? isLoading}
       />
     </div>
   );

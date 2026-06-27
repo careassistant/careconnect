@@ -80,6 +80,9 @@ export function ProviderList({ providers }: Props) {
               <Button outline href={`/providers/${provider.id}/edit`}>
                 Edit
               </Button>
+              <Button href={`/providers/${provider.id}/payouts`}>
+                Payouts
+              </Button>
               {/* <Dropdown> */}
               {/*   <DropdownButton outline aria-label="More options"> */}
               {/*     ⋮ */}
