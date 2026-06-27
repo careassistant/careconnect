@@ -4,9 +4,10 @@ require "rails_helper"
 
 RSpec.describe Assistant::CategoryCentroids do
   describe "EXAMPLES" do
-    it "defines examples for all eight centroid categories" do
+    it "defines examples for all ten centroid categories" do
       expect(described_class::EXAMPLES.keys).to contain_exactly(
-        :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :meta, :affirmative, :negative
+        :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :meta, :affirmative, :negative,
+        :continuation, :new_request
       )
     end
 
@@ -73,7 +74,8 @@ RSpec.describe Assistant::CategoryCentroids do
       described_class.instance_variable_set(:@centroids, nil)
       described_class.preload!
       expect(described_class.centroids.keys).to contain_exactly(
-        :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :meta, :affirmative, :negative
+        :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :meta, :affirmative, :negative,
+        :continuation, :new_request
       )
     end
   end
