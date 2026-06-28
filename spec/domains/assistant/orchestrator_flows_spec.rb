@@ -899,9 +899,9 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     # still continue the write flow on the next turn.
     describe "ambiguous message: not continuation, not shift → re-classify, dispatch preserved" do
       it "re-classifies without clearing ai_session or closing the dispatch" do
-        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
-        allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(false)
-        allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(false)
+        # allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+        # allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(false)
+        # allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(false)
         allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
 
         fake_desk = instance_double(
