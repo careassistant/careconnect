@@ -25,7 +25,7 @@ Assistant::Orchestrator (turn driver, transaction-wrapped)
      │          nil (low confidence) → falls back to Mistral Small structured output
      │        Pending session: reuse prior category on continuation; on a topic
      │        shift discard the session + close children + reclassify
-     │        (feature-flagged — see §Discourse continuity & response gating).
+     │        (see §Discourse continuity & response gating).
      │     2b. prior_status = chat.ai_session["awaiting"]  # snapshot AFTER step 2,
      │           so a topic-shift discard reads as no prior status (feeds §Safety)
      ├── 3. :out_of_scope → fixed refusal + close dispatch
@@ -95,7 +95,7 @@ scratchpads — they never reach staff directly).
 | `Assistant::SessionStore` | `pending?(chat)` returns `chat.ai_session["awaiting"].present?` — parent chat `ai_session` is the single source of truth; `clear(chat)` sets `ai_session = {}` |
 | `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
 | `Assistant::Embedder` | Thin wrapper over `VectorEmbedding::Model.embed`. Raises `Embedder::Error` on failure, isolating the Assistant domain from the shared concern. |
-| `Assistant::DiscourseContinuity` | Local bi-encoder discourse detector (e5, no API). `topic_shift?` / `continuation?` (user→user subject continuity via contrastive centroid margins) + `response_to?` facade delegating to `ResponseGate`. Used by the orchestrator's topic-shift discard (feature-flagged). |
+| `Assistant::DiscourseContinuity` | Local bi-encoder discourse detector (e5, no API). `topic_shift?` / `continuation?` (user→user subject continuity via contrastive centroid margins) + `response_to?` facade delegating to `ResponseGate`. Used by the orchestrator's topic-shift discard and dispatch continuation decision. |
 | `Assistant::ResponseGate` | Response-vs-shift detector via the local cross-encoder `Reranker`. `response_to_options?` (bounded prompts) / `response_to_prompt?` (open-ended: frame anchor + prior user message + catalog pre-gate + pronoun map). Safe-defaults to "response" on reranker failure. |
 | `Assistant::Reranker` | Thin wrapper over the local `informers` `"reranking"` cross-encoder pipeline (`jina-reranker-v2-base-multilingual`). `rank(query, documents)` → sigmoid-scored ranked docs. No API. |
 | `Assistant::PendingPromptContext` | Assembles `ResponseGate` inputs from chat state: option labels, lane frame anchor, prior user message, catalog terms (`Catalog::Service/Product`), pronoun→entity map. |
@@ -221,9 +221,9 @@ two date-ranged calls for comparisons) so the visuals get produced.
   1. dispatch emits `status: "done"` and ActorAgent finishes, OR
   2. staff sends a negative ("no") response while a dispatch is open, OR
   3. iteration cap (10 user turns) is hit, OR
-  4. a topic shift discards the pending session (`Assistant.response_gate?` ON) —
-     `resolve_category` closes **all** open desk/dispatch children (see
-     **Discourse continuity & response gating**).
+  4. a topic shift discards the pending session — `resolve_category` closes
+     **all** open desk/dispatch children (see **Discourse continuity & response
+     gating**).
 - Actor child closes immediately after its single `ask`.
 
 ## Pending state
@@ -249,16 +249,13 @@ dispatch/desk chats are pure LLM scratchpads and no longer carry `ai_session`.
 confirmation of the prior turn (deterministic `ConfirmGate` check, branched per
 lane); otherwise it re-classifies as a new goal. A read-lane aside preserves an
 open write `awaiting` so staff can ask "how's today going?" mid-confirmation and
-resume. When `Assistant.response_gate?` is enabled this decision is refined by
-two local detectors — see **Discourse continuity & response gating** below.
+resume. This decision is refined by two local detectors — see **Discourse
+continuity & response gating** below.
 
-## Discourse continuity & response gating (feature-flagged)
+## Discourse continuity & response gating
 
 Two local, **no-API** detectors refine the `resolve_category` reuse-vs-reclassify
-decision while a prompt is pending. Both sit behind `Assistant.response_gate?`
-(default **OFF**; set via `config.x.assistant.response_gate` / env
-`ASSISTANT_RESPONSE_GATE`). When OFF, the orchestrator keeps the legacy
-`ConfirmGate`-only behaviour exactly.
+decision while a prompt is pending.
 
 **Two models, two questions:**
 
@@ -285,11 +282,11 @@ resolve_category(message)            [awaiting? && session_category]
    ├─ continuation?(message) ── true ─►  REUSE session_category   (answers the pending prompt)
    │     desk lane:     ConfirmGate.affirmative?
    │     dispatch lane: ConfirmGate.affirmative?  OR  DiscourseContinuity.response_to?
-   │                       (ResponseGate cross-encoder; flag ON)
+   │                       (ResponseGate cross-encoder)
    │
    └─ false
         │
-        ├─ response_gate? && topic_shift?(prior_user, current) ── true ─►
+        ├─ topic_shift?(prior_user, current) ── true ─►
         │       DISCARD ── SessionStore.clear(chat)
         │               └─ close open desk AND dispatch children (status_closed!)
         │       then CategoryClassifier.classify     (fresh flow → new agents)
@@ -356,7 +353,7 @@ responds in time.
 |---|---|---|---|
 | Classification (fallback) | Mistral | `mistral-small-latest` | Structured output via RubyLLM::Schema; only called when centroid confidence is insufficient |
 | Classification (primary) | Local (`informers`) | `intfloat/multilingual-e5-large` | Cosine similarity via `CentroidClassifier`; also drives `DiscourseContinuity.topic_shift?`; no API call |
-| Response gating (flagged) | Local (`informers`) | `jinaai/jina-reranker-v2-base-multilingual` | Cross-encoder reranker via `ResponseGate`; decides response-vs-shift against the pending prompt; no API call |
+| Response gating | Local (`informers`) | `jinaai/jina-reranker-v2-base-multilingual` | Cross-encoder reranker via `ResponseGate`; decides response-vs-shift against the pending prompt; no API call |
 | Dispatch (planner) | DeepSeek | `deepseek-v4-pro` | `assume_model_exists: true`; structured JSON output |
 | Actor (executor) | Mistral | `mistral-small-latest` | Tool-use loop, constrained whitelist |
 | Desk (meta/lookup/analytics) | DeepSeek | `deepseek-v4-pro` | `assume_model_exists: true`; read-only lane; drives the analytics query builder via the `analyze` tool |
