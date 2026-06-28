@@ -791,6 +791,186 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
     end
   end
 
+  # ---------------------------------------------------------------------------
+  # Discourse continuity — ASSISTANT_RESPONSE_GATE=true
+  #
+  # These four examples exercise the full decision matrix that ResponseGate and
+  # DiscourseContinuity add on top of the legacy ConfirmGate path.  Local model
+  # inference (Reranker / Embedder) is stubbed so the suite stays fast; only the
+  # LLM HTTP calls (Mistral classifier + DeepSeek dispatch) are cassette-driven.
+  #
+  # Decision matrix (awaiting? && !affirmative?):
+  #   response_to? = true                          → reuse session, dispatch continues
+  #   response_to? = false && topic_shift? = true  → discard session + close children
+  #   response_to? = false && topic_shift? = false → re-classify, children stay open
+  # ---------------------------------------------------------------------------
+  describe "Discourse continuity (ASSISTANT_RESPONSE_GATE)" do
+    before { allow(Assistant).to receive(:response_gate?).and_return(true) }
+
+    # ── Branch 1: ResponseGate detects free-form answer as continuation ───────
+    #
+    # Turn 1: "queue John" → both John Smith and John Doe exist → dispatch returns
+    #         a disambiguation confirmation with 3 options (pending).
+    # Turn 2: "John Smith please" → NOT a bare affirmative, NOT a numeric pick, but
+    #         ResponseGate recognises it as answering the "which John?" prompt →
+    #         session reused, dispatch proceeds and queues John Smith.
+    #
+    # Re-record cassette with:
+    #   RERECORD_CASSETTES=1 bundle exec rspec \
+    #     spec/domains/assistant/orchestrator_flows_spec.rb \
+    #     -e "ResponseGate detects free-form"
+    describe "ResponseGate detects free-form answer as continuation",
+      vcr: {
+        cassette_name: "features/assistant/v3_discourse_gate_continuation",
+        match_requests_on: %i[method uri]
+      } do
+      let!(:john_smith) { create(:customer_record, name: "John Smith") }
+      let!(:john_doe) { create(:customer_record, name: "John Doe") }
+      let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
+
+      it "reuses the pending category and queues John Smith on a free-form name pick" do
+        # ConfirmGate does NOT recognise "John Smith please" — ResponseGate must.
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_call_original
+        # Stub local model inference so the test is fast and offline-safe.
+        allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(true)
+
+        allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+          args.any? ? john_smith : orig.call(*args)
+        end
+        allow(Provider::Profile).to receive(:find_by).and_call_original
+
+        # Turn 1 — ambiguous "queue John" → disambiguation options, session pending.
+        expect do
+          Assistant::Orchestrator.new(chat: chat).call(message: "queue John")
+        end.not_to change(Calendar::Event, :count)
+
+        expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+        reply1 = chat.reload.messages.where(role: "assistant").last.content
+        expect(reply1).to match(/John Smith/i)
+        expect(reply1).to match(/John Doe/i)
+
+        # Turn 2 — free-form pick: ResponseGate recognises continuation.
+        expect do
+          Assistant::Orchestrator.new(chat: chat).call(message: "John Smith please")
+        end.to change(Calendar::Event.status_upcoming, :count).by(1)
+
+        queued = Calendar::Event.status_upcoming.order(:created_at).last
+        expect(queued.customer).to eq(john_smith)
+        expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+      end
+    end
+
+    # ── Branch 2: topic shift → discard pending session ───────────────────────
+    #
+    # A pending customer_ops dispatch is open (staff asked "queue Carl" and got a
+    # confirmation prompt). Staff then asks "how many walk-ins today?" — a clear
+    # topic shift. Expected outcome:
+    #   • ai_session cleared
+    #   • open dispatch child closed
+    #   • message re-classified as :analytics and answered via the desk lane
+    describe "topic shift discards pending dispatch and re-classifies to desk lane" do
+      let!(:carl) { create(:customer_record, name: "Carl Topic") }
+
+      it "clears ai_session, closes the dispatch, and routes to the fresh category" do
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+        # Local model inference stubs — ResponseGate and DiscourseContinuity not run.
+        allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(false)
+        allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(true)
+        allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+
+        fake_desk = instance_double(
+          "RubyLLM::Message",
+          content: {"status" => "done", "message" => "1 walk-in today."}
+        )
+        allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_desk)
+
+        # Stage a pending write-lane dispatch session.
+        chat.update!(ai_session: {"category" => "customer_ops", "awaiting" => "confirmation"})
+        dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :customer_ops)
+        chat.messages.create!(role: :user, content: "queue Carl")
+
+        Assistant::Orchestrator.new(chat: chat).call(message: "how many walk-ins today?")
+
+        # Session must be cleared by the discard.
+        expect(chat.reload.ai_session).to eq({})
+        # Old dispatch child must be closed.
+        expect(dispatch.reload.status_closed?).to be true
+        # Reply comes from the analytics desk lane.
+        expect(chat.reload.messages.where(role: "assistant").last.content).to match(/walk-in/i)
+      end
+    end
+
+    # ── Branch 3: ambiguous message — not continuation, not topic shift ────────
+    #
+    # Staff says something borderline ("hmm") that ResponseGate does not recognise
+    # as answering the pending prompt, AND DiscourseContinuity does not score as a
+    # topic shift. The session is NOT discarded; the orchestrator simply re-classifies
+    # the message and routes it. The open dispatch child is preserved so staff can
+    # still continue the write flow on the next turn.
+    describe "ambiguous message: not continuation, not shift → re-classify, dispatch preserved" do
+      it "re-classifies without clearing ai_session or closing the dispatch" do
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+        allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(false)
+        allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(false)
+        allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+
+        fake_desk = instance_double(
+          "RubyLLM::Message",
+          content: {"status" => "done", "message" => "Numbers here."}
+        )
+        allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_desk)
+
+        chat.update!(ai_session: {"category" => "customer_ops", "awaiting" => "confirmation"})
+        dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :customer_ops)
+        chat.messages.create!(role: :user, content: "queue Carl")
+
+        Assistant::Orchestrator.new(chat: chat).call(message: "hmm")
+
+        # No discard — session state preserved so staff can resume the write flow.
+        expect(chat.reload.ai_session).to include("category" => "customer_ops", "awaiting" => "confirmation")
+        # Dispatch still open.
+        expect(dispatch.reload.status_open?).to be true
+      end
+    end
+
+    # ── Branch 4: desk-lane aside that IS a topic shift (flag ON) ─────────────
+    #
+    # A pending session_ops dispatch is open. Staff asks "how many walk-ins today?"
+    # (analytics) — with the response gate ON and topic_shift? returning true, this
+    # triggers a full discard: the session is cleared and the dispatch is closed.
+    # The reply comes from the analytics desk lane.
+    #
+    # Contrast with the flag-OFF "Read-lane routing" test in this file where the
+    # desk aside intentionally leaves the dispatch open (legacy behaviour).
+    describe "desk aside with topic shift: discard closes dispatch (flag ON vs flag OFF contrast)" do
+      it "discards the session_ops dispatch when the analytics question is a topic shift" do
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+        allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(false)
+        allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(true)
+        allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+
+        fake_desk = instance_double(
+          "RubyLLM::Message",
+          content: {"status" => "done", "message" => "2 walk-ins today."}
+        )
+        allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(fake_desk)
+
+        chat.update!(ai_session: {"category" => "session_ops", "awaiting" => "pending"})
+        dispatch = Assistant::DispatchAgent.create_agent!(parent: chat, category: :session_ops)
+        chat.messages.create!(role: :user, content: "walk-in John with Alice")
+
+        Assistant::Orchestrator.new(chat: chat).call(message: "how many walk-ins today?")
+
+        # Topic shift → discard → dispatch closed.
+        expect(dispatch.reload.status_closed?).to be true
+        expect(chat.reload.ai_session).to eq({})
+        # Desk lane answered.
+        expect(chat.reload.messages.where(role: "assistant").last.content).to match(/walk-in/i)
+      end
+    end
+  end
+
   describe "Mark provider unavailable end-to-end" do
     # NOTE: re-record cassettes after the provider_code change — RERECORD_CASSETTES=1 (DeepSeek + Mistral keys).
     {
