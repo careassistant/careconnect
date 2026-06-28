@@ -804,9 +804,7 @@ RSpec.describe "v3 Orchestrator end-to-end flows", :mistral, :deepseek do
   #   response_to? = false && topic_shift? = true  → discard session + close children
   #   response_to? = false && topic_shift? = false → re-classify, children stay open
   # ---------------------------------------------------------------------------
-  describe "Discourse continuity (ASSISTANT_RESPONSE_GATE)" do
-    before { allow(Assistant).to receive(:response_gate?).and_return(true) }
-
+  describe "Discourse continuity" do
     # ── Branch 1: ResponseGate detects free-form answer as continuation ───────
     #
     # Turn 1: "queue John" → both John Smith and John Doe exist → dispatch returns

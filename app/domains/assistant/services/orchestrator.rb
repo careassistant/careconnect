@@ -144,11 +144,11 @@ module Assistant
     # When the message neither continues (!continuation?) nor stays on subject
     # (topic_shift? from the prior user turn), the user has moved on: discard the
     # pending session and close the open desk/dispatch children so the fresh
-    # classification starts clean. Gated by Assistant.response_gate?.
+    # classification starts clean.
     def resolve_category(message)
       return session_category if awaiting? && session_category && continuation?(message)
 
-      discard_stale_session! if Assistant.response_gate? && awaiting? && topic_shifted?(message)
+      discard_stale_session! if awaiting? && topic_shifted?(message)
       CategoryClassifier.classify(message)
     end
 
@@ -177,15 +177,10 @@ module Assistant
       dispatch_continuation?(message)
     end
 
-    # Dispatch (write) lane: when the ResponseGate flag is OFF, keep the legacy
-    # ConfirmGate behaviour exactly. When ON, an explicit affirmative still
-    # short-circuits (cheap + Tagalog-aware), otherwise the cross-encoder
-    # ResponseGate decides response-vs-shift against the pending prompt.
+    # Dispatch (write) lane: an explicit affirmative short-circuits (cheap +
+    # Tagalog-aware), otherwise the cross-encoder ResponseGate decides
+    # response-vs-shift against the pending prompt.
     def dispatch_continuation?(message)
-      unless Assistant.response_gate?
-        return ConfirmGate.affirmative?(message) || ConfirmGate.option_pick?(message, previous_message)
-      end
-
       return true if ConfirmGate.affirmative?(message)
 
       responds_to_pending?(message)
