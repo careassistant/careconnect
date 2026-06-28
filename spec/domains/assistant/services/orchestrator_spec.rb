@@ -346,4 +346,58 @@ RSpec.describe Assistant::Orchestrator do
       end
     end
   end
+
+  describe "#resolve_category (topic-shift discard)" do
+    let(:open_children) { double("open_children", find_each: nil) }
+    let(:chat) do
+      double(
+        "chat",
+        ai_session: {"category" => "session_ops", "awaiting" => "confirmation"},
+        children: double("children", status_open: open_children)
+      )
+    end
+    let(:previous_message) { double("assistant_message") }
+
+    subject(:orchestrator) { described_class.new(chat: chat, previous_message: previous_message) }
+
+    before do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+      allow(Assistant::SessionStore).to receive(:clear)
+      allow(Assistant).to receive(:response_gate?).and_return(true)
+    end
+
+    it "reuses the pending category and never discards when the message continues" do
+      allow(orchestrator).to receive(:continuation?).and_return(true)
+
+      expect(orchestrator.send(:resolve_category, "yes")).to eq(:session_ops)
+      expect(Assistant::SessionStore).not_to have_received(:clear)
+    end
+
+    it "discards the session and closes the open children on a non-continuation topic shift" do
+      allow(orchestrator).to receive(:continuation?).and_return(false)
+      allow(orchestrator).to receive(:topic_shifted?).and_return(true)
+
+      expect(orchestrator.send(:resolve_category, "report revenue")).to eq(:analytics)
+      expect(Assistant::SessionStore).to have_received(:clear).with(chat)
+      expect(open_children).to have_received(:find_each)
+    end
+
+    it "re-classifies without discarding when the message is not a topic shift" do
+      allow(orchestrator).to receive(:continuation?).and_return(false)
+      allow(orchestrator).to receive(:topic_shifted?).and_return(false)
+
+      expect(orchestrator.send(:resolve_category, "hmm")).to eq(:analytics)
+      expect(Assistant::SessionStore).not_to have_received(:clear)
+    end
+
+    it "never discards or checks topic shift when the flag is OFF" do
+      allow(Assistant).to receive(:response_gate?).and_return(false)
+      allow(orchestrator).to receive(:continuation?).and_return(false)
+      allow(orchestrator).to receive(:topic_shifted?)
+
+      expect(orchestrator.send(:resolve_category, "report revenue")).to eq(:analytics)
+      expect(Assistant::SessionStore).not_to have_received(:clear)
+      expect(orchestrator).not_to have_received(:topic_shifted?)
+    end
+  end
 end

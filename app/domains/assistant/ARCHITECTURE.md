@@ -18,14 +18,18 @@ ChatAskJob (GoodJob)
 Assistant::Orchestrator (turn driver, transaction-wrapped)
      │
      ├── 1. ConfirmGate.negative? + open dispatch?  → cancel + close dispatch
-     ├── 2. CategoryClassifier → 8 categories (centroid-first, LLM fallback)
+     ├── 2. resolve_category → 8 categories (centroid-first, LLM fallback)
      │        CentroidClassifier (local, ~5–20 ms) attempted first:
      │          confident single match → category returned immediately, no LLM call
      │          two+ categories above threshold → :multi, no LLM call
      │          nil (low confidence) → falls back to Mistral Small structured output
-     │        (skipped on bare affirmative + open dispatch — inherits prior category)
+     │        Pending session: reuse prior category on continuation; on a topic
+     │        shift discard the session + close children + reclassify
+     │        (feature-flagged — see §Discourse continuity & response gating).
+     │     2b. prior_status = chat.ai_session["awaiting"]  # snapshot AFTER step 2,
+     │           so a topic-shift discard reads as no prior status (feeds §Safety)
      ├── 3. :out_of_scope → fixed refusal + close dispatch
-     ├── 4. :meta → DeskAgent (read-only Q&A agent, no dispatch)
+     ├── 4. :meta / :lookup / :analytics → DeskAgent (read lane, no dispatch)
      │        If an ops category answer lacks fulfillment, DispatchAgent returns
      │        `status: "unfulfilled"` and Orchestrator surfaces that message.
      ├── 5. ConfirmGate.evaluate → :open | :closed   (feeds safety invariant)
@@ -33,14 +37,13 @@ Assistant::Orchestrator (turn driver, transaction-wrapped)
      │        Reuse the open DispatchAgent child chat if one exists,
      │        otherwise create a fresh DispatchAgent (chat.children).
      ├── 7. iteration cap check (>= 10 user turns → forced fallback + close)
-     ├── 8. prior_status = chat.ai_session["awaiting"]  # captured before this turn mutates it
-     ├── 9. dispatch_resp = chat_dispatch.ask(message)
+     ├── 8. dispatch_resp = chat_dispatch.ask(message)
      │        DeepSeek v4 Pro — structured JSON output:
      │          { status, prompt, confirmation_message, tool_names }
      │        Can call READ tools to gather facts; never writes.
-     ├── 10. ParsedDispatchResponse.from(dispatch_resp)   defensive parse
+     ├── 9. ParsedDispatchResponse.from(dispatch_resp)   defensive parse
      │
-     ├── 11a. status == "done":
+     ├── 10a. status == "done":
      │         allowed_writes = compute_allowed_writes(
      │           named:        parsed.tool_names,
      │           category:     category,
@@ -58,14 +61,14 @@ Assistant::Orchestrator (turn driver, transaction-wrapped)
      │         → status_closed! (actor + dispatch)
      │         → parent.add_message(role: :assistant, content: actor_resp.content)
      │
-     ├── 11b. status == "auto":
+     ├── 10b. status == "auto":
      │         ephemeral message emitted, then immediately runs ActorAgent
      │         (same as "done" but surfaces a working message to the user first)
      │
-     ├── 11c. status == "confirmation" or "pending":
+     ├── 10c. status == "confirmation" or "pending":
      │         parent.add_message(role: :assistant, content: confirmation_message)
      │
-     └── 11d. parse failure / unknown status:
+     └── 10d. parse failure / unknown status:
               parent.add_message(role: :assistant, content: PARSE_FAILURE_REPLY)
 ```
 
@@ -85,13 +88,18 @@ scratchpads — they never reach staff directly).
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
 | `Assistant::CategoryClassifier` | Hybrid classifier (8 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:lookup` routes single-entity read questions ("find Bob", "is Alice free?") to the DeskAgent read lane. `:analytics` (formerly `:report`) routes stats/revenue/trend queries to the DeskAgent analytics lane. |
 | `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. `INTENT_CATEGORIES` covers 6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:meta`. |
-| `Assistant::CategoryCentroids` | Corpus of example phrases (6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded at boot via `config/initializers/assistant_centroids.rb`. |
+| `Assistant::CategoryCentroids` | Corpus of example phrases (6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded (with the `Reranker`) in the GoodJob worker process at boot via `config/initializers/assistant_preload.rb` (gated on `GoodJob.cli?` — the Assistant runs in jobs, so the web process stays lean). |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
 | `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY`, `META_REPLY`, and other shared prompt strings. |
 | `Assistant::ToolRegistry` | category × gate → tool classes. `TOOL_CLASSES` is also the source of the dispatch tool catalog. |
 | `Assistant::SessionStore` | `pending?(chat)` returns `chat.ai_session["awaiting"].present?` — parent chat `ai_session` is the single source of truth; `clear(chat)` sets `ai_session = {}` |
 | `Assistant::SessionOrchestrator` | Transactional session finisher (reused from v2). Method: `finish!(event:)`. |
 | `Assistant::Embedder` | Thin wrapper over `VectorEmbedding::Model.embed`. Raises `Embedder::Error` on failure, isolating the Assistant domain from the shared concern. |
+| `Assistant::DiscourseContinuity` | Local bi-encoder discourse detector (e5, no API). `topic_shift?` / `continuation?` (user→user subject continuity via contrastive centroid margins) + `response_to?` facade delegating to `ResponseGate`. Used by the orchestrator's topic-shift discard (feature-flagged). |
+| `Assistant::ResponseGate` | Response-vs-shift detector via the local cross-encoder `Reranker`. `response_to_options?` (bounded prompts) / `response_to_prompt?` (open-ended: frame anchor + prior user message + catalog pre-gate + pronoun map). Safe-defaults to "response" on reranker failure. |
+| `Assistant::Reranker` | Thin wrapper over the local `informers` `"reranking"` cross-encoder pipeline (`jina-reranker-v2-base-multilingual`). `rank(query, documents)` → sigmoid-scored ranked docs. No API. |
+| `Assistant::PendingPromptContext` | Assembles `ResponseGate` inputs from chat state: option labels, lane frame anchor, prior user message, catalog terms (`Catalog::Service/Product`), pronoun→entity map. |
+| `Assistant::DialogueEntities` | Derives a pronoun→entity map (her/him/them → last customer/provider) from `Chat#all_tool_calls` results, for `ResponseGate` pronoun resolution. |
 | `Assistant::Tools::*` | Twenty `RubyLLM::Tool` subclasses (10 read, 5 write, 5 auto). |
 
 ## Tool inventory
@@ -212,7 +220,10 @@ two date-ranged calls for comparisons) so the visuals get produced.
 - Dispatch child closes when:
   1. dispatch emits `status: "done"` and ActorAgent finishes, OR
   2. staff sends a negative ("no") response while a dispatch is open, OR
-  3. iteration cap (10 user turns) is hit.
+  3. iteration cap (10 user turns) is hit, OR
+  4. a topic shift discards the pending session (`Assistant.response_gate?` ON) —
+     `resolve_category` closes **all** open desk/dispatch children (see
+     **Discourse continuity & response gating**).
 - Actor child closes immediately after its single `ask`.
 
 ## Pending state
@@ -238,7 +249,65 @@ dispatch/desk chats are pure LLM scratchpads and no longer carry `ai_session`.
 confirmation of the prior turn (deterministic `ConfirmGate` check, branched per
 lane); otherwise it re-classifies as a new goal. A read-lane aside preserves an
 open write `awaiting` so staff can ask "how's today going?" mid-confirmation and
-resume.
+resume. When `Assistant.response_gate?` is enabled this decision is refined by
+two local detectors — see **Discourse continuity & response gating** below.
+
+## Discourse continuity & response gating (feature-flagged)
+
+Two local, **no-API** detectors refine the `resolve_category` reuse-vs-reclassify
+decision while a prompt is pending. Both sit behind `Assistant.response_gate?`
+(default **OFF**; set via `config.x.assistant.response_gate` / env
+`ASSISTANT_RESPONSE_GATE`). When OFF, the orchestrator keeps the legacy
+`ConfirmGate`-only behaviour exactly.
+
+**Two models, two questions:**
+
+| Detector | Model (local) | Question it answers |
+|---|---|---|
+| `ResponseGate` (`response_to?`) | cross-encoder `jinaai/jina-reranker-v2-base-multilingual` (via `Reranker`) | Does the reply *answer the assistant's pending prompt*? |
+| `DiscourseContinuity` (`topic_shift?`) | bi-encoder `intfloat/multilingual-e5-large` (via `Embedder`) | Did the user *change subject* vs the prior user turn? |
+
+`ResponseGate` ranks the reply against the prompt's context plus a fixed
+"different/unrelated" **sentinel**; a context doc winning by a margin ⇒ response,
+the sentinel winning ⇒ shift:
+- **bounded prompt** (assistant message carried `options`) → rank vs the numbered
+  option labels;
+- **open-ended prompt** (no options) → rank vs a lane **frame anchor** + the
+  **prior user message**, with a service/product **catalog** pre-gate and
+  **pronoun resolution** (`DialogueEntities`).
+`PendingPromptContext` assembles those inputs from chat state.
+
+### `resolve_category` decision (pending session)
+
+```
+resolve_category(message)            [awaiting? && session_category]
+   │
+   ├─ continuation?(message) ── true ─►  REUSE session_category   (answers the pending prompt)
+   │     desk lane:     ConfirmGate.affirmative?
+   │     dispatch lane: ConfirmGate.affirmative?  OR  DiscourseContinuity.response_to?
+   │                       (ResponseGate cross-encoder; flag ON)
+   │
+   └─ false
+        │
+        ├─ response_gate? && topic_shift?(prior_user, current) ── true ─►
+        │       DISCARD ── SessionStore.clear(chat)
+        │               └─ close open desk AND dispatch children (status_closed!)
+        │       then CategoryClassifier.classify     (fresh flow → new agents)
+        │
+        └─ else ─►  CategoryClassifier.classify       (re-classify, no cleanup)
+```
+
+The `!continuation? && topic_shift?` reset is conservative by construction: a bare
+answer ("Alice", "yes", "1") is topically unrelated to the prior user turn, so
+`topic_shift?` alone would misfire — but it *is* a response, so `continuation?` is
+true and the discard branch is never reached. `prior_status` is snapshotted
+**after** `resolve_category` so a discarded session reads as no prior status (it
+cannot leak a stale `"confirmation"` into the write gate).
+
+Design rationale + the (long) negative-result investigation that led to the
+reranker approach:
+[`docs/assistant/discourse_continuity.md`](../../../docs/assistant/discourse_continuity.md),
+[`docs/assistant/answer_vs_shift_investigation.md`](../../../docs/assistant/answer_vs_shift_investigation.md).
 
 ## Safety invariants
 
@@ -286,7 +355,8 @@ responds in time.
 | Job | Provider | Model | Notes |
 |---|---|---|---|
 | Classification (fallback) | Mistral | `mistral-small-latest` | Structured output via RubyLLM::Schema; only called when centroid confidence is insufficient |
-| Classification (primary) | Local (`informers`) | `intfloat/multilingual-e5-large` | Cosine similarity via `CentroidClassifier`; no API call |
+| Classification (primary) | Local (`informers`) | `intfloat/multilingual-e5-large` | Cosine similarity via `CentroidClassifier`; also drives `DiscourseContinuity.topic_shift?`; no API call |
+| Response gating (flagged) | Local (`informers`) | `jinaai/jina-reranker-v2-base-multilingual` | Cross-encoder reranker via `ResponseGate`; decides response-vs-shift against the pending prompt; no API call |
 | Dispatch (planner) | DeepSeek | `deepseek-v4-pro` | `assume_model_exists: true`; structured JSON output |
 | Actor (executor) | Mistral | `mistral-small-latest` | Tool-use loop, constrained whitelist |
 | Desk (meta/lookup/analytics) | DeepSeek | `deepseek-v4-pro` | `assume_model_exists: true`; read-only lane; drives the analytics query builder via the `analyze` tool |
@@ -295,6 +365,8 @@ DeepSeek registered via `config/initializers/ruby_llm.rb` (`config.deepseek_api_
 
 ## See also
 
+- Discourse continuity (topic_shift) design: `docs/assistant/discourse_continuity.md`
+- Response-vs-shift reranker investigation: `docs/assistant/answer_vs_shift_investigation.md`
 - Analytics query builder design: `docs/superpowers/specs/2026-06-21-deskagent-analytics-query-builder-design.md`
 - Analytics query builder plan: `docs/superpowers/plans/2026-06-21-deskagent-analytics-query-builder.md`
 - Centroid classifier plan: `docs/superpowers/plans/2026-05-25-centroid-classifier.md`

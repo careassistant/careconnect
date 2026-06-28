@@ -81,9 +81,11 @@ module Assistant
     private
 
     def run_pipeline(message:)
+      # resolve_category may discard a stale session on topic shift, so snapshot
+      # the awaiting status AFTER it (a cleared session must read as no prior status).
+      category     = resolve_category(message)
       prior_status = chat.ai_session.is_a?(Hash) ? chat.ai_session["awaiting"] : nil
 
-      category = resolve_category(message)
       if category == :out_of_scope
         close_dispatch!
         SessionStore.clear(chat)
@@ -138,12 +140,35 @@ module Assistant
     #   - desk lane (read): only an explicit affirmative continues a follow-up.
     #   - dispatch lane (write): an affirmative, an option pick, OR a free-form
     #     answer to a pending question continues the flow.
+    #
+    # When the message neither continues (!continuation?) nor stays on subject
+    # (topic_shift? from the prior user turn), the user has moved on: discard the
+    # pending session and close the open desk/dispatch children so the fresh
+    # classification starts clean. Gated by Assistant.response_gate?.
     def resolve_category(message)
-      if awaiting? && continuation?(message) && session_category
-        session_category
-      else
-        CategoryClassifier.classify(message)
-      end
+      return session_category if awaiting? && session_category && continuation?(message)
+
+      discard_stale_session! if Assistant.response_gate? && awaiting? && topic_shifted?(message)
+      CategoryClassifier.classify(message)
+    end
+
+    # Bi-encoder DiscourseContinuity (user→user, no API): compares the prior USER
+    # turn to the current message — both user-content, per its input contract.
+    def topic_shifted?(message)
+      DiscourseContinuity.topic_shift?(previous_user_message, message)
+    end
+
+    # The user message before the current one (the current was appended at the
+    # top of #call, so it is the last by(:user) row).
+    def previous_user_message
+      chat.messages.by(:user).order(:created_at, :id).last(2).first&.resolve_text.to_s
+    end
+
+    # Drop the pending session and close every open child (desk AND dispatch) so
+    # the re-classified message builds fresh agents. The parent chat stays open.
+    def discard_stale_session!
+      SessionStore.clear(chat)
+      chat.children.status_open.find_each(&:status_closed!)
     end
 
     def continuation?(message)
