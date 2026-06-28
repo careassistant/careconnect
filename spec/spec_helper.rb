@@ -50,6 +50,10 @@ RSpec.configure do |config|
   #   RUN_EMBEDDER_TESTS=1 bundle exec rspec --tag embedder
   config.filter_run_excluding embedder: true unless ENV["RUN_EMBEDDER_TESTS"]
 
+  # Opt-in tests that load the local cross-encoder reranker. Off by default:
+  #   RUN_RERANKER_TESTS=1 bundle exec rspec --tag reranker
+  config.filter_run_excluding reranker: true unless ENV["RUN_RERANKER_TESTS"]
+
   # The settings below are suggested to provide a good initial experience
   # with RSpec, but feel free to customize to your heart's content.
   #   # This allows you to limit a spec run to individual examples or groups

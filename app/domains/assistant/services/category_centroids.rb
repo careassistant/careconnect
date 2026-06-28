@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Assistant
-  module CategoryCentroids
+  module CategoryCentroids # rubocop:disable Metrics/ModuleLength
     # Embeddable categories only. :multi is detected algorithmically;
     # :out_of_scope has no centroid — it is the LLM-fallback result.
     EXAMPLES = {
@@ -155,6 +155,68 @@ module Assistant
         "hold on",
         "cancel that",
         "abort"
+      ].freeze,
+      # Elliptical / referentially-incomplete follow-ups that only make sense
+      # against a prior turn — used by DiscourseContinuity to detect that the
+      # current message *continues* the previous subject rather than starting
+      # a new one.
+      continuation: [
+        "compare from last week",
+        "what about last month",
+        "and the previous week",
+        "how about yesterday",
+        "vs last week",
+        "same but for revenue",
+        "what about Alice",
+        "and for Bob",
+        "now by provider",
+        "group by service",
+        "break it down by day",
+        "per day instead",
+        "split it by status",
+        "just the top 5",
+        "only today",
+        "filter to this week",
+        "exclude walk-ins",
+        "also include that",
+        "instead show the chart",
+        "as a graph",
+        "the previous one",
+        "go back",
+        "more detail on that",
+        "expand that",
+        "what about the others",
+        "and the rest"
+      ].freeze,
+      # Self-contained requests that name their own subject — the contrastive
+      # counterpart to :continuation.
+      new_request: [
+        "report avg revenue",
+        "revenue this week",
+        "top services by revenue",
+        "how many customers today",
+        "average session duration this week",
+        "sessions per provider this month",
+        "list today's queue",
+        "who's in the queue",
+        "create a new customer",
+        "add John Smith",
+        "update Alice's phone number",
+        "register new patient",
+        "how many walk-ins today",
+        "queue Carl",
+        "start session for John",
+        "finish session S-ABC",
+        "add hair gel to order",
+        "find Bob",
+        "look up customer Maria",
+        "is provider Alice available",
+        "what's Bob's phone number",
+        "mark Jane late today",
+        "Pedro is sick today",
+        "show unpaid invoices",
+        "orders by status",
+        "what can you do"
       ].freeze
     }.freeze
 

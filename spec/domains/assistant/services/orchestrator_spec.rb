@@ -284,4 +284,120 @@ RSpec.describe Assistant::Orchestrator do
       expect(Sentry).to have_received(:capture_exception)
     end
   end
+
+  describe "#dispatch_continuation? (ResponseGate routing)" do
+    let(:chat) { double("chat", ai_session: {"category" => "session_ops", "awaiting" => "confirmation"}) }
+    let(:previous_message) { double("assistant_message") }
+
+    subject(:orchestrator) { described_class.new(chat: chat, previous_message: previous_message) }
+
+    def context(options:, **overrides)
+      Assistant::PendingPromptContext::Context.new(
+        options: options,
+        frame_anchor: "frame",
+        prior_user_message: "queue Bob",
+        catalog: ["shampoo"],
+        entities: {"her" => "Maria"},
+        **overrides
+      )
+    end
+
+    context "when the flag is ON" do
+      before do
+        allow(Assistant).to receive(:response_gate?).and_return(true)
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+      end
+
+      it "routes a bounded prompt through response_to? with option labels" do
+        allow(Assistant::PendingPromptContext).to receive(:build).and_return(context(options: %w[Alice Bob]))
+        expect(Assistant::DiscourseContinuity).to receive(:response_to?)
+          .with("Alice", options: %w[Alice Bob]).and_return(true)
+        expect(orchestrator.send(:dispatch_continuation?, "Alice")).to be(true)
+      end
+
+      it "routes an open-ended prompt through response_to? with frame/prior/catalog/entities" do
+        allow(Assistant::PendingPromptContext).to receive(:build).and_return(context(options: []))
+        expect(Assistant::DiscourseContinuity).to receive(:response_to?)
+          .with("add a shampoo",
+            frame_anchor: "frame",
+            prior_user_message: "queue Bob",
+            catalog: ["shampoo"],
+            entities: {"her" => "Maria"})
+          .and_return(false)
+        expect(orchestrator.send(:dispatch_continuation?, "add a shampoo")).to be(false)
+      end
+
+      it "short-circuits an explicit affirmative without invoking ResponseGate" do
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(true)
+        expect(Assistant::PendingPromptContext).not_to receive(:build)
+        expect(Assistant::DiscourseContinuity).not_to receive(:response_to?)
+        expect(orchestrator.send(:dispatch_continuation?, "sige")).to be(true)
+      end
+    end
+
+    context "when the flag is OFF (legacy ConfirmGate path)" do
+      before { allow(Assistant).to receive(:response_gate?).and_return(false) }
+
+      it "uses ConfirmGate.option_pick? and never calls ResponseGate" do
+        allow(Assistant::ConfirmGate).to receive(:affirmative?).and_return(false)
+        allow(Assistant::ConfirmGate).to receive(:option_pick?).with("John Doe", previous_message).and_return(true)
+        expect(Assistant::DiscourseContinuity).not_to receive(:response_to?)
+        expect(orchestrator.send(:dispatch_continuation?, "John Doe")).to be(true)
+      end
+    end
+  end
+
+  describe "#resolve_category (topic-shift discard)" do
+    let(:open_children) { double("open_children", find_each: nil) }
+    let(:chat) do
+      double(
+        "chat",
+        ai_session: {"category" => "session_ops", "awaiting" => "confirmation"},
+        children: double("children", status_open: open_children)
+      )
+    end
+    let(:previous_message) { double("assistant_message") }
+
+    subject(:orchestrator) { described_class.new(chat: chat, previous_message: previous_message) }
+
+    before do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+      allow(Assistant::SessionStore).to receive(:clear)
+      allow(Assistant).to receive(:response_gate?).and_return(true)
+    end
+
+    it "reuses the pending category and never discards when the message continues" do
+      allow(orchestrator).to receive(:continuation?).and_return(true)
+
+      expect(orchestrator.send(:resolve_category, "yes")).to eq(:session_ops)
+      expect(Assistant::SessionStore).not_to have_received(:clear)
+    end
+
+    it "discards the session and closes the open children on a non-continuation topic shift" do
+      allow(orchestrator).to receive(:continuation?).and_return(false)
+      allow(orchestrator).to receive(:topic_shifted?).and_return(true)
+
+      expect(orchestrator.send(:resolve_category, "report revenue")).to eq(:analytics)
+      expect(Assistant::SessionStore).to have_received(:clear).with(chat)
+      expect(open_children).to have_received(:find_each)
+    end
+
+    it "re-classifies without discarding when the message is not a topic shift" do
+      allow(orchestrator).to receive(:continuation?).and_return(false)
+      allow(orchestrator).to receive(:topic_shifted?).and_return(false)
+
+      expect(orchestrator.send(:resolve_category, "hmm")).to eq(:analytics)
+      expect(Assistant::SessionStore).not_to have_received(:clear)
+    end
+
+    it "never discards or checks topic shift when the flag is OFF" do
+      allow(Assistant).to receive(:response_gate?).and_return(false)
+      allow(orchestrator).to receive(:continuation?).and_return(false)
+      allow(orchestrator).to receive(:topic_shifted?)
+
+      expect(orchestrator.send(:resolve_category, "report revenue")).to eq(:analytics)
+      expect(Assistant::SessionStore).not_to have_received(:clear)
+      expect(orchestrator).not_to have_received(:topic_shifted?)
+    end
+  end
 end
