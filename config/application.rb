@@ -87,12 +87,6 @@ module CareConnect
       end
     end
 
-    # Assistant: route pending-prompt continuation through the cross-encoder
-    # ResponseGate (see Assistant.response_gate?). Default OFF; enable in the
-    # GoodJob worker via ASSISTANT_RESPONSE_GATE=true once validated on logs.
-    config.x.assistant.response_gate =
-      ActiveModel::Type::Boolean.new.cast(ENV.fetch("ASSISTANT_RESPONSE_GATE", false))
-
     config.active_job.queue_adapter = :good_job
 
     # NOTE: tenant we need to clear host
