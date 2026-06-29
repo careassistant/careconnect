@@ -52,6 +52,7 @@ module Assistant
         broadcast_customers event.customer
         broadcast_sessions event
         broadcast_providers provider
+        broadcast_orders result[:order]
 
         {
           session_code: result[:event].hashid,
