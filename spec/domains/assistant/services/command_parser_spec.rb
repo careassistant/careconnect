@@ -29,6 +29,26 @@ RSpec.describe Assistant::CommandParser do
       expect(result.slots).to eq(full_name: "Bob Tan", provider_code: "PABC1")
     end
 
+    it "captures an optional phone in a queue-new command with a provider" do
+      result = described_class.match("queue customer Bob Tan 09171234567 for Maria Santos #PABC1")
+
+      expect(result.intent).to eq(:queue_new)
+      expect(result.slots).to eq(full_name: "Bob Tan", phone: "09171234567", provider_code: "PABC1")
+    end
+
+    it "captures and normalizes a phone with spaces/dashes" do
+      result = described_class.match("queue customer Bob Tan 0917-123 4567")
+
+      expect(result.intent).to eq(:queue_new_bare)
+      expect(result.slots).to eq(full_name: "Bob Tan", phone: "09171234567")
+    end
+
+    it "omits the phone key entirely when no phone is provided" do
+      result = described_class.match("queue customer Bob Tan for Maria Santos #PABC1")
+
+      expect(result.slots).not_to have_key(:phone)
+    end
+
     it "recognizes a bare queue-new command (no provider) with just the name" do
       result = described_class.match("queue customer Bob Tan")
 

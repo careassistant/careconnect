@@ -70,10 +70,27 @@ module Assistant
       when :start
         [run_tool(Tools::StartQueuedSession, match.slots)]
       when :queue_new, :queue_new_bare
-        created    = run_tool(Tools::CreateCustomer, full_name: match.slots[:full_name])
-        queue_args = {customer_code: created[:code], provider_code: match.slots[:provider_code]}.compact
-        [created, run_tool(Tools::QueueCustomer, queue_args)]
+        queue_new_customer(match.slots)
       end
+    end
+
+    # Create the customer — or reuse one matched by phone — then queue them.
+    # When a phone is supplied and already belongs to a customer, queue that
+    # existing record instead of failing on the duplicate.
+    def queue_new_customer(slots)
+      created       = Tools::CreateCustomer.new.call(slots.slice(:full_name, :phone))
+      customer_code = customer_code_for(created)
+      queue_args    = {customer_code: customer_code, provider_code: slots[:provider_code]}.compact
+      queued        = run_tool(Tools::QueueCustomer, queue_args)
+
+      created[:summary] ? [created, queued] : [queued]
+    end
+
+    def customer_code_for(created)
+      return created[:code] unless created[:error]
+      return created.dig(:existing, :code) if created[:error] == "duplicate"
+
+      raise FastCommandError, humanize_error(created)
     end
 
     def run_tool(klass, args)

@@ -83,6 +83,34 @@ RSpec.describe Assistant::Orchestrator, "fast path" do
     end
   end
 
+  describe ":queue_new command with a phone" do
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+
+    it "creates the customer with the provided phone and queues them" do
+      expect do
+        described_class.new(chat: chat).call(
+          message: "queue customer Bob Tan +639171234567 for #{alice.name} ##{alice.code}"
+        )
+      end.to change(Customer::Record, :count).by(1)
+
+      expect(Customer::Record.order(:created_at).last.msisdn).to eq("+639171234567")
+      expect(last_assistant_payload["status"]).to eq("done")
+    end
+
+    it "queues the existing customer (no duplicate) when the phone already belongs to someone" do
+      existing = create(:customer_record, name: "Existing Person", msisdn: "+639171234567")
+
+      expect do
+        described_class.new(chat: chat).call(
+          message: "queue customer Bob Tan +639171234567 for #{alice.name} ##{alice.code}"
+        )
+      end.to change(Calendar::Event, :count).by(1).and change(Customer::Record, :count).by(0)
+
+      expect(Calendar::Event.order(:created_at).last.customer).to eq(existing)
+      expect(last_assistant_payload["status"]).to eq("done")
+    end
+  end
+
   describe "missing cashier" do
     let!(:customer) { create(:customer_record, name: "Jane Cruz") }
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
