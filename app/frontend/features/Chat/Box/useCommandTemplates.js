@@ -260,6 +260,18 @@ function enqueueCustomerTemplates({ providers }) {
         { type: "slot", name: "provider", options: providers },
       ],
     },
+    // Optional-phone variant: a separate template surfaces the contact number
+    // slot so staff can supply it (enabling de-dup) without making it required.
+    {
+      segments: [
+        { type: "literal", text: "queue customer " },
+        { type: "slot", name: "customer name", options: [], freeform: true },
+        { type: "literal", text: " " },
+        { type: "slot", name: "contact number", options: [], freeform: true },
+        { type: "literal", text: " for " },
+        { type: "slot", name: "provider", options: providers },
+      ],
+    },
   ];
 }
 

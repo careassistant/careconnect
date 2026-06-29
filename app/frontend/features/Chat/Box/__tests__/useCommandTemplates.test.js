@@ -247,6 +247,54 @@ describe("useCommandTemplates", () => {
       expect(providerSlot.options).toEqual(["Dr. Smith #P-001", "Dr. Jones #P-002"]);
     });
 
+    it("offers an optional-phone enqueue variant with a contact number slot before the provider", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const phoneVariant = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "queue customer " &&
+          t.segments.some((s) => s.type === "slot" && s.name === "contact number") &&
+          t.segments.some((s) => s.type === "slot" && s.name === "provider"),
+      );
+
+      expect(phoneVariant).toBeDefined();
+      expect(phoneVariant.segments.map((s) => s.name ?? s.text)).toEqual([
+        "queue customer ",
+        "customer name",
+        " ",
+        "contact number",
+        " for ",
+        "provider",
+      ]);
+      const contactSlot = phoneVariant.segments.find((s) => s.name === "contact number");
+      expect(contactSlot).toMatchObject({ type: "slot", freeform: true, options: [] });
+    });
+
+    it("keeps a no-phone enqueue variant (phone stays optional)", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const noPhoneVariant = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "queue customer " &&
+          t.segments.some((s) => s.type === "slot" && s.name === "provider") &&
+          t.segments.every((s) => s.name !== "contact number"),
+      );
+
+      expect(noPhoneVariant).toBeDefined();
+    });
+
     it("attendance template provider slot includes ALL providers regardless of availability", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,

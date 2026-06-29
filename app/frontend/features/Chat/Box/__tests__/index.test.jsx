@@ -431,9 +431,10 @@ describe("ChatBox", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateTyping("queue");
 
-        // Two variants: "queue customer [name]", "queue customer [name] for [provider]"
+        // Three variants: "queue customer [name]", "… for [provider]",
+        // and the optional-phone "… [contact number] for [provider]".
         expect(getAutocomplete()).toBeInTheDocument();
-        expect(screen.getByText("1/2")).toBeInTheDocument();
+        expect(screen.getByText("1/3")).toBeInTheDocument();
       });
 
       it("shows ghost text for queue template — ' customer [customer name]'", () => {
