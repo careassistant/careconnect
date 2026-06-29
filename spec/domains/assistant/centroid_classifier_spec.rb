@@ -116,7 +116,44 @@ RSpec.describe Assistant::CentroidClassifier do
       end
     end
 
+    context "second-chance pass resolves former LLM fallbacks (real embedder)", :embedder do
+      before { allow(Assistant::CategoryCentroids).to receive(:for).and_call_original }
+
+      {
+        "register new patient" => :customer_ops,
+        "complete session"     => :session_ops
+      }.each do |message, expected|
+        it "classifies #{message.inspect} as :#{expected}" do
+          expect(described_class.classify(message)).to eq(expected)
+        end
+      end
+    end
+
+    context "fallback-rate benchmark", :embedder, :benchmark do
+      before { allow(Assistant::CategoryCentroids).to receive(:for).and_call_original }
+
+      it "reports how many eval-corpus messages the centroid classifier resolves without the LLM",
+        skip: "run with -t benchmark" do
+        messages = [
+          "report", "summary", "revenue this week", "find Bob", "queue Carl",
+          "finish session S-ABC", "look up customer John", "register new patient",
+          "mark Jane late today", "what can you do"
+        ]
+        resolved = messages.count { |m| !described_class.classify(m).nil? }
+        puts "[centroid benchmark] #{resolved}/#{messages.size} resolved locally (#{messages.size - resolved} → LLM)"
+        expect(resolved).to be_positive
+      end
+    end
+
     context "gate categories" do
+      before do
+        # Pass 2 (nearest_example_classify) calls example_embeddings for real
+        # when not stubbed. Use flat dim-matched vectors so it finds no confident
+        # match either — asserting the gate, not the second-pass behavior.
+        flat = Array.new(dim, 0.1)
+        allow(Assistant::CategoryCentroids).to receive(:example_embeddings).and_return([flat])
+      end
+
       it "never returns :affirmative even when message embeds close to that centroid" do
         # :affirmative is at index 4 in EXAMPLES.keys — point the embedding there
         affirmative_index = Assistant::CategoryCentroids::EXAMPLES.keys.index(:affirmative)
