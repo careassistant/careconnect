@@ -68,12 +68,24 @@ RSpec.describe Assistant::CategoryCentroids do
       end
     end
 
-    after { described_class.instance_variable_set(:@centroids, nil) }
+    after do
+      described_class.instance_variable_set(:@centroids, nil)
+      described_class.instance_variable_set(:@example_embeddings_cache, nil)
+    end
 
     it "populates all category centroids" do
       described_class.instance_variable_set(:@centroids, nil)
       described_class.preload!
       expect(described_class.centroids.keys).to contain_exactly(
+        :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :meta, :affirmative, :negative,
+        :continuation, :new_request
+      )
+    end
+
+    it "also warms the example embeddings cache for all categories" do
+      described_class.instance_variable_set(:@example_embeddings_cache, nil)
+      described_class.preload!
+      expect(described_class.example_embeddings_cache.keys).to contain_exactly(
         :customer_ops, :session_ops, :analytics, :lookup, :attendance_ops, :meta, :affirmative, :negative,
         :continuation, :new_request
       )

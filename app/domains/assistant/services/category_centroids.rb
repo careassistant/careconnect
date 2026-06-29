@@ -227,7 +227,10 @@ module Assistant
     end
 
     def preload!
-      EXAMPLES.each_key { |category| self.for(category) }
+      EXAMPLES.each_key do |category|
+        self.for(category)
+        example_embeddings(category)
+      end
     end
 
     def example_embeddings(category)
