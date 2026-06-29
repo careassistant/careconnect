@@ -230,6 +230,15 @@ module Assistant
       EXAMPLES.each_key { |category| self.for(category) }
     end
 
+    def example_embeddings(category)
+      example_embeddings_cache[category] ||=
+        EXAMPLES.fetch(category).map { |example| normalize(Embedder.call(example)) }
+    end
+
+    def example_embeddings_cache
+      @example_embeddings_cache ||= {}
+    end
+
     def centroids
       @centroids ||= {}
     end

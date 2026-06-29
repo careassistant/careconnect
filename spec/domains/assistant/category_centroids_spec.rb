@@ -80,6 +80,33 @@ RSpec.describe Assistant::CategoryCentroids do
     end
   end
 
+  describe ".example_embeddings" do
+    before do
+      allow(Assistant::Embedder).to receive(:call) do |text|
+        seed = text.hash.abs
+        Array.new(10) { |i| ((seed + i) % 100) / 100.0 }
+      end
+    end
+
+    after { described_class.instance_variable_set(:@example_embeddings_cache, nil) }
+
+    it "returns one normalized vector per example" do
+      embeddings = described_class.example_embeddings(:lookup)
+      expect(embeddings.size).to eq(described_class::EXAMPLES.fetch(:lookup).size)
+      embeddings.each do |vec|
+        magnitude = Math.sqrt(vec.sum { |v| v**2 })
+        expect(magnitude).to be_within(0.001).of(1.0)
+      end
+    end
+
+    it "memoizes — returns the same object on repeated calls" do
+      described_class.instance_variable_set(:@example_embeddings_cache, nil)
+      first  = described_class.example_embeddings(:analytics)
+      second = described_class.example_embeddings(:analytics)
+      expect(first).to equal(second)
+    end
+  end
+
   describe ".normalize" do
     it "returns the vector unchanged when magnitude is zero" do
       zero_vec = [0.0, 0.0, 0.0]
