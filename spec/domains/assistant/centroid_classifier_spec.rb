@@ -67,7 +67,7 @@ RSpec.describe Assistant::CentroidClassifier do
         expect(described_class.classify("anything close to a lookup example")).to eq(:lookup)
       end
 
-      it "returns nil when no example is close enough" do
+      it "returns nil when nearest examples do not clear the confidence margin" do
         allow(Assistant::Embedder).to receive(:call).and_return(Array.new(dim, 0.1))
         expect(described_class.classify("nothing matches")).to be_nil
       end

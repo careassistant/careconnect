@@ -24,7 +24,7 @@ module Assistant
       return result if result
 
       nearest_example_classify(embedding)
-    rescue Embedder::Error
+    rescue Embedder::Error, ArgumentError
       nil
     end
 
@@ -62,7 +62,7 @@ module Assistant
 
       sorted              = best.sort_by { |_, score| -score }
       top_category, top   = sorted[0]
-      _, second           = sorted[1] || [nil, -1.0]
+      _, second           = sorted[1]
 
       return top_category if top >= NEAREST_EXAMPLE_THRESHOLD &&
         (top - second) >= NEAREST_EXAMPLE_MARGIN

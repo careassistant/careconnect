@@ -14,14 +14,14 @@ module Assistant
     # User-facing copy for the error keys the session-op tools return.
     ERROR_MESSAGES = {
       no_cashier: "Please check in as a cashier first to manage sessions.",
-      "not_found" => "I couldn't find that record — it may have already changed.",
-      "not_in_session" => "That session isn't in progress right now.",
-      "provider_not_found" => "I couldn't find that provider.",
-      "provider_unavailable" => "That provider isn't available today.",
-      "provider_busy" => "That provider is already in a session.",
-      "already_queued" => "That customer is already in the queue.",
-      "duplicate" => "A customer with that phone number already exists.",
-      "invalid" => "I couldn't save that — please check the details."
+      not_found: "I couldn't find that record — it may have already changed.",
+      not_in_session: "That session isn't in progress right now.",
+      provider_not_found: "I couldn't find that provider.",
+      provider_unavailable: "That provider isn't available today.",
+      provider_busy: "That provider is already in a session.",
+      already_queued: "That customer is already in the queue.",
+      duplicate: "A customer with that phone number already exists.",
+      invalid: "I couldn't save that — please check the details."
     }.freeze
 
     # Try to handle the message as a deterministic structured command. Returns
@@ -105,9 +105,9 @@ module Assistant
     end
 
     def humanize_error(result)
-      error = result[:error]
-      return service_unavailable_message(result) if error == "service_unavailable"
-      return not_queued_message(result) if error == "not_queued"
+      error = result[:error].to_sym
+      return service_unavailable_message(result) if error == :service_unavailable
+      return not_queued_message(result) if error == :not_queued
 
       ERROR_MESSAGES[error] || result[:summary] || result[:message] || GENERIC_FAILURE_REPLY
     end

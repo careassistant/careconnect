@@ -139,4 +139,15 @@ RSpec.describe Assistant::Orchestrator, "fast path" do
       expect(Assistant::CategoryClassifier).to have_received(:classify)
     end
   end
+
+  describe "awaiting confirmation bypass" do
+    it "falls through to the LLM pipeline when a confirmation is awaiting, even for a parseable command" do
+      chat.update!(ai_session: {"awaiting" => "confirmation"})
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:out_of_scope)
+
+      described_class.new(chat: chat).call(message: "queue customer Bob Tan")
+
+      expect(Assistant::CategoryClassifier).to have_received(:classify)
+    end
+  end
 end
