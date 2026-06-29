@@ -31,7 +31,7 @@ function unAssignedWaitingCustomersCommandTemplates({
         {
           type: "slot",
           name: "service",
-          options: services.map((service) => [service.name].join(" ")).toJS(),
+          options: services.map((service) => [service.name, service.id].join(" #")).toJS(),
         },
         { type: "literal", text: " with " },
         {
@@ -58,7 +58,7 @@ function unAssignedWaitingCustomersCommandTemplates({
         {
           type: "slot",
           name: "service",
-          options: services.map((service) => [service.name].join(" ")).toJS(),
+          options: services.map((service) => [service.name, service.id].join(" #")).toJS(),
         },
         { type: "literal", text: " with " },
         {
@@ -85,7 +85,7 @@ function assignedWaitingCustomersCommandTemplates({
       {
         type: "slot",
         name: "service",
-        options: services.map((service) => [service.name].join(" ")).toJS(),
+        options: services.map((service) => [service.name, service.id].join(" #")).toJS(),
       },
       { type: "literal", text: ` with ${queue[1]}` }
     ],

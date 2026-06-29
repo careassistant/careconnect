@@ -98,9 +98,9 @@ function waitingCustomer(name, queueId = `Q-${name}`) {
 
 // Service list for seeding
 const SERVICES = new List([
-  { name: "haircut" },
-  { name: "hair color" },
-  { name: "massage" },
+  { name: "haircut", id: "SVC-HAIRCUT" },
+  { name: "hair color", id: "SVC-COLOR" },
+  { name: "massage", id: "SVC-MASSAGE" },
 ]);
 
 // Customer list — three waiting customers
@@ -713,7 +713,7 @@ describe("ChatBox", () => {
         triggerKey("KEY_ENTER_COMMAND");
 
         const insertedText = $createTextNode.mock.calls.at(-1)[0];
-        expect(insertedText).toBe("start John Smith #Q-001 haircut with ");
+        expect(insertedText).toBe("start John Smith #Q-001 haircut #SVC-HAIRCUT with ");
       });
 
       it("hides autocomplete when 'start' template is absent (no providers seeded)", () => {
@@ -728,7 +728,7 @@ describe("ChatBox", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
         simulateCheckedInCashier();
         // "w" is a partial prefix of the " with " literal between service and provider slots
-        simulateTyping("start John Smith #Q-001 haircut w");
+        simulateTyping("start John Smith #Q-001 haircut #SVC-HAIRCUT w");
 
         const autocomplete = getAutocomplete();
         expect(autocomplete).toBeInTheDocument();
