@@ -27,6 +27,7 @@ module Assistant
     include Desk
     include Dispatch
     include Actor
+    include FastPath
 
     AbortError     = Class.new(StandardError)
     InterruptError = Class.new(StandardError)
@@ -81,6 +82,10 @@ module Assistant
     private
 
     def run_pipeline(message:)
+      # Deterministic structured commands (queue/start/finish) skip all three LLM
+      # round-trips. On any non-match this returns false and the LLM pipeline runs.
+      return if attempt_fast_path(message)
+
       # resolve_category may discard a stale session on topic shift, so snapshot
       # the awaiting status AFTER it (a cleared session must read as no prior status).
       category     = resolve_category(message)
