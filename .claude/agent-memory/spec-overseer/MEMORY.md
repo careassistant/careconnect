@@ -14,3 +14,5 @@
 - [reference_transient_instructions_testing.md](reference_transient_instructions_testing.md) — Testing ChatAI::TransientInstructions: reset TransientSystemMessage, stub collections as arrays of doubles with to_string_hash_chat, use `**` for unused kwarg blocks
 - [reference_tz_date_grouping.md](reference_tz_date_grouping.md) — App=Asia/Manila, DB=UTC: DATE(created_at) extracts UTC date; freeze at noon UTC with travel_to to align dates; never nest travel_to blocks
 - [reference_chatbox_holdgesture_testing.md](reference_chatbox_holdgesture_testing.md) — HoldGesture RAF queue setup, SuggestionButton onPointerDown conditions, stale isTouch/queue-new-customer tests, available_providers vs all_providers split
+- [reference_calendar_event_queue_uniqueness.md](reference_calendar_event_queue_uniqueness.md) — queue context validates customer uniqueness today; orphan-event tests must use a distinct customer
+- [reference_hashid_find_by_hashid.md](reference_hashid_find_by_hashid.md) — Calendar::Event.find_by_hashid: ArgumentError on non-charset chars, RecordNotFound on missing ID, Array on multi-value input
