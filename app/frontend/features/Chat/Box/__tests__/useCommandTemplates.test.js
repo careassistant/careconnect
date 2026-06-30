@@ -247,6 +247,54 @@ describe("useCommandTemplates", () => {
       expect(providerSlot.options).toEqual(["Dr. Smith #P-001", "Dr. Jones #P-002"]);
     });
 
+    it("offers an optional-phone enqueue variant with a contact number slot before the provider", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const phoneVariant = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "queue customer " &&
+          t.segments.some((s) => s.type === "slot" && s.name === "contact number") &&
+          t.segments.some((s) => s.type === "slot" && s.name === "provider"),
+      );
+
+      expect(phoneVariant).toBeDefined();
+      expect(phoneVariant.segments.map((s) => s.name ?? s.text)).toEqual([
+        "queue customer ",
+        "customer name",
+        " ",
+        "contact number",
+        " for ",
+        "provider",
+      ]);
+      const contactSlot = phoneVariant.segments.find((s) => s.name === "contact number");
+      expect(contactSlot).toMatchObject({ type: "slot", freeform: true, options: [] });
+    });
+
+    it("keeps a no-phone enqueue variant (phone stays optional)", () => {
+      const { result } = renderHook(() => useCombined(), {
+        wrapper: CareAppProvider,
+      });
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const noPhoneVariant = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "queue customer " &&
+          t.segments.some((s) => s.type === "slot" && s.name === "provider") &&
+          t.segments.every((s) => s.name !== "contact number"),
+      );
+
+      expect(noPhoneVariant).toBeDefined();
+    });
+
     it("attendance template provider slot includes ALL providers regardless of availability", () => {
       const { result } = renderHook(() => useCombined(), {
         wrapper: CareAppProvider,
@@ -389,7 +437,10 @@ describe("useCommandTemplates", () => {
         );
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
         result.current.ctx.setServices(
-          new List([{ name: "haircut" }, { name: "massage" }]),
+          new List([
+            { name: "haircut", id: "SVC-1" },
+            { name: "massage", id: "SVC-2" },
+          ]),
         );
       });
 
@@ -399,7 +450,7 @@ describe("useCommandTemplates", () => {
       const serviceSlot = startTemplate.segments.find(
         (s) => s.type === "slot" && s.name === "service",
       );
-      expect(serviceSlot.options).toEqual(["haircut", "massage"]);
+      expect(serviceSlot.options).toEqual(["haircut #SVC-1", "massage #SVC-2"]);
     });
 
     it("service slot starts empty when services context is an empty List", () => {
@@ -502,7 +553,7 @@ describe("useCommandTemplates", () => {
       act(() => {
         result.current.ctx.setCustomers(new List([ASSIGNED]));
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
-        result.current.ctx.setServices(new List([{ name: "haircut" }]));
+        result.current.ctx.setServices(new List([{ name: "haircut", id: "SVC-1" }]));
       });
 
       const template = findAssignedStartTemplate(
@@ -510,7 +561,7 @@ describe("useCommandTemplates", () => {
         "John Smith #Q-001",
       );
       expect(template.segments[1]).toMatchObject({ type: "slot", name: "service" });
-      expect(template.segments[1].options).toEqual(["haircut"]);
+      expect(template.segments[1].options).toEqual(["haircut #SVC-1"]);
     });
 
     it("returns no assigned templates when there are no available providers", () => {
@@ -1311,12 +1362,17 @@ describe("useCommandTemplates", () => {
 
       act(() => {
         result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
-        result.current.ctx.setServices(new List([{ name: "haircut" }, { name: "massage" }]));
+        result.current.ctx.setServices(
+          new List([
+            { name: "haircut", id: "SVC-1" },
+            { name: "massage", id: "SVC-2" },
+          ]),
+        );
       });
 
       const template = findWalkInTemplate(result.current.cmd.commandTemplates);
       const serviceSlot = template.segments.find((s) => s.name === "service");
-      expect(serviceSlot.options).toEqual(["haircut", "massage"]);
+      expect(serviceSlot.options).toEqual(["haircut #SVC-1", "massage #SVC-2"]);
     });
 
     it("provider slot contains only available providers", () => {

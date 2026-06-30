@@ -227,7 +227,19 @@ module Assistant
     end
 
     def preload!
-      EXAMPLES.each_key { |category| self.for(category) }
+      EXAMPLES.each_key do |category|
+        self.for(category)
+        example_embeddings(category)
+      end
+    end
+
+    def example_embeddings(category)
+      example_embeddings_cache[category] ||=
+        EXAMPLES.fetch(category).map { |example| normalize(Embedder.call(example)) }
+    end
+
+    def example_embeddings_cache
+      @example_embeddings_cache ||= {}
     end
 
     def centroids

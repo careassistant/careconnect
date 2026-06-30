@@ -14,7 +14,7 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
 
     it "returns no_cashier when Current.cashier is nil" do
       Current.cashier = nil
-      result = described_class.new.call(session_code: "QXXX", provider_code: "P1", service_codes: [])
+      result          = described_class.new.call(session_code: "QXXX", provider_code: "P1", service_codes: [])
       expect(result).to eq({error: :no_cashier})
     ensure
       Current.reset
@@ -85,7 +85,7 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
       result = described_class.new.execute(
         session_code: queued_event.hashid,
         provider_code: alice.code,
-        service_codes: ["SVC-HAIRCUT", "SVC-MASSAGE"]
+        service_codes: %w[SVC-HAIRCUT SVC-MASSAGE]
       )
       expect(result[:session_code]).to be_present
       expect(result[:summary]).to include("Haircut", "Massage")
@@ -98,6 +98,19 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
         service_codes: ["SVC-HAIRCUT"]
       )
       expect(result).not_to have_key(:event_id)
+    end
+
+    it "registers the customer, provider, session, and order with Broadcaster" do
+      Assistant::Broadcaster.reset
+      described_class.new.execute(
+        session_code: queued_event.hashid,
+        provider_code: alice.code,
+        service_codes: ["SVC-HAIRCUT"]
+      )
+      expect(Assistant::Broadcaster.customers).to include(customer)
+      expect(Assistant::Broadcaster.providers).to include(alice)
+      expect(Assistant::Broadcaster.sessions).not_to be_empty
+      expect(Assistant::Broadcaster.orders).not_to be_empty
     end
 
     describe "provider resolution" do
@@ -131,9 +144,38 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
     end
 
     describe "error cases" do
-      it "returns not_found when session_code is invalid" do
+      it "returns not_found when session_code contains characters outside the hashid alphabet" do
         result = described_class.new.execute(
           session_code: "QINVALID",
+          provider_code: alice.code,
+          service_codes: ["SVC-HAIRCUT"]
+        )
+        expect(result).to include(error: "not_found")
+      end
+
+      it "returns not_found when session_code decodes to a non-existent record" do
+        orphan_customer = create(:customer_record, name: "Orphan Person")
+        orphan          = Calendar::Event.new(
+          customer: orphan_customer,
+          owner: Organization.current,
+          starts_at: Time.current
+        )
+        orphan.queue_with_details(title: "Orphan appointment")
+        orphan.save!(context: :queue)
+        orphan_code     = orphan.hashid
+        orphan.destroy!
+
+        result = described_class.new.execute(
+          session_code: orphan_code,
+          provider_code: alice.code,
+          service_codes: ["SVC-HAIRCUT"]
+        )
+        expect(result).to include(error: "not_found")
+      end
+
+      it "returns not_found when session_code is an array of valid codes" do
+        result = described_class.new.execute(
+          session_code: [queued_event.hashid, assigned_queued_event.hashid],
           provider_code: alice.code,
           service_codes: ["SVC-HAIRCUT"]
         )
@@ -150,6 +192,16 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
         expect(result).to include(error: "not_queued", current_status: "in_session")
       end
 
+      it "returns not_queued with the actual current_status when event has status occured" do
+        queued_event.update!(status: :occured, owner: bob)
+        result = described_class.new.execute(
+          session_code: queued_event.hashid,
+          provider_code: alice.code,
+          service_codes: ["SVC-HAIRCUT"]
+        )
+        expect(result).to include(error: "not_queued", current_status: "occured")
+      end
+
       it "returns service_unavailable for an unknown service code" do
         result = described_class.new.execute(
           session_code: queued_event.hashid,
@@ -164,7 +216,7 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
         result = described_class.new.execute(
           session_code: queued_event.hashid,
           provider_code: alice.code,
-          service_codes: ["SVC-HAIRCUT", "SVC-NOSUCH"]
+          service_codes: %w[SVC-HAIRCUT SVC-NOSUCH]
         )
         expect(result).to include(error: "service_unavailable")
         expect(result[:codes]).to eq(["SVC-NOSUCH"])
@@ -172,12 +224,12 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
 
       it "returns provider_busy with current_session_code when provider has another in_session event" do
         other_customer = create(:customer_record, name: "Maria Other")
-        busy_event = Calendar::Event.enqueue_and_start!(
+        busy_event     = Calendar::Event.enqueue_and_start!(
           customer: other_customer,
           provider: alice,
           title: Customer.t(:appointment, name: other_customer.full_name)
         )
-        result = described_class.new.execute(
+        result         = described_class.new.execute(
           session_code: queued_event.hashid,
           provider_code: alice.code,
           service_codes: ["SVC-HAIRCUT"]
@@ -187,7 +239,7 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
       end
 
       it "does not treat the event being promoted as a busy conflict for its own provider" do
-        # Promote the event itself to in_session to test the where.not(id: exclude.id) guard
+        # queued_event is now the in_session event owned by alice (a different event from the one we promote)
         queued_event.update!(status: :in_session, owner: alice)
         other_queued = Calendar::Event.new(
           customer: create(:customer_record, name: "Extra Customer"),
@@ -202,9 +254,28 @@ RSpec.describe Assistant::Tools::StartQueuedSession do
           provider_code: alice.code,
           service_codes: ["SVC-HAIRCUT"]
         )
-        # alice has an in_session event but it's not a conflict because we're promoting a different event
+        # alice is genuinely busy with queued_event — the exclude guard only skips
+        # other_queued (the event being promoted), not queued_event
         expect(result).to include(error: "provider_busy")
         expect(result[:current_session_code]).to eq(queued_event.hashid)
+      end
+
+      context "when SessionOrchestrator raises ActiveRecord::RecordInvalid" do
+        before do
+          allow(Assistant::SessionOrchestrator)
+            .to receive(:start_from_queue!)
+            .and_raise(ActiveRecord::RecordInvalid)
+        end
+
+        it "returns an error hash containing the exception message string" do
+          result = described_class.new.execute(
+            session_code: queued_event.hashid,
+            provider_code: alice.code,
+            service_codes: ["SVC-HAIRCUT"]
+          )
+          expect(result).to have_key(:error)
+          expect(result[:error]).to be_a(String)
+        end
       end
     end
   end

@@ -18,6 +18,10 @@ ChatAskJob (GoodJob)
 Assistant::Orchestrator (turn driver, transaction-wrapped)
      │
      ├── 1. ConfirmGate.negative? + open dispatch?  → cancel + close dispatch
+     ├── 1b. CommandParser.match → FAST PATH (deterministic queue/start/finish):
+     │        run the tool chain directly, 0 LLM calls; emit reply + Broadcaster.push.
+     │        Non-match → fall through. Skipped while a confirmation is pending
+     │        (awaiting?). See §Fast path.
      ├── 2. resolve_category → 8 categories (centroid-first, LLM fallback)
      │        CentroidClassifier (local, ~5–20 ms) attempted first:
      │          confident single match → category returned immediately, no LLM call
@@ -80,14 +84,16 @@ scratchpads — they never reach staff directly).
 
 | Module | Responsibility |
 |---|---|
-| `Assistant::Orchestrator` | Turn driver. Classify → resolve dispatch → ask → branch on status → write to parent. Includes abort signalling and slow-response warning. |
+| `Assistant::Orchestrator` | Turn driver. Attempts the deterministic fast path first, then classify → resolve dispatch → ask → branch on status → write to parent. Includes abort signalling and slow-response warning. |
+| `Assistant::CommandParser` | Pure, no-side-effect recognizer for the structured commands the frontend emits. `match(message)` → `Match(intent:, slots:)` or `nil` via an ordered regex grammar (`:finish`, `:start`, `:queue_new`, `:queue_new_bare`). Captures an optional phone on the queue-new forms. |
+| `Assistant::Orchestrator::FastPath` | Concern on `Orchestrator`. `attempt_fast_path(message)` runs a matched command's tool chain directly in a transaction, composes the reply from each tool's `summary`, then `Broadcaster.push` — mirroring `run_actor`'s tail. Tool `{error:}` rolls back with a humanized `:failure`. Skipped while `awaiting?`. See §Fast path. |
 | `Assistant::DispatchAgent` | `RubyLLM::Agent` subclass — planner. Model `deepseek-v4-pro`. Reads-only callable tool set + full tool catalog in prompt. Emits structured JSON `{status, prompt, confirmation_message, tool_names}`. |
 | `Assistant::ActorAgent` | `RubyLLM::Agent` subclass — executor. Model `mistral-small-latest`. Callable tools constrained to the orchestrator's `tool_whitelist` (intersection of dispatch-named tools, category whitelist, and gate). Narrates the result. |
 | `Assistant::BaseAgent` | Concern providing `create_agent!` factory that stamps `chat.agent = <ClassName>`. |
 | `Assistant::DeskAgent` | `RubyLLM::Agent` subclass — read-only lane. Model `mistral-small-latest`. Answers `:meta` (platform knowledge from `Assistant::PlatformKnowledge`), `:lookup` (live entity reads), and `:analytics` (stats composed from read tools + the `analyze` tool). Has only read tools; never writes or confirms. The `Orchestrator` routes `:meta`, `:lookup`, and `:analytics` to it. |
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
 | `Assistant::CategoryClassifier` | Hybrid classifier (8 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:lookup` routes single-entity read questions ("find Bob", "is Alice free?") to the DeskAgent read lane. `:analytics` (formerly `:report`) routes stats/revenue/trend queries to the DeskAgent analytics lane. |
-| `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `CONFIDENCE_THRESHOLD = 0.72`, `MARGIN_THRESHOLD = 0.08`. `INTENT_CATEGORIES` covers 6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:meta`. |
+| `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `PROBABILITY_THRESHOLD = 0.38`, `PROBABILITY_MARGIN = 0.15` (pass 1); `NEAREST_EXAMPLE_THRESHOLD = 0.55`, `NEAREST_EXAMPLE_MARGIN = 0.05` (pass 2). `INTENT_CATEGORIES` covers 6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:meta`. Now runs two passes over one embedding: the mean-centroid scorer (pass 1), then — only on its `nil` result — a nearest-example (max-pooling) raw-cosine pass (pass 2) that converts would-be LLM fallbacks into local categories without changing any confident route or `:multi` tie. |
 | `Assistant::CategoryCentroids` | Corpus of example phrases (6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded (with the `Reranker`) in the GoodJob worker process at boot via `config/initializers/assistant_preload.rb` (gated on `GoodJob.cli?` — the Assistant runs in jobs, so the web process stays lean). |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
 | `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY`, `META_REPLY`, and other shared prompt strings. |
@@ -146,6 +152,53 @@ ActorAgent to call `queue_customer` then `start_queued_session` in sequence.
 For a customer already queued, only `start_queued_session` is named.
 `finish_session` is called after `find_active_session(customer_id)` resolves
 the event_id during the dispatch read-tool phase.
+
+## Fast path (deterministic command short-circuit)
+
+The chat frontend emits structured, slot-filled commands from
+`useCommandTemplates.js` (e.g.
+`start Jane #Qabc Massage #SVC-AB with Cruz #PAB`). For these the intent and the
+codes are unambiguous, so the three LLM round-trips (classify → dispatch → actor)
+are pure latency. `Orchestrator#attempt_fast_path` (the first line of
+`run_pipeline`) recognizes them deterministically and runs the tool chain
+directly — **0 LLM calls**. On any non-match it returns `false` and the normal
+pipeline runs verbatim, so the path is opportunistic and additive.
+
+**`Assistant::CommandParser`** — pure, side-effect-free. `match(message)` runs an
+ordered regex grammar and returns `Match(intent:, slots:)` or `nil`:
+
+| Intent | Shape (literal text) | Tool chain |
+|---|---|---|
+| `:finish` | `finish the session for <name> #<Q>` | `finish_session` |
+| `:start` | `start <name> #<Q> <svc> #<SVC-> with <pro> #<P>` | `start_queued_session` |
+| `:queue_new` | `queue customer <name> [<phone>] for <pro> #<P>` | `create_customer` → `queue_customer` |
+| `:queue_new_bare` | `queue customer <name> [<phone>]` | `create_customer` → `queue_customer` |
+
+Code prefixes disambiguate: `Q…` = `Calendar::Event` hashid (`find_by_hashid`),
+`P…` = `Provider::Profile#code`, `SVC-…` = `Catalog::Service#code`. The queue-new
+forms capture an optional trailing phone (normalized to digits/`+`, key omitted
+when absent). Match order puts `:queue_new` (with provider) before
+`:queue_new_bare`.
+
+**`Assistant::Orchestrator::FastPath`** — concern mixed into `Orchestrator`.
+`attempt_fast_path` is skipped while a confirmation/answer is pending
+(`awaiting?`) so it never hijacks an in-flight flow. It runs the chain in a
+`transaction`, threads the created customer code into `queue_customer`, composes
+the reply from each tool's `summary`, then `Broadcaster.push`. A tool `{error:}`
+rolls back and surfaces a humanized `:failure` message. When a queue-new phone
+already belongs to a customer, the existing record is queued (de-dup) instead of
+failing on the duplicate.
+
+The fast path calls the same `Assistant::Tools::*` classes the ActorAgent would,
+so the cashier gate (`cashier_required?`) and per-tool broadcasts are unchanged —
+only the LLM choosing/narrating is removed. `finish_session` runs immediately
+here: an exact grammar match carries none of the ambiguity the §Safety
+confirmation guards against (and `queue`/`start`/`create` are `trusted?` writes
+that also run immediately).
+
+**Frontend coupling:** the session-op service slots serialize the `#SVC-…` code
+(`useCommandTemplates.js`) so `:start` is parseable, and `enqueueCustomerTemplates`
+offers an optional-phone variant alongside the no-phone one.
 
 ## Analytics lane (`:analytics` category)
 
