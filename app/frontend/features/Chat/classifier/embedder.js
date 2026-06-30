@@ -3,9 +3,16 @@
 // cold-start cost. Mean pooling + L2 normalize must match bin/build-fe-centroids.mjs
 // exactly so runtime queries land in the same space as the prebuilt centroids.
 
-import { pipeline } from "@huggingface/transformers";
+import { env, pipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/multilingual-e5-small";
+
+// Self-host the model from this app's origin (public/models, provisioned by
+// bin/fetch-fe-model.mjs) instead of the Hugging Face CDN. If the assets aren't
+// present, the load fails and the caller falls back to server classification.
+env.allowLocalModels = true;
+env.localModelPath = "/models";
+env.allowRemoteModels = false;
 
 let extractorPromise = null;
 let ready = false;
