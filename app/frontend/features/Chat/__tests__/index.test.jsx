@@ -1,6 +1,16 @@
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+// Stub the in-browser classifier so mounting <Chat /> never loads the e5-small
+// model (transformers.js) in jsdom. classifyTurn resolves to null → the send
+// path uses the plain {message} payload, matching the server-fallback contract.
+jest.mock("../classifier", () => ({
+  classifyTurn: jest.fn().mockResolvedValue(null),
+  warmUp: jest.fn(),
+  isReady: jest.fn(() => false),
+}));
+
 import { Chat } from "../index";
 import { CareAppProvider, useCareApp } from "../CareAppContext";
 import { mockConsumer, mockSubscription } from "@rails/actioncable";
@@ -45,10 +55,7 @@ const defaultCashier = {
 };
 
 // Broadcasts account + cashier to bring the component to the full chat state.
-function simulateChatReady(
-  account = defaultAccount,
-  cashier = defaultCashier,
-) {
+function simulateChatReady(account = defaultAccount, cashier = defaultCashier) {
   act(() => getCapturedHandler().received({ account }));
   act(() => getCapturedHandler().received({ cashier }));
 }
@@ -75,9 +82,7 @@ describe("Chat", () => {
   describe("before account or cashier are received", () => {
     it("renders the chat input immediately (gating is ChatPage's responsibility)", () => {
       renderChat();
-      expect(
-        screen.getByRole("textbox", { hidden: true }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { hidden: true })).toBeInTheDocument();
     });
   });
 
@@ -133,9 +138,7 @@ describe("Chat", () => {
         renderChat();
         simulateChatReady();
         simulateTyping("start a h");
-        expect(
-          screen.queryByLabelText("autocomplete"),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByLabelText("autocomplete")).not.toBeInTheDocument();
       });
     });
   });

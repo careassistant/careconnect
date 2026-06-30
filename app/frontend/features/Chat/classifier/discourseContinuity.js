@@ -36,7 +36,11 @@ export function scoreTopicShift(currEmbedding, prevEmbedding, model) {
 // caller, which holds the raw text.
 export function detectTopicShift(currEmbedding, prevEmbedding, model) {
   const t = model.thresholds;
-  const { cueMargin, topicMargin } = scoreTopicShift(currEmbedding, prevEmbedding, model);
+  const { cueMargin, topicMargin } = scoreTopicShift(
+    currEmbedding,
+    prevEmbedding,
+    model,
+  );
 
   if (cueMargin >= t.cueMarginHigh) return false; // clearly a follow-up
   if (cueMargin <= t.cueMarginLow) return true; // clearly self-contained

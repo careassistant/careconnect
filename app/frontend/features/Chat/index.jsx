@@ -2,11 +2,13 @@ import { ChatBox } from "./Box";
 import { Conversation } from "./Conversation";
 import { AutocompleteProvider } from "./AutocompleteContext";
 import { useCareApp } from "./CareAppContext";
+import { classifyTurn, warmUp } from "./classifier";
 import { useCallback, useEffect, useRef } from "react";
 import clsx from "clsx";
 
 export function Chat({ outlet }) {
   const conversationRef = useRef(null);
+  const previousUserMessageRef = useRef("");
   const { perform, addBroadcastListener, setSending } = useCareApp();
 
   useEffect(() => {
@@ -15,12 +17,31 @@ export function Chat({ outlet }) {
     });
   }, [addBroadcastListener]);
 
+  // Warm the in-browser classifier in the background so later turns can be
+  // predicted locally; turns sent before it is ready fall back to the server.
+  useEffect(() => {
+    warmUp();
+  }, []);
+
   const onSubmit = useCallback(
-    (text) => {
+    async (text) => {
       setSending(text);
-      requestAnimationFrame(() => {
-        perform("ask", { message: text });
-      });
+
+      // The prior user turn anchors topic-shift detection; advance it now.
+      const previousUserMessage = previousUserMessageRef.current;
+      previousUserMessageRef.current = text;
+
+      let classifier = null;
+      try {
+        classifier = await classifyTurn({ message: text, previousUserMessage });
+      } catch {
+        classifier = null;
+      }
+
+      perform(
+        "ask",
+        classifier ? { message: text, classifier } : { message: text },
+      );
     },
     [perform, setSending],
   );

@@ -52,7 +52,9 @@ function nearestExamplePass(embedding, model) {
   const best = {};
   intentCategories.forEach((category) => {
     best[category] = Math.max(
-      ...exampleEmbeddings[category].map((example) => cosine(embedding, example)),
+      ...exampleEmbeddings[category].map((example) =>
+        cosine(embedding, example),
+      ),
     );
   });
 
@@ -60,7 +62,10 @@ function nearestExamplePass(embedding, model) {
   const [topCategory, top] = sorted[0];
   const second = sorted[1] ? sorted[1][1] : 0;
 
-  if (top >= t.nearestExampleThreshold && top - second >= t.nearestExampleMargin) {
+  if (
+    top >= t.nearestExampleThreshold &&
+    top - second >= t.nearestExampleMargin
+  ) {
     return { category: topCategory, topProb: top, margin: top - second };
   }
 

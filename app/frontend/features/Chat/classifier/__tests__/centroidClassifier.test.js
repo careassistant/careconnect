@@ -48,7 +48,10 @@ describe("classifyCategory — centroid pass", () => {
 describe("classifyCategory — nearest-example fallback", () => {
   // Force the centroid pass to abstain (never wins, never ties) so the
   // nearest-example pass is the one that decides.
-  const abstainCentroid = { probabilityThreshold: 0.99, multiMinProbability: 0.99 };
+  const abstainCentroid = {
+    probabilityThreshold: 0.99,
+    multiMinProbability: 0.99,
+  };
 
   it("converts a centroid abstain into a win when an example is close enough", () => {
     const result = classifyCategory([1, 0, 0], model(abstainCentroid));
