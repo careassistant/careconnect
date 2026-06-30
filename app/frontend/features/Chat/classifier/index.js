@@ -26,6 +26,8 @@ export async function classifyTurn({ message, previousUserMessage }) {
   if (!model) return null;
 
   const currEmbedding = await embed(text);
+  if (!currEmbedding) return null; // warm-up failed → server fallback
+
   const category = classifyCategory(currEmbedding, model);
 
   const topicShift = await computeTopicShift(

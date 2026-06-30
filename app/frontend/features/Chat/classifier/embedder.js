@@ -7,12 +7,15 @@ import { env, pipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/multilingual-e5-small";
 
-// Self-host the model from this app's origin (public/models, provisioned by
-// bin/fetch-fe-model.mjs) instead of the Hugging Face CDN. If the assets aren't
-// present, the load fails and the caller falls back to server classification.
+// Self-host both the model (public/models) and the onnxruntime-web wasm
+// (public/ort) from this app's origin — provisioned by bin/fetch-fe-model.mjs —
+// so there is no Hugging Face or jsdelivr CDN dependency at runtime. If the
+// assets aren't present, the load fails and the caller falls back to server
+// classification.
 env.allowLocalModels = true;
 env.localModelPath = "/models";
 env.allowRemoteModels = false;
+if (env.backends?.onnx?.wasm) env.backends.onnx.wasm.wasmPaths = "/ort/";
 
 let extractorPromise = null;
 let ready = false;
@@ -23,10 +26,19 @@ export function warmUp() {
   if (!extractorPromise) {
     extractorPromise = pipeline("feature-extraction", MODEL_ID, {
       dtype: "q8",
-    }).then((extractor) => {
-      ready = true;
-      return extractor;
-    });
+    })
+      .then((extractor) => {
+        ready = true;
+        return extractor;
+      })
+      .catch((err) => {
+        // Otherwise this is a silent unhandled rejection. Log it and clear the
+        // cached promise so a later turn can retry the warm-up.
+        console.warn("[classifier] model warm-up failed:", err);
+        extractorPromise = null;
+        ready = false;
+        return null;
+      });
   }
   return extractorPromise;
 }
@@ -39,6 +51,7 @@ export function isReady() {
 
 export async function embed(text) {
   const extractor = await warmUp();
+  if (!extractor) return null; // warm-up failed → caller falls back to server
   const output = await extractor(text, { pooling: "mean", normalize: true });
   return Array.from(output.data);
 }

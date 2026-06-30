@@ -49,12 +49,14 @@ The model (~129 MB) loads from this app's own origin, not the Hugging Face CDN.
 `bin/fetch-fe-model.mjs` (npm: `pnpm fetch:model`) copies the quantized ONNX +
 tokenizer into `public/models/Xenova/multilingual-e5-small/` (gitignored — too
 large for the repo), and `classifier/embedder.js` sets
-`env.localModelPath = "/models"` with `env.allowRemoteModels = false`. Run
-`pnpm fetch:model` once per environment as a setup/deploy step; if it hasn't run,
-the model simply fails to load and the turn falls back to server classification.
-NOTE: the onnxruntime-web **WASM** runtime still loads from the jsdelivr CDN by
-default. Self-hosting it (`env.backends.onnx.wasm.wasmPaths`) is optional further
-hardening, tracked under follow-up #4.
+`env.localModelPath = "/models"` with `env.allowRemoteModels = false`, and the
+ORT wasm is self-hosted too (see #4). Run `pnpm fetch:model` once per environment
+as a setup/deploy step; if it hasn't run, the model simply fails to load and the
+turn falls back to server classification.
+
+NOTE: `@huggingface/transformers` MUST be excluded from Vite's `optimizeDeps`
+(see `vite.config.ts`) — esbuild pre-bundling mangles onnxruntime-web's wasm
+asset URLs and `pipeline()` then fails at backend init before any fetch.
 
 ### 2. Calibrate the discourse (topic-shift) thresholds
 `cueMarginHigh`, `cueMarginLow`, and `topicMargin` in `centroids.e5small.json`
@@ -72,12 +74,14 @@ canonical phrasings, so production coverage is unknown. Once there is traffic,
 mine real (message → server-decided category) pairs into a labeled set, expand
 `EXAMPLES`, and re-sweep to raise coverage while holding precision.
 
-### 4. Self-host the onnxruntime-web WASM runtime
-transformers.js fetches its ORT `.wasm` from the jsdelivr CDN by default — a
-small (~10–20 MB) but still external runtime dependency. To remove it, copy the
-ORT wasm assets into a served path and set
-`env.backends.onnx.wasm.wasmPaths` in `embedder.js`. Lower priority than the
-model (already self-hosted in #1).
+### 4. Self-host the onnxruntime-web WASM runtime — **DONE**
+`bin/fetch-fe-model.mjs` also copies the `ort-wasm-simd-threaded.{jsep,}.{wasm,mjs}`
+assets (resolved from the same node_modules so they match the bundled JS glue)
+into `public/ort/` (gitignored, ~37 MB), and `embedder.js` sets
+`env.backends.onnx.wasm.wasmPaths = "/ort/"`. No jsdelivr CDN dependency at
+runtime. NOTE: the threaded wasm runs single-threaded unless the app is
+cross-origin isolated (COOP/COEP) — fine for this workload; enabling threads is a
+possible future perf tweak.
 
 ### 5. Live end-to-end verification
 The change is covered by unit tests and the build/calibration scripts have been

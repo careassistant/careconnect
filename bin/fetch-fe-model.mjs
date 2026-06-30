@@ -1,25 +1,27 @@
 #!/usr/bin/env node
-// Provision the e5-small model into public/models/ so the browser classifier
-// loads it from this app's own origin instead of the Hugging Face CDN.
-//
-// Ensures the model is in the transformers.js cache (downloading once if needed),
-// then copies the quantized ONNX + tokenizer into the layout transformers.js
-// expects under env.localModelPath:
+// Provision the e5-small model AND the onnxruntime-web wasm into public/ so the
+// browser classifier runs entirely from this app's origin — no Hugging Face CDN
+// (model) and no jsdelivr CDN (ORT wasm) at runtime.
 //
 //   public/models/Xenova/multilingual-e5-small/{config,tokenizer,tokenizer_config}.json
 //   public/models/Xenova/multilingual-e5-small/onnx/model_quantized.onnx
+//   public/ort/ort-wasm-simd-threaded.{jsep,}.{wasm,mjs}
 //
-// public/models is gitignored (the ONNX is ~129 MB), so run this once per
-// environment as a setup/deploy step. If it hasn't run, embedder.js fails to
-// load the model and the turn falls back to server classification.
+// public/models and public/ort are gitignored (the ONNX is ~129 MB, the wasm
+// ~37 MB), so run this once per environment (pnpm fetch:model) as a setup/deploy
+// step. The ORT wasm MUST come from this same node_modules so it matches the JS
+// glue transformers.js bundles; copying a mismatched version would break loading.
+// If the assets are absent, embedder.js fails to load and the turn falls back to
+// server classification.
 
 import { env, pipeline } from "@huggingface/transformers";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MODEL_ID = "Xenova/multilingual-e5-small";
-const FILES = [
+const MODEL_FILES = [
   "config.json",
   "tokenizer.json",
   "tokenizer_config.json",
@@ -27,29 +29,51 @@ const FILES = [
   "onnx/model_quantized.onnx",
 ];
 
+// jsep is what transformers.js requests by default; the plain build is kept as a
+// fallback. The small .mjs glue sits next to each .wasm.
+const ORT_FILES = [
+  "ort-wasm-simd-threaded.jsep.wasm",
+  "ort-wasm-simd-threaded.jsep.mjs",
+  "ort-wasm-simd-threaded.wasm",
+  "ort-wasm-simd-threaded.mjs",
+];
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const DEST = join(ROOT, "public/models", MODEL_ID);
+const MODEL_DEST = join(ROOT, "public/models", MODEL_ID);
+const ORT_DEST = join(ROOT, "public/ort");
 
-async function main() {
-  // Populate the cache if it isn't already (no-op when cached). Uses the default
-  // remote-allowed env at build time; the browser embedder is what runs offline.
-  console.log(`Ensuring ${MODEL_ID} is cached…`);
-  await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
-
-  const cacheModelDir = join(env.cacheDir, MODEL_ID);
-
+function copyAll(files, srcDir, destDir, label) {
   let copied = 0;
-  for (const file of FILES) {
-    const src = join(cacheModelDir, file);
-    if (!existsSync(src)) continue; // skip optional files that weren't downloaded
-    const dst = join(DEST, file);
+  for (const file of files) {
+    const src = join(srcDir, file);
+    if (!existsSync(src)) continue;
+    const dst = join(destDir, file);
     mkdirSync(dirname(dst), { recursive: true });
     copyFileSync(src, dst);
     copied += 1;
     console.log(`  ${file}`);
   }
+  console.log(`Copied ${copied} ${label} files into ${destDir}`);
+}
 
-  console.log(`Copied ${copied} files into ${DEST}`);
+// Resolve onnxruntime-web's dist dir via transformers (its dependent), so the
+// pnpm-hashed path never has to be hardcoded.
+function ortDistDir() {
+  const require = createRequire(import.meta.url);
+  const ortEntry = createRequire(
+    require.resolve("@huggingface/transformers"),
+  ).resolve("onnxruntime-web");
+  return dirname(ortEntry);
+}
+
+async function main() {
+  // Populate the model cache if needed (no-op when cached). Uses the default
+  // remote-allowed env at build time; the browser embedder is what runs offline.
+  console.log(`Ensuring ${MODEL_ID} is cached…`);
+  await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
+
+  copyAll(MODEL_FILES, join(env.cacheDir, MODEL_ID), MODEL_DEST, "model");
+  copyAll(ORT_FILES, ortDistDir(), ORT_DEST, "ORT wasm");
 }
 
 main().catch((err) => {
