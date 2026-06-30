@@ -35,6 +35,9 @@ module Assistant
     option :chat
     option :previous_message, default: -> { chat.messages.by(:assistant).last }
     option :run_at, default: -> { Time.current.to_f }
+    # Validated in-browser bi-encoder prediction (category + topic-shift). Defaults
+    # to a null prediction so every read falls back to server-side classification.
+    option :client_classification, default: -> { ClientClassification.from(nil) }
 
     def call(message:)
       chat.add_message(role: :user, content: message)
@@ -154,12 +157,26 @@ module Assistant
       return session_category if awaiting? && session_category && continuation?(message)
 
       discard_stale_session! if awaiting? && topic_shifted?(message)
-      CategoryClassifier.classify(message)
+      classify_fresh(message)
+    end
+
+    # Trust a confident in-browser prediction (skipping the e5-large embed AND the
+    # Mistral fallback); otherwise classify server-side exactly as before.
+    def classify_fresh(message)
+      trusted = client_classification.category
+      return CategoryClassifier.classify(message) unless trusted
+
+      logger.info("trusted client classification", category: trusted, chat_id: chat.id)
+      trusted
     end
 
     # Bi-encoder DiscourseContinuity (user→user, no API): compares the prior USER
-    # turn to the current message — both user-content, per its input contract.
+    # turn to the current message — both user-content, per its input contract. A
+    # trusted in-browser topic-shift signal short-circuits the server embedding.
     def topic_shifted?(message)
+      client_shift = client_classification.topic_shift
+      return client_shift unless client_shift.nil?
+
       DiscourseContinuity.topic_shift?(previous_user_message, message)
     end
 

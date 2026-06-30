@@ -220,10 +220,29 @@ module Assistant
       ].freeze
     }.freeze
 
+    # The categories whose examples are shipped to the browser classifier:
+    # the intent centroids plus the two discourse-shape centroids. Affirmative /
+    # negative live only in the server-side ConfirmGate and are never exported.
+    FRONTEND_CATEGORIES = (CentroidClassifier::INTENT_CATEGORIES + %i[continuation new_request]).freeze
+
     module_function
 
     def for(category)
       centroids[category] ||= compute_centroid(EXAMPLES.fetch(category))
+    end
+
+    # The example set the browser classifier is built from — the single source of
+    # truth for both the exported `examples.json` and the version hash below.
+    def frontend_examples
+      FRONTEND_CATEGORIES.index_with { |category| EXAMPLES.fetch(category) }
+    end
+
+    # Content hash of the exported example set. The browser bundle embeds this in
+    # every prediction; the server only trusts a prediction whose version matches,
+    # so a stale frontend bundle (examples changed, centroids not rebuilt) fails
+    # safe back to server-side classification.
+    def version
+      @version ||= Digest::SHA256.hexdigest(JSON.generate(frontend_examples))
     end
 
     def preload!
