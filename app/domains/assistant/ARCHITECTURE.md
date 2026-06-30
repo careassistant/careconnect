@@ -22,11 +22,16 @@ Assistant::Orchestrator (turn driver, transaction-wrapped)
      │        run the tool chain directly, 0 LLM calls; emit reply + Broadcaster.push.
      │        Non-match → fall through. Skipped while a confirmation is pending
      │        (awaiting?). See §Fast path.
-     ├── 2. resolve_category → 8 categories (centroid-first, LLM fallback)
-     │        CentroidClassifier (local, ~5–20 ms) attempted first:
+     ├── 2. resolve_category → 8 categories (client → centroid-first → LLM fallback)
+     │        ClientClassification (browser payload, 0 ms server cost) checked first:
+     │          version-matched + valid category → trusted immediately, no local embed
+     │          missing / stale version / invalid category → falls through
+     │        CentroidClassifier (local, ~5–20 ms) attempted on any client miss:
      │          confident single match → category returned immediately, no LLM call
      │          two+ categories above threshold → :multi, no LLM call
      │          nil (low confidence) → falls back to Mistral Small structured output
+     │        topic_shifted?: client payload topic_shift used when present; otherwise
+     │          DiscourseContinuity.topic_shift? (local bi-encoder, see below).
      │        Pending session: reuse prior category on continuation; on a topic
      │        shift discard the session + close children + reclassify
      │        (see §Discourse continuity & response gating).
@@ -94,7 +99,8 @@ scratchpads — they never reach staff directly).
 | `Assistant::ParsedDispatchResponse` | Frozen Struct. `from(response)` defensively parses dispatch JSON (handles Hash with string/symbol keys, JSON string, nil, malformed payloads). |
 | `Assistant::CategoryClassifier` | Hybrid classifier (8 categories). Tries `CentroidClassifier` first; falls back to Mistral Small structured output on low confidence. Categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:multi`, `:meta`, `:out_of_scope`. `:lookup` routes single-entity read questions ("find Bob", "is Alice free?") to the DeskAgent read lane. `:analytics` (formerly `:report`) routes stats/revenue/trend queries to the DeskAgent analytics lane. |
 | `Assistant::CentroidClassifier` | Cosine-similarity classifier. Embeds the message locally, scores against per-category centroids, returns a category symbol or `:multi` when confident, `nil` otherwise. `PROBABILITY_THRESHOLD = 0.38`, `PROBABILITY_MARGIN = 0.15` (pass 1); `NEAREST_EXAMPLE_THRESHOLD = 0.55`, `NEAREST_EXAMPLE_MARGIN = 0.05` (pass 2). `INTENT_CATEGORIES` covers 6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, `:meta`. Now runs two passes over one embedding: the mean-centroid scorer (pass 1), then — only on its `nil` result — a nearest-example (max-pooling) raw-cosine pass (pass 2) that converts would-be LLM fallbacks into local categories without changing any confident route or `:multi` tie. |
-| `Assistant::CategoryCentroids` | Corpus of example phrases (6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded (with the `Reranker`) in the GoodJob worker process at boot via `config/initializers/assistant_preload.rb` (gated on `GoodJob.cli?` — the Assistant runs in jobs, so the web process stays lean). |
+| `Assistant::CategoryCentroids` | Corpus of example phrases (6 embeddable categories: `:customer_ops`, `:session_ops`, `:analytics`, `:lookup`, `:attendance_ops`, and `:meta`) + centroid computation and memoization. Preloaded (with the `Reranker`) in the GoodJob worker process at boot via `config/initializers/assistant_preload.rb` (gated on `GoodJob.cli?` — the Assistant runs in jobs, so the web process stays lean). Also exposes `frontend_examples` (intent categories + `:continuation`/`:new_request`) and `version` (SHA-256 of the examples JSON) for the browser trust boundary — see `ClientClassification`. |
+| `Assistant::ClientClassification` | Value-object guard for the browser's per-turn prediction. `from(payload)` validates `version == CategoryCentroids.version` and `category ∈ INTENT_CATEGORIES`; exposes `#category` and `#topic_shift` only when both checks pass, otherwise returns `nil` so the server re-classifies. The browser sends `{ version, category, topProb, margin, topicShift? }` — any field missing or stale version → untrusted. See `docs/assistant/frontend_classifier.md`. |
 | `Assistant::ConfirmGate` | Regex-anchored affirmative/negative/confirmation matching + gate evaluation. Floor for the safety invariant in §Safety. |
 | `Assistant::PromptBuilder` | `OUT_OF_SCOPE_REPLY`, `META_REPLY`, and other shared prompt strings. |
 | `Assistant::ToolRegistry` | category × gate → tool classes. `TOOL_CLASSES` is also the source of the dispatch tool catalog. |
@@ -404,8 +410,9 @@ responds in time.
 
 | Job | Provider | Model | Notes |
 |---|---|---|---|
+| Classification (browser) | In-browser (`transformers.js`) | `Xenova/multilingual-e5-small` | Category + topic-shift predicted in the browser; server trusts a version-matched, valid-category result via `ClientClassification` — skips embed + LLM entirely. Self-hosted from `/models/` + `/ort/` (gitignored, provisioned by `pnpm fetch:model`). Falls back gracefully when model not ready. |
+| Classification (primary) | Local (`informers`) | `intfloat/multilingual-e5-large` | Cosine similarity via `CentroidClassifier`; also drives `DiscourseContinuity.topic_shift?`; no API call. Only reached when browser prediction is absent or untrusted. |
 | Classification (fallback) | Mistral | `mistral-small-latest` | Structured output via RubyLLM::Schema; only called when centroid confidence is insufficient |
-| Classification (primary) | Local (`informers`) | `intfloat/multilingual-e5-large` | Cosine similarity via `CentroidClassifier`; also drives `DiscourseContinuity.topic_shift?`; no API call |
 | Response gating | Local (`informers`) | `jinaai/jina-reranker-v2-base-multilingual` | Cross-encoder reranker via `ResponseGate`; decides response-vs-shift against the pending prompt; no API call |
 | Dispatch (planner) | DeepSeek | `deepseek-v4-pro` | `assume_model_exists: true`; structured JSON output |
 | Actor (executor) | Mistral | `mistral-small-latest` | Tool-use loop, constrained whitelist |
@@ -415,6 +422,7 @@ DeepSeek registered via `config/initializers/ruby_llm.rb` (`config.deepseek_api_
 
 ## See also
 
+- Frontend (browser) classifier: `docs/assistant/frontend_classifier.md`
 - Discourse continuity (topic_shift) design: `docs/assistant/discourse_continuity.md`
 - Response-vs-shift reranker investigation: `docs/assistant/answer_vs_shift_investigation.md`
 - Analytics query builder design: `docs/superpowers/specs/2026-06-21-deskagent-analytics-query-builder-design.md`
