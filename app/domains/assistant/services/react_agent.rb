@@ -317,7 +317,7 @@ module Assistant
     def drive(prompt)
       max_iterations.times do
         step = think(prompt)
-        return PARSE_FAILURE_REPLY if step.nil?
+        return envelope(:failure, PARSE_FAILURE_REPLY) if step.nil?
         return finalize(step.answer.presence || PARSE_FAILURE_REPLY) if step.final?
         return forced_disambiguation if needs_disambiguation?(step)
         return request_confirmation(step) if gated?(step)
@@ -329,22 +329,26 @@ module Assistant
       end
 
       close_step_chat!
-      ITERATION_CAP_REPLY
+      envelope(:failure, ITERATION_CAP_REPLY)
     end
 
     def observation_prompt(observation)
       "Observation: #{observation.to_json}\nContinue from this observation. Produce the next step."
     end
 
-    # When a turn delegated to ask_desk and Desk returned choice options, the
-    # final answer is wrapped in the same {status, message, options} envelope
-    # Orchestrator's desk lane stores — so a future UI can render the options
-    # the same way. Turns that never touched ask_desk keep today's plain
-    # string, unchanged.
-    def finalize(text)
-      return text if @desk_options.blank?
+    # Every ReactAgent reply is wrapped in the same {status, message, options}
+    # envelope Orchestrator's desk/dispatch/actor lanes store — see
+    # docs/assistant/react-agent-feature.md §11. `options` is only present
+    # when the caller passes it (disambiguation menu, confirm-gate yes/no, or
+    # options an ask_desk call returned).
+    def envelope(status, message, options: nil)
+      {status: status, message: message, options: options}.compact.to_json
+    end
 
-      {status: "done", message: text, options: @desk_options}.to_json
+    # Successful completion. When a turn delegated to ask_desk and Desk
+    # returned choice options, they ride along on the "done" envelope too.
+    def finalize(text)
+      envelope(:done, text, options: @desk_options)
     end
 
     # Reason: one structured-output turn on the persisted step chat. History
@@ -423,12 +427,13 @@ module Assistant
       session = chat.ai_session.is_a?(Hash) ? chat.ai_session : {}
       chat.update!(ai_session: session.merge(DISAMBIG_KEY => true))
 
-      lines = @find_matches.first(DISAMBIG_MATCH_LIMIT).map.with_index(1) do |match, i|
-        "#{i}. #{match_label(match)}"
-      end
-      lines << "#{lines.size + 1}. None of these — add as a new walk-in"
+      matches = @find_matches.first(DISAMBIG_MATCH_LIMIT)
+      options = matches.map.with_index(1) { |match, i| {label: match_label(match), value: i.to_s} }
+      options << {label: "None of these — add as a new walk-in", value: (options.size + 1).to_s}
+      lines   = options.map.with_index(1) { |opt, i| "#{i}. #{opt[:label]}" }
 
-      "I found existing customer(s) with that name — which one?\n\n#{lines.join("\n")}"
+      envelope(:confirmation, "I found existing customer(s) with that name — which one?\n\n#{lines.join("\n")}",
+        options: options)
     end
 
     def match_label(match)
@@ -464,8 +469,9 @@ module Assistant
     def request_confirmation(step)
       chat.update!(ai_session: {"awaiting" => AWAITING, "react" => {"step" => step.to_h}})
 
-      args = step.action_input.map { |k, v| "#{k}: #{v}" }.join(", ")
-      "Please confirm — #{step.action.tr("_", " ")} (#{args}). Proceed? (yes/no)"
+      args    = step.action_input.map { |k, v| "#{k}: #{v}" }.join(", ")
+      message = "Please confirm — #{step.action.tr("_", " ")} (#{args}). Proceed? (yes/no)"
+      envelope(:confirmation, message, options: [{label: "Yes", value: "yes"}, {label: "No", value: "no"}])
     end
 
     def pending_confirmation?
@@ -478,7 +484,7 @@ module Assistant
 
       if ConfirmGate.negative?(message)
         close_step_chat!
-        return NEGATIVE_REPLY
+        return envelope(:abort, NEGATIVE_REPLY)
       end
       return resume_approved(pending) if ConfirmGate.affirmative?(message)
 
@@ -491,7 +497,7 @@ module Assistant
     # so the LLM narrates the outcome (or keeps going on a multi-step request).
     def resume_approved(pending)
       step = restore_step(pending["step"])
-      return PARSE_FAILURE_REPLY if step.nil?
+      return envelope(:failure, PARSE_FAILURE_REPLY) if step.nil?
 
       observation = act(step)
       logger.info("react step (approved)", action: step.action, observation: observation.inspect.truncate(200))

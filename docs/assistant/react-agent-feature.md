@@ -391,6 +391,7 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
 | tool whitelist | per-category + gate-filtered for Actor | full registry; safety via gate/guard instead |
 | child chat lifecycle | closed on done/shift/cap/cancel | closed on shift/cap/cancel/error; "done" relies on the next shift check (§9.1) |
 | model | mistral-large (dispatch) + mistral-small (actor/classifier) | mistral-small only |
+| reply shape | `{status, message, options?, charts?}` envelope (18 call sites, 2 bare-string exceptions) | same envelope minus `charts` (§12) |
 
 ---
 
@@ -432,11 +433,10 @@ Mechanics:
   neither, so it flows straight through as a plain read.
 - **The final answer carries Desk's options forward.** Desk's structured
   reply (`{status, message, options, chart_hint}`) is trimmed to
-  `{message, status}` for the Observation, but if `options` is present, the
-  turn's *final* answer is wrapped in `{status: "done", message:, options:}`
-  (same envelope Orchestrator stores) instead of ReactAgent's usual plain
-  string — so a future UI can render Desk's option buttons. Turns that never
-  called `ask_desk` are completely unaffected (still a plain string).
+  `{message, status}` for the Observation; if `options` is present, they ride
+  along on the turn's final `{status: "done", message:, options:}` envelope
+  (§12 — every ReactAgent reply is enveloped this way now, not just
+  desk-originated ones).
 - **`chart_hint`/rendered `charts` are dropped, not just for the
   Observation but for the final answer too.** Materializing charts requires
   `ChartDeriver`/`ChartBuilder`/`Orchestrator::Desk#attach_charts!`, which is
@@ -445,12 +445,55 @@ Mechanics:
 
 Tested in `react_agent_flows_spec.rb`'s "ask_desk delegation" examples
 (deterministic, no VCR): routing to `DeskAgent.resolve_for`, the options
-envelope on the final answer, plain-string replies for non-desk turns, and a
+envelope on the final answer, no-options replies for non-desk turns, and a
 Desk failure degrading to a normal `{error: :tool_failure}` observation
 rather than crashing the loop. `DeskAgent.resolve_for`'s lifecycle itself is
 covered in `desk_agent_spec.rb`, and the pre-existing
 `orchestrator_spec.rb` idle-replacement regression test confirms the
 extraction didn't change Orchestrator's behavior.
+
+---
+
+## 12. Reply envelope parity with Orchestrator
+
+Every `Assistant::Orchestrator` reply (desk/dispatch/actor/fast-path lanes
+combined — 18 `chat.add_message(role: :assistant, ...)` call sites audited
+across `orchestrator.rb` and its concerns) is built around a `{status:,
+message:}` envelope, plus `options` (dispatch confirmations, now also
+ReactAgent's confirmation/disambiguation turns) and `charts` (desk analytics
+only, still not ported — see §11). Only two of those 18 call sites
+(`:out_of_scope`, the `MAX_DISPATCH_TURNS` cap) break the envelope and store
+a bare string instead — pre-existing Orchestrator inconsistencies, not a
+pattern ReactAgent copies.
+
+Until this change, ReactAgent replied with a **plain string** in almost every
+case — only the `ask_desk`-with-options case and the general-failure rescue
+were enveloped. That meant every ReactAgent-driven message rendered as
+generic `idle` in the frontend
+(`app/frontend/features/Chat/Conversation/AIMessage.jsx`'s `STATUS_CONFIG`
+defaults to `idle` when `content?.status` is absent) with no status
+icon/color, and its confirmation/disambiguation questions got none of the
+autocomplete-suggestion UX (`content?.options`) dispatch confirmations
+already have.
+
+`ReactAgent#envelope(status, message, options: nil)` is now the single choke
+point every terminal return in `react_agent.rb` goes through:
+
+| ReactAgent situation | envelope | notes |
+|---|---|---|
+| successful `final_answer` | `{status: "done", message:}` (+ `options` if `ask_desk` returned some) | `finalize` |
+| iteration cap exhausted | `{status: "failure", message: ITERATION_CAP_REPLY}` | deliberately does NOT copy Orchestrator's bare-string cap wart — treated as the same *kind* of "couldn't complete" outcome as parse failure |
+| unparseable step | `{status: "failure", message: PARSE_FAILURE_REPLY}` | matches dispatch's parse-failure shape |
+| disambiguation guard fires | `{status: "confirmation", message: <numbered menu>, options: [{label, value}, ...]}` | `options` built from `@find_matches` via the existing `match_label` helper, one per match plus "None of these" — same data, now also structured |
+| confirm gate fires | `{status: "confirmation", message: <question>, options: [{label:"Yes",value:"yes"},{label:"No",value:"no"}]}` | matches DeskAgent's own prompt rule: "For ANY confirmation turn ending in 'Confirm? (yes/no)', you MUST include options" |
+| negative confirmation | `{status: "abort", message: NEGATIVE_REPLY}` | matches Orchestrator's negative/reset `:abort` shape |
+| unhandled error (`call`'s rescue) | `{status: "failure", message:, error:}` | unchanged from before this section — already matched Orchestrator's *top-level* failure shape; deliberately does NOT add the `parsed:` struct-leak Actor's own failure path has |
+
+No new `status` values were invented — every one above is a value the
+frontend's `STATUS_CONFIG` already recognizes, confirmed by reading
+`AIMessage.jsx` directly rather than assuming. `SessionStore.pending?`/
+`ai_session` are unaffected — that's a separate JSONB column, not the
+message `content` this section is about.
 
 The through-line of the whole exploration: **every failure that
 mattered was fixed by moving a decision from the model into code** —

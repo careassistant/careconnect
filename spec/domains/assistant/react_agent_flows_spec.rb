@@ -10,6 +10,13 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
     chat.reload.messages.where(role: "assistant").last.content
   end
 
+  # Every ReactAgent reply is a {status, message, options} envelope now
+  # (docs/assistant/react-agent-feature.md §11) — pull the human-facing text
+  # back out for assertions that only care about wording.
+  def message_of(reply)
+    JSON.parse(reply)["message"]
+  end
+
   def step_child
     chat.reload.children.where(agent: "Assistant::ReactAgent::StepAgent").order(:created_at).last
   end
@@ -82,7 +89,9 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       end.to not_change(Customer::Record, :count)
         .and not_change(Calendar::Event, :count)
 
-      expect(reply1).to match(/which one|correct customer|same person|John Smith/i)
+      payload1 = JSON.parse(reply1)
+      expect(payload1["status"]).to eq("confirmation")
+      expect(payload1["message"]).to match(/which one|correct customer|same person|John Smith/i)
 
       # Turn 2 — staff picks the existing John.
       expect do
@@ -106,8 +115,11 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
 
       # The C-code is authoritative (skips the LLM's own identity check), so
       # the first turn goes straight to the gated update_customer proposal.
-      reply1 = call_agent("update John Smith ##{john.code} phone to +16145550999")
-      expect(reply1).to match(/confirm|proceed/i)
+      reply1   = call_agent("update John Smith ##{john.code} phone to +16145550999")
+      payload1 = JSON.parse(reply1)
+      expect(payload1["status"]).to eq("confirmation")
+      expect(payload1["message"]).to match(/confirm|proceed/i)
+      expect(payload1["options"]).to eq([{"label" => "Yes", "value" => "yes"}, {"label" => "No", "value" => "no"}])
       expect(Assistant::SessionStore.pending?(chat.reload)).to be true
 
       # "yes" resolves deterministically (ConfirmGate regex) and executes the
@@ -135,7 +147,7 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
         reply2 = call_agent("no")
       end.not_to change { john.reload.msisdn }
 
-      expect(reply2).to eq(Assistant::ReactAgent::NEGATIVE_REPLY)
+      expect(JSON.parse(reply2)).to eq("status" => "abort", "message" => Assistant::ReactAgent::NEGATIVE_REPLY)
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
   end
@@ -148,8 +160,10 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
         cassette_name: "features/assistant/react_lookup_phone",
         match_requests_on: %i[method uri]
       } do
-      reply = call_agent("what is John Smith's phone number?")
-      expect(reply).to match(/16145550100/)
+      reply   = call_agent("what is John Smith's phone number?")
+      payload = JSON.parse(reply)
+      expect(payload["status"]).to eq("done")
+      expect(payload["message"]).to match(/16145550100/)
       expect(Assistant::SessionStore.pending?(chat.reload)).to be false
     end
   end
@@ -191,7 +205,7 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       end.to not_change(Calendar::Event, :count)
         .and not_change(Commerce::Order, :count)
 
-      expect(reply).to match(/out of scope|can't|cannot|not able/i)
+      expect(message_of(reply)).to match(/out of scope|can't|cannot|not able/i)
     end
   end
 
@@ -218,7 +232,7 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
 
       reply = call_agent("no")
 
-      expect(reply).to eq(Assistant::ReactAgent::NEGATIVE_REPLY)
+      expect(JSON.parse(reply)).to eq("status" => "abort", "message" => Assistant::ReactAgent::NEGATIVE_REPLY)
       expect(chat.reload.ai_session).to eq({})
     end
   end
@@ -245,10 +259,16 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
         reply = chat.reload.messages.where(role: "assistant").last.content
       end.not_to change(Customer::Record, :count)
 
-      expect(reply).to include("which one?")
-      expect(reply).to include("John Smith")
-      expect(reply).to include("+16145550100")
-      expect(reply).to include("add as a new walk-in")
+      payload = JSON.parse(reply)
+      expect(payload["status"]).to eq("confirmation")
+      expect(payload["message"]).to include("which one?")
+      expect(payload["message"]).to include("John Smith")
+      expect(payload["message"]).to include("+16145550100")
+      expect(payload["message"]).to include("add as a new walk-in")
+      expect(payload["options"]).to include(
+        hash_including("label" => a_string_matching(/John Smith/), "value" => "1"),
+        hash_including("label" => "None of these — add as a new walk-in")
+      )
       expect(chat.reload.ai_session[Assistant::ReactAgent::DISAMBIG_KEY]).to be true
     end
 
@@ -302,7 +322,10 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       reply = call_agent("how do I cancel a queued customer?")
 
       expect(Assistant::DeskAgent).to have_received(:resolve_for).with(chat)
-      expect(reply).to eq("You can cancel via cancel_queued_customer.")
+      expect(JSON.parse(reply)).to eq(
+        "status" => "done",
+        "message" => "You can cancel via cancel_queued_customer."
+      )
     end
 
     it "wraps the final answer with Desk's options when Desk returns a choice menu" do
@@ -331,12 +354,12 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       expect(payload["options"]).to eq([{"label" => "Carman", "value" => "1"}, {"label" => "Next available", "value" => "2"}])
     end
 
-    it "keeps the plain-string reply for turns that never used ask_desk" do
+    it "wraps as {status: done} with no options when ask_desk isn't used" do
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("Just text."))
 
       reply = call_agent("what is John Smith's phone number?")
 
-      expect(reply).to eq("Just text.")
+      expect(JSON.parse(reply)).to eq("status" => "done", "message" => "Just text.")
     end
 
     it "surfaces a Desk failure as a tool_failure observation instead of crashing the loop" do
@@ -348,7 +371,7 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
 
       reply = call_agent("how's today going?")
 
-      expect(reply).to eq("Couldn't reach the desk assistant.")
+      expect(JSON.parse(reply)).to eq("status" => "done", "message" => "Couldn't reach the desk assistant.")
     end
   end
 
@@ -359,7 +382,10 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
 
       reply = call_agent("queue Carl")
 
-      expect(reply).to eq(Assistant::ReactAgent::PARSE_FAILURE_REPLY)
+      expect(JSON.parse(reply)).to eq(
+        "status" => "failure",
+        "message" => Assistant::ReactAgent::PARSE_FAILURE_REPLY
+      )
     end
   end
 
@@ -373,7 +399,10 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
 
       reply = call_agent("queue Carl")
 
-      expect(reply).to eq(Assistant::ReactAgent::ITERATION_CAP_REPLY)
+      expect(JSON.parse(reply)).to eq(
+        "status" => "failure",
+        "message" => Assistant::ReactAgent::ITERATION_CAP_REPLY
+      )
     end
 
     it "closes the step chat so the trail resets on the next turn" do
