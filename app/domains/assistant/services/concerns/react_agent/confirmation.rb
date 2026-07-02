@@ -66,7 +66,7 @@ module Assistant
         return nil unless raw.is_a?(Hash)
 
         data = raw.transform_keys(&:to_s)
-        Step.new(
+        StepTurn.new(
           thought: data["thought"].to_s,
           action: data["action"].to_s,
           action_input: parse_action_input(data["action_input"]),

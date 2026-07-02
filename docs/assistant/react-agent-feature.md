@@ -28,7 +28,7 @@ refactor didn't change — this map is just where each behavior now lives:
 
 | file | behavior | doc section |
 |---|---|---|
-| `react_agent/step.rb` | `Step` struct | §2.3 |
+| `react_agent/step_turn.rb` | `StepTurn` struct | §2.3 |
 | `react_agent/step_schema.rb` | `StepSchema` (structured-output shape) | §2.3 |
 | `react_agent/step_agent.rb` | `StepAgent < RubyLLM::Agent` | §2.2 |
 | `react_agent/prompt.rb` | the system prompt text | §6 |
@@ -47,8 +47,8 @@ deviation from `DispatchAgent`/`DeskAgent`'s inline `instructions do
 out of the loop-logic file.
 
 One Zeitwerk gotcha worth remembering if this pattern is extended further:
-autoloading is one-constant-per-file — `step.rb` and `step_schema.rb` are
-separate files (not one `step.rb` defining both `Step` and `StepSchema`)
+autoloading is one-constant-per-file — `step_turn.rb` and `step_schema.rb`
+are separate files (not one file defining both `StepTurn` and `StepSchema`)
 because Zeitwerk only auto-registers the constant matching the filename;
 referencing the other one first raised `NameError` in practice before the
 split. Also note the concern files use fully-nested `module Assistant;

@@ -17,7 +17,9 @@ module Assistant
   # and the shared reply envelope. Everything else lives in a dedicated file,
   # same pattern as Assistant::Orchestrator + its concerns/orchestrator/*:
   #
-  #   react_agent/step.rb                          Step struct + StepSchema (the
+  #   react_agent/step_turn.rb                      StepTurn struct (one
+  #                                                 Thought/Action turn)
+  #   react_agent/step_schema.rb                    StepSchema (the
   #                                                 structured-output shape)
   #   react_agent/step_agent.rb                     StepAgent < RubyLLM::Agent
   #                                                 (the actual LLM call)
@@ -158,7 +160,7 @@ module Assistant
     # ------------------------------------------------------------------
 
     # Structured output arrives as a Hash (or a JSON string, provider
-    # depending). Returns a Step, or nil when unrecognisable.
+    # depending). Returns a StepTurn, or nil when unrecognisable.
     def parse_step(content)
       data = content.is_a?(Hash) ? content : JSON.parse(content.to_s)
       data = data.transform_keys(&:to_s)
@@ -166,7 +168,7 @@ module Assistant
       action = data["action"].to_s
       return nil unless ACTIONS.include?(action)
 
-      Step.new(
+      StepTurn.new(
         thought: data["thought"].to_s,
         action: action,
         action_input: parse_action_input(data["action_input"]),
