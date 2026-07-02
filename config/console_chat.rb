@@ -32,8 +32,27 @@ def all_messages_and_tool_calls(from_last_user_message: true)
   chat.all_messages_and_tool_calls(from_last_user_message:)
 end
 
+=begin
+close_all_open_chat
+message = "show revenue for the past week"
+result1 = ask message
+close_all_open_chat
+result2 = react_ask message
+=end
 def ask(message)
   Assistant::Orchestrator.new(chat: chat).call(message: message)
+  chat.messages.by(:assistant).last
+    .message_record
+    .tap { |r| puts [ "\n", r.dig('reply', 'text').to_s.purple, "\n\n" ].join }
+end
+
+def desk_ask(message)
+  desk = Assistant::DeskAgent.resolve_for(chat)
+  desk.ask(message).content
+end
+
+def react_ask(message)
+  Assistant::ReactAgent.new(chat: chat).call(message: message)
   chat.messages.by(:assistant).last
     .message_record
     .tap { |r| puts [ "\n", r.dig('reply', 'text').to_s.purple, "\n\n" ].join }

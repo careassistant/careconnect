@@ -41,11 +41,18 @@ RSpec.describe Assistant::ChatChannel, type: :channel do
   describe "#ask" do
     before { subscribe }
 
-    it "enqueues ChatAskJob with the account id and data" do
+    xit "enqueues ChatAskJob with the account id and data" do
       data = { "message" => "Hello", "action" => "ask" }
       expect {
         perform(:ask, { "message" => "Hello" })
       }.to have_enqueued_job(Assistant::ChatAskJob).with(account.id, data)
+    end
+
+    it "enqueues ReactChatJob with the account id and data" do
+      data = { "message" => "Hello", "action" => "ask" }
+      expect {
+        perform(:ask, { "message" => "Hello" })
+      }.to have_enqueued_job(Assistant::ReactChatJob).with(account.id, data)
     end
 
     it "broadcasts thinking: true to the account stream" do
