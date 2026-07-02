@@ -336,19 +336,19 @@ module Assistant
       "Observation: #{observation.to_json}\nContinue from this observation. Produce the next step."
     end
 
-    # Every ReactAgent reply is wrapped in the same {status, message, options}
-    # envelope Orchestrator's desk/dispatch/actor lanes store — see
-    # docs/assistant/react-agent-feature.md §11. `options` is only present
-    # when the caller passes it (disambiguation menu, confirm-gate yes/no, or
-    # options an ask_desk call returned).
-    def envelope(status, message, options: nil)
-      {status: status, message: message, options: options}.compact.to_json
+    # Every ReactAgent reply is wrapped in the same {status, message, options,
+    # charts} envelope Orchestrator's desk/dispatch/actor lanes store — see
+    # docs/assistant/react-agent-feature.md §11/§12. `options`/`charts` are
+    # only present when the caller passes them (disambiguation menu,
+    # confirm-gate yes/no, or what an ask_desk call returned).
+    def envelope(status, message, options: nil, charts: nil)
+      {status: status, message: message, options: options, charts: charts}.compact.to_json
     end
 
-    # Successful completion. When a turn delegated to ask_desk and Desk
-    # returned choice options, they ride along on the "done" envelope too.
+    # Successful completion. When a turn delegated to ask_desk, Desk's choice
+    # options and/or rendered charts ride along on the "done" envelope too.
     def finalize(text)
-      envelope(:done, text, options: @desk_options)
+      envelope(:done, text, options: @desk_options, charts: @desk_charts)
     end
 
     # Reason: one structured-output turn on the persisted step chat. History
@@ -381,19 +381,29 @@ module Assistant
     # platform-FAQ and open-ended/multi-metric analytics requests — the
     # standard ReAct "sub-agent as tool" pattern. Desk runs its own internal
     # RubyLLM tool loop and returns a finished structured reply; only
-    # message/status/options come back as the Observation (chart rendering
-    # is not wired up for ReactAgent — see docs/assistant/react-agent-feature.md).
+    # message/status come back as the Observation — options/charts are
+    # tracked separately and only surface on the turn's final answer (they'd
+    # just be noise in the reasoning trail).
     def ask_desk(action_input)
-      query = action_input.is_a?(Hash) ? action_input["query"].to_s : action_input.to_s
-      reply = DeskAgent.resolve_for(chat).ask(query).content
+      query    = action_input.is_a?(Hash) ? action_input["query"].to_s : action_input.to_s
+      desk     = DeskAgent.resolve_for(chat)
+      baseline = desk.messages.maximum(:id).to_i
+      reply    = desk.ask(query).content
+      DeskAgent.attach_charts!(reply, desk: desk, since_id: baseline)
 
       remember_desk_options(reply)
+      remember_desk_charts(reply)
       {message: reply["message"], status: reply["status"]}.compact
     end
 
     def remember_desk_options(reply)
       options = reply.is_a?(Hash) ? reply["options"] : nil
       @desk_options = options if options.present?
+    end
+
+    def remember_desk_charts(reply)
+      charts = reply.is_a?(Hash) ? reply["charts"] : nil
+      @desk_charts = charts if charts.present?
     end
 
     # ------------------------------------------------------------------

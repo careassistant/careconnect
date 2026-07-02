@@ -292,5 +292,33 @@ module Assistant
       agent.status_closed!
       create_agent!(parent: chat)
     end
+
+    # Turn the `analyze` tool calls that ran on `desk` after `since_id` into
+    # rendered charts, mutating them into `response["charts"]` (and stripping
+    # the internal-only `chart_hint`). Shared by Orchestrator::Desk and
+    # ReactAgent — chart derivation has no real dependency on either caller,
+    # only on the desk chat's own tool-call history.
+    def self.attach_charts!(response, desk:, since_id:)
+      return response unless response.is_a?(Hash)
+
+      hint       = response.delete("chart_hint") # internal-only: refines type, not shown
+      directives = ChartDeriver.call(tool_calls: recent_analyze_calls(desk, since_id), hint: hint)
+      charts     = ChartBuilder.call(charts: directives)
+      charts.present? ? response["charts"] = charts : response.delete("charts")
+      response
+    rescue => e
+      Rails.logger.warn("[Assistant::DeskAgent] chart build failure — #{e.class}: #{e.message}")
+      response.delete("charts") if response.is_a?(Hash)
+      response
+    end
+
+    # The analyze tool calls recorded on `desk` after `since_id` — i.e. those
+    # produced by the just-completed `desk.ask`.
+    def self.recent_analyze_calls(desk, since_id)
+      message_ids = desk.messages.where("#{Message.table_name}.id > ?", since_id).ids
+      return [] if message_ids.empty?
+
+      ToolCall.where(assistant_message_id: message_ids, name: ChartDeriver::ANALYZE_TOOL_NAME).order(:id)
+    end
   end
 end

@@ -308,15 +308,31 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       )
     end
 
+    # `desk` is a real Assistant::Chat-backed record (attach_charts! needs
+    # real ToolCall queries against it), so a plain `allow(desk).to
+    # receive(:ask)` collides with the `allow_any_instance_of(Assistant::Chat)`
+    # stub StepAgent's own chat needs — any_instance_of wins regardless of
+    # setup order. Dispatching on receiver identity inside ONE any_instance_of
+    # stub sidesteps that collision entirely.
+    def stub_chat_ask(desk:, desk_reply:, step_responses:)
+      queue = step_responses.dup
+      allow_any_instance_of(Assistant::Chat).to receive(:ask) do |instance, *_args|
+        instance.equal?(desk) ? desk_reply.call : queue.shift
+      end
+    end
+
     it "routes an ask_desk step to DeskAgent, feeding its message back as the observation" do
-      desk = instance_double(Assistant::DeskAgent)
+      desk = Assistant::DeskAgent.create_agent!(parent: chat)
       allow(Assistant::DeskAgent).to receive(:resolve_for).and_return(desk)
-      allow(desk).to receive(:ask).with("how do I cancel a queued customer?").and_return(
-        instance_double("RubyLLM::Message", content: {"status" => "done", "message" => "Use cancel_queued_customer."})
-      )
-      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
-        step_response("ask_desk", {query: "how do I cancel a queued customer?"}),
-        final_answer_response("You can cancel via cancel_queued_customer.")
+      stub_chat_ask(
+        desk: desk,
+        desk_reply: -> {
+          instance_double("RubyLLM::Message", content: {"status" => "done", "message" => "Use cancel_queued_customer."})
+        },
+        step_responses: [
+          step_response("ask_desk", {query: "how do I cancel a queued customer?"}),
+          final_answer_response("You can cancel via cancel_queued_customer.")
+        ]
       )
 
       reply = call_agent("how do I cancel a queued customer?")
@@ -329,21 +345,24 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
     end
 
     it "wraps the final answer with Desk's options when Desk returns a choice menu" do
-      desk = instance_double(Assistant::DeskAgent)
+      desk = Assistant::DeskAgent.create_agent!(parent: chat)
       allow(Assistant::DeskAgent).to receive(:resolve_for).and_return(desk)
-      allow(desk).to receive(:ask).and_return(
-        instance_double(
-          "RubyLLM::Message",
-          content: {
-            "status" => "pending",
-            "message" => "Queue for Carman or next available?",
-            "options" => [{"label" => "Carman", "value" => "1"}, {"label" => "Next available", "value" => "2"}]
-          }
-        )
-      )
-      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
-        step_response("ask_desk", {query: "who should I queue for?"}),
-        final_answer_response("Queue for Carman or next available?")
+      stub_chat_ask(
+        desk: desk,
+        desk_reply: -> {
+          instance_double(
+            "RubyLLM::Message",
+            content: {
+              "status" => "pending",
+              "message" => "Queue for Carman or next available?",
+              "options" => [{"label" => "Carman", "value" => "1"}, {"label" => "Next available", "value" => "2"}]
+            }
+          )
+        },
+        step_responses: [
+          step_response("ask_desk", {query: "who should I queue for?"}),
+          final_answer_response("Queue for Carman or next available?")
+        ]
       )
 
       reply = call_agent("who should I queue for?")
@@ -352,6 +371,42 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       expect(payload["status"]).to eq("done")
       expect(payload["message"]).to eq("Queue for Carman or next available?")
       expect(payload["options"]).to eq([{"label" => "Carman", "value" => "1"}, {"label" => "Next available", "value" => "2"}])
+    end
+
+    it "wraps the final answer with rendered charts when Desk's analyze call is chartable" do
+      desk = Assistant::DeskAgent.create_agent!(parent: chat)
+      allow(Assistant::DeskAgent).to receive(:resolve_for).and_return(desk)
+      create(:commerce_order)
+      create(:commerce_order, :completed)
+      stub_chat_ask(
+        desk: desk,
+        desk_reply: -> {
+          msg = desk.messages.create!(role: :assistant)
+          msg.tool_calls.create!(
+            tool_call_id: SecureRandom.uuid,
+            name: Assistant::ChartDeriver::ANALYZE_TOOL_NAME,
+            arguments: {"model" => "orders", "metric" => "count", "group_by" => "status"}
+          )
+          instance_double(
+            "RubyLLM::Message",
+            content: {"status" => "done", "message" => "Here's the breakdown.", "chart_hint" => {"type" => "line"}}
+          )
+        },
+        step_responses: [
+          step_response("ask_desk", {query: "orders by status"}),
+          final_answer_response("Here's the breakdown.")
+        ]
+      )
+
+      reply   = call_agent("orders by status")
+      payload = JSON.parse(reply)
+
+      expect(payload["status"]).to eq("done")
+      expect(payload["charts"].size).to eq(1)
+      expect(payload["charts"].first["type"]).to eq("line")
+      buckets = payload["charts"].first.fetch("rows").to_h { |r| [r["x"], r["Count"]] }
+      expect(buckets["draft"]).to eq(1)
+      expect(buckets["completed"]).to eq(1)
     end
 
     it "wraps as {status: done} with no options when ask_desk isn't used" do

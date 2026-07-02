@@ -391,7 +391,7 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
 | tool whitelist | per-category + gate-filtered for Actor | full registry; safety via gate/guard instead |
 | child chat lifecycle | closed on done/shift/cap/cancel | closed on shift/cap/cancel/error; "done" relies on the next shift check (§9.1) |
 | model | mistral-large (dispatch) + mistral-small (actor/classifier) | mistral-small only |
-| reply shape | `{status, message, options?, charts?}` envelope (18 call sites, 2 bare-string exceptions) | same envelope minus `charts` (§12) |
+| reply shape | `{status, message, options?, charts?}` envelope (18 call sites, 2 bare-string exceptions) | same envelope, including `charts` (§11/§12) |
 
 ---
 
@@ -431,26 +431,39 @@ Mechanics:
   `needs_disambiguation?` both key off `TOOLBOX[step.action.to_sym]` /
   `GUARDED_CUSTOMER_WRITES.include?(step.action)`, and `"ask_desk"` matches
   neither, so it flows straight through as a plain read.
-- **The final answer carries Desk's options forward.** Desk's structured
-  reply (`{status, message, options, chart_hint}`) is trimmed to
-  `{message, status}` for the Observation; if `options` is present, they ride
-  along on the turn's final `{status: "done", message:, options:}` envelope
+- **The final answer carries Desk's options AND charts forward.** Desk's
+  structured reply (`{status, message, options, chart_hint}`) is trimmed to
+  `{message, status}` for the Observation; `options` and rendered `charts`
+  are tracked separately (`@desk_options`/`@desk_charts`) and ride along on
+  the turn's final `{status: "done", message:, options:, charts:}` envelope
   (§12 — every ReactAgent reply is enveloped this way now, not just
   desk-originated ones).
-- **`chart_hint`/rendered `charts` are dropped, not just for the
-  Observation but for the final answer too.** Materializing charts requires
-  `ChartDeriver`/`ChartBuilder`/`Orchestrator::Desk#attach_charts!`, which is
-  private to that concern — porting it is a separate, larger follow-up, not
-  done here.
+- **Chart rendering is wired up via `DeskAgent.attach_charts!`.** Turning
+  Desk's `analyze` tool calls into rendered `charts` (`ChartDeriver` +
+  `ChartBuilder`) used to be private to `Orchestrator::Desk#attach_charts!`.
+  Both `ChartDeriver`/`ChartBuilder` are pure `module_function` modules with
+  no Orchestrator dependency at all — the only actually-coupled bit was the
+  ~20 lines of glue (strip `chart_hint`, query `ToolCall` rows created after
+  a baseline message id, run them through the two modules, mutate `charts`
+  in). That glue is now `DeskAgent.attach_charts!`/`.recent_analyze_calls`
+  (same extraction move as `resolve_for`) — `Orchestrator::Desk#attach_charts!`
+  is a one-line delegate to it. `ask_desk` captures
+  `baseline = desk.messages.maximum(:id).to_i` before calling `desk.ask`,
+  then calls `DeskAgent.attach_charts!(reply, desk:, since_id:)` after —
+  identical mechanics to Orchestrator's own desk lane, since `ToolCall` rows
+  are persisted automatically by RubyLLM whenever `DeskAgent`'s internal tool
+  loop calls a tool, regardless of who invoked `DeskAgent`.
 
 Tested in `react_agent_flows_spec.rb`'s "ask_desk delegation" examples
 (deterministic, no VCR): routing to `DeskAgent.resolve_for`, the options
-envelope on the final answer, no-options replies for non-desk turns, and a
-Desk failure degrading to a normal `{error: :tool_failure}` observation
-rather than crashing the loop. `DeskAgent.resolve_for`'s lifecycle itself is
-covered in `desk_agent_spec.rb`, and the pre-existing
-`orchestrator_spec.rb` idle-replacement regression test confirms the
-extraction didn't change Orchestrator's behavior.
+envelope, the charts envelope (using a real desk child chat + a real
+`ToolCall` row, mirroring `orchestrator_spec.rb`'s "read-lane charts"
+technique), no-options/no-charts replies for non-desk turns, and a Desk
+failure degrading to a normal `{error: :tool_failure}` observation rather
+than crashing the loop. `DeskAgent.resolve_for`/`.attach_charts!`'s lifecycle
+is covered in `desk_agent_spec.rb`, and the pre-existing `orchestrator_spec.rb`
+idle-replacement and read-lane-charts regression tests confirm the
+extractions didn't change Orchestrator's behavior.
 
 ---
 
@@ -461,10 +474,10 @@ combined — 18 `chat.add_message(role: :assistant, ...)` call sites audited
 across `orchestrator.rb` and its concerns) is built around a `{status:,
 message:}` envelope, plus `options` (dispatch confirmations, now also
 ReactAgent's confirmation/disambiguation turns) and `charts` (desk analytics
-only, still not ported — see §11). Only two of those 18 call sites
-(`:out_of_scope`, the `MAX_DISPATCH_TURNS` cap) break the envelope and store
-a bare string instead — pre-existing Orchestrator inconsistencies, not a
-pattern ReactAgent copies.
+— now also ReactAgent's `ask_desk` turns, see §11's `DeskAgent.attach_charts!`
+extraction). Only two of those 18 call sites (`:out_of_scope`, the
+`MAX_DISPATCH_TURNS` cap) break the envelope and store a bare string instead
+— pre-existing Orchestrator inconsistencies, not a pattern ReactAgent copies.
 
 Until this change, ReactAgent replied with a **plain string** in almost every
 case — only the `ask_desk`-with-options case and the general-failure rescue
@@ -476,12 +489,12 @@ icon/color, and its confirmation/disambiguation questions got none of the
 autocomplete-suggestion UX (`content?.options`) dispatch confirmations
 already have.
 
-`ReactAgent#envelope(status, message, options: nil)` is now the single choke
-point every terminal return in `react_agent.rb` goes through:
+`ReactAgent#envelope(status, message, options: nil, charts: nil)` is now the
+single choke point every terminal return in `react_agent.rb` goes through:
 
 | ReactAgent situation | envelope | notes |
 |---|---|---|
-| successful `final_answer` | `{status: "done", message:}` (+ `options` if `ask_desk` returned some) | `finalize` |
+| successful `final_answer` | `{status: "done", message:}` (+ `options`/`charts` if `ask_desk` returned some) | `finalize` |
 | iteration cap exhausted | `{status: "failure", message: ITERATION_CAP_REPLY}` | deliberately does NOT copy Orchestrator's bare-string cap wart — treated as the same *kind* of "couldn't complete" outcome as parse failure |
 | unparseable step | `{status: "failure", message: PARSE_FAILURE_REPLY}` | matches dispatch's parse-failure shape |
 | disambiguation guard fires | `{status: "confirmation", message: <numbered menu>, options: [{label, value}, ...]}` | `options` built from `@find_matches` via the existing `match_label` helper, one per match plus "None of these" — same data, now also structured |

@@ -103,6 +103,75 @@ RSpec.describe Assistant::DeskAgent, :deepseek do
     end
   end
 
+  describe ".attach_charts!" do
+    let(:desk) { described_class.create_agent!(parent: chat) }
+
+    def record_analyze_call(desk, arguments)
+      msg = desk.messages.create!(role: :assistant)
+      msg.tool_calls.create!(
+        tool_call_id: SecureRandom.uuid,
+        name: Assistant::ChartDeriver::ANALYZE_TOOL_NAME,
+        arguments: arguments
+      )
+    end
+
+    it "attaches server-computed charts from the analyze calls made after since_id" do
+      create(:commerce_order)               # draft
+      create(:commerce_order, :completed)
+      baseline = desk.messages.maximum(:id).to_i
+
+      record_analyze_call(desk, "model" => "orders", "metric" => "count", "group_by" => "status")
+      response = {"status" => "done", "message" => "Here's the breakdown.", "chart_hint" => {"type" => "line"}}
+
+      result = described_class.attach_charts!(response, desk: desk, since_id: baseline)
+
+      expect(result).not_to have_key("chart_hint")
+      charts = result["charts"]
+      expect(charts.size).to eq(1)
+      # ChartBuilder's chart hash uses symbol keys (only stringified once the
+      # envelope is JSON-serialized) — unlike the row hashes, which are
+      # already string-keyed ("x", the metric label) from assign_cell.
+      expect(charts.first[:type]).to eq("line")
+      buckets = charts.first.fetch(:rows).to_h { |r| [r["x"], r["Count"]] }
+      expect(buckets["draft"]).to eq(1)
+      expect(buckets["completed"]).to eq(1)
+    end
+
+    it "leaves no charts key when nothing chartable ran" do
+      baseline = desk.messages.maximum(:id).to_i
+      response = {"status" => "done", "message" => "Just an answer."}
+
+      result = described_class.attach_charts!(response, desk: desk, since_id: baseline)
+
+      expect(result).not_to have_key("charts")
+    end
+
+    it "ignores analyze calls that predate since_id" do
+      record_analyze_call(desk, "model" => "orders", "metric" => "count", "group_by" => "status")
+      baseline = desk.messages.maximum(:id).to_i
+      response = {"status" => "done", "message" => "Just an answer."}
+
+      result = described_class.attach_charts!(response, desk: desk, since_id: baseline)
+
+      expect(result).not_to have_key("charts")
+    end
+
+    it "swallows a ChartBuilder failure and drops charts instead of raising" do
+      baseline = desk.messages.maximum(:id).to_i
+      record_analyze_call(desk, "model" => "orders", "metric" => "count", "group_by" => "status")
+      allow(Assistant::ChartBuilder).to receive(:call).and_raise(StandardError, "boom")
+      response = {"status" => "done", "message" => "Here's the breakdown.", "charts" => ["stale"]}
+
+      result = described_class.attach_charts!(response, desk: desk, since_id: baseline)
+
+      expect(result).not_to have_key("charts")
+    end
+
+    it "returns non-Hash input unchanged" do
+      expect(described_class.attach_charts!("not a hash", desk: desk, since_id: 0)).to eq("not a hash")
+    end
+  end
+
   describe "prompt content" do
     subject(:prompt) { described_class.instructions.call }
 
