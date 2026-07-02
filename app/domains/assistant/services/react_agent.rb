@@ -74,6 +74,8 @@ module Assistant
 
       consume_disambig_flag!
       @session_start = session_start?(message)
+
+      # WARN: topic_shift? check here, if true, it will close the current step_chat
       maybe_reset_step_chat!(message)
 
       answer = pending_confirmation? ? resolve_pending(message) : react_loop(message)
@@ -114,8 +116,9 @@ module Assistant
 
         observation = act(step)
         remember_find_matches(step, observation)
-        logger.info("react step", action: step.action, observation: observation.inspect.truncate(200))
-        prompt      = observation_prompt(observation)
+        logger.info("react_step", action: step.action, observation: observation.inspect.truncate(200))
+
+        prompt = observation_prompt(observation)
       end
 
       close_step_chat!
