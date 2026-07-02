@@ -62,6 +62,35 @@ RSpec.describe Assistant::ChatAskJob do
     end
   end
 
+  describe "client classifier payload" do
+    it "wraps a present classifier payload into the Orchestrator's client_classification" do
+      version = Assistant::CategoryCentroids.version
+      captured = nil
+      allow_any_instance_of(Assistant::Orchestrator).to receive(:call) do |orchestrator|
+        captured = orchestrator.instance_variable_get(:@client_classification)
+      end
+
+      described_class.new.perform(
+        account.id,
+        {"message" => "queue Carl", "classifier" => {"version" => version, "category" => "session_ops"}}
+      )
+
+      expect(captured).to be_a(Assistant::ClientClassification)
+      expect(captured.category).to eq(:session_ops)
+    end
+
+    it "yields a null (always-falls-back) classification when no payload is present" do
+      captured = nil
+      allow_any_instance_of(Assistant::Orchestrator).to receive(:call) do |orchestrator|
+        captured = orchestrator.instance_variable_get(:@client_classification)
+      end
+
+      described_class.new.perform(account.id, {"message" => "find John"})
+
+      expect(captured.category).to be_nil
+    end
+  end
+
   describe "resolve_chat — idle chat is replaced" do
     it "creates a new chat when the existing open chat is idle" do
       new_chat = create(:assistant_chat, account: account)

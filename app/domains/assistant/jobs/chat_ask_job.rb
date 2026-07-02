@@ -19,7 +19,7 @@ module Assistant
         message = extract_message(data)
 
         set_sentry_context(chat, message)
-        Orchestrator.new(chat: chat).call(message: message)
+        Orchestrator.new(chat: chat, client_classification: client_classification(data)).call(message: message)
       end
     end
 
@@ -41,6 +41,14 @@ module Assistant
       return data[:message] || data["message"] if data.is_a?(Hash)
 
       data.to_s
+    end
+
+    # The optional in-browser prediction rides alongside the message under
+    # "classifier". ClientClassification.from tolerates a missing/garbage payload,
+    # yielding a null prediction that always falls back to server classification.
+    def client_classification(data)
+      payload = data[:classifier] || data["classifier"] if data.is_a?(Hash)
+      Assistant::ClientClassification.from(payload)
     end
 
     def resolve_chat(account:)

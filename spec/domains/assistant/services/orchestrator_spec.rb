@@ -331,6 +331,68 @@ RSpec.describe Assistant::Orchestrator do
     end
   end
 
+  describe "#resolve_category (trusted client classification)" do
+    let(:chat) { double("chat", ai_session: nil, id: 1) } # not awaiting → fresh branch
+    let(:previous_message) { double("assistant_message") }
+
+    def orchestrator_with(client)
+      described_class.new(chat: chat, previous_message: previous_message, client_classification: client)
+    end
+
+    it "uses the trusted client category and skips server classification" do
+      client = instance_double(Assistant::ClientClassification, category: :session_ops)
+      expect(Assistant::CategoryClassifier).not_to receive(:classify)
+
+      expect(orchestrator_with(client).send(:resolve_category, "queue Carl")).to eq(:session_ops)
+    end
+
+    it "falls back to server classification when the client category is untrusted" do
+      client = instance_double(Assistant::ClientClassification, category: nil)
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:analytics)
+
+      expect(orchestrator_with(client).send(:resolve_category, "revenue this week")).to eq(:analytics)
+      expect(Assistant::CategoryClassifier).to have_received(:classify).with("revenue this week")
+    end
+
+    it "defaults to a null client classification that always falls back" do
+      allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:lookup)
+
+      orchestrator = described_class.new(chat: chat, previous_message: previous_message)
+      expect(orchestrator.send(:resolve_category, "find Bob")).to eq(:lookup)
+    end
+  end
+
+  describe "#topic_shifted? (trusted client signal)" do
+    let(:chat) { double("chat", messages: double("messages", by: double("scoped", order: double("ordered", last: [])))) }
+    let(:previous_message) { double("assistant_message") }
+
+    def orchestrator_with(client)
+      described_class.new(chat: chat, previous_message: previous_message, client_classification: client)
+    end
+
+    it "honours a trusted client topic_shift without an embedding call" do
+      client = instance_double(Assistant::ClientClassification, topic_shift: true)
+      expect(Assistant::DiscourseContinuity).not_to receive(:topic_shift?)
+
+      expect(orchestrator_with(client).send(:topic_shifted?, "report revenue")).to be(true)
+    end
+
+    it "honours a trusted client false (continuation) without an embedding call" do
+      client = instance_double(Assistant::ClientClassification, topic_shift: false)
+      expect(Assistant::DiscourseContinuity).not_to receive(:topic_shift?)
+
+      expect(orchestrator_with(client).send(:topic_shifted?, "and last week")).to be(false)
+    end
+
+    it "falls back to DiscourseContinuity when the client signal is absent" do
+      client = instance_double(Assistant::ClientClassification, topic_shift: nil)
+      allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(true)
+
+      expect(orchestrator_with(client).send(:topic_shifted?, "something new")).to be(true)
+      expect(Assistant::DiscourseContinuity).to have_received(:topic_shift?)
+    end
+  end
+
   describe "#resolve_category (topic-shift discard)" do
     let(:open_children) { double("open_children", find_each: nil) }
     let(:chat) do

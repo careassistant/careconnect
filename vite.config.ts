@@ -17,4 +17,10 @@ export default defineConfig({
       '@': path.resolve(__dirname, 'app/frontend'),
     },
   },
+  // transformers.js must NOT be pre-bundled by esbuild — doing so mangles
+  // onnxruntime-web's wasm asset URLs and pipeline() fails at backend init
+  // before any model/wasm fetch. Serve it as native ESM instead.
+  optimizeDeps: {
+    exclude: ['@huggingface/transformers'],
+  },
 })
