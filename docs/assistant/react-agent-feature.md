@@ -4,13 +4,59 @@ Status: **POC / exploratory** (July 2026). Not wired into the production
 pipeline (`ChatAskJob` → `Assistant::Orchestrator`); driven directly via
 `Assistant::ReactAgent.new(chat:).call(message:)` in dev and specs.
 
-- Implementation: `app/domains/assistant/services/react_agent.rb`
+- Implementation: `app/domains/assistant/services/react_agent.rb` (core loop
+  only — see code map below) plus its `react_agent/` and
+  `concerns/react_agent/` subdirectories.
 - Test harness: `spec/domains/assistant/react_agent_flows_spec.rb`
 - Cassettes: `spec/cassettes/features/assistant/react_*.yml`
 
 This document records both the design AND the exploratory research that
 produced it — the model comparisons, observed failure modes, and the
 rationale for each deterministic guardrail.
+
+## Code map
+
+`react_agent.rb` was refactored to hold only the driving loop (`call` /
+`react_loop` / `drive` / `act` / `think`) and the shared reply envelope —
+everything else was extracted, same `include`-a-concern pattern as
+`Assistant::Orchestrator` + `concerns/orchestrator/*` (confirmed via
+`config/application.rb`'s `Rails.autoloaders.main.collapse` — `services/
+concerns/<agent>/*.rb` → `Assistant::<Agent>::<Concern>`, and any other
+`services/<agent>/*.rb` subdirectory nests the same way for non-concern
+files). The sections below (§2-§12) describe *behavior*, which this
+refactor didn't change — this map is just where each behavior now lives:
+
+| file | behavior | doc section |
+|---|---|---|
+| `react_agent/step.rb` | `Step` struct | §2.3 |
+| `react_agent/step_schema.rb` | `StepSchema` (structured-output shape) | §2.3 |
+| `react_agent/step_agent.rb` | `StepAgent < RubyLLM::Agent` | §2.2 |
+| `react_agent/prompt.rb` | the system prompt text | §6 |
+| `concerns/react_agent/disambiguation_guard.rb` | the "which one?" guard | §5 |
+| `concerns/react_agent/confirmation.rb` | the write-confirmation gate | §4 |
+| `concerns/react_agent/desk_delegation.rb` | `ask_desk` | §11 |
+| `concerns/react_agent/step_chat.rb` | StepAgent child-chat lifecycle | §2.2, §9.1 |
+
+`Step`/`StepSchema`/`StepAgent`/`Prompt` are nested under `ReactAgent` (own
+file, not a top-level sibling like `DispatchAgent`/`DeskAgent`) since
+`StepAgent` is exclusively ReactAgent's own reasoning engine, not shared —
+nesting preserves `Assistant::ReactAgent::StepAgent` exactly as specs
+already reference it. `Prompt` living in its own file is the one deliberate
+deviation from `DispatchAgent`/`DeskAgent`'s inline `instructions do
+<<~PROMPT...end` convention — a tradeoff for keeping the 160-line prompt
+out of the loop-logic file.
+
+One Zeitwerk gotcha worth remembering if this pattern is extended further:
+autoloading is one-constant-per-file — `step.rb` and `step_schema.rb` are
+separate files (not one `step.rb` defining both `Step` and `StepSchema`)
+because Zeitwerk only auto-registers the constant matching the filename;
+referencing the other one first raised `NameError` in practice before the
+split. Also note the concern files use fully-nested `module Assistant;
+class ReactAgent; module Confirmation` declarations rather than
+Orchestrator's compact `module Orchestrator::Actor` style — verified with a
+live repro that compact form silently breaks bare constant references to
+anything defined directly on the parent class (a real, currently-dormant
+bug in `Orchestrator::Actor`'s own `rescue AbortError`, not touched here).
 
 ---
 
