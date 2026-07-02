@@ -1,0 +1,392 @@
+# ReactAgent — ReAct-Style Assistant Loop (Exploratory Feature)
+
+Status: **POC / exploratory** (July 2026). Not wired into the production
+pipeline (`ChatAskJob` → `Assistant::Orchestrator`); driven directly via
+`Assistant::ReactAgent.new(chat:).call(message:)` in dev and specs.
+
+- Implementation: `app/domains/assistant/services/react_agent.rb`
+- Test harness: `spec/domains/assistant/react_agent_flows_spec.rb`
+- Cassettes: `spec/cassettes/features/assistant/react_*.yml`
+
+This document records both the design AND the exploratory research that
+produced it — the model comparisons, observed failure modes, and the
+rationale for each deterministic guardrail.
+
+---
+
+## 1. Why a ReAct agent
+
+The v3 pipeline (see `architecture_v3.md`) splits a turn across four LLM
+roles: classifier → DispatchAgent (requirements + confirmation protocol) →
+ActorAgent (execution) → narration. ReactAgent is an experiment in
+collapsing that into a single reasoning loop:
+
+```
+loop do
+  step = think          # LLM emits Thought + (Action | Final Answer)
+  break step.answer if step.final?
+  observation = act(step)   # WE run the named tool
+  # observation becomes the next user message
+end
+```
+
+Key inversion vs. the other agents: `OrchestratorAgent` / `ActorAgent` /
+`DispatchAgent` hand tools to RubyLLM and let the gem drive the tool-call
+loop. ReactAgent gives the LLM **no tools at all** — the LLM only *names*
+an action via structured output; the Ruby loop executes it and feeds the
+result back. That is what makes the deterministic interceptors (§4, §5)
+possible: every proposed write passes through our code before anything
+runs.
+
+---
+
+## 2. Architecture
+
+### 2.1 The loop (`ReactAgent < ApplicationBase`)
+
+- `option :chat` — the parent (staff-facing) `Assistant::Chat`.
+- `call(message:)` appends the user message to the parent chat, runs the
+  pipeline, appends the final answer as the parent's assistant message.
+- `drive(prompt)` — the actual loop, capped at `MAX_ITERATIONS = 8`.
+  Exit paths, in order of check per iteration:
+  1. unparseable step → `PARSE_FAILURE_REPLY`
+  2. `final_answer` → the answer text
+  3. disambiguation guard fires → deterministic "which one?" menu (§5)
+  4. confirm gate fires → deterministic confirmation question (§4)
+  5. otherwise: execute tool, feed `Observation: {json}` back
+  6. cap exhausted → `ITERATION_CAP_REPLY`
+
+### 2.2 StepAgent — the persisted reasoning trail
+
+`ReactAgent::StepAgent < RubyLLM::Agent` (`include BaseAgent`,
+`chat_model Chat`, `temperature 0.2`, `schema StepSchema`). It is created
+as a **child chat of the parent** via
+`StepAgent.create_agent!(parent: chat)` — same pattern as
+`DispatchAgent` in the orchestrator's `Dispatch` concern.
+
+Consequences:
+
+- Every `Request:` prompt, every structured Thought/Action step, and
+  every `Observation:` is a persisted `Assistant::Message` row on the
+  child chat. **The conversation history IS the ReAct scratchpad** — an
+  earlier iteration of this class threaded an in-memory scratchpad
+  through the prompt; that was deleted when StepAgent landed.
+- `pending_step_chat` reuses the open child across turns, which gives
+  the loop conversational memory for free ("find Bob" … "update **his**
+  phone" resolves without a second lookup).
+- Chat compaction (`Chat::COMPACT_THRESHOLD = 100`) bounds the history
+  the LLM replays.
+
+### 2.3 Structured output (`StepSchema`)
+
+One `RubyLLM::Schema` with four **required** string fields — Mistral's
+json_schema mode rejects optional properties, so "" is the sentinel for
+not-applicable:
+
+| field | meaning |
+|---|---|
+| `thought` | free-text reasoning |
+| `action` | enum: all `ToolRegistry::TOOL_CLASSES` keys + `final_answer` |
+| `action_input` | tool args as a JSON-object **string** (decoded by `parse_action_input`) |
+| `answer` | staff-facing reply; only meaningful when `action == final_answer` |
+
+The `action` enum is derived from the registry, so adding a tool to
+`ToolRegistry::TOOL_CLASSES` automatically exposes it here (`TOOLBOX`
+aliases that constant since the "all tools" expansion; the POC started
+with only the customer CRUD trio).
+
+### 2.4 Tool execution (`act`)
+
+`tool_class.new.call(step.action_input)` — going through
+`Tools::Base#call` keeps the cashier guard (`{error: :no_cashier}`) and
+arg sanitization; `RubyLLM::Tool#call` (1.14.1) normalizes/validates the
+keyword args. Unknown actions and raised errors become error
+observations (`{error: :unknown_action | :tool_failure}`) rather than
+exceptions, so the LLM can react to them.
+
+---
+
+## 3. Session state on the parent chat
+
+ReactAgent stores its cross-turn state in the parent's `ai_session`
+JSONB, coexisting with `SessionStore` semantics:
+
+| key | meaning | lifetime |
+|---|---|---|
+| `awaiting: "react_confirm"` | a write step is paused for confirmation; `react.step` holds the serialized step | one turn — the next message resolves it |
+| `react_disambig: true` | the guard just emitted a disambiguation menu | one turn — consumed (deleted) at the start of the next `call` |
+
+`SessionStore.pending?` sees `awaiting`, so the surrounding
+infrastructure's notion of "pending action" holds.
+
+---
+
+## 4. Confirm gate (deterministic write confirmation)
+
+**Rule:** before acting on a tool where `write? && !trusted?`, the loop
+pauses. This mirrors the `ToolRegistry` taxonomy — trusted writes
+(`create_customer`, `queue_customer`, `start_queued_session`,
+`add_item_to_order`, `transfer_customer`) are "auto"; untrusted writes
+(`update_customer`, `finish_session`, `cancel_queued_customer`,
+`mark_provider_*`) require staff confirmation.
+
+Flow:
+
+1. `request_confirmation(step)` persists the proposed step to
+   `ai_session` and returns a confirmation question **composed in Ruby**
+   from the step's args ("Please confirm — update customer
+   (customer_code: CABC1, phone: …). Proceed? (yes/no)"). The LLM writes
+   none of it.
+2. The next turn goes through `resolve_pending`, which clears the session
+   first (one-turn-sticky, same as the orchestrator) and branches on
+   `ConfirmGate` — regex + embedding centroids, **never** the LLM:
+   - `negative?` → `NEGATIVE_REPLY`, nothing runs.
+   - `affirmative?` → `resume_approved`: re-hydrate the step, execute it,
+     feed the observation back into `drive` so the LLM narrates (or
+     continues a multi-step request).
+   - neither → the staff moved on; the pending step is dropped and the
+     message runs as a fresh request.
+
+Known limitation (shared with the dispatch lane): "yes but make it X
+instead" resolves as a bare affirmative only if ConfirmGate matches it;
+amendments to the pending step are not parsed.
+
+The prompt explicitly forbids the LLM from asking for confirmation
+itself, and tells it that a `Request:` arriving after a proposal with no
+`Observation` means the action was cancelled.
+
+## 5. Disambiguation guard (deterministic fuzzy-match interception)
+
+**Why it exists:** prompt rules alone were not enough for small models
+(§7.3). `find_customer` is a fuzzy search — a match may be a different
+person sharing a first name — and `create_customer` does not de-dupe by
+name.
+
+Mechanics (`remember_find_matches` / `needs_disambiguation?` /
+`forced_disambiguation` / `consume_disambig_flag!`):
+
+- During the loop, the matches from the latest `find_customer`
+  observation are snapshotted.
+- A proposed step in `GUARDED_CUSTOMER_WRITES`
+  (`create_customer, queue_customer, start_queued_session`) is
+  intercepted when matches exist:
+  - `create_customer`: blocked on **any** match (duplicate risk);
+  - `queue_customer` / `start_queued_session`: blocked on **multiple**
+    matches, or even a **single** match when the request looks like a
+    session start (`SESSION_START_REQUEST = /\b(walk[ -]?in|start)\b/i`)
+    — mirroring DispatchAgent's "ask even for one match" session rule.
+- The menu is built in Ruby from actual match data (name — code — phone
+  or email, "(walk-in)" tag per patronage, capped at
+  `DISAMBIG_MATCH_LIMIT = 5`, plus "None of these — add as a new
+  walk-in").
+- A one-turn `react_disambig` flag lets the staff's pick through on the
+  next turn without re-interception; the turn after that, the guard is
+  armed again.
+
+Trade-off accepted: queue-only requests with a single match proceed
+without asking (matches DispatchAgent's queue-only rule); the
+session-start regex is a POC heuristic that could later be replaced by
+the classifier.
+
+---
+
+## 6. Prompt design
+
+`ReactAgent.system_prompt` (class method, interpolated into StepAgent's
+`instructions` block; persisted on child creation, applied as runtime
+instructions on `find`). Sections:
+
+1. **Output contract** — one step per turn, the four schema fields.
+2. **Tools** — generated by `tool_descriptions` from each tool class's
+   `description` + `parameters` DSL, so the prompt cannot drift from the
+   tool definitions.
+3. **Code identification** — ported **verbatim** from DispatchAgent
+   (`dispatch_agent.rb` "## Code identification"): `#`-prefix stripping,
+   entity-by-prefix table (C/P/O/I/Q/SVC-/PRD-/SKU-), ORD- receipt-number
+   vs O-code warning, "a code is authoritative — skip the name lookup".
+   ⚠️ If DispatchAgent's section changes, update this copy too.
+4. **Asking the staff** — ReactAgent has no options/buttons schema;
+   questions go out as a `final_answer` with a numbered list.
+5. **Session start rules 1–7** — adapted from DispatchAgent: grammar
+   rule ("customer first, PROVIDER follows 'with', service after 'for'"),
+   the customer-lookup branch with the HARD create rule (create only on
+   `no_matches`, name exactly as written — never invent surnames or
+   contact info), providers are never created, exact service codes,
+   already-queued check, busy-provider menu, and the
+   queue→start chain ("queue_customer does NOT accept service_codes").
+6. **Other flows** — queue-only, cancel (list_queue for the
+   session_code first), transfer, finish-by-Q-code (skip both lookups),
+   add-item O-code rules, attendance reason enum.
+7. **Presenting customers** — patronage-aware match display.
+8. **Rules** — one action per step; never self-confirm; dangling
+   proposal = cancelled; resolve codes before writing; error-observation
+   handling (adjust once or finish); `no_cashier` → tell staff to check
+   in at the register; reports are read-only; ≤3-sentence outcomes-first
+   final answers; deletion/payments/refunds/exports are out of scope.
+
+Deliberately NOT ported from DispatchAgent: the pending/confirmation/
+auto/done status protocol and the options JSON (the gate and guard do
+this deterministically), markdown menu formatting, ActorAgent prompt
+building.
+
+---
+
+## 7. Model research: mistral-large vs mistral-small
+
+All findings from live dev-tenant runs (`bin/rails runner`, throwaway
+records cleaned up afterwards), plus the recorded spec cassettes.
+
+### 7.1 Baseline (customer CRUD only, pre-hardening)
+
+mistral-small passed: phone lookup, gated update yes/no, out-of-scope
+refusal, duplicate-phone create refusal, compound create. Verdict at
+that stage: fine for single-entity lanes.
+
+### 7.2 Full tool surface, walk-in flow — where raw small failed
+
+"walk-in John with **Bob** for haircut" (Bob Santos is a provider):
+
+- **small**: searched *customers* for both names, **created Bob as a
+  customer**, hallucinated surnames ("John Doe", "Bob Smith") into
+  ungated trusted writes, queued both, hit the iteration cap.
+  Reproduced twice (before and after seed replant — the second run
+  had no environmental excuse).
+- **large**: resolved Bob → provider `PL283` via `find_provider`
+  immediately, created "John" verbatim.
+
+Confound found and eliminated along the way: a stale dev-seed queue
+entry made `queue_customer` with a provider code fail with
+`Invalid range … overlaps previous range` for BOTH models (the error
+escaped the tool's `rescue ActiveRecord::RecordInvalid` — different
+exception class; still an open observation, §9). `db:seed:replant`
+cleared it.
+
+### 7.3 Fix 1 — prompt hardening
+
+Adding the grammar rule ("the person after 'with' is the PROVIDER —
+never search customers for that name, NEVER create them as a customer")
+plus the DispatchAgent code-identification/session/flow sections fixed
+small's role confusion and name hallucination: 2/2 clean passes on the
+previously failing phrasing, correct `no_cashier` endings.
+
+What prompt hardening did NOT fix: the disambiguation stop. With a
+single fuzzy match ("walk-in Elton …", Elton Durgan existing), small
+silently reused the match; large stopped and asked. Pattern: small
+follows mechanical rules but blows through rules that require
+interrupting its own momentum.
+
+### 7.4 Fix 2 — the deterministic guard
+
+The disambiguation guard (§5) moved that stop out of the model. After
+it landed, small passed the full matrix: guard menu on turn 1 (zero
+writes), pick "1" continues with the existing customer, no-match names
+created verbatim.
+
+### 7.5 Decision
+
+`MODEL = "mistral-small-latest"` is now the default (switched July 2026
+after the harness passed 3/3 on first-take small recordings; the full
+harness was then re-recorded on small — 12/12 first take, cleaner than
+the original large recording, which needed identity-check detour
+adaptations).
+
+Residual risk, explicitly untested: phrasing variance (Taglish, typos,
+unusual word order). Cassettes freeze one conversation; they prove the
+flows CAN work on small and catch code/prompt regressions, not live
+variance. A periodic `RERECORD_CASSETTES=1` run — or a live eval batch
+over varied phrasings — is the check before relying on it harder.
+
+Recording-time behavioral notes (kept for future re-records):
+
+- mistral-large asks its own identity-check question on bare-name
+  writes ("Is this the correct John Smith to update?"). The update
+  specs use the authoritative `#C-code` form to skip it.
+- The queue-only spec tolerates an optional verify-then-confirm shape
+  (`call_agent("yes, that's him") unless already queued`).
+
+---
+
+## 8. Test harness
+
+`spec/domains/assistant/react_agent_flows_spec.rb` — 12 examples,
+mirroring `orchestrator_flows_spec.rb` conventions: `:mistral` tag,
+per-example cassettes matched on `%i[method uri]` (bodies vary between
+runs), and `and_wrap_original` hashid/code remap stubs so codes the LLM
+echoes from record time resolve to THIS run's records on replay.
+
+**Six VCR flows** (recorded once, live; replay deterministic):
+
+| cassette | flow |
+|---|---|
+| `react_walk_in_auto_create` | no-match walk-in → create (anchored verbatim-name assert) → queue → start; customer/event/order counts |
+| `react_walk_in_disambiguation` | existing John → turn 1 asks with zero writes → pick "1" starts for the existing record |
+| `react_update_confirm_yes` | `#C-code` update → gate pause (`SessionStore.pending?`) → "yes" → phone changed |
+| `react_update_confirm_no` | gate pause → "no" (no LLM call) → `NEGATIVE_REPLY`, no mutation |
+| `react_lookup_phone` | read lane answers with the real phone |
+| `react_queue_only` | trusted write queues without a gate pause |
+
+**Six deterministic examples** (no VCR; only `Assistant::Chat#ask` is
+stubbed — the tools execute for real): bare "no" against a staged
+pending step; guard intercepting `create_customer` (asserts menu text,
+phone display, `react_disambig` flag, zero creates); the flag letting
+the next turn through; parse failure; iteration cap.
+
+Re-record: `RERECORD_CASSETTES=1 bundle exec rspec
+spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
+`vcr: { tag: :rerecord }`).
+
+---
+
+## 9. Known gaps / open questions
+
+1. **StepAgent child chats are never closed by ReactAgent.** The only
+   closure is transitive: the parent's
+   `after_commit :close_children_chats, if: [:status_closed?]`
+   (`chat.rb:32`), whose main real-world trigger is `ChatAskJob`'s
+   12-hour idle rotation. `status_error!` does NOT cascade. Contrast:
+   the orchestrator closes DispatchAgent children on done, out-of-scope,
+   topic shift, iteration cap, and cancel. Consequences: unbounded
+   history growth (mitigated by compaction at 100 messages, but the
+   trail never resets) and stale context after cancels/topic changes.
+   Natural close points if pursued: `resolve_pending`'s "no" branch,
+   out-of-scope finals, iteration cap, and/or a `MAX_DISPATCH_TURNS`-style
+   rotation.
+2. **No repeated-failure breaker.** Both models, pre-replant, retried an
+   identical failing `queue_customer` until the cap and surfaced the raw
+   `ITERATION_CAP_REPLY`. A cheap deterministic guard — same
+   action+input failed twice → force a finish that narrates the error —
+   would convert that into a clean answer.
+3. **`queue_customer` error contract**: the calendar overlap validation
+   (`Invalid range … overlaps previous range`) escapes the tool's
+   `rescue ActiveRecord::RecordInvalid` and reaches the LLM as a generic
+   `tool_failure`. Worth normalizing into a structured error key.
+4. **`SESSION_START_REQUEST` is a regex heuristic.** Could reuse the
+   category classifier instead.
+5. **Not integrated with the Orchestrator.** No classifier, no
+   fast-path, no topic-shift/discourse machinery, no reset handling
+   (`ConfirmGate.reset?` is only honored by the orchestrator). If
+   ReactAgent graduates, it either replaces the dispatch lane behind the
+   classifier or becomes an alternative pipeline — undecided.
+6. **Confirmation amendments** ("yes but …") are not parsed — same
+   limitation as the dispatch lane.
+7. **Duplicated prompt text**: the code-identification section is a
+   copy of DispatchAgent's. If both agents live on, extract a shared
+   constant (like `MarkdownAlerts::INSTRUCTIONS`).
+
+---
+
+## 10. Comparison with the v3 dispatch pipeline
+
+| aspect | v3 (Dispatch/Actor) | ReactAgent |
+|---|---|---|
+| LLM roles per turn | classifier + dispatch + actor (+ desk) | one StepAgent (+ nothing) |
+| tool loop driver | RubyLLM gem, inside the agent | Ruby `drive` loop, outside the LLM |
+| write confirmation | LLM emits status "confirmation"; ConfirmGate validates the reply | gate intercepts in code; LLM never asks |
+| disambiguation | prompt rule + LLM-composed options JSON | deterministic guard + Ruby-composed menu |
+| tool whitelist | per-category + gate-filtered for Actor | full registry; safety via gate/guard instead |
+| child chat lifecycle | closed on done/shift/cap/cancel | never closed (gap §9.1) |
+| model | mistral-large (dispatch) + mistral-small (actor/classifier) | mistral-small only |
+
+The through-line of the whole exploration: **every failure that
+mattered was fixed by moving a decision from the model into code** —
+which is also what made the cheapest model viable.
