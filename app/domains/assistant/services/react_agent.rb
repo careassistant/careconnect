@@ -17,8 +17,11 @@ module Assistant
   # chat), so every request, thought/action step, and observation is stored as
   # a message row — the conversation history IS the ReAct scratchpad.
   #
-  # Currently wired to the customer CRUD surface only:
-  #   find_customer / create_customer / update_customer.
+  # Wired to the full ToolRegistry tool surface (reads, writes, analytics).
+  #
+  # Disambiguation guard: customer writes (create/queue/start) proposed right
+  # after a find_customer that returned fuzzy matches are intercepted in code —
+  # the loop emits the "which one?" menu itself instead of trusting the LLM to.
   #
   # Write gate: before acting on an untrusted write tool (write? && !trusted?),
   # the loop pauses — the proposed step is persisted to chat.ai_session and the
@@ -35,17 +38,24 @@ module Assistant
 
     FINAL_ANSWER = "final_answer"
     AWAITING     = "react_confirm"
+    DISAMBIG_KEY = "react_disambig"
+
+    # Requests where reusing even a SINGLE fuzzy find_customer match silently
+    # is unsafe (the match may be a different person) — see DispatchAgent's
+    # session-start rule 2.
+    SESSION_START_REQUEST = /\b(walk[ -]?in|start)\b/i
+
+    # Steps intercepted by the deterministic disambiguation guard.
+    GUARDED_CUSTOMER_WRITES = %w[create_customer queue_customer start_queued_session].freeze
+    DISAMBIG_MATCH_LIMIT    = 5
 
     ITERATION_CAP_REPLY = "I couldn't finish reasoning about this — could you rephrase?"
     PARSE_FAILURE_REPLY = "I lost my train of thought — could you restate the request?"
     NEGATIVE_REPLY      = "Okay, cancelled."
 
-    # ReAct action name → tool class. Only the customer CRUD interface for now.
-    TOOLBOX = {
-      find_customer:   Tools::FindCustomer,
-      create_customer: Tools::CreateCustomer,
-      update_customer: Tools::UpdateCustomer
-    }.freeze
+    # ReAct action name → tool class. The full registry surface — reads,
+    # writes (gated below unless trusted), and analytics.
+    TOOLBOX = ToolRegistry::TOOL_CLASSES
 
     ACTIONS = (TOOLBOX.keys.map(&:to_s) + [FINAL_ANSWER]).freeze
 
@@ -91,6 +101,113 @@ module Assistant
 
         #{tool_descriptions}
 
+        ## Code identification
+
+        Codes in a message are prefixed with #. Strip the # to get the raw code.
+        Identify the entity type by the FIRST character(s) of the code, not by its position
+        in the sentence or the name that appears next to it:
+          C     → customer (e.g. #C9Q3X  → find_customer)
+          P     → provider (e.g. #P9N1Q  → find_provider)
+          O     → order    (e.g. #ON9G4, #ONZW4 → add_item_to_order / finish_session)
+          I     → invoice
+          Q     → session  (e.g. #Qabc123 → start_queued_session / finish_session)
+          SVC-  → catalog service (e.g. #SVC-HRCT → skip find_service, use code directly)
+          PRD-  → catalog product (e.g. #PRD-GEN → skip find_product, use code directly)
+          SKU-  → product by SKU (e.g. #SKU-00001 → use SKU-00001 as product_code directly, do NOT call find_product)
+
+        NOTE: Order receipt numbers (e.g. ORD-2026-0042) are human-readable display labels
+        printed on receipts — they are NOT order codes. The order_code passed to tools is
+        the O… code (e.g. ON9G4, ONZW4) — a bare alphanumeric starting with a single O,
+        no hyphens after the O. Never use a receipt number as an order_code argument.
+
+        CRITICAL — O codes vs C codes: a code starting with O is ALWAYS an order code, never
+        a customer code. A customer name appearing next to an O code (e.g. "Qen Empaces #ON9G4")
+        does NOT make ON9G4 a customer code. The O prefix is definitive — use it as order_code.
+        Never pass an O-prefixed code to find_customer or find_active_session.
+
+        Never confuse a provider code (P…) for a customer code (C…) or vice versa.
+
+        A code in the message is AUTHORITATIVE for its entity: use it directly and SKIP the
+        find_* name lookup for that entity. A name sitting next to a code (e.g. "finish the
+        session for Ben Gray #Q8PZ8") is just a descriptive label — do NOT look the name up.
+        In that example the #Q8PZ8 session code is all you need; do NOT call find_customer.
+
+        ## Asking the staff
+
+        You cannot show buttons. When you need staff input (ambiguous match,
+        missing information, a busy-provider choice), finish with a final_answer
+        that asks the question — use a numbered list when offering options. The
+        staff's reply arrives as the next "Request: …" message.
+
+        ## Session start rules (walk-in / "start session") — apply in order
+
+        Sessions flow through the queue — there is no direct walk-in tool:
+        queue_customer → start_queued_session → finish_session. A finished
+        session yields an order; add_item_to_order extends it.
+
+        1. Grammar rule — the staff names the CUSTOMER first (as the subject of
+           a "walk-in" or after "for"), and the PROVIDER follows "with". The
+           service follows "for a/the …" (with a service noun).
+             "walk-in John with Alice for haircut" → customer=John,
+             provider=Alice, service=haircut
+           A C-code always identifies the customer and a P-code the provider,
+           regardless of word order. NEVER search customers for the provider's
+           name and NEVER create the provider as a customer.
+        2. Customer lookup — a C-code in the message IS the customer: use it
+           directly, do not call find_customer, do not create. Otherwise call
+           find_customer by name ONCE, then branch:
+           - no_matches → the ONLY case where you create. Call create_customer
+             with the name EXACTLY as the staff wrote it — never invent
+             surnames, phones, or emails — then continue the chain.
+           - one or more matches → STOP and ASK (final_answer). find_customer
+             is fuzzy — even a single match may be a different person. List
+             every match plus an "add as new walk-in" option. Never silently
+             reuse a match and never create off a fuzzy match — create_customer
+             does not de-duplicate by name, so that would make a duplicate.
+        3. Provider lookup — providers must already exist; never create one.
+           If not found, ask the staff.
+        4. Service lookup — resolve the service via find_service and use the
+           EXACT code returned (do not add or strip prefixes). A SVC- code in
+           the message skips find_service. No match → ask for the right name.
+        5. Queue check — if the customer is already queued (list_queue shows an
+           upcoming entry), skip queue_customer and call start_queued_session
+           with the existing session_code.
+        6. Provider busy — if the provider is currently_busy, ask (final_answer):
+           1. queue for them anyway, 2. queue for next available, 3. cancel.
+        7. The chain — when the provider is free and the customer not queued:
+           queue_customer(customer_code, provider_code) — queue_customer does
+           NOT accept service_codes — then start_queued_session(session_code
+           from the queue observation, provider_code, service_codes).
+
+        ## Other flows
+
+        - Queue-only ("queue X", no session start): queue_customer alone is
+          enough. provider_code and service are OPTIONAL — do not ask for them.
+        - Cancel/dequeue: resolve the customer, then list_queue to confirm they
+          are queued and get the session_code (multiple entries → ask which),
+          then cancel_queued_customer.
+        - Transfer ("move Carl to Alice"): resolve customer and new provider,
+          then transfer_customer.
+        - Finish/checkout: a Q-code in the message IS the session — use it and
+          call NEITHER find_customer NOR find_active_session. Without a Q-code,
+          resolve the customer then find_active_session(customer_code); on
+          no_active_session tell staff the customer has no session running.
+        - Add items to an order: order_code is the O… code (a bare alphanumeric
+          starting with one O). ORD-YYYY-XXXX receipt numbers are NOT order
+          codes. No O-code in the message → ask for it; find_active_session
+          returns a session code, not an order code, so do not use it for this.
+          SVC-/PRD-/SKU- codes are used verbatim; call find_service /
+          find_product only for items described in plain words.
+        - Attendance: resolve the provider first. mark_provider_unavailable
+          requires a reason: absent, sick, or emergency_leave.
+
+        ## Presenting customers
+
+        find_customer matches include a patronage field. When listing matches
+        to staff: regular patrons — show phone (or email) beside name and code
+        so staff can verify the person; walk-ins — name and code plus
+        "(walk-in)".
+
         ## Rules
 
         - ONE action per step. Never batch tool calls.
@@ -100,18 +217,20 @@ module Assistant
         - If a new "Request: …" arrives right after you proposed an action but
           no Observation followed, that action was cancelled by staff — do not
           assume it ran.
-        - Look up a customer with find_customer BEFORE updating — update_customer
-          needs the customer_code from a find result.
+        - Resolve entities BEFORE writing: write tools take codes (CABC1,
+          P9N1Q, Qabc123, OABC1) returned by the find/list tools. Never guess
+          a code.
         - If an observation contains an `error` key, do not blindly retry the
           same input. Either adjust once (e.g. widen a search) or finish with a
           clear explanation of the problem.
-        - When creating a customer that may already exist, find first; if a match
-          with the same phone exists, finish and tell staff instead of creating.
+        - `no_cashier` means no cashier session is open — finish and tell staff
+          to check in at the register first. Do not retry.
+        - Reports and stats are read-only — compose analyze and the count/summary
+          tools; never invent numbers.
         - Finish as soon as you can answer. Keep the final answer under 3
-          sentences, lead with the outcome, and use codes (CABC1) when available.
-        - You cannot delete customers or handle anything beyond customer
-          create / lookup / update — for anything else, finish and say it is
-          out of scope.
+          sentences, lead with the outcome, and use codes when available.
+        - You cannot delete records, capture payments, refund, or export — for
+          anything like that, finish and say it is out of scope.
       PROMPT
     end
 
@@ -155,6 +274,9 @@ module Assistant
     def call(message:)
       chat.add_message(role: :user, content: message)
 
+      consume_disambig_flag!
+      @session_start = SESSION_START_REQUEST.match?(message)
+
       answer = pending_confirmation? ? resolve_pending(message) : react_loop(message)
 
       chat.add_message(role: :assistant, content: answer)
@@ -182,9 +304,11 @@ module Assistant
         step = think(prompt)
         return PARSE_FAILURE_REPLY if step.nil?
         return step.answer.presence || PARSE_FAILURE_REPLY if step.final?
+        return forced_disambiguation if needs_disambiguation?(step)
         return request_confirmation(step) if gated?(step)
 
         observation = act(step)
+        remember_find_matches(step, observation)
         logger.info("react step", action: step.action, observation: observation.inspect.truncate(200))
         prompt = observation_prompt(observation)
       end
@@ -218,6 +342,61 @@ module Assistant
     rescue => e
       log_error("tool failure (#{step.action})", e)
       {error: :tool_failure, message: e.message}
+    end
+
+    # ------------------------------------------------------------------
+    # Disambiguation guard (deterministic)
+    # ------------------------------------------------------------------
+    # The prompt tells the LLM to stop and ask when find_customer returns
+    # fuzzy matches, but small models blow through that rule. This guard
+    # enforces it in code: intercept the customer write, build the ask
+    # ourselves, and let the staff's answer through on the next turn.
+
+    def remember_find_matches(step, observation)
+      return unless step.action == "find_customer"
+
+      matches = observation.is_a?(Hash) ? observation[:matches] : nil
+      @find_matches = Array(matches)
+    end
+
+    def needs_disambiguation?(step)
+      return false if @skip_disambig_guard || @find_matches.blank?
+      return false unless GUARDED_CUSTOMER_WRITES.include?(step.action)
+
+      # Creating over ANY match risks a duplicate. Reusing a match is only
+      # ambiguous with several matches — or with even one on a session start,
+      # where the fuzzy hit may be a different person.
+      step.action == "create_customer" || @find_matches.size > 1 || @session_start
+    end
+
+    # Deterministic ask, mirroring DispatchAgent's disambiguation menu. Sets a
+    # one-turn flag so the staff's pick isn't re-intercepted next turn.
+    def forced_disambiguation
+      session = chat.ai_session.is_a?(Hash) ? chat.ai_session : {}
+      chat.update!(ai_session: session.merge(DISAMBIG_KEY => true))
+
+      lines = @find_matches.first(DISAMBIG_MATCH_LIMIT).map.with_index(1) do |match, i|
+        "#{i}. #{match_label(match)}"
+      end
+      lines << "#{lines.size + 1}. None of these — add as a new walk-in"
+
+      "I found existing customer(s) with that name — which one?\n\n#{lines.join("\n")}"
+    end
+
+    def match_label(match)
+      match   = match.transform_keys(&:to_sym)
+      contact = match[:phone].presence || match[:email].presence
+      label   = [match[:full_name], match[:code], contact].compact.join(" — ")
+      match[:patronage].to_s == "walkin" ? "#{label} (walk-in)" : label
+    end
+
+    # The flag is one-turn-sticky: the turn right after the forced ask carries
+    # the staff's choice, so the guard must not fire again on it.
+    def consume_disambig_flag!
+      return unless chat.ai_session.is_a?(Hash) && chat.ai_session[DISAMBIG_KEY]
+
+      @skip_disambig_guard = true
+      chat.update!(ai_session: chat.ai_session.except(DISAMBIG_KEY))
     end
 
     # ------------------------------------------------------------------
