@@ -465,6 +465,19 @@ is covered in `desk_agent_spec.rb`, and the pre-existing `orchestrator_spec.rb`
 idle-replacement and read-lane-charts regression tests confirm the
 extractions didn't change Orchestrator's behavior.
 
+`react_agent_flows_spec.rb`'s "Analytics via ask_desk end-to-end" describe
+block (live VCR, recorded against real `mistral-small`/`mistral-large`)
+mirrors `desk_agent_spec.rb`'s own analytics examples (ranged revenue,
+top-services ranking) but drives them through `ReactAgent`, proving the real
+small `StepAgent` model chooses `ask_desk` on its own for these requests
+rather than composing the count/summary tools itself, and that a chart
+survives the full round trip into the final envelope. One recording caveat
+worth keeping in mind for future cassettes in this describe block: the
+report examples need `Current.cashier` set up (same as the file's other
+cashier-dependent examples) — without it, Desk's own "Report concerns" flag
+a missing cashier session, which changes the answer's wording enough to
+break substring assertions like `/queue/i`.
+
 ---
 
 ## 12. Reply envelope parity with Orchestrator

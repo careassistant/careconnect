@@ -430,6 +430,87 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
     end
   end
 
+  # ---------------------------------------------------------------------------
+  # Live ask_desk analytics flows (VCR) — mirrors desk_agent_spec.rb's own
+  # analytics coverage, but proves the full path through ReactAgent: the real
+  # mistral-small StepAgent must choose ask_desk (not compose the count/summary
+  # tools itself), and DeskAgent's real analyze-tool loop must produce a
+  # message ReactAgent then narrates. Cassettes not yet recorded — see
+  # `RERECORD_CASSETTES=1 bundle exec rspec spec/domains/assistant/react_agent_flows_spec.rb`
+  # (or tag a single example `vcr: { tag: :rerecord }`) per the project convention.
+  # ---------------------------------------------------------------------------
+
+  describe "Analytics via ask_desk end-to-end" do
+    it "answers a ranged revenue question by delegating to ask_desk",
+      vcr: {
+        cassette_name: "features/assistant/react_ask_desk_analytics_revenue",
+        match_requests_on: %i[method uri]
+      } do
+      create(:commerce_order, :completed).update_columns(total_cents: 250_00)
+
+      reply   = call_agent("what's our revenue this week?")
+      payload = JSON.parse(reply)
+
+      expect(payload["status"]).to eq("done")
+      expect(payload["message"]).to match(/revenue/i)
+    end
+
+    it "ranks top services by revenue by delegating to ask_desk",
+      vcr: {
+        cassette_name: "features/assistant/react_ask_desk_analytics_top_services",
+        match_requests_on: %i[method uri]
+      } do
+      service = create(:catalog_service, name: "Haircut")
+      order   = create(:commerce_order)
+      order.line_items.create!(
+        kind: :service,
+        description: "Haircut",
+        catalog_item: service,
+        amount_type: :fixed,
+        unit_price: Money.new(200_00),
+        unit_qty: 1
+      )
+      order.update_columns(status: "completed")
+
+      reply   = call_agent("top services by revenue this month")
+      payload = JSON.parse(reply)
+
+      expect(payload["status"]).to eq("done")
+      expect(payload["message"]).to match(/haircut/i)
+    end
+
+    it "composes a full report via ask_desk",
+      vcr: {
+        cassette_name: "features/assistant/react_ask_desk_full_report",
+        match_requests_on: %i[method uri]
+      } do
+      create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c }
+
+      reply   = call_agent("how's today going?")
+      payload = JSON.parse(reply)
+
+      expect(payload["status"]).to eq("done")
+      expect(payload["message"]).to match(/queue/i)
+      expect(payload["message"]).to match(/revenue/i)
+    end
+
+    it "renders a chart when the analytics request implies a breakdown",
+      vcr: {
+        cassette_name: "features/assistant/react_ask_desk_analytics_chart",
+        match_requests_on: %i[method uri]
+      } do
+      create(:commerce_order)               # draft
+      create(:commerce_order, :completed)
+
+      reply   = call_agent("show me orders by status")
+      payload = JSON.parse(reply)
+
+      expect(payload["status"]).to eq("done")
+      expect(payload["charts"]).to be_present
+      expect(payload["charts"].first["rows"]).to be_present
+    end
+  end
+
   describe "Parse failure" do
     it "replies PARSE_FAILURE_REPLY when the step response is garbage" do
       garbage = instance_double("RubyLLM::Message", content: "not json {{{")
