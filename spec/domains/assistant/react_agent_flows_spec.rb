@@ -511,6 +511,53 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
     end
   end
 
+  describe "Interrupt (abort mid-turn)" do
+    let!(:carl) { create(:customer_record, name: "Carl Queue") }
+
+    def step_response(action, input)
+      instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "next", "action" => action, "action_input" => input.to_json, "answer" => ""}
+      )
+    end
+
+    it "rolls back the tool's write and ends the turn silently when force_abort? is true" do
+      # Rails.cache is :null_store in test (config/environments/test.rb) —
+      # force_abort!/force_abort? can't round-trip through it, so this
+      # stubs the outcome directly. The cache mechanics themselves are
+      # covered in isolation in interrupt_spec.rb with a real memory store.
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(carl)
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        step_response("queue_customer", {customer_code: carl.code})
+      )
+      allow_any_instance_of(Assistant::ReactAgent).to receive(:force_abort?).and_return(true)
+
+      expect do
+        Assistant::ReactAgent.new(chat: chat).call(message: "queue Carl")
+      end.not_to change(Calendar::Event.status_upcoming, :count)
+
+      expect(chat.reload.messages.where(role: "assistant")).to be_empty
+      expect(chat.messages.where(role: "user").count).to eq(1)
+    end
+
+    it "does not roll back or abort when no newer message has superseded the turn" do
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(carl)
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        step_response("queue_customer", {customer_code: carl.code}),
+        instance_double(
+          "RubyLLM::Message",
+          content: {"thought" => "", "action" => "final_answer", "action_input" => "", "answer" => "Queued."}
+        )
+      )
+
+      expect do
+        Assistant::ReactAgent.new(chat: chat).call(message: "queue Carl")
+      end.to change(Calendar::Event.status_upcoming, :count).by(1)
+
+      expect(chat.reload.messages.where(role: "assistant")).not_to be_empty
+    end
+  end
+
   describe "Parse failure" do
     it "replies PARSE_FAILURE_REPLY when the step response is garbage" do
       garbage = instance_double("RubyLLM::Message", content: "not json {{{")

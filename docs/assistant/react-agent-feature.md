@@ -36,6 +36,7 @@ refactor didn't change — this map is just where each behavior now lives:
 | `concerns/react_agent/confirmation.rb` | the write-confirmation gate | §4 |
 | `concerns/react_agent/desk_delegation.rb` | `ask_desk` | §11 |
 | `concerns/react_agent/step_chat.rb` | StepAgent child-chat lifecycle | §2.2, §9.1 |
+| `concerns/react_agent/interrupt.rb` | cross-request abort signal + transaction wrapper | §13 |
 
 `StepTurn`/`StepSchema`/`StepAgent`/`Prompt` are nested under `ReactAgent`
 (own file, not a top-level sibling like `DispatchAgent`/`DeskAgent`) since
@@ -642,6 +643,107 @@ frontend's `STATUS_CONFIG` already recognizes, confirmed by reading
 `AIMessage.jsx` directly rather than assuming. `SessionStore.pending?`/
 `ai_session` are unaffected — that's a separate JSONB column, not the
 message `content` this section is about.
+
+---
+
+## 13. Interrupt (abort mid-turn)
+
+`Assistant::Orchestrator` has a race-condition safety mechanism — see
+`app/domains/assistant/ARCHITECTURE.md`'s "Abort mechanism" section: if
+staff send a cancel/negative message while a prior turn for the same chat
+is still writing (e.g. two overlapping `ChatAskJob` runs), the newer turn
+writes a cache-based abort signal; the older, now-stale turn checks that
+signal right after its write and, if superseded, raises `AbortError`
+*inside* the transaction wrapping that write — rolling it back — and the
+exception is rescued silently (no assistant message emitted).
+
+`concerns/react_agent/interrupt.rb` ports the same primitive for
+ReactAgent, scoped precisely to where it actually performs writes: `act`
+(one tool call per ReAct step), not the whole `drive` loop.
+
+- `force_abort!`/`force_abort?`/`clear_abort!`/`raise_abort!` mirror
+  Orchestrator's own methods exactly, with a **distinct cache-key scope**
+  (`chat.to_gid(abort: :react_agent)` vs. Orchestrator's `abort:
+  :orchestrator`) so the two signals never collide for the same chat.
+  `option :run_at` is captured once at construction — `force_abort?` is true
+  once an abort has been written *after* that.
+- `drive` checks `force_abort?` at the top of each loop iteration, right
+  before calling `act` — a cheap early-out that stops the loop from even
+  attempting another tool call once superseded, no transaction needed there
+  (nothing has been written yet this iteration to roll back). This is in
+  *addition* to the check inside `act` below, not a replacement for it —
+  the loop can still be mid-write when an abort signal lands.
+- `act` wraps the tool invocation itself:
+  ```ruby
+  transaction(requires_new: true) do
+    result = tool_class.new.call(step.action_input)
+    raise_abort! if force_abort?
+    result
+  end
+  rescue AbortError
+    raise
+  rescue => e
+    ...
+  ```
+  Checking *after* the call (not before) mirrors `run_actor`'s own
+  placement — the write already happened; the check decides whether to
+  keep it or roll it back. The `rescue AbortError; raise` guard is load-
+  bearing, not decorative: `act`'s existing generic `rescue => e` would
+  otherwise swallow `AbortError` into an ordinary `{error: :tool_failure}`
+  observation fed back to the LLM, and the loop would keep reasoning —
+  exactly the opposite of what an abort should do.
+- **`requires_new: true` is required, not optional decoration.** A nested
+  `ActiveRecord::Base.transaction do...end` without it just *joins* whatever
+  transaction is already open rather than creating a real SAVEPOINT — in
+  production that's harmless (nothing else wraps `act`), but under RSpec's
+  `DatabaseCleaner`-wrapped transactional tests it means a raised exception
+  wouldn't roll back until the *test's own* transaction unwinds at
+  teardown, making the write incorrectly appear to persist for the rest of
+  that example. Confirmed by hitting exactly this failure while writing the
+  spec, before adding `requires_new: true`.
+- `call` gets a `rescue AbortError` clause **before** the generic
+  `rescue => e` (Ruby matches rescue clauses in order) — silent, matching
+  Orchestrator's documented contract exactly: no assistant message is
+  emitted for a stale, aborted turn. No `Sentry.capture_exception` either;
+  an abort is an expected, intentional signal, not an error worth alerting
+  on.
+- **The rescue does NOT force-close the step chat.** An earlier version of
+  this called `close_step_chat!` here, mirroring `run_actor`'s own abort
+  rescue (which does close `chat_dispatch`). That's deliberately not ported:
+  ReactAgent already has `StepChat#maybe_reset_step_chat!` (§9.1), which
+  decides whether to reset the reasoning trail based on topic shift at the
+  start of the *next* turn. Forcing a close on every abort would needlessly
+  throw away continuity ("find Bob" … "update his phone") for an abort that
+  turns out to be same-topic follow-up traffic; letting the existing
+  topic-shift check make that call — same as it already does for every
+  other turn — is simpler and more consistent than adding a second,
+  abort-specific closing rule.
+
+**What's deliberately not included:**
+- **No trigger wired up yet.** Orchestrator only ever calls `force_abort!`
+  from one place (`cancel_pending!`, itself triggered by a reset/negative
+  message while a dispatch is open). Nothing in ReactAgent calls
+  `force_abort!` today — the mechanism exists as a capability, ready for a
+  call-site (the natural mirror would be `confirmation.rb#resolve_pending`'s
+  `ConfirmGate.negative?` branch) if/when ReactAgent actually runs via an
+  overlappable async job rather than synchronously.
+- **No `interrupt_on_updated_instructions!` equivalent** — Orchestrator's
+  *second*, separate signal (comparing a dispatch child chat's newest
+  message timestamp against `run_at`). Different question (same-request
+  "did a newer message arrive on this specific child chat" vs. cross-request
+  "did someone else mark this chat aborted").
+
+**Testing note:** `config/environments/test.rb` sets `config.cache_store =
+:null_store`, so `Rails.cache` is a no-op in tests — `force_abort!`/
+`force_abort?` can't round-trip through it there. This is exactly why
+Orchestrator's own existing test
+(`orchestrator_flows_spec.rb` "force_abort! on bare 'no'") only asserts that
+`force_abort!` gets *called*, never that `force_abort?` subsequently returns
+true. `react_agent_flows_spec.rb`'s "Interrupt (abort mid-turn)" examples
+follow the same convention for the integration-level behavior (stub the
+outcome directly); `spec/domains/assistant/react_agent/interrupt_spec.rb`
+covers the cache mechanics themselves in isolation, swapping in a real
+`ActiveSupport::Cache::MemoryStore` for that one spec via an `around` hook.
 
 The through-line of the whole exploration: **every failure that
 mattered was fixed by moving a decision from the model into code** —

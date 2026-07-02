@@ -48,6 +48,7 @@ module Assistant
     include Confirmation
     include DeskDelegation
     include StepChat
+    include Interrupt
     MODEL          = "mistral-small-latest"
     PROVIDER       = :mistral
     MAX_ITERATIONS = 8
@@ -78,6 +79,9 @@ module Assistant
       answer = pending_confirmation? ? resolve_pending(message) : react_loop(message)
 
       chat.add_message(role: :assistant, content: answer)
+    rescue AbortError
+      # A newer message superseded this turn (see Interrupt) — silent,
+      # step chat will be closed if there was a topic shift
     rescue => e
       log_error("ReAct failure", e)
       chat.add_message(
@@ -105,6 +109,8 @@ module Assistant
         return finalize(step.answer.presence || PARSE_FAILURE_REPLY) if step.final?
         return forced_disambiguation if needs_disambiguation?(step)
         return request_confirmation(step) if gated?(step)
+
+        raise_abort! if force_abort?
 
         observation = act(step)
         remember_find_matches(step, observation)
@@ -164,7 +170,26 @@ module Assistant
       tool_class = TOOLBOX[step.action.to_sym]
       return {error: :unknown_action, action: step.action} unless tool_class
 
-      tool_class.new.call(step.action_input)
+      # Wrapped in a transaction so a write superseded by a newer message
+      # (force_abort?, checked right after the write) rolls back cleanly —
+      # see Interrupt. AbortError must NOT fall into the generic rescue
+      # below: that would turn it into an ordinary {error: :tool_failure}
+      # observation fed back to the LLM, and the loop would keep reasoning
+      # instead of actually stopping.
+      # requires_new: true forces a real SAVEPOINT rather than joining
+      # whatever transaction is already open — without it, a nested
+      # `transaction do...end` is a no-op wrapper in Rails, and raising
+      # inside it wouldn't roll back until the outermost transaction
+      # unwinds (which, under a test's DatabaseCleaner-wrapped transaction,
+      # is only at test teardown — the write would incorrectly appear to
+      # persist for the rest of that example).
+      transaction(requires_new: true) do
+        result = tool_class.new.call(step.action_input)
+        raise_abort! if force_abort?
+        result
+      end
+    rescue AbortError
+      raise
     rescue => e
       log_error("tool failure (#{step.action})", e)
       {error: :tool_failure, message: e.message}
