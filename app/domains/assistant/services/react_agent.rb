@@ -278,6 +278,7 @@ module Assistant
 
       consume_disambig_flag!
       @session_start = SESSION_START_REQUEST.match?(message)
+      maybe_reset_step_chat!(message)
 
       answer = pending_confirmation? ? resolve_pending(message) : react_loop(message)
 
@@ -289,6 +290,7 @@ module Assistant
         content: {status: :failure, message: "General failure encountered #{chat.id}", error: e.message}.to_json
       )
       chat.status_error!
+      close_step_chat!
     end
 
     private
@@ -315,6 +317,7 @@ module Assistant
         prompt      = observation_prompt(observation)
       end
 
+      close_step_chat!
       ITERATION_CAP_REPLY
     end
 
@@ -430,7 +433,10 @@ module Assistant
       pending = chat.ai_session["react"] || {}
       SessionStore.clear(chat)
 
-      return NEGATIVE_REPLY if ConfirmGate.negative?(message)
+      if ConfirmGate.negative?(message)
+        close_step_chat!
+        return NEGATIVE_REPLY
+      end
       return resume_approved(pending) if ConfirmGate.affirmative?(message)
 
       # Neither yes nor no — the user moved on. Drop the pending step and
@@ -476,6 +482,30 @@ module Assistant
     def pending_step_chat
       id = chat.children.status_open.where(agent: StepAgent.name).ids.first
       StepAgent.find(id) if id.present?
+    end
+
+    # Close the open StepAgent child, if any — the next #step_chat call
+    # starts a fresh reasoning trail. A no-op when nothing is open.
+    def close_step_chat!
+      chat.children.status_open.where(agent: StepAgent.name).find_each(&:status_closed!)
+    end
+
+    # Lazily reset the trail when the incoming message doesn't continue the
+    # prior subject (Orchestrator's "shift" close reason, ported via
+    # DiscourseContinuity — bi-encoder, user↔user turns only). Skipped for a
+    # pending confirmation ("yes/no") or a fresh disambiguation pick ("1")
+    # since those replies are not topic judgments — see DiscourseContinuity's
+    # own input contract.
+    def maybe_reset_step_chat!(message)
+      return if pending_confirmation? || @skip_disambig_guard
+
+      close_step_chat! if DiscourseContinuity.topic_shift?(previous_user_message, message)
+    end
+
+    # The user message before the current one (the current was appended at
+    # the top of #call, so it is the last by(:user) row).
+    def previous_user_message
+      chat.messages.by(:user).order(:created_at, :id).last(2).first&.resolve_text.to_s
     end
 
     # ------------------------------------------------------------------

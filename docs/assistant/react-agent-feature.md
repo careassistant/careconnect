@@ -339,18 +339,23 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
 
 ## 9. Known gaps / open questions
 
-1. **StepAgent child chats are never closed by ReactAgent.** The only
-   closure is transitive: the parent's
-   `after_commit :close_children_chats, if: [:status_closed?]`
-   (`chat.rb:32`), whose main real-world trigger is `ChatAskJob`'s
-   12-hour idle rotation. `status_error!` does NOT cascade. Contrast:
-   the orchestrator closes DispatchAgent children on done, out-of-scope,
-   topic shift, iteration cap, and cancel. Consequences: unbounded
-   history growth (mitigated by compaction at 100 messages, but the
-   trail never resets) and stale context after cancels/topic changes.
-   Natural close points if pursued: `resolve_pending`'s "no" branch,
-   out-of-scope finals, iteration cap, and/or a `MAX_DISPATCH_TURNS`-style
-   rotation.
+1. ~~**StepAgent child chats are never closed by ReactAgent.**~~ **Fixed.**
+   `close_step_chat!` now closes the open StepAgent child at the same
+   points the orchestrator closes DispatchAgent children: iteration cap
+   (`drive`), a negative confirmation (`resolve_pending`'s "no" branch),
+   and any unhandled error (`call`'s rescue). A fourth path,
+   `maybe_reset_step_chat!`, ports the orchestrator's "topic shift" close
+   reason via `DiscourseContinuity.topic_shift?(previous_user_message,
+   message)` (bi-encoder, no LLM call) — the trail resets lazily on the
+   next message once the subject actually changes, rather than eagerly
+   on every successful `final_answer`. That preserves the §2.2
+   conversational-memory behavior ("find Bob" … "update his phone") for
+   genuine follow-ups while still bounding growth for unrelated
+   requests. The topic-shift check is skipped while a confirmation is
+   pending or right after a disambiguation menu, since those replies
+   ("yes"/"no"/"1") aren't topic judgments — same carve-out
+   `ConfirmGate`/`ResponseGate` use elsewhere. Covered by the "Step chat
+   lifecycle" examples in `react_agent_flows_spec.rb`.
 2. **No repeated-failure breaker.** Both models, pre-replant, retried an
    identical failing `queue_customer` until the cap and surfaced the raw
    `ITERATION_CAP_REPLY`. A cheap deterministic guard — same
@@ -384,7 +389,7 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
 | write confirmation | LLM emits status "confirmation"; ConfirmGate validates the reply | gate intercepts in code; LLM never asks |
 | disambiguation | prompt rule + LLM-composed options JSON | deterministic guard + Ruby-composed menu |
 | tool whitelist | per-category + gate-filtered for Actor | full registry; safety via gate/guard instead |
-| child chat lifecycle | closed on done/shift/cap/cancel | never closed (gap §9.1) |
+| child chat lifecycle | closed on done/shift/cap/cancel | closed on shift/cap/cancel/error; "done" relies on the next shift check (§9.1) |
 | model | mistral-large (dispatch) + mistral-small (actor/classifier) | mistral-small only |
 
 The through-line of the whole exploration: **every failure that

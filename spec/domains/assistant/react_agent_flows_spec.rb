@@ -296,5 +296,119 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
 
       expect(reply).to eq(Assistant::ReactAgent::ITERATION_CAP_REPLY)
     end
+
+    it "closes the step chat so the trail resets on the next turn" do
+      endless_read = instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "hmm", "action" => "list_queue", "action_input" => "", "answer" => ""}
+      )
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(endless_read)
+
+      call_agent("queue Carl")
+
+      expect(step_child.status_closed?).to be true
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Step-chat lifecycle (gap #9.1 fix) — closing at cap/cancel/error/shift.
+  # ---------------------------------------------------------------------------
+
+  describe "Step chat lifecycle" do
+    def final_answer_response(text)
+      instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "", "action" => "final_answer", "action_input" => "", "answer" => text}
+      )
+    end
+
+    it "closes the step chat when the confirmation is answered 'no'" do
+      chat.update!(
+        ai_session: {
+          "awaiting" => Assistant::ReactAgent::AWAITING,
+          "react" => {
+            "step" => {
+              "thought" => "",
+              "action" => "update_customer",
+              "action_input" => {"customer_code" => "CXXX"},
+              "answer" => ""
+            }
+          }
+        }
+      )
+      Assistant::ReactAgent::StepAgent.create_agent!(parent: chat)
+
+      call_agent("no")
+
+      expect(step_child.status_closed?).to be true
+    end
+
+    it "closes the step chat when an unhandled error escapes the loop" do
+      Assistant::ReactAgent::StepAgent.create_agent!(parent: chat)
+      allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_raise(StandardError, "boom")
+
+      call_agent("queue Carl")
+
+      expect(step_child.status_closed?).to be true
+      expect(chat.reload.status_error?).to be true
+    end
+
+    it "closes the previous step chat and starts fresh when the topic shifts" do
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("First answer."))
+      call_agent("what is John Smith's phone number?")
+      first_child = step_child
+      expect(first_child.status_open?).to be true
+
+      allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(true)
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("Second answer."))
+      call_agent("cancel Carl's queue spot")
+
+      expect(first_child.reload.status_closed?).to be true
+      expect(step_child.id).not_to eq(first_child.id)
+      expect(step_child.status_open?).to be true
+    end
+
+    it "keeps reusing the step chat when the topic continues" do
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("First answer."))
+      call_agent("what is John Smith's phone number?")
+      first_child = step_child
+
+      allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(false)
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("Second answer."))
+      call_agent("and his email?")
+
+      expect(step_child.id).to eq(first_child.id)
+      expect(step_child.status_open?).to be true
+    end
+
+    it "does not consult DiscourseContinuity while a confirmation is pending" do
+      chat.update!(
+        ai_session: {
+          "awaiting" => Assistant::ReactAgent::AWAITING,
+          "react" => {
+            "step" => {
+              "thought" => "",
+              "action" => "update_customer",
+              "action_input" => {"customer_code" => "CXXX"},
+              "answer" => ""
+            }
+          }
+        }
+      )
+      Assistant::ReactAgent::StepAgent.create_agent!(parent: chat)
+
+      expect(Assistant::DiscourseContinuity).not_to receive(:topic_shift?)
+
+      call_agent("no")
+    end
+
+    it "does not consult DiscourseContinuity right after a disambiguation menu" do
+      chat.update!(ai_session: {Assistant::ReactAgent::DISAMBIG_KEY => true})
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("Queued."))
+
+      expect(Assistant::DiscourseContinuity).not_to receive(:topic_shift?)
+
+      call_agent("1")
+    end
   end
 end
