@@ -7,18 +7,24 @@ module Assistant
   # loop internally — this class owns the loop explicitly:
   #
   #   loop do
-  #     step = think          # LLM emits Thought + (Action | Final Answer)
+  #     step = think          # StepAgent emits Thought + (Action | Final Answer)
   #     break step.answer if step.final?
   #     observation = act(step)   # run the named tool
-  #     scratchpad << [step, observation]
+  #     # observation is fed back as the next user message
   #   end
   #
-  # Each think call is a fresh single-turn structured-output request: the
-  # reasoning trail lives in the scratchpad rendered into the prompt, not in
-  # LLM-side conversation state.
+  # Reasoning happens on a persisted StepAgent child chat (parent: the staff
+  # chat), so every request, thought/action step, and observation is stored as
+  # a message row — the conversation history IS the ReAct scratchpad.
   #
   # Currently wired to the customer CRUD surface only:
   #   find_customer / create_customer / update_customer.
+  #
+  # Write gate: before acting on an untrusted write tool (write? && !trusted?),
+  # the loop pauses — the proposed step is persisted to chat.ai_session and the
+  # user is asked to confirm. The next turn is resolved deterministically by
+  # ConfirmGate (never the LLM): affirmative executes the stored step and
+  # resumes the loop, negative cancels, anything else is a fresh request.
   #
   # Usage:
   #   Assistant::ReactAgent.new(chat: chat).call(message: "update Bob's phone to +639171234567")
@@ -28,9 +34,11 @@ module Assistant
     MAX_ITERATIONS = 8
 
     FINAL_ANSWER = "final_answer"
+    AWAITING     = "react_confirm"
 
     ITERATION_CAP_REPLY = "I couldn't finish reasoning about this — could you rephrase?"
     PARSE_FAILURE_REPLY = "I lost my train of thought — could you restate the request?"
+    NEGATIVE_REPLY      = "Okay, cancelled."
 
     # ReAct action name → tool class. Only the customer CRUD interface for now.
     TOOLBOX = {
@@ -59,13 +67,95 @@ module Assistant
         description: "The reply to the staff member. Empty string unless action is final_answer."
     end
 
+    def self.system_prompt
+      <<~PROMPT
+        You are a Care Connect staff assistant that solves requests step by step
+        using the ReAct pattern: reason about what to do, act with ONE tool,
+        observe the result, repeat. When you have everything you need, finish.
+
+        Requests arrive as "Request: …" messages; tool results come back to you
+        as "Observation: …" messages. You never call tools directly — you name
+        the action, the system executes it and returns the observation.
+
+        ## Output contract (every turn)
+
+        Return exactly one step via structured output:
+        - thought:       your reasoning about what to do next
+        - action:        one of #{ACTIONS.join(", ")}
+        - action_input:  the tool arguments as a JSON object string
+                         (empty string when action is final_answer)
+        - answer:        empty string, UNTIL action is final_answer — then the
+                         reply to the staff member
+
+        ## Tools
+
+        #{tool_descriptions}
+
+        ## Rules
+
+        - ONE action per step. Never batch tool calls.
+        - Do NOT ask the staff for confirmation yourself — the system pauses
+          and confirms risky writes deterministically before they run. If an
+          Observation for a write appears in the trail, it already happened.
+        - If a new "Request: …" arrives right after you proposed an action but
+          no Observation followed, that action was cancelled by staff — do not
+          assume it ran.
+        - Look up a customer with find_customer BEFORE updating — update_customer
+          needs the customer_code from a find result.
+        - If an observation contains an `error` key, do not blindly retry the
+          same input. Either adjust once (e.g. widen a search) or finish with a
+          clear explanation of the problem.
+        - When creating a customer that may already exist, find first; if a match
+          with the same phone exists, finish and tell staff instead of creating.
+        - Finish as soon as you can answer. Keep the final answer under 3
+          sentences, lead with the outcome, and use codes (CABC1) when available.
+        - You cannot delete customers or handle anything beyond customer
+          create / lookup / update — for anything else, finish and say it is
+          out of scope.
+      PROMPT
+    end
+
+    # Derived from the tool classes so the prompt stays in sync with the
+    # actual param declarations.
+    def self.tool_descriptions
+      TOOLBOX.map do |name, klass|
+        params = klass.parameters.values.map do |p|
+          "#{p.name}: #{p.type}#{p.required ? "" : " (optional)"}#{p.description ? " — #{p.description}" : ""}"
+        end
+
+        <<~TOOL.strip
+          ### #{name}
+          #{klass.description}
+          Arguments: #{params.join("; ")}
+        TOOL
+      end.join("\n\n")
+    end
+
+    # The reasoning LLM behind the loop. A persisted Chat record (child of the
+    # staff chat) so every think step survives as message rows. No tools are
+    # attached — ReactAgent executes actions itself and feeds observations back.
+    class StepAgent < RubyLLM::Agent
+      include BaseAgent
+
+      chat_model Chat
+      temperature 0.2
+
+      model MODEL, provider: PROVIDER, assume_model_exists: true
+
+      schema StepSchema
+
+      instructions do
+        ReactAgent.system_prompt
+      end
+    end
+
     option :chat
     option :max_iterations, default: -> { MAX_ITERATIONS }
 
     def call(message:)
       chat.add_message(role: :user, content: message)
 
-      answer = react_loop(message)
+      answer = pending_confirmation? ? resolve_pending(message) : react_loop(message)
 
       chat.add_message(role: :assistant, content: answer)
     rescue => e
@@ -84,30 +174,34 @@ module Assistant
     # ------------------------------------------------------------------
 
     def react_loop(message)
-      scratchpad = []
+      drive("Request: #{message}")
+    end
 
+    def drive(prompt)
       max_iterations.times do
-        step = think(message, scratchpad)
+        step = think(prompt)
         return PARSE_FAILURE_REPLY if step.nil?
         return step.answer.presence || PARSE_FAILURE_REPLY if step.final?
+        return request_confirmation(step) if gated?(step)
 
         observation = act(step)
         logger.info("react step", action: step.action, observation: observation.inspect.truncate(200))
-        scratchpad << [step, observation]
+        prompt = observation_prompt(observation)
       end
 
       ITERATION_CAP_REPLY
     end
 
-    # Reason: one structured-output LLM call producing the next Step.
-    def think(message, scratchpad)
-      response = RubyLLM
-        .chat(model: MODEL, provider: PROVIDER, assume_model_exists: true)
-        .with_instructions(system_prompt)
-        .with_schema(StepSchema)
-        .ask(user_prompt(message, scratchpad))
+    def observation_prompt(observation)
+      "Observation: #{observation.to_json}\nContinue from this observation. Produce the next step."
+    end
 
-      parse_step(response.content)
+    # Reason: one structured-output turn on the persisted step chat. History
+    # (prior requests, steps, observations) is carried by the chat itself.
+    def think(prompt)
+      response = step_chat.ask(prompt)
+
+      parse_step(response&.content)
     rescue => e
       log_error("think failure", e)
       nil
@@ -127,85 +221,80 @@ module Assistant
     end
 
     # ------------------------------------------------------------------
-    # Prompt assembly
+    # Confirm gate (deterministic — ConfirmGate regex/embeddings, never LLM)
     # ------------------------------------------------------------------
 
-    def system_prompt
-      <<~PROMPT
-        You are a Care Connect staff assistant that solves requests step by step
-        using the ReAct pattern: reason about what to do, act with ONE tool,
-        observe the result, repeat. When you have everything you need, finish.
-
-        ## Output contract (every turn)
-
-        Return exactly one step via structured output:
-        - thought:       your reasoning about what to do next
-        - action:        one of #{ACTIONS.join(", ")}
-        - action_input:  the tool arguments as a JSON object string
-                         (empty string when action is final_answer)
-        - answer:        empty string, UNTIL action is final_answer — then the
-                         reply to the staff member
-
-        ## Tools
-
-        #{tool_descriptions}
-
-        ## Rules
-
-        - ONE action per step. Never batch tool calls.
-        - Look up a customer with find_customer BEFORE updating — update_customer
-          needs the customer_code from a find result.
-        - If a tool observation contains an `error` key, do not blindly retry the
-          same input. Either adjust once (e.g. widen a search) or finish with a
-          clear explanation of the problem.
-        - When creating a customer that may already exist, find first; if a match
-          with the same phone exists, finish and tell staff instead of creating.
-        - Finish as soon as you can answer. Keep the final answer under 3
-          sentences, lead with the outcome, and use codes (CABC1) when available.
-        - You cannot delete customers or handle anything beyond customer
-          create / lookup / update — for anything else, finish and say it is
-          out of scope.
-      PROMPT
+    # Untrusted writes pause for confirmation; trusted writes are "auto"
+    # (pre-approved) per the ToolRegistry convention, reads never gate.
+    def gated?(step)
+      tool_class = TOOLBOX[step.action.to_sym]
+      tool_class ? tool_class.write? && !tool_class.trusted? : false
     end
 
-    # Derived from the tool classes so the prompt stays in sync with the
-    # actual param declarations.
-    def tool_descriptions
-      TOOLBOX.map do |name, klass|
-        params = klass.parameters.values.map do |p|
-          "#{p.name}: #{p.type}#{p.required ? "" : " (optional)"}#{p.description ? " — #{p.description}" : ""}"
-        end
+    # Persist the proposed step and ask the user. One-turn-sticky: the very
+    # next message resolves it. The reasoning trail needs no snapshot — it
+    # already lives on the StepAgent child chat.
+    def request_confirmation(step)
+      chat.update!(ai_session: {"awaiting" => AWAITING, "react" => {"step" => step.to_h}})
 
-        <<~TOOL.strip
-          ### #{name}
-          #{klass.description}
-          Arguments: #{params.join("; ")}
-        TOOL
-      end.join("\n\n")
+      args = step.action_input.map { |k, v| "#{k}: #{v}" }.join(", ")
+      "Please confirm — #{step.action.tr("_", " ")} (#{args}). Proceed? (yes/no)"
     end
 
-    def user_prompt(message, scratchpad)
-      return "Request: #{message}" if scratchpad.empty?
-
-      <<~PROMPT
-        Request: #{message}
-
-        Steps so far:
-        #{render_scratchpad(scratchpad)}
-        Continue from the last observation. Produce the next step.
-      PROMPT
+    def pending_confirmation?
+      chat.ai_session.is_a?(Hash) && chat.ai_session["awaiting"] == AWAITING
     end
 
-    # Replay of prior turns so the LLM sees its own reasoning trail.
-    def render_scratchpad(scratchpad)
-      scratchpad.map do |step, observation|
-        <<~ENTRY
-          Thought: #{step.thought}
-          Action: #{step.action}
-          Action Input: #{step.action_input.to_json}
-          Observation: #{observation.to_json}
-        ENTRY
-      end.join("\n")
+    def resolve_pending(message)
+      pending = chat.ai_session["react"] || {}
+      SessionStore.clear(chat)
+
+      return NEGATIVE_REPLY if ConfirmGate.negative?(message)
+      return resume_approved(pending) if ConfirmGate.affirmative?(message)
+
+      # Neither yes nor no — the user moved on. Drop the pending step and
+      # treat the message as a fresh request.
+      react_loop(message)
+    end
+
+    # Execute the approved step, then feed the observation back into the loop
+    # so the LLM narrates the outcome (or keeps going on a multi-step request).
+    def resume_approved(pending)
+      step = restore_step(pending["step"])
+      return PARSE_FAILURE_REPLY if step.nil?
+
+      observation = act(step)
+      logger.info("react step (approved)", action: step.action, observation: observation.inspect.truncate(200))
+
+      drive(observation_prompt(observation))
+    end
+
+    def restore_step(raw)
+      return nil unless raw.is_a?(Hash)
+
+      data = raw.transform_keys(&:to_s)
+      Step.new(
+        thought: data["thought"].to_s,
+        action: data["action"].to_s,
+        action_input: parse_action_input(data["action_input"]),
+        answer: data["answer"].to_s
+      )
+    end
+
+    # ------------------------------------------------------------------
+    # Step chat (persisted reasoning trail)
+    # ------------------------------------------------------------------
+
+    # Reuse the open StepAgent child for conversational continuity across
+    # turns ("find Bob" … "update his phone"); create one under the parent
+    # chat otherwise.
+    def step_chat
+      @step_chat ||= pending_step_chat || StepAgent.create_agent!(parent: chat)
+    end
+
+    def pending_step_chat
+      id = chat.children.status_open.where(agent: StepAgent.name).ids.first
+      StepAgent.find(id) if id.present?
     end
 
     # ------------------------------------------------------------------
