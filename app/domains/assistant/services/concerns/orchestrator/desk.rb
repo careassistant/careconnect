@@ -39,13 +39,7 @@ module Assistant
     end
 
     def resolve_desk_chat
-      id = chat.children.status_open.where(agent: DeskAgent.name).ids.first
-      agent = id.present? ? DeskAgent.find(id) : DeskAgent.create_agent!(parent: chat)
-      if agent.idle_chat?(since: 1.hour.ago)
-        agent.status_closed!
-        agent = DeskAgent.create_agent!(parent: chat)
-      end
-      agent
+      DeskAgent.resolve_for(chat)
     end
 
     # Build render-ready charts from the `analyze` tool calls that actually ran

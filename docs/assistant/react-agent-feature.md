@@ -392,6 +392,66 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
 | child chat lifecycle | closed on done/shift/cap/cancel | closed on shift/cap/cancel/error; "done" relies on the next shift check (§9.1) |
 | model | mistral-large (dispatch) + mistral-small (actor/classifier) | mistral-small only |
 
+---
+
+## 11. Desk delegation (`ask_desk`)
+
+ReactAgent's `TOOLBOX` is the full `ToolRegistry::TOOL_CLASSES` (21 tools,
+including `analyze`), so it already has the same raw tool *access* as
+`Assistant::DeskAgent`. What it lacked was two things Desk does that ReactAgent
+has no equivalent for: **`:meta` platform-FAQ answering** (`PlatformKnowledge
+::CONTENT` is baked into Desk's and DispatchAgent's prompts, but never
+ReactAgent's) and **analytics/report composition quality** (Desk runs
+mistral-large with a dedicated report prompt; ReactAgent had one thin rule on
+mistral-small). Rather than duplicating `PlatformKnowledge` and the
+analytics prompt into ReactAgent — compounding the copy-paste smell already
+flagged in gap #7 — `ask_desk` treats `DeskAgent` as a callable sub-agent
+action, the standard ReAct "sub-agent as tool" pattern: the outer loop never
+sees Desk's internal reasoning, it runs synchronously to a finished reply
+that comes back as one `Observation:`, same as any other tool.
+
+Mechanics:
+
+- `ASK_DESK = "ask_desk"` is one more entry in `ACTIONS` (and therefore
+  `StepSchema`'s `action` enum) — the model picks it like any `TOOLBOX` tool,
+  no deterministic category gate. `action_input` is `{"query": "..."}` —
+  free text, not tool args.
+- `act` routes it to `ask_desk`, which calls
+  `DeskAgent.resolve_for(chat).ask(query)` — the same create-or-reuse-
+  child/1h-idle-recycle lifecycle Orchestrator's desk lane uses, extracted
+  onto `DeskAgent` itself (`DeskAgent.resolve_for`) so both callers share one
+  implementation instead of ReactAgent duplicating it.
+  `Orchestrator::Desk#resolve_desk_chat` is now a one-line delegate to it.
+- The desk child chat is independent of the `StepAgent` child chat — the
+  `close_step_chat!` triggers (§9.1) only ever touch `agent: StepAgent.name`
+  children, so no interaction there. Desk's own chat follows its existing
+  1h-idle lifecycle regardless of who calls `resolve_for`.
+- No confirm-gate or disambiguation-guard interaction: `gated?` and
+  `needs_disambiguation?` both key off `TOOLBOX[step.action.to_sym]` /
+  `GUARDED_CUSTOMER_WRITES.include?(step.action)`, and `"ask_desk"` matches
+  neither, so it flows straight through as a plain read.
+- **The final answer carries Desk's options forward.** Desk's structured
+  reply (`{status, message, options, chart_hint}`) is trimmed to
+  `{message, status}` for the Observation, but if `options` is present, the
+  turn's *final* answer is wrapped in `{status: "done", message:, options:}`
+  (same envelope Orchestrator stores) instead of ReactAgent's usual plain
+  string — so a future UI can render Desk's option buttons. Turns that never
+  called `ask_desk` are completely unaffected (still a plain string).
+- **`chart_hint`/rendered `charts` are dropped, not just for the
+  Observation but for the final answer too.** Materializing charts requires
+  `ChartDeriver`/`ChartBuilder`/`Orchestrator::Desk#attach_charts!`, which is
+  private to that concern — porting it is a separate, larger follow-up, not
+  done here.
+
+Tested in `react_agent_flows_spec.rb`'s "ask_desk delegation" examples
+(deterministic, no VCR): routing to `DeskAgent.resolve_for`, the options
+envelope on the final answer, plain-string replies for non-desk turns, and a
+Desk failure degrading to a normal `{error: :tool_failure}` observation
+rather than crashing the loop. `DeskAgent.resolve_for`'s lifecycle itself is
+covered in `desk_agent_spec.rb`, and the pre-existing
+`orchestrator_spec.rb` idle-replacement regression test confirms the
+extraction didn't change Orchestrator's behavior.
+
 The through-line of the whole exploration: **every failure that
 mattered was fixed by moving a decision from the model into code** —
 which is also what made the cheapest model viable.

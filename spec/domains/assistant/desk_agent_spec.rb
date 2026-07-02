@@ -75,6 +75,34 @@ RSpec.describe Assistant::DeskAgent, :deepseek do
   it "renders revenue with the organization currency symbol in a full report",
     pending("needs cassette recording with live Mistral key")
 
+  describe ".resolve_for" do
+    it "creates a child chat under the given parent when none is open" do
+      desk = described_class.resolve_for(chat)
+
+      expect(desk.agent).to eq(described_class.name)
+      expect(desk.parent).to eq(chat)
+      expect(desk.status_open?).to be true
+    end
+
+    it "reuses the open child on a second call" do
+      first = described_class.resolve_for(chat)
+      first.messages.create!(role: :assistant, content: "answer")
+
+      expect(described_class.resolve_for(chat)).to eq(first)
+    end
+
+    it "closes and replaces a child idle for over an hour" do
+      stale = described_class.create_agent!(parent: chat)
+      travel_to(2.hours.ago) { stale.messages.create!(role: :assistant, content: "old answer") }
+
+      fresh = described_class.resolve_for(chat)
+
+      expect(stale.reload.status_closed?).to be true
+      expect(fresh.id).not_to eq(stale.id)
+      expect(fresh.status_open?).to be true
+    end
+  end
+
   describe "prompt content" do
     subject(:prompt) { described_class.instructions.call }
 

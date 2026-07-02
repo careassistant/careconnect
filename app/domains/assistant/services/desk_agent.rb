@@ -280,5 +280,17 @@ module Assistant
     tools do
       Assistant::ToolRegistry.read_tools
     end
+
+    # Create-or-reuse the open desk child of `chat`, recycling it once idle
+    # for over an hour. Shared by Orchestrator::Desk and ReactAgent so both
+    # callers get the same desk-chat lifecycle without duplicating it.
+    def self.resolve_for(chat)
+      id    = chat.children.status_open.where(agent: name).ids.first
+      agent = id.present? ? find(id) : create_agent!(parent: chat)
+      return agent unless agent.idle_chat?(since: 1.hour.ago)
+
+      agent.status_closed!
+      create_agent!(parent: chat)
+    end
   end
 end

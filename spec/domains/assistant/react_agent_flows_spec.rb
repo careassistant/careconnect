@@ -273,6 +273,85 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
     end
   end
 
+  describe "ask_desk delegation" do
+    def step_response(action, input)
+      instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "next", "action" => action, "action_input" => input.to_json, "answer" => ""}
+      )
+    end
+
+    def final_answer_response(text)
+      instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "", "action" => "final_answer", "action_input" => "", "answer" => text}
+      )
+    end
+
+    it "routes an ask_desk step to DeskAgent, feeding its message back as the observation" do
+      desk = instance_double(Assistant::DeskAgent)
+      allow(Assistant::DeskAgent).to receive(:resolve_for).and_return(desk)
+      allow(desk).to receive(:ask).with("how do I cancel a queued customer?").and_return(
+        instance_double("RubyLLM::Message", content: {"status" => "done", "message" => "Use cancel_queued_customer."})
+      )
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        step_response("ask_desk", {query: "how do I cancel a queued customer?"}),
+        final_answer_response("You can cancel via cancel_queued_customer.")
+      )
+
+      reply = call_agent("how do I cancel a queued customer?")
+
+      expect(Assistant::DeskAgent).to have_received(:resolve_for).with(chat)
+      expect(reply).to eq("You can cancel via cancel_queued_customer.")
+    end
+
+    it "wraps the final answer with Desk's options when Desk returns a choice menu" do
+      desk = instance_double(Assistant::DeskAgent)
+      allow(Assistant::DeskAgent).to receive(:resolve_for).and_return(desk)
+      allow(desk).to receive(:ask).and_return(
+        instance_double(
+          "RubyLLM::Message",
+          content: {
+            "status" => "pending",
+            "message" => "Queue for Carman or next available?",
+            "options" => [{"label" => "Carman", "value" => "1"}, {"label" => "Next available", "value" => "2"}]
+          }
+        )
+      )
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        step_response("ask_desk", {query: "who should I queue for?"}),
+        final_answer_response("Queue for Carman or next available?")
+      )
+
+      reply = call_agent("who should I queue for?")
+      payload = JSON.parse(reply)
+
+      expect(payload["status"]).to eq("done")
+      expect(payload["message"]).to eq("Queue for Carman or next available?")
+      expect(payload["options"]).to eq([{"label" => "Carman", "value" => "1"}, {"label" => "Next available", "value" => "2"}])
+    end
+
+    it "keeps the plain-string reply for turns that never used ask_desk" do
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("Just text."))
+
+      reply = call_agent("what is John Smith's phone number?")
+
+      expect(reply).to eq("Just text.")
+    end
+
+    it "surfaces a Desk failure as a tool_failure observation instead of crashing the loop" do
+      allow(Assistant::DeskAgent).to receive(:resolve_for).and_raise(StandardError, "desk down")
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        step_response("ask_desk", {query: "how's today going?"}),
+        final_answer_response("Couldn't reach the desk assistant.")
+      )
+
+      reply = call_agent("how's today going?")
+
+      expect(reply).to eq("Couldn't reach the desk assistant.")
+    end
+  end
+
   describe "Parse failure" do
     it "replies PARSE_FAILURE_REPLY when the step response is garbage" do
       garbage = instance_double("RubyLLM::Message", content: "not json {{{")

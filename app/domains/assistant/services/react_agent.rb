@@ -38,6 +38,7 @@ module Assistant
     MAX_ITERATIONS = 8
 
     FINAL_ANSWER = "final_answer"
+    ASK_DESK     = "ask_desk"
     AWAITING     = "react_confirm"
     DISAMBIG_KEY = "react_disambig"
 
@@ -58,7 +59,7 @@ module Assistant
     # writes (gated below unless trusted), and analytics.
     TOOLBOX = ToolRegistry::TOOL_CLASSES
 
-    ACTIONS = (TOOLBOX.keys.map(&:to_s) + [FINAL_ANSWER]).freeze
+    ACTIONS = (TOOLBOX.keys.map(&:to_s) + [ASK_DESK, FINAL_ANSWER]).freeze
 
     # One Thought/Action turn. All fields come back as strings from the
     # structured output; action_input is decoded to a Hash by parse_step.
@@ -102,6 +103,15 @@ module Assistant
         ## Tools
 
         #{tool_descriptions}
+
+        ### ask_desk
+        Delegate to the read-only desk assistant for platform help/FAQ
+        questions (how a Care Connect feature works) or open-ended/multi-
+        metric analytics and report requests (e.g. "how's today going?",
+        "revenue this week vs last week", "top services by revenue"). It has
+        its own tools and composes a full answer in one call — do not also
+        call the count/summary tools yourself for the same request.
+        Arguments: query: string — the question, in natural language.
 
         ## Code identification
 
@@ -227,8 +237,9 @@ module Assistant
           clear explanation of the problem.
         - `no_cashier` means no cashier session is open — finish and tell staff
           to check in at the register first. Do not retry.
-        - Reports and stats are read-only — compose analyze and the count/summary
-          tools; never invent numbers.
+        - Reports and stats are read-only. For a platform-FAQ question or an
+          open-ended/multi-metric analytics request, use ask_desk instead of
+          composing tools yourself. Never invent numbers.
         - Finish as soon as you can answer. Keep the final answer under 3
           sentences, lead with the outcome, and use codes when available.
         - You cannot delete records, capture payments, refund, or export — for
@@ -307,7 +318,7 @@ module Assistant
       max_iterations.times do
         step = think(prompt)
         return PARSE_FAILURE_REPLY if step.nil?
-        return step.answer.presence || PARSE_FAILURE_REPLY if step.final?
+        return finalize(step.answer.presence || PARSE_FAILURE_REPLY) if step.final?
         return forced_disambiguation if needs_disambiguation?(step)
         return request_confirmation(step) if gated?(step)
 
@@ -325,6 +336,17 @@ module Assistant
       "Observation: #{observation.to_json}\nContinue from this observation. Produce the next step."
     end
 
+    # When a turn delegated to ask_desk and Desk returned choice options, the
+    # final answer is wrapped in the same {status, message, options} envelope
+    # Orchestrator's desk lane stores — so a future UI can render the options
+    # the same way. Turns that never touched ask_desk keep today's plain
+    # string, unchanged.
+    def finalize(text)
+      return text if @desk_options.blank?
+
+      {status: "done", message: text, options: @desk_options}.to_json
+    end
+
     # Reason: one structured-output turn on the persisted step chat. History
     # (prior requests, steps, observations) is carried by the chat itself.
     def think(prompt)
@@ -340,6 +362,8 @@ module Assistant
     # Tools::Base#call applies the cashier guard and arg sanitization;
     # RubyLLM::Tool#call validates/normalizes the keyword args.
     def act(step)
+      return ask_desk(step.action_input) if step.action == ASK_DESK
+
       tool_class = TOOLBOX[step.action.to_sym]
       return {error: :unknown_action, action: step.action} unless tool_class
 
@@ -347,6 +371,25 @@ module Assistant
     rescue => e
       log_error("tool failure (#{step.action})", e)
       {error: :tool_failure, message: e.message}
+    end
+
+    # Delegate to the read-only desk assistant (Assistant::DeskAgent) for
+    # platform-FAQ and open-ended/multi-metric analytics requests — the
+    # standard ReAct "sub-agent as tool" pattern. Desk runs its own internal
+    # RubyLLM tool loop and returns a finished structured reply; only
+    # message/status/options come back as the Observation (chart rendering
+    # is not wired up for ReactAgent — see docs/assistant/react-agent-feature.md).
+    def ask_desk(action_input)
+      query = action_input.is_a?(Hash) ? action_input["query"].to_s : action_input.to_s
+      reply = DeskAgent.resolve_for(chat).ask(query).content
+
+      remember_desk_options(reply)
+      {message: reply["message"], status: reply["status"]}.compact
+    end
+
+    def remember_desk_options(reply)
+      options = reply.is_a?(Hash) ? reply["options"] : nil
+      @desk_options = options if options.present?
     end
 
     # ------------------------------------------------------------------
