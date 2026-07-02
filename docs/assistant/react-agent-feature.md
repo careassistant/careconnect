@@ -84,6 +84,63 @@ result back. That is what makes the deterministic interceptors (§4, §5)
 possible: every proposed write passes through our code before anything
 runs.
 
+### 1.1 Why not just let RubyLLM's automatic tool-calling drive this too?
+
+Two reasons — one mechanical, one strategic.
+
+**Mechanical: the guards being enforced aren't single-call decisions, they're
+cross-turn or cross-step state, which an automatic tool-calling loop has no
+seam for.** RubyLLM's own loop operates *within* one `ask` round-trip: the
+model decides, the tool runs, done. That's the right shape when a guard can
+be expressed as "validate this argument before running" — which is exactly
+what `Tools::Base#call` already does for the cashier guard, entirely inside
+the tool class, no loop involvement needed. But ReactAgent's two guardrails
+aren't that shape:
+
+- **Confirm gate (§4)** — "pause the entire turn, ask the human, and only
+  execute on a *later*, separate message, using a deterministic yes/no parse
+  (`ConfirmGate.affirmative?`)." A tool's `#call` runs synchronously to
+  completion once invoked; it cannot suspend a conversation and resume next
+  turn. That has to be owned by whatever drives the conversation across
+  turns — the loop itself.
+- **Disambiguation guard (§5)** — "look at the *previous* step's
+  `find_customer` observation, and use it to decide whether *this* step
+  should even run." That's reasoning over a sequence of steps, not a
+  property of the current call in isolation.
+
+Neither guard can be pushed down into "tool middleware" — they're inherently
+loop-level concerns, so the loop had to become something Ruby owns.
+
+**Strategic: this is an experiment in moving trust away from the model, all
+the way down to the cheapest one available.** The v3 pipeline already
+solves turn-spanning confirmation — but by *splitting roles*: `DispatchAgent`
+decides for itself, via its own structured-output `status` field, whether a
+request needs confirmation. That judgment is still fundamentally an LLM call
+trusting the LLM to self-report correctly. ReactAgent tests a different bet:
+what if "does this need confirmation" and "is this ambiguous" aren't LLM
+judgments at all — not even structured-output judgments — but pure Ruby
+predicates (`gated?`, `needs_disambiguation?`) checked against tool metadata
+and prior observations?
+
+That bet paid off empirically, not just in theory — §7.2-§7.4 records
+`mistral-small` reliably *following* a rule like "name the right action" but
+*failing* prompt-only versions of "stop and confirm before writing" or "stop
+and ask if the match is ambiguous" (self-confirming writes, silently reusing
+fuzzy matches). Once those two decisions moved into code, the small model
+passed the full test matrix — which is exactly what this document's closing
+line means: *"every failure that mattered was fixed by moving a decision
+from the model into code — which is also what made the cheapest model
+viable."*
+
+So the manual loop isn't a rejection of RubyLLM's automatic tool-calling in
+general — `DeskAgent` uses it happily (§11), because reads have nothing
+worth gating. It's there because ReactAgent is deliberately testing whether
+collapsing v3's four LLM roles (classifier + dispatch + actor + narration)
+down into *one* cheap model becomes safe once you take the two decisions
+that used to require careful prompting/specialized stages and make them
+deterministic instead. The manual loop is the mechanism that experiment
+needs, not a default architectural choice.
+
 ---
 
 ## 2. Architecture
