@@ -28,23 +28,42 @@ refactor didn't change — this map is just where each behavior now lives:
 
 | file | behavior | doc section |
 |---|---|---|
-| `react_agent/step_turn.rb` | `StepTurn` struct | §2.3 |
+| `react_agent/step_turn.rb` | `StepTurn` — a PORO that parses itself from raw data (`.from`, `.parse_action_input`) | §2.3 |
 | `react_agent/step_schema.rb` | `StepSchema` (structured-output shape) | §2.3 |
-| `react_agent/step_agent.rb` | `StepAgent < RubyLLM::Agent` | §2.2 |
+| `react_agent/step_agent.rb` | `StepAgent < RubyLLM::Agent` — pure configuration (model, schema, instructions); no custom methods | §2.2 |
 | `react_agent/prompt.rb` | the system prompt text | §6 |
 | `concerns/react_agent/disambiguation_guard.rb` | the "which one?" guard | §5 |
 | `concerns/react_agent/confirmation.rb` | the write-confirmation gate | §4 |
 | `concerns/react_agent/desk_delegation.rb` | `ask_desk` | §11 |
 | `concerns/react_agent/step_chat.rb` | StepAgent child-chat lifecycle | §2.2, §9.1 |
 
-`Step`/`StepSchema`/`StepAgent`/`Prompt` are nested under `ReactAgent` (own
-file, not a top-level sibling like `DispatchAgent`/`DeskAgent`) since
+`StepTurn`/`StepSchema`/`StepAgent`/`Prompt` are nested under `ReactAgent`
+(own file, not a top-level sibling like `DispatchAgent`/`DeskAgent`) since
 `StepAgent` is exclusively ReactAgent's own reasoning engine, not shared —
 nesting preserves `Assistant::ReactAgent::StepAgent` exactly as specs
 already reference it. `Prompt` living in its own file is the one deliberate
 deviation from `DispatchAgent`/`DeskAgent`'s inline `instructions do
 <<~PROMPT...end` convention — a tradeoff for keeping the 160-line prompt
 out of the loop-logic file.
+
+**`#think` lives on `ReactAgent`, not `StepAgent` — verified, not assumed.**
+An earlier pass moved `think`/parsing onto `StepAgent` as instance methods.
+That broke at runtime: `StepAgent.find`/`.create_agent!` (via `BaseAgent`,
+which itself just calls `RubyLLM::Agent.create!`/`.find`) return the
+underlying `Assistant::Chat` record, never a `StepAgent`-typed object —
+confirmed live (`step_chat.class` is `Assistant::Chat`,
+`.is_a?(Assistant::ReactAgent::StepAgent)` is `false`,
+`.respond_to?(:think)` is `false`). RubyLLM::Agent subclasses are
+class-level configuration holders only (model/instructions/schema/tools);
+the object you actually call `.ask` on is always the plain Chat record. So
+`think` stays a private instance method on `ReactAgent` (`react_agent.rb`),
+calling `step_chat.ask(prompt)` — safe because `#ask` is a real delegated
+method on the Chat record itself, unlike a *custom* method that would only
+exist on the never-instantiated `StepAgent` class. Parsing the raw reply
+into a `StepTurn` (or `nil`) is `StepTurn`'s own job (`StepTurn.from`), not
+`think`'s — `StepAgent` itself ends up with nothing beyond RubyLLM::Agent
+configuration DSL calls, which is why it has no dedicated spec file (fully
+exercised by the end-to-end flows already).
 
 One Zeitwerk gotcha worth remembering if this pattern is extended further:
 autoloading is one-constant-per-file — `step_turn.rb` and `step_schema.rb`

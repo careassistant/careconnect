@@ -7,7 +7,7 @@ module Assistant
   # loop internally — this class owns the loop explicitly:
   #
   #   loop do
-  #     step = think          # StepAgent emits Thought + (Action | Final Answer)
+  #     step = think(prompt)      # StepAgent emits Thought + (Action | Final Answer)
   #     break step.answer if step.final?
   #     observation = act(step)   # run the named tool
   #     # observation is fed back as the next user message
@@ -17,12 +17,18 @@ module Assistant
   # and the shared reply envelope. Everything else lives in a dedicated file,
   # same pattern as Assistant::Orchestrator + its concerns/orchestrator/*:
   #
-  #   react_agent/step_turn.rb                      StepTurn struct (one
+  #   react_agent/step_turn.rb                      StepTurn — a PORO that
+  #                                                 parses itself from raw
+  #                                                 data (.from, one
   #                                                 Thought/Action turn)
   #   react_agent/step_schema.rb                    StepSchema (the
   #                                                 structured-output shape)
   #   react_agent/step_agent.rb                     StepAgent < RubyLLM::Agent
-  #                                                 (the actual LLM call)
+  #                                                 — pure RubyLLM::Agent
+  #                                                 configuration (model,
+  #                                                 schema, instructions); no
+  #                                                 custom methods (see note
+  #                                                 on #think below)
   #   react_agent/prompt.rb                         the system prompt text
   #   concerns/react_agent/disambiguation_guard.rb  §5 — deterministic "which
   #                                                 one?" interception
@@ -110,6 +116,26 @@ module Assistant
       envelope(:failure, ITERATION_CAP_REPLY)
     end
 
+    # Reason: one structured-output turn on the persisted step chat. History
+    # (prior requests, steps, observations) is carried by the chat itself.
+    #
+    # Lives here rather than on StepAgent: `step_chat.ask(prompt)` is safe
+    # because `#ask` is delegated straight through by RubyLLM::Agent onto the
+    # underlying Assistant::Chat record — but `StepAgent.find`/`.create_agent!`
+    # (see StepChat) return that Chat record itself, not a StepAgent-typed
+    # object (RubyLLM::Agent subclasses are class-level configuration holders
+    # only — verified live: `step_chat.class` is `Assistant::Chat`,
+    # `.is_a?(StepAgent)` is false). Any *custom* instance method defined on
+    # StepAgent would be unreachable through what #step_chat actually returns.
+    def think(prompt)
+      response = step_chat.ask(prompt)
+
+      StepTurn.from(response&.content)
+    rescue => e
+      log_error("think failure", e)
+      nil
+    end
+
     def observation_prompt(observation)
       "Observation: #{observation.to_json}\nContinue from this observation. Produce the next step."
     end
@@ -129,17 +155,6 @@ module Assistant
       envelope(:done, text, options: @desk_options, charts: @desk_charts)
     end
 
-    # Reason: one structured-output turn on the persisted step chat. History
-    # (prior requests, steps, observations) is carried by the chat itself.
-    def think(prompt)
-      response = step_chat.ask(prompt)
-
-      parse_step(response&.content)
-    rescue => e
-      log_error("think failure", e)
-      nil
-    end
-
     # Act: execute the chosen tool and return its result as the Observation.
     # Tools::Base#call applies the cashier guard and arg sanitization;
     # RubyLLM::Tool#call validates/normalizes the keyword args.
@@ -153,39 +168,6 @@ module Assistant
     rescue => e
       log_error("tool failure (#{step.action})", e)
       {error: :tool_failure, message: e.message}
-    end
-
-    # ------------------------------------------------------------------
-    # Output parsing
-    # ------------------------------------------------------------------
-
-    # Structured output arrives as a Hash (or a JSON string, provider
-    # depending). Returns a StepTurn, or nil when unrecognisable.
-    def parse_step(content)
-      data = content.is_a?(Hash) ? content : JSON.parse(content.to_s)
-      data = data.transform_keys(&:to_s)
-
-      action = data["action"].to_s
-      return nil unless ACTIONS.include?(action)
-
-      StepTurn.new(
-        thought: data["thought"].to_s,
-        action: action,
-        action_input: parse_action_input(data["action_input"]),
-        answer: data["answer"].to_s
-      )
-    rescue JSON::ParserError
-      nil
-    end
-
-    def parse_action_input(raw)
-      return raw if raw.is_a?(Hash)
-      return {} if raw.blank?
-
-      parsed = JSON.parse(raw.to_s)
-      parsed.is_a?(Hash) ? parsed : {}
-    rescue JSON::ParserError
-      {}
     end
 
     def log_error(label, error)

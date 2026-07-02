@@ -65,13 +65,7 @@ module Assistant
       def restore_step(raw)
         return nil unless raw.is_a?(Hash)
 
-        data = raw.transform_keys(&:to_s)
-        StepTurn.new(
-          thought: data["thought"].to_s,
-          action: data["action"].to_s,
-          action_input: parse_action_input(data["action_input"]),
-          answer: data["answer"].to_s
-        )
+        StepTurn.from(raw)
       end
     end
   end
