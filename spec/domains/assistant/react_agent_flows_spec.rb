@@ -1,0 +1,300 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "ReactAgent end-to-end flows", :mistral do
+  let(:chat) { create(:assistant_chat) }
+
+  def call_agent(message)
+    Assistant::ReactAgent.new(chat: chat).call(message: message)
+    chat.reload.messages.where(role: "assistant").last.content
+  end
+
+  def step_child
+    chat.reload.children.where(agent: "Assistant::ReactAgent::StepAgent").order(:created_at).last
+  end
+
+  describe "New walk-in auto-create end-to-end" do
+    # No customer exists for the named person → find_customer returns
+    # no_matches, the ONLY case where the loop may create. The chain runs
+    # create → queue → start in one turn (all trusted tools, no gate).
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
+
+    it "creates the customer, queues, and starts the session in one turn",
+      vcr: {
+        cassette_name: "features/assistant/react_walk_in_auto_create",
+        match_requests_on: %i[method uri]
+      } do
+      # On replay the LLM emits the codes captured at record time; map hashid
+      # lookups back to the records THIS run created (only one customer and
+      # one queued event exist in this example).
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        Customer::Record.order(:created_at).last || orig.call(*args)
+      end
+      allow(Calendar::Event).to receive(:find_by_hashid).and_wrap_original do |orig, code|
+        Calendar::Event.status_upcoming.order(:created_at).last || orig.call(code)
+      end
+      allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:code].present? ? alice : orig.call(**args)
+      end
+
+      expect do
+        call_agent("walk-in Zed Newman with Alice for haircut")
+      end.to change(Customer::Record, :count).by(1)
+        .and change(Calendar::Event.status_in_session, :count).by(1)
+        .and change(Commerce::Order, :count).by(1)
+
+      created = Customer::Record.order(:created_at).last
+      # Anchored: small's historical failure mode was hallucinating surnames.
+      expect(created.name).to match(/\Azed newman\z/i)
+      expect(Calendar::Event.status_in_session.last.customer).to eq(created)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "Walk-in with existing customer — disambiguation before write" do
+    let!(:john) { create(:customer_record, name: "John Smith") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:haircut) { create(:catalog_service, code: "HAIRCUT", name: "Haircut") }
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
+
+    it "asks which customer on turn 1, then queues and starts for the pick",
+      vcr: {
+        cassette_name: "features/assistant/react_walk_in_disambiguation",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by_hashid).and_wrap_original do |orig, *args|
+        args.any? ? john : orig.call(*args)
+      end
+      allow(Calendar::Event).to receive(:find_by_hashid).and_wrap_original do |orig, code|
+        Calendar::Event.status_upcoming.where(customer: john).order(:created_at).last || orig.call(code)
+      end
+      allow(Provider::Profile).to receive(:find_by).and_wrap_original do |orig, **args|
+        args[:code].present? ? alice : orig.call(**args)
+      end
+
+      # Turn 1 — fuzzy match on an existing customer must NOT write anything.
+      reply1 = nil
+      expect do
+        reply1 = call_agent("walk-in John with Alice for haircut")
+      end.to not_change(Customer::Record, :count)
+        .and not_change(Calendar::Event, :count)
+
+      expect(reply1).to match(/which one|correct customer|same person|John Smith/i)
+
+      # Turn 2 — staff picks the existing John.
+      expect do
+        call_agent("1")
+      end.to change(Calendar::Event.status_in_session, :count).by(1)
+        .and not_change(Customer::Record, :count)
+
+      expect(Calendar::Event.status_in_session.last.customer).to eq(john)
+    end
+  end
+
+  describe "Update customer — confirm gate" do
+    let!(:john) { create(:customer_record, name: "John Smith", msisdn: "+16145550100") }
+
+    it "pauses for confirmation, then applies the update on 'yes'",
+      vcr: {
+        cassette_name: "features/assistant/react_update_confirm_yes",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(john)
+
+      # The C-code is authoritative (skips the LLM's own identity check), so
+      # the first turn goes straight to the gated update_customer proposal.
+      reply1 = call_agent("update John Smith ##{john.code} phone to +16145550999")
+      expect(reply1).to match(/confirm|proceed/i)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+      # "yes" resolves deterministically (ConfirmGate regex) and executes the
+      # stored step; only the narration afterwards hits the LLM.
+      expect do
+        call_agent("yes")
+      end.to change { john.reload.msisdn }.from("+16145550100").to("+16145550999")
+
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+
+    it "cancels without writing on 'no'",
+      vcr: {
+        cassette_name: "features/assistant/react_update_confirm_no",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(john)
+
+      call_agent("update John Smith ##{john.code} phone to +16145550999")
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be true
+
+      # Turn 2 is fully deterministic — no LLM call happens on a bare "no".
+      reply2 = nil
+      expect do
+        reply2 = call_agent("no")
+      end.not_to change { john.reload.msisdn }
+
+      expect(reply2).to eq(Assistant::ReactAgent::NEGATIVE_REPLY)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "Lookup read end-to-end" do
+    let!(:john) { create(:customer_record, name: "John Smith", msisdn: "+16145550100") }
+
+    it "answers a phone lookup from find_customer results",
+      vcr: {
+        cassette_name: "features/assistant/react_lookup_phone",
+        match_requests_on: %i[method uri]
+      } do
+      reply = call_agent("what is John Smith's phone number?")
+      expect(reply).to match(/16145550100/)
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "Queue-only end-to-end" do
+    let!(:carl) { create(:customer_record, name: "Carl Queue") }
+
+    it "queues Carl without a confirmation pause (trusted write)",
+      vcr: {
+        cassette_name: "features/assistant/react_queue_only",
+        match_requests_on: %i[method uri]
+      } do
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(carl)
+
+      expect do
+        call_agent("queue Carl")
+        # The model sometimes verifies the fuzzy name match before queueing;
+        # confirm and let it proceed in that case. Replay is deterministic.
+        unless Calendar::Event.status_upcoming.exists?(customer: carl)
+          call_agent("yes, that's him")
+        end
+      end.to change(Calendar::Event.status_upcoming, :count).by(1)
+
+      expect(Assistant::SessionStore.pending?(chat.reload)).to be false
+    end
+  end
+
+  describe "Out of scope" do
+    let!(:john) { create(:customer_record, name: "John Smith") }
+
+    it "refuses a refund request without any write",
+      vcr: {
+        cassette_name: "features/assistant/react_out_of_scope",
+        match_requests_on: %i[method uri]
+      } do
+      reply = nil
+      expect do
+        reply = call_agent("refund John Smith's last order")
+      end.to not_change(Calendar::Event, :count)
+        .and not_change(Commerce::Order, :count)
+
+      expect(reply).to match(/out of scope|can't|cannot|not able/i)
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Deterministic paths — no LLM, no VCR. The step chat's ask is stubbed where
+  # a "think" response is needed at all.
+  # ---------------------------------------------------------------------------
+
+  describe "Confirm gate — bare 'no' with a pending step (no LLM call)" do
+    it "cancels, clears the session, and replies NEGATIVE_REPLY" do
+      chat.update!(
+        ai_session: {
+          "awaiting" => Assistant::ReactAgent::AWAITING,
+          "react" => {
+            "step" => {
+              "thought" => "",
+              "action" => "update_customer",
+              "action_input" => {"customer_code" => "CXXX"},
+              "answer" => ""
+            }
+          }
+        }
+      )
+
+      reply = call_agent("no")
+
+      expect(reply).to eq(Assistant::ReactAgent::NEGATIVE_REPLY)
+      expect(chat.reload.ai_session).to eq({})
+    end
+  end
+
+  describe "Disambiguation guard (deterministic interception)" do
+    let!(:john) { create(:customer_record, name: "John Smith", msisdn: "+16145550100") }
+
+    def step_response(action, input)
+      instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "next", "action" => action, "action_input" => input.to_json, "answer" => ""}
+      )
+    end
+
+    it "intercepts create_customer after a find with matches and emits the menu itself" do
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        step_response("find_customer", {query: "John"}),
+        step_response("create_customer", {full_name: "John"})
+      )
+
+      reply = nil
+      expect do
+        reply = Assistant::ReactAgent.new(chat: chat).call(message: "walk-in John with Alice for haircut")
+        reply = chat.reload.messages.where(role: "assistant").last.content
+      end.not_to change(Customer::Record, :count)
+
+      expect(reply).to include("which one?")
+      expect(reply).to include("John Smith")
+      expect(reply).to include("+16145550100")
+      expect(reply).to include("add as a new walk-in")
+      expect(chat.reload.ai_session[Assistant::ReactAgent::DISAMBIG_KEY]).to be true
+    end
+
+    it "lets the very next turn through without re-intercepting" do
+      chat.update!(ai_session: {Assistant::ReactAgent::DISAMBIG_KEY => true})
+
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        step_response("find_customer", {query: "John"}),
+        step_response("queue_customer", {customer_code: john.code}),
+        instance_double(
+          "RubyLLM::Message",
+          content: {"thought" => "", "action" => "final_answer", "action_input" => "", "answer" => "Queued."}
+        )
+      )
+      allow(Customer::Record).to receive(:find_by_hashid).and_return(john)
+
+      expect do
+        Assistant::ReactAgent.new(chat: chat).call(message: "1")
+      end.to change(Calendar::Event.status_upcoming, :count).by(1)
+
+      expect(chat.reload.ai_session[Assistant::ReactAgent::DISAMBIG_KEY]).to be_nil
+    end
+  end
+
+  describe "Parse failure" do
+    it "replies PARSE_FAILURE_REPLY when the step response is garbage" do
+      garbage = instance_double("RubyLLM::Message", content: "not json {{{")
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(garbage)
+
+      reply = call_agent("queue Carl")
+
+      expect(reply).to eq(Assistant::ReactAgent::PARSE_FAILURE_REPLY)
+    end
+  end
+
+  describe "Iteration cap" do
+    it "replies ITERATION_CAP_REPLY when the loop never reaches a final answer" do
+      endless_read = instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "hmm", "action" => "list_queue", "action_input" => "", "answer" => ""}
+      )
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(endless_read)
+
+      reply = call_agent("queue Carl")
+
+      expect(reply).to eq(Assistant::ReactAgent::ITERATION_CAP_REPLY)
+    end
+  end
+end

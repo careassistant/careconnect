@@ -31,8 +31,9 @@ module Assistant
   #
   # Usage:
   #   Assistant::ReactAgent.new(chat: chat).call(message: "update Bob's phone to +639171234567")
+  # rubocop:disable Metrics/ClassLength -- prompt-heavy agent; bulk is heredoc text
   class ReactAgent < ApplicationBase
-    MODEL          = "mistral-large-latest"
+    MODEL          = "mistral-small-latest"
     PROVIDER       = :mistral
     MAX_ITERATIONS = 8
 
@@ -69,7 +70,8 @@ module Assistant
     # rejects optionals) — the prompt instructs "" where not applicable.
     class StepSchema < RubyLLM::Schema
       string :thought, description: "Your reasoning about what to do next"
-      string :action, enum: ACTIONS,
+      string :action,
+        enum: ACTIONS,
         description: "The tool to call next, or final_answer when done"
       string :action_input,
         description: 'Tool arguments as a JSON object string, e.g. {"query": "Bob"}. Empty string for final_answer.'
@@ -310,7 +312,7 @@ module Assistant
         observation = act(step)
         remember_find_matches(step, observation)
         logger.info("react step", action: step.action, observation: observation.inspect.truncate(200))
-        prompt = observation_prompt(observation)
+        prompt      = observation_prompt(observation)
       end
 
       ITERATION_CAP_REPLY
@@ -355,7 +357,7 @@ module Assistant
     def remember_find_matches(step, observation)
       return unless step.action == "find_customer"
 
-      matches = observation.is_a?(Hash) ? observation[:matches] : nil
+      matches       = observation.is_a?(Hash) ? observation[:matches] : nil
       @find_matches = Array(matches)
     end
 
@@ -513,4 +515,5 @@ module Assistant
       logger.warn("#{label} — #{error.class}: #{error.message}", chat_id: chat.id)
     end
   end
+  # rubocop:enable Metrics/ClassLength
 end
