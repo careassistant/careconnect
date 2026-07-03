@@ -430,7 +430,7 @@ RSpec.describe "ReactAgent delegate plugin surface" do
         stub_const("Assistant::ReactAgent::DELEGATES", {ask_fake: fake})
 
         garbage = instance_double("RubyLLM::Message", content: "not json {{{")
-        stub_asks(
+        prompts = stub_asks(
           step_response("ask_fake", {query: "look up"}),         # parent think
           step_response("fake_lookup", {"q" => "x"}),            # delegate fail 1
           step_response("fake_lookup", {"q" => "x"}),            # delegate fail 2
@@ -443,6 +443,16 @@ RSpec.describe "ReactAgent delegate plugin surface" do
 
         expect(reply["status"]).to eq("done")
         expect(reply["message"]).to eq("The lookup backend is down.")
+        # Discriminates the breaker actually tripping INSIDE the delegate's
+        # own loop from it never tripping at all: without this, the
+        # delegate's 3rd identical fake_lookup step would just run act()
+        # again (a coincidental 3rd failure), its next think() would still
+        # consume the same `garbage` stub (a JSON parse failure, unrelated
+        # to the breaker) and return the same PARSE_FAILURE_REPLY-shaped
+        # envelope, and the parent's final think() would still land on the
+        # same canned final_answer_response above — identical reply either
+        # way. Only a genuine break_repeated_failure call sends this text.
+        expect(prompts).to include(a_string_including("This exact action has now failed twice"))
       end
     end
   end
