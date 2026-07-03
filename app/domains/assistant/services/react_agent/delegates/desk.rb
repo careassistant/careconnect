@@ -9,7 +9,7 @@ module Assistant
       # structured reply; options/charts ride along for the turn's final
       # envelope (Delegation keeps them out of the reasoning trail).
       class Desk < Base
-        DESCRIPTION = <<~DESC.freeze
+        DESCRIPTION = <<~DESC
           Delegate to the read-only desk assistant for platform help/FAQ
           questions (how a Care Connect feature works) or open-ended/multi-
           metric analytics and report requests (e.g. "how's today going?",
