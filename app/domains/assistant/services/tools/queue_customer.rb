@@ -47,9 +47,8 @@ module Assistant
       rescue ActiveRecord::RecordInvalid => e
         {error: :invalid, message: e.to_s}
       rescue WorkingHours::InvalidConfiguration => e
-        # Raised by the working_hours gem during queue-position/schedule
-        # math (NOT a RecordInvalid) — without this rescue it escapes to
-        # the caller's blanket rescue as an unmatchable generic failure.
+        # From the working_hours gem's schedule math (NOT a RecordInvalid) —
+        # otherwise escapes to the caller as an unmatchable generic failure.
         {error: :scheduling_conflict, message: e.message}
       end
 
