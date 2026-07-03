@@ -607,11 +607,17 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
    follow-up without consulting either model" (reproduces the exact
    reported scenario end-to-end) and a dedicated `#bare_data_reply?`
    examples group, both in `react_agent_flows_spec.rb`.
-2. **No repeated-failure breaker.** Both models, pre-replant, retried an
-   identical failing `queue_customer` until the cap and surfaced the raw
-   `ITERATION_CAP_REPLY`. A cheap deterministic guard — same
-   action+input failed twice → force a finish that narrates the error —
-   would convert that into a clean answer.
+2. ~~**No repeated-failure breaker.**~~ **Fixed.** `FailureBreaker`
+   (`concerns/react_agent/failure_breaker.rb`) tracks failure signatures
+   (`[action, action_input]`, exact equality) across the loop's iterations;
+   once the same signature has failed `REPEAT_FAILURE_LIMIT` (2) times, the
+   loop stops retrying and force-finalizes with one last LLM call that
+   narrates the error — falling back to a deterministic
+   `envelope(:failure, "I couldn't complete <action> — <detail>.")` (and
+   closing the step chat, matching the iteration-cap exit) when that call
+   doesn't come back as a final answer. Tracking is loop-local instance
+   state; nothing is written to `ai_session`. Covered by the
+   "Repeated-failure breaker" examples in `react_agent_flows_spec.rb`.
 3. **`queue_customer` error contract**: the calendar overlap validation
    (`Invalid range … overlaps previous range`) escapes the tool's
    `rescue ActiveRecord::RecordInvalid` and reaches the LLM as a generic

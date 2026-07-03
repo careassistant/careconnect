@@ -858,5 +858,24 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       expect(payload["message"]).to include("provider unavailable")
       expect(step_child.status_closed?).to be true
     end
+
+    it "does not trip on two failures with different inputs" do
+      allow_any_instance_of(Assistant::Tools::QueueCustomer).to receive(:call)
+        .and_return({error: :provider_unavailable, provider_code: "PXXX"})
+
+      prompts = stub_llm(
+        [
+          step_response("queue_customer", {customer_code: "CAAA", provider_code: "PXXX"}),
+          step_response("queue_customer", {customer_code: "CBBB", provider_code: "PXXX"}),
+          final_answer_response("Alice is unavailable, so I couldn't queue either customer.")
+        ]
+      )
+
+      reply   = call_agent("queue Carl and Dana for Alice")
+      payload = JSON.parse(reply)
+
+      expect(payload["status"]).to eq("done")
+      expect(prompts.none? { |p| p.include?("failed twice") }).to be true
+    end
   end
 end
