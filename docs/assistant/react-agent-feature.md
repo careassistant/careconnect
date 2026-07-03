@@ -1,12 +1,17 @@
 # ReactAgent — ReAct-Style Assistant Loop (Exploratory Feature)
 
-Status: **POC / exploratory** (July 2026). Not wired into the production
-pipeline (`ChatAskJob` → `Assistant::Orchestrator`); driven directly via
-`Assistant::ReactAgent.new(chat:).call(message:)` in dev and specs.
+Status: **experimental, currently live** (July 2026). `ChatChannel#ask` now
+dispatches to `ReactChatJob` → `Assistant::ReactAgent` in place of
+`ChatAskJob` → `Assistant::Orchestrator` (see `app/domains/assistant/
+ARCHITECTURE.md`, which still describes the Orchestrator pipeline this
+replaces at the channel level). Also reachable directly via
+`Assistant::ReactAgent.new(chat:).call(message:)` in dev/console/specs.
 
 - Implementation: `app/domains/assistant/services/react_agent.rb` (core loop
   only — see code map below) plus its `react_agent/` and
   `concerns/react_agent/` subdirectories.
+- Runtime entry points: `Assistant::ChatChannel#ask` (production, via
+  `ReactChatJob`), `config/console_chat.rb`'s `react_ask` helper (console).
 - Test harness: `spec/domains/assistant/react_agent_flows_spec.rb`
 - Cassettes: `spec/cassettes/features/assistant/react_*.yml`
 
@@ -166,6 +171,69 @@ needs, not a default architectural choice.
 ## 2. Architecture
 
 ### 2.1 The loop (`ReactAgent < ApplicationBase`)
+
+```mermaid
+flowchart TD
+    Start(["call(message)"]) --> AddUser["add_message(user, message)"]
+    AddUser --> Reset{"ConfirmGate.reset?"}
+    Reset -- yes --> CancelPending["cancel_pending!\n(clear session, close step chat, force_abort!)"]
+    CancelPending --> AbortMsg["add_message(assistant, envelope(:abort))"]
+    AbortMsg --> CloseChat(["chat.status_closed!\n(cascades: closes all children)"])
+
+    Reset -- no --> Housekeeping["consume_disambig_flag!\nsession_start?(message)"]
+    Housekeeping --> MaybeReset["maybe_reset_step_chat!(message)"]
+
+    subgraph MRSC["§9.1 continuation check (skipped while pending_confirmation? / just-consumed disambig flag)"]
+        direction TB
+        BareData{"bare_data_reply?\n(phone/email — no lexical\ncontent for any model)"}
+        BareData -- yes --> KeepOpen1["keep step chat open"]
+        BareData -- no --> RespondsTo{"continues_pending_reply?\n(response_to? cross-encoder)"}
+        RespondsTo -- yes --> KeepOpen2["keep step chat open"]
+        RespondsTo -- no --> TopicShift{"topic_shift?\n(bi-encoder)"}
+        TopicShift -- yes --> CloseStale["close_step_chat!"]
+        TopicShift -- no --> KeepOpen3["keep step chat open"]
+    end
+
+    MaybeReset --> MRSC
+    MRSC --> PendingConf{"pending_confirmation?"}
+
+    PendingConf -- yes --> ResolvePending["resolve_pending(message)\n(§4 — negative: abort envelope;\naffirmative: resume_approved → drive;\nneither: fresh react_loop)"]
+    PendingConf -- no --> ReactLoop["react_loop(message) = drive('Request: …')"]
+
+    ResolvePending --> AddAssistant
+    ReactLoop --> AddAssistant["add_message(assistant, answer)"]
+    AddAssistant --> TurnEnd(["turn complete"])
+
+    Start -.rescue AbortError.-> Silent(["silent — no message added\n(superseded by a newer turn)"])
+    Start -.rescue StandardError.-> GeneralFail["failure envelope + chat.status_error!\n+ close_step_chat!"]
+
+    subgraph DRIVE["drive(prompt) — capped at MAX_ITERATIONS = 8"]
+        direction TB
+        Think["think(prompt)\n(step_chat.ask → StepTurn.from)"] --> ParseOK{"step nil?"}
+        ParseOK -- yes --> ParseFail(["envelope(:failure, PARSE_FAILURE_REPLY)"])
+        ParseOK -- no --> IsFinal{"step.final?"}
+        IsFinal -- yes --> Finalize(["finalize → envelope(:done, …)\n+ ask_desk options/charts if any"])
+        IsFinal -- no --> Disambig{"needs_disambiguation?"}
+        Disambig -- yes --> DisambigMenu(["forced_disambiguation\nenvelope(:confirmation, options)"])
+        Disambig -- no --> Gated{"gated?\n(untrusted write)"}
+        Gated -- yes --> ConfirmAsk(["request_confirmation\nenvelope(:confirmation, yes/no)"])
+        Gated -- no --> AbortCheck{"force_abort?"}
+        AbortCheck -- yes --> RaiseAbort(["raise_abort!\n→ propagates to call's rescue"])
+        AbortCheck -- no --> Act["act(step)"]
+
+        Act --> IsAskDesk{"action == ask_desk?"}
+        IsAskDesk -- yes --> AskDesk["ask_desk: DeskAgent.resolve_for(chat).ask(query)\n+ DeskAgent.attach_charts!"]
+        IsAskDesk -- no --> RunTool["transaction(requires_new: true) do\n  tool_class.new.call(action_input)\n  raise_abort! if force_abort?\nend"]
+
+        AskDesk --> NextIter["prompt = observation_prompt(observation)"]
+        RunTool --> NextIter
+        NextIter --> Think
+
+        NextIter -.8 iterations exhausted.-> CapClose(["close_step_chat!\nenvelope(:failure, ITERATION_CAP_REPLY)"])
+    end
+
+    ReactLoop -.calls.-> Think
+```
 
 - `option :chat` — the parent (staff-facing) `Assistant::Chat`.
 - `call(message:)` appends the user message to the parent chat, runs the
