@@ -168,6 +168,117 @@ that used to require careful prompting/specialized stages and make them
 deterministic instead. The manual loop is the mechanism that experiment
 needs, not a default architectural choice.
 
+### 1.2 Verified against the gem source (`ruby_llm` 1.14.1)
+
+§1.1's claim — "a tool's `#call` runs synchronously to completion once
+invoked; it cannot suspend a conversation and resume next turn" — was a
+design-time judgment. This subsection is the source-verified version, from
+reading `~/.rvm/gems/ruby-3.3.7@care_connect/gems/ruby_llm-1.14.1/lib/ruby_llm/`
+directly (`agent.rb`, `chat.rb`, `context.rb`,
+`active_record/chat_methods.rb`), in case the question "could we get
+ReactAgent's guarantees by adding hooks instead of a manual loop" comes up
+again.
+
+**The tool-call decision is 100% native, not text-parsed.** `Chat#complete`
+sends `tools:` to the provider as real JSON-schema function definitions and
+reads back a structured `tool_calls` array
+(`providers/openai/tools.rb#parse_tool_calls`) — there is zero text parsing
+of any Thought/Action protocol anywhere in the gem. `response.tool_call?` is
+just "is that array non-empty." This is the opposite design point from
+`StepAgent`, which has no tools attached at all and instead asks the model
+to name an `action` field inside `StepSchema`'s structured JSON, parsed by
+`StepTurn.from` and dispatched by hand in `ReactAgent#act`.
+
+**The observation is the bare tool result, not an instruction.** `Chat
+#handle_tool_calls` does:
+```ruby
+result  = execute_tool tool_call
+content = content_like?(result) ? result : result.to_s
+add_message role: :tool, content:, tool_call_id: tool_call.id
+```
+No "Observation:" framing, no "continue from this" instruction — the
+`role: :tool` message type and `tool_call_id:` linkage are what tell the
+model this is a tool result, not the user talking. `ReactAgent
+#observation_prompt` has to manufacture that same signal in plain text
+(`"Observation: #{observation.to_json}\nContinue from this
+observation..."`) sent as an ordinary `role: :user` message, because
+`StepAgent` has no native tool-result channel to carry it.
+
+**Real per-step hooks exist, with two concrete limits.** `on_tool_call`
+(fires immediately before `execute_tool`) and `on_tool_result` (fires
+immediately after) genuinely fire mid-recursion, not just once per whole
+turn. But: (1) at the raw `Chat` level each is single-slot
+(`@on[:tool_call] = block` overwrites — a second registration silently
+drops the first); the AR-persisted `ChatMethods#on_new_message`/
+`#on_end_message` wrap-and-chain multiple registrations, but
+`#on_tool_call`/`#on_tool_result` at that layer just delegate straight
+through (`to_llm.on_tool_call(...)`), so they stay single-slot even there.
+(2) the callback's return value is discarded — `@on[:tool_call]&.call(...)`
+— so a hook can observe/log/count but not veto or redirect a call. It CAN
+raise, and nothing rescues that inside `handle_tool_calls`/`complete`, so an
+exception unwinds the whole recursive tree — a legitimate way to build a
+hard iteration cap purely with existing hooks. Grepped the gem for
+`MAX_`/`max_step`/`max_iteration`/`max_turn`: zero hits — there is no
+built-in cap at all; an unbounded model can recurse indefinitely (bounded
+only by the Ruby stack, provider cost/latency, or a hook like this).
+
+**`Tool::Halt` and `tool_choice: :none` are the only built-in early-exit
+levers**, and neither is a pause/resume mechanism: `Halt` ends the turn
+immediately with custom content, skipping the LLM entirely (closer to
+`FailureBreaker`'s deterministic fallback than its "one more LLM call to
+narrate" step); `tool_choice: :none` (via `with_tools(choice: :none)`)
+forces the next response to be text-only, still asking the model, just
+without letting it call anything — closer to `break_repeated_failure`'s
+narration call (§9.2).
+
+**Delegation needs zero gem changes at all.** A `Tool#execute` calling
+another `Agent#ask`/`Chat#ask` synchronously already works today — the
+inner agent's own `complete` recursion runs to completion before
+`execute_tool` returns, and the outer loop just sees an ordinary (if
+slower) tool result. A depth limit is just a counter threaded through your
+own constructors, the same shape as `Delegation`'s `depth:`/`root_chat:`
+(§11.3) — this is the standard "sub-agent as tool" pattern the gem already
+supports, no different from what `Delegates::Base` already does.
+
+**No hook can substitute for the deterministic confirm gate (§4), and this
+is structural, not a gap that could be closed with more callbacks.** Grepped
+the whole gem for `resume|suspend|pending_confirm|interrupt`: zero hits.
+`Chat#complete` → `handle_tool_calls` → `execute_tool` → recurse into
+`complete` is one single synchronous Ruby call stack from "model decided to
+call a write tool" to "tool executes" — there is no point in that stack
+where control returns to the outer Rails request so a human can answer on a
+*separate later request* and have the *same pending tool call* resume
+without re-consulting the model. The only way to stop mid-loop is `Halt` —
+but resuming after that means a brand-new `ask`, where the model decides
+**again** whether to call the tool, reintroducing exactly the LLM-decided
+non-determinism `ConfirmGate`/`Confirmation` (§4) exist to avoid. Getting
+real parity would mean: `Tool#execute` persists the pending
+`tool_call.name`/`.arguments` itself and halts with the question; the next
+incoming message is checked for that pending state *before* `chat.ask` is
+even called, and if affirmative, the real tool runs directly in Ruby
+—bypassing the model — with its result fed in as a `role: :tool` message
+before letting `complete` continue. That isn't "adding a hook," it's
+rebuilding the same outer state machine `Confirmation`
+(`resolve_pending`/`restore_step`/`resume_approved`) already is, with a
+native tool-call as the action representation instead of a JSON `action`
+field.
+
+Also confirmed: neither `RubyLLM.chat` nor `Context#chat` accept a custom
+`Chat` subclass — both hard-code `Chat.new(...)`
+(`lib/ruby_llm.rb:50`/`context.rb:13`) — and the AR-persisted path
+(`ChatMethods#to_llm`) always builds a vanilla `RubyLLM::Chat` too. The only
+injection point in the whole gem is passing a pre-built object as `chat:`
+directly to `RubyLLM::Agent.new` (bypassing the factory) — not available
+through the `acts_as_chat` AR path this app actually uses.
+
+| Capability | Buildable on native tool-calling via existing hooks? |
+|---|---|
+| Per-step observation (log every action) | Yes — `on_tool_call`/`on_tool_result`, already there |
+| Hard iteration cap | Yes — raise inside a hook once a counter trips |
+| Delegation + depth limit | Yes — already works today, zero gem changes |
+| Repeated-failure breaker | Mostly — `Halt`/`tool_choice: :none`, minus the "one more LLM call to narrate" nuance |
+| Deterministic mid-loop write confirmation with exact-step resume | **No** — needs an app-owned pause/resume state machine; structurally the same conclusion as §1.1, now verified at the mechanism level |
+
 ---
 
 ## 2. Architecture
