@@ -34,7 +34,9 @@ module Assistant
   #                                                 one?" interception
   #   concerns/react_agent/confirmation.rb          §4 — deterministic write
   #                                                 confirmation gate
-  #   concerns/react_agent/desk_delegation.rb       §11 — the ask_desk action
+  #   react_agent/delegates/*.rb                    §11 — delegate registry
+  #                                                 entries (Desk, …)
+  #   concerns/react_agent/delegation.rb            §11 — DELEGATES routing
   #   concerns/react_agent/step_chat.rb             §2.2/§9.1 — StepAgent child
   #                                                 chat lifecycle
   #
@@ -46,7 +48,7 @@ module Assistant
   class ReactAgent < ApplicationBase
     include DisambiguationGuard
     include Confirmation
-    include DeskDelegation
+    include Delegation
     include StepChat
     include Interrupt
     include FailureBreaker
@@ -58,7 +60,6 @@ module Assistant
     REPEAT_FAILURE_LIMIT = 2
 
     FINAL_ANSWER = "final_answer"
-    ASK_DESK     = "ask_desk"
 
     ITERATION_CAP_REPLY = "I couldn't finish reasoning about this — could you rephrase?"
     PARSE_FAILURE_REPLY = "I lost my train of thought — could you restate the request?"
@@ -68,7 +69,13 @@ module Assistant
     # writes (gated below unless trusted), and analytics.
     TOOLBOX = ToolRegistry::TOOL_CLASSES
 
-    ACTIONS = (TOOLBOX.keys.map(&:to_s) + [ASK_DESK, FINAL_ANSWER]).freeze
+    # Delegation registry — sub-agents the loop can hand a step to. Two
+    # kinds of entry: Delegates::Base subclasses (self-contained, e.g.
+    # Desk) and ReactAgent subclasses (recursive agent delegates).
+    # Adding an agent = one class + one entry here.
+    DELEGATES = {ask_desk: Delegates::Desk}.freeze
+
+    ACTIONS = (TOOLBOX.keys.map(&:to_s) + DELEGATES.keys.map(&:to_s) + [FINAL_ANSWER]).freeze
 
     option :chat
     option :max_iterations, default: -> { MAX_ITERATIONS }
@@ -173,14 +180,14 @@ module Assistant
     # Successful completion. When a turn delegated to ask_desk, Desk's choice
     # options and/or rendered charts ride along on the "done" envelope too.
     def finalize(text)
-      envelope(:done, text, options: @desk_options, charts: @desk_charts)
+      envelope(:done, text, options: @delegate_options, charts: @delegate_charts)
     end
 
     # Act: execute the chosen tool and return its result as the Observation.
     # Tools::Base#call applies the cashier guard and arg sanitization;
     # RubyLLM::Tool#call validates/normalizes the keyword args.
     def act(step)
-      return ask_desk(step.action_input) if step.action == ASK_DESK
+      return delegate(step) if delegate?(step)
 
       tool_class = TOOLBOX[step.action.to_sym]
       return {error: :unknown_action, action: step.action} unless tool_class

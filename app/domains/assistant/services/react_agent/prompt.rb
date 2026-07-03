@@ -34,14 +34,7 @@ module Assistant
 
           #{tool_descriptions}
 
-          ### ask_desk
-          Delegate to the read-only desk assistant for platform help/FAQ
-          questions (how a Care Connect feature works) or open-ended/multi-
-          metric analytics and report requests (e.g. "how's today going?",
-          "revenue this week vs last week", "top services by revenue"). It has
-          its own tools and composes a full answer in one call — do not also
-          call the count/summary tools yourself for the same request.
-          Arguments: query: string — the question, in natural language.
+          #{delegate_descriptions}
 
           ## Code identification
 
@@ -191,6 +184,12 @@ module Assistant
             Arguments: #{params.join("; ")}
           TOOL
         end.join("\n\n")
+      end
+
+      # Derived from the registry so the prompt stays in sync — same pattern
+      # as #tool_descriptions. DESCRIPTION text is owned by each delegate.
+      def delegate_descriptions(delegates = DELEGATES)
+        delegates.map { |name, klass| "### #{name}\n#{klass.description.strip}" }.join("\n\n")
       end
     end
   end
