@@ -204,7 +204,7 @@ RSpec.describe "ReactAgent delegate plugin surface" do
       )
       stub_const("Assistant::ReactAgent::DELEGATES", {ask_fake: failing_agent})
 
-      stub_asks(
+      prompts = stub_asks(
         step_response("ask_fake", {query: "look up x"}),
         step_response("ask_fake", {query: "look up x"}),
         step_response("ask_fake", {query: "look up x"}),
@@ -214,6 +214,14 @@ RSpec.describe "ReactAgent delegate plugin surface" do
       reply = JSON.parse(call_agent("look up x"))
 
       expect(reply).to eq("status" => "done", "message" => "The lookup backend is down.")
+      # Discriminates the fix from the bug it closes: with a string-keyed
+      # observation, FailureBreaker#record_step_failure never records
+      # against it, so break_repeated_failure's forced-finish think call
+      # (the one that carries this narration) never happens — the 4th
+      # queued response would instead be consumed as an ordinary 4th
+      # iteration, landing on the same final reply text by coincidence.
+      expect(prompts.last).to include("This exact action has now failed twice")
+        .and include("Do NOT retry it")
     end
   end
 end
