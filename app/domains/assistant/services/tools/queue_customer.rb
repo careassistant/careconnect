@@ -28,11 +28,7 @@ module Assistant
         end
 
         if (existing = existing_queued_event_for(customer, owner))
-          return {
-            error: "already_queued",
-            session_code: existing.hashid,
-            queue_position: position_of(existing)
-          }
+          return already_queued_result(existing)
         end
 
         event = create_queue_event(customer, owner)
@@ -65,6 +61,14 @@ module Assistant
           .where(customer: customer, owner: owner)
           .order(:starts_at)
           .first
+      end
+
+      def already_queued_result(existing)
+        {
+          error: "already_queued",
+          session_code: existing.hashid,
+          queue_position: position_of(existing)
+        }
       end
 
       def create_queue_event(customer, owner)
