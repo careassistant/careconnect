@@ -4,6 +4,12 @@ The Assistant domain owns the AI chat layer of Care Connect: it classifies
 staff messages, splits each turn between a planner (DispatchAgent) and an
 executor (ActorAgent), and emits replies through `ChatChannel`.
 
+**Current wiring note:** `ChatChannel#ask` currently dispatches to
+`ReactChatJob` → `Assistant::ReactAgent` (a single-loop ReAct experiment),
+not `ChatAskJob` → `Assistant::Orchestrator` (the pipeline this document
+describes) — see `docs/assistant/react-agent-feature.md` for that agent's
+design, rationale, and known gaps.
+
 v3 replaces the v2 task-scoped state-machine architecture. v2 was removed
 on branch `care-connect-v3-agent` — see ADR 0014. The v3 pipeline itself
 was further refined to a two-agent (dispatch/actor) split — see
@@ -422,6 +428,8 @@ DeepSeek registered via `config/initializers/ruby_llm.rb` (`config.deepseek_api_
 
 ## See also
 
+- ReactAgent (experimental single-loop ReAct pipeline, currently wired into
+  `ChatChannel` in place of this document's pipeline): `docs/assistant/react-agent-feature.md`
 - Frontend (browser) classifier: `docs/assistant/frontend_classifier.md`
 - Discourse continuity (topic_shift) design: `docs/assistant/discourse_continuity.md`
 - Response-vs-shift reranker investigation: `docs/assistant/answer_vs_shift_investigation.md`

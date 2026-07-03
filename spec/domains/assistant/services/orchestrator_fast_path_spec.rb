@@ -130,6 +130,24 @@ RSpec.describe Assistant::Orchestrator, "fast path" do
     end
   end
 
+  describe "scheduling conflict" do
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+
+    it "surfaces the humanized scheduling_conflict copy" do
+      allow_any_instance_of(Assistant::Tools::QueueCustomer).to receive(:call).and_return(
+        {error: :scheduling_conflict, message: "Invalid range: 09:00 => 17:00 - overlaps previous range"}
+      )
+
+      described_class.new(chat: chat).call(
+        message: "queue customer Bob Tan for #{alice.name} ##{alice.code}"
+      )
+
+      payload = last_assistant_payload
+      expect(payload["status"]).to eq("failure")
+      expect(payload["message"]).to eq("That time conflicts with the provider's schedule.")
+    end
+  end
+
   describe "non-matching message" do
     it "falls through to the normal pipeline (classifier IS called)" do
       allow(Assistant::CategoryClassifier).to receive(:classify).and_return(:out_of_scope)

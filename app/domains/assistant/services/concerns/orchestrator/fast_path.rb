@@ -20,6 +20,7 @@ module Assistant
       provider_unavailable: "That provider isn't available today.",
       provider_busy: "That provider is already in a session.",
       already_queued: "That customer is already in the queue.",
+      scheduling_conflict: "That time conflicts with the provider's schedule.",
       duplicate: "A customer with that phone number already exists.",
       invalid: "I couldn't save that — please check the details."
     }.freeze

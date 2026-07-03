@@ -39,44 +39,14 @@ module Assistant
     end
 
     def resolve_desk_chat
-      id = chat.children.status_open.where(agent: DeskAgent.name).ids.first
-      agent = id.present? ? DeskAgent.find(id) : DeskAgent.create_agent!(parent: chat)
-      if agent.idle_chat?(since: 1.hour.ago)
-        agent.status_closed!
-        agent = DeskAgent.create_agent!(parent: chat)
-      end
-      agent
+      DeskAgent.resolve_for(chat)
     end
 
     # Build render-ready charts from the `analyze` tool calls that actually ran
     # this desk turn (not from a separate LLM directive, which the model often
-    # omits). ChartDeriver turns the structured tool-call arguments into chart
-    # specs; ChartBuilder recomputes faithful numbers via the canonical analytics
-    # path. A chart failure must never break the text reply, so on any error the
-    # charts are simply dropped.
+    # omits). Shared with ReactAgent's ask_desk — see DeskAgent.attach_charts!.
     def attach_charts!(response, desk:, since_id:)
-      return unless response.is_a?(Hash)
-
-      hint       = response.delete("chart_hint") # internal-only: refines type, not shown
-      directives = ChartDeriver.call(tool_calls: recent_analyze_calls(desk, since_id), hint: hint)
-      charts     = ChartBuilder.call(charts: directives)
-      if charts.present?
-        response["charts"] = charts
-      else
-        response.delete("charts")
-      end
-    rescue => e
-      log_error("Chart build failure", e)
-      response.delete("charts") if response.is_a?(Hash)
-    end
-
-    # The analyze tool calls recorded on the desk chat after `since_id` — i.e.
-    # those produced by the just-completed `desk.ask`.
-    def recent_analyze_calls(desk, since_id)
-      message_ids = desk.messages.where("#{Message.table_name}.id > ?", since_id).ids
-      return [] if message_ids.empty?
-
-      ToolCall.where(assistant_message_id: message_ids, name: ChartDeriver::ANALYZE_TOOL_NAME).order(:id)
+      DeskAgent.attach_charts!(response, desk: desk, since_id: since_id)
     end
 
     def desk_category?(category)

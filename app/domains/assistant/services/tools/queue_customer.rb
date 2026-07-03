@@ -28,11 +28,7 @@ module Assistant
         end
 
         if (existing = existing_queued_event_for(customer, owner))
-          return {
-            error: "already_queued",
-            session_code: existing.hashid,
-            queue_position: position_of(existing)
-          }
+          return already_queued_result(existing)
         end
 
         event = create_queue_event(customer, owner)
@@ -45,7 +41,11 @@ module Assistant
           summary: "#{customer.full_name} queued at position #{position_of(event)}"
         }.compact
       rescue ActiveRecord::RecordInvalid => e
-        {error: e.to_s}
+        {error: :invalid, message: e.to_s}
+      rescue WorkingHours::InvalidConfiguration => e
+        # From the working_hours gem's schedule math (NOT a RecordInvalid) —
+        # otherwise escapes to the caller as an unmatchable generic failure.
+        {error: :scheduling_conflict, message: e.message}
       end
 
       private
@@ -61,6 +61,14 @@ module Assistant
           .where(customer: customer, owner: owner)
           .order(:starts_at)
           .first
+      end
+
+      def already_queued_result(existing)
+        {
+          error: "already_queued",
+          session_code: existing.hashid,
+          queue_position: position_of(existing)
+        }
       end
 
       def create_queue_event(customer, owner)

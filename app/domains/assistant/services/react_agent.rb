@@ -1,0 +1,230 @@
+# frozen_string_literal: true
+
+module Assistant
+  # ReAct-style agent (Reason + Act) — POC.
+  #
+  # Unlike OrchestratorAgent / ActorAgent — where RubyLLM drives the tool
+  # loop internally — this class owns the loop explicitly:
+  #
+  #   loop do
+  #     step = think(prompt)      # StepAgent emits Thought + (Action | Final Answer)
+  #     break step.answer if step.final?
+  #     observation = act(step)   # run the named tool
+  #     # observation is fed back as the next user message
+  #   end
+  #
+  # This file holds only the driving loop (call/react_loop/drive/act/think)
+  # and the shared reply envelope. Everything else lives in a dedicated file,
+  # same pattern as Assistant::Orchestrator + its concerns/orchestrator/*:
+  #
+  #   react_agent/step_turn.rb                      StepTurn — a PORO that
+  #                                                 parses itself from raw
+  #                                                 data (.from, one
+  #                                                 Thought/Action turn)
+  #   react_agent/step_schema.rb                    StepSchema (the
+  #                                                 structured-output shape)
+  #   react_agent/step_agent.rb                     StepAgent < RubyLLM::Agent
+  #                                                 — pure RubyLLM::Agent
+  #                                                 configuration (model,
+  #                                                 schema, instructions); no
+  #                                                 custom methods (see note
+  #                                                 on #think below)
+  #   react_agent/prompt.rb                         the system prompt text
+  #   concerns/react_agent/disambiguation_guard.rb  §5 — deterministic "which
+  #                                                 one?" interception
+  #   concerns/react_agent/confirmation.rb          §4 — deterministic write
+  #                                                 confirmation gate
+  #   concerns/react_agent/desk_delegation.rb       §11 — the ask_desk action
+  #   concerns/react_agent/step_chat.rb             §2.2/§9.1 — StepAgent child
+  #                                                 chat lifecycle
+  #
+  # See docs/assistant/react-agent-feature.md for the full design writeup —
+  # each section above is cross-referenced to where its behavior now lives.
+  #
+  # Usage:
+  #   Assistant::ReactAgent.new(chat: chat).call(message: "update Bob's phone to +639171234567")
+  class ReactAgent < ApplicationBase
+    include DisambiguationGuard
+    include Confirmation
+    include DeskDelegation
+    include StepChat
+    include Interrupt
+    include FailureBreaker
+    MODEL                = "mistral-small-latest"
+    PROVIDER             = :mistral
+    MAX_ITERATIONS       = 8
+    # Identical action+input failures tolerated before the loop stops
+    # retrying and force-finalizes — see FailureBreaker.
+    REPEAT_FAILURE_LIMIT = 2
+
+    FINAL_ANSWER = "final_answer"
+    ASK_DESK     = "ask_desk"
+
+    ITERATION_CAP_REPLY = "I couldn't finish reasoning about this — could you rephrase?"
+    PARSE_FAILURE_REPLY = "I lost my train of thought — could you restate the request?"
+    NEGATIVE_REPLY      = "Okay, cancelled."
+
+    # ReAct action name → tool class. The full registry surface — reads,
+    # writes (gated below unless trusted), and analytics.
+    TOOLBOX = ToolRegistry::TOOL_CLASSES
+
+    ACTIONS = (TOOLBOX.keys.map(&:to_s) + [ASK_DESK, FINAL_ANSWER]).freeze
+
+    option :chat
+    option :max_iterations, default: -> { MAX_ITERATIONS }
+
+    def call(message:)
+      chat.add_message(role: :user, content: message)
+
+      if ConfirmGate.reset?(message)
+        cancel_pending!
+        chat.add_message(role: :assistant, content: envelope(:abort, "Reset Chat #{chat.id}, closed."))
+        return chat.status_closed!
+      end
+
+      consume_disambig_flag!
+      @session_start = session_start?(message)
+
+      # WARN: topic_shift? check here, if true, it will close the current step_chat
+      maybe_reset_step_chat!(message)
+
+      answer = pending_confirmation? ? resolve_pending(message) : react_loop(message)
+
+      chat.add_message(role: :assistant, content: answer)
+    rescue AbortError
+      # A newer message superseded this turn (see Interrupt) — silent,
+      # step chat will be closed if there was a topic shift
+    rescue => e
+      log_error("ReAct failure", e)
+      chat.add_message(
+        role: :assistant,
+        content: {status: :failure, message: "General failure encountered #{chat.id}", error: e.message}.to_json
+      )
+      chat.status_error!
+      close_step_chat!
+    end
+
+    private
+
+    # ------------------------------------------------------------------
+    # The loop
+    # ------------------------------------------------------------------
+
+    def react_loop(message)
+      drive("Request: #{message}")
+    end
+
+    def drive(prompt)
+      max_iterations.times do
+        step = think(prompt)
+        return envelope(:failure, PARSE_FAILURE_REPLY) if step.nil?
+        return finalize(step.answer.presence || PARSE_FAILURE_REPLY) if step.final?
+        return forced_disambiguation if needs_disambiguation?(step)
+        return request_confirmation(step) if gated?(step)
+        return break_repeated_failure(step) if repeated_failure?(step)
+
+        raise_abort! if force_abort?
+
+        observation = act(step)
+        record_step_failure(step, observation)
+        remember_find_matches(step, observation)
+        logger.info("react_step", action: step.action, observation: observation.inspect.truncate(200))
+
+        prompt = observation_prompt(observation)
+      end
+
+      close_step_chat!
+      envelope(:failure, ITERATION_CAP_REPLY)
+    end
+
+    # Reason: one structured-output turn on the persisted step chat. History
+    # (prior requests, steps, observations) is carried by the chat itself.
+    #
+    # Lives here rather than on StepAgent: `step_chat.ask(prompt)` is safe
+    # because `#ask` is delegated straight through by RubyLLM::Agent onto the
+    # underlying Assistant::Chat record — but `StepAgent.find`/`.create_agent!`
+    # (see StepChat) return that Chat record itself, not a StepAgent-typed
+    # object (RubyLLM::Agent subclasses are class-level configuration holders
+    # only — verified live: `step_chat.class` is `Assistant::Chat`,
+    # `.is_a?(StepAgent)` is false). Any *custom* instance method defined on
+    # StepAgent would be unreachable through what #step_chat actually returns.
+    def think(prompt)
+      response = step_chat.ask(prompt)
+
+      StepTurn.from(response&.content)
+    rescue => e
+      log_error("think failure", e)
+      nil
+    end
+
+    def observation_prompt(observation)
+      "Observation: #{observation.to_json}\nContinue from this observation. Produce the next step."
+    end
+
+    # Every ReactAgent reply is wrapped in the same {status, message, options,
+    # charts} envelope Orchestrator's desk/dispatch/actor lanes store — see
+    # docs/assistant/react-agent-feature.md §11/§12. `options`/`charts` are
+    # only present when the caller passes them (disambiguation menu,
+    # confirm-gate yes/no, or what an ask_desk call returned).
+    def envelope(status, message, options: nil, charts: nil)
+      {status: status, message: message, options: options, charts: charts}.compact.to_json
+    end
+
+    # Successful completion. When a turn delegated to ask_desk, Desk's choice
+    # options and/or rendered charts ride along on the "done" envelope too.
+    def finalize(text)
+      envelope(:done, text, options: @desk_options, charts: @desk_charts)
+    end
+
+    # Act: execute the chosen tool and return its result as the Observation.
+    # Tools::Base#call applies the cashier guard and arg sanitization;
+    # RubyLLM::Tool#call validates/normalizes the keyword args.
+    def act(step)
+      return ask_desk(step.action_input) if step.action == ASK_DESK
+
+      tool_class = TOOLBOX[step.action.to_sym]
+      return {error: :unknown_action, action: step.action} unless tool_class
+
+      # Wrapped in a transaction so a write superseded by a newer message
+      # (force_abort?, checked right after the write) rolls back cleanly —
+      # see Interrupt. AbortError must NOT fall into the generic rescue
+      # below: that would turn it into an ordinary {error: :tool_failure}
+      # observation fed back to the LLM, and the loop would keep reasoning
+      # instead of actually stopping.
+      # requires_new: true forces a real SAVEPOINT rather than joining
+      # whatever transaction is already open — without it, a nested
+      # `transaction do...end` is a no-op wrapper in Rails, and raising
+      # inside it wouldn't roll back until the outermost transaction
+      # unwinds (which, under a test's DatabaseCleaner-wrapped transaction,
+      # is only at test teardown — the write would incorrectly appear to
+      # persist for the rest of that example).
+      transaction(requires_new: true) do
+        result = tool_class.new.call(step.action_input)
+        raise_abort! if force_abort?
+        result
+      end
+    rescue AbortError
+      raise
+    rescue => e
+      log_error("tool failure (#{step.action})", e)
+      {error: :tool_failure, message: e.message}
+    end
+
+    def log_error(label, error)
+      logger.warn("#{label} — #{error.class}: #{error.message}", chat_id: chat.id)
+    end
+
+    # Mirrors Orchestrator#cancel_pending! — drop any pending state and mark
+    # abort so a still-running turn for this chat (see Interrupt) gets
+    # interrupted too. `close_step_chat!` here is mostly redundant with
+    # `chat.status_closed!`'s own `after_commit :close_children_chats`
+    # cascade in the reset path below, but kept for parity with
+    # Orchestrator's own `cancel_pending!` and in case this is ever reused
+    # from a path that doesn't close the whole chat.
+    def cancel_pending!
+      SessionStore.clear(chat)
+      close_step_chat!
+      force_abort!
+    end
+  end
+end

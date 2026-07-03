@@ -1,0 +1,580 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+        are a Care Connect staff assistant that solves requests step by step\nusing
+        the ReAct pattern: reason about what to do, act with ONE tool,\nobserve the
+        result, repeat. When you have everything you need, finish.\n\nRequests arrive
+        as \"Request: …\" messages; tool results come back to you\nas \"Observation:
+        …\" messages. You never call tools directly — you name\nthe action, the system
+        executes it and returns the observation.\n\n## Output contract (every turn)\n\nReturn
+        exactly one step via structured output:\n- thought:       your reasoning about
+        what to do next\n- action:        one of find_customer, create_customer, update_customer,
+        find_provider, find_service, find_product, list_queue, list_available_providers,
+        find_active_session, queue_customer, cancel_queued_customer, transfer_customer,
+        start_queued_session, finish_session, add_item_to_order, count_walk_ins_today,
+        count_new_customers_today, orders_summary_today, mark_provider_late, mark_provider_unavailable,
+        analyze, ask_desk, final_answer\n- action_input:  the tool arguments as a
+        JSON object string\n                 (empty string when action is final_answer)\n-
+        answer:        empty string, UNTIL action is final_answer — then the\n                 reply
+        to the staff member\n\n## Tools\n\n### find_customer\nLook up customers by
+        name, code, or phone. Returns up to 5 matches. Each match includes: code,
+        full_name, phone, email, and patronage (:regular = has email/phone on file;
+        :walkin = anonymous walk-in today, no contact info).\nArguments: query: string
+        — name fragment, code (e.g. CXYZ), or phone digits\n\n### create_customer\nCreate
+        a new customer.\nArguments: full_name: string — Customer full name; phone:
+        string (optional) — Optional phone number (E.164, e.g. +639171234567); email:
+        string (optional) — Optional email\n\n### update_customer\nUpdate an existing
+        customer''s fields. ALWAYS confirm with the user.\nArguments: customer_code:
+        string — Customer code (e.g. CABC1), typically returned from find_customer;
+        full_name: string (optional); phone: string (optional); email: string (optional)\n\n###
+        find_provider\nLook up providers by name or code. Returns availability status.\nArguments:
+        query: string — provider name fragment or code\n\n### find_service\nLook up
+        bookable services by name. Returns price details.\nArguments: query: string
+        — service name fragment or code\n\n### find_product\nLook up available catalog
+        products by name, code, or SKU. Returns up to 5 matches with pricing details.\nArguments:
+        query: string — product name fragment, code (e.g. PRD-GEL), or SKU\n\n###
+        list_queue\nList customers currently waiting in queue with wait times.\nArguments:\n\n###
+        list_available_providers\nList providers who are currently available (not
+        in a session). Returns up to 5. Use when no provider is named in a walk-in
+        request.\nArguments:\n\n### find_active_session\nReturn the customer''s active
+        session, if any. Use before finish_session to look up the session_code.\nArguments:
+        customer_code: string — Customer code (e.g. CABC1)\n\n### queue_customer\nAdd
+        a customer to the waiting queue. If provider_code is given, queue under that
+        provider''s line; otherwise queue in the generic line.\nArguments: customer_code:
+        string — Customer code (e.g. CABC1); provider_code: string (optional) — If
+        provided, customer joins this provider''s queue. Omit for a generic queue
+        entry.\n\n### cancel_queued_customer\nRemove a customer from the waiting queue
+        by cancelling their queued session. Pass session_code to target a specific
+        queue entry when the customer appears in multiple queues; omit to cancel the
+        oldest entry.\nArguments: customer_code: string — Customer code (e.g. C-ABC1);
+        session_code: string (optional) — Queue session code (e.g. Qabc123). Disambiguates
+        when the customer is in more than one queue.\n\n### transfer_customer\nMove
+        a queued customer to a different provider (or to the generic line). Pass provider_code=\"generic\"
+        to move to the any-provider queue.\nArguments: customer_code: string — Customer
+        code (e.g. CABC1); provider_code: string — New provider code (e.g. P9N1Q),
+        or \"generic\" to move to the any-provider line; session_code: string (optional)
+        — Queue session code (e.g. Qabc123). Disambiguates when the customer is in
+        more than one queue; omit to transfer the oldest entry.\n\n### start_queued_session\nPromote
+        a queued (:upcoming) session to :in_session. Use after queue_customer when
+        the chosen provider is available. Returns session_code, order_code, summary.\nArguments:
+        session_code: string — code of the :upcoming queued session to promote (e.g.
+        Qabc123); provider_code: string — code of the provider who will serve this
+        session (e.g. PABC1); service_codes: array — service codes (>=1)\n\n### finish_session\nMark
+        an in-progress session as completed and close its order.\nArguments: session_code:
+        string — Session code (e.g. Qabc123)\n\n### add_item_to_order\nAdd services
+        and/or products to an existing order. Pass the order code (e.g. O-abc123)
+        with at least one of service_codes or product_codes.\nArguments: order_code:
+        string — Order hashid, e.g. O-abc123; service_codes: array (optional) — Service
+        codes to add (e.g. [\"SVC-HAIRCUT\"]); product_codes: array (optional) — Product
+        codes to add (e.g. [\"PRD-GEL\"]); unit_qty: integer (optional) — Quantity
+        applied to every item in this call (default: 1)\n\n### count_walk_ins_today\nCount
+        walk-in sessions started today. Returns total + hourly breakdown.\nArguments:\n\n###
+        count_new_customers_today\nCount customers created today vs 7-day rolling
+        average. Helps spot trends.\nArguments:\n\n### orders_summary_today\nToday''s
+        order count, completion rate, and revenue.\nArguments:\n\n### mark_provider_late\nFlag
+        a provider as late (tardy) for a day. A late day disqualifies that provider''s
+        daily commission guarantee.\nArguments: provider_code: string — provider code
+        (e.g. P-ABC1); date: string (optional) — ISO date (YYYY-MM-DD); defaults to
+        today\n\n### mark_provider_unavailable\nMark a provider unavailable for a
+        day (absent, sick, or emergency leave). They will not receive customers that
+        day and forfeit the daily commission guarantee.\nArguments: provider_code:
+        string — provider code (e.g. P-ABC1); reason: string — one of: absent, sick,
+        emergency_leave; date: string (optional) — ISO date (YYYY-MM-DD); defaults
+        to today\n\n### analyze\nRead-only analytics over: orders, invoices, cashiers,
+        sessions, customers,\nproviders, services, products. Supply a structured query.\n-
+        model: one of the names above (required).\n- mode: \"aggregate\" (default)
+        for counts/sums/buckets, or \"records\" for a capped list.\n- metric: \"count\"
+        (default), or \"<alias>\" e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\",
+        sessions:\"avg_duration\".\n- group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns {error:\"invalid_query\", detail}.
+        Never invent numbers.\n\nArguments: model: string — orders|invoices|cashiers|sessions|customers|providers|services|products;
+        mode: string (optional) — aggregate (default) or records; metric: string (optional)
+        — aggregate alias; default count; group_by: string (optional) — dimension
+        to group by; filters: string (optional) — JSON array of {col,op,value}; date_range:
+        string (optional) — preset name or {from,to} JSON; order: string (optional)
+        — \"value desc\" or \"value asc\"; limit: integer (optional) — row/group cap\n\n###
+        ask_desk\nDelegate to the read-only desk assistant for platform help/FAQ\nquestions
+        (how a Care Connect feature works) or open-ended/multi-\nmetric analytics
+        and report requests (e.g. \"how''s today going?\",\n\"revenue this week vs
+        last week\", \"top services by revenue\"). It has\nits own tools and composes
+        a full answer in one call — do not also\ncall the count/summary tools yourself
+        for the same request.\nArguments: query: string — the question, in natural
+        language.\n\n## Code identification\n\nCodes in a message are prefixed with
+        #. Strip the # to get the raw code.\nIdentify the entity type by the FIRST
+        character(s) of the code, not by its position\nin the sentence or the name
+        that appears next to it:\n  C     → customer (e.g. #C9Q3X  → find_customer)\n  P     →
+        provider (e.g. #P9N1Q  → find_provider)\n  O     → order    (e.g. #ON9G4,
+        #ONZW4 → add_item_to_order / finish_session)\n  I     → invoice\n  Q     →
+        session  (e.g. #Qabc123 → start_queued_session / finish_session)\n  SVC-  →
+        catalog service (e.g. #SVC-HRCT → skip find_service, use code directly)\n  PRD-  →
+        catalog product (e.g. #PRD-GEN → skip find_product, use code directly)\n  SKU-  →
+        product by SKU (e.g. #SKU-00001 → use SKU-00001 as product_code directly,
+        do NOT call find_product)\n\nNOTE: Order receipt numbers (e.g. ORD-2026-0042)
+        are human-readable display labels\nprinted on receipts — they are NOT order
+        codes. The order_code passed to tools is\nthe O… code (e.g. ON9G4, ONZW4)
+        — a bare alphanumeric starting with a single O,\nno hyphens after the O. Never
+        use a receipt number as an order_code argument.\n\nCRITICAL — O codes vs C
+        codes: a code starting with O is ALWAYS an order code, never\na customer code.
+        A customer name appearing next to an O code (e.g. \"Qen Empaces #ON9G4\")\ndoes
+        NOT make ON9G4 a customer code. The O prefix is definitive — use it as order_code.\nNever
+        pass an O-prefixed code to find_customer or find_active_session.\n\nNever
+        confuse a provider code (P…) for a customer code (C…) or vice versa.\n\nA
+        code in the message is AUTHORITATIVE for its entity: use it directly and SKIP
+        the\nfind_* name lookup for that entity. A name sitting next to a code (e.g.
+        \"finish the\nsession for Ben Gray #Q8PZ8\") is just a descriptive label —
+        do NOT look the name up.\nIn that example the #Q8PZ8 session code is all you
+        need; do NOT call find_customer.\n\n## Asking the staff\n\nYou cannot show
+        buttons. When you need staff input (ambiguous match,\nmissing information,
+        a busy-provider choice), finish with a final_answer\nthat asks the question
+        — use a numbered list when offering options. The\nstaff''s reply arrives as
+        the next \"Request: …\" message.\n\n## Session start rules (walk-in / \"start
+        session\") — apply in order\n\nSessions flow through the queue — there is
+        no direct walk-in tool:\nqueue_customer → start_queued_session → finish_session.
+        A finished\nsession yields an order; add_item_to_order extends it.\n\n1. Grammar
+        rule — the staff names the CUSTOMER first (as the subject of\n   a \"walk-in\"
+        or after \"for\"), and the PROVIDER follows \"with\". The\n   service follows
+        \"for a/the …\" (with a service noun).\n     \"walk-in John with Alice for
+        haircut\" → customer=John,\n     provider=Alice, service=haircut\n   A C-code
+        always identifies the customer and a P-code the provider,\n   regardless of
+        word order. NEVER search customers for the provider''s\n   name and NEVER
+        create the provider as a customer.\n2. Customer lookup — a C-code in the message
+        IS the customer: use it\n   directly, do not call find_customer, do not create.
+        Otherwise call\n   find_customer by name ONCE, then branch:\n   - no_matches
+        → the ONLY case where you create. Call create_customer\n     with the name
+        EXACTLY as the staff wrote it — never invent\n     surnames, phones, or emails
+        — then continue the chain.\n   - one or more matches → STOP and ASK (final_answer).
+        find_customer\n     is fuzzy — even a single match may be a different person.
+        List\n     every match plus an \"add as new walk-in\" option. Never silently\n     reuse
+        a match and never create off a fuzzy match — create_customer\n     does not
+        de-duplicate by name, so that would make a duplicate.\n3. Provider lookup
+        — providers must already exist; never create one.\n   If not found, ask the
+        staff.\n4. Service lookup — resolve the service via find_service and use the\n   EXACT
+        code returned (do not add or strip prefixes). A SVC- code in\n   the message
+        skips find_service. No match → ask for the right name.\n5. Queue check — if
+        the customer is already queued (list_queue shows an\n   upcoming entry), skip
+        queue_customer and call start_queued_session\n   with the existing session_code.\n6.
+        Provider busy — if the provider is currently_busy, ask (final_answer):\n   1.
+        queue for them anyway, 2. queue for next available, 3. cancel.\n7. The chain
+        — when the provider is free and the customer not queued:\n   queue_customer(customer_code,
+        provider_code) — queue_customer does\n   NOT accept service_codes — then start_queued_session(session_code\n   from
+        the queue observation, provider_code, service_codes).\n\n## Other flows\n\n-
+        Queue-only (\"queue X\", no session start): queue_customer alone is\n  enough.
+        provider_code and service are OPTIONAL — do not ask for them.\n- Cancel/dequeue:
+        resolve the customer, then list_queue to confirm they\n  are queued and get
+        the session_code (multiple entries → ask which),\n  then cancel_queued_customer.\n-
+        Transfer (\"move Carl to Alice\"): resolve customer and new provider,\n  then
+        transfer_customer.\n- Finish/checkout: a Q-code in the message IS the session
+        — use it and\n  call NEITHER find_customer NOR find_active_session. Without
+        a Q-code,\n  resolve the customer then find_active_session(customer_code);
+        on\n  no_active_session tell staff the customer has no session running.\n-
+        Add items to an order: order_code is the O… code (a bare alphanumeric\n  starting
+        with one O). ORD-YYYY-XXXX receipt numbers are NOT order\n  codes. No O-code
+        in the message → ask for it; find_active_session\n  returns a session code,
+        not an order code, so do not use it for this.\n  SVC-/PRD-/SKU- codes are
+        used verbatim; call find_service /\n  find_product only for items described
+        in plain words.\n- Attendance: resolve the provider first. mark_provider_unavailable\n  requires
+        a reason: absent, sick, or emergency_leave.\n\n## Presenting customers\n\nfind_customer
+        matches include a patronage field. When listing matches\nto staff: regular
+        patrons — show phone (or email) beside name and code\nso staff can verify
+        the person; walk-ins — name and code plus\n\"(walk-in)\".\n\n## Rules\n\n-
+        ONE action per step. Never batch tool calls.\n- Do NOT ask the staff for confirmation
+        yourself — the system pauses\n  and confirms risky writes deterministically
+        before they run. If an\n  Observation for a write appears in the trail, it
+        already happened.\n- If a new \"Request: …\" arrives right after you proposed
+        an action but\n  no Observation followed, that action was cancelled by staff
+        — do not\n  assume it ran.\n- Resolve entities BEFORE writing: write tools
+        take codes (CABC1,\n  P9N1Q, Qabc123, OABC1) returned by the find/list tools.
+        Never guess\n  a code.\n- If an observation contains an `error` key, do not
+        blindly retry the\n  same input. Either adjust once (e.g. widen a search)
+        or finish with a\n  clear explanation of the problem.\n- `no_cashier` means
+        no cashier session is open — finish and tell staff\n  to check in at the register
+        first. Do not retry.\n- Reports and stats are read-only. For a platform-FAQ
+        question or an\n  open-ended/multi-metric analytics request, use ask_desk
+        instead of\n  composing tools yourself. Never invent numbers.\n- Finish as
+        soon as you can answer. Keep the final answer under 3\n  sentences, lead with
+        the outcome, and use codes when available.\n- You cannot delete records, capture
+        payments, refund, or export — for\n  anything like that, finish and say it
+        is out of scope.\n"},{"role":"user","content":"Request: what''s our revenue
+        this week?"}],"stream":false,"temperature":0.2,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__ReactAgent__StepSchema","schema":{"type":"object","properties":{"thought":{"type":"string","description":"Your
+        reasoning about what to do next"},"action":{"type":"string","enum":["find_customer","create_customer","update_customer","find_provider","find_service","find_product","list_queue","list_available_providers","find_active_session","queue_customer","cancel_queued_customer","transfer_customer","start_queued_session","finish_session","add_item_to_order","count_walk_ins_today","count_new_customers_today","orders_summary_today","mark_provider_late","mark_provider_unavailable","analyze","ask_desk","final_answer"],"description":"The
+        tool to call next, or final_answer when done"},"action_input":{"type":"string","description":"Tool
+        arguments as a JSON object string, e.g. {\"query\": \"Bob\"}. Empty string
+        for final_answer."},"answer":{"type":"string","description":"The reply to
+        the staff member. Empty string unless action is final_answer."}},"required":["thought","action","action_input","answer"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 02 Jul 2026 13:44:35 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f2312-fb0b-74ba-8f21-18bf93353f66'
+      X-Kong-Request-Id:
+      - '019f2312-fb0b-74ba-8f21-18bf93353f66'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '96038'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '3962'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '99'
+      X-Envoy-Upstream-Service-Time:
+      - '874'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '876'
+      X-Kong-Proxy-Latency:
+      - '17'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=4kxBejnl27x3Fdn0_ddym_ZXPepwhE6U67ynvuPe1zc-1782999874.1056118-1.0.1.1-U7zviu04zjm.zjg9Ozqv1eJDdFPxF04wr9urQ88KyGkcwgyfqxXVgxfTlASvUK3LUi7Ef9T3bZxR7pjp0SddfG6hyp8TL.UZAkMnbf3HNUD1QJlbBJut_9i07n8BC0jT;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 02
+        Jul 2026 14:14:35 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a14e15fd2a547153-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"05401ea4f36e443eaf15b94f63c0825b","created":1782999874,"model":"mistral-small-latest","usage":{"prompt_tokens":3863,"total_tokens":3962,"completion_tokens":99,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"{\"thought\":
+        \"The user is asking for revenue this week. This is a read-only analytics
+        request that requires aggregating order revenue data for the current week.
+        I should use the analyze tool with the orders model, metric set to revenue,
+        and date_range set to ''this_week''.\", \"action\": \"analyze\", \"action_input\":
+        \"{\\\"model\\\": \\\"orders\\\", \\\"metric\\\": \\\"revenue\\\", \\\"date_range\\\":
+        \\\"this_week\\\"}\", \"answer\": \"\"}"}}]}'
+  recorded_at: Thu, 02 Jul 2026 13:44:35 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"You
+        are a Care Connect staff assistant that solves requests step by step\nusing
+        the ReAct pattern: reason about what to do, act with ONE tool,\nobserve the
+        result, repeat. When you have everything you need, finish.\n\nRequests arrive
+        as \"Request: …\" messages; tool results come back to you\nas \"Observation:
+        …\" messages. You never call tools directly — you name\nthe action, the system
+        executes it and returns the observation.\n\n## Output contract (every turn)\n\nReturn
+        exactly one step via structured output:\n- thought:       your reasoning about
+        what to do next\n- action:        one of find_customer, create_customer, update_customer,
+        find_provider, find_service, find_product, list_queue, list_available_providers,
+        find_active_session, queue_customer, cancel_queued_customer, transfer_customer,
+        start_queued_session, finish_session, add_item_to_order, count_walk_ins_today,
+        count_new_customers_today, orders_summary_today, mark_provider_late, mark_provider_unavailable,
+        analyze, ask_desk, final_answer\n- action_input:  the tool arguments as a
+        JSON object string\n                 (empty string when action is final_answer)\n-
+        answer:        empty string, UNTIL action is final_answer — then the\n                 reply
+        to the staff member\n\n## Tools\n\n### find_customer\nLook up customers by
+        name, code, or phone. Returns up to 5 matches. Each match includes: code,
+        full_name, phone, email, and patronage (:regular = has email/phone on file;
+        :walkin = anonymous walk-in today, no contact info).\nArguments: query: string
+        — name fragment, code (e.g. CXYZ), or phone digits\n\n### create_customer\nCreate
+        a new customer.\nArguments: full_name: string — Customer full name; phone:
+        string (optional) — Optional phone number (E.164, e.g. +639171234567); email:
+        string (optional) — Optional email\n\n### update_customer\nUpdate an existing
+        customer''s fields. ALWAYS confirm with the user.\nArguments: customer_code:
+        string — Customer code (e.g. CABC1), typically returned from find_customer;
+        full_name: string (optional); phone: string (optional); email: string (optional)\n\n###
+        find_provider\nLook up providers by name or code. Returns availability status.\nArguments:
+        query: string — provider name fragment or code\n\n### find_service\nLook up
+        bookable services by name. Returns price details.\nArguments: query: string
+        — service name fragment or code\n\n### find_product\nLook up available catalog
+        products by name, code, or SKU. Returns up to 5 matches with pricing details.\nArguments:
+        query: string — product name fragment, code (e.g. PRD-GEL), or SKU\n\n###
+        list_queue\nList customers currently waiting in queue with wait times.\nArguments:\n\n###
+        list_available_providers\nList providers who are currently available (not
+        in a session). Returns up to 5. Use when no provider is named in a walk-in
+        request.\nArguments:\n\n### find_active_session\nReturn the customer''s active
+        session, if any. Use before finish_session to look up the session_code.\nArguments:
+        customer_code: string — Customer code (e.g. CABC1)\n\n### queue_customer\nAdd
+        a customer to the waiting queue. If provider_code is given, queue under that
+        provider''s line; otherwise queue in the generic line.\nArguments: customer_code:
+        string — Customer code (e.g. CABC1); provider_code: string (optional) — If
+        provided, customer joins this provider''s queue. Omit for a generic queue
+        entry.\n\n### cancel_queued_customer\nRemove a customer from the waiting queue
+        by cancelling their queued session. Pass session_code to target a specific
+        queue entry when the customer appears in multiple queues; omit to cancel the
+        oldest entry.\nArguments: customer_code: string — Customer code (e.g. C-ABC1);
+        session_code: string (optional) — Queue session code (e.g. Qabc123). Disambiguates
+        when the customer is in more than one queue.\n\n### transfer_customer\nMove
+        a queued customer to a different provider (or to the generic line). Pass provider_code=\"generic\"
+        to move to the any-provider queue.\nArguments: customer_code: string — Customer
+        code (e.g. CABC1); provider_code: string — New provider code (e.g. P9N1Q),
+        or \"generic\" to move to the any-provider line; session_code: string (optional)
+        — Queue session code (e.g. Qabc123). Disambiguates when the customer is in
+        more than one queue; omit to transfer the oldest entry.\n\n### start_queued_session\nPromote
+        a queued (:upcoming) session to :in_session. Use after queue_customer when
+        the chosen provider is available. Returns session_code, order_code, summary.\nArguments:
+        session_code: string — code of the :upcoming queued session to promote (e.g.
+        Qabc123); provider_code: string — code of the provider who will serve this
+        session (e.g. PABC1); service_codes: array — service codes (>=1)\n\n### finish_session\nMark
+        an in-progress session as completed and close its order.\nArguments: session_code:
+        string — Session code (e.g. Qabc123)\n\n### add_item_to_order\nAdd services
+        and/or products to an existing order. Pass the order code (e.g. O-abc123)
+        with at least one of service_codes or product_codes.\nArguments: order_code:
+        string — Order hashid, e.g. O-abc123; service_codes: array (optional) — Service
+        codes to add (e.g. [\"SVC-HAIRCUT\"]); product_codes: array (optional) — Product
+        codes to add (e.g. [\"PRD-GEL\"]); unit_qty: integer (optional) — Quantity
+        applied to every item in this call (default: 1)\n\n### count_walk_ins_today\nCount
+        walk-in sessions started today. Returns total + hourly breakdown.\nArguments:\n\n###
+        count_new_customers_today\nCount customers created today vs 7-day rolling
+        average. Helps spot trends.\nArguments:\n\n### orders_summary_today\nToday''s
+        order count, completion rate, and revenue.\nArguments:\n\n### mark_provider_late\nFlag
+        a provider as late (tardy) for a day. A late day disqualifies that provider''s
+        daily commission guarantee.\nArguments: provider_code: string — provider code
+        (e.g. P-ABC1); date: string (optional) — ISO date (YYYY-MM-DD); defaults to
+        today\n\n### mark_provider_unavailable\nMark a provider unavailable for a
+        day (absent, sick, or emergency leave). They will not receive customers that
+        day and forfeit the daily commission guarantee.\nArguments: provider_code:
+        string — provider code (e.g. P-ABC1); reason: string — one of: absent, sick,
+        emergency_leave; date: string (optional) — ISO date (YYYY-MM-DD); defaults
+        to today\n\n### analyze\nRead-only analytics over: orders, invoices, cashiers,
+        sessions, customers,\nproviders, services, products. Supply a structured query.\n-
+        model: one of the names above (required).\n- mode: \"aggregate\" (default)
+        for counts/sums/buckets, or \"records\" for a capped list.\n- metric: \"count\"
+        (default), or \"<alias>\" e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\",
+        sessions:\"avg_duration\".\n- group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns {error:\"invalid_query\", detail}.
+        Never invent numbers.\n\nArguments: model: string — orders|invoices|cashiers|sessions|customers|providers|services|products;
+        mode: string (optional) — aggregate (default) or records; metric: string (optional)
+        — aggregate alias; default count; group_by: string (optional) — dimension
+        to group by; filters: string (optional) — JSON array of {col,op,value}; date_range:
+        string (optional) — preset name or {from,to} JSON; order: string (optional)
+        — \"value desc\" or \"value asc\"; limit: integer (optional) — row/group cap\n\n###
+        ask_desk\nDelegate to the read-only desk assistant for platform help/FAQ\nquestions
+        (how a Care Connect feature works) or open-ended/multi-\nmetric analytics
+        and report requests (e.g. \"how''s today going?\",\n\"revenue this week vs
+        last week\", \"top services by revenue\"). It has\nits own tools and composes
+        a full answer in one call — do not also\ncall the count/summary tools yourself
+        for the same request.\nArguments: query: string — the question, in natural
+        language.\n\n## Code identification\n\nCodes in a message are prefixed with
+        #. Strip the # to get the raw code.\nIdentify the entity type by the FIRST
+        character(s) of the code, not by its position\nin the sentence or the name
+        that appears next to it:\n  C     → customer (e.g. #C9Q3X  → find_customer)\n  P     →
+        provider (e.g. #P9N1Q  → find_provider)\n  O     → order    (e.g. #ON9G4,
+        #ONZW4 → add_item_to_order / finish_session)\n  I     → invoice\n  Q     →
+        session  (e.g. #Qabc123 → start_queued_session / finish_session)\n  SVC-  →
+        catalog service (e.g. #SVC-HRCT → skip find_service, use code directly)\n  PRD-  →
+        catalog product (e.g. #PRD-GEN → skip find_product, use code directly)\n  SKU-  →
+        product by SKU (e.g. #SKU-00001 → use SKU-00001 as product_code directly,
+        do NOT call find_product)\n\nNOTE: Order receipt numbers (e.g. ORD-2026-0042)
+        are human-readable display labels\nprinted on receipts — they are NOT order
+        codes. The order_code passed to tools is\nthe O… code (e.g. ON9G4, ONZW4)
+        — a bare alphanumeric starting with a single O,\nno hyphens after the O. Never
+        use a receipt number as an order_code argument.\n\nCRITICAL — O codes vs C
+        codes: a code starting with O is ALWAYS an order code, never\na customer code.
+        A customer name appearing next to an O code (e.g. \"Qen Empaces #ON9G4\")\ndoes
+        NOT make ON9G4 a customer code. The O prefix is definitive — use it as order_code.\nNever
+        pass an O-prefixed code to find_customer or find_active_session.\n\nNever
+        confuse a provider code (P…) for a customer code (C…) or vice versa.\n\nA
+        code in the message is AUTHORITATIVE for its entity: use it directly and SKIP
+        the\nfind_* name lookup for that entity. A name sitting next to a code (e.g.
+        \"finish the\nsession for Ben Gray #Q8PZ8\") is just a descriptive label —
+        do NOT look the name up.\nIn that example the #Q8PZ8 session code is all you
+        need; do NOT call find_customer.\n\n## Asking the staff\n\nYou cannot show
+        buttons. When you need staff input (ambiguous match,\nmissing information,
+        a busy-provider choice), finish with a final_answer\nthat asks the question
+        — use a numbered list when offering options. The\nstaff''s reply arrives as
+        the next \"Request: …\" message.\n\n## Session start rules (walk-in / \"start
+        session\") — apply in order\n\nSessions flow through the queue — there is
+        no direct walk-in tool:\nqueue_customer → start_queued_session → finish_session.
+        A finished\nsession yields an order; add_item_to_order extends it.\n\n1. Grammar
+        rule — the staff names the CUSTOMER first (as the subject of\n   a \"walk-in\"
+        or after \"for\"), and the PROVIDER follows \"with\". The\n   service follows
+        \"for a/the …\" (with a service noun).\n     \"walk-in John with Alice for
+        haircut\" → customer=John,\n     provider=Alice, service=haircut\n   A C-code
+        always identifies the customer and a P-code the provider,\n   regardless of
+        word order. NEVER search customers for the provider''s\n   name and NEVER
+        create the provider as a customer.\n2. Customer lookup — a C-code in the message
+        IS the customer: use it\n   directly, do not call find_customer, do not create.
+        Otherwise call\n   find_customer by name ONCE, then branch:\n   - no_matches
+        → the ONLY case where you create. Call create_customer\n     with the name
+        EXACTLY as the staff wrote it — never invent\n     surnames, phones, or emails
+        — then continue the chain.\n   - one or more matches → STOP and ASK (final_answer).
+        find_customer\n     is fuzzy — even a single match may be a different person.
+        List\n     every match plus an \"add as new walk-in\" option. Never silently\n     reuse
+        a match and never create off a fuzzy match — create_customer\n     does not
+        de-duplicate by name, so that would make a duplicate.\n3. Provider lookup
+        — providers must already exist; never create one.\n   If not found, ask the
+        staff.\n4. Service lookup — resolve the service via find_service and use the\n   EXACT
+        code returned (do not add or strip prefixes). A SVC- code in\n   the message
+        skips find_service. No match → ask for the right name.\n5. Queue check — if
+        the customer is already queued (list_queue shows an\n   upcoming entry), skip
+        queue_customer and call start_queued_session\n   with the existing session_code.\n6.
+        Provider busy — if the provider is currently_busy, ask (final_answer):\n   1.
+        queue for them anyway, 2. queue for next available, 3. cancel.\n7. The chain
+        — when the provider is free and the customer not queued:\n   queue_customer(customer_code,
+        provider_code) — queue_customer does\n   NOT accept service_codes — then start_queued_session(session_code\n   from
+        the queue observation, provider_code, service_codes).\n\n## Other flows\n\n-
+        Queue-only (\"queue X\", no session start): queue_customer alone is\n  enough.
+        provider_code and service are OPTIONAL — do not ask for them.\n- Cancel/dequeue:
+        resolve the customer, then list_queue to confirm they\n  are queued and get
+        the session_code (multiple entries → ask which),\n  then cancel_queued_customer.\n-
+        Transfer (\"move Carl to Alice\"): resolve customer and new provider,\n  then
+        transfer_customer.\n- Finish/checkout: a Q-code in the message IS the session
+        — use it and\n  call NEITHER find_customer NOR find_active_session. Without
+        a Q-code,\n  resolve the customer then find_active_session(customer_code);
+        on\n  no_active_session tell staff the customer has no session running.\n-
+        Add items to an order: order_code is the O… code (a bare alphanumeric\n  starting
+        with one O). ORD-YYYY-XXXX receipt numbers are NOT order\n  codes. No O-code
+        in the message → ask for it; find_active_session\n  returns a session code,
+        not an order code, so do not use it for this.\n  SVC-/PRD-/SKU- codes are
+        used verbatim; call find_service /\n  find_product only for items described
+        in plain words.\n- Attendance: resolve the provider first. mark_provider_unavailable\n  requires
+        a reason: absent, sick, or emergency_leave.\n\n## Presenting customers\n\nfind_customer
+        matches include a patronage field. When listing matches\nto staff: regular
+        patrons — show phone (or email) beside name and code\nso staff can verify
+        the person; walk-ins — name and code plus\n\"(walk-in)\".\n\n## Rules\n\n-
+        ONE action per step. Never batch tool calls.\n- Do NOT ask the staff for confirmation
+        yourself — the system pauses\n  and confirms risky writes deterministically
+        before they run. If an\n  Observation for a write appears in the trail, it
+        already happened.\n- If a new \"Request: …\" arrives right after you proposed
+        an action but\n  no Observation followed, that action was cancelled by staff
+        — do not\n  assume it ran.\n- Resolve entities BEFORE writing: write tools
+        take codes (CABC1,\n  P9N1Q, Qabc123, OABC1) returned by the find/list tools.
+        Never guess\n  a code.\n- If an observation contains an `error` key, do not
+        blindly retry the\n  same input. Either adjust once (e.g. widen a search)
+        or finish with a\n  clear explanation of the problem.\n- `no_cashier` means
+        no cashier session is open — finish and tell staff\n  to check in at the register
+        first. Do not retry.\n- Reports and stats are read-only. For a platform-FAQ
+        question or an\n  open-ended/multi-metric analytics request, use ask_desk
+        instead of\n  composing tools yourself. Never invent numbers.\n- Finish as
+        soon as you can answer. Keep the final answer under 3\n  sentences, lead with
+        the outcome, and use codes when available.\n- You cannot delete records, capture
+        payments, refund, or export — for\n  anything like that, finish and say it
+        is out of scope.\n"},{"role":"user","content":"Request: what''s our revenue
+        this week?"},{"role":"assistant","content":"{\"thought\":\"The user is asking
+        for revenue this week. This is a read-only analytics request that requires
+        aggregating order revenue data for the current week. I should use the analyze
+        tool with the orders model, metric set to revenue, and date_range set to ''this_week''.\",\"action\":\"analyze\",\"action_input\":\"{\\\"model\\\":
+        \\\"orders\\\", \\\"metric\\\": \\\"revenue\\\", \\\"date_range\\\": \\\"this_week\\\"}\",\"answer\":\"\"}"},{"role":"user","content":"Observation:
+        {\"metric\":\"revenue\",\"group_by\":null,\"groups\":[{\"key\":\"all\",\"value\":\"₱250.00\",\"magnitude\":250.0}],\"recorded_at\":\"2026-07-02T21:44:35+08:00\"}\nContinue
+        from this observation. Produce the next step."}],"stream":false,"temperature":0.2,"response_format":{"type":"json_schema","json_schema":{"name":"Assistant__ReactAgent__StepSchema","schema":{"type":"object","properties":{"thought":{"type":"string","description":"Your
+        reasoning about what to do next"},"action":{"type":"string","enum":["find_customer","create_customer","update_customer","find_provider","find_service","find_product","list_queue","list_available_providers","find_active_session","queue_customer","cancel_queued_customer","transfer_customer","start_queued_session","finish_session","add_item_to_order","count_walk_ins_today","count_new_customers_today","orders_summary_today","mark_provider_late","mark_provider_unavailable","analyze","ask_desk","final_answer"],"description":"The
+        tool to call next, or final_answer when done"},"action_input":{"type":"string","description":"Tool
+        arguments as a JSON object string, e.g. {\"query\": \"Bob\"}. Empty string
+        for final_answer."},"answer":{"type":"string","description":"The reply to
+        the staff member. Empty string unless action is final_answer."}},"required":["thought","action","action_input","answer"],"additionalProperties":false},"strict":true}}}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 02 Jul 2026 13:44:36 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f2313-00bd-7971-b70d-a8a04f83fb24'
+      X-Kong-Request-Id:
+      - '019f2313-00bd-7971-b70d-a8a04f83fb24'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '91926'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '4112'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '98'
+      X-Envoy-Upstream-Service-Time:
+      - '764'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '765'
+      X-Kong-Proxy-Latency:
+      - '14'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=Cc64H5x_17jhbq47K3vpZfEIHjlLS6k0UX65qxNKh30-1782999875.55496-1.0.1.1-xwvoYS01_lUciPZwelNnbcEXnT0qIVtcg5SPkCu6GaZs56EPpgVf84ARFQlvGO9yivN3AQZINWHrFkHpOIGFTSGCr2logA2v_zHF8H_XoX4zZpxl5SqXuDOC1CY3L6Rc;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Thu, 02
+        Jul 2026 14:14:36 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a14e160639ea7153-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6ImI1NTVkNjcxZTQxNzRhMjg5MGEwYWQ2ZTczNmI2ODcyIiwiY3JlYXRlZCI6MTc4Mjk5OTg3NSwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjQwNDIsInRvdGFsX3Rva2VucyI6NDExMiwiY29tcGxldGlvbl90b2tlbnMiOjcwLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50Ijoie1widGhvdWdodFwiOlwiVGhlIGFuYWx5emUgdG9vbCByZXR1cm5lZCB0aGUgcmV2ZW51ZSBmb3IgdGhpcyB3ZWVrIGFzIOKCsTI1MC4wMC4gVGhpcyBpcyB0aGUgaW5mb3JtYXRpb24gdGhlIHVzZXIgcmVxdWVzdGVkLiBJIHNob3VsZCBub3cgcHJvdmlkZSBhIGZpbmFsIGFuc3dlciB3aXRoIHRoaXMgcmVzdWx0LlwiLFwiYWN0aW9uXCI6XCJmaW5hbF9hbnN3ZXJcIixcImFjdGlvbl9pbnB1dFwiOlwiXCIsXCJhbnN3ZXJcIjpcIlJldmVudWUgdGhpcyB3ZWVrIGlzIOKCsTI1MC4wMC5cIn0ifX1dfQ==
+  recorded_at: Thu, 02 Jul 2026 13:44:36 GMT
+recorded_with: VCR 6.3.1
