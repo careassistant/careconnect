@@ -72,11 +72,16 @@ module Assistant
         input.is_a?(Hash) ? input["query"].to_s : input.to_s
       end
 
+      # Symbol-keyed, matching every other Observation shape (tool results,
+      # self-contained delegate results) — FailureBreaker's
+      # record_step_failure checks observation.key?(:error), so a
+      # string-keyed hash here would silently defeat the breaker for
+      # repeated agent-delegate failures.
       def remember_agent_extras(reply)
         @delegate_options = reply["options"] if reply["options"].present?
         @delegate_charts  = reply["charts"] if reply["charts"].present?
 
-        reply.slice("message", "status", "error").compact
+        {message: reply["message"], status: reply["status"], error: reply["error"]}.compact
       end
     end
   end

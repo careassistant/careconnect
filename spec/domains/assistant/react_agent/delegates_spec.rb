@@ -196,5 +196,24 @@ RSpec.describe "ReactAgent delegate plugin surface" do
       # No deeper container was created under the depth-limited agent's chat.
       expect(delegate_chat.children.where(agent: "FakeSpecialist")).to be_empty
     end
+
+    it "trips the parent's FailureBreaker on repeated identical failing agent-delegate calls" do
+      failing_agent = fake_agent_class("FakeFailingAgent", toolbox: {})
+      allow_any_instance_of(failing_agent).to receive(:delegate_call).and_return(
+        {"status" => "failure", "error" => "busted", "message" => "backend down"}
+      )
+      stub_const("Assistant::ReactAgent::DELEGATES", {ask_fake: failing_agent})
+
+      stub_asks(
+        step_response("ask_fake", {query: "look up x"}),
+        step_response("ask_fake", {query: "look up x"}),
+        step_response("ask_fake", {query: "look up x"}),
+        final_answer_response("The lookup backend is down.")
+      )
+
+      reply = JSON.parse(call_agent("look up x"))
+
+      expect(reply).to eq("status" => "done", "message" => "The lookup backend is down.")
+    end
   end
 end
