@@ -16,7 +16,7 @@ module Assistant
       # Untrusted writes pause for confirmation; trusted writes are "auto"
       # (pre-approved) per the ToolRegistry convention, reads never gate.
       def gated?(step)
-        tool_class = TOOLBOX[step.action.to_sym]
+        tool_class = self.class.toolbox[step.action.to_sym]
         tool_class ? tool_class.write? && !tool_class.trusted? : false
       end
 
@@ -65,7 +65,7 @@ module Assistant
       def restore_step(raw)
         return nil unless raw.is_a?(Hash)
 
-        StepTurn.from(raw)
+        StepTurn.from(raw, actions: self.class.actions)
       end
     end
   end

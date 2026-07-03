@@ -42,4 +42,19 @@ RSpec.describe "ReactAgent delegate plugin surface" do
       expect { base.call({}) }.to raise_error(NotImplementedError)
     end
   end
+
+  describe "subclass configuration" do
+    it "derives actions from the subclass's own toolbox and delegates" do
+      subclass = Class.new(Assistant::ReactAgent)
+      subclass.define_singleton_method(:toolbox) { {fake_tool: Assistant::Tools::ListQueue} }
+      subclass.define_singleton_method(:delegates) { {} }
+
+      expect(subclass.actions).to eq(%w[fake_tool final_answer])
+    end
+
+    it "keeps the root agent's action list unchanged" do
+      expect(Assistant::ReactAgent.actions)
+        .to eq(Assistant::ReactAgent::TOOLBOX.keys.map(&:to_s) + %w[ask_desk final_answer])
+    end
+  end
 end

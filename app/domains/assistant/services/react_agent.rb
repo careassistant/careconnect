@@ -75,7 +75,21 @@ module Assistant
     # Adding an agent = one class + one entry here.
     DELEGATES = {ask_desk: Delegates::Desk}.freeze
 
-    ACTIONS = (TOOLBOX.keys.map(&:to_s) + DELEGATES.keys.map(&:to_s) + [FINAL_ANSWER]).freeze
+    # Subclass configuration surface — a recursive agent delegate is a
+    # ReactAgent subclass overriding these (plus its own StepAgent subclass
+    # for instructions/model/schema). Root defaults return the constants
+    # above, so root behavior is unchanged.
+    class << self
+      def toolbox = TOOLBOX
+      def delegates = DELEGATES
+      def step_agent = StepAgent
+
+      # Derived (deliberately not memoized: specs swap DELEGATES with
+      # stub_const, and a cached list would leak across examples).
+      def actions
+        (toolbox.keys.map(&:to_s) + delegates.keys.map(&:to_s) + [FINAL_ANSWER]).freeze
+      end
+    end
 
     option :chat
     option :max_iterations, default: -> { MAX_ITERATIONS }
@@ -158,7 +172,7 @@ module Assistant
     def think(prompt)
       response = step_chat.ask(prompt)
 
-      StepTurn.from(response&.content)
+      StepTurn.from(response&.content, actions: self.class.actions)
     rescue => e
       log_error("think failure", e)
       nil
@@ -189,7 +203,7 @@ module Assistant
     def act(step)
       return delegate(step) if delegate?(step)
 
-      tool_class = TOOLBOX[step.action.to_sym]
+      tool_class = self.class.toolbox[step.action.to_sym]
       return {error: :unknown_action, action: step.action} unless tool_class
 
       # Wrapped in a transaction so a write superseded by a newer message

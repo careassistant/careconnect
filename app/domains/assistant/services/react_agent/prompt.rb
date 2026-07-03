@@ -24,7 +24,7 @@ module Assistant
 
           Return exactly one step via structured output:
           - thought:       your reasoning about what to do next
-          - action:        one of #{ACTIONS.join(", ")}
+          - action:        one of #{ReactAgent.actions.join(", ")}
           - action_input:  the tool arguments as a JSON object string
                            (empty string when action is final_answer)
           - answer:        empty string, UNTIL action is final_answer — then the
@@ -172,8 +172,8 @@ module Assistant
 
       # Derived from the tool classes so the prompt stays in sync with the
       # actual param declarations.
-      def tool_descriptions
-        TOOLBOX.map do |name, klass|
+      def tool_descriptions(toolbox = TOOLBOX)
+        toolbox.map do |name, klass|
           params = klass.parameters.values.map do |p|
             "#{p.name}: #{p.type}#{p.required ? "" : " (optional)"}#{p.description ? " — #{p.description}" : ""}"
           end

@@ -15,11 +15,11 @@ module Assistant
       extend ActiveSupport::Concern
 
       def delegate?(step)
-        DELEGATES.key?(step.action.to_sym)
+        self.class.delegates.key?(step.action.to_sym)
       end
 
       def delegate(step)
-        klass = DELEGATES.fetch(step.action.to_sym)
+        klass = self.class.delegates.fetch(step.action.to_sym)
 
         remember_delegate_extras(klass.new(chat: chat).call(step.action_input))
       end
