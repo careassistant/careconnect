@@ -479,6 +479,66 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
    ("yes"/"no"/"1") aren't topic judgments — same carve-out
    `ConfirmGate`/`ResponseGate` use elsewhere. Covered by the "Step chat
    lifecycle" examples in `react_agent_flows_spec.rb`.
+
+   **Follow-up fix (two rounds — first round was insufficient, verified
+   live before shipping the second):** `topic_shift?` alone (a bi-encoder)
+   misclassifies short, context-free follow-up answers as unrelated topic
+   shifts — verified live: `topic_shift?("add customer henry bane",
+   "09461398888")` returns `true`, because a bare phone number has no
+   lexical/semantic overlap with the request it's actually answering.
+   Reported as a real bug: staff add a customer, the assistant asks a
+   follow-up question, staff reply with just the missing detail (a phone
+   number, an email, a bare code) — the step chat was being wrongly
+   closed, wiping all memory of who the answer was even for.
+
+   *Round 1* ported Orchestrator's own two-tier check (`resolve_category`'s
+   `continuation?` before `topic_shifted?`): `maybe_reset_step_chat!` calls
+   `#continues_pending_reply?` (wraps `DiscourseContinuity.response_to?`, a
+   cross-encoder reranker) *before* `topic_shift?`. This is necessary and
+   still in place — it correctly handles bounded prompts (confirm-gate
+   yes/no, disambiguation menus, via the assistant's own `options` from its
+   last envelope, same extraction `Message#options` already does for the
+   frontend) and open-ended text follow-ups that share some vocabulary with
+   the pending question.
+
+   *But round 1 alone was NOT sufficient* — verified live before
+   considering this closed: `response_to?("with phone number 09471298998",
+   prior_user_message: "add customer william empaces")` also returns
+   `false`. Raw reranker scores showed why: the prior message ranks
+   *correctly* above the "unrelated" sentinel (`0.0553` vs `0.0318`) but the
+   gap (`0.0235`) falls just under `ResponseGate::MARGIN` (`0.03`) — a
+   near-miss, not a categorical failure. Adding a `frame_anchor` didn't
+   close the gap either. This exact case is in
+   `docs/assistant/answer_vs_shift_investigation.md`'s own original
+   hard-case table (§1: *"What is the customer phone number? / 0917 555
+   1234 / response"*) — flagged as hard from the start, and never
+   re-validated against the investigation's later, validated recipe (§8b,
+   "16/16 with dual anchor + catalog pre-gate + pronoun resolution"), which
+   solved a *different* hard-case class (anaphora, new-item continuations)
+   and moved on without circling back to this one.
+
+   *Round 2*, per that investigation's own conclusion (§8a: *"cross-
+   encoders score relevance; continuation is governed by coreference +
+   frame structure + pragmatics — none of which is relevance... the fix
+   must change what the model compares"* — and its recommended mitigation
+   for referentially-dependent replies, *"ellipsis = continuation cue...
+   cheap regex, no coref needed"*): `#bare_data_reply?` is a deterministic
+   pre-gate checked *before* `#continues_pending_reply?` — a phone number
+   (7+ digits once non-digits are stripped) or an email address, anywhere
+   in the message, short-circuits straight to "don't reset," without asking
+   either model. A bare data value has no lexical content for any encoder
+   to rank in the first place, so don't ask one. Biasing toward
+   "continuation" is the safe failure direction here — worst case the
+   trail carries a little extra unrelated history; the other direction
+   silently loses all context for who the reply was even for. Both
+   `response_to?` and `topic_shift?` are still consulted for everything
+   `bare_data_reply?` doesn't match (genuine topic shifts, closed-set
+   confirms, ordinary text follow-ups).
+
+   Regression tests: "keeps the step chat open on a bare phone-number
+   follow-up without consulting either model" (reproduces the exact
+   reported scenario end-to-end) and a dedicated `#bare_data_reply?`
+   examples group, both in `react_agent_flows_spec.rb`.
 2. **No repeated-failure breaker.** Both models, pre-replant, retried an
    identical failing `queue_customer` until the cap and surfaced the raw
    `ITERATION_CAP_REPLY`. A cheap deterministic guard — same

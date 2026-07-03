@@ -657,6 +657,7 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
 
     it "closes the step chat when an unhandled error escapes the loop" do
       Assistant::ReactAgent::StepAgent.create_agent!(parent: chat)
+      allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(false)
       allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_raise(StandardError, "boom")
 
       call_agent("queue Carl")
@@ -671,6 +672,7 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       first_child = step_child
       expect(first_child.status_open?).to be true
 
+      allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(false)
       allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(true)
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("Second answer."))
       call_agent("cancel Carl's queue spot")
@@ -685,12 +687,69 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       call_agent("what is John Smith's phone number?")
       first_child = step_child
 
+      allow(Assistant::DiscourseContinuity).to receive(:response_to?).and_return(false)
       allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(false)
       allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(final_answer_response("Second answer."))
       call_agent("and his email?")
 
       expect(step_child.id).to eq(first_child.id)
       expect(step_child.status_open?).to be true
+    end
+
+    it "keeps the step chat open on a bare phone-number follow-up without consulting either model" do
+      # Reproduces the reported bug: "add customer henry bane" -> assistant
+      # asks a follow-up -> "09461398888". Verified live against the real
+      # models (not stubbed) that NEITHER catches this: topic_shift? (bi-
+      # encoder) misreads it as an unrelated shift, and response_to? (cross-
+      # encoder) ranks it correctly above the "unrelated" sentinel but falls
+      # just under ResponseGate::MARGIN (0.0235 vs 0.03) — a near-miss, not
+      # a categorical failure. #bare_data_reply? is a deterministic pre-gate
+      # for exactly this shape of miss (see step_chat.rb's comment) — a
+      # phone number has no lexical content for any encoder to rank in the
+      # first place, so neither model should even be asked.
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        final_answer_response("Got it, Henry Bane. What's their phone number?")
+      )
+      call_agent("add customer henry bane")
+      first_child = step_child
+      expect(first_child.status_open?).to be true
+
+      expect(Assistant::DiscourseContinuity).not_to receive(:response_to?)
+      expect(Assistant::DiscourseContinuity).not_to receive(:topic_shift?)
+      allow_any_instance_of(Assistant::Chat).to receive(:ask).and_return(
+        final_answer_response("Thanks, saved Henry Bane's phone number.")
+      )
+
+      call_agent("09461398888")
+
+      expect(step_child.id).to eq(first_child.id)
+      expect(step_child.status_open?).to be true
+    end
+
+    describe "#bare_data_reply?" do
+      let(:instance) { Object.new.extend(Assistant::ReactAgent::StepChat) }
+
+      it "matches a phone number, with or without surrounding words" do
+        [
+          "09461398888",
+          "with phone number 09471298998",
+          "his phone number is 09471298998",
+          "phone 09471298998"
+        ].each { |m| expect(instance.bare_data_reply?(m)).to be true }
+      end
+
+      it "matches an email address, with or without surrounding words" do
+        expect(instance.bare_data_reply?("henry@example.com")).to be true
+        expect(instance.bare_data_reply?("his email is henry@example.com")).to be true
+      end
+
+      it "does not match ordinary requests" do
+        [
+          "add customer henry bane",
+          "how is revenue today",
+          "queue Carl for Alice"
+        ].each { |m| expect(instance.bare_data_reply?(m)).to be false }
+      end
     end
 
     it "does not consult DiscourseContinuity while a confirmation is pending" do
