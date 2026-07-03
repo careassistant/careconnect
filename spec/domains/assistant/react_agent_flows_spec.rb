@@ -863,10 +863,15 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       allow_any_instance_of(Assistant::Tools::QueueCustomer).to receive(:call)
         .and_return({error: :provider_unavailable, provider_code: "PXXX"})
 
+      # The third step repeats the first customer code (CAAA) to discriminate on
+      # action_input: with the correct [action, action_input] signature, CAAA's
+      # count is only 1 on the third iteration so the loop proceeds normally; a
+      # buggy action-only signature would count it as repeated and emit "failed twice".
       prompts = stub_llm(
         [
           step_response("queue_customer", {customer_code: "CAAA", provider_code: "PXXX"}),
           step_response("queue_customer", {customer_code: "CBBB", provider_code: "PXXX"}),
+          step_response("queue_customer", {customer_code: "CAAA", provider_code: "PXXX"}),
           final_answer_response("Alice is unavailable, so I couldn't queue either customer.")
         ]
       )
