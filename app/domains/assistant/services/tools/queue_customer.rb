@@ -45,7 +45,12 @@ module Assistant
           summary: "#{customer.full_name} queued at position #{position_of(event)}"
         }.compact
       rescue ActiveRecord::RecordInvalid => e
-        {error: e.to_s}
+        {error: :invalid, message: e.to_s}
+      rescue WorkingHours::InvalidConfiguration => e
+        # Raised by the working_hours gem during queue-position/schedule
+        # math (NOT a RecordInvalid) — without this rescue it escapes to
+        # the caller's blanket rescue as an unmatchable generic failure.
+        {error: :scheduling_conflict, message: e.message}
       end
 
       private

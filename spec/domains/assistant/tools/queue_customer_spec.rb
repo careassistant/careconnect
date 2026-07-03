@@ -99,5 +99,30 @@ RSpec.describe Assistant::Tools::QueueCustomer do
         end
       end
     end
+
+    context "error contracts" do
+      let!(:carl) { create(:customer_record, name: "Carl Queue") }
+
+      it "returns a structured scheduling_conflict for working-hours overlap errors" do
+        allow_any_instance_of(Calendar::Event).to receive(:save!).and_raise(
+          WorkingHours::InvalidConfiguration.new(:overlap, data: {start: "09:00", finish: "17:00"})
+        )
+
+        result = described_class.new.execute(customer_code: carl.code)
+
+        expect(result[:error]).to eq(:scheduling_conflict)
+        expect(result[:message]).to include("overlaps previous range")
+      end
+
+      it "returns a structured invalid key for validation failures" do
+        allow_any_instance_of(Calendar::Event).to receive(:save!)
+          .and_raise(ActiveRecord::RecordInvalid.new(Calendar::Event.new))
+
+        result = described_class.new.execute(customer_code: carl.code)
+
+        expect(result[:error]).to eq(:invalid)
+        expect(result[:message]).to be_present
+      end
+    end
   end
 end
