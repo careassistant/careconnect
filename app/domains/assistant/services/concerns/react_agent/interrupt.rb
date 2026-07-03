@@ -44,7 +44,7 @@ module Assistant
       private
 
       def abort_cache_key
-        chat.to_gid(abort: :react_agent).to_param
+        root_chat.to_gid(abort: :react_agent).to_param
       end
     end
   end

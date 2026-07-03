@@ -58,6 +58,10 @@ module Assistant
     # Identical action+input failures tolerated before the loop stops
     # retrying and force-finalizes — see FailureBreaker.
     REPEAT_FAILURE_LIMIT = 2
+    # Hard recursion ceiling — the root agent runs at depth 0, its
+    # delegates at depth 1, theirs at depth 2. At MAX_DEPTH delegation is
+    # refused (see Delegation) so a delegate answers with its own tools.
+    MAX_DEPTH            = 2
 
     FINAL_ANSWER = "final_answer"
 
@@ -83,6 +87,7 @@ module Assistant
       def toolbox = TOOLBOX
       def delegates = DELEGATES
       def step_agent = StepAgent
+      def description = self::DESCRIPTION
 
       # Derived (deliberately not memoized: specs swap DELEGATES with
       # stub_const, and a cached list would leak across examples).
@@ -93,6 +98,8 @@ module Assistant
 
     option :chat
     option :max_iterations, default: -> { MAX_ITERATIONS }
+    option :depth, default: -> { 0 }
+    option :root_chat, default: -> { chat }
 
     def call(message:)
       chat.add_message(role: :user, content: message)
@@ -123,6 +130,23 @@ module Assistant
       )
       chat.status_error!
       close_step_chat!
+    end
+
+    # Nested entry point — the parent loop is the "user" (see Delegation).
+    # Same turn skeleton as #call minus the root-only concerns (reset
+    # handling, discourse continuity, session-start detection stays because
+    # the disambiguation guard needs it), and the reply envelope comes back
+    # to the caller as a parsed Hash. Raises AbortError through to the
+    # parent's own rescue — an abort must stop the whole tree.
+    def delegate_call(message)
+      chat.add_message(role: :user, content: message)
+      consume_disambig_flag!
+      @session_start = session_start?(message)
+
+      answer = pending_confirmation? ? resolve_pending(message) : react_loop(message)
+
+      chat.add_message(role: :assistant, content: answer)
+      JSON.parse(answer)
     end
 
     private
