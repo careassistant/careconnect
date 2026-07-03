@@ -745,6 +745,42 @@ outcome directly); `spec/domains/assistant/react_agent/interrupt_spec.rb`
 covers the cache mechanics themselves in isolation, swapping in a real
 `ActiveSupport::Cache::MemoryStore` for that one spec via an `around` hook.
 
+---
+
+## 14. Reset (bare "reset" command)
+
+Mirrors `Orchestrator#call`'s own reset handling — `ConfirmGate.reset?` is a
+plain, deterministic string check (`message.to_s.strip == 'reset'`, no
+regex/embedding, no `Embedder::Error` risk), matched **first**, before
+`consume_disambig_flag!`/`maybe_reset_step_chat!`/anything else in `call`:
+
+```ruby
+if ConfirmGate.reset?(message)
+  cancel_pending!
+  chat.add_message(role: :assistant, content: envelope(:abort, "Reset Chat #{chat.id}, closed."))
+  return chat.status_closed!
+end
+```
+
+`cancel_pending!` mirrors `Orchestrator#cancel_pending!` almost line for
+line — `SessionStore.clear(chat)`, `close_step_chat!` (Orchestrator's own
+version calls `close_dispatch!` here), then `force_abort!` (§13) so a
+still-running turn for this chat gets interrupted too, not just the one
+handling the reset.
+
+`close_step_chat!` inside `cancel_pending!` is mostly redundant with
+`chat.status_closed!`'s own `after_commit :close_children_chats` cascade
+(§9.1's `Chat` model callback closes every open child, including the step
+chat, whenever the parent transitions to `status_closed`) — kept anyway for
+parity with Orchestrator's structure, and in case `cancel_pending!` is ever
+called from a path that doesn't end in `chat.status_closed!` (Orchestrator's
+own `cancel_pending!` is called from exactly such a path too — the
+negative-while-dispatch-open branch, which cancels the pending write
+without closing the whole chat; ReactAgent's confirm gate (§4) already
+handles its own negative-confirmation case separately and doesn't currently
+route through `cancel_pending!` — that's a possible future consolidation,
+not done here).
+
 The through-line of the whole exploration: **every failure that
 mattered was fixed by moving a decision from the model into code** —
 which is also what made the cheapest model viable.

@@ -558,6 +558,27 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
     end
   end
 
+  describe "Reset (bare 'reset' command, no LLM call)" do
+    it "cancels pending state, marks abort, closes the chat and its step chat, and replies with an abort envelope" do
+      chat.update!(
+        ai_session: {
+          "awaiting" => Assistant::ReactAgent::AWAITING,
+          "react" => {"step" => {"thought" => "", "action" => "queue_customer", "action_input" => {}, "answer" => ""}}
+        }
+      )
+      Assistant::ReactAgent::StepAgent.create_agent!(parent: chat)
+
+      expect_any_instance_of(Assistant::ReactAgent).to receive(:force_abort!).and_call_original
+
+      reply = call_agent("reset")
+
+      expect(chat.reload.status_closed?).to be true
+      expect(chat.ai_session).to eq({})
+      expect(step_child.status_closed?).to be true
+      expect(JSON.parse(reply)).to eq("status" => "abort", "message" => "Reset Chat #{chat.id}, closed.")
+    end
+  end
+
   describe "Parse failure" do
     it "replies PARSE_FAILURE_REPLY when the step response is garbage" do
       garbage = instance_double("RubyLLM::Message", content: "not json {{{")

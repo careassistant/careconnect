@@ -72,6 +72,12 @@ module Assistant
     def call(message:)
       chat.add_message(role: :user, content: message)
 
+      if ConfirmGate.reset?(message)
+        cancel_pending!
+        chat.add_message(role: :assistant, content: envelope(:abort, "Reset Chat #{chat.id}, closed."))
+        return chat.status_closed!
+      end
+
       consume_disambig_flag!
       @session_start = session_start?(message)
 
@@ -200,6 +206,19 @@ module Assistant
 
     def log_error(label, error)
       logger.warn("#{label} — #{error.class}: #{error.message}", chat_id: chat.id)
+    end
+
+    # Mirrors Orchestrator#cancel_pending! — drop any pending state and mark
+    # abort so a still-running turn for this chat (see Interrupt) gets
+    # interrupted too. `close_step_chat!` here is mostly redundant with
+    # `chat.status_closed!`'s own `after_commit :close_children_chats`
+    # cascade in the reset path below, but kept for parity with
+    # Orchestrator's own `cancel_pending!` and in case this is ever reused
+    # from a path that doesn't close the whole chat.
+    def cancel_pending!
+      SessionStore.clear(chat)
+      close_step_chat!
+      force_abort!
     end
   end
 end
