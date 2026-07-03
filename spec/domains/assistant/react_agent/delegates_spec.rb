@@ -331,6 +331,30 @@ RSpec.describe "ReactAgent delegate plugin surface" do
         expect(reply2["message"]).to match(/confirm.*fake book/i)
         expect(chat.reload.ai_session["react"]).to eq("delegate" => "ask_fake")
       end
+
+      it "carries options/charts through when the delegate finishes with them right after approval" do
+        stub_asks(
+          step_response("ask_fake", {query: "book Bob"}),          # parent think
+          step_response("fake_book", {"customer_code" => "CAAA"}), # delegate think → gated
+          final_answer_response("Booked CAAA."),                   # delegate resumes after yes
+          final_answer_response("All booked.")                     # parent finishes
+        )
+        call_agent("book Bob")
+
+        allow_any_instance_of(Assistant::ReactAgent).to receive(:delegate_call).and_wrap_original do |original, message|
+          original.call(message).merge(
+            "options" => [{"label" => "Add another", "value" => "1"}],
+            "charts" => [{"type" => "bar"}]
+          )
+        end
+
+        reply = JSON.parse(call_agent("yes"))
+
+        expect(bookings).to eq([{"customer_code" => "CAAA"}])
+        expect(reply["status"]).to eq("done")
+        expect(reply["options"]).to eq([{"label" => "Add another", "value" => "1"}])
+        expect(reply["charts"]).to eq([{"type" => "bar"}])
+      end
     end
   end
 end

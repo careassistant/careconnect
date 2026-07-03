@@ -91,7 +91,7 @@ module Assistant
         reply = agent.delegate_call(message)
         return bubble_delegate_confirmation(name, reply) if delegate_confirmation?(reply)
 
-        drive(observation_prompt(reply.slice("message", "status", "error").compact))
+        drive(observation_prompt(remember_agent_extras(reply)))
       end
     end
   end
