@@ -356,5 +356,94 @@ RSpec.describe "ReactAgent delegate plugin surface" do
         expect(reply["charts"]).to eq([{"type" => "bar"}])
       end
     end
+
+    describe "cross-cutting guarantees" do
+      # Rails.cache is :null_store in test (config/environments/test.rb) —
+      # force_abort!/force_abort? can't round-trip through it there. Swap in
+      # a real in-memory store just for this describe, same convention as
+      # interrupt_spec.rb.
+      around do |example|
+        original    = Rails.cache
+        Rails.cache = ActiveSupport::Cache::MemoryStore.new
+        example.run
+        Rails.cache = original
+      end
+
+      it "rolls back a delegate's in-flight write when the ROOT chat is aborted mid-tree" do
+        root_key   = chat.to_gid(abort: :react_agent).to_param
+        write_tool = fake_tool_class(write: true) do |_args|
+          created = Customer::Record.create!(name: "rollback probe")
+          Rails.cache.write(root_key, Time.current.to_f, expires_in: 30.minutes)
+          {booked: created.id}
+        end
+        fake       = fake_agent_class("FakeAborting", toolbox: {fake_book: write_tool})
+        stub_const("Assistant::ReactAgent::DELEGATES", {ask_fake: fake})
+
+        stub_asks(
+          step_response("ask_fake", {query: "book it"}),
+          step_response("fake_book", {"customer_code" => "CAAA"})
+        )
+        chat.update!(
+          ai_session: {
+            "awaiting" => "react_confirm", "react" => {"delegate" => "ask_fake"}
+          }
+        )
+        delegate_chat = chat.children.create!(agent: "FakeAborting") do |c|
+          c.assume_model_exists = true
+          c.model               = Assistant::ReactAgent::MODEL
+          c.provider            = Assistant::ReactAgent::PROVIDER
+        end
+        delegate_chat.update!(
+          ai_session: {
+            "awaiting" => "react_confirm",
+            "react" => {
+              "step" => {
+                "thought" => "",
+                "action" => "fake_book",
+                "action_input" => {"customer_code" => "CAAA"},
+                "answer" => ""
+              }
+            }
+          }
+        )
+
+        # Approving executes the delegate's write inside its transaction; the
+        # abort signal (written on the ROOT key during the write) is seen by
+        # the delegate's post-write check → AbortError → rollback → silent.
+        # (Not using the shared call_agent helper — it reads the last
+        # assistant message's content, which is nil for a silently-aborted
+        # turn.)
+        expect do
+          Assistant::ReactAgent.new(chat: chat).call(message: "yes")
+        end.not_to change(Customer::Record, :count)
+
+        # 'yes' + no assistant reply for it — the turn ended silently.
+        expect(chat.reload.messages.where(role: "user").last.content).to eq("yes")
+        expect(chat.messages.where(role: "assistant")).to be_empty
+      ensure
+        Rails.cache.delete(chat.to_gid(abort: :react_agent).to_param)
+      end
+
+      it "trips the FailureBreaker inside a delegate and surfaces its fallback to the parent" do
+        failing_tool = fake_tool_class { |_args| {error: :busted, message: "backend down"} }
+        fake         = fake_agent_class("FakeFailing", toolbox: {fake_lookup: failing_tool})
+        stub_const("Assistant::ReactAgent::DELEGATES", {ask_fake: fake})
+
+        garbage = instance_double("RubyLLM::Message", content: "not json {{{")
+        stub_asks(
+          step_response("ask_fake", {query: "look up"}),         # parent think
+          step_response("fake_lookup", {"q" => "x"}),            # delegate fail 1
+          step_response("fake_lookup", {"q" => "x"}),            # delegate fail 2
+          step_response("fake_lookup", {"q" => "x"}),            # delegate 3rd identical → breaker
+          garbage,                                               # delegate forced-finish attempt fails
+          final_answer_response("The lookup backend is down.")   # parent narrates
+        )
+
+        reply = JSON.parse(call_agent("look up x"))
+
+        expect(reply["status"]).to eq("done")
+        expect(reply["message"]).to eq("The lookup backend is down.")
+      end
+    end
   end
 end

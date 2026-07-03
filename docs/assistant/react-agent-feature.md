@@ -38,10 +38,12 @@ refactor didn't change — this map is just where each behavior now lives:
 | `react_agent/step_agent.rb` | `StepAgent < RubyLLM::Agent` — pure configuration (model, schema, instructions); no custom methods | §2.2 |
 | `react_agent/prompt.rb` | the system prompt text | §6 |
 | `concerns/react_agent/disambiguation_guard.rb` | the "which one?" guard | §5 |
-| `concerns/react_agent/confirmation.rb` | the write-confirmation gate | §4 |
-| `concerns/react_agent/desk_delegation.rb` | `ask_desk` | §11 |
+| `concerns/react_agent/confirmation.rb` | the write-confirmation gate (+ delegate confirmation bubbling) | §4, §11.4 |
+| `react_agent/delegates/base.rb` | `Delegates::Base` — the self-contained delegate contract | §11.1 |
+| `react_agent/delegates/desk.rb` | `Delegates::Desk` — `ask_desk`, the shipped self-contained delegate | §11.2 |
+| `concerns/react_agent/delegation.rb` | `DELEGATES` registry routing, recursive agent delegates | §11 |
 | `concerns/react_agent/step_chat.rb` | StepAgent child-chat lifecycle | §2.2, §9.1 |
-| `concerns/react_agent/interrupt.rb` | cross-request abort signal + transaction wrapper | §13 |
+| `concerns/react_agent/interrupt.rb` | cross-request abort signal + transaction wrapper (root-scoped through delegates) | §13, §11.5 |
 
 `StepTurn`/`StepSchema`/`StepAgent`/`Prompt` are nested under `ReactAgent`
 (own file, not a top-level sibling like `DispatchAgent`/`DeskAgent`) since
@@ -659,34 +661,81 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
 
 ---
 
-## 11. Desk delegation (`ask_desk`)
+## 11. Delegation (the `DELEGATES` registry)
 
 ReactAgent's `TOOLBOX` is the full `ToolRegistry::TOOL_CLASSES` (21 tools,
-including `analyze`), so it already has the same raw tool *access* as
-`Assistant::DeskAgent`. What it lacked was two things Desk does that ReactAgent
-has no equivalent for: **`:meta` platform-FAQ answering** (`PlatformKnowledge
-::CONTENT` is baked into Desk's and DispatchAgent's prompts, but never
-ReactAgent's) and **analytics/report composition quality** (Desk runs
-mistral-large with a dedicated report prompt; ReactAgent had one thin rule on
-mistral-small). Rather than duplicating `PlatformKnowledge` and the
-analytics prompt into ReactAgent — compounding the copy-paste smell already
-flagged in gap #7 — `ask_desk` treats `DeskAgent` as a callable sub-agent
-action, the standard ReAct "sub-agent as tool" pattern: the outer loop never
-sees Desk's internal reasoning, it runs synchronously to a finished reply
-that comes back as one `Observation:`, same as any other tool.
+including `analyze`), so the root agent already has the same raw tool
+*access* as `Assistant::DeskAgent`. Rather than growing the root's own prompt
+and toolbox to cover every specialism (platform-FAQ answering, analytics
+composition, and — going forward — any other narrowly-scoped assistant),
+delegation treats a specialist as a callable sub-agent action, the standard
+ReAct "sub-agent as tool" pattern: the outer loop never sees the delegate's
+internal reasoning, it runs synchronously to a finished reply that comes
+back as one `Observation:`, same as any other tool.
 
-Mechanics:
+`ReactAgent::DELEGATES` is the registry — action name → delegate class:
 
-- `ASK_DESK = "ask_desk"` is one more entry in `ACTIONS` (and therefore
-  `StepSchema`'s `action` enum) — the model picks it like any `TOOLBOX` tool,
-  no deterministic category gate. `action_input` is `{"query": "..."}` —
-  free text, not tool args.
-- `act` routes it to `ask_desk`, which calls
-  `DeskAgent.resolve_for(chat).ask(query)` — the same create-or-reuse-
-  child/1h-idle-recycle lifecycle Orchestrator's desk lane uses, extracted
-  onto `DeskAgent` itself (`DeskAgent.resolve_for`) so both callers share one
-  implementation instead of ReactAgent duplicating it.
-  `Orchestrator::Desk#resolve_desk_chat` is now a one-line delegate to it.
+```ruby
+DELEGATES = {ask_desk: Delegates::Desk}.freeze
+```
+
+Adding a delegate is one class plus one registry entry. Each entry is one of
+**two kinds**, both entered through the same `delegate?`/`delegate` dispatch
+in `concerns/react_agent/delegation.rb`:
+
+- **`Delegates::Base` subclasses** — self-contained (e.g. `Desk`). One
+  `#call` runs the delegate's own internal loop/logic and returns a finished
+  reply. They bypass the confirm gate entirely, so they **must not write**.
+- **`ReactAgent` subclasses** — recursive agent delegates, entered via
+  `#delegate_call` instead of `#call`, with their own toolbox/prompt/model
+  and full confirm-gate support (§11.3-§11.4 below).
+
+`delegate?(step)` checks `self.class.delegates.key?(step.action.to_sym)`;
+`delegate(step)` branches on `klass <= ReactAgent` to route to the right
+kind. `action_input` for a delegate action is always free text —
+`{"query": "..."}` — never tool args.
+
+### 11.1 `Delegates::Base` contract
+
+```ruby
+class Base
+  def self.description = self::DESCRIPTION
+
+  def initialize(chat:) = ...
+  def call(action_input) = raise NotImplementedError
+end
+```
+
+- `DESCRIPTION` — a frozen heredoc constant on the subclass; becomes the
+  `### <name>` prompt section via `Prompt.delegate_descriptions` (derived
+  from the registry, same pattern as `Prompt.tool_descriptions` for tools —
+  the prompt stays in sync with the registry automatically). Must include an
+  "Arguments:" line.
+- `#call(action_input)` — returns a Hash with `:message` and `:status`
+  (+ optional `:options`/`:charts`, tracked separately and surfaced once on
+  the turn's final envelope — see §12 — rather than cluttering the
+  reasoning trail; and `:error`, read by `FailureBreaker#record_step_failure`
+  so repeated identical delegate failures still trip the breaker, §9.2).
+  `Delegation#remember_delegate_extras` is the one place that trims a
+  `Base` delegate's reply down to `{message:, status:, error:}.compact` for
+  the Observation while stashing `options`/`charts` on instance state.
+
+Delegates of this kind run OUTSIDE `act`'s write transaction — they drive
+their own LLM calls and must never hold a DB savepoint open across one.
+
+### 11.2 The `Desk` delegate (self-contained example)
+
+`Delegates::Desk < Delegates::Base` covers the two things the root agent has
+no equivalent for: **`:meta` platform-FAQ answering** (`PlatformKnowledge
+::CONTENT` is baked into Desk's and DispatchAgent's prompts, but never the
+root ReactAgent's) and **analytics/report composition quality** (Desk runs
+mistral-large with a dedicated report prompt).
+
+- `#call` calls `DeskAgent.resolve_for(chat).ask(query)` — the same
+  create-or-reuse-child/1h-idle-recycle lifecycle Orchestrator's desk lane
+  uses, extracted onto `DeskAgent` itself (`DeskAgent.resolve_for`) so both
+  callers share one implementation. `Orchestrator::Desk#resolve_desk_chat`
+  is a one-line delegate to it.
 - The desk child chat is independent of the `StepAgent` child chat — the
   `close_step_chat!` triggers (§9.1) only ever touch `agent: StepAgent.name`
   children, so no interaction there. Desk's own chat follows its existing
@@ -695,52 +744,161 @@ Mechanics:
   `needs_disambiguation?` both key off `TOOLBOX[step.action.to_sym]` /
   `GUARDED_CUSTOMER_WRITES.include?(step.action)`, and `"ask_desk"` matches
   neither, so it flows straight through as a plain read.
-- **The final answer carries Desk's options AND charts forward.** Desk's
-  structured reply (`{status, message, options, chart_hint}`) is trimmed to
-  `{message, status}` for the Observation; `options` and rendered `charts`
-  are tracked separately (`@desk_options`/`@desk_charts`) and ride along on
-  the turn's final `{status: "done", message:, options:, charts:}` envelope
-  (§12 — every ReactAgent reply is enveloped this way now, not just
-  desk-originated ones).
 - **Chart rendering is wired up via `DeskAgent.attach_charts!`.** Turning
   Desk's `analyze` tool calls into rendered `charts` (`ChartDeriver` +
-  `ChartBuilder`) used to be private to `Orchestrator::Desk#attach_charts!`.
-  Both `ChartDeriver`/`ChartBuilder` are pure `module_function` modules with
-  no Orchestrator dependency at all — the only actually-coupled bit was the
-  ~20 lines of glue (strip `chart_hint`, query `ToolCall` rows created after
-  a baseline message id, run them through the two modules, mutate `charts`
-  in). That glue is now `DeskAgent.attach_charts!`/`.recent_analyze_calls`
-  (same extraction move as `resolve_for`) — `Orchestrator::Desk#attach_charts!`
-  is a one-line delegate to it. `ask_desk` captures
+  `ChartBuilder`) used to be private to `Orchestrator::Desk#attach_charts!`;
+  it's now `DeskAgent.attach_charts!`/`.recent_analyze_calls` (same
+  extraction move as `resolve_for`) — `Orchestrator::Desk#attach_charts!` is
+  a one-line delegate to it. `Delegates::Desk#call` captures
   `baseline = desk.messages.maximum(:id).to_i` before calling `desk.ask`,
-  then calls `DeskAgent.attach_charts!(reply, desk:, since_id:)` after —
-  identical mechanics to Orchestrator's own desk lane, since `ToolCall` rows
-  are persisted automatically by RubyLLM whenever `DeskAgent`'s internal tool
-  loop calls a tool, regardless of who invoked `DeskAgent`.
+  then calls `DeskAgent.attach_charts!(reply, desk:, since_id:)` after.
 
 Tested in `react_agent_flows_spec.rb`'s "ask_desk delegation" examples
-(deterministic, no VCR): routing to `DeskAgent.resolve_for`, the options
-envelope, the charts envelope (using a real desk child chat + a real
-`ToolCall` row, mirroring `orchestrator_spec.rb`'s "read-lane charts"
-technique), no-options/no-charts replies for non-desk turns, and a Desk
-failure degrading to a normal `{error: :tool_failure}` observation rather
-than crashing the loop. `DeskAgent.resolve_for`/`.attach_charts!`'s lifecycle
-is covered in `desk_agent_spec.rb`, and the pre-existing `orchestrator_spec.rb`
-idle-replacement and read-lane-charts regression tests confirm the
-extractions didn't change Orchestrator's behavior.
-
+(deterministic, no VCR) and `react_agent/delegates_spec.rb`'s "DELEGATES
+registry"/"Delegates::Base contract" examples; `desk_agent_spec.rb` covers
+`DeskAgent.resolve_for`/`.attach_charts!`'s lifecycle in isolation.
 `react_agent_flows_spec.rb`'s "Analytics via ask_desk end-to-end" describe
-block (live VCR, recorded against real `mistral-small`/`mistral-large`)
-mirrors `desk_agent_spec.rb`'s own analytics examples (ranged revenue,
-top-services ranking) but drives them through `ReactAgent`, proving the real
-small `StepAgent` model chooses `ask_desk` on its own for these requests
-rather than composing the count/summary tools itself, and that a chart
-survives the full round trip into the final envelope. One recording caveat
-worth keeping in mind for future cassettes in this describe block: the
-report examples need `Current.cashier` set up (same as the file's other
-cashier-dependent examples) — without it, Desk's own "Report concerns" flag
-a missing cashier session, which changes the answer's wording enough to
-break substring assertions like `/queue/i`.
+block (live VCR) proves the real small `StepAgent` model chooses `ask_desk`
+on its own for open-ended/multi-metric requests. One recording caveat: the
+report examples need `Current.cashier` set up — without it, Desk's own
+"Report concerns" flag a missing cashier session, changing the answer's
+wording enough to break substring assertions like `/queue/i`.
+
+### 11.3 Recursive agent delegates
+
+A `ReactAgent` subclass can be registered as a delegate directly — a fully
+independent ReAct loop with its own tools, prompt, and model, nested inside
+the parent's. The subclass configuration surface (`react_agent.rb`) is what
+makes this possible without forking the loop logic:
+
+```ruby
+class << self
+  def toolbox     = TOOLBOX      # override: this delegate's own tool set
+  def delegates   = DELEGATES    # override: usually {} — see MAX_DEPTH below
+  def step_agent  = StepAgent    # override: the subclass's own StepAgent,
+                                  # carrying its own instructions/model/schema
+  def description = self::DESCRIPTION
+end
+```
+
+Root defaults (`TOOLBOX`, `DELEGATES`, `StepAgent`) mean a plain
+`ReactAgent.new` is unaffected — only a subclass that overrides these
+becomes a scoped specialist. `actions` (and therefore what `StepSchema`
+accepts) is derived from the subclass's own `toolbox`/`delegates`, not the
+root's.
+
+**The delegate container chat.** Nesting is chat-nesting, mirroring
+`StepAgent`'s own child-chat pattern one level up: `root chat → delegate
+chat → delegate's own StepAgent step chat`. `Delegation#delegate_chat_for`
+resolves-or-creates, keyed by the delegate class name — one open container
+chat per delegate class per parent, reused across turns for continuity
+("who is Bob?" … "and his email?" stays on the same `FakeSpecialist` child).
+The container chat never `#ask`s anything itself — it only holds the
+parent↔delegate dialogue history and the delegate's `ai_session` — but it
+still needs `assume_model_exists`/`model`/`provider` set explicitly at
+creation, because RubyLLM's `before_save` callback resolves a *default*
+model on any chat that doesn't have one (a real catalog/network lookup
+unless told otherwise), even though this chat's model is never actually
+used.
+
+**`#delegate_call(message)`** is the nested entry point (parallel to the
+root's `#call`): same turn skeleton minus the root-only concerns (reset
+handling), and the reply comes back to the caller as a parsed Hash instead
+of a JSON string. `Delegation#delegate_to_agent` calls it via
+`delegate_agent(klass).delegate_call(delegate_query(step))`, where
+`delegate_agent` instantiates the subclass with `depth: depth + 1,
+root_chat: root_chat` — `root_chat` threads all the way down unchanged, see
+§11.5.
+
+A finished delegate reply (string-keyed, parsed JSON) is trimmed for the
+Observation the same way a `Base` delegate's is:
+`Delegation#remember_agent_extras` pulls `message`/`status`/`error` into a
+**symbol-keyed** `{message:, status:, error:}.compact` — symbol-keyed
+deliberately, matching every other Observation shape, because
+`FailureBreaker#record_step_failure` checks `observation.key?(:error)` and a
+string-keyed hash would silently defeat the breaker for repeated failing
+delegate calls (§9.2/§11.6). A confirmation-status reply is the one
+exception: it's returned to the caller *raw* (string-keyed), skipping
+`remember_agent_extras`, so `drive`'s bubble check
+(`delegate_confirmation?`, which reads `reply["status"]`) can recognize it
+before it would otherwise be squashed — see §11.4.
+
+**`MAX_DEPTH = 2`.** The root runs at depth 0, its delegates at depth 1,
+theirs at depth 2. `delegate_to_agent` refuses to go deeper: at
+`depth >= MAX_DEPTH` it returns `{error: :max_depth_reached, message:
+"Delegation limit reached — answer with your own tools."}` without creating
+a container chat or calling `delegate_call` at all, so a depth-limited
+delegate must answer using its own tools. In practice this only bites when
+a delegate subclass's own `delegates` registers itself or another
+recursive delegate — the shipped `Desk` entry is a `Base` delegate with no
+further nesting, so the default configuration never reaches depth 2 through
+`ask_desk` alone.
+
+### 11.4 Confirmation bubbling
+
+A recursive agent delegate has its own confirm gate (§4) — its toolbox may
+contain untrusted writes just like the root's. When the delegate's `drive`
+gates a step, that confirmation must reach staff (the delegate has no
+channel of its own to ask through) without the parent losing track of which
+delegate is waiting for an answer:
+
+- The delegate's own gate (`request_confirmation`) persists as normal — on
+  **its own chat's** `ai_session`, exactly like a root-level pending
+  confirmation (`{"awaiting" => "react_confirm", "react" => {"step" =>
+  step.to_h}}`).
+- `drive`'s loop notices `delegate?(step) && delegate_confirmation?(observation)`
+  right after `act(step)` returns, and calls
+  `bubble_delegate_confirmation(step.action, observation)`: the **parent**
+  persists `{"awaiting" => "react_confirm", "react" => {"delegate" =>
+  step.action.to_s}}` on its own chat — WHICH delegate is awaiting an
+  answer, not the step itself (the step lives on the delegate's own chat) —
+  and returns the delegate's confirmation envelope as the turn's reply.
+  Staff sees exactly ONE yes/no ask, even though two chats (parent +
+  delegate) are each independently gate-pending.
+- **Routing the answer down** — `Confirmation#resolve_delegate_pending`,
+  reached from the parent's `resolve_pending` when `pending["delegate"]` is
+  present:
+  - delegate gate-pending + yes/no → forward the message via
+    `agent.delegate_call(message)`; the delegate's own `resolve_pending`
+    executes (yes) or cancels (no) and continues its loop. Its finished
+    reply feeds back into the parent's loop as the Observation via
+    `drive(observation_prompt(remember_agent_extras(reply)))`.
+  - delegate gate-pending + neither yes nor no → staff moved on mid-chain:
+    `close_delegate_chats!` (closes every open agent-delegate container,
+    cascading to their step chats) and re-enter as a fresh request
+    (`react_loop(message)`) — mirrors the non-delegate branch in
+    `resolve_pending` one level up.
+  - delegate **not** gate-pending → the delegate bubbled a non-gate
+    confirmation instead (e.g. its own disambiguation guard's menu, §5, run
+    inside the delegate). Whatever staff replied — a menu pick, free text,
+    anything — is forwarded as a plain continuation via `delegate_call`; if
+    the delegate bubbles again (a real gate ask this time), it re-persists
+    the same way.
+- **Neither branch drops the chain on a normal yes/no round-trip** — only
+  the "staff moved on" case above closes the delegate containers.
+- The whole exchange is generic across delegate types: `resolve_delegate_pending`
+  looks up the delegate purely by name (`self.class.delegates.fetch(name.to_sym)`),
+  so it works the same for any recursive agent delegate, not just one
+  hardcoded pairing.
+
+### 11.5 Abort is root-scoped
+
+A recursive delegate's own writes go through the exact same `act`/`transaction`
+wrapping as the root's (§13) — but the abort *signal* they check is scoped to
+the **root** chat, not the delegate's own: `Interrupt#abort_cache_key` reads
+`root_chat.to_gid(abort: :react_agent)`, and `root_chat` is threaded
+unchanged from the top of the tree down through every `delegate_agent` call
+(`root_chat: root_chat`, never `root_chat: chat`). This means a single
+`force_abort!` call against the root chat is enough to interrupt a write
+happening anywhere in the tree — staff cancelling/superseding the top-level
+turn kills in-flight work at any depth, not just the root's own tool calls.
+`raise_abort!` still raises `AbortError` the normal way inside the
+delegate's own `act` transaction, rolling back only that delegate's write;
+the exception then propagates up through `delegate_call` (no local rescue)
+to the parent's own `act`/`call`, where the *root's* `rescue AbortError`
+finally swallows it silently — an abort anywhere in the tree stops the
+whole tree, cleanly, with a single root-scoped cache key. See §13 for the
+full mechanism this reuses.
 
 ---
 
