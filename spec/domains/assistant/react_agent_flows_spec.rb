@@ -782,4 +782,63 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       call_agent("1")
     end
   end
+
+  describe "Repeated-failure breaker" do
+    let!(:cashier) { create(:commerce_cashier, account: create(:account)).tap { |c| Current.cashier = c } }
+
+    after { Current.reset }
+
+    def step_response(action, input)
+      instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "next", "action" => action, "action_input" => input.to_json, "answer" => ""}
+      )
+    end
+
+    def final_answer_response(text)
+      instance_double(
+        "RubyLLM::Message",
+        content: {"thought" => "", "action" => "final_answer", "action_input" => "", "answer" => text}
+      )
+    end
+
+    # Queues canned responses AND captures every prompt sent to the LLM so
+    # examples can assert on the forced-finish instruction.
+    def stub_llm(responses)
+      prompts = []
+      allow_any_instance_of(Assistant::Chat).to receive(:ask) do |_chat, prompt|
+        prompts << prompt
+        responses.shift
+      end
+      prompts
+    end
+
+    it "stops after the second identical failure and force-finalizes with the error" do
+      allow_any_instance_of(Assistant::Tools::QueueCustomer).to receive(:call)
+        .and_return({error: :provider_unavailable, provider_code: "PXXX"})
+
+      failing_step = -> { step_response("queue_customer", {customer_code: "CXXX", provider_code: "PXXX"}) }
+
+      prompts = stub_llm(
+        [
+          failing_step.call,
+          failing_step.call,
+          failing_step.call,
+          final_answer_response("Alice is unavailable today, so I couldn't queue Carl.")
+        ]
+      )
+
+      result = call_agent("queue Carl for Alice")
+
+      payload = JSON.parse(result)
+
+      expect(payload["status"]).to eq("done")
+      expect(payload["message"]).to include("unavailable")
+      # 3 step asks + 1 forced finish — well under the 8-iteration cap.
+      expect(prompts.size).to eq(4)
+      expect(prompts.last).to include("failed twice")
+      expect(prompts.last).to include("Do NOT retry")
+      expect(prompts.last).to include("provider_unavailable")
+    end
+  end
 end

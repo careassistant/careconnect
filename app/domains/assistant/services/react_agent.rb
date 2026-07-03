@@ -49,9 +49,13 @@ module Assistant
     include DeskDelegation
     include StepChat
     include Interrupt
-    MODEL          = "mistral-small-latest"
-    PROVIDER       = :mistral
-    MAX_ITERATIONS = 8
+    include FailureBreaker
+    MODEL                = "mistral-small-latest"
+    PROVIDER             = :mistral
+    MAX_ITERATIONS       = 8
+    # Identical action+input failures tolerated before the loop stops
+    # retrying and force-finalizes — see FailureBreaker.
+    REPEAT_FAILURE_LIMIT = 2
 
     FINAL_ANSWER = "final_answer"
     ASK_DESK     = "ask_desk"
@@ -117,10 +121,12 @@ module Assistant
         return finalize(step.answer.presence || PARSE_FAILURE_REPLY) if step.final?
         return forced_disambiguation if needs_disambiguation?(step)
         return request_confirmation(step) if gated?(step)
+        return break_repeated_failure(step) if repeated_failure?(step)
 
         raise_abort! if force_abort?
 
         observation = act(step)
+        record_step_failure(step, observation)
         remember_find_matches(step, observation)
         logger.info("react_step", action: step.action, observation: observation.inspect.truncate(200))
 
