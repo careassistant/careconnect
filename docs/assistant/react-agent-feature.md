@@ -618,10 +618,17 @@ spec/domains/assistant/react_agent_flows_spec.rb` (or tag one example
    doesn't come back as a final answer. Tracking is loop-local instance
    state; nothing is written to `ai_session`. Covered by the
    "Repeated-failure breaker" examples in `react_agent_flows_spec.rb`.
-3. **`queue_customer` error contract**: the calendar overlap validation
-   (`Invalid range … overlaps previous range`) escapes the tool's
-   `rescue ActiveRecord::RecordInvalid` and reaches the LLM as a generic
-   `tool_failure`. Worth normalizing into a structured error key.
+3. ~~**`queue_customer` error contract.**~~ **Fixed.** The overlap error
+   is `WorkingHours::InvalidConfiguration` (from the `working_hours` gem,
+   raised during queue-position/schedule math) — NOT
+   `ActiveRecord::RecordInvalid`, which is why it escaped the tool's
+   rescue. The tool now rescues it into
+   `{error: :scheduling_conflict, message:}`, normalizes the
+   `RecordInvalid` rescue to `{error: :invalid, message:}` (the raw
+   validation message used to BE the error key, unmatchable by any
+   consumer), and `Orchestrator::FastPath::ERROR_MESSAGES` humanizes
+   `scheduling_conflict`. No blanket rescue in the tool — everything else
+   remains `act`'s responsibility.
 4. **`SESSION_START_REQUEST` is a regex heuristic.** Could reuse the
    category classifier instead.
 5. **Not integrated with the Orchestrator.** No classifier, no
