@@ -171,6 +171,13 @@ module Assistant
         raise_abort! if force_abort?
 
         observation = act(step)
+        if delegate?(step) && delegate_confirmation?(observation)
+          return bubble_delegate_confirmation(
+            step.action,
+            observation
+          )
+        end
+
         record_step_failure(step, observation)
         remember_find_matches(step, observation)
         logger.info("react_step", action: step.action, observation: observation.inspect.truncate(200))

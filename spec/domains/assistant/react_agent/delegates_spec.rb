@@ -223,5 +223,114 @@ RSpec.describe "ReactAgent delegate plugin surface" do
       expect(prompts.last).to include("This exact action has now failed twice")
         .and include("Do NOT retry it")
     end
+
+    describe "write confirmation bubbling" do
+      let(:bookings) { [] }
+      let(:write_tool) do
+        log = bookings
+        fake_tool_class(write: true) do |args|
+          log << args
+          {booked: args["customer_code"]}
+        end
+      end
+      let(:fake_agent) { fake_agent_class("FakeBooking", toolbox: {fake_book: write_tool}) }
+
+      it "bubbles the delegate's confirm-gate ask to staff and executes on 'yes'" do
+        stub_asks(
+          step_response("ask_fake", {query: "book Bob"}),            # parent think
+          step_response("fake_book", {"customer_code" => "CAAA"}),   # delegate think → gated
+          final_answer_response("Booked CAAA."),                     # delegate resumes after yes
+          final_answer_response("All booked.")                       # parent finishes
+        )
+
+        # Turn 1 — the delegate's own gate fires; staff sees ONE yes/no ask.
+        reply1        = JSON.parse(call_agent("book Bob"))
+        expect(reply1["status"]).to eq("confirmation")
+        expect(reply1["message"]).to match(/confirm.*fake book.*CAAA/i)
+        expect(reply1["options"]).to eq([{"label" => "Yes", "value" => "yes"}, {"label" => "No", "value" => "no"}])
+        expect(bookings).to be_empty
+        expect(chat.reload.ai_session).to eq(
+          "awaiting" => "react_confirm", "react" => {"delegate" => "ask_fake"}
+        )
+        delegate_chat = chat.children.find_by(agent: "FakeBooking")
+        expect(delegate_chat.ai_session["awaiting"]).to eq("react_confirm")
+
+        # Turn 2 — 'yes' routes down; the delegate executes and its answer
+        # feeds the parent loop.
+        reply2 = JSON.parse(call_agent("yes"))
+        expect(bookings).to eq([{"customer_code" => "CAAA"}])
+        expect(reply2).to eq("status" => "done", "message" => "All booked.")
+        expect(chat.reload.ai_session).to eq({})
+      end
+
+      it "routes 'no' down: the delegate cancels and nothing is written" do
+        stub_asks(
+          step_response("ask_fake", {query: "book Bob"}),
+          step_response("fake_book", {"customer_code" => "CAAA"}),
+          final_answer_response("Okay, no booking then.")            # parent narrates the abort observation
+        )
+
+        call_agent("book Bob")
+        reply = JSON.parse(call_agent("no"))
+
+        expect(bookings).to be_empty
+        expect(reply["status"]).to eq("done")
+        expect(reply["message"]).to eq("Okay, no booking then.")
+      end
+
+      it "treats a non-yes/no answer to a gate ask as a fresh request and drops the delegate chain" do
+        stub_asks(
+          step_response("ask_fake", {query: "book Bob"}),
+          step_response("fake_book", {"customer_code" => "CAAA"}),
+          final_answer_response("Sure — the queue is empty.")        # parent handles the new request
+        )
+
+        call_agent("book Bob")
+        delegate_chat = chat.reload.children.find_by(agent: "FakeBooking")
+        reply         = JSON.parse(call_agent("actually, what's in the queue?"))
+
+        expect(bookings).to be_empty
+        expect(delegate_chat.reload.status_closed?).to be true
+        expect(reply).to eq("status" => "done", "message" => "Sure — the queue is empty.")
+      end
+
+      it "forwards a menu pick when the delegate bubbled a non-gate confirmation (disambiguation-style)" do
+        # A delegate can bubble a :confirmation that is NOT a confirm-gate
+        # ask (its chat has no pending state) — e.g. its disambiguation
+        # guard's menu. Producing that state deterministically through the
+        # guard needs a full find_customer fixture dance, so this test
+        # injects the menu reply at the delegate_call seam instead: turn 1
+        # returns a canned menu envelope; turn 2 exercises the REAL routing
+        # (delegate not gate-pending → forward the pick).
+        allow_any_instance_of(Assistant::ReactAgent).to receive(:delegate_call).and_wrap_original do |original, message|
+          if message == "which Bob?"
+            {
+              "status" => "confirmation",
+              "message" => "Which one?\n1. Bob A\n2. Bob B",
+              "options" => [{"label" => "Bob A", "value" => "1"}, {"label" => "Bob B", "value" => "2"}]
+            }
+          else
+            original.call(message)
+          end
+        end
+        stub_asks(
+          step_response("ask_fake", {query: "which Bob?"}),          # parent think → delegate bubbles menu
+          step_response("fake_book", {"customer_code" => "CAAA"}),   # delegate think on forwarded "1" → gated
+          final_answer_response("unused")
+        )
+
+        reply1 = JSON.parse(call_agent("book Bob"))
+        expect(reply1["status"]).to eq("confirmation")
+        expect(reply1["options"].map { |o| o["label"] }).to eq(["Bob A", "Bob B"])
+
+        # "1" is neither yes nor no, but the delegate is NOT gate-pending —
+        # so it is forwarded as a plain continuation, and the delegate's
+        # next reply (a real gate ask this time) bubbles again.
+        reply2 = JSON.parse(call_agent("1"))
+        expect(reply2["status"]).to eq("confirmation")
+        expect(reply2["message"]).to match(/confirm.*fake book/i)
+        expect(chat.reload.ai_session["react"]).to eq("delegate" => "ask_fake")
+      end
+    end
   end
 end

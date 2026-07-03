@@ -36,11 +36,18 @@ module Assistant
 
       # Recursive agent delegate: a nested ReactAgent on its own persisted
       # child chat (which the delegate's own step chat then nests under).
-      # Its reply is a full envelope, string-keyed (parsed JSON).
+      # Its reply is a full envelope, string-keyed (parsed JSON). A
+      # confirmation-status reply is returned as-is (raw, string-keyed) so
+      # ReactAgent#drive's bubble check (see #delegate_confirmation?) can
+      # recognize it — remember_agent_extras would otherwise squash it into
+      # the symbol-keyed Observation shape before that check ever runs.
       def delegate_to_agent(klass, step)
         return {error: :max_depth_reached, message: MAX_DEPTH_MESSAGE} if depth >= MAX_DEPTH
 
-        remember_agent_extras(delegate_agent(klass).delegate_call(delegate_query(step)))
+        reply = delegate_agent(klass).delegate_call(delegate_query(step))
+        return reply if delegate_confirmation?(reply)
+
+        remember_agent_extras(reply)
       end
 
       def delegate_agent(klass)
@@ -82,6 +89,31 @@ module Assistant
         @delegate_charts  = reply["charts"] if reply["charts"].present?
 
         {message: reply["message"], status: reply["status"], error: reply["error"]}.compact
+      end
+
+      # Agent-delegate replies are string-keyed (parsed JSON); tool
+      # observations and self-contained delegate results are symbol-keyed,
+      # so they can never false-positive here.
+      def delegate_confirmation?(reply)
+        reply.is_a?(Hash) && reply["status"] == "confirmation"
+      end
+
+      # The delegate asked staff something (its confirm gate or its
+      # disambiguation guard). Persist WHICH delegate awaits the answer —
+      # the same one-turn-sticky react_confirm slot the parent's own gate
+      # uses — and end the turn with the delegate's envelope. See
+      # Confirmation#resolve_delegate_pending for the answer routing.
+      def bubble_delegate_confirmation(name, reply)
+        chat.update!(ai_session: {"awaiting" => Confirmation::AWAITING, "react" => {"delegate" => name.to_s}})
+
+        envelope(:confirmation, reply["message"], options: reply["options"])
+      end
+
+      # Drop every open agent-delegate container (cascades to their step
+      # chats) — used when staff abandon a bubbled ask mid-flight.
+      def close_delegate_chats!
+        names = self.class.delegates.values.select { |klass| klass <= ReactAgent }.map(&:name)
+        chat.children.status_open.where(agent: names).find_each(&:status_closed!)
       end
     end
   end
