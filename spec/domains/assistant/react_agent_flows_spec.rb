@@ -840,5 +840,23 @@ RSpec.describe "ReactAgent end-to-end flows", :mistral do
       expect(prompts.last).to include("Do NOT retry")
       expect(prompts.last).to include("provider_unavailable")
     end
+
+    it "falls back to a deterministic failure envelope when the forced finish doesn't finalize" do
+      allow_any_instance_of(Assistant::Tools::QueueCustomer).to receive(:call)
+        .and_return({error: :provider_unavailable, provider_code: "PXXX"})
+
+      failing_step = -> { step_response("queue_customer", {customer_code: "CXXX", provider_code: "PXXX"}) }
+      # The 4th response — the forced finish — comes back as yet another tool
+      # step instead of a final_answer.
+      stub_llm([failing_step.call, failing_step.call, failing_step.call, failing_step.call])
+
+      reply   = call_agent("queue Carl for Alice")
+      payload = JSON.parse(reply)
+
+      expect(payload["status"]).to eq("failure")
+      expect(payload["message"]).to include("queue customer")
+      expect(payload["message"]).to include("provider unavailable")
+      expect(step_child.status_closed?).to be true
+    end
   end
 end
