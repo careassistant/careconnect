@@ -253,11 +253,11 @@ module Calendar
     end
 
     def verify_schedule_availability
-      errors.add(:ends_at, :blocked) if !status_cancelled? && owner.events.blocked?(ends_at)
+      errors.add(:ends_at, :blocked) if !status_cancelled? && owner.events.blocked?(ends_at, exclude: id)
     end
 
     def verify_booked_slot_availability
-      case owner.events.booked_slot_availability(starts_at)
+      case owner.events.booked_slot_availability(starts_at, exclude: id)
       in Failure[:scheduled_slot_limit, _datetime, working_hour]
         errors.add(
           :starts_at,

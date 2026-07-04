@@ -15,14 +15,14 @@ module WorkingHourSchedule
         booked(...).success?
       end
 
-      def booked(datetime)
+      def booked(datetime, exclude: nil)
         owner = proxy_association.owner
 
         BlockedSchedule.new(
           calendar_events: all.browse,
           max_future_date: owner.feature_flags.max_future_date,
           timezone: owner.timezone
-        ).call(datetime)
+        ).call(datetime, exclude: exclude)
       end
 
       def booked_slot_availability(...)
