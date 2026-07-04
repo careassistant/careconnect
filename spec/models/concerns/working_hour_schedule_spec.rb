@@ -39,6 +39,13 @@ RSpec.describe WorkingHourSchedule, type: :model do
         expect(owner.events.blocked?(datetime)).to be false
       end
 
+      it "excludes the given id from its own busy-day check (exclude:)" do
+        event = owner.events.create!(starts_at: datetime, ends_at: datetime + 1.hour)
+
+        expect(owner.events.blocked?(datetime)).to be_truthy
+        expect(owner.events.blocked?(datetime, exclude: event.id)).to be false
+      end
+
       context "when scheduled date is blocked by calendar event" do
         let!(:booked_calendar_event) { create(:calendar_event, owner: owner, booked_date: scheduled_date) }
         let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
