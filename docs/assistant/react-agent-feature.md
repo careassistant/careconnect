@@ -279,6 +279,87 @@ through the `acts_as_chat` AR path this app actually uses.
 | Repeated-failure breaker | Mostly — `Halt`/`tool_choice: :none`, minus the "one more LLM call to narrate" nuance |
 | Deterministic mid-loop write confirmation with exact-step resume | **No** — needs an app-owned pause/resume state machine; structurally the same conclusion as §1.1, now verified at the mechanism level |
 
+### 1.3 Comparison against the ReAct paper ([arXiv:2210.03629](https://arxiv.org/abs/2210.03629))
+
+`ReactAgent` implements the paper's **core loop principle** faithfully —
+augment the action space with a language "thought" that reasons but doesn't
+touch the environment, interleave it with a real action, feed the resulting
+observation back into context, repeat until a terminal action. It is **not**
+a word-for-word reproduction of the paper's actual *method*. Five concrete
+divergences:
+
+1. **Elicitation technique.** The paper elicits the behavior via **few-shot
+   in-context exemplars** — the prompt bakes in several fully worked
+   `Thought i: / Action i: / Observation i:` trajectories, run against a
+   non-fine-tuned base LLM (PaLM-540B, some GPT-3 runs). `react_agent/
+   prompt.rb` contains **zero worked examples** — it's pure zero-shot
+   instruction ("reason about what to do, act with ONE tool, observe the
+   result, repeat") against an instruction-tuned model
+   (`mistral-small-latest`). Same idea stated in prose, not demonstrated —
+   a materially different way of getting the behavior, chosen because
+   modern instruction-tuned models don't need worked exemplars the way the
+   paper's base models did.
+2. **Output format.** The paper's Thought/Action/Observation lines are free
+   text, parsed by string matching. `StepSchema` forces every turn through
+   JSON-schema-constrained structured output with an `enum` on `action` —
+   the model cannot emit a malformed or off-menu action. The paper's method
+   has no equivalent hard constraint.
+3. **Cadence.** The paper doesn't force strict 1:1 Thought/Action pairing —
+   e.g. its WebShop trajectories use sparse thoughts to save context
+   budget, and a thought is explicitly defined as an action that consumes
+   no environment turn. `StepSchema` requires a non-optional `thought`
+   string on every single turn, always paired with exactly one action —
+   stricter than the paper's own usage.
+4. **Scope.** The paper's action spaces are small and read/simulation-only
+   (`search`/`lookup`/`finish` for HotpotQA/FEVER; navigate/take/put for
+   ALFWorld; click/search for WebShop) — no write-safety, confirmation,
+   disambiguation, or sub-agent delegation concept exists in it, because
+   none of its benchmark environments needed one. `Confirmation` (§4),
+   `DisambiguationGuard` (§5), `FailureBreaker` (§9.2), and the delegate/
+   recursion system (§11) are this app's own additions for a live,
+   write-capable production assistant, entirely outside the paper's scope.
+5. **One genuine echo.** The paper proposes switching to CoT
+   self-consistency (sample several reasoning paths, majority-vote) when
+   ReAct repeats the same action/observation for several consecutive
+   steps, to escape a stuck loop. `FailureBreaker`
+   (`REPEAT_FAILURE_LIMIT = 2`) detects the same trigger — a repeated
+   identical action+input — but the remedy differs: not resampling/voting,
+   a deterministic forced-finish that narrates the failure to the human and
+   stops retrying. Same failure mode noticed independently, different fix.
+
+**Verdict:** same principle, not the same method — a from-scratch
+reimplementation of ReAct's *shape* using tooling (schema-constrained
+structured output) the 2022 paper didn't have, aimed at a domain (safe
+production writes) the paper never addressed.
+
+**How `RubyLLM::Agent`'s native tool-calling fares against the same paper.**
+It fully embodies the "Act" half and the observation-feedback recursion —
+the `role: :tool` message → recurse into `complete` mechanism (§1.2) is
+functionally the same context-update as the paper's `o_t → c_{t+1}`. Where
+it falls short of the paper's actual thesis: the paper's central empirical
+claim is that **forced, explicit verbalized reasoning before acting**
+measurably beats an "Act-only" baseline (their own ablation) on grounding,
+interpretability, and error recovery. Native tool-calling doesn't force
+that. `RubyLLM::Message` does carry a separate `content` field alongside
+`tool_calls`, plus a distinct `thinking` field/`tokens.thinking`
+(`message.rb`), and `Chat#with_thinking(effort:, budget:)`
+(`chat.rb:81-86`) can request a provider's native extended-thinking trace —
+so a model *can* verbalize reasoning next to a tool call. But both are
+**optional and model/provider-dependent**: nothing in the gem requires
+either, and a model is free to go straight from a user message to
+`tool_calls` with empty `content`.
+
+So out of the box, `RubyLLM::Agent`'s native loop sits architecturally
+closer to the paper's **"Act" baseline** than to "ReAct" — the paper found
+Act-only weaker specifically on interpretability and recovering from bad
+observations. It only becomes genuinely ReAct-equivalent if you opt into
+`with_thinking` for a reasoning-capable model (or the model narrates in
+`content` unprompted) — and even then, the paper's Thought text is designed
+to be visible, in-context reasoning that becomes verbatim part of the next
+turn's prompt, whereas provider "thinking" tokens are often a separate,
+sometimes-redacted internal channel rather than plain context the way
+`StepSchema`'s `thought` field is.
+
 ---
 
 ## 2. Architecture
