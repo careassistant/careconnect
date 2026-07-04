@@ -142,6 +142,28 @@ RSpec.describe "ReactAgent delegate plugin surface" do
     end
   end
 
+  describe "Prompt.build worked examples" do
+    it "includes the worked-examples section with the delegate elicitations and the 5 generic exemplars" do
+      built = Assistant::ReactAgent::Prompt.build
+
+      expect(built).to include("## Worked examples")
+      expect(built).to include(Assistant::ReactAgent::Prompt.delegate_elicitations)
+      expect(built).to include("a write completing vs. being cancelled")
+      expect(built).to include("an O-code is always an order, never a customer")
+      expect(built).to include("ambiguous match, stop and ask instead of guessing")
+      expect(built).to include("an error observation is not a signal to retry")
+      expect(built).to include("an Observation is just your next prompt")
+    end
+
+    it "trims the prose the new examples make redundant" do
+      built = Assistant::ReactAgent::Prompt.build
+
+      expect(built).not_to include("CRITICAL — O codes vs C codes")
+      expect(built).to include("Confirmation is handled deterministically outside your reasoning")
+      expect(built).to include("(see worked example)")
+    end
+  end
+
   describe "subclass configuration" do
     it "derives actions from the subclass's own toolbox and delegates" do
       subclass = Class.new(Assistant::ReactAgent)

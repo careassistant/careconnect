@@ -88,6 +88,11 @@ module Assistant
       def delegates = DELEGATES
       def step_agent = StepAgent
       def description = self::DESCRIPTION
+      # Recursive agent delegates don't (yet) carry a worked example of
+      # their own — nil-safe, same pattern as Delegates::Base#elicitation,
+      # so Prompt.delegate_elicitations can iterate DELEGATES regardless of
+      # which of the two entry kinds (see comment above) it hits.
+      def elicitation = nil
 
       # Derived (deliberately not memoized: specs swap DELEGATES with
       # stub_const, and a cached list would leak across examples).
