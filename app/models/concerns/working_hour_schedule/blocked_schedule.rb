@@ -54,15 +54,13 @@ module WorkingHourSchedule
       end
 
       event_days.each_with_object({}) do |(wday, ranges), result|
-        time_ranges  = ranges.compact
+        time_ranges = ranges.compact
         next if time_ranges.empty?
-
-        time_ranges  = merge_ranges(time_ranges) if time_ranges.many?
+        time_ranges = merge_ranges(time_ranges) if time_ranges.many?
         # Discard ranges where truncating to "%H:%M" produces an equal start/end —
         # WorkingHours rejects those as "ends before it starts".
-        valid        = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
+        valid = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
         next if valid.empty?
-
         result[wday] = valid.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
       end
     end

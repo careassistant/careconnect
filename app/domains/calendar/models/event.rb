@@ -15,9 +15,9 @@ module Calendar
     acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
 
     hashid(
-      salt: "Booking",
+      salt: 'Booking',
       code_charset: CODE_CHARSET,
-      prefix: "Q"
+      prefix: 'Q'
     )
 
     to_string :event,
@@ -74,7 +74,7 @@ module Calendar
 
     enum :status,
       {
-        upcoming: 0, # NOTE: queued, checked in
+        upcoming: 0, # NOTE:queued, checked in
         cancelled: 1,
         occured: 2,
         in_session: 3,
@@ -93,11 +93,11 @@ module Calendar
 
     validates :starts_at, presence: true
     validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
-    validates :ends_at, presence: true, comparison: {greater_than: :starts_at} # , if: [:status_in_session?]
+    validates :ends_at, presence: true, comparison: {greater_than: :starts_at} #, if: [:status_in_session?]
     validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability,
       unless: lambda {
-        [:create_overlapping_event, :queue, :book].include?(validation_context)
+        [:create_overlapping_event, :queue].include?(validation_context)
       }
 
     with_options unless: -> { validation_context == :create_overlapping_event } do
@@ -165,9 +165,8 @@ module Calendar
     def self.book!(customer:, provider:, starts_at:, ends_at: nil, title: nil)
       transaction do
         resolved_title = title.presence || Customer.t(:appointment, name: customer.full_name)
-        event          = new(customer: customer, owner: provider, starts_at: starts_at, ends_at: ends_at)
+        event = new(customer: customer, owner: provider, starts_at: starts_at, ends_at: ends_at, status: :tentative)
         event.with_details(title: resolved_title)
-        event.status   = :tentative
         event.save!(context: :book)
         event
       end
@@ -190,11 +189,8 @@ module Calendar
     scope :ascending_event, -> { order(starts_at: :asc) }
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
     scope :not_done, -> { not_status_cancelled.and(not_status_occured) }
-    scope :list_today,
-      lambda {
-        where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc)
-      }
-    scope :with_statuses, ->(values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
+    scope :list_today, -> { where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc) }
+    scope :with_statuses, -> (values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
 
     def date
       starts_at.to_date
@@ -223,7 +219,6 @@ module Calendar
         range = to_range
         # Sub-minute events truncate to the same "%H:%M" string and break WorkingHours config.
         return nil if range.begin.strftime("%H:%M") >= range.end.strftime("%H:%M")
-
         return range
       end
 
@@ -271,13 +266,6 @@ module Calendar
           hour_slot: working_hour.hours(format: "%-l%P").to_a.flatten.join(" - ")
         )
 
-      in Failure[:limit_max_future_date]
-        # For bookings, allow dates beyond the max_future_date
-        # (which is a UI lookahead limit, not a hard business constraint)
-        return if validation_context == :book
-
-        errors.add(:starts_at, :blocked)
-
       in Failure(*)
         errors.add(:starts_at, :blocked)
 
@@ -286,7 +274,7 @@ module Calendar
           errors.add(
             :working_hour,
             :unavailable,
-            datetime: datetime
+            datetime: datetime,
           )
         end
         self.working_hour = working_hour

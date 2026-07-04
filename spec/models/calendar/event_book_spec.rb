@@ -36,10 +36,19 @@ RSpec.describe Calendar::Event, ".book!" do
   end
 
   it "is not capped to today (the :queue context's same-day restriction does not apply)" do
-    far_future = 4.weeks.from_now.change(hour: 10)
-    create(:calendar_working_hour, owner: provider, wday: far_future.wday, opening: 9, closing: 17, slots: 1)
+    future = 10.days.from_now.change(hour: 10)
+    create(:calendar_working_hour, owner: provider, wday: future.wday, opening: 9, closing: 17, slots: 1)
 
-    expect(described_class.book!(customer: customer, provider: provider, starts_at: far_future)).to be_persisted
+    expect(described_class.book!(customer: customer, provider: provider, starts_at: future)).to be_persisted
+  end
+
+  it "rejects a booking beyond the account's max_future_date limit (default 2 weeks)" do
+    beyond_limit = 3.weeks.from_now.change(hour: 10)
+    create(:calendar_working_hour, owner: provider, wday: beyond_limit.wday, opening: 9, closing: 17, slots: 1)
+
+    expect {
+      described_class.book!(customer: customer, provider: provider, starts_at: beyond_limit)
+    }.to raise_error(ActiveRecord::RecordInvalid, /blocked/i)
   end
 
   it "enforces the working hour's slot capacity on the SAME date" do
