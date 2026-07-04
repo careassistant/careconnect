@@ -1015,8 +1015,11 @@ registration — a bare `ask_booking: BookingAgent` entry in the root's
 `BookingAgent` already resolved. Whichever file loads first — a spec
 referencing `Assistant::BookingAgent` directly, or Zeitwerk's eager-load
 traversal order in CI/production (`booking_agent.rb` sorts alphabetically
-before `react_agent.rb`) — deadlocks the other mid-`require`, reproduced as
-a full Rails boot failure under `CI=true`. The fix: every `DELEGATES` value
+before `react_agent.rb`) — raises `NameError` resolving the other
+mid-`require` (Ruby's require guard won't re-enter a file that's already
+loading, so the constant it would have defined never appears in time),
+reproduced as a full Rails boot failure under `CI=true`. The fix: every
+`DELEGATES` value
 is a **class-name string**, constantized lazily by the `.delegates` class
 method — never a bare class reference evaluated at file-load time:
 

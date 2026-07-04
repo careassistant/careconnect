@@ -82,7 +82,10 @@ module Assistant
     # below — never bare class references. A recursive delegate's `class
     # Foo < ReactAgent` needs ReactAgent already resolved, but a bare
     # class reference here needs Foo already resolved; whichever file
-    # Zeitwerk (or a spec) touches first deadlocks the other mid-require.
+    # Zeitwerk (or a spec) touches first raises NameError resolving the
+    # other mid-require (Ruby's require guard won't re-enter a file
+    # that's already loading, so the constant it would have defined
+    # never appears in time).
     # Storing a string and resolving it at call time — long after every
     # file has finished loading — breaks the cycle for every future
     # delegate, not just this one.
