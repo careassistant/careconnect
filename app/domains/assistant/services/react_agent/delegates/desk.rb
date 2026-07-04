@@ -6,8 +6,9 @@ module Assistant
       # The read-only desk assistant (Assistant::DeskAgent) as a delegate —
       # platform-FAQ and open-ended/multi-metric analytics requests. Desk
       # runs its own internal RubyLLM tool loop and returns a finished
-      # structured reply; options/charts ride along for the turn's final
-      # envelope (Delegation keeps them out of the reasoning trail).
+      # structured reply; any extra keys beyond message/status (options,
+      # charts, ...) ride along for the turn's final envelope untouched
+      # (Delegation keeps them out of the reasoning trail).
       class Desk < Base
         DESCRIPTION = <<~DESC
           Delegate to the read-only desk assistant for platform help/FAQ
@@ -33,12 +34,7 @@ module Assistant
           reply    = desk.ask(query).content
           DeskAgent.attach_charts!(reply, desk: desk, since_id: baseline)
 
-          {
-            message: reply["message"],
-            status: reply["status"],
-            options: reply.is_a?(Hash) ? reply["options"] : nil,
-            charts: reply.is_a?(Hash) ? reply["charts"] : nil
-          }.compact
+          reply.is_a?(Hash) ? reply.symbolize_keys.compact : {message: reply.to_s, status: "done"}
         end
       end
     end
