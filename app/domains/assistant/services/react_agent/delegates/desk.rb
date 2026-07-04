@@ -34,6 +34,7 @@ module Assistant
           reply    = desk.ask(query).content
           DeskAgent.attach_charts!(reply, desk: desk, since_id: baseline)
 
+          # Every key forwarded; attach_charts! strips internal fields (e.g. chart_hint).
           reply.is_a?(Hash) ? reply.symbolize_keys.compact : {message: reply.to_s, status: "done"}
         end
       end

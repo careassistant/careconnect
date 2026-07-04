@@ -934,7 +934,7 @@ end
   the reasoning trail.
   `Delegation#remember_delegate_extras` is the one place that trims a
   `Base` delegate's reply down to `{message:, status:, error:}.compact` for
-  the Observation while merging every other key onto `@delegate_extras`.
+  the Observation while merging every other key onto `@delegate_extras` (blank values filtered via `Hash#compact_blank`, matching the old per-key `.present?` guard it replaced).
 
 Delegates of this kind run OUTSIDE `act`'s write transaction — they drive
 their own LLM calls and must never hold a DB savepoint open across one.
