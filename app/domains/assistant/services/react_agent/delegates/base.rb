@@ -20,8 +20,9 @@ module Assistant
       #   ELICITATION — optional frozen heredoc; a worked few-shot example,
       #     surfaced via .elicitation (nil-safe — not every delegate needs one).
       #   #call(action_input) — returns a Hash with :message and :status
-      #     (+ optional :options/:charts, surfaced on the turn's final
-      #     envelope, and :error for the FailureBreaker).
+      #     (+ optional :error, read by FailureBreaker). Any other key is
+      #     opaque passback data, merged onto the turn's final envelope
+      #     untouched — see Delegation::RESERVED_KEYS.
       #
       # Delegates run OUTSIDE act's write transaction — they drive their own
       # LLM calls; never hold a DB savepoint across one.

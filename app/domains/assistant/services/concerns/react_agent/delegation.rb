@@ -5,16 +5,20 @@ module Assistant
     # Generic delegation routing behind the DELEGATES registry — see
     # docs/assistant/react-agent-feature.md §11.
     #
-    # Only message/status/error go back into the reasoning trail as the
-    # Observation; options/charts are tracked here and surface once on the
-    # turn's final envelope (they'd be noise in the trail).
+    # A delegate's reply carries a few reserved control keys (RESERVED_KEYS)
+    # that the ReAct loop itself inspects — message/status feed the
+    # Observation, error feeds FailureBreaker. Everything else in the reply
+    # is opaque passback data: merged onto @delegate_extras here and
+    # surfaced untouched on the turn's final envelope (see
+    # ReactAgent#finalize) rather than cluttering the reasoning trail.
     #
     # Shared instance state (owned here, read by ReactAgent#finalize):
-    #   @delegate_options, @delegate_charts
+    #   @delegate_extras
     module Delegation
       extend ActiveSupport::Concern
 
       MAX_DEPTH_MESSAGE = "Delegation limit reached — answer with your own tools."
+      RESERVED_KEYS     = %i[message status error].freeze
 
       def delegate?(step)
         self.class.delegates.key?(step.action.to_sym)
@@ -27,11 +31,12 @@ module Assistant
         remember_delegate_extras(klass.new(chat: chat).call(step.action_input))
       end
 
+      # Base delegate reply is symbol-keyed. Reserved keys go back into the
+      # Observation; every other key is opaque passback data merged onto
+      # @delegate_extras.
       def remember_delegate_extras(result)
-        @delegate_options = result[:options] if result[:options].present?
-        @delegate_charts  = result[:charts] if result[:charts].present?
-
-        result.slice(:message, :status, :error).compact
+        merge_delegate_extras!(result.except(*RESERVED_KEYS))
+        result.slice(*RESERVED_KEYS).compact
       end
 
       # Recursive agent delegate: a nested ReactAgent on its own persisted
@@ -79,16 +84,20 @@ module Assistant
         input.is_a?(Hash) ? input["query"].to_s : input.to_s
       end
 
-      # Symbol-keyed, matching every other Observation shape (tool results,
-      # self-contained delegate results) — FailureBreaker's
+      # Agent-delegate reply is string-keyed (parsed JSON). Reserved keys go
+      # back into the Observation as a symbol-keyed hash — matching every
+      # other Observation shape, since FailureBreaker's
       # record_step_failure checks observation.key?(:error), so a
       # string-keyed hash here would silently defeat the breaker for
-      # repeated agent-delegate failures.
+      # repeated agent-delegate failures. Every other key is opaque
+      # passback data merged onto @delegate_extras.
       def remember_agent_extras(reply)
-        @delegate_options = reply["options"] if reply["options"].present?
-        @delegate_charts  = reply["charts"] if reply["charts"].present?
-
+        merge_delegate_extras!(reply.except(*RESERVED_KEYS.map(&:to_s)).symbolize_keys)
         {message: reply["message"], status: reply["status"], error: reply["error"]}.compact
+      end
+
+      def merge_delegate_extras!(extras)
+        @delegate_extras = (@delegate_extras || {}).merge(extras.compact)
       end
 
       # Agent-delegate replies are string-keyed (parsed JSON); tool

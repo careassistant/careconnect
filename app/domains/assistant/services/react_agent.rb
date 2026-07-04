@@ -218,19 +218,21 @@ module Assistant
       "Observation: #{observation.to_json}\nContinue from this observation. Produce the next step."
     end
 
-    # Every ReactAgent reply is wrapped in the same {status, message, options,
-    # charts} envelope Orchestrator's desk/dispatch/actor lanes store — see
-    # docs/assistant/react-agent-feature.md §11/§12. `options`/`charts` are
-    # only present when the caller passes them (disambiguation menu,
-    # confirm-gate yes/no, or what an ask_desk call returned).
-    def envelope(status, message, options: nil, charts: nil)
-      {status: status, message: message, options: options, charts: charts}.compact.to_json
+    # Every ReactAgent reply is wrapped in the same {status, message, ...}
+    # envelope Orchestrator's desk/dispatch/actor lanes store — see
+    # docs/assistant/react-agent-feature.md §11/§12. Extra fields (e.g.
+    # `options`, `charts`) are only present when the caller passes them
+    # (disambiguation menu, confirm-gate yes/no, or opaque passback data a
+    # delegate call returned — see Delegation).
+    def envelope(status, message, **fields)
+      {status: status, message: message, **fields}.compact.to_json
     end
 
-    # Successful completion. When a turn delegated to ask_desk, Desk's choice
-    # options and/or rendered charts ride along on the "done" envelope too.
+    # Successful completion. Any opaque passback data a delegated call
+    # accumulated on @delegate_extras (see Delegation) rides along on the
+    # "done" envelope too.
     def finalize(text)
-      envelope(:done, text, options: @delegate_options, charts: @delegate_charts)
+      envelope(:done, text, **(@delegate_extras || {}))
     end
 
     # Act: execute the chosen tool and return its result as the Observation.

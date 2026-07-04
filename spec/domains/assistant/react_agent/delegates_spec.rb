@@ -103,6 +103,43 @@ RSpec.describe "ReactAgent delegate plugin surface" do
     end
   end
 
+  describe "generic delegate passback" do
+    it "surfaces an arbitrary extra key from a Base delegate's reply on the final envelope, untouched" do
+      fake_delegate = Class.new(Assistant::ReactAgent::Delegates::Base) do
+        const_set(:DESCRIPTION, "Fake delegate. Arguments: query: string.")
+        define_method(:call) { |_action_input| {message: "Handled.", status: "done", table: [{"row" => 1}]} }
+      end
+      stub_const("Assistant::ReactAgent::DELEGATES", {ask_fake: fake_delegate})
+
+      stub_asks(
+        step_response("ask_fake", {query: "anything"}),
+        final_answer_response("All set.")
+      )
+
+      reply = JSON.parse(call_agent("anything"))
+
+      expect(reply).to eq("status" => "done", "message" => "All set.", "table" => [{"row" => 1}])
+    end
+
+    it "surfaces an arbitrary extra key from a recursive agent delegate's finished reply, untouched" do
+      fake_agent = fake_agent_class("FakeGenericExtras", toolbox: {})
+      stub_const("Assistant::ReactAgent::DELEGATES", {ask_fake: fake_agent})
+      allow_any_instance_of(Assistant::ReactAgent).to receive(:delegate_call).and_wrap_original do |original, message|
+        original.call(message).merge("table" => [{"row" => 1}])
+      end
+
+      stub_asks(
+        step_response("ask_fake", {query: "anything"}),
+        final_answer_response("Handled."),
+        final_answer_response("All set.")
+      )
+
+      reply = JSON.parse(call_agent("anything"))
+
+      expect(reply).to eq("status" => "done", "message" => "All set.", "table" => [{"row" => 1}])
+    end
+  end
+
   describe "Delegates::Base elicitation" do
     it "returns nil when the subclass defines no ELICITATION constant" do
       klass = Class.new(Assistant::ReactAgent::Delegates::Base)
@@ -134,8 +171,8 @@ RSpec.describe "ReactAgent delegate plugin surface" do
     end
 
     it "joins multiple delegates' examples with a blank line" do
-      first  = Class.new(Assistant::ReactAgent::Delegates::Base) { const_set(:ELICITATION, "Example — first.") }
-      second = Class.new(Assistant::ReactAgent::Delegates::Base) { const_set(:ELICITATION, "Example — second.") }
+      first    = Class.new(Assistant::ReactAgent::Delegates::Base) { const_set(:ELICITATION, "Example — first.") }
+      second   = Class.new(Assistant::ReactAgent::Delegates::Base) { const_set(:ELICITATION, "Example — second.") }
       registry = {ask_a: first, ask_b: second}
 
       expect(Assistant::ReactAgent::Prompt.delegate_elicitations(registry)).to eq("Example — first.\n\nExample — second.")
