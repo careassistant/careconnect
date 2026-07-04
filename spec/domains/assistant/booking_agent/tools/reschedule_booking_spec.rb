@@ -24,11 +24,20 @@ RSpec.describe Assistant::BookingAgent::Tools::RescheduleBooking do
     end
 
     it "moves the booking to the new time, keeping the original duration" do
-      described_class.new.execute(booking_code: booking.hashid, starts_at: new_time.iso8601)
+      other_customer = create(:customer_record, name: "Dee Other")
+      other_provider = create(:provider_profile, :without_default_working_hours, name: "Dana Reyes")
+      create(:calendar_working_hour, owner: other_provider, wday: Calendar::WDAY[:mon], opening: 9, closing: 17, slots: 1)
 
-      booking.reload
-      expect(booking.starts_at).to eq(new_time)
-      expect(booking.ends_at).to eq(new_time + 1.hour)
+      original_starts_at           = monday.in_time_zone.change(hour: 9)
+      non_default_duration_booking = Calendar::Event.book!(
+        customer: other_customer, provider: other_provider, starts_at: original_starts_at, ends_at: original_starts_at + 45.minutes
+      )
+
+      described_class.new.execute(booking_code: non_default_duration_booking.hashid, starts_at: new_time.iso8601)
+
+      non_default_duration_booking.reload
+      expect(non_default_duration_booking.starts_at).to eq(new_time)
+      expect(non_default_duration_booking.ends_at).to eq(new_time + 45.minutes)
     end
 
     it "accepts a new duration_minutes" do
