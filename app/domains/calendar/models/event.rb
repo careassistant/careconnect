@@ -15,9 +15,9 @@ module Calendar
     acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
 
     hashid(
-      salt: 'Booking',
+      salt: "Booking",
       code_charset: CODE_CHARSET,
-      prefix: 'Q'
+      prefix: "Q"
     )
 
     to_string :event,
@@ -74,7 +74,7 @@ module Calendar
 
     enum :status,
       {
-        upcoming: 0, # NOTE:queued, checked in
+        upcoming: 0, # NOTE: queued, checked in
         cancelled: 1,
         occured: 2,
         in_session: 3,
@@ -93,18 +93,18 @@ module Calendar
 
     validates :starts_at, presence: true
     validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
-    validates :ends_at, presence: true, comparison: {greater_than: :starts_at} #, if: [:status_in_session?]
+    validates :ends_at, presence: true, comparison: {greater_than: :starts_at} # , if: [:status_in_session?]
     validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability,
       unless: lambda {
-        [:create_overlapping_event, :queue].include?(validation_context)
+        [:create_overlapping_event, :queue, :book].include?(validation_context)
       }
 
     with_options unless: -> { validation_context == :create_overlapping_event } do
-      validate :verify_booked_slot_availability, on: [:queue]
+      validate :verify_booked_slot_availability, on: [:queue, :book]
     end
 
-    validate :verify_customer_uniqueness, on: [:queue]
+    validate :verify_customer_uniqueness, on: [:queue, :book]
 
     after_initialize do
       if new_record?
@@ -134,7 +134,7 @@ module Calendar
     def self.enqueue!(customer:, provider:, title: nil, starts_at: Time.zone.now)
       transaction do
         resolved_title = title.presence || Customer.t(:appointment, name: customer.full_name)
-        event = new(customer: customer, owner: provider, starts_at: starts_at)
+        event          = new(customer: customer, owner: provider, starts_at: starts_at)
         event.queue_with_details(title: resolved_title)
         event.save!(context: :queue)
         event
@@ -162,6 +162,17 @@ module Calendar
       end
     end
 
+    def self.book!(customer:, provider:, starts_at:, ends_at: nil, title: nil)
+      transaction do
+        resolved_title = title.presence || Customer.t(:appointment, name: customer.full_name)
+        event          = new(customer: customer, owner: provider, starts_at: starts_at, ends_at: ends_at)
+        event.with_details(title: resolved_title)
+        event.status   = :tentative
+        event.save!(context: :book)
+        event
+      end
+    end
+
     scope :on,
       lambda { |datetime|
         where(
@@ -179,8 +190,11 @@ module Calendar
     scope :ascending_event, -> { order(starts_at: :asc) }
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
     scope :not_done, -> { not_status_cancelled.and(not_status_occured) }
-    scope :list_today, -> { where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc) }
-    scope :with_statuses, -> (values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
+    scope :list_today,
+      lambda {
+        where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc)
+      }
+    scope :with_statuses, ->(values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
 
     def date
       starts_at.to_date
@@ -209,6 +223,7 @@ module Calendar
         range = to_range
         # Sub-minute events truncate to the same "%H:%M" string and break WorkingHours config.
         return nil if range.begin.strftime("%H:%M") >= range.end.strftime("%H:%M")
+
         return range
       end
 
@@ -256,6 +271,13 @@ module Calendar
           hour_slot: working_hour.hours(format: "%-l%P").to_a.flatten.join(" - ")
         )
 
+      in Failure[:limit_max_future_date]
+        # For bookings, allow dates beyond the max_future_date
+        # (which is a UI lookahead limit, not a hard business constraint)
+        return if validation_context == :book
+
+        errors.add(:starts_at, :blocked)
+
       in Failure(*)
         errors.add(:starts_at, :blocked)
 
@@ -264,7 +286,7 @@ module Calendar
           errors.add(
             :working_hour,
             :unavailable,
-            datetime: datetime,
+            datetime: datetime
           )
         end
         self.working_hour = working_hour
@@ -272,9 +294,13 @@ module Calendar
     end
 
     def verify_customer_uniqueness
-      events_not_done_today = self.class.not_done.on(Time.zone.now.beginning_of_day)
-      events_not_done_today = events_not_done_today.where.not(id: id) if persisted? && id?
-      if events_not_done_today.exists?(customer: customer)
+      events_not_done = if validation_context == :book
+                          self.class.not_done.where(starts_at: starts_at.all_day)
+                        else
+                          self.class.not_done.on(Time.zone.now.beginning_of_day)
+                        end
+      events_not_done = events_not_done.where.not(id: id) if persisted? && id?
+      if events_not_done.exists?(customer: customer)
         errors.add(
           :customer,
           :already_booked,

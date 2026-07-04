@@ -29,7 +29,7 @@ module WorkingHourSchedule
         owner = proxy_association.owner
 
         case booked(...)
-        in Success[:max_future_date]
+        in Success[:max_future_date, _datetime]
           Failure([:limit_max_future_date])
 
         in Success[:busy_calendar_event, datetime, count, events] if events.map(&:slot?).any?

@@ -35,8 +35,14 @@ module WorkingHourSchedule
       )
     end
 
+    # Events overlapping datetime's specific calendar day — NOT `.on(datetime)`,
+    # which only bounds "before/after this instant" and pools capacity across
+    # every future date sharing the same weekday+time. Multi-day events (a
+    # 3-day block starting yesterday) still match via the range overlap.
     def query_calendar_events(datetime)
-      calendar_events.on(datetime).max_date(max_future_date)
+      calendar_events.where(ends_at: datetime.beginning_of_day..)
+        .where(starts_at: ..datetime.end_of_day)
+        .max_date(max_future_date)
     end
 
     def config_blocked_hours(all_calendar_events)
@@ -48,13 +54,15 @@ module WorkingHourSchedule
       end
 
       event_days.each_with_object({}) do |(wday, ranges), result|
-        time_ranges = ranges.compact
+        time_ranges  = ranges.compact
         next if time_ranges.empty?
-        time_ranges = merge_ranges(time_ranges) if time_ranges.many?
+
+        time_ranges  = merge_ranges(time_ranges) if time_ranges.many?
         # Discard ranges where truncating to "%H:%M" produces an equal start/end —
         # WorkingHours rejects those as "ends before it starts".
-        valid = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
+        valid        = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
         next if valid.empty?
+
         result[wday] = valid.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
       end
     end

@@ -33,5 +33,15 @@ FactoryBot.define do
         e.status_in_session!
       end
     end
+
+    trait :tentative_booking do
+      customer factory: %i[customer_record]
+
+      to_create do |e|
+        e.with_details(title: Customer.t(:appointment, name: e.customer.full_name))
+        e.status = :tentative
+        e.save!(context: :book)
+      end
+    end
   end
 end
