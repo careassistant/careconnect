@@ -42,6 +42,7 @@ refactor didn't change — this map is just where each behavior now lives:
 | `react_agent/delegates/base.rb` | `Delegates::Base` — the self-contained delegate contract | §11.1 |
 | `react_agent/delegates/desk.rb` | `Delegates::Desk` — `ask_desk`, the shipped self-contained delegate | §11.2 |
 | `concerns/react_agent/delegation.rb` | `DELEGATES` registry routing, recursive agent delegates | §11 |
+| `booking_agent.rb`, `booking_agent/*.rb` | `BookingAgent` — the first live recursive agent delegate (`ask_booking`) | §11.2a |
 | `concerns/react_agent/step_chat.rb` | StepAgent child-chat lifecycle | §2.2, §9.1 |
 | `concerns/react_agent/interrupt.rb` | cross-request abort signal + transaction wrapper (root-scoped through delegates) | §13, §11.5 |
 
@@ -979,6 +980,73 @@ on its own for open-ended/multi-metric requests. One recording caveat: the
 report examples need `Current.cashier` set up — without it, Desk's own
 "Report concerns" flag a missing cashier session, changing the answer's
 wording enough to break substring assertions like `/queue/i`.
+
+### 11.2a `BookingAgent` (the first live recursive agent delegate)
+
+`Assistant::BookingAgent < Assistant::ReactAgent` — registered as
+`ask_booking` — schedules, lists, cancels, and reschedules a customer's
+future appointment (`Calendar::Event`, `status: :tentative`, distinct from
+same-day walk-in queue's `status: :upcoming`). It's the first live
+**recursive** delegate (§11.3): a full nested ReAct loop, not a
+self-contained one like Desk.
+
+- Its own 5-tool toolbox lives under `Assistant::BookingAgent::Tools::*`
+  (`app/domains/assistant/services/booking_agent/tools/*.rb`) — kept out of
+  the shared `Assistant::Tools::*`/`ToolRegistry` namespace, since that
+  registry also feeds Orchestrator's category classifier and mixing booking
+  in would be unrelated scope creep. `book_appointment` is trusted
+  (additive/reversible, like `queue_customer`); `cancel_booking` and
+  `reschedule_booking` are gated (bubble a confirm-gate ask to staff exactly
+  as §11.4 describes).
+- `DELEGATES = {}` on `BookingAgent` itself — a leaf specialist, it never
+  recurses further.
+- Its own `StepSchema`/`StepAgent`/`Prompt` are separate files, not shared
+  with the root's: a subclass cannot reuse `ReactAgent::StepSchema` (its
+  `enum:` is hardcoded to the root's own action list) or the root's
+  `Prompt.build` (root-specific worked examples/rules), though
+  `BookingAgent::Prompt.build` does reuse `ReactAgent::Prompt
+  .tool_descriptions` for its own tool list.
+
+**A real Zeitwerk circularity, and the general fix.** The obvious
+registration — a bare `ask_booking: BookingAgent` entry in the root's
+`DELEGATES` hash — creates a genuine circular autoload: `class BookingAgent
+< ReactAgent` needs `ReactAgent` already resolved, but the bare
+`BookingAgent` reference inside `react_agent.rb`'s own class body needs
+`BookingAgent` already resolved. Whichever file loads first — a spec
+referencing `Assistant::BookingAgent` directly, or Zeitwerk's eager-load
+traversal order in CI/production (`booking_agent.rb` sorts alphabetically
+before `react_agent.rb`) — deadlocks the other mid-`require`, reproduced as
+a full Rails boot failure under `CI=true`. The fix: every `DELEGATES` value
+is a **class-name string**, constantized lazily by the `.delegates` class
+method — never a bare class reference evaluated at file-load time:
+
+```ruby
+DELEGATES = {
+  ask_desk: "Assistant::ReactAgent::Delegates::Desk",
+  ask_booking: "Assistant::BookingAgent"
+}.freeze
+
+def delegates
+  DELEGATES.transform_values { |value| value.is_a?(String) ? value.constantize : value }.freeze
+end
+```
+
+This is the general fix, not a one-off special case for `BookingAgent` —
+any future recursive delegate is one string entry, same as Desk's
+self-contained one, restoring "adding an agent = one class + one entry"
+without special-casing each new recursive delegate's resolution.
+`Prompt.delegate_descriptions`/`delegate_elicitations` default to
+`ReactAgent.delegates` (the resolved method) rather than the bare
+`DELEGATES` constant, since the constant alone no longer carries resolved
+classes.
+
+Tested in `spec/domains/assistant/booking_agent_spec.rb` (the agent's own
+ReAct loop, deterministic, real DB records via `Calendar::Event.book!`) and
+`react_agent/delegates_spec.rb`'s "DELEGATES registry" section (registry
+string-storage + `.delegates` constantization). Verified load-order
+independence directly (ran `booking_agent_spec.rb` before and after
+`delegates_spec.rb` in the same process, and under `CI=true` eager-load) —
+not just assumed safe from reading the code.
 
 ### 11.3 Recursive agent delegates
 
