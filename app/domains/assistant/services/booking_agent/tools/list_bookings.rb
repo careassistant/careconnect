@@ -26,10 +26,10 @@ module Assistant
           provider = Provider::Profile.find_by(code: provider_code) if provider_code.present?
           return {error: "provider_not_found"} if provider_code.present? && provider.nil?
 
-          events = scoped_events(customer, provider, status)
-          return {error: "no_bookings_found"} if events.empty?
+          scope = scoped_events(customer, provider, status)
+          return {error: "no_bookings_found"} if scope.none?
 
-          {bookings: events.map { |e| payload(e) }, total: events.size}
+          {bookings: scope.limit(10).map { |e| payload(e) }, total: scope.count}
         end
 
         private
@@ -47,7 +47,7 @@ module Assistant
           scope = scope.where(customer: customer) if customer
           scope = scope.where(owner: provider) if provider
           scope = scope.where(status: status) if status.present?
-          scope.limit(10).to_a
+          scope
         end
 
         def payload(event)

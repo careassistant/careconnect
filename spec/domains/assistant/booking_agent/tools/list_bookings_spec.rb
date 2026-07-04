@@ -66,5 +66,16 @@ RSpec.describe Assistant::BookingAgent::Tools::ListBookings do
       result = described_class.new.execute(customer_code: other.code)
       expect(result).to include(error: "no_bookings_found")
     end
+
+    it "reports the true total even when it exceeds the capped bookings list" do
+      11.times do |n|
+        Calendar::Event.book!(customer: carl, provider: alice, starts_at: (monday + (n + 1).days).change(hour: 10))
+      end
+
+      result = described_class.new.execute(customer_code: carl.code)
+
+      expect(result[:total]).to eq(12)
+      expect(result[:bookings].size).to eq(10)
+    end
   end
 end
