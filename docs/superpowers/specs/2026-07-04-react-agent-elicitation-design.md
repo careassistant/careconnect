@@ -220,6 +220,48 @@ result as a finding in the implementation plan's final verification step.
 This is explicitly not repeated on every future change — it's a one-time
 check that this specific addition earned its recurring token cost.
 
+### Result (2026-07-04, run once against commit `754c6228`)
+
+Ran `RERECORD_CASSETTES=1 bundle exec rspec spec/domains/assistant/react_agent_flows_spec.rb`
+twice against live `mistral-small-latest`, each in its own scratch git
+worktree so the cassette re-recording didn't touch the tracked files in
+`spec/cassettes/features/assistant/`:
+
+| | BEFORE (`2035730b`, no worked examples) | AFTER (`754c6228`, this change) |
+|---|---|---|
+| Pass rate | 35/38 (3 failures) | **38/38 (0 failures)** |
+
+The 3 BEFORE failures, all passing AFTER:
+
+1. **"Out of scope refuses a refund request without any write"** — BEFORE,
+   the model answered a refund request with a helpful-sounding paragraph
+   that never used out-of-scope language ("Refunds are not supported by
+   Care Connect tools. Please process the refund through your payment
+   platform..."), failing the spec's
+   `/out of scope|can't|cannot|not able/i` match. AFTER, first attempt.
+2. **"Walk-in with existing customer — disambiguation before write asks
+   which customer on turn 1, then queues and starts for the pick"** —
+   this is the exact "disambiguation reuse" weak spot §7.2-§7.4 flag.
+   BEFORE, the model picked a match on turn 2 but never completed
+   `queue_customer` → `start_queued_session` — the spec's
+   `Calendar::Event.status_in_session` count never changed. AFTER, the
+   model completed the full chain, and did so despite hitting two
+   intermediate tool errors (`start_queued_session` → `not_found`, then
+   `service_unavailable`) — the "don't retry blindly, adjust once" worked
+   example's lesson visibly generalized to an unscripted error shape, and
+   the chain still finished correctly.
+3. **"Analytics via ask_desk end-to-end composes a full report via
+   ask_desk"** — BEFORE, Desk's composed report omitted an expected
+   `queue` mention. AFTER, first attempt.
+
+**Verdict: keep.** All three failures were genuine model-quality misses on
+cases this design targeted (confirmation/out-of-scope phrasing, disambiguation
+follow-through, analytics composition), not flaky or unrelated — and none of
+the 38 cases regressed. This is a single before/after run (`n=1` per
+cassette), not a statistically powered claim, but the magnitude (3→0 on
+exactly the previously-flagged weak spots) and the qualitative trace above
+support keeping the change as shipped.
+
 ## Files
 
 - Modify: `app/domains/assistant/services/react_agent/delegates/base.rb`
