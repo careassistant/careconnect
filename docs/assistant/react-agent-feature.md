@@ -927,13 +927,14 @@ end
   the prompt stays in sync with the registry automatically). Must include an
   "Arguments:" line.
 - `#call(action_input)` — returns a Hash with `:message` and `:status`
-  (+ optional `:options`/`:charts`, tracked separately and surfaced once on
-  the turn's final envelope — see §12 — rather than cluttering the
-  reasoning trail; and `:error`, read by `FailureBreaker#record_step_failure`
-  so repeated identical delegate failures still trip the breaker, §9.2).
+  (+ optional `:error`, read by `FailureBreaker#record_step_failure` so
+  repeated identical delegate failures still trip the breaker, §9.2). Any
+  other key in the returned Hash is opaque passback data — surfaced
+  untouched on the turn's final envelope (see §12) rather than cluttering
+  the reasoning trail.
   `Delegation#remember_delegate_extras` is the one place that trims a
   `Base` delegate's reply down to `{message:, status:, error:}.compact` for
-  the Observation while stashing `options`/`charts` on instance state.
+  the Observation while merging every other key onto `@delegate_extras`.
 
 Delegates of this kind run OUTSIDE `act`'s write transaction — they drive
 their own LLM calls and must never hold a DB savepoint open across one.
@@ -1139,12 +1140,16 @@ icon/color, and its confirmation/disambiguation questions got none of the
 autocomplete-suggestion UX (`content?.options`) dispatch confirmations
 already have.
 
-`ReactAgent#envelope(status, message, options: nil, charts: nil)` is now the
-single choke point every terminal return in `react_agent.rb` goes through:
+`ReactAgent#envelope(status, message, **fields)` is now the single choke
+point every terminal return in `react_agent.rb` goes through — a generic
+keyword splat rather than named `options:`/`charts:` params, so any
+delegate can surface a new envelope field without changing `envelope`'s
+signature (see §11.1's `Delegation#remember_delegate_extras`/
+`#remember_agent_extras` and `@delegate_extras`):
 
 | ReactAgent situation | envelope | notes |
 |---|---|---|
-| successful `final_answer` | `{status: "done", message:}` (+ `options`/`charts` if `ask_desk` returned some) | `finalize` |
+| successful `final_answer` | `{status: "done", message:}` (+ any opaque passback data a delegate call accumulated on `@delegate_extras` — `options`/`charts` today via `ask_desk`) | `finalize` |
 | iteration cap exhausted | `{status: "failure", message: ITERATION_CAP_REPLY}` | deliberately does NOT copy Orchestrator's bare-string cap wart — treated as the same *kind* of "couldn't complete" outcome as parse failure |
 | unparseable step | `{status: "failure", message: PARSE_FAILURE_REPLY}` | matches dispatch's parse-failure shape |
 | disambiguation guard fires | `{status: "confirmation", message: <numbered menu>, options: [{label, value}, ...]}` | `options` built from `@find_matches` via the existing `match_label` helper, one per match plus "None of these" — same data, now also structured |
