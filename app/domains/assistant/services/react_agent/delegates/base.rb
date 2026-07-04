@@ -17,6 +17,8 @@ module Assistant
       # Contract per Base subclass:
       #   DESCRIPTION — frozen heredoc; becomes the "### <name>" prompt
       #     section (include an "Arguments:" line).
+      #   ELICITATION — optional frozen heredoc; a worked few-shot example,
+      #     surfaced via .elicitation (nil-safe — not every delegate needs one).
       #   #call(action_input) — returns a Hash with :message and :status
       #     (+ optional :options/:charts, surfaced on the turn's final
       #     envelope, and :error for the FailureBreaker).
@@ -25,6 +27,7 @@ module Assistant
       # LLM calls; never hold a DB savepoint across one.
       class Base
         def self.description = self::DESCRIPTION
+        def self.elicitation = const_defined?(:ELICITATION) ? self::ELICITATION : nil
 
         attr_reader :chat
 

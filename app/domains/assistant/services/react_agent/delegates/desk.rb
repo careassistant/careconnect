@@ -18,6 +18,13 @@ module Assistant
           call the count/summary tools yourself for the same request.
           Arguments: query: string — the question, in natural language.
         DESC
+        ELICITATION = <<~EX
+          Example — delegating an open-ended analytics question (free-text query, not structured args):
+          Request: how's business been trending this month compared to last?
+          {"thought": "Open-ended, multi-metric comparison — needs analysis, not a single tool.", "action": "ask_desk", "action_input": {"query": "How has business trended this month compared to last month?"}, "answer": ""}
+          Observation: {"message": "Revenue is up 12% month-over-month, driven mainly by...", "status": "done"}
+          {"thought": "Desk answered fully.", "action": "final_answer", "action_input": "", "answer": "Revenue is up 12% month-over-month, driven mainly by..."}
+        EX
 
         def call(action_input)
           query    = query_from(action_input)

@@ -191,6 +191,12 @@ module Assistant
       def delegate_descriptions(delegates = DELEGATES)
         delegates.map { |name, klass| "### #{name}\n#{klass.description.strip}" }.join("\n\n")
       end
+
+      # Derived from the registry, same pattern as #delegate_descriptions —
+      # skips any delegate without an ELICITATION constant (optional).
+      def delegate_elicitations(delegates = DELEGATES)
+        delegates.filter_map { |_name, klass| klass.elicitation&.strip }.join("\n\n")
+      end
     end
   end
 end

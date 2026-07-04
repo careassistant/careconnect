@@ -103,6 +103,45 @@ RSpec.describe "ReactAgent delegate plugin surface" do
     end
   end
 
+  describe "Delegates::Base elicitation" do
+    it "returns nil when the subclass defines no ELICITATION constant" do
+      klass = Class.new(Assistant::ReactAgent::Delegates::Base)
+
+      expect(klass.elicitation).to be_nil
+    end
+
+    it "exposes ELICITATION via .elicitation when the subclass defines one" do
+      klass = Class.new(Assistant::ReactAgent::Delegates::Base)
+      klass.const_set(:ELICITATION, "Example — does a thing.")
+
+      expect(klass.elicitation).to eq("Example — does a thing.")
+    end
+  end
+
+  describe "Prompt.delegate_elicitations" do
+    it "renders Desk's own worked example" do
+      expect(Assistant::ReactAgent::Prompt.delegate_elicitations)
+        .to include("Example — delegating an open-ended analytics question")
+        .and include("ask_desk")
+    end
+
+    it "skips a delegate that defines no ELICITATION and keeps the one that does" do
+      with_example = Class.new(Assistant::ReactAgent::Delegates::Base) { const_set(:ELICITATION, "Example — first.") }
+      without_one  = Class.new(Assistant::ReactAgent::Delegates::Base)
+      registry     = {ask_a: with_example, ask_b: without_one}
+
+      expect(Assistant::ReactAgent::Prompt.delegate_elicitations(registry)).to eq("Example — first.")
+    end
+
+    it "joins multiple delegates' examples with a blank line" do
+      first  = Class.new(Assistant::ReactAgent::Delegates::Base) { const_set(:ELICITATION, "Example — first.") }
+      second = Class.new(Assistant::ReactAgent::Delegates::Base) { const_set(:ELICITATION, "Example — second.") }
+      registry = {ask_a: first, ask_b: second}
+
+      expect(Assistant::ReactAgent::Prompt.delegate_elicitations(registry)).to eq("Example — first.\n\nExample — second.")
+    end
+  end
+
   describe "subclass configuration" do
     it "derives actions from the subclass's own toolbox and delegates" do
       subclass = Class.new(Assistant::ReactAgent)
