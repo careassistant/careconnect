@@ -64,12 +64,39 @@ RSpec.describe "ReactAgent delegate plugin surface" do
   end
 
   describe "DELEGATES registry" do
-    it "maps ask_desk to the Desk delegate" do
-      expect(Assistant::ReactAgent::DELEGATES).to eq(ask_desk: Assistant::ReactAgent::Delegates::Desk)
-    end
-
     it "is frozen" do
       expect(Assistant::ReactAgent::DELEGATES).to be_frozen
+    end
+
+    it "stores each entry as a class-name string, not a bare class reference" do
+      expect(Assistant::ReactAgent::DELEGATES).to eq(
+        ask_desk: "Assistant::ReactAgent::Delegates::Desk",
+        ask_booking: "Assistant::BookingAgent"
+      )
+    end
+
+    describe ".delegates" do
+      it "constantizes ask_desk to the Desk delegate" do
+        expect(Assistant::ReactAgent.delegates[:ask_desk]).to eq(Assistant::ReactAgent::Delegates::Desk)
+      end
+
+      it "constantizes ask_booking to Assistant::BookingAgent" do
+        expect(Assistant::ReactAgent.delegates[:ask_booking]).to eq(Assistant::BookingAgent)
+      end
+    end
+  end
+
+  describe "ask_booking prompt wiring" do
+    it "renders a ### ask_booking section from BookingAgent's DESCRIPTION" do
+      section = Assistant::ReactAgent::Prompt.delegate_descriptions
+
+      expect(section).to include("### ask_booking")
+      expect(section).to include("Delegate to the booking specialist")
+    end
+
+    it "carries BookingAgent's worked example in the root prompt" do
+      expect(Assistant::ReactAgent::Prompt.build).to include("ask_booking")
+        .and include("A future date, not today's queue")
     end
   end
 
@@ -227,9 +254,9 @@ RSpec.describe "ReactAgent delegate plugin surface" do
       expect(subclass.actions).to eq(%w[fake_tool final_answer])
     end
 
-    it "keeps the root agent's action list unchanged" do
+    it "keeps the root agent's action list in sync with its registered delegates" do
       expect(Assistant::ReactAgent.actions)
-        .to eq(Assistant::ReactAgent::TOOLBOX.keys.map(&:to_s) + %w[ask_desk final_answer])
+        .to eq(Assistant::ReactAgent::TOOLBOX.keys.map(&:to_s) + %w[ask_desk ask_booking final_answer])
     end
   end
 

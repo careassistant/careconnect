@@ -77,7 +77,19 @@ module Assistant
     # kinds of entry: Delegates::Base subclasses (self-contained, e.g.
     # Desk) and ReactAgent subclasses (recursive agent delegates).
     # Adding an agent = one class + one entry here.
-    DELEGATES = {ask_desk: Delegates::Desk}.freeze
+    #
+    # Values are class-name STRINGS, constantized lazily by `.delegates`
+    # below — never bare class references. A recursive delegate's `class
+    # Foo < ReactAgent` needs ReactAgent already resolved, but a bare
+    # class reference here needs Foo already resolved; whichever file
+    # Zeitwerk (or a spec) touches first deadlocks the other mid-require.
+    # Storing a string and resolving it at call time — long after every
+    # file has finished loading — breaks the cycle for every future
+    # delegate, not just this one.
+    DELEGATES = {
+      ask_desk: "Assistant::ReactAgent::Delegates::Desk",
+      ask_booking: "Assistant::BookingAgent"
+    }.freeze
 
     # Subclass configuration surface — a recursive agent delegate is a
     # ReactAgent subclass overriding these (plus its own StepAgent subclass
@@ -85,7 +97,16 @@ module Assistant
     # above, so root behavior is unchanged.
     class << self
       def toolbox = TOOLBOX
-      def delegates = DELEGATES
+
+      # Constantizes each registry value (see DELEGATES comment above).
+      # Accepts an already-resolved class too (specs stub_const DELEGATES
+      # with real classes for convenience) so either form works. Derived,
+      # deliberately not memoized: specs swap DELEGATES with stub_const,
+      # and a cached hash would leak across examples.
+      def delegates
+        DELEGATES.transform_values { |value| value.is_a?(String) ? value.constantize : value }.freeze
+      end
+
       def step_agent = StepAgent
       def description = self::DESCRIPTION
       # Recursive agent delegates don't (yet) carry a worked example of
