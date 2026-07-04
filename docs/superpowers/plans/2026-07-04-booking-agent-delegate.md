@@ -976,7 +976,7 @@ module Assistant
         def find_booking(booking_code)
           result = Calendar::Event.find_by_hashid(booking_code)
           result.is_a?(Array) ? nil : result
-        rescue ActiveRecord::RecordNotFound, ArgumentError
+        rescue ActiveRecord::RecordNotFound, Hashids::InputError
           nil
         end
       end
@@ -1160,7 +1160,7 @@ module Assistant
         def find_booking(booking_code)
           result = Calendar::Event.find_by_hashid(booking_code)
           result.is_a?(Array) ? nil : result
-        rescue ActiveRecord::RecordNotFound, ArgumentError
+        rescue ActiveRecord::RecordNotFound, Hashids::InputError
           nil
         end
 
