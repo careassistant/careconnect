@@ -97,7 +97,7 @@ module Assistant
       end
 
       def merge_delegate_extras!(extras)
-        @delegate_extras = (@delegate_extras || {}).merge(extras.compact)
+        @delegate_extras = (@delegate_extras || {}).merge(extras.compact_blank)
       end
 
       # Agent-delegate replies are string-keyed (parsed JSON); tool

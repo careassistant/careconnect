@@ -138,6 +138,23 @@ RSpec.describe "ReactAgent delegate plugin surface" do
 
       expect(reply).to eq("status" => "done", "message" => "All set.", "table" => [{"row" => 1}])
     end
+
+    it "does not surface a blank-but-present extra key (matches old .present? filtering)" do
+      fake_delegate = Class.new(Assistant::ReactAgent::Delegates::Base) do
+        const_set(:DESCRIPTION, "Fake delegate. Arguments: query: string.")
+        define_method(:call) { |_action_input| {message: "Handled.", status: "done", options: []} }
+      end
+      stub_const("Assistant::ReactAgent::DELEGATES", {ask_fake: fake_delegate})
+
+      stub_asks(
+        step_response("ask_fake", {query: "anything"}),
+        final_answer_response("All set.")
+      )
+
+      reply = JSON.parse(call_agent("anything"))
+
+      expect(reply).to eq("status" => "done", "message" => "All set.")
+    end
   end
 
   describe "Delegates::Base elicitation" do
