@@ -1,0 +1,41 @@
+stateDiagram-v2
+    [*] --> pending
+    pending --> running: job starts (chat open, fence acquired)
+
+    running --> completed: FinalAnswer reached
+    running --> failed: llm_error / circuit_open / max_steps / max_depth
+    running --> halted: signal halt
+    running --> paused: signal pause
+    running --> awaiting_confirmation: gate fires on confirmable tool
+    running --> awaiting_input: ask_user elicitation
+    running --> blocked: a descendant suspended (cascade)
+
+    awaiting_confirmation --> running: resume with approve or deny
+    awaiting_input --> running: resume with answer
+    paused --> running: resume (fresh run_at)
+    blocked --> running: descendant resolved, descent passes through
+
+    blocked --> failed: confirmation_ttl expired (deny-by-timeout)
+    blocked --> halted: halt sweep on parked tree
+
+    awaiting_confirmation --> closed: chat.close! (host or user)
+    awaiting_input --> closed: chat.close!
+    paused --> closed: chat.close!
+    blocked --> closed: chat.close! (root closes whole parked tree)
+
+    completed --> [*]
+    failed --> [*]
+    halted --> [*]
+    closed --> [*]
+
+    note right of closed
+        terminal archival state (v2.2) —
+        resume against any closed tree is
+        refused with no state writes
+    end note
+
+    note right of awaiting_confirmation
+        at most one chat per tree holds
+        awaiting_confirmation or awaiting_input;
+        all ancestors hold blocked
+    end note

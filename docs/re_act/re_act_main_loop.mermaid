@@ -1,0 +1,28 @@
+flowchart TD
+    start([AgentRunJob perform<br/>chat_id, run_at, decision?]) --> open{root chat<br/>closed?}
+    open -->|yes| closed[refuse — envelope closed<br/>no state writes]
+    open -->|no| fence{fence CAS<br/>run_at newest?}
+    fence -->|stale delivery| sup[exit superseded<br/>no state writes]
+    fence -->|acquired| depth{depth within<br/>max_depth?}
+    depth -->|no| fdepth[Failure max_depth]
+    depth -->|yes| dec{decision<br/>present?}
+    dec -->|yes| route[route decision down tree<br/>via spawning_tool_call<br/>approve: frozen args / deny: observation]
+    route --> running
+    dec -->|no| running[chat.running!]
+    running --> first[session.first_or_continue<br/>ask goal or complete]
+    first --> proj[project trajectory<br/>from chat.messages]
+    proj --> sig{signal.status}
+    sig -->|superseded| sup
+    sig -->|halt| halt[chat.halted!<br/>Failure interrupted]
+    sig -->|pause| pause[chat.paused!<br/>Suspended paused]
+    sig -->|run| fin{FinalAnswer<br/>reached?}
+    fin -->|yes| done[chat.completed!<br/>envelope completed]
+    fin -->|no| budget{action_count under<br/>max_steps?}
+    budget -->|no| fsteps[Failure max_steps]
+    budget -->|yes| brk{failure streak under<br/>max_consecutive_failures?}
+    brk -->|no| circuit[chat.failed!<br/>Failure circuit_open]
+    brk -->|yes| st{chat.status<br/>after heartbeat}
+    st -->|awaiting_confirmation<br/>or awaiting_input| susp[Suspended envelope<br/>options + pending data<br/>job dies, tree parked in DB]
+    st -->|blocked| casc[Suspended cascades upward<br/>ancestor also returns Suspended]
+    st -->|running| beat[session.continue — one heartbeat:<br/>thought, tool call, build ToolContext,<br/>allowed? authz, gate, breaker,<br/>tool runs or suspends, HALT]
+    beat --> proj
