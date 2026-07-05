@@ -84,9 +84,10 @@ Throwaway script at `docs/re_act/spike/phase0_spike.rb`, run manually via
 its findings. **Provider: Mistral — `mistral-small-latest` first; fall back to
 `mistral-large-latest` only if small proves lacking (e.g. unreliable tool-calling).**
 
-Setup: inline ActiveRecord models on a scratch SQLite connection with
-`acts_as_chat` / `acts_as_message` / `acts_as_tool_call` on throwaway tables — the app's
-Postgres schema is untouched.
+Setup: inline ActiveRecord models on scratch `spike_*` tables on the **dev Postgres**
+database (sqlite3 is not in the bundle) with `acts_as_chat` / `acts_as_message` /
+`acts_as_tool_call` — the app's real Postgres schema is untouched; tables are dropped in
+an `ensure` block after the run.
 
 | # | Assert | Answers |
 |---|---|---|
@@ -209,3 +210,25 @@ Plus `EnvelopeBuilder` table-driven specs and `Prompt` slot-assembly specs
 | Pipelines, instrumentation, elicitation evals, README | 5 |
 
 Everything in spec §13 (deferred/rejected) stays deferred/rejected.
+
+## Spike Findings (Phase 0, run 2026-07-05)
+
+- Assert 1 (halt stops auto-continuation): PASS with `mistral-small-latest` — exactly one
+  tool execution; persisted roles `["user", "assistant", "tool"]`, no auto-continuation
+  past the `Tool::Halt`.
+- Assert 2 (chat.complete re-enters): PASS — `chat.complete` on the same record resumed
+  from the persisted transcript and produced a final assistant message.
+- Assert 3 (final-turn detection): PASS — the last message is `role == "assistant"` with
+  zero associated tool_call rows, cleanly detectable as the terminal turn.
+- Q4 (ToolCall row id): the LLM tool_call id (e.g. `"qAGOqeNv9"`) is exposed via
+  `chat.on_tool_call { |tc| tc.id }` (works on the acts_as_chat model — it delegates to
+  the underlying `RubyLLM::Chat`); the persisted row is recoverable via
+  `ToolCall.find_by(tool_call_id: <llm id>)` — the spike observed
+  `{"qAGOqeNv9" => 1}` mapping LLM id to row id. Phase 3's adapter should capture it there.
+  Note: `on_tool_call` fires BEFORE the tool executes, and the gem persists the ToolCall
+  row inside `persist_message_completion` (on_end_message) — which runs before tool
+  execution too, so by the time a tool's `execute` runs, its row already exists and is
+  findable by `tool_call_id`.
+- Amendment: spike ran on scratch Postgres tables (sqlite3 not bundled), not SQLite as
+  §3 of this doc originally said. `spike_*` tables were dropped in the script's `ensure`
+  block; verified no `spike_*` tables remain in the dev database after the run.
