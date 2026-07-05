@@ -12,6 +12,10 @@ module ReAct
         # fence. (Deviation from the §4.7 listing, which shows only #status —
         # RunAgent's acquire_fence needs a port method to call.)
         def acquire = raise NotImplementedError
+
+        # The fencing token this signal was constructed with; delegations inherit
+        # it so one root-scoped fence governs the whole tree (spec §8.2).
+        def run_at = raise NotImplementedError
       end
     end
   end

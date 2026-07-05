@@ -23,6 +23,10 @@ RSpec.describe "ReAct::Domain::Ports" do
       expect(tool.confirmable?).to be(false)
       expect(tool.allowed?(tool_context)).to be(true)
     end
+
+    it "answers delegation? false by default" do
+      expect(ReAct::Domain::Ports::Tool.new.delegation?).to be(false)
+    end
   end
 
   describe "a concrete tool" do
@@ -56,6 +60,20 @@ RSpec.describe "ReAct::Domain::Ports" do
       expect do
         ReAct::Domain::Ports::ToolContext.new(chat: nil, user: nil, agent_name: "", depth: 0)
       end.to raise_error(Dry::Struct::Error)
+    end
+
+    it "defaults tool_call and run_at to nil" do
+      context = described_class.new(chat: :chat, user: :user, agent_name: "a", depth: 0)
+      expect(context.tool_call).to be_nil
+      expect(context.run_at).to be_nil
+    end
+
+    it "carries an opaque tool_call and a float run_at" do
+      context = described_class.new(
+        chat: :chat, user: :user, agent_name: "a", depth: 0, tool_call: :row, run_at: 12.5
+      )
+      expect(context.tool_call).to eq(:row)
+      expect(context.run_at).to eq(12.5)
     end
   end
 
