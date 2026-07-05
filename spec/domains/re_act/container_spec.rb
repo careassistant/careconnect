@@ -7,11 +7,8 @@ RSpec.describe ReAct::Container do
     expect(described_class.resolve(:breaker)).to be_a(ReAct::Domain::FailureBreaker)
   end
 
-  %i[registry].each do |key|
-    it "holds a Phase 3 placeholder for #{key}" do
-      expect { described_class.resolve(key) }
-        .to raise_error(NotImplementedError, /Phase 3/)
-    end
+  it "resolves the registry to the class-name Resolver" do
+    expect(described_class.resolve(:registry)).to be_a(ReAct::Agents::Resolver)
   end
 
   it "resolves the gate to the SuspendingGate" do

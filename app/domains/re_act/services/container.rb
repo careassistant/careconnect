@@ -2,14 +2,13 @@
 
 module ReAct
   # Wiring (spec §3): application depends on ports; adapters register here.
-  # Blocks are resolved per-request (no memoization), so placeholders raise at
-  # resolve time, not boot time — and only if something actually asks for them.
+  # Blocks are resolved per-request (no memoization); every key is
+  # overridable with `stub` in specs.
   class Container
     extend Dry::Container::Mixin
 
     register(:breaker) { Domain::FailureBreaker.new }
-
-    register(:registry) { raise NotImplementedError, "agent registry arrives in Phase 3" }
+    register(:registry) { Agents::Resolver.new }
     register(:gate) { Infrastructure::Gates::SuspendingGate.new }
     register(:session_factory) { Infrastructure::LLM::ActsAsChatSession.factory }
     register(:signal_factory) { Infrastructure::Signals::RedisFenceSignal.method(:new) }
