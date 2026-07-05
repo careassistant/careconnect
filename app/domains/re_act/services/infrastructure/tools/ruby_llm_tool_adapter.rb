@@ -92,13 +92,35 @@ module ReAct
         end
 
         def run_port(args)
-          result = Timeout.timeout(@policy.step_timeout) { @port.call(context: tool_context, **args) }
+          result = execute_port(args)
           case result
+          in Success(Domain::RunOutcome::Suspended => outcome) then propagate_halt(outcome)
           in Success(payload) then success_halt(payload)
           in Failure[_, message] then failure_halt(message.to_s)
           end
         rescue Timeout::Error
           failure_halt("tool '#{name}' timed out after #{@policy.step_timeout}s")
+        end
+
+        # Delegations run un-timed: a child run legitimately outlasts one tool-call
+        # budget and carries its own max_steps/breaker guards (design §3.3).
+        def execute_port(args)
+          return @port.call(context: tool_context, **args) if @port.delegation?
+
+          Timeout.timeout(@policy.step_timeout) { @port.call(context: tool_context, **args) }
+        end
+
+        # A suspension below is an unfinished action, not feedback (spec §7.2): park
+        # this chat and leave the Action pending via the nil-outcome marker — the
+        # exact mechanics of the gate's park.
+        def propagate_halt(outcome)
+          if outcome.pending_chat_id == @chat.id
+            @chat.awaiting_input!
+            marker_halt("awaiting user input")
+          else
+            @chat.blocked!
+            marker_halt("delegation to '#{name}' suspended — a human is needed upstream")
+          end
         end
 
         def contract

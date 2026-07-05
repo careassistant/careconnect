@@ -169,4 +169,45 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(port.calls).to be_empty
     expect(outcomes).to eq([nil])
   end
+
+  describe "propagation (design §3.3)" do
+    it "flips the chat blocked and markers-halts when a descendant suspended" do
+      outcome    = ReAct::Domain::RunOutcome::Suspended.new(
+        chat_id: chat.id, reason: :awaiting_confirmation, pending_chat_id: chat.id + 1
+      )
+      suspending = Class.new(port_class) do
+        define_method(:call) { |context:, **_args| Success(outcome) } # rubocop:disable Lint/UnusedBlockArgument
+      end.new
+
+      result = adapter(suspending).execute(city: "Paris")
+
+      expect(chat.reload.status).to eq("blocked")
+      expect(result.content).to include("suspended")
+      expect(outcomes).to eq([nil])
+    end
+
+    it "flips the chat awaiting_input when the tool suspended the chat itself" do
+      outcome    = ReAct::Domain::RunOutcome::Suspended.new(
+        chat_id: chat.id, reason: :awaiting_input, pending_chat_id: chat.id
+      )
+      suspending = Class.new(port_class) do
+        define_method(:call) { |context:, **_args| Success(outcome) } # rubocop:disable Lint/UnusedBlockArgument
+      end.new
+
+      result = adapter(suspending).execute(city: "Paris")
+
+      expect(chat.reload.status).to eq("awaiting_input")
+      expect(result.content).to include("awaiting user input")
+      expect(outcomes).to eq([nil])
+    end
+
+    it "does not wrap delegation ports in the step timeout" do
+      delegating = Class.new(port_class) do
+        def delegation? = true
+      end.new
+      expect(Timeout).not_to receive(:timeout)
+
+      adapter(delegating).execute(city: "Paris")
+    end
+  end
 end
