@@ -64,6 +64,13 @@ RSpec.describe ReAct::Infrastructure::Persistence::TrajectoryProjection do
     expect(steps.map(&:class)).to eq([steps_mod::Action])
   end
 
+  it "skips a blank tool-call-less assistant row as ruby_llm's transient placeholder" do
+    chat.messages.create!(role: "assistant", content: "")
+
+    steps = described_class.from(chat).steps
+    expect(steps).to be_empty
+  end
+
   it "maps a mid-transcript assistant message without tools to a Thought, not a FinalAnswer" do
     chat.messages.create!(role: "assistant", content: "let me think")
     tool_call = add_action

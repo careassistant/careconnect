@@ -10,12 +10,15 @@ RSpec.describe "ReAct Phase 3 smoke", :mistral, :vcr do
 
   before { ReActDemo::ArchiveTool.reset! }
 
+  after { ReAct::Infrastructure::Signals::RedisFenceSignal.clear!(@chat_id) if @chat_id }
+
   it "completes a lookup run end to end" do
-    chat = ReAct.spawn(
+    chat     = ReAct.spawn(
       ReActDemo::DemoAgent,
       goal: "What is the internal code for Paris? Use your lookup tool, then answer.",
       account:
     )
+    @chat_id = chat.id
 
     envelope = ReAct.run(chat:, run_at: Time.current.to_f)
 
@@ -36,11 +39,12 @@ RSpec.describe "ReAct Phase 3 smoke", :mistral, :vcr do
   end
 
   it "parks awaiting_confirmation before the confirmable tool executes" do
-    chat = ReAct.spawn(
+    chat     = ReAct.spawn(
       ReActDemo::DemoAgent,
       goal: "Archive the city record for Berlin using your archive_city tool.",
       account:
     )
+    @chat_id = chat.id
 
     envelope = ReAct.run(chat:, run_at: Time.current.to_f)
 

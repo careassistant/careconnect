@@ -71,6 +71,17 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(context.depth).to eq(0)
   end
 
+  it "JSON-encodes a non-String success payload before halting" do
+    hashy  = Class.new(port_class) do
+      # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
+      def call(context:, **_args) = Success({city: "Paris", code: "ZX-99"})
+      # rubocop:enable Lint/UnusedMethodArgument
+    end.new
+    result = adapter(hashy).execute(city: "Paris")
+    expect(result.content).to eq({city: "Paris", code: "ZX-99"}.to_json)
+    expect(outcomes).to eq([true])
+  end
+
   it "halts a Failure from the port as an error observation (outcome false)" do
     failing = Class.new(port_class) do
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface

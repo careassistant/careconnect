@@ -60,4 +60,30 @@ RSpec.describe ReAct::Infrastructure::Signals::RedisFenceSignal do
       expect(mine.status).to eq(:superseded)
     end
   end
+
+  describe "tenant isolation (cross-tenant key collision, spec §8.2)" do
+    after { described_class.clear!(root_chat_id, tenant: "other_tenant") }
+
+    # Stubs Apartment::Tenant.current only for the construction call, so the
+    # fixture's own tenant (captured by the outer `signal` helper) is
+    # untouched — construction is the only place RedisFenceSignal reads it.
+    def signal_for(tenant, run_at)
+      allow(Apartment::Tenant).to receive(:current).and_return(tenant)
+      described_class.new(root_chat_id:, run_at:)
+    ensure
+      allow(Apartment::Tenant).to receive(:current).and_call_original
+    end
+
+    it "keeps one tenant's acquire/signal! from superseding or halting another tenant's fence" do
+      mine  = signal(2.0)
+      other = signal_for("other_tenant", 2.0)
+
+      mine.acquire
+      other.acquire
+      described_class.signal!(root_chat_id, :halt, tenant: "other_tenant")
+
+      expect(mine.status).to eq(:run)
+      expect(other.status).to eq(:halt)
+    end
+  end
 end

@@ -3,7 +3,8 @@
 module ReAct
   # Wiring (spec §3): application depends on ports; adapters register here.
   # Blocks are resolved per-request (no memoization); every key is
-  # overridable with `stub` in specs.
+  # overridable via constructor injection (ReAct::Import / RunAgent kwargs),
+  # which is how specs substitute test doubles.
   class Container
     extend Dry::Container::Mixin
 

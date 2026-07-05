@@ -273,6 +273,8 @@ The real `InterruptSignal` + fence behind `signal_factory`, per spec §8.2:
 
 - Keys: `re_act:chat:#{root_chat_id}:run_at` (fence) and
   `re_act:chat:#{root_chat_id}:signal` (`"halt"|"pause"`) — root-scoped, one fence per tree.
+  Deployed key shape is actually tenant-scoped (`re_act:#{tenant}:chat:...`), since this
+  host's chat ids are per-tenant-schema (apartment) while Redis is a single global store.
 - `acquire` — CAS via a Lua script: write my `run_at` only if `>=` cached; lose ⇒
   `Failure[:superseded, …]` (RunAgent already exits silently on it).
 - `status` — one `MGET` of both keys per iteration: cached `run_at` > mine ⇒

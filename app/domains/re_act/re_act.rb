@@ -17,8 +17,10 @@ module ReAct
     # → a persisted pending root chat for the agent class (design §4.7).
     def spawn(agent_class, goal:, account:)
       config = agent_class.config
-      Chat.create!(agent: agent_class.name, goal:, account:, depth: 0, status: :pending)
-        .tap { |chat| chat.with_model(config.model) }
+      Chat.transaction do
+        Chat.create!(agent: agent_class.name, goal:, account:, depth: 0, status: :pending)
+          .tap { |chat| chat.with_model(config.model) }
+      end
     end
 
     private
