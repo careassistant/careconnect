@@ -145,4 +145,114 @@ RSpec.describe ReAct::Application::RunAgent do
       expect { run([], decision: "approve") }.to raise_error(NotImplementedError, /Phase 4/)
     end
   end
+
+  describe "suspensions (adapter-set statuses, §9)" do
+    it "returns Suspended(:awaiting_confirmation) with itself as pending" do
+      result = run(
+        [
+          lambda {
+            world.steps.push(thought, act_step)
+            chat.status = "awaiting_confirmation"
+            Success()
+          }
+        ]
+      )
+      expect(result).to eq(
+        Success(
+          outcome_mod::Suspended.new(
+            chat_id: chat.id, reason: :awaiting_confirmation, pending_chat_id: chat.id
+          )
+        )
+      )
+    end
+
+    it "returns Suspended(:awaiting_input) when elicitation parked the chat" do
+      result = run(
+        [
+          lambda {
+            world.steps.push(thought, act_step)
+            chat.status = "awaiting_input"
+            Success()
+          }
+        ]
+      )
+      expect(result.value!.reason).to eq(:awaiting_input)
+    end
+
+    it "surfaces the pending descendant when blocked (§7.2 cascade)" do
+      child     = ReActFakes::FakeChat.new(id: 2, depth: 1, status: "awaiting_confirmation")
+      chat.tree = [chat, child]
+      result    = run(
+        [
+          lambda {
+            world.steps.push(thought, act_step)
+            chat.status = "blocked"
+            Success()
+          }
+        ]
+      )
+      expect(result).to eq(
+        Success(
+          outcome_mod::Suspended.new(
+            chat_id: chat.id, reason: :awaiting_confirmation, pending_chat_id: child.id
+          )
+        )
+      )
+    end
+  end
+
+  describe "interrupts (§8.3)" do
+    it "pauses: paused status, Suspended(:paused), resumable" do
+      result = run(
+        [
+          lambda {
+            world.steps.push(act_step, obs)
+            signal.pause!
+            Success()
+          }
+        ]
+      )
+      expect(result).to eq(Success(outcome_mod::Suspended.new(chat_id: chat.id, reason: :paused)))
+      expect(chat.status).to eq("paused")
+    end
+
+    it "halts: halted status, Failure[:interrupted], terminal" do
+      result = run(
+        [
+          lambda {
+            world.steps.push(act_step, obs)
+            signal.halt!
+            Success()
+          }
+        ]
+      )
+      expect(result).to eq(Failure[:interrupted, "halted"])
+      expect(chat.status).to eq("halted")
+    end
+  end
+
+  describe "the run_at fence (§8.2)" do
+    it "exits silently on stale delivery — acquire loses, zero writes" do
+      ReAct::Application::Signals::AtomicSignal.new(run_at: 2.0, fence:).acquire
+      result = run([], run_at: 1.0)
+      expect(result).to eq(Failure[:interrupted, "superseded"])
+      expect(chat.writes).to be_empty
+    end
+
+    it "stands down mid-run when superseded — no writes after running!" do
+      newer  = ReAct::Application::Signals::AtomicSignal.new(run_at: 2.0, fence:)
+      result = run(
+        [
+          lambda {
+            world.steps.push(act_step, obs)
+            newer.acquire
+            Success()
+          }
+        ]
+      )
+      expect(result).to eq(Failure[:interrupted, "superseded"])
+      expect(chat.writes).to eq([:running])   # nothing after the takeover
+      expect(chat.status).to eq("running")    # the successor owns the row
+    end
+  end
 end
