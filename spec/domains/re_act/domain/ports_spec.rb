@@ -34,7 +34,7 @@ RSpec.describe "ReAct::Domain::Ports" do
         def description = "Echoes its input back."
         def schema = {text: {type: "string", required: true}}
 
-        def call(context:, text:)
+        def call(_context:, text:)
           Success("echo: #{text}")
         end
       end
