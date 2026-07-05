@@ -11,7 +11,7 @@ module ReAct
 
     register(:registry) { raise NotImplementedError, "agent registry arrives in Phase 3" }
     register(:gate) { Infrastructure::Gates::SuspendingGate.new }
-    register(:session_factory) { raise NotImplementedError, "ActsAsChatSession arrives in Phase 3" }
+    register(:session_factory) { Infrastructure::LLM::ActsAsChatSession.factory }
     register(:signal_factory) { Infrastructure::Signals::RedisFenceSignal.method(:new) }
     register(:projection) { Infrastructure::Persistence::TrajectoryProjection }
   end
