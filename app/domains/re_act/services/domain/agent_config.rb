@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+module ReAct
+  module Domain
+    # The value object every run consumes (spec §4.5). elicitation_prompt is
+    # REQUIRED with no default — never-ask must be an explicit choice (§9.3).
+    class AgentConfig < Dry::Struct
+      attribute :name, Types::NonBlank
+      attribute :description, Types::NonBlank
+      attribute :model, Types::NonBlank
+      attribute :role_prompt, Types::NonBlank
+      attribute :elicitation_prompt, Types::NonBlank
+      attribute :tools, Types::Array.of(Types::Any).default([].freeze)
+      attribute :policy, Policy.default { Policy.new }
+      attribute :output_schema, Types::Any.optional.default(nil)
+    end
+  end
+end
