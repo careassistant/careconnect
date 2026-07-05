@@ -124,3 +124,4 @@ end
 # gem "ruby-toon", git: "https://github.com/anilyanduri/toon", branch: "main", require: 'toon'
 
 gem "dry-auto_inject", "~> 1.2"
+gem "dry-validation", "~> 1.10"
