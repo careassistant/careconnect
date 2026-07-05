@@ -62,6 +62,12 @@ RSpec.describe ReAct::Infrastructure::LLM::ActsAsChatSession do
       described_class.new(chat: chat.reload, config:, gate:, signal:)
       expect(chat.messages.where(role: "system").count).to eq(1)
     end
+
+    it "registers an on_tool_call capture and hands the reader to each adapter" do
+      allow(chat).to receive(:on_tool_call).and_call_original
+      session
+      expect(chat).to have_received(:on_tool_call)
+    end
   end
 
   describe "tool_success stamping (outcome protocol)" do

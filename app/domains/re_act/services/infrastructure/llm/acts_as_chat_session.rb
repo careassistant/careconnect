@@ -53,6 +53,7 @@ module ReAct
 
         def wire!
           @chat.with_instructions(Application::Prompt.system_for(@config)) if needs_instructions?
+          @chat.on_tool_call { |tool_call| @current_tool_call_id = tool_call.id }
           @chat.with_tools(*adapters, replace: true)
           @chat.on_end_message { |message| stamp_tool_success(message) }
         end
@@ -71,7 +72,8 @@ module ReAct
               signal: @signal,
               breaker: @breaker,
               projection: @projection,
-              on_outcome: method(:record_outcome)
+              on_outcome: method(:record_outcome),
+              current_tool_call_id: -> { @current_tool_call_id }
             )
           end
         end

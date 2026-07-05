@@ -15,16 +15,18 @@ module ReAct
         include Dry::Monads[:result]
 
         # rubocop:disable Metrics/ParameterLists -- the §6.2 checkpoint sequence needs every collaborator
-        def initialize(port, chat:, policy:, gate:, signal:, breaker:, projection:, on_outcome:)
+        def initialize(port, chat:, policy:, gate:, signal:, breaker:, projection:, on_outcome:,
+                       current_tool_call_id: -> {})
           super()
-          @port       = port
-          @chat       = chat
-          @policy     = policy
-          @gate       = gate
-          @signal     = signal
-          @breaker    = breaker
-          @projection = projection
-          @on_outcome = on_outcome
+          @port                 = port
+          @chat                 = chat
+          @policy               = policy
+          @gate                 = gate
+          @signal               = signal
+          @breaker              = breaker
+          @projection           = projection
+          @on_outcome           = on_outcome
+          @current_tool_call_id = current_tool_call_id
         end
         # rubocop:enable Metrics/ParameterLists
 
@@ -51,8 +53,18 @@ module ReAct
 
         def tool_context
           Domain::Ports::ToolContext.new(
-            chat: @chat, user: @chat.account, agent_name: @chat.agent.to_s, depth: @chat.depth
+            chat: @chat,
+            user: @chat.account,
+            agent_name: @chat.agent.to_s,
+            depth: @chat.depth,
+            tool_call: resolve_tool_call,
+            run_at: @signal.run_at
           )
+        end
+
+        def resolve_tool_call
+          llm_id = @current_tool_call_id.call
+          llm_id && ReAct::ToolCall.find_by(tool_call_id: llm_id)
         end
 
         def suspend?(args)

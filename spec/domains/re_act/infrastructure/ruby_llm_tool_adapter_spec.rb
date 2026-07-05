@@ -30,7 +30,7 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
   end
   let(:port) { port_class.new }
 
-  def adapter(the_port = port, the_signal: signal)
+  def adapter(the_port = port, the_signal: signal, **kwargs)
     described_class.new(
       the_port,
       chat:,
@@ -39,7 +39,8 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
       signal: the_signal,
       breaker: ReAct::Domain::FailureBreaker.new,
       projection: ReAct::Infrastructure::Persistence::TrajectoryProjection,
-      on_outcome: ->(outcome) { outcomes << outcome }
+      on_outcome: ->(outcome) { outcomes << outcome },
+      **kwargs
     )
   end
 
@@ -69,6 +70,17 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(context.user).to eq(account)
     expect(context.agent_name).to eq("DemoAgent")
     expect(context.depth).to eq(0)
+  end
+
+  it "builds the ToolContext with the resolved ToolCall row and the signal's run_at" do
+    tool_call_row = instance_double(ReAct::ToolCall)
+    allow(ReAct::ToolCall).to receive(:find_by).with(tool_call_id: "llm-id-1").and_return(tool_call_row)
+
+    adapter(current_tool_call_id: -> { "llm-id-1" }).execute(city: "Paris")
+
+    context = port.calls.first.first
+    expect(context.tool_call).to eq(tool_call_row)
+    expect(context.run_at).to eq(signal.run_at)
   end
 
   it "JSON-encodes a non-String success payload before halting" do
