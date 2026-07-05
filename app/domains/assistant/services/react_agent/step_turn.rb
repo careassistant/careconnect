@@ -11,13 +11,13 @@ module Assistant
       attr_reader :thought, :action, :action_input, :answer
 
       # Returns a StepTurn, or nil when the data is unparseable or names an
-      # action outside the known ACTIONS enum.
-      def self.from(data)
+      # action outside the calling agent's action list.
+      def self.from(data, actions: ReactAgent.actions)
         parsed = data.is_a?(Hash) ? data : JSON.parse(data.to_s)
         parsed = parsed.transform_keys(&:to_s)
 
         action = parsed["action"].to_s
-        return nil unless ACTIONS.include?(action)
+        return nil unless actions.include?(action)
 
         new(
           thought: parsed["thought"].to_s,

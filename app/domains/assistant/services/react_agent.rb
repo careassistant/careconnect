@@ -34,7 +34,9 @@ module Assistant
   #                                                 one?" interception
   #   concerns/react_agent/confirmation.rb          §4 — deterministic write
   #                                                 confirmation gate
-  #   concerns/react_agent/desk_delegation.rb       §11 — the ask_desk action
+  #   react_agent/delegates/*.rb                    §11 — delegate registry
+  #                                                 entries (Desk, …)
+  #   concerns/react_agent/delegation.rb            §11 — DELEGATES routing
   #   concerns/react_agent/step_chat.rb             §2.2/§9.1 — StepAgent child
   #                                                 chat lifecycle
   #
@@ -46,7 +48,7 @@ module Assistant
   class ReactAgent < ApplicationBase
     include DisambiguationGuard
     include Confirmation
-    include DeskDelegation
+    include Delegation
     include StepChat
     include Interrupt
     include FailureBreaker
@@ -56,9 +58,12 @@ module Assistant
     # Identical action+input failures tolerated before the loop stops
     # retrying and force-finalizes — see FailureBreaker.
     REPEAT_FAILURE_LIMIT = 2
+    # Hard recursion ceiling — the root agent runs at depth 0, its
+    # delegates at depth 1, theirs at depth 2. At MAX_DEPTH delegation is
+    # refused (see Delegation) so a delegate answers with its own tools.
+    MAX_DEPTH            = 2
 
     FINAL_ANSWER = "final_answer"
-    ASK_DESK     = "ask_desk"
 
     ITERATION_CAP_REPLY = "I couldn't finish reasoning about this — could you rephrase?"
     PARSE_FAILURE_REPLY = "I lost my train of thought — could you restate the request?"
@@ -68,10 +73,62 @@ module Assistant
     # writes (gated below unless trusted), and analytics.
     TOOLBOX = ToolRegistry::TOOL_CLASSES
 
-    ACTIONS = (TOOLBOX.keys.map(&:to_s) + [ASK_DESK, FINAL_ANSWER]).freeze
+    # Delegation registry — sub-agents the loop can hand a step to. Two
+    # kinds of entry: Delegates::Base subclasses (self-contained, e.g.
+    # Desk) and ReactAgent subclasses (recursive agent delegates).
+    # Adding an agent = one class + one entry here.
+    #
+    # Values are class-name STRINGS, constantized lazily by `.delegates`
+    # below — never bare class references. A recursive delegate's `class
+    # Foo < ReactAgent` needs ReactAgent already resolved, but a bare
+    # class reference here needs Foo already resolved; whichever file
+    # Zeitwerk (or a spec) touches first raises NameError resolving the
+    # other mid-require (Ruby's require guard won't re-enter a file
+    # that's already loading, so the constant it would have defined
+    # never appears in time).
+    # Storing a string and resolving it at call time — long after every
+    # file has finished loading — breaks the cycle for every future
+    # delegate, not just this one.
+    DELEGATES = {
+      ask_desk: "Assistant::ReactAgent::Delegates::Desk",
+      ask_booking: "Assistant::BookingAgent"
+    }.freeze
+
+    # Subclass configuration surface — a recursive agent delegate is a
+    # ReactAgent subclass overriding these (plus its own StepAgent subclass
+    # for instructions/model/schema). Root defaults return the constants
+    # above, so root behavior is unchanged.
+    class << self
+      def toolbox = TOOLBOX
+
+      # Constantizes each registry value (see DELEGATES comment above).
+      # Accepts an already-resolved class too (specs stub_const DELEGATES
+      # with real classes for convenience) so either form works. Derived,
+      # deliberately not memoized: specs swap DELEGATES with stub_const,
+      # and a cached hash would leak across examples.
+      def delegates
+        DELEGATES.transform_values { |value| value.is_a?(String) ? value.constantize : value }.freeze
+      end
+
+      def step_agent = StepAgent
+      def description = self::DESCRIPTION
+      # Recursive agent delegates don't (yet) carry a worked example of
+      # their own — nil-safe, same pattern as Delegates::Base#elicitation,
+      # so Prompt.delegate_elicitations can iterate DELEGATES regardless of
+      # which of the two entry kinds (see comment above) it hits.
+      def elicitation = nil
+
+      # Derived (deliberately not memoized: specs swap DELEGATES with
+      # stub_const, and a cached list would leak across examples).
+      def actions
+        (toolbox.keys.map(&:to_s) + delegates.keys.map(&:to_s) + [FINAL_ANSWER]).freeze
+      end
+    end
 
     option :chat
     option :max_iterations, default: -> { MAX_ITERATIONS }
+    option :depth, default: -> { 0 }
+    option :root_chat, default: -> { chat }
 
     def call(message:)
       chat.add_message(role: :user, content: message)
@@ -104,6 +161,23 @@ module Assistant
       close_step_chat!
     end
 
+    # Nested entry point — the parent loop is the "user" (see Delegation).
+    # Same turn skeleton as #call minus the root-only concerns (reset
+    # handling, discourse continuity, session-start detection stays because
+    # the disambiguation guard needs it), and the reply envelope comes back
+    # to the caller as a parsed Hash. Raises AbortError through to the
+    # parent's own rescue — an abort must stop the whole tree.
+    def delegate_call(message)
+      chat.add_message(role: :user, content: message)
+      consume_disambig_flag!
+      @session_start = session_start?(message)
+
+      answer = pending_confirmation? ? resolve_pending(message) : react_loop(message)
+
+      chat.add_message(role: :assistant, content: answer)
+      JSON.parse(answer)
+    end
+
     private
 
     # ------------------------------------------------------------------
@@ -126,6 +200,13 @@ module Assistant
         raise_abort! if force_abort?
 
         observation = act(step)
+        if delegate?(step) && delegate_confirmation?(observation)
+          return bubble_delegate_confirmation(
+            step.action,
+            observation
+          )
+        end
+
         record_step_failure(step, observation)
         remember_find_matches(step, observation)
         logger.info("react_step", action: step.action, observation: observation.inspect.truncate(200))
@@ -151,7 +232,7 @@ module Assistant
     def think(prompt)
       response = step_chat.ask(prompt)
 
-      StepTurn.from(response&.content)
+      StepTurn.from(response&.content, actions: self.class.actions)
     rescue => e
       log_error("think failure", e)
       nil
@@ -161,28 +242,30 @@ module Assistant
       "Observation: #{observation.to_json}\nContinue from this observation. Produce the next step."
     end
 
-    # Every ReactAgent reply is wrapped in the same {status, message, options,
-    # charts} envelope Orchestrator's desk/dispatch/actor lanes store — see
-    # docs/assistant/react-agent-feature.md §11/§12. `options`/`charts` are
-    # only present when the caller passes them (disambiguation menu,
-    # confirm-gate yes/no, or what an ask_desk call returned).
-    def envelope(status, message, options: nil, charts: nil)
-      {status: status, message: message, options: options, charts: charts}.compact.to_json
+    # Every ReactAgent reply is wrapped in the same {status, message, ...}
+    # envelope Orchestrator's desk/dispatch/actor lanes store — see
+    # docs/assistant/react-agent-feature.md §11/§12. Extra fields (e.g.
+    # `options`, `charts`) are only present when the caller passes them
+    # (disambiguation menu, confirm-gate yes/no, or opaque passback data a
+    # delegate call returned — see Delegation).
+    def envelope(status, message, **fields)
+      {status: status, message: message, **fields}.compact.to_json
     end
 
-    # Successful completion. When a turn delegated to ask_desk, Desk's choice
-    # options and/or rendered charts ride along on the "done" envelope too.
+    # Successful completion. Any opaque passback data a delegated call
+    # accumulated on @delegate_extras (see Delegation) rides along on the
+    # "done" envelope too.
     def finalize(text)
-      envelope(:done, text, options: @desk_options, charts: @desk_charts)
+      envelope(:done, text, **(@delegate_extras || {}))
     end
 
     # Act: execute the chosen tool and return its result as the Observation.
     # Tools::Base#call applies the cashier guard and arg sanitization;
     # RubyLLM::Tool#call validates/normalizes the keyword args.
     def act(step)
-      return ask_desk(step.action_input) if step.action == ASK_DESK
+      return delegate(step) if delegate?(step)
 
-      tool_class = TOOLBOX[step.action.to_sym]
+      tool_class = self.class.toolbox[step.action.to_sym]
       return {error: :unknown_action, action: step.action} unless tool_class
 
       # Wrapped in a transaction so a write superseded by a newer message

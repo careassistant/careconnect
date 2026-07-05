@@ -29,18 +29,22 @@ module Assistant
       # turns ("find Bob" … "update his phone"); create one under the parent
       # chat otherwise.
       def step_chat
-        @step_chat ||= pending_step_chat || StepAgent.create_agent!(parent: chat)
+        @step_chat ||= pending_step_chat || step_agent_class.create_agent!(parent: chat)
       end
 
       def pending_step_chat
-        id = chat.children.status_open.where(agent: StepAgent.name).ids.first
-        StepAgent.find(id) if id.present?
+        id = chat.children.status_open.where(agent: step_agent_class.name).ids.first
+        step_agent_class.find(id) if id.present?
       end
 
       # Close the open StepAgent child, if any — the next #step_chat call
       # starts a fresh reasoning trail. A no-op when nothing is open.
       def close_step_chat!
-        chat.children.status_open.where(agent: StepAgent.name).find_each(&:status_closed!)
+        chat.children.status_open.where(agent: step_agent_class.name).find_each(&:status_closed!)
+      end
+
+      def step_agent_class
+        self.class.step_agent
       end
 
       # Lazily reset the trail when the incoming message doesn't continue the

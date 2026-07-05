@@ -6,10 +6,10 @@ module WorkingHourSchedule
     option :max_future_date
     option :timezone
 
-    def call(datetime)
+    def call(datetime, exclude: nil)
       return Success([:max_future_date, datetime]) if datetime >= max_future_date.beginning_of_day
 
-      all_calendar_events = query_calendar_events(datetime)
+      all_calendar_events = query_calendar_events(datetime, exclude: exclude)
       return Failure([:free_calendar_event, datetime]) if all_calendar_events.blank?
 
       blocked_hours = config_blocked_hours(all_calendar_events)
@@ -35,8 +35,20 @@ module WorkingHourSchedule
       )
     end
 
-    def query_calendar_events(datetime)
-      calendar_events.on(datetime).max_date(max_future_date)
+    # Events overlapping datetime's specific calendar day — NOT `.on(datetime)`,
+    # which only bounds "before/after this instant" and pools capacity across
+    # every future date sharing the same weekday+time. Multi-day events (a
+    # 3-day block starting yesterday) still match via the range overlap.
+    #
+    # `exclude:` drops the record being (re-)validated from its own busy-day
+    # query — without it, an already-persisted event re-validating itself
+    # same-day (e.g. finishing an in-session walk-in, or rescheduling a
+    # booking) would see its own prior range as "blocking" and reject itself.
+    def query_calendar_events(datetime, exclude: nil)
+      scope = calendar_events.where(ends_at: datetime.beginning_of_day..)
+        .where(starts_at: ..datetime.end_of_day)
+        .max_date(max_future_date)
+      exclude ? scope.where.not(id: exclude) : scope
     end
 
     def config_blocked_hours(all_calendar_events)

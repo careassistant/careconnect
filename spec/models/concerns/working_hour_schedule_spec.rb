@@ -39,6 +39,13 @@ RSpec.describe WorkingHourSchedule, type: :model do
         expect(owner.events.blocked?(datetime)).to be false
       end
 
+      it "excludes the given id from its own busy-day check (exclude:)" do
+        event = owner.events.create!(starts_at: datetime, ends_at: datetime + 1.hour)
+
+        expect(owner.events.blocked?(datetime)).to be_truthy
+        expect(owner.events.blocked?(datetime, exclude: event.id)).to be false
+      end
+
       context "when scheduled date is blocked by calendar event" do
         let!(:booked_calendar_event) { create(:calendar_event, owner: owner, booked_date: scheduled_date) }
         let(:scheduled_date) { WorkingHours.next_working_time(1.day.from_now) }
@@ -57,6 +64,23 @@ RSpec.describe WorkingHourSchedule, type: :model do
 
         it "is available for the scheduled date" do
           expect(owner.events.blocked?(scheduled_date)).to be_falsy
+        end
+      end
+
+      context "when a booked event shares the same weekday but a DIFFERENT calendar date" do
+        # Discriminates a real bug found during booking-agent design verification:
+        # query_calendar_events used to filter via `.on(datetime)`, which only
+        # bounds "before/after this instant" — not "on this specific day" — so
+        # capacity pooled across every future date sharing a weekday+hour.
+        # Every other case in this file uses dates 1-3 days apart, which
+        # usually land on different weekdays and never exercised this path.
+        let!(:booked_calendar_event) do
+          create(:calendar_event, owner: owner, booked_date: WorkingHours.next_working_time(1.day.from_now))
+        end
+        let(:same_weekday_next_week) { WorkingHours.next_working_time(1.day.from_now) + 1.week }
+
+        it "is NOT blocked for the same weekday+time one week later" do
+          expect(owner.events.blocked?(same_weekday_next_week)).to be false
         end
       end
 

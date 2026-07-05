@@ -101,10 +101,10 @@ module Calendar
       }
 
     with_options unless: -> { validation_context == :create_overlapping_event } do
-      validate :verify_booked_slot_availability, on: [:queue]
+      validate :verify_booked_slot_availability, on: [:queue, :book]
     end
 
-    validate :verify_customer_uniqueness, on: [:queue]
+    validate :verify_customer_uniqueness, on: [:queue, :book]
 
     after_initialize do
       if new_record?
@@ -134,7 +134,7 @@ module Calendar
     def self.enqueue!(customer:, provider:, title: nil, starts_at: Time.zone.now)
       transaction do
         resolved_title = title.presence || Customer.t(:appointment, name: customer.full_name)
-        event = new(customer: customer, owner: provider, starts_at: starts_at)
+        event          = new(customer: customer, owner: provider, starts_at: starts_at)
         event.queue_with_details(title: resolved_title)
         event.save!(context: :queue)
         event
@@ -158,6 +158,16 @@ module Calendar
         event.queue_with_details(title: title)
         event.save!(context: :queue)
         event.status_in_session!
+        event
+      end
+    end
+
+    def self.book!(customer:, provider:, starts_at:, ends_at: nil, title: nil)
+      transaction do
+        resolved_title = title.presence || Customer.t(:appointment, name: customer.full_name)
+        event = new(customer: customer, owner: provider, starts_at: starts_at, ends_at: ends_at, status: :tentative)
+        event.with_details(title: resolved_title)
+        event.save!(context: :book)
         event
       end
     end
@@ -243,11 +253,11 @@ module Calendar
     end
 
     def verify_schedule_availability
-      errors.add(:ends_at, :blocked) if !status_cancelled? && owner.events.blocked?(ends_at)
+      errors.add(:ends_at, :blocked) if !status_cancelled? && owner.events.blocked?(ends_at, exclude: id)
     end
 
     def verify_booked_slot_availability
-      case owner.events.booked_slot_availability(starts_at)
+      case owner.events.booked_slot_availability(starts_at, exclude: id)
       in Failure[:scheduled_slot_limit, _datetime, working_hour]
         errors.add(
           :starts_at,
@@ -272,9 +282,13 @@ module Calendar
     end
 
     def verify_customer_uniqueness
-      events_not_done_today = self.class.not_done.on(Time.zone.now.beginning_of_day)
-      events_not_done_today = events_not_done_today.where.not(id: id) if persisted? && id?
-      if events_not_done_today.exists?(customer: customer)
+      events_not_done = if validation_context == :book
+                          self.class.not_done.where(starts_at: starts_at.all_day)
+                        else
+                          self.class.not_done.on(Time.zone.now.beginning_of_day)
+                        end
+      events_not_done = events_not_done.where.not(id: id) if persisted? && id?
+      if events_not_done.exists?(customer: customer)
         errors.add(
           :customer,
           :already_booked,

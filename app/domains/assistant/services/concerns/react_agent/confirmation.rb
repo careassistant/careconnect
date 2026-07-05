@@ -16,7 +16,7 @@ module Assistant
       # Untrusted writes pause for confirmation; trusted writes are "auto"
       # (pre-approved) per the ToolRegistry convention, reads never gate.
       def gated?(step)
-        tool_class = TOOLBOX[step.action.to_sym]
+        tool_class = self.class.toolbox[step.action.to_sym]
         tool_class ? tool_class.write? && !tool_class.trusted? : false
       end
 
@@ -38,6 +38,8 @@ module Assistant
       def resolve_pending(message)
         pending = chat.ai_session["react"] || {}
         SessionStore.clear(chat)
+
+        return resolve_delegate_pending(pending["delegate"], message) if pending["delegate"].present?
 
         if ConfirmGate.negative?(message)
           close_step_chat!
@@ -65,7 +67,31 @@ module Assistant
       def restore_step(raw)
         return nil unless raw.is_a?(Hash)
 
-        StepTurn.from(raw)
+        StepTurn.from(raw, actions: self.class.actions)
+      end
+
+      # The pending ask belongs to a delegate agent (see
+      # Delegation#bubble_delegate_confirmation). Routing:
+      # - delegate gate-pending + yes/no  → forward; its own resolve_pending
+      #   executes or cancels and continues its loop.
+      # - delegate gate-pending + neither → staff moved on: drop the chain,
+      #   fresh request (mirrors the non-delegate branch below).
+      # - delegate NOT gate-pending (it bubbled a disambiguation-style ask)
+      #   → forward whatever staff said as a plain continuation.
+      # A reply that bubbles again re-persists; anything else feeds the
+      # parent loop as the Observation.
+      def resolve_delegate_pending(name, message)
+        agent = delegate_agent(self.class.delegates.fetch(name.to_sym))
+
+        if agent.pending_confirmation? && !ConfirmGate.affirmative?(message) && !ConfirmGate.negative?(message)
+          close_delegate_chats!
+          return react_loop(message)
+        end
+
+        reply = agent.delegate_call(message)
+        return bubble_delegate_confirmation(name, reply) if delegate_confirmation?(reply)
+
+        drive(observation_prompt(remember_agent_extras(reply)))
       end
     end
   end

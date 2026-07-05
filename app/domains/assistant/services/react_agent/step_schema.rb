@@ -7,7 +7,7 @@ module Assistant
     class StepSchema < RubyLLM::Schema
       string :thought, description: "Your reasoning about what to do next"
       string :action,
-        enum: ACTIONS,
+        enum: ReactAgent.actions,
         description: "The tool to call next, or final_answer when done"
       string :action_input,
         description: 'Tool arguments as a JSON object string, e.g. {"query": "Bob"}. Empty string for final_answer.'

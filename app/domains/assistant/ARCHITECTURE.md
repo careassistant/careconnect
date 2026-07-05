@@ -429,7 +429,13 @@ DeepSeek registered via `config/initializers/ruby_llm.rb` (`config.deepseek_api_
 ## See also
 
 - ReactAgent (experimental single-loop ReAct pipeline, currently wired into
-  `ChatChannel` in place of this document's pipeline): `docs/assistant/react-agent-feature.md`
+  `ChatChannel` in place of this document's pipeline): `docs/assistant/react-agent-feature.md`.
+  Sub-agent delegation now goes through the `ReactAgent::DELEGATES` registry
+  (self-contained delegates like Desk, plus recursive `ReactAgent` subclasses
+  with depth limit `MAX_DEPTH = 2` and confirmation bubbling) — details in
+  `docs/assistant/react-agent-feature.md` §11. The first live recursive
+  delegate is `BookingAgent` (`ask_booking`), scheduling a customer's future
+  appointments — see `docs/assistant/react-agent-feature.md` §11.2a.
 - Frontend (browser) classifier: `docs/assistant/frontend_classifier.md`
 - Discourse continuity (topic_shift) design: `docs/assistant/discourse_continuity.md`
 - Response-vs-shift reranker investigation: `docs/assistant/answer_vs_shift_investigation.md`
