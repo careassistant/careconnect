@@ -23,7 +23,21 @@ RSpec.describe Assistant::Chat, type: :model do
 
   it do
     is_expected.to define_enum_for(:status)
-      .with_values(open: 0, active: 1, closed: 2, error: 3)
+      .with_values(
+        open: 0,
+        active: 1,
+        closed: 2,
+        error: 3,
+        pending: 4,
+        running: 5,
+        blocked: 6,
+        awaiting_confirmation: 7,
+        awaiting_input: 8,
+        paused: 9,
+        completed: 10,
+        failed: 11,
+        halted: 12
+      )
       .with_prefix(:status)
       .backed_by_column_of_type(:integer)
   end

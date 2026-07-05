@@ -14,11 +14,35 @@ module Assistant
     COMPACT_MODEL     = "mistral-small-latest"
     COMPACT_PROVIDER  = :mistral
 
-    enum :status, {open: 0, active: 1, closed: 2, error: 3}, prefix: true
+    # Shared with ReAct::Chat (same table — ReAct v2 Phase 3 design §3.2).
+    # Both models build their enum from this superset so neither can read an
+    # unmapped integer. 0–3 are Assistant's own; 4–12 are the ReAct §5.2
+    # states (inert here); :closed is shared by both domains.
+    STATUSES = {
+      open: 0,
+      active: 1,
+      closed: 2,
+      error: 3,
+      pending: 4,
+      running: 5,
+      blocked: 6,
+      awaiting_confirmation: 7,
+      awaiting_input: 8,
+      paused: 9,
+      completed: 10,
+      failed: 11,
+      halted: 12
+    }.freeze
+
+    enum :status, STATUSES, prefix: true
 
     belongs_to :account, inverse_of: :chats, optional: true
     belongs_to :parent, class_name: "Assistant::Chat", optional: true
-    has_many :children, class_name: "Assistant::Chat", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy do
+    has_many :children,
+      class_name: "Assistant::Chat",
+      foreign_key: :parent_id,
+      inverse_of: :parent,
+      dependent: :destroy do
       def messages
         Message.where(assistant_chat_id: ids).reorder(created_at: :asc, id: :asc)
       end
@@ -42,17 +66,17 @@ module Assistant
     end
 
     def all_messages(start_message: nil)
-      ids = children.ids + [id]
+      ids   = children.ids + [id]
       scope = Message.where(assistant_chat_id: ids)
-                .includes(:chat, :tool_calls)
-                .reorder(created_at: :asc, id: :asc)
+        .includes(:chat, :tool_calls)
+        .reorder(created_at: :asc, id: :asc)
       scope = scope.where(id: start_message.id...) if start_message&.id.present?
       scope
     end
 
     def all_tool_calls
       ToolCall.where(message: all_messages)
-        .includes(message: [ :chat ])
+        .includes(message: [:chat])
         .reorder(created_at: :asc, id: :asc)
     end
 
@@ -66,7 +90,11 @@ module Assistant
 
     def all_messages_and_tool_calls(from_last_user_message: true)
       all_messages(start_message: (from_last_user_message ? last_user_message : nil)).map do |m|
-        content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content)
+        content = begin
+          JSON.parse(m.send(:extract_content))
+        rescue
+          m.send(:extract_content)
+        end
         # begin
         #   json = JSON.parse(content)
         #   content = [json['status'], json['message']].join('> ')
@@ -81,7 +109,7 @@ module Assistant
           m.role.to_sym,
           content,
           m.tool_calls
-           .map { |t| ['tool_call', t.name, t.arguments] }
+            .map { |t| ["tool_call", t.name, t.arguments] }
         ].flatten.select(&:present?)
       end
     end
@@ -108,7 +136,7 @@ module Assistant
     end
 
     def idle_chat?(since: 24.hours.ago)
-      last_at = messages.by('assistant').maximum(:created_at)
+      last_at = messages.by("assistant").maximum(:created_at)
       last_at.nil? || last_at < since
     end
 
