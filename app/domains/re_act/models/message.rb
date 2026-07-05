@@ -23,5 +23,7 @@ module ReAct
       class_name: "ReAct::ToolCall",
       foreign_key: :assistant_tool_call_id,
       optional: true
+
+    alias_attribute :tool_call_id, :assistant_tool_call_id
   end
 end
