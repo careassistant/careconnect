@@ -38,11 +38,7 @@ module Assistant
 
     belongs_to :account, inverse_of: :chats, optional: true
     belongs_to :parent, class_name: "Assistant::Chat", optional: true
-    has_many :children,
-      class_name: "Assistant::Chat",
-      foreign_key: :parent_id,
-      inverse_of: :parent,
-      dependent: :destroy do
+    has_many :children, class_name: "Assistant::Chat", foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy do
       def messages
         Message.where(assistant_chat_id: ids).reorder(created_at: :asc, id: :asc)
       end
@@ -66,17 +62,17 @@ module Assistant
     end
 
     def all_messages(start_message: nil)
-      ids   = children.ids + [id]
+      ids = children.ids + [id]
       scope = Message.where(assistant_chat_id: ids)
-        .includes(:chat, :tool_calls)
-        .reorder(created_at: :asc, id: :asc)
+                .includes(:chat, :tool_calls)
+                .reorder(created_at: :asc, id: :asc)
       scope = scope.where(id: start_message.id...) if start_message&.id.present?
       scope
     end
 
     def all_tool_calls
       ToolCall.where(message: all_messages)
-        .includes(message: [:chat])
+        .includes(message: [ :chat ])
         .reorder(created_at: :asc, id: :asc)
     end
 
@@ -90,11 +86,7 @@ module Assistant
 
     def all_messages_and_tool_calls(from_last_user_message: true)
       all_messages(start_message: (from_last_user_message ? last_user_message : nil)).map do |m|
-        content = begin
-          JSON.parse(m.send(:extract_content))
-        rescue
-          m.send(:extract_content)
-        end
+        content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content)
         # begin
         #   json = JSON.parse(content)
         #   content = [json['status'], json['message']].join('> ')
@@ -109,7 +101,7 @@ module Assistant
           m.role.to_sym,
           content,
           m.tool_calls
-            .map { |t| ["tool_call", t.name, t.arguments] }
+           .map { |t| ['tool_call', t.name, t.arguments] }
         ].flatten.select(&:present?)
       end
     end
@@ -136,7 +128,7 @@ module Assistant
     end
 
     def idle_chat?(since: 24.hours.ago)
-      last_at = messages.by("assistant").maximum(:created_at)
+      last_at = messages.by('assistant').maximum(:created_at)
       last_at.nil? || last_at < since
     end
 
