@@ -1,0 +1,99 @@
+# frozen_string_literal: true
+
+module ReAct
+  module Infrastructure
+    module LLM
+      # Ports::ChatSession over an acts_as_chat record (spec §6.2, design
+      # §4.1). Construction wires the system prompt (once), the halt
+      # adapters, and the tool_success stamping callback. RubyLLM errors
+      # become Failure[:llm_error] here and nowhere else.
+      class ActsAsChatSession < Domain::Ports::ChatSession
+        include Dry::Monads[:result]
+
+        def self.factory
+          lambda do |chat, config:, gate:, signal:|
+            new(chat:, config:, gate:, signal:)
+          end
+        end
+
+        def initialize(chat:, config:, gate:, signal:,
+                       breaker: Domain::FailureBreaker.new,
+                       projection: Persistence::TrajectoryProjection)
+          super()
+          @chat       = chat
+          @config     = config
+          @gate       = gate
+          @signal     = signal
+          @breaker    = breaker
+          @projection = projection
+          @outcomes   = []
+          wire!
+        end
+
+        def first_or_continue
+          fresh? ? guard { @chat.ask(@chat.goal) } : continue
+        end
+
+        def continue
+          guard { @chat.complete }
+        end
+
+        private
+
+        def fresh?
+          @chat.messages.where(role: "user").none?
+        end
+
+        def guard
+          yield
+          Success()
+        rescue RubyLLM::Error => e
+          Failure[:llm_error, e.message.to_s]
+        end
+
+        def wire!
+          @chat.with_instructions(Application::Prompt.system_for(@config)) if needs_instructions?
+          @chat.with_tools(*adapters, replace: true)
+          @chat.on_end_message { |message| stamp_tool_success(message) }
+        end
+
+        def needs_instructions?
+          @chat.messages.where(role: "system").none?
+        end
+
+        def adapters
+          @config.tools.map do |port|
+            Tools::RubyLLMToolAdapter.new(
+              port,
+              chat: @chat,
+              policy: @config.policy,
+              gate: @gate,
+              signal: @signal,
+              breaker: @breaker,
+              projection: @projection,
+              on_outcome: method(:record_outcome)
+            )
+          end
+        end
+
+        def record_outcome(outcome)
+          @outcomes << outcome
+        end
+
+        # Runs on the AR-level on_end_message, which CHAINS after the gem's
+        # persistence callback — the :tool row is already persisted here.
+        # Outcomes queue in execution order; tool rows persist in the same
+        # order. Empty queue = the gem's unknown-tool error path persisted a
+        # row our adapter never saw — that IS a failed observation (§6.3).
+        def stamp_tool_success(message)
+          return unless message&.role.to_s == "tool"
+
+          outcome = @outcomes.empty? ? false : @outcomes.shift
+          return if outcome.nil?
+
+          @chat.messages.where(role: "tool").order(:id).last&.update_column(:tool_success, outcome)
+        end
+      end
+    end
+  end
+end

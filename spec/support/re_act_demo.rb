@@ -1,0 +1,61 @@
+# frozen_string_literal: true
+
+# Neutral demo tools + agent for ReAct Phase 3 (design §5). Spec support
+# only — deliberately not coupled to any care_connect domain logic.
+module ReActDemo
+  class LookupTool < ReAct::Domain::Ports::Tool
+    include Dry::Monads[:result]
+
+    CODES = {"paris" => "ZX-99", "berlin" => "AQ-12"}.freeze
+
+    def name = "lookup"
+    def description = "Looks up the internal code for a city. Use whenever asked for a city code."
+    def schema = {city: {type: :string, description: "City name", required: true}}.freeze
+
+    # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
+    def call(context:, **args)
+      code = CODES[args[:city].to_s.downcase]
+      return Failure[:tool_error, "no rows matched city '#{args[:city]}'"] unless code
+
+      Success("code for #{args[:city]} is #{code}")
+    end
+    # rubocop:enable Lint/UnusedMethodArgument
+  end
+
+  class ArchiveTool < ReAct::Domain::Ports::Tool
+    include Dry::Monads[:result]
+
+    class << self
+      def invocations = @invocations ||= []
+      def reset! = invocations.clear
+    end
+
+    def name = "archive_city"
+    def description = "Archives a city record. Irreversible — use only when explicitly asked to archive."
+    def schema = {city: {type: :string, description: "City name", required: true}}.freeze
+    def confirmable? = true
+
+    # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
+    def call(context:, **args)
+      self.class.invocations << args
+      Success("archived #{args[:city]}")
+    end
+    # rubocop:enable Lint/UnusedMethodArgument
+  end
+
+  # Satisfies the Phase 3 resolver convention (design §4.6): a class-name
+  # string in chats.agent, constantized, answering .config with an AgentConfig.
+  class DemoAgent
+    def self.config
+      @config ||= ReAct::Domain::AgentConfig.new(
+        name: "demo",
+        description: "Demo agent for ReAct Phase 3 integration tests",
+        model: "mistral-small-latest",
+        role_prompt: "You are a city-records assistant. Use your tools to look up or archive city records.",
+        elicitation_prompt: ReAct::Elicitation::ZERO_BUDGET,
+        tools: [LookupTool.new, ArchiveTool.new],
+        policy: ReAct::Domain::Policy.new(max_steps: 6)
+      )
+    end
+  end
+end

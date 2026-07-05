@@ -1,0 +1,68 @@
+# frozen_string_literal: true
+
+module ReAct
+  module Infrastructure
+    module Persistence
+      # Message rows → domain steps (spec §5.3, design §3.4). The §4.3
+      # invariants run inside Trajectory construction, so this projection IS
+      # the corrupt-history detector for torn fence windows (spec §8.2).
+      class TrajectoryProjection
+        SKIPPED_ROLES = %w[system user app summary].freeze
+
+        class << self
+          def from(chat)
+            relevant = chat.messages.order(:created_at, :id).includes(:tool_calls)
+              .reject { |message| SKIPPED_ROLES.include?(message.role.to_s) }
+
+            steps = relevant.flat_map.with_index do |message, index|
+              map_message(message, last: index == relevant.size - 1)
+            end
+
+            Domain::Trajectory.new(goal: chat.goal, depth: chat.depth, steps:)
+          end
+
+          private
+
+          def map_message(message, last:)
+            case message.role.to_s
+            when "assistant" then assistant_steps(message, last:)
+            when "tool" then observation_steps(message)
+            else []
+            end
+          end
+
+          def assistant_steps(message, last:)
+            return actions_with_thought(message) if message.tool_calls.any?
+            # A blank, tool-call-less assistant row is ruby_llm's transient
+            # placeholder (persist_new_message stamps role: assistant,
+            # content: '' before a tool result overwrites it) — not a real
+            # step. Same reasoning as the unstamped tool row below: skip it.
+            return [] if message.content.blank?
+            return [Domain::Steps::FinalAnswer.new(text: message.content.to_s)] if last
+
+            [Domain::Steps::Thought.new(text: message.content.to_s)]
+          end
+
+          def actions_with_thought(message)
+            actions = message.tool_calls.map do |tool_call|
+              Domain::Steps::Action.new(tool_name: tool_call.name, arguments: tool_call.arguments.to_h)
+            end
+            thought = message.content.to_s
+            return actions if thought.empty?
+
+            [Domain::Steps::Thought.new(text: thought)] + actions
+          end
+
+          # An unstamped tool row (tool_success nil) is not a real execution
+          # result — it is the gate's suspension marker or a torn write. Skip
+          # it so the Action stays pending (§4.3).
+          def observation_steps(message)
+            return [] if message.tool_success.nil?
+
+            [Domain::Steps::Observation.new(content: message.content.to_s, success: message.tool_success)]
+          end
+        end
+      end
+    end
+  end
+end

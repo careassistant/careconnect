@@ -14,7 +14,27 @@ module Assistant
     COMPACT_MODEL     = "mistral-small-latest"
     COMPACT_PROVIDER  = :mistral
 
-    enum :status, {open: 0, active: 1, closed: 2, error: 3}, prefix: true
+    # Shared with ReAct::Chat (same table — ReAct v2 Phase 3 design §3.2).
+    # Both models build their enum from this superset so neither can read an
+    # unmapped integer. 0–3 are Assistant's own; 4–12 are the ReAct §5.2
+    # states (inert here); :closed is shared by both domains.
+    STATUSES = {
+      open: 0,
+      active: 1,
+      closed: 2,
+      error: 3,
+      pending: 4,
+      running: 5,
+      blocked: 6,
+      awaiting_confirmation: 7,
+      awaiting_input: 8,
+      paused: 9,
+      completed: 10,
+      failed: 11,
+      halted: 12
+    }.freeze
+
+    enum :status, STATUSES, prefix: true
 
     belongs_to :account, inverse_of: :chats, optional: true
     belongs_to :parent, class_name: "Assistant::Chat", optional: true

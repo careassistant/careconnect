@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_06_18_122546) do
+ActiveRecord::Schema[8.0].define(version: 2026_07_05_100411) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -159,11 +159,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_06_18_122546) do
     t.bigint "parent_id"
     t.integer "status", default: 0
     t.jsonb "ai_session", default: {}, null: false
+    t.bigint "spawning_tool_call_id"
+    t.integer "depth", default: 0, null: false
+    t.text "goal"
     t.index ["account_id"], name: "index_assistant_chats_on_account_id"
     t.index ["agent"], name: "index_assistant_chats_on_agent"
     t.index ["ai_session"], name: "index_assistant_chats_on_ai_session", using: :gin
     t.index ["assistant_ai_model_id"], name: "index_assistant_chats_on_assistant_ai_model_id"
     t.index ["parent_id"], name: "index_assistant_chats_on_parent_id"
+    t.index ["spawning_tool_call_id"], name: "index_assistant_chats_on_spawning_tool_call_id"
     t.index ["status"], name: "index_assistant_chats_on_status"
   end
 
@@ -185,6 +189,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_06_18_122546) do
     t.bigint "assistant_ai_model_id"
     t.bigint "assistant_tool_call_id"
     t.bigint "account_id"
+    t.boolean "tool_success"
     t.index ["account_id"], name: "index_assistant_messages_on_account_id"
     t.index ["assistant_ai_model_id"], name: "index_assistant_messages_on_assistant_ai_model_id"
     t.index ["assistant_chat_id"], name: "index_assistant_messages_on_assistant_chat_id"
@@ -1018,6 +1023,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_06_18_122546) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "assistant_chats", "assistant_ai_models"
   add_foreign_key "assistant_chats", "assistant_chats", column: "parent_id"
+  add_foreign_key "assistant_chats", "assistant_tool_calls", column: "spawning_tool_call_id"
   add_foreign_key "assistant_messages", "assistant_ai_models"
   add_foreign_key "assistant_messages", "assistant_chats"
   add_foreign_key "assistant_messages", "assistant_tool_calls"

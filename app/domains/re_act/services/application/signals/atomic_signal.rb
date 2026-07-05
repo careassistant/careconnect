@@ -9,7 +9,7 @@ module ReAct
       class AtomicSignal < Domain::Ports::InterruptSignal
         include Dry::Monads[:result]
 
-        SUPERSEDED_MESSAGE = "superseded"
+        SUPERSEDED_MESSAGE = EnvelopeBuilder::SUPERSEDED_MESSAGE
 
         attr_reader :run_at, :fence
 

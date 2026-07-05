@@ -1,0 +1,159 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
+  include Dry::Monads[:result]
+
+  let(:account) { create(:account) }
+  let(:chat) { ReAct::Chat.create!(account:, goal: "g", status: :running, agent: "DemoAgent") }
+  let(:policy) { ReAct::Domain::Policy.new(step_timeout: 1) }
+  let(:gate) { ReAct::Infrastructure::Gates::SuspendingGate.new }
+  let(:signal) { ReAct::Application::Signals::AtomicSignal.new(run_at: 1.0) }
+  let(:outcomes) { [] }
+
+  let(:port_class) do
+    Class.new(ReAct::Domain::Ports::Tool) do
+      include Dry::Monads[:result]
+      attr_reader :calls
+
+      def initialize = @calls = [] # rubocop:disable Lint/MissingSuper
+      def name = "lookup"
+      def description = "Looks things up"
+      def schema = {city: {type: :string, description: "City", required: true}}.freeze
+
+      def call(context:, **args)
+        @calls << [context, args]
+        Success("code for #{args[:city]} is ZX-99")
+      end
+    end
+  end
+  let(:port) { port_class.new }
+
+  def adapter(the_port = port, the_signal: signal)
+    described_class.new(
+      the_port,
+      chat:,
+      policy:,
+      gate:,
+      signal: the_signal,
+      breaker: ReAct::Domain::FailureBreaker.new,
+      projection: ReAct::Infrastructure::Persistence::TrajectoryProjection,
+      on_outcome: ->(outcome) { outcomes << outcome }
+    )
+  end
+
+  it "satisfies the RubyLLM tool surface from the port" do
+    expect(adapter.name).to eq("lookup")
+    expect(adapter.description).to eq("Looks things up")
+    expect(adapter.params_schema).to eq(
+      "type" => "object",
+      "properties" => {"city" => {"type" => "string", "description" => "City"}},
+      "required" => ["city"],
+      "additionalProperties" => false,
+      "strict" => true
+    )
+  end
+
+  it "runs the port and halts with the success payload, recording outcome true" do
+    result = adapter.execute(city: "Paris")
+    expect(result).to be_a(RubyLLM::Tool::Halt)
+    expect(result.content).to eq("code for Paris is ZX-99")
+    expect(outcomes).to eq([true])
+  end
+
+  it "builds the ToolContext from the chat (§4.7)" do
+    adapter.execute(city: "Paris")
+    context = port.calls.first.first
+    expect(context.chat).to eq(chat)
+    expect(context.user).to eq(account)
+    expect(context.agent_name).to eq("DemoAgent")
+    expect(context.depth).to eq(0)
+  end
+
+  it "JSON-encodes a non-String success payload before halting" do
+    hashy  = Class.new(port_class) do
+      # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
+      def call(context:, **_args) = Success({city: "Paris", code: "ZX-99"})
+      # rubocop:enable Lint/UnusedMethodArgument
+    end.new
+    result = adapter(hashy).execute(city: "Paris")
+    expect(result.content).to eq({city: "Paris", code: "ZX-99"}.to_json)
+    expect(outcomes).to eq([true])
+  end
+
+  it "halts a Failure from the port as an error observation (outcome false)" do
+    failing = Class.new(port_class) do
+      # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
+      def call(context:, **_args) = Failure[:tool_error, "no rows matched"]
+      # rubocop:enable Lint/UnusedMethodArgument
+    end.new
+    result  = adapter(failing).execute(city: "Nowhere")
+    expect(result.content).to eq("no rows matched")
+    expect(outcomes).to eq([false])
+  end
+
+  it "refuses an unauthorized call before the gate (outcome false, port never runs)" do
+    denied = Class.new(port_class) do
+      def allowed?(_context) = false
+    end.new
+    result = adapter(denied).execute(city: "Paris")
+    expect(result.content).to include("not authorized for tool 'lookup'")
+    expect(denied.calls).to be_empty
+    expect(outcomes).to eq([false])
+  end
+
+  it "suspends a confirmable tool: chat flips, port never runs, outcome is the nil marker" do
+    confirmable = Class.new(port_class) do
+      def confirmable? = true
+    end.new
+    result      = adapter(confirmable).execute(city: "Paris")
+    expect(chat.reload.status).to eq("awaiting_confirmation")
+    expect(result.content).to include("awaiting confirmation")
+    expect(confirmable.calls).to be_empty
+    expect(outcomes).to eq([nil])
+  end
+
+  it "halts with the breaker message once the tool's failures reach the threshold" do
+    # Interleave action/observation pairs — two simultaneously-pending
+    # Actions would trip the §4.3 invariants inside the projection.
+    2.times do |i|
+      message   = chat.messages.create!(role: "assistant", content: "try #{i}")
+      tool_call = message.tool_calls.create!(tool_call_id: "f#{i}", name: "lookup", arguments: {})
+      chat.messages.create!(role: "tool", content: "err", parent_tool_call: tool_call, tool_success: false)
+    end
+    result = adapter.execute(city: "Paris")
+    expect(result.content).to include("disabled after repeated failures")
+    expect(port.calls).to be_empty
+    expect(outcomes).to eq([false])
+  end
+
+  it "halts invalid args as an error observation without running the port" do
+    result = adapter.execute(limit: 3)
+    expect(result.content).to include("invalid arguments")
+    expect(port.calls).to be_empty
+    expect(outcomes).to eq([false])
+  end
+
+  it "halts a timeout as an error observation" do
+    slow   = Class.new(port_class) do
+      def call(context:, **_args) # rubocop:disable Lint/UnusedMethodArgument
+        sleep 2
+        Success("late")
+      end
+    end.new
+    result = adapter(slow).execute(city: "Paris")
+    expect(result.content).to include("timed out")
+    expect(outcomes).to eq([false])
+  end
+
+  it "stands down without executing when the fence is superseded (nil marker)" do
+    fence  = ReAct::Application::Signals::AtomicSignal::Fence.new
+    mine   = ReAct::Application::Signals::AtomicSignal.new(run_at: 1.0, fence:)
+    ReAct::Application::Signals::AtomicSignal.new(run_at: 2.0, fence:).acquire
+    result = adapter(the_signal: mine).execute(city: "Paris")
+    expect(result.content).to include("superseded")
+    expect(port.calls).to be_empty
+    expect(outcomes).to eq([nil])
+  end
+end
