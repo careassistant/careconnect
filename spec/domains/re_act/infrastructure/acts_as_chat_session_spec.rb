@@ -63,10 +63,23 @@ RSpec.describe ReAct::Infrastructure::LLM::ActsAsChatSession do
       expect(chat.messages.where(role: "system").count).to eq(1)
     end
 
-    it "registers an on_tool_call capture and hands the reader to each adapter" do
-      allow(chat).to receive(:on_tool_call).and_call_original
-      session
+    it "registers an on_tool_call capture and hands a live reader to each adapter" do
+      hooks   = []
+      readers = []
+      allow(chat).to receive(:on_tool_call) { |&block| hooks << block }
+      allow(ReAct::Infrastructure::Tools::RubyLLMToolAdapter)
+        .to receive(:new).and_wrap_original do |original, *args, **kwargs|
+          readers << kwargs.fetch(:current_tool_call_id)
+          original.call(*args, **kwargs)
+        end
+
+      described_class.new(chat:, config: config.new(tools: [ReActDemo::LookupTool.new]), gate:, signal:)
+
       expect(chat).to have_received(:on_tool_call)
+      expect(readers).to all(be_a(Proc))
+      expect(readers.first.call).to be_nil
+      hooks.first.call(double(id: "llm-id-9")) # the gem's ToolCall surface: only .id matters here
+      expect(readers.first.call).to eq("llm-id-9")
     end
   end
 

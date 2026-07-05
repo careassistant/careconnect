@@ -70,6 +70,7 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(context.user).to eq(account)
     expect(context.agent_name).to eq("DemoAgent")
     expect(context.depth).to eq(0)
+    expect(context.tool_call).to be_nil # no current_tool_call_id supplied — default reader yields nil
   end
 
   it "builds the ToolContext with the resolved ToolCall row and the signal's run_at" do
