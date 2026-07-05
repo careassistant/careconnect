@@ -58,4 +58,6 @@ module ReActDemo
       )
     end
   end
+
+  ReAct::Agents::Registry.register(:demo, DemoAgent)
 end
