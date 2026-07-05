@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor Human as Human (chat.user)
+    participant Job as AgentRunJob
+    participant Redis as Redis fence
+    participant Root as orchestrator (root chat)
+    participant Ops as ops_agent (child chat)
+    participant DB as db_worker (grandchild chat)
+
+    Job->>Redis: CAS run_at
+    Note over Root: closed? check first — a closed<br/>tree refuses with no writes
+    Job->>Root: advance
+    Root->>Ops: delegate goal (AgentTool spawns child, user copied down)
+    Ops->>DB: delegate goal
+    DB->>DB: allowed?(context) passes, then gate fires on archive_records
+    Note over DB: status = awaiting_confirmation<br/>ToolCall persisted, args frozen,<br/>nothing executed
+    DB-->>Ops: Suspended (cascade, not an observation)
+    Note over Ops: status = blocked
+    Ops-->>Root: Suspended (cascade)
+    Note over Root: status = blocked
+    Root-->>Job: envelope awaiting_confirmation<br/>chat_id=root, pending_chat_id, chain, options
+    Job-->>Human: approval card (approve / deny)
+    Note over Job,Root: job dies — tree parked entirely in Postgres<br/>(user may close! here → resume refused later)
+
+    Human->>Job: enqueue resume: decision=approve, fresh run_at
+    Job->>Redis: CAS new run_at (zombie jobs fenced out)
+    Job->>Root: route_decision (root not closed)
+    Root->>Ops: find existing child by spawning_tool_call
+    Note over Ops: blocked -> running
+    Ops->>DB: find existing child by spawning_tool_call
+    Note over DB: awaiting_confirmation -> running
+    DB->>DB: allowed?(context) RE-CHECKED, then<br/>execute frozen ToolCall directly<br/>(deny would inject denial observation instead)
+    DB-->>Ops: envelope completed -> parent tool result (observation)
+    Ops-->>Root: envelope completed -> parent tool result (observation)
+    Root-->>Job: envelope completed
