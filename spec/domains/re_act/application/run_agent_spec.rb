@@ -1,0 +1,146 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe ReAct::Application::RunAgent do
+  include Dry::Monads[:result]
+
+  def steps_mod = ReAct::Domain::Steps
+  def outcome_mod = ReAct::Domain::RunOutcome
+
+  let(:world) { ReActFakes::ScriptedWorld.new }
+  let(:chat) { ReActFakes::FakeChat.new }
+  let(:fence) { ReAct::Application::Signals::AtomicSignal::Fence.new }
+  let(:signal) { ReAct::Application::Signals::AtomicSignal.new(run_at: 1.0, fence:) }
+  let(:policy) { ReAct::Domain::Policy.new(max_steps: 5, max_consecutive_failures: 2, max_depth: 2) }
+  let(:config) do
+    ReAct::Domain::AgentConfig.new(
+      name: "tester",
+      description: "d",
+      model: "fake",
+      role_prompt: "You are a test agent.",
+      elicitation_prompt: ReAct::Elicitation::ZERO_BUDGET,
+      policy: policy
+    )
+  end
+
+  let(:registry) do
+    cfg = config
+    Class.new { define_method(:agent_config_for) { |_chat| cfg } }.new
+  end
+  let(:gate) { ReAct::Domain::Ports::ConfirmationGate.new }
+
+  def thought = steps_mod::Thought.new(text: "hm")
+  def act_step = steps_mod::Action.new(tool_name: "lookup")
+  def obs(success: true) = steps_mod::Observation.new(content: success ? "ok" : "err", success:)
+  def final(text = "done") = steps_mod::FinalAnswer.new(text:)
+
+  def run_agent(session)
+    described_class.new(
+      registry:,
+      breaker: ReAct::Domain::FailureBreaker.new,
+      gate:,
+      session_factory: ->(_chat, config:, gate:, signal:) { session },
+      signal_factory: ->(root_chat_id:, run_at:) { signal },
+      projection: world.projection
+    )
+  end
+
+  def run(session_turns, decision: nil, run_at: 1.0)
+    session = ReActFakes::FakeChatSession.new(turns: session_turns)
+    run_agent(session).call(chat:, run_at:, decision:)
+  end
+
+  describe "completion" do
+    it "runs turns until the trajectory finishes, flips completed, returns the root id" do
+      result = run(
+        [
+          lambda {
+            world.steps.push(thought, act_step, obs)
+            Success()
+          },
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ]
+      )
+      expect(result).to eq(Success(outcome_mod::Completed.new(chat_id: chat.id)))
+      expect(chat.status).to eq("completed")
+      expect(chat.writes).to eq(%i[running completed])
+    end
+
+    it "completes immediately when the first turn is a final answer" do
+      result = run(
+        [
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ]
+      )
+      expect(result).to be_success
+      expect(chat.status).to eq("completed")
+    end
+  end
+
+  describe "aborts" do
+    it "fails with :llm_error when the session fails, and flips the chat failed" do
+      result = run([-> { Failure[:llm_error, "boom"] }])
+      expect(result).to eq(Failure[:llm_error, "boom"])
+      expect(chat.status).to eq("failed")
+    end
+
+    it "fails with :max_steps when the action budget is spent" do
+      turns  = Array.new(5) do
+        lambda {
+          world.steps.push(act_step, obs)
+          Success()
+        }
+      end
+      result = run(turns)
+      expect(result).to be_failure
+      expect(result.failure.first).to eq(:max_steps)
+      expect(chat.status).to eq("failed")
+    end
+
+    it "fails with :circuit_open on a trailing failure streak" do
+      result = run(
+        [
+          lambda {
+            world.steps.push(act_step, obs(success: false), act_step, obs(success: false))
+            Success()
+          }
+        ]
+      )
+      expect(result.failure.first).to eq(:circuit_open)
+      expect(chat.status).to eq("failed")
+    end
+
+    it "fails with :max_depth before running when the chat is too deep" do
+      deep_chat = ReActFakes::FakeChat.new(depth: 3)
+      session   = ReActFakes::FakeChatSession.new(turns: [])
+      result    = run_agent(session).call(chat: deep_chat, run_at: 1.0)
+      expect(result.failure.first).to eq(:max_depth)
+      expect(deep_chat.status).to eq("failed")
+      expect(deep_chat.writes).to eq([:failed])
+    end
+  end
+
+  describe "closed chats (spec v2.2)" do
+    it "refuses to run with no state writes" do
+      closed  = ReActFakes::FakeChat.new(status: "closed")
+      session = ReActFakes::FakeChatSession.new(turns: [])
+      result  = run_agent(session).call(chat: closed, run_at: 1.0)
+      expect(result.failure.first).to eq(:closed)
+      expect(closed.writes).to be_empty
+      expect(closed.status).to eq("closed")
+    end
+  end
+
+  describe "decision routing (Phase 4 stub)" do
+    it "raises NotImplementedError when a decision is passed" do
+      expect { run([], decision: "approve") }.to raise_error(NotImplementedError, /Phase 4/)
+    end
+  end
+end
