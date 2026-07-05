@@ -7,7 +7,7 @@ RSpec.describe ReAct::Container do
     expect(described_class.resolve(:breaker)).to be_a(ReAct::Domain::FailureBreaker)
   end
 
-  %i[registry session_factory signal_factory].each do |key|
+  %i[registry session_factory].each do |key|
     it "holds a Phase 3 placeholder for #{key}" do
       expect { described_class.resolve(key) }
         .to raise_error(NotImplementedError, /Phase 3/)
@@ -20,6 +20,11 @@ RSpec.describe ReAct::Container do
 
   it "resolves the projection to the AR-backed TrajectoryProjection" do
     expect(described_class.resolve(:projection)).to eq(ReAct::Infrastructure::Persistence::TrajectoryProjection)
+  end
+
+  it "resolves signal_factory to a RedisFenceSignal builder" do
+    signal = described_class.resolve(:signal_factory).call(root_chat_id: 1, run_at: 1.0)
+    expect(signal).to be_a(ReAct::Infrastructure::Signals::RedisFenceSignal)
   end
 
   it "injects through ReAct::Import with constructor override as the test seam" do
