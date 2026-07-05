@@ -10,7 +10,7 @@ module ReAct
     register(:breaker) { Domain::FailureBreaker.new }
 
     register(:registry) { raise NotImplementedError, "agent registry arrives in Phase 3" }
-    register(:gate) { raise NotImplementedError, "confirmation gates arrive in Phase 3" }
+    register(:gate) { Infrastructure::Gates::SuspendingGate.new }
     register(:session_factory) { raise NotImplementedError, "ActsAsChatSession arrives in Phase 3" }
     register(:signal_factory) { raise NotImplementedError, "RedisFenceSignal arrives in Phase 3" }
     register(:projection) { Infrastructure::Persistence::TrajectoryProjection }
