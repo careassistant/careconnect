@@ -40,8 +40,10 @@ RSpec.describe ReAct::Application::RunAgent do
       registry:,
       breaker: ReAct::Domain::FailureBreaker.new,
       gate:,
-      session_factory: ->(_chat, config:, gate:, signal:) { session },
-      signal_factory: ->(root_chat_id:, run_at:) { signal },
+      # Keyword names below are the factory calling contracts RunAgent invokes
+      # with — renaming them (even to _-prefixed) breaks the call sites.
+      session_factory: ->(_chat, config:, gate:, signal:) { session }, # rubocop:disable Lint/UnusedBlockArgument
+      signal_factory: ->(root_chat_id:, run_at:) { signal }, # rubocop:disable Lint/UnusedBlockArgument
       projection: world.projection
     )
   end

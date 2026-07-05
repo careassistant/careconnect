@@ -39,7 +39,9 @@ module ReAct
         advance(chat, config, signal)
       end
 
-      def advance(chat, config, signal)
+      # One line over Metrics/MethodLength: the loop body IS the spec §6.1
+      # checkpoint sequence — splitting it would scatter the ordered gates.
+      def advance(chat, config, signal) # rubocop:disable Metrics/MethodLength
         chat.running!
         session = session_factory.call(chat, config:, gate:, signal:)
         yield session.first_or_continue
