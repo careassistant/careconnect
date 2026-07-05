@@ -6,11 +6,16 @@ module ReAct
     # Constructed by TrajectoryProjection (Phase 3) or test fakes — never
     # mutated; all loop decisions (budget, breaker, finish) derive from it.
     class Trajectory < Dry::Struct
-      Step = Steps::Thought | Steps::Action | Steps::Observation | Steps::FinalAnswer
+      # Instance-based union: a plain struct union (Thought | ... | FinalAnswer)
+      # coerces via to_h, silently turning a FinalAnswer into a Thought.
+      Step = Types.Instance(Steps::Thought) |
+        Types.Instance(Steps::Action) |
+        Types.Instance(Steps::Observation) |
+        Types.Instance(Steps::FinalAnswer)
 
       attribute :goal, Types::NonBlank
       attribute :depth, Types::Depth
-      attribute :steps, Types::Array.default([].freeze)
+      attribute :steps, Types::Array.of(Step).default([].freeze)
 
       def finished? = steps.last.is_a?(Steps::FinalAnswer)
 

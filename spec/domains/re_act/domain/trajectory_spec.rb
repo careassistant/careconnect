@@ -7,7 +7,7 @@ RSpec.describe ReAct::Domain::Trajectory do
 
   def thought(text = "hm") = steps_mod::Thought.new(text:)
   def action(tool = "lookup") = steps_mod::Action.new(tool_name: tool)
-  def obs(success: true, c: "ok") = steps_mod::Observation.new(content: c, success:)
+  def obs(success: true, content: "ok") = steps_mod::Observation.new(content:, success:)
   def final(text = "done") = steps_mod::FinalAnswer.new(text:)
 
   def trajectory(*steps)
@@ -87,6 +87,19 @@ RSpec.describe ReAct::Domain::Trajectory do
 
     it "allows exactly one pending action (awaiting its observation)" do
       expect(trajectory(thought, action).violations).to be_empty
+    end
+  end
+
+  describe "step type preservation" do
+    it "preserves FinalAnswer instance identity (guards against union coercion to Thought)" do
+      t = trajectory(thought, action, obs, final("complete"))
+      expect(t.steps.last).to be_instance_of(steps_mod::FinalAnswer)
+    end
+
+    it "rejects invalid step types with Dry::Struct::Error" do
+      expect do
+        trajectory("not a step")
+      end.to raise_error(Dry::Struct::Error)
     end
   end
 end
