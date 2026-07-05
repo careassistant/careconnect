@@ -91,4 +91,33 @@ RSpec.describe ReAct::Chat do
       expect(chat.tree_cost).to eq(18)
     end
   end
+
+  describe "#pending_marker / #pending_tool_call" do
+    it "returns the latest unstamped tool message and its tool call" do
+      chat      = build_chat
+      message   = chat.messages.create!(role: "assistant", content: "calling archive")
+      tool_call = message.tool_calls.create!(
+        tool_call_id: "tc-1",
+        name: "archive_city",
+        arguments: {"city" => "Berlin"}
+      )
+      marker    = chat.messages.create!(
+        role: "tool",
+        content: "awaiting confirmation",
+        assistant_tool_call_id: tool_call.id,
+        tool_success: nil
+      )
+      chat.messages.create!(role: "tool", content: "done", tool_success: true)
+
+      expect(chat.pending_marker).to eq(marker)
+      expect(chat.pending_tool_call).to eq(tool_call)
+    end
+
+    it "returns nil when every tool message is stamped" do
+      chat = build_chat
+      chat.messages.create!(role: "tool", content: "done", tool_success: true)
+      expect(chat.pending_marker).to be_nil
+      expect(chat.pending_tool_call).to be_nil
+    end
+  end
 end

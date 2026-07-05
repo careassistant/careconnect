@@ -11,6 +11,7 @@ module ReAct
 
     RESUMABLE         = %w[awaiting_confirmation awaiting_input paused blocked].freeze
     TERMINAL_ON_CLOSE = %w[completed failed].freeze
+    IN_FLIGHT         = %w[pending running blocked awaiting_confirmation awaiting_input paused].freeze
 
     acts_as_chat messages: :messages,
       message_class: "ReAct::Message",
@@ -34,6 +35,12 @@ module ReAct
     validate :non_root_requires_spawning_tool_call
 
     def resumable? = RESUMABLE.include?(status)
+
+    # The unstamped :tool marker row — the pending action awaiting a human:
+    # a gate suspension, an ask_user question, or an in-flight delegation.
+    def pending_marker = messages.where(role: "tool", tool_success: nil).order(:id).last
+
+    def pending_tool_call = pending_marker&.parent_tool_call
 
     # Host/user action — terminal archival for the whole parked tree (§5.2).
     def close!
