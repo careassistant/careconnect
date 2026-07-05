@@ -7,11 +7,15 @@ RSpec.describe ReAct::Container do
     expect(described_class.resolve(:breaker)).to be_a(ReAct::Domain::FailureBreaker)
   end
 
-  %i[registry gate session_factory signal_factory projection].each do |key|
+  %i[registry gate session_factory signal_factory].each do |key|
     it "holds a Phase 3 placeholder for #{key}" do
       expect { described_class.resolve(key) }
         .to raise_error(NotImplementedError, /Phase 3/)
     end
+  end
+
+  it "resolves the projection to the AR-backed TrajectoryProjection" do
+    expect(described_class.resolve(:projection)).to eq(ReAct::Infrastructure::Persistence::TrajectoryProjection)
   end
 
   it "injects through ReAct::Import with constructor override as the test seam" do

@@ -13,6 +13,6 @@ module ReAct
     register(:gate) { raise NotImplementedError, "confirmation gates arrive in Phase 3" }
     register(:session_factory) { raise NotImplementedError, "ActsAsChatSession arrives in Phase 3" }
     register(:signal_factory) { raise NotImplementedError, "RedisFenceSignal arrives in Phase 3" }
-    register(:projection) { raise NotImplementedError, "TrajectoryProjection arrives in Phase 3" }
+    register(:projection) { Infrastructure::Persistence::TrajectoryProjection }
   end
 end
