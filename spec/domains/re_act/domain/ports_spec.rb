@@ -34,7 +34,9 @@ RSpec.describe "ReAct::Domain::Ports" do
         def description = "Echoes its input back."
         def schema = {text: {type: "string", required: true}}
 
-        def call(_context:, text:)
+        # context: must keep its real name — it is the tool-port keyword
+        # contract exercised by the call site below.
+        def call(context:, text:) # rubocop:disable Lint/UnusedMethodArgument
           Success("echo: #{text}")
         end
       end
