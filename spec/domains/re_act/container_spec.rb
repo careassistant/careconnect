@@ -28,6 +28,10 @@ RSpec.describe ReAct::Container do
     expect(described_class.resolve(:session_factory)).to respond_to(:call)
   end
 
+  it "resolves decision_applier" do
+    expect(ReAct::Container[:decision_applier]).to be_a(ReAct::Application::ApplyDecision)
+  end
+
   it "injects through ReAct::Import with constructor override as the test seam" do
     consumer_class = Class.new do
       include ReAct::Import["breaker"]

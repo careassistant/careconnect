@@ -12,6 +12,8 @@ module ReAct
     queue_as :re_act
     retry_on RubyLLM::BadRequestError, wait: :polynomially_longer, attempts: 3
 
+    TERMINAL_STATUSES = %i[completed failed halted closed].freeze
+
     def perform(account_id, chat_id:, run_at:, decision: nil)
       account              = Account.find(account_id)
       organization         = account.current_tenant
@@ -22,6 +24,7 @@ module ReAct
         chat     = Chat.find(chat_id)
         set_sentry_context(chat)
         envelope = ReAct.run(chat:, run_at:, decision:)
+        clear_fence(chat, envelope)
         Rails.logger.info("[ReAct::AgentRunJob] chat=#{chat.id} status=#{envelope[:status]}")
       end
     end
@@ -38,5 +41,14 @@ module ReAct
       Sentry.set_user(id: chat.account_id) if chat.account_id
     end
     # rubocop:enable Naming/AccessorMethodName
+
+    # The superseded loser writes nothing it no longer owns — including the
+    # fence key the successor is running under (spec §8.2 rule 3).
+    def clear_fence(chat, envelope)
+      return unless TERMINAL_STATUSES.include?(envelope[:status])
+      return if envelope[:reason] == :superseded
+
+      Infrastructure::Signals::RedisFenceSignal.clear!(chat.root.id)
+    end
   end
 end

@@ -14,5 +14,6 @@ module ReAct
     register(:session_factory) { Infrastructure::LLM::ActsAsChatSession.factory }
     register(:signal_factory) { Infrastructure::Signals::RedisFenceSignal.method(:new) }
     register(:projection) { Infrastructure::Persistence::TrajectoryProjection }
+    register(:decision_applier) { Application::ApplyDecision.new }
   end
 end

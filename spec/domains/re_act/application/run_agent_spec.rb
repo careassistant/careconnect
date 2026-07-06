@@ -13,6 +13,7 @@ RSpec.describe ReAct::Application::RunAgent do
   let(:fence) { ReAct::Application::Signals::AtomicSignal::Fence.new }
   let(:signal) { ReAct::Application::Signals::AtomicSignal.new(run_at: 1.0, fence:) }
   let(:policy) { ReAct::Domain::Policy.new(max_steps: 5, max_consecutive_failures: 2, max_depth: 2) }
+  let(:tools) { @tools ||= [] }
   let(:config) do
     ReAct::Domain::AgentConfig.new(
       name: "tester",
@@ -20,7 +21,8 @@ RSpec.describe ReAct::Application::RunAgent do
       model: "fake",
       role_prompt: "You are a test agent.",
       elicitation_prompt: ReAct::Elicitation::ZERO_BUDGET,
-      policy: policy
+      policy: policy,
+      tools: tools
     )
   end
 
@@ -29,6 +31,25 @@ RSpec.describe ReAct::Application::RunAgent do
     Class.new { define_method(:agent_config_for) { |_chat| cfg } }.new
   end
   let(:gate) { ReAct::Domain::Ports::ConfirmationGate.new }
+  let(:applier_calls) { [] }
+  let(:decision_applier) do
+    calls = applier_calls
+    Class.new do
+      include Dry::Monads[:result]
+      define_method(:call) do |**kwargs|
+        calls << [:call, kwargs]
+        Success()
+      end
+      define_method(:stamp_pending) do |_chat, **kwargs|
+        calls << [:stamp, kwargs]
+        Success()
+      end
+    end.new
+  end
+
+  def stub_config_tools(tools)
+    @tools = tools
+  end
 
   def thought = steps_mod::Thought.new(text: "hm")
   def act_step = steps_mod::Action.new(tool_name: "lookup")
@@ -44,7 +65,8 @@ RSpec.describe ReAct::Application::RunAgent do
       # with — renaming them (even to _-prefixed) breaks the call sites.
       session_factory: ->(_chat, config:, gate:, signal:) { session }, # rubocop:disable Lint/UnusedBlockArgument
       signal_factory: ->(root_chat_id:, run_at:) { signal }, # rubocop:disable Lint/UnusedBlockArgument
-      projection: world.projection
+      projection: world.projection,
+      decision_applier: decision_applier
     )
   end
 
@@ -140,9 +162,99 @@ RSpec.describe ReAct::Application::RunAgent do
     end
   end
 
-  describe "decision routing (Phase 4 stub)" do
-    it "raises NotImplementedError when a decision is passed" do
-      expect { run([], decision: "approve") }.to raise_error(NotImplementedError, /Phase 4/)
+  describe "route_decision (spec §7.3)" do
+    def delegation_port(result)
+      Class.new(ReAct::Domain::Ports::Tool) do
+        include Dry::Monads[:result]
+        define_method(:name) { "demo" }
+        def description = "d"
+        def schema = {}
+        def delegation? = true
+        define_method(:call) { |context:, goal:, decision: nil| result } # rubocop:disable Lint/UnusedBlockArgument
+      end.new
+    end
+
+    def pending_call(name: "demo", goal: "frozen goal")
+      Struct.new(:name, :arguments).new(name, {"goal" => goal})
+    end
+
+    it "applies the decision locally on an awaiting chat, then the loop continues" do
+      chat.status = "awaiting_confirmation"
+      result      = run(
+        [
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ],
+        decision: "approve"
+      )
+
+      expect(applier_calls.first.first).to eq(:call)
+      expect(result).to be_success
+      expect(chat.status).to eq("completed")
+    end
+
+    it "replays the frozen delegation on a blocked chat and stamps the child's answer" do
+      chat.status            = "blocked"
+      chat.pending_tool_call = pending_call
+      port                   = delegation_port(Success("child answer"))
+      stub_config_tools([port])
+
+      result = run(
+        [
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ],
+        decision: "approve"
+      )
+
+      expect(applier_calls).to include([:stamp, {content: "child answer", success: true}])
+      expect(result).to be_success
+    end
+
+    it "returns the Suspended outcome without advancing when the tree parks again" do
+      suspended              = ReAct::Domain::RunOutcome::Suspended.new(
+        chat_id: chat.id, reason: :awaiting_input, pending_chat_id: 99
+      )
+      chat.status            = "blocked"
+      chat.pending_tool_call = pending_call
+      stub_config_tools([delegation_port(Success(suspended))])
+
+      result = run([], decision: "Berlin")
+
+      expect(result).to eq(Success(suspended))
+      expect(chat.writes).to be_empty
+    end
+
+    it "stamps a failure observation when the replayed child hard-fails" do
+      chat.status            = "blocked"
+      chat.pending_tool_call = pending_call
+      stub_config_tools([delegation_port(Failure[:tool_error, "sub-agent failed (max_depth): x"])])
+
+      run(
+        [
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ],
+        decision: "approve"
+      )
+
+      expect(applier_calls).to include(
+        [:stamp, {content: "sub-agent failed (max_depth): x", success: false}]
+      )
+    end
+
+    it "refuses a decision on a chat in any other status, with no writes" do
+      chat.status = "running"
+      result      = run([], decision: "approve")
+
+      expect(result.failure.first).to eq(:invalid_decision)
+      expect(chat.writes).to be_empty
     end
   end
 

@@ -39,4 +39,10 @@ RSpec.describe ReAct::Application::Contracts::ActionContract do
   it "passes anything for an empty schema (tools without params)" do
     expect(described_class.for({}).call({})).to eq(Success({}))
   end
+
+  it "validates array params" do
+    contract = described_class.for({options: {type: :array}})
+    expect(contract.call(options: %w[a b])).to be_success
+    expect(contract.call(options: "not-an-array")).to be_failure
+  end
 end

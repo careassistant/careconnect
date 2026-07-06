@@ -30,7 +30,7 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
   end
   let(:port) { port_class.new }
 
-  def adapter(the_port = port, the_signal: signal)
+  def adapter(the_port = port, the_signal: signal, **kwargs)
     described_class.new(
       the_port,
       chat:,
@@ -39,7 +39,8 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
       signal: the_signal,
       breaker: ReAct::Domain::FailureBreaker.new,
       projection: ReAct::Infrastructure::Persistence::TrajectoryProjection,
-      on_outcome: ->(outcome) { outcomes << outcome }
+      on_outcome: ->(outcome) { outcomes << outcome },
+      **kwargs
     )
   end
 
@@ -52,6 +53,16 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
       "required" => ["city"],
       "additionalProperties" => false,
       "strict" => true
+    )
+  end
+
+  it "emits items for array params" do
+    array_port = Class.new(port_class) do
+      def schema = {options: {type: :array, description: "labels"}}.freeze
+    end.new
+    schema     = adapter(array_port).params_schema
+    expect(schema["properties"]["options"]).to eq(
+      "type" => "array", "description" => "labels", "items" => {"type" => "string"}
     )
   end
 
@@ -69,6 +80,18 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(context.user).to eq(account)
     expect(context.agent_name).to eq("DemoAgent")
     expect(context.depth).to eq(0)
+    expect(context.tool_call).to be_nil # no current_tool_call_id supplied — default reader yields nil
+  end
+
+  it "builds the ToolContext with the resolved ToolCall row and the signal's run_at" do
+    tool_call_row = instance_double(ReAct::ToolCall)
+    allow(ReAct::ToolCall).to receive(:find_by).with(tool_call_id: "llm-id-1").and_return(tool_call_row)
+
+    adapter(current_tool_call_id: -> { "llm-id-1" }).execute(city: "Paris")
+
+    context = port.calls.first.first
+    expect(context.tool_call).to eq(tool_call_row)
+    expect(context.run_at).to eq(signal.run_at)
   end
 
   it "JSON-encodes a non-String success payload before halting" do
@@ -155,5 +178,46 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(result.content).to include("superseded")
     expect(port.calls).to be_empty
     expect(outcomes).to eq([nil])
+  end
+
+  describe "propagation (design §3.3)" do
+    it "flips the chat blocked and markers-halts when a descendant suspended" do
+      outcome    = ReAct::Domain::RunOutcome::Suspended.new(
+        chat_id: chat.id, reason: :awaiting_confirmation, pending_chat_id: chat.id + 1
+      )
+      suspending = Class.new(port_class) do
+        define_method(:call) { |context:, **_args| Success(outcome) } # rubocop:disable Lint/UnusedBlockArgument
+      end.new
+
+      result = adapter(suspending).execute(city: "Paris")
+
+      expect(chat.reload.status).to eq("blocked")
+      expect(result.content).to include("suspended")
+      expect(outcomes).to eq([nil])
+    end
+
+    it "flips the chat awaiting_input when the tool suspended the chat itself" do
+      outcome    = ReAct::Domain::RunOutcome::Suspended.new(
+        chat_id: chat.id, reason: :awaiting_input, pending_chat_id: chat.id
+      )
+      suspending = Class.new(port_class) do
+        define_method(:call) { |context:, **_args| Success(outcome) } # rubocop:disable Lint/UnusedBlockArgument
+      end.new
+
+      result = adapter(suspending).execute(city: "Paris")
+
+      expect(chat.reload.status).to eq("awaiting_input")
+      expect(result.content).to include("awaiting user input")
+      expect(outcomes).to eq([nil])
+    end
+
+    it "does not wrap delegation ports in the step timeout" do
+      delegating = Class.new(port_class) do
+        def delegation? = true
+      end.new
+      expect(Timeout).not_to receive(:timeout)
+
+      adapter(delegating).execute(city: "Paris")
+    end
   end
 end

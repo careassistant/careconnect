@@ -15,16 +15,18 @@ module ReAct
         include Dry::Monads[:result]
 
         # rubocop:disable Metrics/ParameterLists -- the §6.2 checkpoint sequence needs every collaborator
-        def initialize(port, chat:, policy:, gate:, signal:, breaker:, projection:, on_outcome:)
+        def initialize(port, chat:, policy:, gate:, signal:, breaker:, projection:, on_outcome:,
+                       current_tool_call_id: -> {})
           super()
-          @port       = port
-          @chat       = chat
-          @policy     = policy
-          @gate       = gate
-          @signal     = signal
-          @breaker    = breaker
-          @projection = projection
-          @on_outcome = on_outcome
+          @port                 = port
+          @chat                 = chat
+          @policy               = policy
+          @gate                 = gate
+          @signal               = signal
+          @breaker              = breaker
+          @projection           = projection
+          @on_outcome           = on_outcome
+          @current_tool_call_id = current_tool_call_id
         end
         # rubocop:enable Metrics/ParameterLists
 
@@ -51,8 +53,18 @@ module ReAct
 
         def tool_context
           Domain::Ports::ToolContext.new(
-            chat: @chat, user: @chat.account, agent_name: @chat.agent.to_s, depth: @chat.depth
+            chat: @chat,
+            user: @chat.account,
+            agent_name: @chat.agent.to_s,
+            depth: @chat.depth,
+            tool_call: resolve_tool_call,
+            run_at: @signal.run_at
           )
+        end
+
+        def resolve_tool_call
+          llm_id = @current_tool_call_id.call
+          llm_id && ReAct::ToolCall.find_by(tool_call_id: llm_id)
         end
 
         def suspend?(args)
@@ -80,8 +92,9 @@ module ReAct
         end
 
         def run_port(args)
-          result = Timeout.timeout(@policy.step_timeout) { @port.call(context: tool_context, **args) }
+          result = execute_port(args)
           case result
+          in Success(Domain::RunOutcome::Suspended => outcome) then propagate_halt(outcome)
           in Success(payload) then success_halt(payload)
           in Failure[_, message] then failure_halt(message.to_s)
           end
@@ -89,14 +102,33 @@ module ReAct
           failure_halt("tool '#{name}' timed out after #{@policy.step_timeout}s")
         end
 
+        # Delegations run un-timed: a child run legitimately outlasts one tool-call
+        # budget and carries its own max_steps/breaker guards (design §3.3).
+        def execute_port(args)
+          return @port.call(context: tool_context, **args) if @port.delegation?
+
+          Timeout.timeout(@policy.step_timeout) { @port.call(context: tool_context, **args) }
+        end
+
+        # A suspension below is an unfinished action, not feedback (spec §7.2): park
+        # this chat and leave the Action pending via the nil-outcome marker — the
+        # exact mechanics of the gate's park.
+        def propagate_halt(outcome)
+          if outcome.pending_chat_id == @chat.id
+            @chat.awaiting_input!
+            marker_halt("awaiting user input")
+          else
+            @chat.blocked!
+            marker_halt("delegation to '#{name}' suspended — a human is needed upstream")
+          end
+        end
+
         def contract
           @contract ||= Application::Contracts::ActionContract.for(@port.schema)
         end
 
         def build_params_schema
-          properties = @port.schema.to_h do |param, spec|
-            [param.to_s, {"type" => spec.fetch(:type, :string).to_s, "description" => spec[:description]}.compact]
-          end
+          properties = @port.schema.to_h { |param, spec| [param.to_s, property_for(spec)] }
           required   = @port.schema.select { |_, spec| spec[:required] }.keys.map(&:to_s)
           {
             "type" => "object",
@@ -105,6 +137,13 @@ module ReAct
             "additionalProperties" => false,
             "strict" => true
           }
+        end
+
+        def property_for(spec)
+          type              = spec.fetch(:type, :string).to_s
+          property          = {"type" => type, "description" => spec[:description]}.compact
+          property["items"] = {"type" => "string"} if type == "array"
+          property
         end
 
         def success_halt(payload)
