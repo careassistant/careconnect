@@ -45,7 +45,7 @@ module ReAct
             return Domain::Steps::FinalAnswer.new(text: message.content.to_s) if message.content_raw.blank?
 
             raw  = message.content_raw
-            text = raw["message"] || raw.to_json
+            text = raw["message"].presence || raw.to_json
             Domain::Steps::FinalAnswer.new(text: text.to_s, data: raw.except("message"))
           end
 

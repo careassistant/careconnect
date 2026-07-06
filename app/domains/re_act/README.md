@@ -58,7 +58,7 @@ and `options` are reserved — a `data` key colliding with any of them raises
 | `status` | terminal? | `options` | typical `data` |
 |---|---|---|---|
 | `completed` | yes | `[]` | `chat_id`, agent-declared `output_schema` fields |
-| `failed` | yes | `[]` | `reason` (`:llm_error`/`:circuit_open`/`:max_steps`/`:max_depth`), `details` |
+| `failed` | yes | `[]` | `reason` (`:llm_error`/`:max_steps`/`:max_depth`/`:circuit_open`/`:invalid_state`), `details` |
 | `awaiting_confirmation` | resumable | Approve/Deny | `chat_id`, `pending_chat_id`, `chain`, `pending_tool`, `pending_args` |
 | `awaiting_input` | resumable | model-proposed (or `[]`) | `chat_id`, `pending_chat_id`, `chain`, `question` |
 | `paused` | resumable | Resume/Cancel | `chat_id` |

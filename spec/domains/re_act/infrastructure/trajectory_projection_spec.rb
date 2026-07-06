@@ -108,4 +108,12 @@ RSpec.describe ReAct::Infrastructure::Persistence::TrajectoryProjection do
     expect(final.text).to eq({"confidence" => 0.5}.to_json)
     expect(final.data).to eq({"confidence" => 0.5})
   end
+
+  it "falls back to the raw JSON as text when the schema'd message field is blank, not just absent" do
+    chat.messages.create!(role: "assistant", content: nil, content_raw: {"message" => "", "confidence" => 0.5})
+
+    final = described_class.from(chat).steps.first
+    expect(final.text).to eq({"message" => "", "confidence" => 0.5}.to_json)
+    expect(final.data).to eq({"confidence" => 0.5})
+  end
 end
