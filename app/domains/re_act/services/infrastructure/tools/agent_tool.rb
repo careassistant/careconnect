@@ -53,7 +53,12 @@ module ReAct
 
         private
 
-        def runner = @runner ||= Application::RunAgent.new
+        # Resolved fresh per call (never memoized here): RunAgent's DI wiring
+        # (ReAct::Import) resolves container keys AT CONSTRUCTION, so caching
+        # this instance would bake in whatever the container held the first
+        # time this tool delegated — poisoning spec-order-dependent stubs.
+        # An explicitly injected @runner (constructor kwarg) is still honored.
+        def runner = @runner || Application::RunAgent.new
 
         # Idempotent by spawning_tool_call — a resume descent MUST land on
         # the existing child (spec §7.2).
