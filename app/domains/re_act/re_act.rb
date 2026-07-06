@@ -3,6 +3,10 @@
 # Facade (spec §3): the host integrates at the job boundary (§8) and this
 # envelope contract (§10). ReAct.compose arrives with Phase 4's AgentTool.
 module ReAct
+  # Composed agents get real constants here so chats.agent can constantize
+  # on resume (design §5.3 — supersedes spec §4.5's ephemeral compose).
+  module Composed; end
+
   class << self
     # → the §10.1 envelope hash.
     def run(chat:, run_at:, decision: nil)
@@ -24,7 +28,36 @@ module ReAct
       end
     end
 
+    # rubocop:disable Metrics/ParameterLists -- design §5.3's full ad-hoc composition surface
+    def compose(name:, model:, role:, elicitation:, description: nil,
+                tools: [], agents: [], policy: {})
+      const_name = name.to_s.underscore.camelize
+      ensure_composable!(name, const_name)
+
+      klass = Class.new(Agents::Base)
+      Composed.const_set(const_name, klass)   # named BEFORE registration — chats.agent needs the constant path
+      klass.description(description || "Composed agent '#{name}'")
+      klass.model(model)
+      klass.role(role)
+      klass.elicitation(elicitation)
+      tools.each { |port| klass.tool(port) }
+      agents.each { |ref| klass.sub_agent(ref) }
+      klass.policy(**policy)
+      klass.agent_name(name)
+      klass
+    end
+    # rubocop:enable Metrics/ParameterLists
+
     private
+
+    def ensure_composable!(name, const_name)
+      if Agents::Registry.names.include?(name.to_s)
+        raise Agents::Registry::DuplicateName, "agent '#{name}' is already registered"
+      end
+      return unless Composed.const_defined?(const_name, false)
+
+      raise Agents::Registry::DuplicateName, "ReAct::Composed::#{const_name} is already defined"
+    end
 
     def final_answer_for(result, chat)
       return nil unless result.success? && result.value!.is_a?(Domain::RunOutcome::Completed)

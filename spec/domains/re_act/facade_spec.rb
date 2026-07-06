@@ -72,4 +72,45 @@ RSpec.describe ReAct do
       expect(envelope[:pending_args]).to eq({"city" => "Berlin"})
     end
   end
+
+  describe ".compose (design §5.3)" do
+    after do
+      ReAct::Agents::Registry.unregister("quick_triage")
+      ReAct::Composed.send(:remove_const, :QuickTriage) if ReAct::Composed.const_defined?(:QuickTriage, false)
+    end
+
+    def compose_triage
+      ReAct.compose(
+        name: "quick_triage",
+        model: "mistral-small-latest",
+        role: "Run a fast city check and summarize.",
+        elicitation: ReAct::Elicitation::ZERO_BUDGET,
+        agents: %i[demo],
+        policy: {max_steps: 4}
+      )
+    end
+
+    it "defines, names, and registers a real class — resume-safe by construction" do
+      klass = compose_triage
+
+      expect(klass.name).to eq("ReAct::Composed::QuickTriage")
+      expect(ReAct::Agents::Registry.resolve("quick_triage")).to eq(klass)
+      expect(klass.config.tools.sole).to be_a(ReAct::Infrastructure::Tools::AgentTool)
+      expect(klass.config.policy.max_steps).to eq(4)
+      # The persistence convention holds: constantize round-trips.
+      expect(klass.name.constantize.config.name).to eq("quick_triage")
+    end
+
+    it "spawns chats whose agent column recovers the composed config" do
+      klass = compose_triage
+      chat  = ReAct.spawn(klass, goal: "check Berlin", account:)
+      expect(chat.agent).to eq("ReAct::Composed::QuickTriage")
+      expect(ReAct::Agents::Resolver.new.agent_config_for(chat)).to eq(klass.config)
+    end
+
+    it "raises on a duplicate name" do
+      compose_triage
+      expect { compose_triage }.to raise_error(ReAct::Agents::Registry::DuplicateName)
+    end
+  end
 end
