@@ -329,6 +329,21 @@ RSpec.describe ReAct::Application::RunAgent do
         )
       )
     end
+
+    it "fails cleanly with :invalid_state instead of crashing when blocked with no qualifying descendant" do
+      chat.tree = [chat] # no descendant at all — an invariant violation
+      result    = run(
+        [
+          lambda {
+            world.steps.push(act_step, obs)
+            chat.status = "blocked"
+            Success()
+          }
+        ]
+      )
+      expect(result.failure.first).to eq(:invalid_state)
+      expect(chat.status).to eq("failed")
+    end
   end
 
   describe "interrupts (§8.3)" do
@@ -344,6 +359,25 @@ RSpec.describe ReAct::Application::RunAgent do
       )
       expect(result).to eq(Success(outcome_mod::Suspended.new(chat_id: chat.id, reason: :paused)))
       expect(chat.status).to eq("paused")
+    end
+
+    it "defers to the blocked cascade instead of self-pausing when a descendant already paused" do
+      child     = ReActFakes::FakeChat.new(id: 2, depth: 1, status: "paused")
+      chat.tree = [chat, child]
+      result    = run(
+        [
+          lambda {
+            world.steps.push(act_step, obs)
+            chat.status = "blocked"
+            signal.pause!
+            Success()
+          }
+        ]
+      )
+      expect(result).to eq(
+        Success(outcome_mod::Suspended.new(chat_id: chat.id, reason: :paused, pending_chat_id: child.id))
+      )
+      expect(chat.status).to eq("blocked") # NOT overwritten — the child owns :paused
     end
 
     it "halts: halted status, Failure[:interrupted], terminal" do
