@@ -56,6 +56,12 @@ sub-agents, built entirely on the `re_act` delegation-tree primitive (spec §7).
    `chart_hint`/`ChartDeriver`/`ChartBuilder` is host-UI rendering wiring tied to its own response
    envelope shape; `re_act`'s envelope contract (§10) is different and no host UI consumes it yet. Noted
    as a documented future item (§8) rather than omitted without a trace.
+8. **Broadcaster wiring is in scope, not deferred** (revised after initial brainstorm — see §3). Write
+   tools call `Assistant::Broadcaster` — the same `CurrentAttributes` accumulator the v3 tools use — via
+   a small shared `ReAct::Tools::Broadcasts` module; `ReAct::AgentRunJob` gains one
+   `Assistant::Broadcaster.push` call mirroring `Assistant::Orchestrator::Actor#run_actor`. Small,
+   additive, one line in a core `re_act` file — distinct from the larger "live entry point" item (§8/Out
+   of Scope), which is about routing live staff traffic, not this broadcast plumbing.
 
 **Standing decisions carried forward from the `re_act` module itself:** owner is `Account`
 (`ReAct::Chat#account`, not the spec's literal `user`); tenant switching happens at the job boundary
@@ -118,12 +124,14 @@ Each is a `ReAct::Domain::Ports::Tool` subclass: `name`, `description`, `schema`
 | `FindService` | `Assistant::Tools::FindService` | Look up a catalog service. Read. |
 | `Analyze` | `Assistant::Tools::Analyze` | Structured analytics query. Read. **Delegates to `Assistant::Analytics::Spec.call`/`Query.call`** (decision 3) — the tool itself is fresh (`Ports::Tool`, not `RubyLLM::Tool`), the query engine underneath is reused. |
 
-Write tools do **not** call `Assistant::Broadcaster` (unlike their v3 counterparts). `Broadcaster` is a
-`CurrentAttributes` accumulator that only reaches the UI when something calls `.push` — which happens in
-the existing v3 job/controller path, not in `ReAct::AgentRunJob`. Appending to it here would be inert
-dead code (accumulates, then vanishes at job end with no visible effect) that looks like real
-integration to a future reader. Folded into §8 alongside the live-entry-point work it actually depends
-on.
+Write tools call `Assistant::Broadcaster` (decision 8) — the accumulation half of the v3 pattern
+(`Assistant::Tools::Base#broadcast_customers`/`#broadcast_providers`), factored into a small shared
+`ReAct::Tools::Broadcasts` module (`broadcast_customer`/`broadcast_provider`, included by every write
+tool) rather than duplicated per tool. The flush half (`Assistant::Broadcaster.push`) is added to
+`ReAct::AgentRunJob#perform` — one line, mirroring `Assistant::Orchestrator::Actor#run_actor`'s
+`Broadcaster.push` call after its transaction. `Assistant::Broadcaster` is a `CurrentAttributes`
+accumulator (backed by `ChatChannel.broadcast_to`, ActionCable — not Turbo Streams), not agent-stack
+specific — both v3 and this tree share the same buffer, so either stack's writes reach the same live UI.
 
 Small helpers each tool needs (`find_booking(hashid)` via `Calendar::Event.find_by_hashid`,
 `parse_datetime`/`parse_date`) are kept as private methods local to each tool class — no new shared
@@ -254,5 +262,4 @@ since it's the first time they're exercised by more than demo fixtures:
 | Chart output for `AnalyticsAgent` (`chart_hint`, `ChartDeriver`/`ChartBuilder` equivalent) | **Deferred, not dropped** (decision 7) — desk_agent's chart derivation is tied to its own response shape; `re_act`'s envelope (§10) has no chart convention yet. Natural next step: an `output_schema` on `AnalyticsAgent` once a host UI consumes `re_act` envelopes and needs rendered charts. |
 | Fixed canonical report tools (`list_queue`, `count_walk_ins_today`, `count_new_customers_today`, `orders_summary_today`) | Scope decision — `analyze` alone covers both canonical and custom reports for this tree |
 | Host authorization (`allowed?` overrides) | No policy requirements identified for this pass; all tools use the port default (`true`) |
-| Turbo-stream broadcasting on writes (`Assistant::Broadcaster`) | Depends on `ReAct::AgentRunJob` calling `.push`, which is live-entry-point work (above) — adding the accumulator calls without that would be inert dead code |
 | Pipelines (spec §7.5), `AgentRunJob` host generator | Still deferred per the Phase 5 memory note — this consumer existing doesn't by itself require either yet; revisit if a concrete multi-stage or generator need shows up while building this tree |
