@@ -43,6 +43,9 @@ module ReAct
         def call(context:, goal:, decision: nil)
           definition = @registry.resolve(@agent_ref)
           child      = find_or_spawn(context, goal, definition)
+          ActiveSupport::Notifications.instrument(
+            "re_act.delegate", parent_chat_id: context.chat.id, child_chat_id: child.id, agent_name: definition.name
+          )
 
           case runner.call(chat: child, run_at: context.run_at, decision:)
           in Success(Domain::RunOutcome::Completed) then Success(marshal(child))
