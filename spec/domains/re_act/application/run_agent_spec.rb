@@ -233,6 +233,36 @@ RSpec.describe ReAct::Application::RunAgent do
       expect(result).to be_success
     end
 
+    it "stamps a not-authorized failure without calling the port when allowed? denies (§9.2)" do
+      chat.status            = "blocked"
+      chat.pending_tool_call = pending_call
+      denied_port            = Class.new(ReAct::Domain::Ports::Tool) do
+        include Dry::Monads[:result]
+        define_method(:name) { "demo" }
+        def description = "d"
+        def schema = {}
+        def delegation? = true
+        def allowed?(_context) = false
+        def call(context:, goal:, decision: nil) = raise("must not be called") # rubocop:disable Lint/UnusedMethodArgument
+      end.new
+      stub_config_tools([denied_port])
+
+      result = run(
+        [
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ],
+        decision: "approve"
+      )
+
+      expect(applier_calls).to include(
+        [:stamp, {content: "not authorized for tool 'demo'", success: false}]
+      )
+      expect(result).to be_success
+    end
+
     it "returns the Suspended outcome without advancing when the tree parks again" do
       suspended              = ReAct::Domain::RunOutcome::Suspended.new(
         chat_id: chat.id, reason: :awaiting_input, pending_chat_id: 99

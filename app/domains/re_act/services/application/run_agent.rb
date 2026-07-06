@@ -121,11 +121,14 @@ module ReAct
         port      = config.tools.find { |candidate| candidate.name == tool_call&.name }
         return Failure[:invalid_decision, "no pending delegation on chat #{chat.id}"] unless port&.delegation?
 
-        case port.call(
-          context: descent_context(chat, tool_call, run_at),
-          goal: tool_call.arguments["goal"],
-          decision:
-        )
+        context = descent_context(chat, tool_call, run_at)
+        unless port.allowed?(context)
+          return decision_applier.stamp_pending(
+            chat, content: "not authorized for tool '#{tool_call.name}'", success: false
+          )
+        end
+
+        case port.call(context:, goal: tool_call.arguments["goal"], decision:)
         in Success(Domain::RunOutcome::Suspended => outcome) then Success(outcome)
         in Success(payload) then decision_applier.stamp_pending(chat, content: payload.to_s, success: true)
         in Failure[_, message] then decision_applier.stamp_pending(chat, content: message.to_s, success: false)
