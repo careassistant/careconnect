@@ -20,7 +20,7 @@ module ReAct
         return Failure[:invalid_decision, "no pending action on chat #{chat.id}"] unless marker
 
         case chat.status.to_s
-        when "awaiting_input" then stamp(marker, decision.to_s, true)
+        when "awaiting_input" then answer(marker, decision, config)
         when "awaiting_confirmation" then confirm(chat, marker, decision, config, run_at)
         else Failure[:invalid_decision, "chat #{chat.id} is #{chat.status} — nothing to decide"]
         end
@@ -35,6 +35,19 @@ module ReAct
       end
 
       private
+
+      # The sweep's __expired__ decision is not a real user answer — stamp it
+      # distinguishably (tool_success: false) so the model doesn't proceed on
+      # a fabricated "answer" (finding: EXPIRE x awaiting_input).
+      def answer(marker, decision, config)
+        return stamp(marker, expired_answer_text(config), false) if decision == EXPIRE
+
+        stamp(marker, decision.to_s, true)
+      end
+
+      def expired_answer_text(config)
+        "no user answer — question expired after #{ttl_text(config)} — treat as unanswered and proceed accordingly"
+      end
 
       def confirm(chat, marker, decision, config, run_at)
         return approve(chat, marker, config, run_at) if decision == APPROVE
@@ -58,15 +71,23 @@ module ReAct
       end
 
       def execute(marker, port, context, tool_call, config)
-        result = Timeout.timeout(config.policy.step_timeout) do
-          port.call(context:, **tool_call.arguments.symbolize_keys)
-        end
+        result = run_port(port, context, tool_call, config)
         case result
+        in Success(Domain::RunOutcome::Suspended => outcome) then Success(outcome)
         in Success(payload) then stamp(marker, payload.is_a?(String) ? payload : payload.to_json, true)
         in Failure[_, message] then stamp(marker, message.to_s, false)
         end
       rescue Timeout::Error
         stamp(marker, "tool '#{tool_call.name}' timed out after #{config.policy.step_timeout}s", false)
+      end
+
+      # Delegations run un-timed: a child run legitimately outlasts one tool-call
+      # budget and carries its own max_steps/breaker guards — mirrors the
+      # adapter's execute_port exemption (design §3.3).
+      def run_port(port, context, tool_call, config)
+        return port.call(context:, **tool_call.arguments.symbolize_keys) if port.delegation?
+
+        Timeout.timeout(config.policy.step_timeout) { port.call(context:, **tool_call.arguments.symbolize_keys) }
       end
 
       def deny(marker, decision, config)
@@ -76,12 +97,15 @@ module ReAct
 
       def denial_text(tool_call, decision, config)
         if decision == EXPIRE
-          ttl = ActiveSupport::Duration.build(config.policy.confirmation_ttl).inspect
-          return "approval expired after #{ttl} — treat as denied and proceed accordingly"
+          return "approval expired after #{ttl_text(config)} — treat as denied and proceed accordingly"
         end
 
         base = "User denied: #{tool_call.name}(#{tool_call.arguments.to_json})"
         decision.to_s == "deny" ? base : "#{base} — #{decision}"
+      end
+
+      def ttl_text(config)
+        ActiveSupport::Duration.build(config.policy.confirmation_ttl).inspect
       end
 
       def context_for(chat, tool_call, run_at)

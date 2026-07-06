@@ -117,6 +117,76 @@ RSpec.describe ReAct::Application::ApplyDecision do
       expect(marker.content).to eq("Berlin")
       expect(marker.tool_success).to be(true)
     end
+
+    it "stamps a distinguishable expiry observation for EXPIRE, not a fabricated answer" do
+      chat = parked_chat(
+        status: :awaiting_input,
+        tool: "ask_user",
+        args: {"question" => "Which city?"}
+      )
+
+      described_class.new.call(chat:, decision: described_class::EXPIRE, config:, run_at: 2.0)
+
+      marker = chat.messages.where(role: "tool").order(:id).last.reload
+      expect(marker.content).to match(/question expired after/)
+      expect(marker.content).not_to eq(described_class::EXPIRE)
+      expect(marker.tool_success).to be(false)
+    end
+  end
+
+  describe "approve of a confirmable delegation" do
+    def delegation_port(result, name: "archive_city")
+      Class.new(ReAct::Domain::Ports::Tool) do
+        include Dry::Monads[:result]
+        define_method(:name) { name }
+        def description = "d"
+        def schema = {}
+        def delegation? = true
+        def allowed?(_context) = true
+        define_method(:call) { |context:, **| result } # rubocop:disable Lint/UnusedBlockArgument
+      end.new
+    end
+
+    def config_with(port)
+      ReAct::Domain::AgentConfig.new(
+        name: "t",
+        description: "d",
+        model: "m",
+        role_prompt: "r",
+        elicitation_prompt: ReAct::Elicitation::ZERO_BUDGET,
+        policy: ReAct::Domain::Policy.new(step_timeout: 1),
+        tools: [port]
+      )
+    end
+
+    it "does not wrap the port call in the step timeout" do
+      config = config_with(delegation_port(Success("child done")))
+      chat   = parked_chat(status: :awaiting_confirmation)
+      expect(Timeout).not_to receive(:timeout)
+
+      described_class.new.call(chat:, decision: "approve", config:, run_at: 2.0)
+
+      marker = chat.messages.where(role: "tool").order(:id).last.reload
+      expect(marker.content).to eq("child done")
+      expect(marker.tool_success).to be(true)
+    end
+
+    it "propagates a Success(Suspended) result without stamping the marker" do
+      suspended        = ReAct::Domain::RunOutcome::Suspended.new(
+        chat_id: 42, reason: :awaiting_confirmation, pending_chat_id: 43
+      )
+      config           = config_with(delegation_port(Success(suspended)))
+      chat             = parked_chat(status: :awaiting_confirmation)
+      original_marker  = chat.messages.where(role: "tool").order(:id).last
+      original_content = original_marker.content
+
+      result = described_class.new.call(chat:, decision: "approve", config:, run_at: 2.0)
+
+      expect(result).to eq(Success(suspended))
+      marker = original_marker.reload
+      expect(marker.tool_success).to be_nil
+      expect(marker.content).to eq(original_content)
+    end
   end
 
   it "fails :invalid_decision when the chat has no pending marker" do
