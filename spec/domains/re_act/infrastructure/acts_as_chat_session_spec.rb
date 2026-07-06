@@ -81,6 +81,16 @@ RSpec.describe ReAct::Infrastructure::LLM::ActsAsChatSession do
       hooks.first.call(double(id: "llm-id-9")) # the gem's ToolCall surface: only .id matters here
       expect(readers.first.call).to eq("llm-id-9")
     end
+
+    it "wires with_schema onto the chat when the config declares an output_schema" do
+      expect(chat).to receive(:with_schema).with(Object)
+      described_class.new(chat:, config: config.new(output_schema: Object), gate:, signal:)
+    end
+
+    it "does not call with_schema when the config declares none" do
+      expect(chat).not_to receive(:with_schema)
+      session
+    end
   end
 
   describe "tool_success stamping (outcome protocol)" do
