@@ -79,4 +79,24 @@ module ReActDemo
   end
 
   ReAct::Agents::Registry.register(:demo_orchestrator, OrchestratorAgent)
+
+  # Pre-DSL asker (rewritten on the DSL in Phase 4c): may ask the user one
+  # question before looking a city up.
+  class AskerAgent
+    def self.config
+      @config ||= ReAct::Domain::AgentConfig.new(
+        name: "asker",
+        description: "Demo agent that may ask the user one clarifying question",
+        model: "mistral-small-latest",
+        role_prompt: "You are a city assistant. Ask the user when the target city is ambiguous, " \
+                     "then look it up.",
+        elicitation_prompt: "ELICITATION POLICY\nAsk at most ONE question, only when the target " \
+                            "city is missing or ambiguous. Propose at most 4 options.",
+        tools: [ReAct::Infrastructure::Tools::AskUserTool.new, LookupTool.new],
+        policy: ReAct::Domain::Policy.new(max_steps: 6)
+      )
+    end
+  end
+
+  ReAct::Agents::Registry.register(:asker, AskerAgent)
 end

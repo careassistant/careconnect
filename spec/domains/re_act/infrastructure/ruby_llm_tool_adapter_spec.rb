@@ -56,6 +56,16 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     )
   end
 
+  it "emits items for array params" do
+    array_port = Class.new(port_class) do
+      def schema = {options: {type: :array, description: "labels"}}.freeze
+    end.new
+    schema     = adapter(array_port).params_schema
+    expect(schema["properties"]["options"]).to eq(
+      "type" => "array", "description" => "labels", "items" => {"type" => "string"}
+    )
+  end
+
   it "runs the port and halts with the success payload, recording outcome true" do
     result = adapter.execute(city: "Paris")
     expect(result).to be_a(RubyLLM::Tool::Halt)

@@ -128,9 +128,7 @@ module ReAct
         end
 
         def build_params_schema
-          properties = @port.schema.to_h do |param, spec|
-            [param.to_s, {"type" => spec.fetch(:type, :string).to_s, "description" => spec[:description]}.compact]
-          end
+          properties = @port.schema.to_h { |param, spec| [param.to_s, property_for(spec)] }
           required   = @port.schema.select { |_, spec| spec[:required] }.keys.map(&:to_s)
           {
             "type" => "object",
@@ -139,6 +137,13 @@ module ReAct
             "additionalProperties" => false,
             "strict" => true
           }
+        end
+
+        def property_for(spec)
+          type              = spec.fetch(:type, :string).to_s
+          property          = {"type" => type, "description" => spec[:description]}.compact
+          property["items"] = {"type" => "string"} if type == "array"
+          property
         end
 
         def success_halt(payload)
