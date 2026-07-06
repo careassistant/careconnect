@@ -1,0 +1,390 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are an orchestrator. Delegate city-record work to your demo tool with a complete
+        goal, then report the result.\n\nREASONING\nWork in a loop of Thought, Action,
+        Observation. Think before acting.\nRead every observation — including failed
+        ones — as information to\nreason about; replan or ask rather than repeating
+        a failing approach.\n\nTOOLS\n- demo: Demo agent for ReAct Phase 3 integration
+        tests\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user anything.
+        If a required detail is\nmissing, proceed with an explicit assumption and
+        list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen the
+        goal is achieved (or cannot be), reply with your final answer\nas plain text
+        and call no tools. State any assumptions you made."},{"role":"user","content":"Use
+        your demo tool to archive the city record for Berlin."}],"stream":false,"tools":[{"type":"function","function":{"name":"demo","description":"Demo
+        agent for ReAct Phase 3 integration tests","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 06 Jul 2026 02:01:26 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3528-aada-768a-9fb4-93c66abbe88c'
+      X-Kong-Request-Id:
+      - '019f3528-aada-768a-9fb4-93c66abbe88c'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '97859'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '336'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '95'
+      X-Envoy-Upstream-Service-Time:
+      - '555'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '556'
+      X-Kong-Proxy-Latency:
+      - '15'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=cpXv0E.hUiO0GV_JhrbpHTbyoPJHGisUQ9KvXNslQkw-1783303285.3541002-1.0.1.1-k9uSbCC3XjZKXtFWjPB7g.nr_AJC6KCDpVAhwT0MAwvCl0u5y3uyK9kjL8C2hnPGvC.s4c54wQi6JN6XdpZ0RkB5cD1MpQvLYSr_LAp4QRvqOu2w.1OAn.KQakW4mlvN;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 06
+        Jul 2026 02:31:26 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a16b057d7875e885-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"3fbac52eb2544c7aa223efc661a486d9","created":1783303285,"model":"mistral-small-latest","usage":{"prompt_tokens":293,"total_tokens":336,"completion_tokens":43,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"lOfFByEZe","type":"function","function":{"name":"demo","arguments":"{\"goal\":
+        \"Archive the city record for Berlin. Ensure the record is properly stored,
+        marked as archived, and removed from active listings. Verify the completion
+        of the archiving process.\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Mon, 06 Jul 2026 02:01:26 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are a city-records assistant. Use your tools to look up or archive city records.\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nRead every
+        observation — including failed ones — as information to\nreason about; replan
+        or ask rather than repeating a failing approach.\n\nTOOLS\n- lookup: Looks
+        up the internal code for a city. Use whenever asked for a city code.\n- archive_city:
+        Archives a city record. Irreversible — use only when explicitly asked to archive.\n\nELICITATION
+        POLICY\nBudget: 0 questions. Never ask the user anything. If a required detail
+        is\nmissing, proceed with an explicit assumption and list every assumption
+        you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
+        be), reply with your final answer\nas plain text and call no tools. State
+        any assumptions you made."},{"role":"user","content":"Archive the city record
+        for Berlin. Ensure the record is properly stored, marked as archived, and
+        removed from active listings. Verify the completion of the archiving process."}],"stream":false,"tools":[{"type":"function","function":{"name":"lookup","description":"Looks
+        up the internal code for a city. Use whenever asked for a city code.","parameters":{"type":"object","properties":{"city":{"type":"string","description":"City
+        name"}},"required":["city"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"archive_city","description":"Archives
+        a city record. Irreversible — use only when explicitly asked to archive.","parameters":{"type":"object","properties":{"city":{"type":"string","description":"City
+        name"}},"required":["city"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 06 Jul 2026 02:01:27 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3528-af2b-7ed9-bab0-f0d385aca996'
+      X-Kong-Request-Id:
+      - '019f3528-af2b-7ed9-bab0-f0d385aca996'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '97433'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '426'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '94'
+      X-Envoy-Upstream-Service-Time:
+      - '317'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '318'
+      X-Kong-Proxy-Latency:
+      - '13'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=0ugzE7RNbCNTBvUHXpLkc07sj96SvOZ7hU9qF2foFuo-1783303286.4168797-1.0.1.1-xEvcHnwTqVYxBuo61DEamV8Y97BxV2N37JzJ7hZVCOs5iprNC3yoEgRkFx68m_vGLeUU_nJ4pguivJL4ZszgrUiO.hFXPpmR9n_99NOJhui9dhXdEie4aC0cWdGLtPnZ;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 06
+        Jul 2026 02:31:27 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a16b0584180df995-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"f6c8d2ed4c6344fbaae8a691c9f70059","created":1783303286,"model":"mistral-small-latest","usage":{"prompt_tokens":415,"total_tokens":426,"completion_tokens":11,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"0KX9veXoT","type":"function","function":{"name":"archive_city","arguments":"{\"city\":
+        \"Berlin\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Mon, 06 Jul 2026 02:01:26 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are a city-records assistant. Use your tools to look up or archive city records.\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nRead every
+        observation — including failed ones — as information to\nreason about; replan
+        or ask rather than repeating a failing approach.\n\nTOOLS\n- lookup: Looks
+        up the internal code for a city. Use whenever asked for a city code.\n- archive_city:
+        Archives a city record. Irreversible — use only when explicitly asked to archive.\n\nELICITATION
+        POLICY\nBudget: 0 questions. Never ask the user anything. If a required detail
+        is\nmissing, proceed with an explicit assumption and list every assumption
+        you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
+        be), reply with your final answer\nas plain text and call no tools. State
+        any assumptions you made."},{"role":"user","content":"Archive the city record
+        for Berlin. Ensure the record is properly stored, marked as archived, and
+        removed from active listings. Verify the completion of the archiving process."},{"role":"assistant","content":"","tool_calls":[{"id":"0KX9veXoT","type":"function","function":{"name":"archive_city","arguments":"{\"city\":\"Berlin\"}"}}]},{"role":"tool","content":"archived
+        Berlin","tool_call_id":"0KX9veXoT"}],"stream":false,"tools":[{"type":"function","function":{"name":"lookup","description":"Looks
+        up the internal code for a city. Use whenever asked for a city code.","parameters":{"type":"object","properties":{"city":{"type":"string","description":"City
+        name"}},"required":["city"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"archive_city","description":"Archives
+        a city record. Irreversible — use only when explicitly asked to archive.","parameters":{"type":"object","properties":{"city":{"type":"string","description":"City
+        name"}},"required":["city"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 06 Jul 2026 02:01:28 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=ESJ75jQNROYA4HGgi0MvjwTWiOweetHjGEriFgQRF3c-1783303287.2871192-1.0.1.1-.jFEi9yt0In5Uc3a8dUclCNYFsDFZlvo1MEIYI30d9Pqm4y4b5rSmayFLnyLwBkQCIlr3r7m7yKTX6VG6Jyt9PkicKhx9GD_P_3BDuRZI8GOEC1EQGvsRiH2yOcq2oG8;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 06
+        Jul 2026 02:31:28 GMT
+      Mistral-Correlation-Id:
+      - '019f3528-b265-75c9-89dd-05868e7a14d7'
+      X-Kong-Request-Id:
+      - '019f3528-b265-75c9-89dd-05868e7a14d7'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '96967'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '466'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '93'
+      X-Envoy-Upstream-Service-Time:
+      - '513'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '514'
+      X-Kong-Proxy-Latency:
+      - '9'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a16b05898d0c5dd3-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"6b44b2c39a254fec8a778fa9ce7a208a","created":1783303287,"model":"mistral-small-latest","usage":{"prompt_tokens":431,"total_tokens":466,"completion_tokens":35,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Archived
+        city record for **Berlin** successfully.\nAssumptions:\n- The city name \"Berlin\"
+        was correctly specified.\n- The archiving process completed without errors."}}]}'
+  recorded_at: Mon, 06 Jul 2026 02:01:27 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are an orchestrator. Delegate city-record work to your demo tool with a complete
+        goal, then report the result.\n\nREASONING\nWork in a loop of Thought, Action,
+        Observation. Think before acting.\nRead every observation — including failed
+        ones — as information to\nreason about; replan or ask rather than repeating
+        a failing approach.\n\nTOOLS\n- demo: Demo agent for ReAct Phase 3 integration
+        tests\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user anything.
+        If a required detail is\nmissing, proceed with an explicit assumption and
+        list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen the
+        goal is achieved (or cannot be), reply with your final answer\nas plain text
+        and call no tools. State any assumptions you made."},{"role":"user","content":"Use
+        your demo tool to archive the city record for Berlin."},{"role":"assistant","content":"","tool_calls":[{"id":"lOfFByEZe","type":"function","function":{"name":"demo","arguments":"{\"goal\":\"Archive
+        the city record for Berlin. Ensure the record is properly stored, marked as
+        archived, and removed from active listings. Verify the completion of the archiving
+        process.\"}"}}]},{"role":"tool","content":"Archived city record for **Berlin**
+        successfully.\nAssumptions:\n- The city name \"Berlin\" was correctly specified.\n-
+        The archiving process completed without errors.","tool_call_id":"lOfFByEZe"}],"stream":false,"tools":[{"type":"function","function":{"name":"demo","description":"Demo
+        agent for ReAct Phase 3 integration tests","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 06 Jul 2026 02:01:28 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3528-b5d2-7b88-9bbc-df0c58f78ca2'
+      X-Kong-Request-Id:
+      - '019f3528-b5d2-7b88-9bbc-df0c58f78ca2'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '96557'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '410'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '92'
+      X-Envoy-Upstream-Service-Time:
+      - '471'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '472'
+      X-Kong-Proxy-Latency:
+      - '16'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=RWMkbibT3SyunOxT5DigMoWrNa0Dm4U45RUDQ.aVdG4-1783303288.1220858-1.0.1.1-MlRlt2AZtt4BAodNYQfdO57zRA8uXV3fk7uakJ.w.FIoaTEOcVTkJuq4G0CQtQIHKj1D_SPXNaJsR.xEwesGfOaPqj.F87oFIKE2kdeBF2r.zacgEexlllGtRMPbdz9k;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 06
+        Jul 2026 02:31:28 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a16b058ece8fe885-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"4058eec971c74a89916ee3711f1593ae","created":1783303288,"model":"mistral-small-latest","usage":{"prompt_tokens":372,"total_tokens":410,"completion_tokens":38,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"The
+        city record for Berlin has been successfully archived.\n\n**Assumptions made:**\n-
+        The city name \"Berlin\" was correctly specified.\n- The archiving process
+        completed without errors."}}]}'
+  recorded_at: Mon, 06 Jul 2026 02:01:28 GMT
+recorded_with: VCR 6.3.1
