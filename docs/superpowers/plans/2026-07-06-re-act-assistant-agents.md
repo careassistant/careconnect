@@ -196,7 +196,111 @@ EOF
 
 ---
 
-## Task 2: `ReAct::Tools::FindProvider` (shared: booking + clerk)
+## Task 2: `ReAct::Tools::BookingHelpers` (shared parse/lookup helpers)
+
+**Files:**
+- Create: `app/domains/re_act/agents/tools/booking_helpers.rb`
+- Test: `spec/domains/re_act/agents/tools/booking_helpers_spec.rb`
+
+**Interfaces:**
+- Produces: `ReAct::Tools::BookingHelpers#parse_datetime(value)` (String → Time or nil) and
+  `#find_booking(booking_code)` (String → Calendar::Event or nil) — included by Task 11
+  (`BookAppointment`, `parse_datetime` only), Task 12 (`CancelBooking`, `find_booking` only),
+  and Task 13 (`RescheduleBooking`, both).
+
+- [ ] **Step 1: Write the failing spec**
+
+```ruby
+# spec/domains/re_act/agents/tools/booking_helpers_spec.rb
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe ReAct::Tools::BookingHelpers do
+  let(:includer) { Class.new { include ReAct::Tools::BookingHelpers } }
+  let(:helper) { includer.new }
+
+  describe "#parse_datetime" do
+    it "parses a valid ISO8601 date-time" do
+      expect(helper.parse_datetime("2026-07-14T10:00:00+08:00")).to eq(Time.zone.parse("2026-07-14T10:00:00+08:00"))
+    end
+
+    it "returns nil for an unparseable value" do
+      expect(helper.parse_datetime("not a date")).to be_nil
+    end
+  end
+
+  describe "#find_booking" do
+    let!(:carl) { create(:customer_record) }
+    let!(:alice) { create(:provider_profile) }
+    let(:monday) { Date.current.next_occurring(:monday) }
+    let!(:booking) { Calendar::Event.book!(customer: carl, provider: alice, starts_at: monday.in_time_zone.change(hour: 10)) }
+
+    it "finds a booking by its hashid" do
+      expect(helper.find_booking(booking.hashid)).to eq(booking)
+    end
+
+    it "returns nil for an unknown code" do
+      expect(helper.find_booking("QZZZZZ")).to be_nil
+    end
+  end
+end
+```
+
+- [ ] **Step 2: Run it, confirm it fails**
+
+Run: `with-rvm bin/rspec spec/domains/re_act/agents/tools/booking_helpers_spec.rb`
+Expected: FAIL — `uninitialized constant ReAct::Tools::BookingHelpers`
+
+- [ ] **Step 3: Implement the shared module**
+
+```ruby
+# app/domains/re_act/agents/tools/booking_helpers.rb
+# frozen_string_literal: true
+
+module ReAct
+  module Tools
+    # Shared by the three Calendar::Event-mutating tools (BookAppointment,
+    # CancelBooking, RescheduleBooking) — extracted so the parse/lookup logic
+    # has one source of truth across all three (design doc §3 revised).
+    module BookingHelpers
+      def parse_datetime(value)
+        Time.zone.parse(value)
+      rescue ArgumentError, TypeError
+        nil
+      end
+
+      def find_booking(booking_code)
+        result = Calendar::Event.find_by_hashid(booking_code)
+        result.is_a?(Array) ? nil : result
+      rescue ActiveRecord::RecordNotFound, Hashids::InputError
+        nil
+      end
+    end
+  end
+end
+```
+
+- [ ] **Step 4: Run it, confirm it passes**
+
+Run: `with-rvm bin/rspec spec/domains/re_act/agents/tools/booking_helpers_spec.rb`
+Expected: PASS
+
+- [ ] **Step 5: Rubocop + commit**
+
+```bash
+with-rvm bin/rubocop app/domains/re_act/agents/tools/booking_helpers.rb
+git add app/domains/re_act/agents/tools/booking_helpers.rb spec/domains/re_act/agents/tools/booking_helpers_spec.rb
+git commit -m "$(cat <<'EOF'
+✨ ReAct assistant agents 2: ReAct::Tools::BookingHelpers (shared parse/lookup helpers)
+
+EOF
+)"
+```
+
+---
+
+## Task 3: `ReAct::Tools::FindProvider` (shared: booking + clerk)
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/find_provider.rb`
@@ -204,7 +308,7 @@ EOF
 
 **Interfaces:**
 - Consumes: nothing from earlier tasks.
-- Produces: `ReAct::Tools::FindProvider.new` — used by Task 14 (`BookingAgent`) and Task 15 (`ClerkAgent`).
+- Produces: `ReAct::Tools::FindProvider.new` — used by Task 15 (`BookingAgent`) and Task 16 (`ClerkAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -340,7 +444,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/find_provider.rb
 git add app/domains/re_act/agents/tools/find_provider.rb spec/domains/re_act/agents/tools/find_provider_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 2: ReAct::Tools::FindProvider
+✨ ReAct assistant agents 3: ReAct::Tools::FindProvider
 
 EOF
 )"
@@ -348,14 +452,14 @@ EOF
 
 ---
 
-## Task 3: `ReAct::Tools::FindCustomer`
+## Task 4: `ReAct::Tools::FindCustomer`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/find_customer.rb`
 - Test: `spec/domains/re_act/agents/tools/find_customer_spec.rb`
 
 **Interfaces:**
-- Produces: `ReAct::Tools::FindCustomer.new` — used by Task 15 (`ClerkAgent`).
+- Produces: `ReAct::Tools::FindCustomer.new` — used by Task 16 (`ClerkAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -500,7 +604,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/find_customer.rb
 git add app/domains/re_act/agents/tools/find_customer.rb spec/domains/re_act/agents/tools/find_customer_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 3: ReAct::Tools::FindCustomer
+✨ ReAct assistant agents 4: ReAct::Tools::FindCustomer
 
 EOF
 )"
@@ -508,7 +612,7 @@ EOF
 
 ---
 
-## Task 4: `ReAct::Tools::CreateCustomer`
+## Task 5: `ReAct::Tools::CreateCustomer`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/create_customer.rb`
@@ -516,7 +620,7 @@ EOF
 
 **Interfaces:**
 - Consumes: `ReAct::Tools::Broadcasts` (Task 1).
-- Produces: `ReAct::Tools::CreateCustomer.new` — used by Task 15 (`ClerkAgent`).
+- Produces: `ReAct::Tools::CreateCustomer.new` — used by Task 16 (`ClerkAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -643,7 +747,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/create_customer.rb
 git add app/domains/re_act/agents/tools/create_customer.rb spec/domains/re_act/agents/tools/create_customer_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 4: ReAct::Tools::CreateCustomer
+✨ ReAct assistant agents 5: ReAct::Tools::CreateCustomer
 
 EOF
 )"
@@ -651,7 +755,7 @@ EOF
 
 ---
 
-## Task 5: `ReAct::Tools::UpdateCustomer`
+## Task 6: `ReAct::Tools::UpdateCustomer`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/update_customer.rb`
@@ -659,7 +763,7 @@ EOF
 
 **Interfaces:**
 - Consumes: `ReAct::Tools::Broadcasts` (Task 1).
-- Produces: `ReAct::Tools::UpdateCustomer.new` — used by Task 15 (`ClerkAgent`).
+- Produces: `ReAct::Tools::UpdateCustomer.new` — used by Task 16 (`ClerkAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -803,7 +907,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/update_customer.rb
 git add app/domains/re_act/agents/tools/update_customer.rb spec/domains/re_act/agents/tools/update_customer_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 5: ReAct::Tools::UpdateCustomer
+✨ ReAct assistant agents 6: ReAct::Tools::UpdateCustomer
 
 EOF
 )"
@@ -811,14 +915,14 @@ EOF
 
 ---
 
-## Task 6: `ReAct::Tools::FindService`
+## Task 7: `ReAct::Tools::FindService`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/find_service.rb`
 - Test: `spec/domains/re_act/agents/tools/find_service_spec.rb`
 
 **Interfaces:**
-- Produces: `ReAct::Tools::FindService.new` — used by Task 15 (`ClerkAgent`).
+- Produces: `ReAct::Tools::FindService.new` — used by Task 16 (`ClerkAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -913,7 +1017,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/find_service.rb
 git add app/domains/re_act/agents/tools/find_service.rb spec/domains/re_act/agents/tools/find_service_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 6: ReAct::Tools::FindService
+✨ ReAct assistant agents 7: ReAct::Tools::FindService
 
 EOF
 )"
@@ -921,14 +1025,14 @@ EOF
 
 ---
 
-## Task 7: `ReAct::Tools::ListAvailableProviders`
+## Task 8: `ReAct::Tools::ListAvailableProviders`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/list_available_providers.rb`
 - Test: `spec/domains/re_act/agents/tools/list_available_providers_spec.rb`
 
 **Interfaces:**
-- Produces: `ReAct::Tools::ListAvailableProviders.new` — used by Task 14 (`BookingAgent`).
+- Produces: `ReAct::Tools::ListAvailableProviders.new` — used by Task 15 (`BookingAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -1033,7 +1137,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/list_available_providers.rb
 git add app/domains/re_act/agents/tools/list_available_providers.rb spec/domains/re_act/agents/tools/list_available_providers_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 7: ReAct::Tools::ListAvailableProviders
+✨ ReAct assistant agents 8: ReAct::Tools::ListAvailableProviders
 
 EOF
 )"
@@ -1041,14 +1145,14 @@ EOF
 
 ---
 
-## Task 8: `ReAct::Tools::ListAvailableSlots`
+## Task 9: `ReAct::Tools::ListAvailableSlots`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/list_available_slots.rb`
 - Test: `spec/domains/re_act/agents/tools/list_available_slots_spec.rb`
 
 **Interfaces:**
-- Produces: `ReAct::Tools::ListAvailableSlots.new` — used by Task 14 (`BookingAgent`).
+- Produces: `ReAct::Tools::ListAvailableSlots.new` — used by Task 15 (`BookingAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -1193,7 +1297,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/list_available_slots.rb
 git add app/domains/re_act/agents/tools/list_available_slots.rb spec/domains/re_act/agents/tools/list_available_slots_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 8: ReAct::Tools::ListAvailableSlots
+✨ ReAct assistant agents 9: ReAct::Tools::ListAvailableSlots
 
 EOF
 )"
@@ -1201,14 +1305,14 @@ EOF
 
 ---
 
-## Task 9: `ReAct::Tools::ListBookings`
+## Task 10: `ReAct::Tools::ListBookings`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/list_bookings.rb`
 - Test: `spec/domains/re_act/agents/tools/list_bookings_spec.rb`
 
 **Interfaces:**
-- Produces: `ReAct::Tools::ListBookings.new` — used by Task 14 (`BookingAgent`).
+- Produces: `ReAct::Tools::ListBookings.new` — used by Task 15 (`BookingAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -1384,7 +1488,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/list_bookings.rb
 git add app/domains/re_act/agents/tools/list_bookings.rb spec/domains/re_act/agents/tools/list_bookings_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 9: ReAct::Tools::ListBookings
+✨ ReAct assistant agents 10: ReAct::Tools::ListBookings
 
 EOF
 )"
@@ -1392,15 +1496,15 @@ EOF
 
 ---
 
-## Task 10: `ReAct::Tools::BookAppointment`
+## Task 11: `ReAct::Tools::BookAppointment`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/book_appointment.rb`
 - Test: `spec/domains/re_act/agents/tools/book_appointment_spec.rb`
 
 **Interfaces:**
-- Consumes: `ReAct::Tools::Broadcasts` (Task 1).
-- Produces: `ReAct::Tools::BookAppointment.new` — used by Task 14 (`BookingAgent`).
+- Consumes: `ReAct::Tools::Broadcasts` (Task 1), `ReAct::Tools::BookingHelpers#parse_datetime` (Task 2).
+- Produces: `ReAct::Tools::BookAppointment.new` — used by Task 15 (`BookingAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -1502,6 +1606,7 @@ module ReAct
     class BookAppointment < Domain::Ports::Tool
       include Dry::Monads[:result]
       include Broadcasts
+      include BookingHelpers
 
       def name = "book_appointment"
 
@@ -1554,14 +1659,6 @@ module ReAct
         Failure[:tool_error, e.message]
       end
       # rubocop:enable Lint/UnusedMethodArgument, Metrics/ParameterLists
-
-      private
-
-      def parse_datetime(value)
-        Time.zone.parse(value)
-      rescue ArgumentError, TypeError
-        nil
-      end
     end
   end
 end
@@ -1578,7 +1675,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/book_appointment.rb
 git add app/domains/re_act/agents/tools/book_appointment.rb spec/domains/re_act/agents/tools/book_appointment_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 10: ReAct::Tools::BookAppointment
+✨ ReAct assistant agents 11: ReAct::Tools::BookAppointment
 
 EOF
 )"
@@ -1586,15 +1683,15 @@ EOF
 
 ---
 
-## Task 11: `ReAct::Tools::CancelBooking`
+## Task 12: `ReAct::Tools::CancelBooking`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/cancel_booking.rb`
 - Test: `spec/domains/re_act/agents/tools/cancel_booking_spec.rb`
 
 **Interfaces:**
-- Consumes: `ReAct::Tools::Broadcasts` (Task 1).
-- Produces: `ReAct::Tools::CancelBooking.new` — used by Task 14 (`BookingAgent`).
+- Consumes: `ReAct::Tools::Broadcasts` (Task 1), `ReAct::Tools::BookingHelpers#find_booking` (Task 2).
+- Produces: `ReAct::Tools::CancelBooking.new` — used by Task 15 (`BookingAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -1670,6 +1767,7 @@ module ReAct
     class CancelBooking < Domain::Ports::Tool
       include Dry::Monads[:result]
       include Broadcasts
+      include BookingHelpers
 
       def name = "cancel_booking"
       def description = "Cancel a customer's future booking."
@@ -1698,15 +1796,6 @@ module ReAct
         })
       end
       # rubocop:enable Lint/UnusedMethodArgument
-
-      private
-
-      def find_booking(booking_code)
-        result = Calendar::Event.find_by_hashid(booking_code)
-        result.is_a?(Array) ? nil : result
-      rescue ActiveRecord::RecordNotFound, Hashids::InputError
-        nil
-      end
     end
   end
 end
@@ -1723,7 +1812,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/cancel_booking.rb
 git add app/domains/re_act/agents/tools/cancel_booking.rb spec/domains/re_act/agents/tools/cancel_booking_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 11: ReAct::Tools::CancelBooking
+✨ ReAct assistant agents 12: ReAct::Tools::CancelBooking
 
 EOF
 )"
@@ -1731,15 +1820,15 @@ EOF
 
 ---
 
-## Task 12: `ReAct::Tools::RescheduleBooking`
+## Task 13: `ReAct::Tools::RescheduleBooking`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/reschedule_booking.rb`
 - Test: `spec/domains/re_act/agents/tools/reschedule_booking_spec.rb`
 
 **Interfaces:**
-- Consumes: `ReAct::Tools::Broadcasts` (Task 1).
-- Produces: `ReAct::Tools::RescheduleBooking.new` — used by Task 14 (`BookingAgent`).
+- Consumes: `ReAct::Tools::Broadcasts` (Task 1), `ReAct::Tools::BookingHelpers#find_booking`/`#parse_datetime` (Task 2).
+- Produces: `ReAct::Tools::RescheduleBooking.new` — used by Task 15 (`BookingAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -1832,6 +1921,7 @@ module ReAct
     class RescheduleBooking < Domain::Ports::Tool
       include Dry::Monads[:result]
       include Broadcasts
+      include BookingHelpers
 
       def name = "reschedule_booking"
       def description = "Move an existing booking to a new date/time. Re-checks availability at the new time."
@@ -1883,19 +1973,6 @@ module ReAct
         event.ends_at        = parsed_starts_at + new_duration_minutes.minutes
         event.save!(context: :book)
       end
-
-      def find_booking(booking_code)
-        result = Calendar::Event.find_by_hashid(booking_code)
-        result.is_a?(Array) ? nil : result
-      rescue ActiveRecord::RecordNotFound, Hashids::InputError
-        nil
-      end
-
-      def parse_datetime(value)
-        Time.zone.parse(value)
-      rescue ArgumentError, TypeError
-        nil
-      end
     end
   end
 end
@@ -1912,7 +1989,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/reschedule_booking.rb
 git add app/domains/re_act/agents/tools/reschedule_booking.rb spec/domains/re_act/agents/tools/reschedule_booking_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 12: ReAct::Tools::RescheduleBooking
+✨ ReAct assistant agents 13: ReAct::Tools::RescheduleBooking
 
 EOF
 )"
@@ -1920,7 +1997,7 @@ EOF
 
 ---
 
-## Task 13: `ReAct::Tools::Analyze`
+## Task 14: `ReAct::Tools::Analyze`
 
 **Files:**
 - Create: `app/domains/re_act/agents/tools/analyze.rb`
@@ -1928,7 +2005,7 @@ EOF
 
 **Interfaces:**
 - Consumes: `Assistant::Analytics::Spec.call(...)` → `Result#query`/`#error`; `Assistant::Analytics::Query.call(query)` (both existing, unmodified).
-- Produces: `ReAct::Tools::Analyze.new` — used by Task 16 (`AnalyticsAgent`).
+- Produces: `ReAct::Tools::Analyze.new` — used by Task 17 (`AnalyticsAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -2051,7 +2128,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/tools/analyze.rb
 git add app/domains/re_act/agents/tools/analyze.rb spec/domains/re_act/agents/tools/analyze_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 13: ReAct::Tools::Analyze (reuses Assistant::Analytics::Spec/Query)
+✨ ReAct assistant agents 14: ReAct::Tools::Analyze (reuses Assistant::Analytics::Spec/Query)
 
 EOF
 )"
@@ -2059,7 +2136,7 @@ EOF
 
 ---
 
-## Task 14: `ReAct::BookingAgent`
+## Task 15: `ReAct::BookingAgent`
 
 **Files:**
 - Create: `app/domains/re_act/agents/booking_agent.rb`
@@ -2067,7 +2144,7 @@ EOF
 
 **Interfaces:**
 - Consumes: `ReAct::Tools::BookAppointment`, `CancelBooking`, `RescheduleBooking`, `ListAvailableSlots`, `ListBookings`, `FindProvider`, `ListAvailableProviders` (Tasks 2, 7–12).
-- Produces: `ReAct::BookingAgent` (registered as `"booking"`) — used by Task 17 (`AssistantAgent`).
+- Produces: `ReAct::BookingAgent` (registered as `"booking"`) — used by Task 18 (`AssistantAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -2175,7 +2252,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/booking_agent.rb
 git add app/domains/re_act/agents/booking_agent.rb spec/domains/re_act/agents/booking_agent_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 14: ReAct::BookingAgent
+✨ ReAct assistant agents 15: ReAct::BookingAgent
 
 EOF
 )"
@@ -2183,7 +2260,7 @@ EOF
 
 ---
 
-## Task 15: `ReAct::ClerkAgent`
+## Task 16: `ReAct::ClerkAgent`
 
 **Files:**
 - Create: `app/domains/re_act/agents/clerk_agent.rb`
@@ -2191,7 +2268,7 @@ EOF
 
 **Interfaces:**
 - Consumes: `ReAct::Tools::FindCustomer`, `CreateCustomer`, `UpdateCustomer`, `FindProvider`, `FindService` (Tasks 2–6); `Assistant::PlatformKnowledge::CONTENT` (existing, unmodified).
-- Produces: `ReAct::ClerkAgent` (registered as `"clerk"`) — used by Task 17 (`AssistantAgent`).
+- Produces: `ReAct::ClerkAgent` (registered as `"clerk"`) — used by Task 18 (`AssistantAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -2300,7 +2377,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/clerk_agent.rb
 git add app/domains/re_act/agents/clerk_agent.rb spec/domains/re_act/agents/clerk_agent_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 15: ReAct::ClerkAgent
+✨ ReAct assistant agents 16: ReAct::ClerkAgent
 
 EOF
 )"
@@ -2308,15 +2385,15 @@ EOF
 
 ---
 
-## Task 16: `ReAct::AnalyticsAgent`
+## Task 17: `ReAct::AnalyticsAgent`
 
 **Files:**
 - Create: `app/domains/re_act/agents/analytics_agent.rb`
 - Test: `spec/domains/re_act/agents/analytics_agent_spec.rb`
 
 **Interfaces:**
-- Consumes: `ReAct::Tools::Analyze` (Task 13).
-- Produces: `ReAct::AnalyticsAgent` (registered as `"analytics"`) — used by Task 17 (`AssistantAgent`).
+- Consumes: `ReAct::Tools::Analyze` (Task 14).
+- Produces: `ReAct::AnalyticsAgent` (registered as `"analytics"`) — used by Task 18 (`AssistantAgent`).
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -2407,7 +2484,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/analytics_agent.rb
 git add app/domains/re_act/agents/analytics_agent.rb spec/domains/re_act/agents/analytics_agent_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 16: ReAct::AnalyticsAgent
+✨ ReAct assistant agents 17: ReAct::AnalyticsAgent
 
 EOF
 )"
@@ -2415,15 +2492,15 @@ EOF
 
 ---
 
-## Task 17: `ReAct::AssistantAgent` (root orchestrator)
+## Task 18: `ReAct::AssistantAgent` (root orchestrator)
 
 **Files:**
 - Create: `app/domains/re_act/agents/assistant_agent.rb`
 - Test: `spec/domains/re_act/agents/assistant_agent_spec.rb`
 
 **Interfaces:**
-- Consumes: `ReAct::BookingAgent` (Task 14), `ReAct::ClerkAgent` (Task 15), `ReAct::AnalyticsAgent` (Task 16), `ReAct::Infrastructure::Tools::AskUserTool` (existing).
-- Produces: `ReAct::AssistantAgent` (registered as `"assistant"`) — the entry point for Task 18–21's integration specs.
+- Consumes: `ReAct::BookingAgent` (Task 15), `ReAct::ClerkAgent` (Task 16), `ReAct::AnalyticsAgent` (Task 17), `ReAct::Infrastructure::Tools::AskUserTool` (existing).
+- Produces: `ReAct::AssistantAgent` (registered as `"assistant"`) — the entry point for Task 19–21's integration specs.
 
 **Why the sub-agents are referenced by constant, not by bare symbol:** `config/environments/test.rb` sets `config.eager_load = ENV["CI"].present?` — locally, Zeitwerk autoloads `ReAct::BookingAgent`/`ClerkAgent`/`AnalyticsAgent` lazily, only when something actually references the constant. `ReActDemo`'s agents avoid this because they all live in one `spec/support` file loaded together in one `require`. Here, the four agents are genuinely separate files. If `sub_agent :booking` used a bare symbol, nothing would force `ReAct::BookingAgent`'s file to load before `ReAct::Agents::Registry.resolve("booking")` is called at actual delegation time — which would raise `KeyError: no agent registered as 'booking'` in any test/console session that doesn't happen to reference `ReAct::BookingAgent` directly first. Referencing the real constant (`BookingAgent.agent_name`) inside `AssistantAgent`'s own class body forces Zeitwerk to load and register it as a side effect of `AssistantAgent` loading, regardless of `eager_load`.
 
@@ -2553,7 +2630,7 @@ Expected: PASS
 with-rvm bin/rubocop app/domains/re_act/agents/assistant_agent.rb
 git add app/domains/re_act/agents/assistant_agent.rb spec/domains/re_act/agents/assistant_agent_spec.rb
 git commit -m "$(cat <<'EOF'
-✨ ReAct assistant agents 17: ReAct::AssistantAgent (root orchestrator)
+✨ ReAct assistant agents 18: ReAct::AssistantAgent (root orchestrator)
 
 EOF
 )"
@@ -2561,14 +2638,14 @@ EOF
 
 ---
 
-## Task 18: Integration — booking round trip
+## Task 19: Integration — booking round trip
 
 **Files:**
 - Test: `spec/domains/re_act/integration/booking_agent_smoke_spec.rb`
 - Cassette (recorded during this task): `spec/cassettes/ReAct_Booking_smoke/*.yml`
 
 **Interfaces:**
-- Consumes: `ReAct::BookingAgent` (Task 14), `ReAct.spawn`/`ReAct.run` (existing facade).
+- Consumes: `ReAct::BookingAgent` (Task 15), `ReAct.spawn`/`ReAct.run` (existing facade).
 
 - [ ] **Step 1: Write the spec (drives its own cassette recording)**
 
@@ -2619,7 +2696,7 @@ Expected: PASS, no network calls (VCR replays the recorded cassette)
 with-rvm bin/rubocop spec/domains/re_act/integration/booking_agent_smoke_spec.rb
 git add spec/domains/re_act/integration/booking_agent_smoke_spec.rb spec/cassettes/ReAct_Booking_smoke/
 git commit -m "$(cat <<'EOF'
-✅ ReAct assistant agents 18: BookingAgent smoke integration spec
+✅ ReAct assistant agents 19: BookingAgent smoke integration spec
 
 EOF
 )"
@@ -2627,14 +2704,14 @@ EOF
 
 ---
 
-## Task 19: Integration — clerk gated-write cascade (create → update → confirm)
+## Task 20: Integration — clerk gated-write cascade (create → update → confirm)
 
 **Files:**
 - Test: `spec/domains/re_act/integration/clerk_agent_cascade_spec.rb`
 - Cassette (recorded during this task): `spec/cassettes/ReAct_Clerk_cascade/*.yml`
 
 **Interfaces:**
-- Consumes: `ReAct::ClerkAgent` (Task 15), `ReAct.spawn`/`ReAct.run`.
+- Consumes: `ReAct::ClerkAgent` (Task 16), `ReAct.spawn`/`ReAct.run`.
 
 - [ ] **Step 1: Write the spec**
 
@@ -2689,7 +2766,7 @@ Expected: PASS, no network calls
 with-rvm bin/rubocop spec/domains/re_act/integration/clerk_agent_cascade_spec.rb
 git add spec/domains/re_act/integration/clerk_agent_cascade_spec.rb spec/cassettes/ReAct_Clerk_cascade/
 git commit -m "$(cat <<'EOF'
-✅ ReAct assistant agents 19: ClerkAgent gated-write cascade integration spec
+✅ ReAct assistant agents 20: ClerkAgent gated-write cascade integration spec
 
 EOF
 )"
@@ -2697,14 +2774,14 @@ EOF
 
 ---
 
-## Task 20: Integration — analytics query
+## Task 21: Integration — analytics query
 
 **Files:**
 - Test: `spec/domains/re_act/integration/analytics_agent_smoke_spec.rb`
 - Cassette (recorded during this task): `spec/cassettes/ReAct_Analytics_smoke/*.yml`
 
 **Interfaces:**
-- Consumes: `ReAct::AnalyticsAgent` (Task 16), `ReAct.spawn`/`ReAct.run`.
+- Consumes: `ReAct::AnalyticsAgent` (Task 17), `ReAct.spawn`/`ReAct.run`.
 
 - [ ] **Step 1: Write the spec**
 
@@ -2747,7 +2824,7 @@ Expected: PASS, no network calls
 with-rvm bin/rubocop spec/domains/re_act/integration/analytics_agent_smoke_spec.rb
 git add spec/domains/re_act/integration/analytics_agent_smoke_spec.rb spec/cassettes/ReAct_Analytics_smoke/
 git commit -m "$(cat <<'EOF'
-✅ ReAct assistant agents 20: AnalyticsAgent smoke integration spec
+✅ ReAct assistant agents 21: AnalyticsAgent smoke integration spec
 
 EOF
 )"
@@ -2755,14 +2832,14 @@ EOF
 
 ---
 
-## Task 21: Integration — full-tree delegation + elicitation eval
+## Task 22: Integration — full-tree delegation + elicitation eval
 
 **Files:**
 - Test: `spec/domains/re_act/integration/assistant_agent_smoke_spec.rb`
 - Cassette (recorded during this task): `spec/cassettes/ReAct_Assistant_smoke/*.yml`
 
 **Interfaces:**
-- Consumes: `ReAct::AssistantAgent` (Task 17), which itself pulls in `BookingAgent`/`ClerkAgent`/`AnalyticsAgent`.
+- Consumes: `ReAct::AssistantAgent` (Task 18), which itself pulls in `BookingAgent`/`ClerkAgent`/`AnalyticsAgent`.
 
 - [ ] **Step 1: Write the spec**
 
@@ -2815,7 +2892,7 @@ Expected: PASS, no network calls
 with-rvm bin/rubocop spec/domains/re_act/integration/assistant_agent_smoke_spec.rb
 git add spec/domains/re_act/integration/assistant_agent_smoke_spec.rb spec/cassettes/ReAct_Assistant_smoke/
 git commit -m "$(cat <<'EOF'
-✅ ReAct assistant agents 21: AssistantAgent full-tree + elicitation eval smoke spec
+✅ ReAct assistant agents 22: AssistantAgent full-tree + elicitation eval smoke spec
 
 EOF
 )"
@@ -2823,7 +2900,7 @@ EOF
 
 ---
 
-## Task 22: Full-suite verification sweep
+## Task 23: Full-suite verification sweep
 
 **Files:** none created — verification only.
 
@@ -2858,6 +2935,6 @@ Expected: clean (everything already committed task-by-task)
 
 ## Notes for the implementer
 
-- Tasks 2–13 (tools) have no dependencies on each other — if executing via `subagent-driven-development`, they can run in any order or in parallel. Tasks 14–17 (agents) depend on their respective tools existing. Task 17 depends on 14–16. Tasks 18–21 depend on 17 (and, transitively, everything before it).
-- Every VCR-recorded spec (18–21) needs a real Mistral API key available in the environment during the recording step only; replay (the default `bin/rspec` run afterward) needs no network access. If recording is not possible in this environment, flag it explicitly rather than skipping the task — per this repo's `verification-before-completion` norm, do not claim these specs pass without having actually run them.
+- Task 2 (`BookingHelpers`) has no dependencies and must land before Tasks 11–13 (`BookAppointment`, `CancelBooking`, `RescheduleBooking`), which include it. Tasks 3–14 (tools) otherwise have no dependencies on each other — if executing via `subagent-driven-development`, they can run in any order or in parallel (aside from 11–13 needing Task 2 first). Tasks 15–17 (`BookingAgent`, `ClerkAgent`, `AnalyticsAgent`) depend on their respective tools existing. Task 18 (`AssistantAgent`) depends on 15–17. Tasks 19–22 (integration) depend on 18 (and, transitively, everything before it).
+- Every VCR-recorded spec (19–22) needs a real Mistral API key available in the environment during the recording step only; replay (the default `bin/rspec` run afterward) needs no network access. If recording is not possible in this environment, flag it explicitly rather than skipping the task — per this repo's `verification-before-completion` norm, do not claim these specs pass without having actually run them.
 - If `Calendar::WDAY`, `Provider::Profile.available_on`, `Calendar::Event.book!`/`.find_by_hashid`/`.booked_slot_availability`, or `Catalog::Service.hybrid_search` have changed signatures since this plan was written, the tool implementation must be adjusted to match — these were verified directly against the existing v3 tools and their specs (`app/domains/assistant/services/tools/*.rb`, `app/domains/assistant/services/booking_agent/tools/*.rb`, and their spec files) at plan-writing time, not guessed from naming conventions.
