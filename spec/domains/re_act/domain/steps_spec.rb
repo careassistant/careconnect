@@ -40,5 +40,16 @@ RSpec.describe "ReAct::Domain::Steps" do
     it "requires non-blank text" do
       expect { described_class.new(text: "") }.to raise_error(Dry::Struct::Error)
     end
+
+    it "defaults data to a frozen empty hash" do
+      answer = described_class.new(text: "done")
+      expect(answer.data).to eq({})
+      expect(answer.data).to be_frozen
+    end
+
+    it "carries structured data alongside the text" do
+      answer = described_class.new(text: "done", data: {"confidence" => 0.9})
+      expect(answer.data).to eq({"confidence" => 0.9})
+    end
   end
 end
