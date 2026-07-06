@@ -34,4 +34,31 @@ RSpec.describe ReAct::AgentRunJob do
     described_class.perform_now(account.id, chat_id: chat.id, run_at: 2.0, decision: "approve")
     expect(captured[:args]).to include(decision: "approve")
   end
+
+  it "clears the fence keys on a terminal envelope" do
+    allow(ReAct).to receive(:run).and_return({status: :completed, message: "", options: [], chat_id: chat.id})
+    allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:clear!)
+
+    described_class.perform_now(account.id, chat_id: chat.id, run_at: 1.0)
+
+    expect(ReAct::Infrastructure::Signals::RedisFenceSignal).to have_received(:clear!).with(chat.id)
+  end
+
+  it "does not clear when parked (resumable)" do
+    allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "", options: [], chat_id: chat.id})
+    allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:clear!)
+
+    described_class.perform_now(account.id, chat_id: chat.id, run_at: 1.0)
+
+    expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:clear!)
+  end
+
+  it "does not clear when superseded — the successor owns the fence" do
+    allow(ReAct).to receive(:run).and_return({status: :halted, reason: :superseded, message: "", options: [], chat_id: chat.id})
+    allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:clear!)
+
+    described_class.perform_now(account.id, chat_id: chat.id, run_at: 1.0)
+
+    expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:clear!)
+  end
 end
