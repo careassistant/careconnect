@@ -23,7 +23,7 @@ module ReAct
       organization.switch do
         chat     = Chat.find(chat_id)
         set_sentry_context(chat)
-        envelope = ReAct.run(chat:, run_at:, decision:)
+        envelope = instrument_run(chat, run_at, decision)
         clear_fence(chat, envelope)
         Rails.logger.info("[ReAct::AgentRunJob] chat=#{chat.id} status=#{envelope[:status]}")
       end
@@ -41,6 +41,16 @@ module ReAct
       Sentry.set_user(id: chat.account_id) if chat.account_id
     end
     # rubocop:enable Naming/AccessorMethodName
+
+    def instrument_run(chat, run_at, decision)
+      ActiveSupport::Notifications.instrument(
+        "re_act.run", chat_id: chat.id, agent_name: chat.agent, run_at:, decision:
+      ) do |payload|
+        envelope          = ReAct.run(chat:, run_at:, decision:)
+        payload[:status]  = envelope[:status]
+        envelope
+      end
+    end
 
     # The superseded loser writes nothing it no longer owns — including the
     # fence key the successor is running under (spec §8.2 rule 3).
