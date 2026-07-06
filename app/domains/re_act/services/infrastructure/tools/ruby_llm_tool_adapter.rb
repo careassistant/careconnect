@@ -68,8 +68,10 @@ module ReAct
         end
 
         def suspend?(args)
-          action = Domain::Steps::Action.new(tool_name: name, arguments: args)
-          @gate.decision(action:, tool: @port, policy: @policy) == :suspend
+          action   = Domain::Steps::Action.new(tool_name: name, arguments: args)
+          decision = @gate.decision(action:, tool: @port, policy: @policy)
+          ActiveSupport::Notifications.instrument("re_act.gate", chat_id: @chat.id, tool_name: name, decision:)
+          decision == :suspend
         end
 
         # Nothing executes; the chat parks. ruby_llm still persists the halt
@@ -92,14 +94,21 @@ module ReAct
         end
 
         def run_port(args)
-          result = execute_port(args)
-          case result
+          case instrumented_execute(args)
           in Success(Domain::RunOutcome::Suspended => outcome) then propagate_halt(outcome)
           in Success(payload) then success_halt(payload)
           in Failure[_, message] then failure_halt(message.to_s)
           end
         rescue Timeout::Error
           failure_halt("tool '#{name}' timed out after #{@policy.step_timeout}s")
+        end
+
+        def instrumented_execute(args)
+          ActiveSupport::Notifications.instrument("re_act.tool_call", chat_id: @chat.id, tool_name: name) do |payload|
+            result             = execute_port(args)
+            payload[:success]  = result.success?
+            result
+          end
         end
 
         # Delegations run un-timed: a child run legitimately outlasts one tool-call
