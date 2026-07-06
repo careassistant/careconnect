@@ -1,0 +1,290 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the booking specialist for Care Connect, handling a customer''s future\nappointments
+        (not today''s walk-in queue).\n\n## Code identification\nCodes in a request
+        are prefixed with #. Strip the # to get the raw code.\n  C → customer (e.g.
+        #C9Q3X  → customer_code argument)\n  P → provider (e.g. #P9N1Q  → provider_code
+        argument)\n  Q → booking  (e.g. #Qabc123 → booking_code argument for cancel/reschedule)\n\nYou
+        have no customer lookup tool of your own — the calling agent already resolved\nthe
+        customer''s name to a code before delegating to you. If a request names a\ncustomer
+        without a code, finish and ask for the code instead of guessing one.\nYou
+        DO have provider lookup tools (find_provider, list_available_providers) —
+        use\nthem when no provider code was given, rather than asking immediately.\n\n##
+        Conflict handling\nIf book_appointment reports a conflict, call list_available_slots
+        for that\nprovider/date and propose the next open times instead of retrying
+        blindly.\n\n## Rules\n- Booking is additive — call book_appointment directly,
+        no need to ask permission first.\n- Cancelling and rescheduling are gated
+        by the system separately from your reasoning —\n  never ask for confirmation
+        yourself.\n- Finish as soon as you can answer. Keep the final answer under
+        3 sentences, lead\n  with the outcome, and use the booking code when available.\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nRead every
+        observation — including failed ones — as information to\nreason about; replan
+        or ask rather than repeating a failing approach.\n\nTOOLS\n- book_appointment:
+        Schedule a future appointment for a customer with a provider (not today''s
+        walk-in queue). Reports back a conflict reason if the time is unavailable
+        so a different time can be proposed.\n- cancel_booking: Cancel a customer''s
+        future booking.\n- reschedule_booking: Move an existing booking to a new date/time.
+        Re-checks availability at the new time.\n- list_available_slots: List open
+        appointment slots for a provider on a given date. Use before book_appointment
+        when no specific time was named.\n- list_bookings: List a customer''s and/or
+        provider''s bookings — past, current, or future. Provide at least one of customer_code/provider_code.\n-
+        find_provider: Look up providers by name or code. Returns availability status.\n-
+        list_available_providers: List providers who are currently available (not
+        in a session). Returns up to 5. Use when no provider is named in a booking
+        request.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user anything.
+        If a required detail is\nmissing, proceed with an explicit assumption and
+        list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen the
+        goal is achieved (or cannot be), reply with your final answer\nas plain text
+        and call no tools. State any assumptions you made."},{"role":"user","content":"Book
+        customer #C444GRMV6 with provider #P23NQ for 2026-07-13 at 10am."}],"stream":false,"tools":[{"type":"function","function":{"name":"book_appointment","description":"Schedule
+        a future appointment for a customer with a provider (not today''s walk-in
+        queue). Reports back a conflict reason if the time is unavailable so a different
+        time can be proposed.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"Provider
+        code (e.g. PABC1)"},"starts_at":{"type":"string","description":"ISO8601 date-time
+        for the appointment start (e.g. 2026-07-14T14:00:00+08:00)"},"duration_minutes":{"type":"integer","description":"Appointment
+        length in minutes. Omit for the default (60)."}},"required":["customer_code","provider_code","starts_at"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_booking","description":"Cancel
+        a customer''s future booking.","parameters":{"type":"object","properties":{"booking_code":{"type":"string","description":"Booking
+        code (e.g. Qabc123)"}},"required":["booking_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"reschedule_booking","description":"Move
+        an existing booking to a new date/time. Re-checks availability at the new
+        time.","parameters":{"type":"object","properties":{"booking_code":{"type":"string","description":"Booking
+        code (e.g. Qabc123)"},"starts_at":{"type":"string","description":"New ISO8601
+        date-time for the appointment (e.g. 2026-07-15T10:00:00+08:00)"},"duration_minutes":{"type":"integer","description":"New
+        appointment length in minutes. Omit to keep the current duration."}},"required":["booking_code","starts_at"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"list_available_slots","description":"List
+        open appointment slots for a provider on a given date. Use before book_appointment
+        when no specific time was named.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
+        code (e.g. PABC1)"},"date":{"type":"string","description":"ISO8601 date to
+        check (e.g. 2026-07-14)"}},"required":["provider_code","date"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"list_bookings","description":"List
+        a customer''s and/or provider''s bookings — past, current, or future. Provide
+        at least one of customer_code/provider_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"Provider
+        code (e.g. PABC1)"},"status":{"type":"string","description":"Filter by status:
+        tentative, upcoming, in_session, occured, or cancelled. Omit for all."}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"list_available_providers","description":"List
+        providers who are currently available (not in a session). Returns up to 5.
+        Use when no provider is named in a booking request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 06 Jul 2026 14:14:33 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=LD7RAMgmxZ1n1bEuxAboZ9y9h4X1bwIhOZHyj3WTBpk-1783347272.3921626-1.0.1.1-XqkFBd.FsWUdd1b6Is.SNQHl7G8Ny0I85vzoR5Gu9txCZiw14VmA54aXi9tuXoRIEsAJUo62oizouKxTW_Ztf8240Xt59D2TcnH0UZJgGNvQuHSe0PQM9AZoSwRu8y0o;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 06
+        Jul 2026 14:44:33 GMT
+      Mistral-Correlation-Id:
+      - '019f37c7-db53-7411-b3bb-b0dc8fff13ef'
+      X-Kong-Request-Id:
+      - '019f37c7-db53-7411-b3bb-b0dc8fff13ef'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '98274'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1726'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '99'
+      X-Envoy-Upstream-Service-Time:
+      - '610'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '611'
+      X-Kong-Proxy-Latency:
+      - '17'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a16f37647d6ae656-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"334c04bd3636470ba6488676f0bd7d35","created":1783347272,"model":"mistral-small-latest","usage":{"prompt_tokens":1665,"total_tokens":1726,"completion_tokens":61,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"kjIpPfwJM","type":"function","function":{"name":"book_appointment","arguments":"{\"customer_code\":
+        \"C444GRMV6\", \"provider_code\": \"P23NQ\", \"starts_at\": \"2026-07-13T10:00:00+08:00\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Mon, 06 Jul 2026 14:14:33 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the booking specialist for Care Connect, handling a customer''s future\nappointments
+        (not today''s walk-in queue).\n\n## Code identification\nCodes in a request
+        are prefixed with #. Strip the # to get the raw code.\n  C → customer (e.g.
+        #C9Q3X  → customer_code argument)\n  P → provider (e.g. #P9N1Q  → provider_code
+        argument)\n  Q → booking  (e.g. #Qabc123 → booking_code argument for cancel/reschedule)\n\nYou
+        have no customer lookup tool of your own — the calling agent already resolved\nthe
+        customer''s name to a code before delegating to you. If a request names a\ncustomer
+        without a code, finish and ask for the code instead of guessing one.\nYou
+        DO have provider lookup tools (find_provider, list_available_providers) —
+        use\nthem when no provider code was given, rather than asking immediately.\n\n##
+        Conflict handling\nIf book_appointment reports a conflict, call list_available_slots
+        for that\nprovider/date and propose the next open times instead of retrying
+        blindly.\n\n## Rules\n- Booking is additive — call book_appointment directly,
+        no need to ask permission first.\n- Cancelling and rescheduling are gated
+        by the system separately from your reasoning —\n  never ask for confirmation
+        yourself.\n- Finish as soon as you can answer. Keep the final answer under
+        3 sentences, lead\n  with the outcome, and use the booking code when available.\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nRead every
+        observation — including failed ones — as information to\nreason about; replan
+        or ask rather than repeating a failing approach.\n\nTOOLS\n- book_appointment:
+        Schedule a future appointment for a customer with a provider (not today''s
+        walk-in queue). Reports back a conflict reason if the time is unavailable
+        so a different time can be proposed.\n- cancel_booking: Cancel a customer''s
+        future booking.\n- reschedule_booking: Move an existing booking to a new date/time.
+        Re-checks availability at the new time.\n- list_available_slots: List open
+        appointment slots for a provider on a given date. Use before book_appointment
+        when no specific time was named.\n- list_bookings: List a customer''s and/or
+        provider''s bookings — past, current, or future. Provide at least one of customer_code/provider_code.\n-
+        find_provider: Look up providers by name or code. Returns availability status.\n-
+        list_available_providers: List providers who are currently available (not
+        in a session). Returns up to 5. Use when no provider is named in a booking
+        request.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user anything.
+        If a required detail is\nmissing, proceed with an explicit assumption and
+        list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen the
+        goal is achieved (or cannot be), reply with your final answer\nas plain text
+        and call no tools. State any assumptions you made."},{"role":"user","content":"Book
+        customer #C444GRMV6 with provider #P23NQ for 2026-07-13 at 10am."},{"role":"assistant","content":"","tool_calls":[{"id":"kjIpPfwJM","type":"function","function":{"name":"book_appointment","arguments":"{\"starts_at\":\"2026-07-13T10:00:00+08:00\",\"customer_code\":\"C444GRMV6\",\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"booking_code\":\"QPlZK\",\"customer_code\":\"C444GRMV6\",\"provider_code\":\"P23NQ\",\"starts_at\":\"2026-07-13T10:00:00+08:00\",\"ends_at\":\"2026-07-13T11:00:00+08:00\",\"summary\":\"Booked
+        Carl Booking with Alice Cruz for Jul 13, 2026 10:00 AM - 11:00 AM\"}","tool_call_id":"kjIpPfwJM"}],"stream":false,"tools":[{"type":"function","function":{"name":"book_appointment","description":"Schedule
+        a future appointment for a customer with a provider (not today''s walk-in
+        queue). Reports back a conflict reason if the time is unavailable so a different
+        time can be proposed.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"Provider
+        code (e.g. PABC1)"},"starts_at":{"type":"string","description":"ISO8601 date-time
+        for the appointment start (e.g. 2026-07-14T14:00:00+08:00)"},"duration_minutes":{"type":"integer","description":"Appointment
+        length in minutes. Omit for the default (60)."}},"required":["customer_code","provider_code","starts_at"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_booking","description":"Cancel
+        a customer''s future booking.","parameters":{"type":"object","properties":{"booking_code":{"type":"string","description":"Booking
+        code (e.g. Qabc123)"}},"required":["booking_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"reschedule_booking","description":"Move
+        an existing booking to a new date/time. Re-checks availability at the new
+        time.","parameters":{"type":"object","properties":{"booking_code":{"type":"string","description":"Booking
+        code (e.g. Qabc123)"},"starts_at":{"type":"string","description":"New ISO8601
+        date-time for the appointment (e.g. 2026-07-15T10:00:00+08:00)"},"duration_minutes":{"type":"integer","description":"New
+        appointment length in minutes. Omit to keep the current duration."}},"required":["booking_code","starts_at"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"list_available_slots","description":"List
+        open appointment slots for a provider on a given date. Use before book_appointment
+        when no specific time was named.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
+        code (e.g. PABC1)"},"date":{"type":"string","description":"ISO8601 date to
+        check (e.g. 2026-07-14)"}},"required":["provider_code","date"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"list_bookings","description":"List
+        a customer''s and/or provider''s bookings — past, current, or future. Provide
+        at least one of customer_code/provider_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"Provider
+        code (e.g. PABC1)"},"status":{"type":"string","description":"Filter by status:
+        tentative, upcoming, in_session, occured, or cancelled. Omit for all."}},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"list_available_providers","description":"List
+        providers who are currently available (not in a session). Returns up to 5.
+        Use when no provider is named in a booking request.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 06 Jul 2026 14:14:34 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=pV.MZZNr2BSFXgjDph34BhZWnuo2Z0d0vm6b1V2GAtk-1783347273.500732-1.0.1.1-hftYETHYpybuzQou6mJ6Tl.nwKrePWJ7FL4ALi618leOqtUCdFaDyuC0ie2owxcb3jrwGYKP9qHvRREA4KciBzkq6I3edlTraSI2W7ogH1CCJjtm1hHDXIj8BVEX4yuX;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 06
+        Jul 2026 14:44:34 GMT
+      Mistral-Correlation-Id:
+      - '019f37c7-df92-7636-af5f-fa5fec5ffd90'
+      X-Kong-Request-Id:
+      - '019f37c7-df92-7636-af5f-fa5fec5ffd90'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '96381'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1893'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '98'
+      X-Envoy-Upstream-Service-Time:
+      - '564'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '564'
+      X-Kong-Proxy-Latency:
+      - '14'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a16f376b5c17e656-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjkyZmJjZWExOTQ0ZjQ0MjdhMGMxYWQ5ZmU5MDE3YzQzIiwiY3JlYXRlZCI6MTc4MzM0NzI3MywibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjE4NTEsInRvdGFsX3Rva2VucyI6MTg5MywiY29tcGxldGlvbl90b2tlbnMiOjQyLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiQm9va2VkIENhcmwgQm9va2luZyB3aXRoIEFsaWNlIENydXogZm9yIEp1bCAxMywgMjAyNiAxMDowMCBBTSDigJMgMTE6MDAgQU0gKGJvb2tpbmcgY29kZSBRUGxaSykuIn19XX0=
+  recorded_at: Mon, 06 Jul 2026 14:14:34 GMT
+recorded_with: VCR 6.3.1
