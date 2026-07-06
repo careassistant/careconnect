@@ -22,21 +22,25 @@ RSpec.describe ReAct::Tools::FindCustomer do
     it "returns id, code, full_name, phone, email, patronage for each match" do
       result = tool.call(context: tool_context, query: "Portia")
       expect(result.value![:matches].first).to include(
-        id: customer.id, code: customer.code, full_name: "Portia Mendez",
-        phone: customer.msisdn, email: customer.email, patronage: :regular
+        id: customer.id,
+        code: customer.code,
+        full_name: "Portia Mendez",
+        phone: customer.msisdn,
+        email: customer.email,
+        patronage: :regular
       )
     end
 
     it "labels an anonymous today walk-in as :walkin" do
-      walkin = create(:customer_record, name: "Patronage Walkin", email: nil, msisdn: nil)
+      create(:customer_record, name: "Patronage Walkin", email: nil, msisdn: nil)
       result = tool.call(context: tool_context, query: "Patronage Walkin")
       expect(result.value![:matches].first[:patronage]).to eq(:walkin)
     end
 
     it "excludes an anonymous customer created yesterday" do
-      old = travel_to(1.day.ago) { create(:customer_record, name: "Vordak Excluded", email: nil, msisdn: nil) }
+      old    = travel_to(1.day.ago) { create(:customer_record, name: "Vordak Excluded", email: nil, msisdn: nil) }
       result = tool.call(context: tool_context, query: "Vordak")
-      ids = result.success? ? result.value![:matches].map { |m| m[:id] } : []
+      ids    = result.success? ? result.value![:matches].map { |m| m[:id] } : []
       expect(ids).not_to include(old.id)
     end
 
