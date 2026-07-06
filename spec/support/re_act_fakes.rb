@@ -18,17 +18,21 @@ module ReActFakes
       closed
     ].freeze
 
-    attr_accessor :status, :tree
+    attr_accessor :status, :tree, :account, :agent, :pending_tool_call
     attr_reader :id, :depth, :goal, :writes
 
-    def initialize(id: 1, depth: 0, goal: "test goal", status: "pending", root: nil)
-      @id     = id
-      @depth  = depth
-      @goal   = goal
-      @status = status
-      @root   = root
-      @writes = []
-      @tree   = [self]
+    def initialize(id: 1, depth: 0, goal: "test goal", status: "pending", root: nil, # rubocop:disable Metrics/ParameterLists
+                   agent: "FakeAgent", account: :account, pending_tool_call: nil)
+      @id                = id
+      @depth             = depth
+      @goal              = goal
+      @status            = status
+      @root              = root
+      @writes            = []
+      @tree              = [self]
+      @agent             = agent
+      @account           = account
+      @pending_tool_call = pending_tool_call
     end
 
     STATUSES.each do |name|

@@ -13,7 +13,8 @@ module ReAct
         "gate",
         "session_factory",
         "signal_factory",
-        "projection"]
+        "projection",
+        "decision_applier"]
 
       PENDING_STATUSES = %w[awaiting_confirmation awaiting_input].freeze
       # Abort reasons that flip the chat's durable status to failed (§5.2).
@@ -34,7 +35,11 @@ module ReAct
         yield ensure_open(chat)                 # closed chats never run — no writes
         yield signal.acquire                    # fence CAS: stale delivery exits silently
         yield check_depth(chat, config.policy)
-        yield route_decision(chat, decision) if decision
+
+        if decision
+          routed = yield route_decision(chat, decision, config, run_at)
+          return Success(routed) if routed.is_a?(Domain::RunOutcome::Suspended)
+        end
 
         advance(chat, config, signal)
       end
@@ -92,8 +97,46 @@ module ReAct
         Failure[:max_steps, "#{trajectory.action_count} actions reached max_steps #{policy.max_steps}"]
       end
 
-      def route_decision(_chat, _decision)
-        raise NotImplementedError, "decision routing (§7.3 descent) arrives in Phase 4"
+      # §7.3 descent, one level per recursion: apply locally at the pending chat;
+      # replay the frozen delegation when blocked (AgentTool#find_or_spawn lands
+      # on the existing child, and the decision threads down). Success(Suspended)
+      # = the tree parked again mid-descent; plain Success = proceed to advance.
+      def route_decision(chat, decision, config, run_at)
+        case chat.status.to_s
+        in "awaiting_confirmation" | "awaiting_input"
+          decision_applier.call(chat:, decision:, config:, run_at:)
+        in "blocked"
+          descend(chat, decision, config, run_at)
+        else
+          Failure[:invalid_decision, "chat #{chat.id} is #{chat.status} — nothing to decide"]
+        end
+      end
+
+      def descend(chat, decision, config, run_at)
+        tool_call = chat.pending_tool_call
+        port      = config.tools.find { |candidate| candidate.name == tool_call&.name }
+        return Failure[:invalid_decision, "no pending delegation on chat #{chat.id}"] unless port&.delegation?
+
+        case port.call(
+          context: descent_context(chat, tool_call, run_at),
+          goal: tool_call.arguments["goal"],
+          decision:
+        )
+        in Success(Domain::RunOutcome::Suspended => outcome) then Success(outcome)
+        in Success(payload) then decision_applier.stamp_pending(chat, content: payload.to_s, success: true)
+        in Failure[_, message] then decision_applier.stamp_pending(chat, content: message.to_s, success: false)
+        end
+      end
+
+      def descent_context(chat, tool_call, run_at)
+        Domain::Ports::ToolContext.new(
+          chat:,
+          user: chat.account,
+          agent_name: chat.agent.to_s,
+          depth: chat.depth,
+          tool_call:,
+          run_at:
+        )
       end
 
       def complete!(chat)
