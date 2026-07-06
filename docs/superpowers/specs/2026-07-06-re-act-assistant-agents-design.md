@@ -118,11 +118,12 @@ Each is a `ReAct::Domain::Ports::Tool` subclass: `name`, `description`, `schema`
 | `FindService` | `Assistant::Tools::FindService` | Look up a catalog service. Read. |
 | `Analyze` | `Assistant::Tools::Analyze` | Structured analytics query. Read. **Delegates to `Assistant::Analytics::Spec.call`/`Query.call`** (decision 3) — the tool itself is fresh (`Ports::Tool`, not `RubyLLM::Tool`), the query engine underneath is reused. |
 
-Write tools that mutate a customer/provider-linked record (`BookAppointment`, `CancelBooking`,
-`RescheduleBooking`, `CreateCustomer`, `UpdateCustomer`) call `Broadcaster.customers`/`.providers <<`
-directly, same as their v3 counterparts — this keeps the existing Turbo-stream UI consistent regardless
-of which agent stack performed the write, and `Broadcaster` is a plain domain-neutral service (same
-status as the ActiveRecord models, not v3-agent-layer coupling).
+Write tools do **not** call `Assistant::Broadcaster` (unlike their v3 counterparts). `Broadcaster` is a
+`CurrentAttributes` accumulator that only reaches the UI when something calls `.push` — which happens in
+the existing v3 job/controller path, not in `ReAct::AgentRunJob`. Appending to it here would be inert
+dead code (accumulates, then vanishes at job end with no visible effect) that looks like real
+integration to a future reader. Folded into §8 alongside the live-entry-point work it actually depends
+on.
 
 Small helpers each tool needs (`find_booking(hashid)` via `Calendar::Event.find_by_hashid`,
 `parse_datetime`/`parse_date`) are kept as private methods local to each tool class — no new shared
@@ -253,4 +254,5 @@ since it's the first time they're exercised by more than demo fixtures:
 | Chart output for `AnalyticsAgent` (`chart_hint`, `ChartDeriver`/`ChartBuilder` equivalent) | **Deferred, not dropped** (decision 7) — desk_agent's chart derivation is tied to its own response shape; `re_act`'s envelope (§10) has no chart convention yet. Natural next step: an `output_schema` on `AnalyticsAgent` once a host UI consumes `re_act` envelopes and needs rendered charts. |
 | Fixed canonical report tools (`list_queue`, `count_walk_ins_today`, `count_new_customers_today`, `orders_summary_today`) | Scope decision — `analyze` alone covers both canonical and custom reports for this tree |
 | Host authorization (`allowed?` overrides) | No policy requirements identified for this pass; all tools use the port default (`true`) |
+| Turbo-stream broadcasting on writes (`Assistant::Broadcaster`) | Depends on `ReAct::AgentRunJob` calling `.push`, which is live-entry-point work (above) — adding the accumulator calls without that would be inert dead code |
 | Pipelines (spec §7.5), `AgentRunJob` host generator | Still deferred per the Phase 5 memory note — this consumer existing doesn't by itself require either yet; revisit if a concrete multi-stage or generator need shows up while building this tree |
