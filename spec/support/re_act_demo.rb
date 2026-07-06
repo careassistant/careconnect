@@ -76,8 +76,11 @@ module ReActDemo
     model "mistral-small-latest"
     role "You are a city assistant. Ask the user when the target city is ambiguous, " \
          "then look it up."
-    elicitation "ELICITATION POLICY\nAsk at most ONE question, only when the target city is " \
-                "missing or ambiguous. Propose at most 4 options."
+    elicitation "ELICITATION POLICY\n" \
+                "Ask at most ONE question, only when the target city is missing or " \
+                "ambiguous. Propose at most 4 options, each with a short label; free " \
+                "text is always allowed. Budget: 1 question. If already spent, proceed " \
+                "with an explicit assumption and state it in your final answer."
     tool ReAct::Infrastructure::Tools::AskUserTool.new
     tool LookupTool.new
     policy max_steps: 6
