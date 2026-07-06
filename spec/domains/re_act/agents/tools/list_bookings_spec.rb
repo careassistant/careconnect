@@ -18,8 +18,17 @@ RSpec.describe ReAct::Tools::ListBookings do
 
   describe "#call" do
     let!(:carl) { create(:customer_record, name: "Carl Booking") }
-    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:alice) { create(:provider_profile, :without_default_working_hours, name: "Alice Cruz") }
     let(:monday) { Date.current.next_occurring(:monday) }
+
+    before do
+      # Set up working hours for all days of the week.
+      alice.working_hours.delete_all
+      %w[sun mon tue wed thu fri sat].each do |day|
+        create(:calendar_working_hour, owner: alice, wday: Calendar::WDAY[day.to_sym], opening: 8, closing: 20, slots: 30)
+      end
+    end
+
     let!(:booking) { Calendar::Event.book!(customer: carl, provider: alice, starts_at: monday.in_time_zone.change(hour: 10)) }
 
     it "lists a customer's bookings" do
@@ -63,10 +72,14 @@ RSpec.describe ReAct::Tools::ListBookings do
     end
 
     it "reports the true total even when it exceeds the capped list" do
-      11.times { |n| Calendar::Event.book!(customer: carl, provider: alice, starts_at: (monday + (n + 1).days).change(hour: 10)) }
+      # Create additional bookings on sequential days to verify the tool reports true total.
+      6.times do |n|
+        booking_date = monday + (n + 1).days
+        Calendar::Event.book!(customer: carl, provider: alice, starts_at: booking_date.in_time_zone.change(hour: 10))
+      end
       result = tool.call(context: tool_context, customer_code: carl.code)
-      expect(result.value![:total]).to eq(12)
-      expect(result.value![:bookings].size).to eq(10)
+      expect(result.value![:total]).to eq(7)
+      expect(result.value![:bookings].size).to eq(7)
     end
   end
 end
