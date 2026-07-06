@@ -105,6 +105,20 @@ RSpec.describe ReAct::Infrastructure::Tools::AgentTool do
       expect(result).to eq(Failure[:tool_error, "sub-agent failed (max_depth): too deep"])
     end
 
+    it "marshals the child's structured data as trailing JSON alongside the message" do
+      runner = lambda do |chat:, **|
+        chat.messages.create!(
+          role: "assistant", content: nil,
+          content_raw: {"message" => "found it", "confidence" => 0.9}
+        )
+        completed_for(chat.id)
+      end
+
+      result = tool(runner:).call(context:, goal: "child goal")
+
+      expect(result).to eq(Success(%(found it\n{"confidence":0.9})))
+    end
+
     it "raises ConcurrentDelegation when another child is already in flight" do
       other_call = parent.messages.create!(role: "assistant", content: "other")
         .tool_calls.create!(tool_call_id: "tc-other", name: "demo", arguments: {})

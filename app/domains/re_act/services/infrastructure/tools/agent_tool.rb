@@ -91,7 +91,11 @@ module ReAct
         # data marshalling joins Phase 5 with output_schema wiring — without
         # schemas a child's data is always empty.
         def marshal(child)
-          Container[:projection].from(child).final_answer&.text.to_s
+          final = Container[:projection].from(child).final_answer
+          return "" unless final
+          return final.text if final.data.empty?
+
+          "#{final.text}\n#{final.data.to_json}"
         end
       end
     end
