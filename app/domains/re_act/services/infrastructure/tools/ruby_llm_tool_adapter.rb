@@ -83,7 +83,13 @@ module ReAct
         end
 
         def breaker_open?
-          @breaker.open_for?(name, @projection.from(@chat), @policy)
+          tripped = @breaker.open_for?(name, @projection.from(@chat), @policy)
+          if tripped
+            ActiveSupport::Notifications.instrument(
+              "re_act.breaker_trip", chat_id: @chat.id, scope: :tool, tool_name: name
+            )
+          end
+          tripped
         end
 
         def run_validated(args)

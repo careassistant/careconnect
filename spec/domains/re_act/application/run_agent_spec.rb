@@ -141,6 +141,24 @@ RSpec.describe ReAct::Application::RunAgent do
       expect(chat.status).to eq("failed")
     end
 
+    it "fires re_act.breaker_trip at run-level when the circuit opens" do
+      events = []
+      ActiveSupport::Notifications.subscribe("re_act.breaker_trip") { |*, payload| events << payload }
+
+      run(
+        [
+          lambda {
+            world.steps.push(act_step, obs(success: false), act_step, obs(success: false))
+            Success()
+          }
+        ]
+      )
+
+      expect(events).to eq([{chat_id: chat.id, scope: :run, tool_name: nil}])
+    ensure
+      ActiveSupport::Notifications.unsubscribe("re_act.breaker_trip")
+    end
+
     it "fails with :max_depth before running when the chat is too deep" do
       deep_chat = ReActFakes::FakeChat.new(depth: 3)
       session   = ReActFakes::FakeChatSession.new(turns: [])

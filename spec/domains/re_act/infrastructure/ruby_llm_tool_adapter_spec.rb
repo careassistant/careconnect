@@ -189,6 +189,22 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(outcomes).to eq([false])
   end
 
+  it "fires re_act.breaker_trip at tool-level once the per-tool threshold trips" do
+    2.times do |i|
+      message   = chat.messages.create!(role: "assistant", content: "try #{i}")
+      tool_call = message.tool_calls.create!(tool_call_id: "bt#{i}", name: "lookup", arguments: {})
+      chat.messages.create!(role: "tool", content: "err", parent_tool_call: tool_call, tool_success: false)
+    end
+    events = []
+    ActiveSupport::Notifications.subscribe("re_act.breaker_trip") { |*, payload| events << payload }
+
+    adapter.execute(city: "Paris")
+
+    expect(events).to eq([{chat_id: chat.id, scope: :tool, tool_name: "lookup"}])
+  ensure
+    ActiveSupport::Notifications.unsubscribe("re_act.breaker_trip")
+  end
+
   it "halts invalid args as an error observation without running the port" do
     result = adapter.execute(limit: 3)
     expect(result.content).to include("invalid arguments")

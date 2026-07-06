@@ -51,7 +51,7 @@ module ReAct
         session = session_factory.call(chat, config:, gate:, signal:)
         yield session.first_or_continue
 
-        loop do
+        loop do # rubocop:disable Metrics/BlockLength
           trajectory = projection.from(chat)
 
           case signal.status                                        # ①
@@ -66,7 +66,13 @@ module ReAct
           return complete!(chat) if trajectory.finished?
 
           yield check_budget(trajectory, config.policy)             # ②
-          yield breaker.check_run(trajectory, config.policy)        # ③
+          check_result = breaker.check_run(trajectory, config.policy)
+          if check_result.failure?
+            ActiveSupport::Notifications.instrument(
+              "re_act.breaker_trip", chat_id: chat.id, scope: :run, tool_name: nil
+            )
+          end
+          yield check_result                                        # ③
 
           case chat.reload.status.to_s                              # ④+⑤ set by adapters mid-heartbeat
           in "awaiting_confirmation" | "awaiting_input"
