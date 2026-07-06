@@ -62,7 +62,7 @@ module ReAct
     def final_answer_for(result, chat)
       return nil unless result.success? && result.value!.is_a?(Domain::RunOutcome::Completed)
 
-      Container[:projection].from(chat).final_answer&.text
+      Container[:projection].from(chat).final_answer
     end
 
     def pending_context_for(result)

@@ -116,6 +116,44 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(outcomes).to eq([false])
   end
 
+  it "fires re_act.gate with the decision on every gate check" do
+    events = []
+    ActiveSupport::Notifications.subscribe("re_act.gate") { |*, payload| events << payload }
+
+    adapter.execute(city: "Paris")
+
+    expect(events).to eq([{chat_id: chat.id, tool_name: "lookup", decision: :proceed}])
+  ensure
+    ActiveSupport::Notifications.unsubscribe("re_act.gate")
+  end
+
+  it "fires re_act.tool_call with success true on a successful run" do
+    events = []
+    ActiveSupport::Notifications.subscribe("re_act.tool_call") { |*, payload| events << payload }
+
+    adapter.execute(city: "Paris")
+
+    expect(events).to eq([{chat_id: chat.id, tool_name: "lookup", success: true}])
+  ensure
+    ActiveSupport::Notifications.unsubscribe("re_act.tool_call")
+  end
+
+  it "fires re_act.tool_call with success false on a port Failure" do
+    failing = Class.new(port_class) do
+      # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
+      def call(context:, **_args) = Failure[:tool_error, "no rows matched"]
+      # rubocop:enable Lint/UnusedMethodArgument
+    end.new
+    events  = []
+    ActiveSupport::Notifications.subscribe("re_act.tool_call") { |*, payload| events << payload }
+
+    adapter(failing).execute(city: "Nowhere")
+
+    expect(events).to eq([{chat_id: chat.id, tool_name: "lookup", success: false}])
+  ensure
+    ActiveSupport::Notifications.unsubscribe("re_act.tool_call")
+  end
+
   it "refuses an unauthorized call before the gate (outcome false, port never runs)" do
     denied = Class.new(port_class) do
       def allowed?(_context) = false
@@ -149,6 +187,22 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(result.content).to include("disabled after repeated failures")
     expect(port.calls).to be_empty
     expect(outcomes).to eq([false])
+  end
+
+  it "fires re_act.breaker_trip at tool-level once the per-tool threshold trips" do
+    2.times do |i|
+      message   = chat.messages.create!(role: "assistant", content: "try #{i}")
+      tool_call = message.tool_calls.create!(tool_call_id: "bt#{i}", name: "lookup", arguments: {})
+      chat.messages.create!(role: "tool", content: "err", parent_tool_call: tool_call, tool_success: false)
+    end
+    events = []
+    ActiveSupport::Notifications.subscribe("re_act.breaker_trip") { |*, payload| events << payload }
+
+    adapter.execute(city: "Paris")
+
+    expect(events).to eq([{chat_id: chat.id, scope: :tool, tool_name: "lookup"}])
+  ensure
+    ActiveSupport::Notifications.unsubscribe("re_act.breaker_trip")
   end
 
   it "halts invalid args as an error observation without running the port" do

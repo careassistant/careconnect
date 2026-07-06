@@ -43,6 +43,9 @@ module ReAct
         def call(context:, goal:, decision: nil)
           definition = @registry.resolve(@agent_ref)
           child      = find_or_spawn(context, goal, definition)
+          ActiveSupport::Notifications.instrument(
+            "re_act.delegate", parent_chat_id: context.chat.id, child_chat_id: child.id, agent_name: definition.name
+          )
 
           case runner.call(chat: child, run_at: context.run_at, decision:)
           in Success(Domain::RunOutcome::Completed) then Success(marshal(child))
@@ -91,7 +94,11 @@ module ReAct
         # data marshalling joins Phase 5 with output_schema wiring — without
         # schemas a child's data is always empty.
         def marshal(child)
-          Container[:projection].from(child).final_answer&.text.to_s
+          final = Container[:projection].from(child).final_answer
+          return "" unless final
+          return final.text if final.data.empty?
+
+          "#{final.text}\n#{final.data.to_json}"
         end
       end
     end

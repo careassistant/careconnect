@@ -53,6 +53,20 @@ RSpec.describe ReAct::AgentRunJob do
     expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:clear!)
   end
 
+  it "fires re_act.run with the envelope status merged into the payload" do
+    events = []
+    ActiveSupport::Notifications.subscribe("re_act.run") { |*, payload| events << payload }
+
+    described_class.perform_now(account.id, chat_id: chat.id, run_at: 3.0, decision: "approve")
+
+    expect(events.size).to eq(1)
+    expect(events.first).to include(
+      chat_id: chat.id, agent_name: chat.agent, run_at: 3.0, decision: "approve", status: :completed
+    )
+  ensure
+    ActiveSupport::Notifications.unsubscribe("re_act.run")
+  end
+
   it "does not clear when superseded — the successor owns the fence" do
     allow(ReAct).to receive(:run).and_return({status: :halted, reason: :superseded, message: "", options: [], chat_id: chat.id})
     allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:clear!)

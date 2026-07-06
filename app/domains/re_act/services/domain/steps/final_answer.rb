@@ -5,6 +5,7 @@ module ReAct
     module Steps
       class FinalAnswer < Dry::Struct
         attribute :text, Types::NonBlank
+        attribute :data, Types::Hash.default({}.freeze)
       end
     end
   end

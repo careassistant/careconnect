@@ -105,6 +105,37 @@ RSpec.describe ReAct::Infrastructure::Tools::AgentTool do
       expect(result).to eq(Failure[:tool_error, "sub-agent failed (max_depth): too deep"])
     end
 
+    it "marshals the child's structured data as trailing JSON alongside the message" do
+      runner = lambda do |chat:, **|
+        chat.messages.create!(
+          role: "assistant",
+          content: nil,
+          content_raw: {"message" => "found it", "confidence" => 0.9}
+        )
+        completed_for(chat.id)
+      end
+
+      result = tool(runner:).call(context:, goal: "child goal")
+
+      expect(result).to eq(Success(%(found it\n{"confidence":0.9})))
+    end
+
+    it "fires re_act.delegate when spawning the child" do
+      events = []
+      ActiveSupport::Notifications.subscribe("re_act.delegate") { |*, payload| events << payload }
+      runner = lambda do |chat:, **|
+        chat.messages.create!(role: "assistant", content: "child answer")
+        completed_for(chat.id)
+      end
+
+      tool(runner:).call(context:, goal: "child goal")
+
+      child = ReAct::Chat.find_by(spawning_tool_call_id: tool_call.id)
+      expect(events).to eq([{parent_chat_id: parent.id, child_chat_id: child.id, agent_name: "ReActDemo::DemoAgent"}])
+    ensure
+      ActiveSupport::Notifications.unsubscribe("re_act.delegate")
+    end
+
     it "raises ConcurrentDelegation when another child is already in flight" do
       other_call = parent.messages.create!(role: "assistant", content: "other")
         .tool_calls.create!(tool_call_id: "tc-other", name: "demo", arguments: {})

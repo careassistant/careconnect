@@ -87,4 +87,33 @@ RSpec.describe ReAct::Infrastructure::Persistence::TrajectoryProjection do
     expect(trajectory.valid?).to be(false)
     expect(trajectory.violations).to include(:observation_without_action)
   end
+
+  it "builds the final answer from content_raw when the schema'd turn left content blank" do
+    chat.messages.create!(
+      role: "assistant",
+      content: nil,
+      content_raw: {"message" => "Paris is ZX-99", "confidence" => 0.92}
+    )
+
+    steps = described_class.from(chat).steps
+    expect(steps.map(&:class)).to eq([steps_mod::FinalAnswer])
+    expect(steps.first.text).to eq("Paris is ZX-99")
+    expect(steps.first.data).to eq({"confidence" => 0.92})
+  end
+
+  it "falls back to the raw JSON as text when the schema omits a message field" do
+    chat.messages.create!(role: "assistant", content: nil, content_raw: {"confidence" => 0.5})
+
+    final = described_class.from(chat).steps.first
+    expect(final.text).to eq({"confidence" => 0.5}.to_json)
+    expect(final.data).to eq({"confidence" => 0.5})
+  end
+
+  it "falls back to the raw JSON as text when the schema'd message field is blank, not just absent" do
+    chat.messages.create!(role: "assistant", content: nil, content_raw: {"message" => "", "confidence" => 0.5})
+
+    final = described_class.from(chat).steps.first
+    expect(final.text).to eq({"message" => "", "confidence" => 0.5}.to_json)
+    expect(final.data).to eq({"confidence" => 0.5})
+  end
 end

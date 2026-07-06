@@ -1,0 +1,103 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are a city assistant. Ask the user when the target city is ambiguous, then
+        look it up.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
+        Think before acting.\nRead every observation — including failed ones — as
+        information to\nreason about; replan or ask rather than repeating a failing
+        approach.\n\nTOOLS\n- ask_user: Ask the human user ONE question when a required
+        detail is missing or the goal is ambiguous. The run pauses until they answer.\n-
+        lookup: Looks up the internal code for a city. Use whenever asked for a city
+        code.\n\nELICITATION POLICY\nAsk at most ONE question, only when the target
+        city is missing or ambiguous. Propose at most 4 options, each with a short
+        label; free text is always allowed. Budget: 1 question. If already spent,
+        proceed with an explicit assumption and state it in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"find
+        the code for the city"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        the human user ONE question when a required detail is missing or the goal
+        is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
+        single question to ask the user"},"options":{"type":"array","description":"At
+        most 4 short, mutually exclusive option labels","items":{"type":"string"}}},"required":["question"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"lookup","description":"Looks
+        up the internal code for a city. Use whenever asked for a city code.","parameters":{"type":"object","properties":{"city":{"type":"string","description":"City
+        name"}},"required":["city"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Mon, 06 Jul 2026 07:24:54 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=EMyg5FK1axULtY2TaQGMy8WyZylUVZB80I38PdVvkX0-1783322694.0489423-1.0.1.1-SHuXALaQBSE2mokq97OMPTvtPpIXy.Gw2A8lF.JKHa5uM6FBCjMFsdU4ccuT3cW_CcXnJ5B2O1VS225e9EeImKLukR635mZhWAJSq7SAlD5noFW53ItBnM7toLTSTwPT;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 06
+        Jul 2026 07:54:54 GMT
+      Mistral-Correlation-Id:
+      - '019f3650-d208-7904-8f83-3c10c0986e3e'
+      X-Kong-Request-Id:
+      - '019f3650-d208-7904-8f83-3c10c0986e3e'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '99505'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '495'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '99'
+      X-Envoy-Upstream-Service-Time:
+      - '406'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '407'
+      X-Kong-Proxy-Latency:
+      - '14'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a16cdf55cad4fde8-SIN
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"befc6e2c40be46beb740f1c6dafae079","created":1783322694,"model":"mistral-small-latest","usage":{"prompt_tokens":462,"total_tokens":495,"completion_tokens":33,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"FnH0YgYbI","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
+        \"Which city are you referring to?\", \"options\": [\"New York\", \"London\",
+        \"Tokyo\", \"Paris\"]}"},"index":0}],"content":""}}]}'
+  recorded_at: Mon, 06 Jul 2026 07:24:54 GMT
+recorded_with: VCR 6.3.1

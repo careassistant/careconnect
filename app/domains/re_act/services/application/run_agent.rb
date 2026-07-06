@@ -16,9 +16,9 @@ module ReAct
         "projection",
         "decision_applier"]
 
-      PENDING_STATUSES = %w[awaiting_confirmation awaiting_input].freeze
+      PENDING_STATUSES = %w[awaiting_confirmation awaiting_input paused].freeze
       # Abort reasons that flip the chat's durable status to failed (§5.2).
-      FAILURE_REASONS  = %i[llm_error max_steps max_depth circuit_open].freeze
+      FAILURE_REASONS  = %i[llm_error max_steps max_depth circuit_open invalid_state].freeze
 
       def call(chat:, run_at:, decision: nil)
         run(chat, run_at, decision).tap do |result|
@@ -58,22 +58,26 @@ module ReAct
           in :superseded then return exit_superseded(chat)          # NO state writes (§8.2 rule 3)
           in :halt then chat.halted!
                         return Failure[:interrupted, "halted"]
-          in :pause then chat.paused!
-                         return suspended(chat, :paused)
+          in :pause then return pause_outcome(chat)
           in :run then nil
           end
 
           return complete!(chat) if trajectory.finished?
 
           yield check_budget(trajectory, config.policy)             # ②
-          yield breaker.check_run(trajectory, config.policy)        # ③
+          check_result = breaker.check_run(trajectory, config.policy)
+          if check_result.failure?
+            ActiveSupport::Notifications.instrument(
+              "re_act.breaker_trip", chat_id: chat.id, scope: :run, tool_name: nil
+            )
+          end
+          yield check_result                                        # ③
 
           case chat.reload.status.to_s                              # ④+⑤ set by adapters mid-heartbeat
           in "awaiting_confirmation" | "awaiting_input"
             return suspended(chat, chat.status.to_sym, pending: chat)
           in "blocked"
-            pending = pending_descendant(chat)
-            return suspended(chat, pending.status.to_sym, pending: pending)
+            return blocked_outcome(chat)
           else nil
           end
 
@@ -117,11 +121,14 @@ module ReAct
         port      = config.tools.find { |candidate| candidate.name == tool_call&.name }
         return Failure[:invalid_decision, "no pending delegation on chat #{chat.id}"] unless port&.delegation?
 
-        case port.call(
-          context: descent_context(chat, tool_call, run_at),
-          goal: tool_call.arguments["goal"],
-          decision:
-        )
+        context = descent_context(chat, tool_call, run_at)
+        unless port.allowed?(context)
+          return decision_applier.stamp_pending(
+            chat, content: "not authorized for tool '#{tool_call.name}'", success: false
+          )
+        end
+
+        case port.call(context:, goal: tool_call.arguments["goal"], decision:)
         in Success(Domain::RunOutcome::Suspended => outcome) then Success(outcome)
         in Success(payload) then decision_applier.stamp_pending(chat, content: payload.to_s, success: true)
         in Failure[_, message] then decision_applier.stamp_pending(chat, content: message.to_s, success: false)
@@ -160,6 +167,22 @@ module ReAct
 
       def pending_descendant(chat)
         chat.tree.find { |candidate| PENDING_STATUSES.include?(candidate.status.to_s) }
+      end
+
+      def pause_outcome(chat)
+        return blocked_outcome(chat) if chat.reload.status.to_s == "blocked"
+
+        chat.paused!
+        suspended(chat, :paused)
+      end
+
+      def blocked_outcome(chat)
+        pending = pending_descendant(chat)
+        unless pending
+          return Failure[:invalid_state, "chat #{chat.id} is blocked but no pending descendant was found"]
+        end
+
+        suspended(chat, pending.status.to_sym, pending:)
       end
 
       def mark_failed(chat, result)

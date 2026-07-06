@@ -20,7 +20,8 @@ module ReAct
       TEXT
 
       NO_TOOLS    = "TOOLS\nYou have no tools. Reason directly and answer."
-      SCHEMA_NOTE = "Your final answer must conform to the declared output schema."
+      SCHEMA_NOTE = "Your final answer must conform to the declared output schema, " \
+                    "including a `message` field with your human-readable summary."
 
       class << self
         def system_for(config, tools = config.tools)

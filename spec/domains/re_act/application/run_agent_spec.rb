@@ -141,6 +141,24 @@ RSpec.describe ReAct::Application::RunAgent do
       expect(chat.status).to eq("failed")
     end
 
+    it "fires re_act.breaker_trip at run-level when the circuit opens" do
+      events = []
+      ActiveSupport::Notifications.subscribe("re_act.breaker_trip") { |*, payload| events << payload }
+
+      run(
+        [
+          lambda {
+            world.steps.push(act_step, obs(success: false), act_step, obs(success: false))
+            Success()
+          }
+        ]
+      )
+
+      expect(events).to eq([{chat_id: chat.id, scope: :run, tool_name: nil}])
+    ensure
+      ActiveSupport::Notifications.unsubscribe("re_act.breaker_trip")
+    end
+
     it "fails with :max_depth before running when the chat is too deep" do
       deep_chat = ReActFakes::FakeChat.new(depth: 3)
       session   = ReActFakes::FakeChatSession.new(turns: [])
@@ -212,6 +230,36 @@ RSpec.describe ReAct::Application::RunAgent do
       )
 
       expect(applier_calls).to include([:stamp, {content: "child answer", success: true}])
+      expect(result).to be_success
+    end
+
+    it "stamps a not-authorized failure without calling the port when allowed? denies (§9.2)" do
+      chat.status            = "blocked"
+      chat.pending_tool_call = pending_call
+      denied_port            = Class.new(ReAct::Domain::Ports::Tool) do
+        include Dry::Monads[:result]
+        define_method(:name) { "demo" }
+        def description = "d"
+        def schema = {}
+        def delegation? = true
+        def allowed?(_context) = false
+        def call(context:, goal:, decision: nil) = raise("must not be called") # rubocop:disable Lint/UnusedMethodArgument
+      end.new
+      stub_config_tools([denied_port])
+
+      result = run(
+        [
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ],
+        decision: "approve"
+      )
+
+      expect(applier_calls).to include(
+        [:stamp, {content: "not authorized for tool 'demo'", success: false}]
+      )
       expect(result).to be_success
     end
 
@@ -311,6 +359,21 @@ RSpec.describe ReAct::Application::RunAgent do
         )
       )
     end
+
+    it "fails cleanly with :invalid_state instead of crashing when blocked with no qualifying descendant" do
+      chat.tree = [chat] # no descendant at all — an invariant violation
+      result    = run(
+        [
+          lambda {
+            world.steps.push(act_step, obs)
+            chat.status = "blocked"
+            Success()
+          }
+        ]
+      )
+      expect(result.failure.first).to eq(:invalid_state)
+      expect(chat.status).to eq("failed")
+    end
   end
 
   describe "interrupts (§8.3)" do
@@ -326,6 +389,25 @@ RSpec.describe ReAct::Application::RunAgent do
       )
       expect(result).to eq(Success(outcome_mod::Suspended.new(chat_id: chat.id, reason: :paused)))
       expect(chat.status).to eq("paused")
+    end
+
+    it "defers to the blocked cascade instead of self-pausing when a descendant already paused" do
+      child     = ReActFakes::FakeChat.new(id: 2, depth: 1, status: "paused")
+      chat.tree = [chat, child]
+      result    = run(
+        [
+          lambda {
+            world.steps.push(act_step, obs)
+            chat.status = "blocked"
+            signal.pause!
+            Success()
+          }
+        ]
+      )
+      expect(result).to eq(
+        Success(outcome_mod::Suspended.new(chat_id: chat.id, reason: :paused, pending_chat_id: child.id))
+      )
+      expect(chat.status).to eq("blocked") # NOT overwritten — the child owns :paused
     end
 
     it "halts: halted status, Failure[:interrupted], terminal" do
