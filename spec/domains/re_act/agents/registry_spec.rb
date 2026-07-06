@@ -41,27 +41,27 @@ RSpec.describe ReAct::Agents::Registry do
     expect(described_class.resolve("alpha")).to eq(reloaded)
   end
 
+  # rubocop:disable Style/MultilineBlockChain -- anonymous class needs its own
+  # def self.name body before .tap can apply the DSL calls onto it
+  def dsl_agent(name, sub: nil)
+    Class.new(ReAct::Agents::Base) do
+      def self.name = "ReActTemp::Lint#{object_id}"
+    end.tap do |klass|
+      klass.agent_name(name)
+      klass.description("d")
+      klass.model("m")
+      klass.role("r")
+      klass.elicitation(ReAct::Elicitation::ZERO_BUDGET)
+      klass.sub_agent(sub) if sub
+    end
+  end
+  # rubocop:enable Style/MultilineBlockChain
+
   describe ".lint!" do
     after do
       described_class.unregister("cyclic_a")
       described_class.unregister("cyclic_b")
     end
-
-    # rubocop:disable Style/MultilineBlockChain -- anonymous class needs its own
-    # def self.name body before .tap can apply the DSL calls onto it
-    def dsl_agent(name, sub: nil)
-      Class.new(ReAct::Agents::Base) do
-        def self.name = "ReActTemp::Lint#{object_id}"
-      end.tap do |klass|
-        klass.agent_name(name)
-        klass.description("d")
-        klass.model("m")
-        klass.role("r")
-        klass.elicitation(ReAct::Elicitation::ZERO_BUDGET)
-        klass.sub_agent(sub) if sub
-      end
-    end
-    # rubocop:enable Style/MultilineBlockChain
 
     it "returns [] when the definition graph is acyclic and all configs construct" do
       expect(described_class.lint!).to eq([])
@@ -92,6 +92,26 @@ RSpec.describe ReAct::Agents::Registry do
 
       expect { described_class.lint! }
         .to raise_error(ArgumentError, /reserved param 'context'/)
+    end
+  end
+
+  describe ".lint! — elicitation contract" do
+    after { described_class.unregister("cyclic_a") }
+
+    it "passes a zero-budget prompt lacking any mention of options" do
+      dsl_agent("cyclic_a") # dsl_agent already sets ZERO_BUDGET, which has no "option" mention
+      expect(described_class.lint!).to eq([])
+    end
+
+    it "raises naming the missing elements for a prompt with no assumption or budget language" do
+      agent = dsl_agent("cyclic_a")
+      agent.elicitation("ELICITATION POLICY\nJust ask whatever you want.")
+      agent.instance_variable_set(:@config, nil)
+
+      expect { described_class.lint! }.to raise_error(
+        ReAct::Domain::Errors::MissingElicitationContract,
+        /cyclic_a.*ask-vs-assume boundary.*stated budget.*options discipline/
+      )
     end
   end
 end

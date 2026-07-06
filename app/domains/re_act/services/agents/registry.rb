@@ -9,6 +9,17 @@ module ReAct
     class Registry
       DuplicateName = Class.new(StandardError)
 
+      # spec §9.3 "four questions" heuristic (design §5.1): every elicitation
+      # prompt must answer these, except zero-budget prompts (never ask at
+      # all), which are exempt from "options discipline".
+      CONTRACT_MARKERS = {
+        "ask-vs-assume boundary" => /assum/,
+        "ask-before-act framing" => /\bask\b/,
+        "stated budget" => /budget/
+      }.freeze
+
+      ZERO_BUDGET_PATTERN = /budget:?\s*0\b|never ask/
+
       class << self
         def register(name, klass)
           key      = name.to_s
@@ -39,6 +50,7 @@ module ReAct
         def lint!
           catalog.each_value(&:config)
           ensure_no_reserved_params!
+          ensure_elicitation_contract!
           cycle = detect_cycle
           Rails.logger.warn("[ReAct::Agents::Registry] sub_agent cycle: #{cycle.join(" → ")}") if cycle.any?
           cycle
@@ -58,6 +70,20 @@ module ReAct
               raise ArgumentError,
                 "agent '#{name}' tool '#{tool.name}' declares reserved param 'context'"
             end
+          end
+        end
+
+        # spec §9.3: every elicitation prompt must answer the "four questions"
+        # heuristically; zero-budget prompts are exempt from options discipline.
+        def ensure_elicitation_contract!
+          catalog.each do |name, klass|
+            prompt  = klass.config.elicitation_prompt.downcase
+            missing = CONTRACT_MARKERS.reject { |_, pattern| prompt.match?(pattern) }.keys
+            missing << "options discipline" if !prompt.match?(ZERO_BUDGET_PATTERN) && prompt.exclude?("option")
+            next if missing.empty?
+
+            raise Domain::Errors::MissingElicitationContract,
+              "agent '#{name}' elicitation prompt missing: #{missing.join(", ")}"
           end
         end
 
