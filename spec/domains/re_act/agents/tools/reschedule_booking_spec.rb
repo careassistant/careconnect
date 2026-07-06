@@ -1,0 +1,75 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe ReAct::Tools::RescheduleBooking do
+  include Dry::Monads[:result]
+
+  let(:tool) { described_class.new }
+  let(:tool_context) do
+    ReAct::Domain::Ports::ToolContext.new(chat: nil, user: nil, agent_name: "booking", depth: 1)
+  end
+
+  it_behaves_like "a ReAct tool port"
+
+  it "is confirmable (gated, matches v3 trusted? false)" do
+    expect(tool.confirmable?).to be(true)
+  end
+
+  describe "#call" do
+    let!(:carl) { create(:customer_record, name: "Carl Booking") }
+    let!(:alice) { create(:provider_profile, :without_default_working_hours, name: "Alice Cruz") }
+    let(:monday) { Date.current.next_occurring(:monday) }
+    let(:new_time) { monday.in_time_zone.change(hour: 14) }
+
+    before { create(:calendar_working_hour, owner: alice, wday: Calendar::WDAY[:mon], opening: 9, closing: 17, slots: 1) }
+
+    let!(:booking) { Calendar::Event.book!(customer: carl, provider: alice, starts_at: monday.in_time_zone.change(hour: 10)) }
+
+    it "moves the booking, keeping its original duration" do
+      original_starts_at = monday.in_time_zone.change(hour: 9)
+
+      other = Calendar::Event.book!(
+        customer: create(:customer_record),
+        provider: alice,
+        starts_at: original_starts_at,
+        ends_at: original_starts_at + 45.minutes
+      )
+
+      tool.call(context: tool_context, booking_code: other.hashid, starts_at: new_time.iso8601)
+
+      other.reload
+      expect(other.starts_at).to eq(new_time)
+      expect(other.ends_at).to eq(new_time + 45.minutes)
+    end
+
+    it "accepts a new duration_minutes" do
+      tool.call(context: tool_context, booking_code: booking.hashid, starts_at: new_time.iso8601, duration_minutes: 30)
+      expect(booking.reload.ends_at).to eq(new_time + 30.minutes)
+    end
+
+    it "broadcasts the customer and provider owner" do
+      allow(tool).to receive(:broadcast_customer)
+      allow(tool).to receive(:broadcast_provider)
+      tool.call(context: tool_context, booking_code: booking.hashid, starts_at: new_time.iso8601)
+      expect(tool).to have_received(:broadcast_customer).with(carl)
+      expect(tool).to have_received(:broadcast_provider).with(alice)
+    end
+
+    it "returns a failure for an unknown booking_code" do
+      result = tool.call(context: tool_context, booking_code: "QZZZZZ", starts_at: new_time.iso8601)
+      expect(result).to eq(Failure[:tool_error, "no booking found for code 'QZZZZZ'"])
+    end
+
+    it "returns a failure for a non-tentative booking" do
+      booking.status_cancelled!
+      result = tool.call(context: tool_context, booking_code: booking.hashid, starts_at: new_time.iso8601)
+      expect(result).to eq(Failure[:tool_error, "booking '#{booking.hashid}' is cancelled, not reschedulable"])
+    end
+
+    it "returns a failure for an unparseable starts_at" do
+      result = tool.call(context: tool_context, booking_code: booking.hashid, starts_at: "not a date")
+      expect(result).to eq(Failure[:tool_error, "'not a date' is not a valid ISO8601 date-time"])
+    end
+  end
+end
