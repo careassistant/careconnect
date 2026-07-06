@@ -35,6 +35,11 @@ Rails.application.configure do
       class: "Commerce::ResetReceiptSequencesJob",
       cron: "0 16 31 12 *",
       queue: "cron"
+    },
+    re_act_confirmation_ttl_sweep: {
+      class: "ReAct::ConfirmationTtlSweeperJob",
+      cron: "0 * * * *",
+      queue: "cron"
     }
   }
 end
