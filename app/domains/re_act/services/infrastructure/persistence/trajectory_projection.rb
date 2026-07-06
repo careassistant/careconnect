@@ -33,14 +33,20 @@ module ReAct
 
           def assistant_steps(message, last:)
             return actions_with_thought(message) if message.tool_calls.any?
-            # A blank, tool-call-less assistant row is ruby_llm's transient
-            # placeholder (persist_new_message stamps role: assistant,
-            # content: '' before a tool result overwrites it) — not a real
-            # step. Same reasoning as the unstamped tool row below: skip it.
+            return [final_answer_for(message)] if last && final_content?(message)
             return [] if message.content.blank?
-            return [Domain::Steps::FinalAnswer.new(text: message.content.to_s)] if last
 
             [Domain::Steps::Thought.new(text: message.content.to_s)]
+          end
+
+          def final_content?(message) = message.content.present? || message.content_raw.present?
+
+          def final_answer_for(message)
+            return Domain::Steps::FinalAnswer.new(text: message.content.to_s) if message.content_raw.blank?
+
+            raw  = message.content_raw
+            text = raw["message"] || raw.to_json
+            Domain::Steps::FinalAnswer.new(text: text.to_s, data: raw.except("message"))
           end
 
           def actions_with_thought(message)
