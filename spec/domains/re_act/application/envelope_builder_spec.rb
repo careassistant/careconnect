@@ -9,6 +9,10 @@ RSpec.describe ReAct::Application::EnvelopeBuilder do
 
   def outcome_mod = ReAct::Domain::RunOutcome
 
+  def suspended_outcome(reason:, pending_chat_id: nil, chat_id: 7)
+    outcome_mod::Suspended.new(chat_id:, reason:, pending_chat_id:)
+  end
+
   it "maps Completed to :completed with the final answer as message" do
     envelope = builder.call(
       Success(outcome_mod::Completed.new(chat_id: 7)),
@@ -74,6 +78,56 @@ RSpec.describe ReAct::Application::EnvelopeBuilder do
       expect(envelope[:status]).to eq(:failed)
       expect(envelope[:reason]).to eq(reason)
       expect(envelope[:details]).to eq("boom")
+    end
+  end
+
+  describe "pending enrichment (design §3.4)" do
+    let(:pending_confirmation) do
+      {
+        chain: %w[demo_orchestrator demo],
+        pending_tool: "archive_city",
+        pending_args: {"city" => "Berlin"}
+      }
+    end
+
+    it "enriches awaiting_confirmation with chain, pending tool and args" do
+      outcome  = suspended_outcome(reason: :awaiting_confirmation, pending_chat_id: 9)
+      envelope = builder.call(Success(outcome), chat_id: 1, pending: pending_confirmation).to_h
+
+      expect(envelope[:chain]).to eq(%w[demo_orchestrator demo])
+      expect(envelope[:pending_tool]).to eq("archive_city")
+      expect(envelope[:pending_args]).to eq({"city" => "Berlin"})
+      expect(envelope[:message]).to eq(
+        %(demo_orchestrator → demo wants to run archive_city({"city":"Berlin"}))
+      )
+      expect(envelope[:options].map { |option| option[:value] }).to eq(%w[approve deny])
+    end
+
+    it "enriches awaiting_input with the question and model-proposed options" do
+      outcome = suspended_outcome(reason: :awaiting_input, pending_chat_id: 9)
+      pending = {
+        chain: %w[asker],
+        pending_tool: "ask_user",
+        pending_args: {"question" => "Which city?", "options" => %w[Paris Berlin]}
+      }
+
+      envelope = builder.call(Success(outcome), chat_id: 1, pending:).to_h
+
+      expect(envelope[:question]).to eq("Which city?")
+      expect(envelope[:message]).to eq("Which city?")
+      expect(envelope[:chain]).to eq(%w[asker])
+      expect(envelope[:options]).to eq(
+        [
+          {label: "Paris", value: "Paris"}, {label: "Berlin", value: "Berlin"}
+        ]
+      )
+    end
+
+    it "keeps the Phase 3 shape when no pending context is given" do
+      outcome  = suspended_outcome(reason: :awaiting_confirmation, pending_chat_id: 9)
+      envelope = builder.call(Success(outcome), chat_id: 1).to_h
+      expect(envelope[:message]).to eq("Awaiting confirmation")
+      expect(envelope).not_to have_key(:chain)
     end
   end
 end

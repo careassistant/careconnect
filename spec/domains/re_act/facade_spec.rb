@@ -43,5 +43,33 @@ RSpec.describe ReAct do
       expect(envelope[:status]).to eq(:closed)
       expect(chat.reload.status).to eq("closed")
     end
+
+    it "enriches a suspended envelope with the pending chain, tool and args (§7.3)" do
+      message   = chat.messages.create!(role: "assistant", content: "calling archive")
+      tool_call = message.tool_calls.create!(
+        tool_call_id: "tc-1",
+        name: "archive_city",
+        arguments: {"city" => "Berlin"}
+      )
+      chat.messages.create!(
+        role: "tool",
+        content: "awaiting confirmation",
+        assistant_tool_call_id: tool_call.id,
+        tool_success: nil
+      )
+      outcome   = Success(
+        ReAct::Domain::RunOutcome::Suspended.new(
+          chat_id: chat.id, reason: :awaiting_confirmation, pending_chat_id: chat.id
+        )
+      )
+      run_agent = instance_double(ReAct::Application::RunAgent, call: outcome)
+      allow(ReAct::Application::RunAgent).to receive(:new).and_return(run_agent)
+
+      envelope = described_class.run(chat:, run_at: 1.0)
+
+      expect(envelope[:chain]).to eq(["demo"])
+      expect(envelope[:pending_tool]).to eq("archive_city")
+      expect(envelope[:pending_args]).to eq({"city" => "Berlin"})
+    end
   end
 end

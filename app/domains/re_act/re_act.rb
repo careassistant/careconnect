@@ -10,7 +10,8 @@ module ReAct
       Application::EnvelopeBuilder.new.call(
         result,
         chat_id: chat.root.id,
-        final_answer: final_answer_for(result, chat)
+        final_answer: final_answer_for(result, chat),
+        pending: pending_context_for(result)
       ).to_h
     end
 
@@ -29,6 +30,30 @@ module ReAct
       return nil unless result.success? && result.value!.is_a?(Domain::RunOutcome::Completed)
 
       Container[:projection].from(chat).final_answer&.text
+    end
+
+    def pending_context_for(result)
+      outcome = result.success? ? result.value! : nil
+      return nil unless outcome.is_a?(Domain::RunOutcome::Suspended) && outcome.pending_chat_id
+
+      pending   = Chat.find(outcome.pending_chat_id)
+      tool_call = pending.pending_tool_call
+      {
+        chain: chain_for(pending),
+        pending_tool: tool_call&.name,
+        pending_args: tool_call&.arguments
+      }
+    end
+
+    # Config names along the tree path, root → pending chat (spec §7.3 chain).
+    def chain_for(chat)
+      chain = []
+      node  = chat
+      while node
+        chain.unshift(Container[:registry].agent_config_for(node).name)
+        node = node.parent
+      end
+      chain
     end
   end
 end
