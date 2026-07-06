@@ -31,7 +31,7 @@ module ReAct
       def call(result, chat_id:, final_answer: nil, pending: nil)
         case result
         in Success(Domain::RunOutcome::Completed => outcome)
-          build(:completed, final_answer.to_s, chat_id: outcome.chat_id)
+          build(:completed, final_answer&.text.to_s, chat_id: outcome.chat_id, **(final_answer&.data || {}))
         in Success(Domain::RunOutcome::Suspended => outcome)
           suspended(outcome, pending)
         in Failure[:closed, message]

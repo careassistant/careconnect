@@ -48,9 +48,10 @@ RSpec.describe ReAct::Application::Prompt do
       .to include(ReAct::Elicitation::ZERO_BUDGET.strip)
   end
 
-  it "appends the schema note only when an output schema is declared" do
+  it "appends the schema note, including the message-field convention, only when an output schema is declared" do
     with_schema = described_class.system_for(config(output_schema: Object), [])
     expect(with_schema).to include("output schema")
+    expect(with_schema).to include("`message` field")
     expect(described_class.system_for(config, [])).not_to include("output schema")
   end
 end

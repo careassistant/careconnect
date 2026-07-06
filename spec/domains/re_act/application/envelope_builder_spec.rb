@@ -17,9 +17,29 @@ RSpec.describe ReAct::Application::EnvelopeBuilder do
     envelope = builder.call(
       Success(outcome_mod::Completed.new(chat_id: 7)),
       chat_id: 7,
-      final_answer: "All done."
+      final_answer: ReAct::Domain::Steps::FinalAnswer.new(text: "All done.")
     ).to_h
     expect(envelope).to eq(status: :completed, message: "All done.", options: [], chat_id: 7)
+  end
+
+  it "splats a schema'd final answer's data alongside chat_id" do
+    envelope = builder.call(
+      Success(outcome_mod::Completed.new(chat_id: 7)),
+      chat_id: 7,
+      final_answer: ReAct::Domain::Steps::FinalAnswer.new(text: "Found it.", data: {"confidence" => 0.9})
+    ).to_h
+    expect(envelope).to eq(
+      status: :completed, message: "Found it.", options: [], chat_id: 7, confidence: 0.9
+    )
+  end
+
+  it "still raises ReservedKeyCollision when a schema field shadows a reserved key" do
+    envelope = builder.call(
+      Success(outcome_mod::Completed.new(chat_id: 7)),
+      chat_id: 7,
+      final_answer: ReAct::Domain::Steps::FinalAnswer.new(text: "x", data: {"status" => "sneaky"})
+    )
+    expect { envelope.to_h }.to raise_error(ReAct::Domain::Errors::ReservedKeyCollision)
   end
 
   it "maps awaiting_confirmation to Approve/Deny options with pending chat" do
