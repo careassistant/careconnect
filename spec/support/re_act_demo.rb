@@ -45,58 +45,41 @@ module ReActDemo
 
   # Satisfies the Phase 3 resolver convention (design §4.6): a class-name
   # string in chats.agent, constantized, answering .config with an AgentConfig.
-  class DemoAgent
-    def self.config
-      @config ||= ReAct::Domain::AgentConfig.new(
-        name: "demo",
-        description: "Demo agent for ReAct Phase 3 integration tests",
-        model: "mistral-small-latest",
-        role_prompt: "You are a city-records assistant. Use your tools to look up or archive city records.",
-        elicitation_prompt: ReAct::Elicitation::ZERO_BUDGET,
-        tools: [LookupTool.new, ArchiveTool.new],
-        policy: ReAct::Domain::Policy.new(max_steps: 6)
-      )
-    end
+  # Built on the Agents::Base DSL (Phase 4c) — agent_name registers.
+  class DemoAgent < ReAct::Agents::Base
+    agent_name "demo"
+    description "Demo agent for ReAct Phase 3 integration tests"
+    model "mistral-small-latest"
+    role "You are a city-records assistant. Use your tools to look up or archive city records."
+    elicitation ReAct::Elicitation::ZERO_BUDGET
+    tool LookupTool.new
+    tool ArchiveTool.new
+    policy max_steps: 6
   end
 
-  ReAct::Agents::Registry.register(:demo, DemoAgent)
-
-  # Pre-DSL orchestrator (rewritten on the DSL in Phase 4c): delegates city
-  # work to DemoAgent through the registry.
-  class OrchestratorAgent
-    def self.config
-      @config ||= ReAct::Domain::AgentConfig.new(
-        name: "demo_orchestrator",
-        description: "Coordinates city work by delegating to the demo city-records agent",
-        model: "mistral-small-latest",
-        role_prompt: "You are an orchestrator. Delegate city-record work to your demo tool " \
-                     "with a complete goal, then report the result.",
-        elicitation_prompt: ReAct::Elicitation::ZERO_BUDGET,
-        tools: [ReAct::Infrastructure::Tools::AgentTool.new(agent_ref: :demo)],
-        policy: ReAct::Domain::Policy.new(max_steps: 6)
-      )
-    end
+  # Delegates city work to DemoAgent through the registry.
+  class OrchestratorAgent < ReAct::Agents::Base
+    agent_name "demo_orchestrator"
+    description "Coordinates city work by delegating to the demo city-records agent"
+    model "mistral-small-latest"
+    role "You are an orchestrator. Delegate city-record work to your demo tool " \
+         "with a complete goal, then report the result."
+    elicitation ReAct::Elicitation::ZERO_BUDGET
+    sub_agent :demo
+    policy max_steps: 6
   end
 
-  ReAct::Agents::Registry.register(:demo_orchestrator, OrchestratorAgent)
-
-  # Pre-DSL asker (rewritten on the DSL in Phase 4c): may ask the user one
-  # question before looking a city up.
-  class AskerAgent
-    def self.config
-      @config ||= ReAct::Domain::AgentConfig.new(
-        name: "asker",
-        description: "Demo agent that may ask the user one clarifying question",
-        model: "mistral-small-latest",
-        role_prompt: "You are a city assistant. Ask the user when the target city is ambiguous, " \
-                     "then look it up.",
-        elicitation_prompt: "ELICITATION POLICY\nAsk at most ONE question, only when the target " \
-                            "city is missing or ambiguous. Propose at most 4 options.",
-        tools: [ReAct::Infrastructure::Tools::AskUserTool.new, LookupTool.new],
-        policy: ReAct::Domain::Policy.new(max_steps: 6)
-      )
-    end
+  # May ask the user one question before looking a city up.
+  class AskerAgent < ReAct::Agents::Base
+    agent_name "asker"
+    description "Demo agent that may ask the user one clarifying question"
+    model "mistral-small-latest"
+    role "You are a city assistant. Ask the user when the target city is ambiguous, " \
+         "then look it up."
+    elicitation "ELICITATION POLICY\nAsk at most ONE question, only when the target city is " \
+                "missing or ambiguous. Propose at most 4 options."
+    tool ReAct::Infrastructure::Tools::AskUserTool.new
+    tool LookupTool.new
+    policy max_steps: 6
   end
-
-  ReAct::Agents::Registry.register(:asker, AskerAgent)
 end
