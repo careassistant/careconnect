@@ -108,7 +108,8 @@ RSpec.describe ReAct::Infrastructure::Tools::AgentTool do
     it "marshals the child's structured data as trailing JSON alongside the message" do
       runner = lambda do |chat:, **|
         chat.messages.create!(
-          role: "assistant", content: nil,
+          role: "assistant",
+          content: nil,
           content_raw: {"message" => "found it", "confidence" => 0.9}
         )
         completed_for(chat.id)
