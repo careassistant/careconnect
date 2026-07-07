@@ -28,10 +28,14 @@ module ReAct
 
     scope :by, -> (role) { where(role:) }
 
-    before_create :assign_account
+    before_create :assign_chat_account, :assign_chat_status
 
-    def assign_account
+    def assign_chat_account
       self.account_id = chat&.account_id
+    end
+
+    def assign_chat_status
+      self.status = chat&.status
     end
   end
 end

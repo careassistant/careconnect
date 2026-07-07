@@ -29,7 +29,28 @@ module ReAct
       class_name: "ReAct::Chat",
       foreign_key: :parent_id,
       inverse_of: :parent,
-      dependent: :destroy
+      dependent: :destroy do
+        def query_all_messages_and_tool_calls(from_last_user_message: false, skip_system: true, include_parent: true, parent_only: false)
+          chat_ids = all.ids
+          parent = proxy_association.owner
+
+          chat_ids << parent.id if include_parent
+          chat_ids = [parent.id] if parent_only
+
+          all_messages = Message.where(assistant_chat_id: chat_ids)
+                           .includes(:chat, :tool_calls)
+                           .reorder(created_at: :asc, id: :asc)
+
+          all_messages = all_messages.where.not(role: :system) if skip_system
+
+          if from_last_user_message
+            last_user_message = parent.messages.by(:user).last
+            all_messages = all_messages.where(id: last_user_message.id...)
+          end
+
+          all_messages
+        end
+      end
 
     validates :goal, presence: true
     validate :non_root_requires_spawning_tool_call
@@ -43,6 +64,8 @@ module ReAct
       ].filter_map {|status| Assistant::Chat::STATUSES[status] }
       where.not(status: except_statuses)
     end
+
+    # before_create :assign_account
 
     def resumable? = RESUMABLE.include?(status)
 
@@ -71,23 +94,19 @@ module ReAct
     end
 
     # NOTE: for debugging
-    def all_messages_and_tool_calls(from_last_user_message: true)
-      chat_ids = sub_chats.ids + [id]
-      all_messages = Message.where(assistant_chat_id: chat_ids)
-                       .includes(:chat, :tool_calls)
-                       .reorder(created_at: :asc, id: :asc)
-
-      if from_last_user_message
-        last_user_message = messages.by(:user).last
-        all_messages = all_messages.where(id: last_user_message.id...)
-      end
-
-      all_messages.map do |m|
+    def all_messages_and_tool_calls(from_last_user_message: false, skip_system: true, include_parent: true, parent_only: false)
+      sub_chats.query_all_messages_and_tool_calls(
+        from_last_user_message:,
+        skip_system:,
+        include_parent:,
+        parent_only:
+      ).map do |m|
         content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content)
         [
           m.id,
-          m.chat.parent_id? ? nil : :SUBAGENT,
-          m.chat.agent,
+          m.chat.parent_id? ? :SUBAGENT : :ROOTAGENT,
+          [m.chat.agent, m.chat.id].join(" #"),
+          m.status,
           m.role.to_sym,
           content,
           m.tool_calls
