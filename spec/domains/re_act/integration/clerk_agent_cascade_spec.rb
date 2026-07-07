@@ -28,7 +28,7 @@ RSpec.describe "ReAct ClerkAgent cascade", :mistral, :vcr do
     expect(parked[:pending_tool]).to eq("update_customer")
     expect(john.reload.email).not_to eq("john.doe@example.com")
 
-    envelope = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+    envelope = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
 
     expect(envelope[:status]).to eq(:completed)
     expect(john.reload.email).to eq("john.doe@example.com")

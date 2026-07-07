@@ -131,7 +131,7 @@ class AccountReviewJob
   #   decision : String? — "approve" | "deny" | free-text answer (resume only)
   def perform(chat_id, run_at, decision = nil)
     chat     = Chat.find(chat_id)
-    envelope = ReAct.run(chat: chat, run_at: run_at, decision: decision)
+    envelope = ReAct.run(chat: chat, run_at: run_at, message: decision)
 
     # ↓ hardcoded host handling — the module's contract ends at the envelope (§10)
     case envelope[:status]

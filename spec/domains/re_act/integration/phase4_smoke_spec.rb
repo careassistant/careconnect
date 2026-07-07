@@ -34,7 +34,7 @@ RSpec.describe "ReAct Phase 4 smoke", :mistral, :vcr do
     expect(child.status).to eq("awaiting_confirmation")
     expect(ReActDemo::ArchiveTool.invocations).to be_empty
 
-    envelope = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+    envelope = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
 
     expect(ReActDemo::ArchiveTool.invocations.size).to eq(1)
     expect(envelope[:status]).to eq(:completed)
@@ -51,7 +51,7 @@ RSpec.describe "ReAct Phase 4 smoke", :mistral, :vcr do
     @chat_id = chat.id
     ReAct.run(chat:, run_at: Time.current.to_f)
 
-    envelope = ReAct.run(chat:, run_at: Time.current.to_f, decision: "deny")
+    envelope = ReAct.run(chat:, run_at: Time.current.to_f, message: "deny")
 
     expect(ReActDemo::ArchiveTool.invocations).to be_empty
     expect(envelope[:status]).to eq(:completed)

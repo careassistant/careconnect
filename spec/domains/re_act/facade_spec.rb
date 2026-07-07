@@ -93,6 +93,7 @@ RSpec.describe ReAct do
     def stub_run_agent(outcome)
       run_agent = instance_double(ReAct::Application::RunAgent, call: outcome)
       allow(ReAct::Application::RunAgent).to receive(:new).and_return(run_agent)
+      run_agent
     end
 
     it "persists the confirmation prompt as a tagged assistant message when a run suspends" do
@@ -111,18 +112,33 @@ RSpec.describe ReAct do
       expect(recorded.content).to eq("Archive city (city: Berlin) — confirm?")
     end
 
-    it "persists a real human decision as a tagged user message" do
-      outcome = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
-      stub_run_agent(outcome)
+    it "routes the message to RunAgent as the decision when the chat is parked, and tags it" do
+      chat.update!(status: :awaiting_confirmation)
+      outcome   = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
+      run_agent = stub_run_agent(outcome)
 
-      described_class.run(chat:, run_at: 1.0, decision: "approve")
+      described_class.run(chat:, run_at: 1.0, message: "approve")
 
+      expect(run_agent).to have_received(:call).with(chat:, run_at: 1.0, decision: "approve")
       recorded = chat.messages.where(kind: "decision").sole
       expect(recorded.role).to eq("user")
       expect(recorded.content).to eq("approve")
     end
 
-    it "does not persist a decision message for a plain non-suspending advance" do
+    it "persists the message as an ordinary untagged user turn when the chat isn't parked" do
+      outcome   = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
+      run_agent = stub_run_agent(outcome)
+
+      described_class.run(chat:, run_at: 1.0, message: "What about tomorrow?")
+
+      expect(run_agent).to have_received(:call).with(chat:, run_at: 1.0, decision: nil)
+      recorded = chat.messages.by(:user).sole
+      expect(recorded.kind).to be_nil
+      expect(recorded.content).to eq("What about tomorrow?")
+      expect(chat.messages.where(kind: "decision")).to be_empty
+    end
+
+    it "does not persist a decision message for a plain non-suspending advance with no message" do
       outcome = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
       stub_run_agent(outcome)
 
@@ -132,18 +148,20 @@ RSpec.describe ReAct do
     end
 
     it "does not persist the sweep's internal expiry decision" do
+      chat.update!(status: :awaiting_confirmation)
       outcome = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
       stub_run_agent(outcome)
 
-      described_class.run(chat:, run_at: 1.0, decision: ReAct::Application::ApplyDecision::EXPIRE)
+      described_class.run(chat:, run_at: 1.0, message: ReAct::Application::ApplyDecision::EXPIRE)
 
-      expect(chat.messages.where(kind: "decision")).to be_empty
+      expect(chat.messages).to be_empty
     end
 
     it "does not persist a decision when it was never actually applied (invalid_decision failure)" do
+      chat.update!(status: :awaiting_confirmation)
       stub_run_agent(Failure[:invalid_decision, "chat #{chat.id} is pending — nothing to decide"])
 
-      described_class.run(chat:, run_at: 1.0, decision: "approve")
+      described_class.run(chat:, run_at: 1.0, message: "approve")
 
       expect(chat.messages.where(kind: "decision")).to be_empty
     end

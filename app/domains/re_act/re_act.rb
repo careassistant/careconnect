@@ -8,8 +8,18 @@ module ReAct
   module Composed; end
 
   class << self
-    # → the §10.1 envelope hash.
-    def run(chat:, run_at:, decision: nil)
+    # → the §10.1 envelope hash. Callers only ever have one thing to say:
+    # `message`. A parked chat (awaiting_confirmation/awaiting_input/blocked)
+    # treats it as the decision that resolves the pending gate/question; any
+    # other chat treats it as an ordinary next turn — persisted as a normal
+    # user message (no `kind` tag) before advancing, same as a fresh reply the
+    # caller used to have to write themselves (see the old
+    # `chat.messages.by(:user).create!(...)` + `ReAct.run(chat:, run_at:)`
+    # two-step call sites this replaces).
+    def run(chat:, run_at:, message: nil)
+      decision = message if chat.root.resumable?
+      persist_plain_message(chat:, message:) if message && decision.nil?
+
       result = Application::RunAgent.new.call(chat:, run_at:, decision:)
       record_decision(chat:, decision:, result:)
 
@@ -53,6 +63,12 @@ module ReAct
     # rubocop:enable Metrics/ParameterLists
 
     private
+
+    # An ordinary next turn (chat isn't parked) — a real, untagged user
+    # message, exactly like any message the LLM should see and respond to.
+    def persist_plain_message(chat:, message:)
+      chat.root.messages.by(:user).create!(content: message)
+    end
 
     # A real, applied human decision (approve/deny/answer) becomes a normal-
     # looking role: user turn on the root — tagged so it's excluded from the

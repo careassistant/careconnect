@@ -47,7 +47,7 @@ RSpec.describe "ReAct SessionAgent smoke", :mistral, vcr: {match_requests_on: %i
     expect(parked_start[:pending_tool]).to eq("start_queued_session")
     expect(event.reload).to be_status_upcoming
 
-    started = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+    started = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
     expect(started[:status]).to eq(:completed)
     expect(event.reload).to be_status_in_session
     order   = Commerce::Order.find_by!(created_by: event)
@@ -60,7 +60,7 @@ RSpec.describe "ReAct SessionAgent smoke", :mistral, vcr: {match_requests_on: %i
     expect(parked_finish[:pending_tool]).to eq("finish_session")
     expect(event.reload).to be_status_in_session
 
-    finished = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+    finished = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
     expect(finished[:status]).to eq(:completed)
     expect(event.reload).to be_status_occured
     expect(order.reload).not_to be_in_progress

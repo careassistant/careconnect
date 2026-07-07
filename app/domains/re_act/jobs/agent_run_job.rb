@@ -47,7 +47,7 @@ module ReAct
       ActiveSupport::Notifications.instrument(
         "re_act.run", chat_id: chat.id, agent_name: chat.agent, run_at:, decision:
       ) do |payload|
-        envelope          = ReAct.run(chat:, run_at:, decision:)
+        envelope          = ReAct.run(chat:, run_at:, message: decision)
         payload[:status]  = envelope[:status]
         envelope
       end

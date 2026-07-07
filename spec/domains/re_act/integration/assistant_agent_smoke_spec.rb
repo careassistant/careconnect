@@ -99,7 +99,7 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(parked_update[:pending_tool]).to eq("update_customer")
       expect(customer.reload.email).not_to eq("dana.cole@example.test")
 
-      updated = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+      updated = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
       expect(updated[:status]).to eq(:completed)
       expect(customer.reload.msisdn).to eq("+12025550199")
       expect(customer.reload.email).to eq("dana.cole@example.test")
@@ -130,7 +130,7 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(parked_cancel[:pending_tool]).to eq("cancel_booking")
       expect(booking.reload).to be_status_tentative
 
-      cancelled = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+      cancelled = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
       expect(cancelled[:status]).to eq(:completed)
       expect(booking.reload).to be_status_cancelled
 
@@ -179,7 +179,7 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       customer = Customer::Record.find_by!(name: customer_name)
       event    = Calendar::Event.status_upcoming.find_by!(customer:, owner: alice)
 
-      started = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+      started = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
       expect(started[:status]).to eq(:completed)
       expect(event.reload).to be_status_in_session
       order   = Commerce::Order.find_by!(created_by: event)
@@ -190,7 +190,7 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(parked_finish[:status]).to eq(:awaiting_confirmation)
       expect(parked_finish[:pending_tool]).to eq("finish_session")
 
-      finished = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+      finished = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
       expect(finished[:status]).to eq(:completed)
       expect(event.reload).to be_status_occured
       expect(order.reload).not_to be_in_progress
