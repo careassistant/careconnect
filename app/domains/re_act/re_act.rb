@@ -18,7 +18,7 @@ module ReAct
     # two-step call sites this replaces).
     def run(chat:, run_at:, message: nil)
       decision = message if chat.root.resumable?
-      persist_plain_message(chat:, message:) if message && decision.nil?
+      persist_plain_message(chat:, message:) if message && decision.nil? && !stale?(chat, run_at)
 
       result = Application::RunAgent.new.call(chat:, run_at:, decision:)
       record_decision(chat:, decision:, result:)
@@ -68,6 +68,21 @@ module ReAct
     # message, exactly like any message the LLM should see and respond to.
     def persist_plain_message(chat:, message:)
       chat.root.messages.by(:user).create!(content: message)
+    end
+
+    # A stale dispatch (an older run_at than one already accepted for this
+    # chat) is rejected by RunAgent's own fence below regardless — but that
+    # check only runs AFTER this method would already have written the plain
+    # message above. record_decision avoids this for free by persisting
+    # AFTER result is known (result.failure? guards it); a plain message has
+    # to exist BEFORE advancing so the model can see it this turn, so it
+    # needs its own pre-check instead. InterruptSignal#status only reads (no
+    # CAS write), so peeking here doesn't interfere with RunAgent's real
+    # acquire — it just keeps a duplicate/late resume from writing anything
+    # before it's discovered superseded (spec §8.2 rule 3: the loser writes
+    # nothing).
+    def stale?(chat, run_at)
+      Container[:signal_factory].call(root_chat_id: chat.root.id, run_at:).status == :superseded
     end
 
     # A real, applied human decision (approve/deny/answer) becomes a normal-

@@ -155,6 +155,10 @@ RSpec.describe "ReAct cascade (offline)", type: :model do
     expect(stale[:status]).to eq(:halted)
     expect(stale[:reason]).to eq(:superseded)
     expect(ReActDemo::ArchiveTool.invocations.size).to eq(1)
+    # The stale call's own "approve" message must not land in the transcript
+    # either — the loser writes nothing (spec §8.2 rule 3), not even a plain
+    # message, since it was never a real turn.
+    expect(chat.messages.by(:user).where(kind: nil)).to be_empty
   end
 
   it "a depth-capped sub-agent hard-fails into a parent observation (spec depth guard)" do
