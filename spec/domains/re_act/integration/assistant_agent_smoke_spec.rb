@@ -138,9 +138,13 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       # assistant (and whichever specialist it routes to) treats "session" and
       # "booking" as the same concept rather than finding nothing / a stale record.
       chat.messages.by(:user).create!(content: "Show Dana Cole's cancelled session with #{alice.full_name}.")
+      # $pry=1
       final = ReAct.run(chat:, run_at: Time.current.to_f)
       expect(final[:status]).to eq(:completed)
       expect(tool_observations(chat)).to include(a_string_including(booking.hashid).and(a_string_matching(/cancel/i)))
+      # binding.pry if $pry=1
+      # chat.all_messages_and_tool_calls
+      # chat.all_messages_and_tool_calls(parent_only: true)
     end
 
     def tool_observations(chat)
