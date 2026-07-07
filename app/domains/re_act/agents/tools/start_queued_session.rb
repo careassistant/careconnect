@@ -33,6 +33,22 @@ module ReAct
         }
       end
 
+      def confirmation_message(args)
+        event = find_event(args["session_code"])
+        return super unless event
+
+        _failure, provider = resolve_provider(event, args["provider_code"])
+        services           = Catalog::Service.where(code: Array(args["service_codes"])).pluck(:name)
+        return super unless provider && services.any?
+
+        Calendar::Event.t(
+          :start_confirmation,
+          customer: event.customer.full_name,
+          provider: provider.full_name,
+          services: services.join(", ")
+        )
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       # rubocop:disable Metrics/MethodLength
       def call(context:, session_code:, service_codes:, provider_code: nil)

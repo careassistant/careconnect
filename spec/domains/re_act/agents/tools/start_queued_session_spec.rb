@@ -115,5 +115,17 @@ RSpec.describe ReAct::Tools::StartQueuedSession do
         Failure[:tool_error, "provider '#{alice.code}' is already serving session '#{other_event.reload.hashid}'"]
       )
     end
+
+    describe "#confirmation_message" do
+      it "names the customer, provider, and services when everything resolves" do
+        message = tool.confirmation_message({"session_code" => event.hashid, "service_codes" => [massage.code]})
+        expect(message).to eq("Start Carl Walkin's session with Alice Cruz (Massage) — confirm?")
+      end
+
+      it "falls back to the port default when the session doesn't resolve" do
+        message = tool.confirmation_message({"session_code" => "QZZZZZ", "service_codes" => [massage.code]})
+        expect(message).to start_with("Start queued session")
+      end
+    end
   end
 end

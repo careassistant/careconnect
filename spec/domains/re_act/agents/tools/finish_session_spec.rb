@@ -76,5 +76,17 @@ RSpec.describe ReAct::Tools::FinishSession do
       result = tool.call(context: tool_context, session_code: other.hashid)
       expect(result).to eq(Failure[:tool_error, "session '#{other.hashid}' is upcoming, not in session"])
     end
+
+    describe "#confirmation_message" do
+      it "names the customer when the session resolves" do
+        message = tool.confirmation_message({"session_code" => started_session.hashid})
+        expect(message).to eq("Finish Carl Walkin's session — confirm?")
+      end
+
+      it "falls back to the port default for an unresolvable session_code" do
+        expect(tool.confirmation_message({"session_code" => "QZZZZZ"}))
+          .to eq("Finish session (session code: QZZZZZ) — confirm?")
+      end
+    end
   end
 end

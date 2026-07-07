@@ -16,6 +16,13 @@ module ReAct
         {session_code: {type: :string, description: "Session code (e.g. Qabc123)", required: true}}
       end
 
+      def confirmation_message(args)
+        event = find_event(args["session_code"])
+        return super unless event
+
+        Calendar::Event.t(:finish_confirmation, customer: event.customer.full_name)
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, session_code:)
         event = find_event(session_code)
