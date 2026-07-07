@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_07_05_100411) do
+ActiveRecord::Schema[8.0].define(version: 2026_07_07_140139) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -190,11 +190,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_05_100411) do
     t.bigint "assistant_tool_call_id"
     t.bigint "account_id"
     t.boolean "tool_success"
+    t.string "kind"
     t.index ["account_id"], name: "index_assistant_messages_on_account_id"
     t.index ["assistant_ai_model_id"], name: "index_assistant_messages_on_assistant_ai_model_id"
     t.index ["assistant_chat_id"], name: "index_assistant_messages_on_assistant_chat_id"
     t.index ["assistant_tool_call_id"], name: "index_assistant_messages_on_assistant_tool_call_id"
     t.index ["created_at"], name: "index_assistant_messages_on_created_at"
+    t.index ["kind"], name: "index_assistant_messages_on_kind", where: "(kind IS NOT NULL)"
     t.index ["role"], name: "index_assistant_messages_on_role"
     t.index ["status"], name: "index_assistant_messages_on_status", where: "(status IS NOT NULL)"
   end
