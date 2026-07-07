@@ -26,6 +26,12 @@ module ReAct
       If book_appointment reports a conflict, call list_available_slots for that
       provider/date and propose the next open times instead of retrying blindly.
 
+      ## Listing bookings
+      For "current"/"future"/"upcoming" bookings, call list_bookings WITHOUT a status
+      filter — a normal scheduled appointment is status "tentative", not "upcoming"
+      ("upcoming" is today's walk-in queue, a different concept). Only pass status
+      when the request names one explicitly (e.g. "cancelled", "past").
+
       ## Rules
       - Booking is additive — call book_appointment directly, no need to ask permission first.
       - Cancelling and rescheduling are gated by the system separately from your reasoning —

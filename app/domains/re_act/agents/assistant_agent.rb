@@ -19,7 +19,11 @@ module ReAct
       "Session" and "appointment"/"booking" refer to the same underlying record.
       Route action requests (book/cancel/reschedule/"what's open") to booking even
       if the staff member says "session"; route reporting/counting/history requests
-      ("how many sessions", "list sessions") to analytics.
+      ("how many sessions", "list sessions") to analytics. Route a lookup of ONE
+      named customer's own bookings/sessions (current, past, or cancelled — e.g.
+      "show Bob's bookings", "has Alice's session been cancelled?") to booking —
+      it has a list_bookings tool for exactly this. Reserve analytics for
+      aggregates or queries spanning more than one customer.
 
       Give each specialist a complete, self-contained goal — they only see what you
       tell them, not the staff member's original message. If a request spans more than

@@ -56,6 +56,21 @@ module ReAct
           @chat.with_schema(@config.output_schema) if @config.output_schema
           @chat.on_tool_call { |tool_call| @current_tool_call_id = tool_call.id }
           @chat.with_tools(*adapters, replace: true)
+          # RubyLLM::ActiveRecord::ChatMethods#on_end_message CHAINS onto whatever
+          # callback the underlying chat already had, rather than replacing it —
+          # harmless for a chat that's only ever wire!d once per process (the
+          # AgentRunJob norm: a fresh Chat.find per job). But a caller that reuses
+          # the SAME in-memory Chat object across multiple ReAct.run calls (a
+          # multi-turn console/staff conversation — see config/console_chat.rb's
+          # `ask`) constructs a new ActsAsChatSession, hence a new wire!, on every
+          # turn: each one stacks another stamp_tool_success closure bound to that
+          # turn's own (by-then-stale) @outcomes queue. Every future message then
+          # replays the ENTIRE stack of stale closures too, each defaulting a
+          # false "unknown tool" stamp onto an unrelated, still-genuinely-pending
+          # marker row before the current session's closure runs — corrupting
+          # pending_marker lookups for any later gate/elicitation on that chat.
+          # The active_session pointer makes every closure but the newest a no-op.
+          @chat.instance_variable_set(:@re_act_active_session, self)
           @chat.on_end_message { |message| stamp_tool_success(message) }
         end
 
@@ -88,7 +103,13 @@ module ReAct
         # Outcomes queue in execution order; tool rows persist in the same
         # order. Empty queue = the gem's unknown-tool error path persisted a
         # row our adapter never saw — that IS a failed observation (§6.3).
+        #
+        # Guarded to a no-op unless this is still the chat's ACTIVE session —
+        # see the wire! comment: stale sessions from earlier ReAct.run calls on
+        # this same in-memory chat stay chained underneath and would otherwise
+        # still fire here, each stamping the wrong (already-drained) queue.
         def stamp_tool_success(message)
+          return unless @chat.instance_variable_get(:@re_act_active_session).equal?(self)
           return unless message&.role.to_s == "tool"
 
           outcome = @outcomes.empty? ? false : @outcomes.shift
