@@ -3,8 +3,8 @@
 module ReAct
   class ClerkAgent < Agents::Base
     agent_name "clerk"
-    description "Customer record lookups, creation, updates, provider/service inquiries, and " \
-                "platform how-it-works questions."
+    description "Customer record lookups, creation, updates, provider/service inquiries, provider " \
+                "attendance (late/unavailable), and platform how-it-works questions."
     model "mistral-small-latest"
 
     role <<~ROLE
@@ -30,6 +30,14 @@ module ReAct
       - Use find_provider / find_service for "is X available" / "what's the price of Y"
         style questions.
 
+      ## Provider attendance
+      - Use mark_provider_late when a provider is running late but will still come in.
+      - Use mark_provider_unavailable when a provider will not come in at all today;
+        reason must be one of: absent, sick, emergency_leave — never invent another reason,
+        ask which of the three applies if the request doesn't say.
+      - Both are gated by the system separately from your reasoning — never ask for
+        confirmation yourself.
+
       # Knowledge
 
       #{Assistant::PlatformKnowledge::CONTENT}
@@ -42,6 +50,8 @@ module ReAct
     tool Tools::UpdateCustomer.new
     tool Tools::FindProvider.new
     tool Tools::FindService.new
+    tool Tools::MarkProviderLate.new
+    tool Tools::MarkProviderUnavailable.new
 
     policy max_steps: 6
   end

@@ -4,7 +4,8 @@ module ReAct
   class SessionAgent < Agents::Base
     agent_name "session"
     description "Manages today's walk-in queue and in-progress sessions: queueing, starting, " \
-                "finishing, cancelling, and checking a customer's active session."
+                "finishing, cancelling, transferring a queued customer, adding items to an open " \
+                "order, and checking a customer's active session."
     model "mistral-small-latest"
 
     role <<~ROLE
@@ -36,6 +37,17 @@ module ReAct
         by the system separately from your reasoning — never ask for confirmation yourself.
       - Finish as soon as you can answer. Keep the final answer under 3 sentences, lead with
         the outcome, and use the session code when available.
+
+      ## Transferring a queued customer
+      - transfer_customer is additive — call it directly, no need to ask permission first.
+      - Pass provider_code="generic" to move a customer to the any-provider line rather than
+        a named provider.
+
+      ## Adding items to an open order
+      - add_item_to_order needs the order_code from a prior start_queued_session result — never
+        invent one. Use find_product / find_service to resolve a name in the request to its
+        code first.
+      - Gated by the system separately from your reasoning — never ask for confirmation yourself.
     ROLE
 
     elicitation ReAct::Elicitation::ZERO_BUDGET
@@ -46,6 +58,9 @@ module ReAct
     tool Tools::FinishSession.new
     tool Tools::FindActiveSession.new
     tool Tools::FindService.new
+    tool Tools::FindProduct.new
+    tool Tools::AddItemToOrder.new
+    tool Tools::TransferCustomer.new
 
     policy max_steps: 6
   end

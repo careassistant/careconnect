@@ -14,14 +14,17 @@ RSpec.describe ReAct::SessionAgent do
       "start_queued_session",
       "finish_session",
       "find_active_session",
-      "find_service"
+      "find_service",
+      "find_product",
+      "add_item_to_order",
+      "transfer_customer"
     )
     expect(config.elicitation_prompt).to eq(ReAct::Elicitation::ZERO_BUDGET)
     expect(config.policy.max_steps).to eq(6)
   end
 
-  it "gates cancel_queued_customer, start_queued_session, and finish_session, auto-runs the rest" do
-    gated = %w[cancel_queued_customer start_queued_session finish_session]
+  it "gates cancel_queued_customer, start_queued_session, finish_session, and add_item_to_order, auto-runs the rest" do
+    gated = %w[cancel_queued_customer start_queued_session finish_session add_item_to_order]
     described_class.config.tools.each do |tool|
       expect(tool.confirmable?).to eq(gated.include?(tool.name))
     end

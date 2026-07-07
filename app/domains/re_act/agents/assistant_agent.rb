@@ -13,9 +13,11 @@ module ReAct
       and report back their result:
         - booking: future appointments — booking, cancelling, rescheduling, availability.
         - session: TODAY's walk-in queue and in-progress sessions — queueing, starting,
-          finishing, cancelling a queued customer, checking a customer's active session.
+          finishing, cancelling or transferring a queued customer, adding items to an open
+          order, checking a customer's active session.
         - clerk: customer records (lookup/create/update), provider/service inquiries,
-          and platform how-it-works questions.
+          provider attendance (marking a provider late or unavailable), and platform
+          how-it-works questions.
         - analytics: operational reports and analytics queries.
 
       "Session" is ambiguous on its own — disambiguate by WHEN, not by the word:
@@ -81,14 +83,15 @@ module ReAct
                    "requested date/time or action."
     sub_agent SessionAgent.agent_name,
       description: "Delegates today's walk-in queue and in-progress session management: " \
-                   "queueing a customer, cancelling a queued customer, starting a queued " \
-                   "session, finishing a session, and checking a customer's active session. " \
-                   "Provide the customer code, provider code (if known), service code(s) " \
-                   "for starting a session, and the requested action."
+                   "queueing a customer, cancelling or transferring a queued customer, starting a " \
+                   "queued session, adding items/products to an open order, finishing a session, " \
+                   "and checking a customer's active session. Provide the customer code, provider " \
+                   "code (if known), service/product code(s) as needed, and the requested action."
     sub_agent ClerkAgent.agent_name,
       description: "Delegates customer record lookups, creation, updates, general " \
-                   "customer/provider/service inquiries, and platform how-it-works " \
-                   "questions. Provide the customer's name/code/phone or the inquiry itself."
+                   "customer/provider/service inquiries, provider attendance (late/unavailable), " \
+                   "and platform how-it-works questions. Provide the customer's name/code/phone, " \
+                   "the provider's name/code and reason for attendance flags, or the inquiry itself."
     sub_agent AnalyticsAgent.agent_name,
       description: "Delegates operational reporting and analytics queries " \
                    "(revenue, counts, trends, rankings) over orders/sessions/customers/providers/" \

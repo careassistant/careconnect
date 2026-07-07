@@ -9,7 +9,13 @@ RSpec.describe ReAct::ClerkAgent do
     expect(config.name).to eq("clerk")
     expect(config.model).to eq("mistral-small-latest")
     expect(config.tools.map(&:name)).to contain_exactly(
-      "find_customer", "create_customer", "update_customer", "find_provider", "find_service"
+      "find_customer",
+      "create_customer",
+      "update_customer",
+      "find_provider",
+      "find_service",
+      "mark_provider_late",
+      "mark_provider_unavailable"
     )
     expect(config.elicitation_prompt).to eq(ReAct::Elicitation::ZERO_BUDGET)
     expect(config.policy.max_steps).to eq(6)
@@ -19,8 +25,8 @@ RSpec.describe ReAct::ClerkAgent do
     expect(described_class.config.role_prompt).to include(Assistant::PlatformKnowledge::CONTENT)
   end
 
-  it "gates update_customer, auto-runs the rest" do
-    gated = %w[update_customer]
+  it "gates update_customer, mark_provider_late, and mark_provider_unavailable, auto-runs the rest" do
+    gated = %w[update_customer mark_provider_late mark_provider_unavailable]
     described_class.config.tools.each do |tool|
       expect(tool.confirmable?).to eq(gated.include?(tool.name))
     end
