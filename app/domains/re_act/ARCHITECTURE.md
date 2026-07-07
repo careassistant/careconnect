@@ -500,14 +500,58 @@ root's perspective, per `EnvelopeBuilder#suspended`.)
 
 Solves duplicate job deliveries, retries after deploys, double-clicked
 resumes, and zombie jobs mid-LLM-call. Key:
-`re_act:chat:#{root_chat_id}:run_at` — root-scoped, so one fence governs
-the whole tree (superseding the orchestrator stands down every sub-agent
-loop, descents included). `RedisFenceSignal#acquire` is a CAS: it writes
-its own `run_at` only if `>=` the cached value; a stale delivery exits
-immediately, writing no state (`RunAgent#exit_superseded`). Every loop
-iteration re-checks `signal.status` for the same reason. Pause/halt intent
-lives alongside as a separate signal value — the fence handles *takeover*,
-the signal handles *user intent*.
+`re_act:<tenant>:chat:<root_chat_id>:run_at` — root-scoped, so one fence
+governs the whole tree (superseding the orchestrator stands down every
+sub-agent loop, descents included). `RedisFenceSignal#acquire` is a CAS: it
+writes its own `run_at` only if `>=` the cached value; a stale delivery
+exits immediately, writing no state (`RunAgent#exit_superseded`). Every
+loop iteration re-checks `signal.status` for the same reason. Pause/halt
+intent lives alongside as a separate signal value — the fence handles
+*takeover*, the signal handles *user intent*.
+
+### CAS — how a race between two dispatches actually resolves
+
+CAS = **compare-and-swap**: read the currently stored value and
+conditionally write a new one, as a single atomic step. The "atomic" part
+is the whole point — a naive Ruby `GET` then `SET` would let two competing
+job deliveries both read the old value before either writes, and both
+would conclude they'd won. `RedisFenceSignal::ACQUIRE_LUA`
+(`redis_fence_signal.rb:25`) closes that gap by running the read and the
+conditional write as one Lua script on the Redis server, which executes it
+with no other client's command interleaved in between:
+
+```lua
+local current = redis.call('GET', KEYS[1])
+if current and tonumber(current) > tonumber(ARGV[1]) then return 0 end
+redis.call('SET', KEYS[1], ARGV[1])
+return 1
+```
+
+"Mine wins" means: the cached `run_at` is not *newer* than the one I'm
+presenting. Only `RedisFenceSignal#acquire` (`redis_fence_signal.rb:68`)
+needs this — it's the one call site actually contending to *become* the
+winner. Every other read of fence state, including `#status`
+(`redis_fence_signal.rb:77`, a plain `MGET`), is a **peek**: no write, so no
+race to resolve, safe to call as often as callers like. Four places read or
+acquire the fence, outermost to innermost — all going through the same
+`InterruptSignal` built once per call (`root_chat_id:` + `run_at:`):
+
+1. **`ReAct.run`** (`re_act.rb:22`, `stale?`) — a peek at the very top of the
+   facade. If already known-superseded, `run` returns the same envelope the
+   real fence check below would have produced, before touching the DB at
+   all.
+2. **`RunAgent#run`** (`run_agent.rb:39`, `signal.acquire`) — the actual CAS.
+   Whichever `run_at` calls this last with the newest value wins; a stale
+   one gets `Failure[:interrupted, ...]`, short-circuiting the rest of
+   `run` (`check_depth`, `route_decision`, `advance` never execute).
+3. **`RunAgent#advance`'s loop** (`run_agent.rb:60`, `signal.status`) —
+   re-peeked on *every* iteration, not just once at entry. Catches a newer
+   dispatch taking over the fence mid-run (e.g. a zombie job stuck in an
+   LLM call while a fresh dispatch supersedes it).
+4. **`RubyLLMToolAdapter#execute`** (`ruby_llm_tool_adapter.rb:42`) — the
+   tightest-grained peek, right before a tool actually executes. Refuses to
+   run a tool if the fence flipped between the loop's last checkpoint and
+   the model deciding to call it.
 
 ## See also
 

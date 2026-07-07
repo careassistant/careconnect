@@ -15,8 +15,13 @@ module ReAct
 
         SUPERSEDED_MESSAGE = Application::EnvelopeBuilder::SUPERSEDED_MESSAGE
 
-        # Write my run_at only if >= cached (spec §8.2 rule 1) — atomic, so
-        # concurrent job starts cannot interleave read-modify-write.
+        # CAS (compare-and-swap): read the cached run_at and conditionally
+        # write mine, as one atomic step (spec §8.2 rule 1). A plain Ruby
+        # `GET` then `SET` would let two concurrent job starts both read the
+        # old value before either writes — both would think they'd won.
+        # Wrapping it in a Lua script means Redis runs the whole
+        # read-then-write with no other client's command interleaved, so
+        # exactly one `run_at` wins under concurrent delivery.
         ACQUIRE_LUA = <<~LUA
           local current = redis.call('GET', KEYS[1])
           if current and tonumber(current) > tonumber(ARGV[1]) then return 0 end
@@ -57,11 +62,18 @@ module ReAct
           @tenant       = Apartment::Tenant.current
         end
 
+        # The only CAS in this class — the one place actually contending to
+        # *become* the winner. `status` below is a plain read (MGET, no
+        # write), which is all every other caller needs.
         def acquire
           won = redis.eval(ACQUIRE_LUA, keys: [self.class.run_at_key(root_chat_id, tenant:)], argv: [run_at]) == 1
           won ? Success() : Failure[:interrupted, SUPERSEDED_MESSAGE]
         end
 
+        # Read-only peek — no write, so no race to resolve. Safe to call as
+        # often as callers like (every RunAgent loop iteration, plus
+        # ReAct.run's own pre-flight check) without affecting who holds the
+        # fence.
         def status
           cached, intent = redis.mget(
             self.class.run_at_key(root_chat_id, tenant:), self.class.signal_key(root_chat_id, tenant:)
