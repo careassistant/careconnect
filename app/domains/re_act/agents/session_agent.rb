@@ -3,9 +3,9 @@
 module ReAct
   class SessionAgent < Agents::Base
     agent_name "session"
-    description "Manages today's walk-in queue and in-progress sessions: queueing, starting, " \
-                "finishing, cancelling, transferring a queued customer, adding items to an open " \
-                "order, and checking a customer's active session."
+    description "Manages today's walk-in queue and in-progress sessions: listing who's waiting, " \
+                "queueing, starting, finishing, cancelling, transferring a queued customer, adding " \
+                "items to an open order, and checking a customer's active session."
     model "mistral-small-latest"
 
     role <<~ROLE
@@ -25,6 +25,9 @@ module ReAct
       ask for the missing code instead of guessing.
 
       ## Rules
+      - "Who's waiting" / queue-status questions → call list_queue directly (no arguments).
+        Don't confuse this with find_active_session, which needs a customer_code and only
+        answers for that one customer.
       - Queueing is additive — call queue_customer directly, no need to ask permission first.
       - start_queued_session and finish_session both need a REAL session_code from a tool
         result — never invent one, even one shaped like a real code. If the request doesn't
@@ -52,6 +55,7 @@ module ReAct
 
     elicitation ReAct::Elicitation::ZERO_BUDGET
 
+    tool Tools::ListQueue.new
     tool Tools::QueueCustomer.new
     tool Tools::CancelQueuedCustomer.new
     tool Tools::StartQueuedSession.new

@@ -9,6 +9,7 @@ RSpec.describe ReAct::SessionAgent do
     expect(config.name).to eq("session")
     expect(config.model).to eq("mistral-small-latest")
     expect(config.tools.map(&:name)).to contain_exactly(
+      "list_queue",
       "queue_customer",
       "cancel_queued_customer",
       "start_queued_session",

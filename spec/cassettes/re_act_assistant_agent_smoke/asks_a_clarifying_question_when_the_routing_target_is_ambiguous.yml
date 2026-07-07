@@ -50,12 +50,12 @@ http_interactions:
         cancellation, rescheduling, and provider availability lookups for one customer/provider
         pair. Provide the customer code, provider code (if known), and the requested
         date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
-        session management: queueing a customer, cancelling or transferring a queued
-        customer, starting a queued session, adding items/products to an open order,
-        finishing a session, and checking a customer''s active session. Provide the
-        customer code, provider code (if known), service/product code(s) as needed,
-        and the requested action.\n- clerk: Delegates customer record lookups, creation,
-        updates, general customer/provider/service inquiries, provider attendance
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
         (late/unavailable), and platform how-it-works questions. Provide the customer''s
         name/code/phone, the provider''s name/code and reason for attendance flags,
         or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
@@ -84,11 +84,12 @@ http_interactions:
         lookups for one customer/provider pair. Provide the customer code, provider
         code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
-        today''s walk-in queue and in-progress session management: queueing a customer,
-        cancelling or transferring a queued customer, starting a queued session, adding
-        items/products to an open order, finishing a session, and checking a customer''s
-        active session. Provide the customer code, provider code (if known), service/product
-        code(s) as needed, and the requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
         customer record lookups, creation, updates, general customer/provider/service
         inquiries, provider attendance (late/unavailable), and platform how-it-works
@@ -120,56 +121,61 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:02:06 GMT
+      - Tue, 07 Jul 2026 10:42:51 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=Zq3Boa6t0WGp9NXnPbUDSKCCjjjhe.v0YOyjcPSEsWs-1783418525.5580008-1.0.1.1-pKL3QezPUPdy6SWqepcf2HiHnCAS7z5B3DvJYgNbe9ynZmu5RO6i7ur_M3u4VWWW3Z0_Z3.BUyjJyuoJHSHRZFbLf6isygaWy8XMrveY3Zhh.Sxq6ijN2y1930ammbG6;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:32:06 GMT
       Mistral-Correlation-Id:
-      - '019f3c07-17f0-7018-898e-69ba479a9367'
+      - '019f3c2c-65f9-7be2-9a93-11e7bcec2e8a'
       X-Kong-Request-Id:
-      - '019f3c07-17f0-7018-898e-69ba479a9367'
+      - '019f3c2c-65f9-7be2-9a93-11e7bcec2e8a'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97985'
+      - '98008'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2015'
+      - '1992'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '99'
       X-Envoy-Upstream-Service-Time:
-      - '1112'
+      - '996'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1113'
+      - '997'
       X-Kong-Proxy-Latency:
-      - '15'
-      X-Content-Type-Options:
-      - nosniff
+      - '16'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=x6FKptrT_DbHeBdlmdPuZnQdZmxuAKM2tEY5uUH8znc-1783420970.3890605-1.0.1.1-O7z5J7anSOz8yO0N3XvkrquIkiZzC3GmZoNGAhnqNVYMNk2MPViPg8J5KW.k29kLwenZTelltWv4s13Z36NgBLoA6m4kdMSx_tPP025cjd_qfqyXfT0HhEse3mf7zIVm;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 11:12:51 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a17602f8ba455400-SIN
+      - a1763ea8eb77c90f-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: !binary |-
-        eyJpZCI6ImMxMmIzOThmNDJmYzQ4Yjg4YmYxM2MzYzNjOTE1ZmVlIiwiY3JlYXRlZCI6MTc4MzQxODUyNSwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjE4ODEsInRvdGFsX3Rva2VucyI6MjAxNSwiY29tcGxldGlvbl90b2tlbnMiOjEzNCwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjB9fSwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImZpbmlzaF9yZWFzb24iOiJ0b29sX2NhbGxzIiwibWVzc2FnZSI6eyJyb2xlIjoiYXNzaXN0YW50IiwidG9vbF9jYWxscyI6W3siaWQiOiJBTWNPdWtvTloiLCJ0eXBlIjoiZnVuY3Rpb24iLCJmdW5jdGlvbiI6eyJuYW1lIjoiYXNrX3VzZXIiLCJhcmd1bWVudHMiOiJ7XCJxdWVzdGlvblwiOiBcIldoYXQgd291bGQgeW91IGxpa2UgZG9uZSBmb3IgdGhlIGN1c3RvbWVyPyAoQ2hvb3NlIG9uZSlcXG4xLiBMb29rIHVwIG9yIHVwZGF0ZSB0aGVpciByZWNvcmRcXG4yLiBCb29rLCBjYW5jZWwsIG9yIHJlc2NoZWR1bGUgYSBmdXR1cmUgYXBwb2ludG1lbnRcXG4zLiBBZGQgdGhlbSB0byB0b2RheeKAmXMgd2Fsay1pbiBxdWV1ZSBvciBzdGFydC9maW5pc2ggdGhlaXIgc2Vzc2lvblxcbjQuIENoZWNrIHRoZWlyIGFjdGl2ZSBzZXNzaW9uIG9yIHRyYW5zZmVyIHRoZW1cXG41LiBTb21ldGhpbmcgZWxzZSAocGxlYXNlIGRlc2NyaWJlKVwiLCBcIm9wdGlvbnNcIjogW1wiTG9vayB1cCBvciB1cGRhdGUgdGhlaXIgcmVjb3JkXCIsIFwiQm9vay9jYW5jZWwvcmVzY2hlZHVsZSBhIGZ1dHVyZSBhcHBvaW50bWVudFwiLCBcIkFkZCB0byB0b2RheeKAmXMgd2Fsay1pbiBxdWV1ZSBvciBzdGFydC9maW5pc2ggdGhlaXIgc2Vzc2lvblwiLCBcIkNoZWNrIHRoZWlyIGFjdGl2ZSBzZXNzaW9uIG9yIHRyYW5zZmVyIHRoZW1cIiwgXCJTb21ldGhpbmcgZWxzZSAocGxlYXNlIGRlc2NyaWJlKVwiXX0ifSwiaW5kZXgiOjB9XSwiY29udGVudCI6IiJ9fV19
-  recorded_at: Tue, 07 Jul 2026 10:02:06 GMT
+      string: '{"id":"974a898db92f485fb720e64d094043ae","created":1783420970,"model":"mistral-small-latest","usage":{"prompt_tokens":1891,"total_tokens":1992,"completion_tokens":101,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"EGbgv4Rpr","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
+        \"What would you like done for the customer? (Choose one or describe freely)\",
+        \"options\": [\"Book a future appointment\", \"Cancel or reschedule a future
+        appointment\", \"Check or update a customer record\", \"Queue the customer
+        for a walk-in today\", \"Start a queued customer''s session\", \"Finish a
+        customer''s session\", \"Check provider availability or mark them late/unavailable\",
+        \"Run a report or analytics query\", \"Something else\"]}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 10:42:51 GMT
 recorded_with: VCR 6.3.1

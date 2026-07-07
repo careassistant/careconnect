@@ -83,10 +83,11 @@ module ReAct
                    "requested date/time or action."
     sub_agent SessionAgent.agent_name,
       description: "Delegates today's walk-in queue and in-progress session management: " \
-                   "queueing a customer, cancelling or transferring a queued customer, starting a " \
-                   "queued session, adding items/products to an open order, finishing a session, " \
-                   "and checking a customer's active session. Provide the customer code, provider " \
-                   "code (if known), service/product code(s) as needed, and the requested action."
+                   "listing who's waiting, queueing a customer, cancelling or transferring a " \
+                   "queued customer, starting a queued session, adding items/products to an open " \
+                   "order, finishing a session, and checking a customer's active session. Provide " \
+                   "the customer code, provider code (if known), service/product code(s) as needed, " \
+                   "and the requested action."
     sub_agent ClerkAgent.agent_name,
       description: "Delegates customer record lookups, creation, updates, general " \
                    "customer/provider/service inquiries, provider attendance (late/unavailable), " \

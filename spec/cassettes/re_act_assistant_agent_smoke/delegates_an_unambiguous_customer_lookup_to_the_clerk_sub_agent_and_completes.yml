@@ -50,12 +50,12 @@ http_interactions:
         cancellation, rescheduling, and provider availability lookups for one customer/provider
         pair. Provide the customer code, provider code (if known), and the requested
         date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
-        session management: queueing a customer, cancelling or transferring a queued
-        customer, starting a queued session, adding items/products to an open order,
-        finishing a session, and checking a customer''s active session. Provide the
-        customer code, provider code (if known), service/product code(s) as needed,
-        and the requested action.\n- clerk: Delegates customer record lookups, creation,
-        updates, general customer/provider/service inquiries, provider attendance
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
         (late/unavailable), and platform how-it-works questions. Provide the customer''s
         name/code/phone, the provider''s name/code and reason for attendance flags,
         or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
@@ -84,11 +84,12 @@ http_interactions:
         lookups for one customer/provider pair. Provide the customer code, provider
         code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
-        today''s walk-in queue and in-progress session management: queueing a customer,
-        cancelling or transferring a queued customer, starting a queued session, adding
-        items/products to an open order, finishing a session, and checking a customer''s
-        active session. Provide the customer code, provider code (if known), service/product
-        code(s) as needed, and the requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
         customer record lookups, creation, updates, general customer/provider/service
         inquiries, provider attendance (late/unavailable), and platform how-it-works
@@ -120,7 +121,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:24:35 GMT
+      - Tue, 07 Jul 2026 10:42:53 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -128,50 +129,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019f3c1b-ad99-741c-ab61-02b8a3aa7d74'
+      - '019f3c2c-7094-76d8-b775-6654d4d9626a'
       X-Kong-Request-Id:
-      - '019f3c1b-ad99-741c-ab61-02b8a3aa7d74'
+      - '019f3c2c-7094-76d8-b775-6654d4d9626a'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '93748'
+      - '96089'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1909'
+      - '1919'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '95'
+      - '98'
       X-Envoy-Upstream-Service-Time:
-      - '420'
+      - '438'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '421'
+      - '439'
       X-Kong-Proxy-Latency:
-      - '39'
+      - '15'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=9ji3x5cvDcDdm77cuCbBuQqRoBKZ7n7riiuHtNgAiEg-1783419874.6114812-1.0.1.1-e_cJi.9cK96JKEmNYuHemqEo6slgf6QrMbcp60ivoBMZkH43b3rfy7TUhwQsuQj0fxSC7Qu2Z95iMlfk.VEd.rQbpMJIL5a7h6gI3pdTBLWmuCS9uKKQ1X2kAO8VPHsa;
+      - __cf_bm=Ss7PuHnj7Fqinj5OM2VLo72.I21ty324q5Hxaq11gTo-1783420973.093929-1.0.1.1-PCxW7dRZKIf.dc.GjXuRBr7dashNLzCTLzkKlciXKvOb2oNGfAOvsi6uERAY7tB7HlGm_4CfhXCDldUTLJYP05N0ZVqE9fydhl29F7dJUwMetOnT7BDm.sZOVKP.6hS5;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:54:35 GMT
+        Jul 2026 11:12:53 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a17623e8481b806f-SIN
+      - a1763eb9df7413b2-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"34cd7b0d1bdd4a659d3724cc5b2b904f","created":1783419874,"model":"mistral-small-latest","usage":{"prompt_tokens":1882,"total_tokens":1909,"completion_tokens":27,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"dl1cZ3JSM","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
+      string: '{"id":"117cbcd950cd4da5a354908d06c23f32","created":1783420973,"model":"mistral-small-latest","usage":{"prompt_tokens":1892,"total_tokens":1919,"completion_tokens":27,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"RUnP1iXuk","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
         \"Look up customer record for customer code CZ77X12XK.\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:24:35 GMT
+  recorded_at: Tue, 07 Jul 2026 10:42:53 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -314,58 +315,58 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:24:36 GMT
+      - Tue, 07 Jul 2026 10:42:54 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=3i3SNrOiu.Phs8gVyKg7M9MQZPQOQi8rdgvlr1UuwBw-1783419875.598994-1.0.1.1-TpSKQBKmoc7I6MwE6NZysQXk5MLNm.bKU0xcGdK4OmYfN2jF2xTRx3t7A3fYpgdu4KBd61wQOd0JkH0Ypd_dRdJhV3TPNSYn1TkypGyOCyu37.20cBhKVYyEBx9L1ejk;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:54:36 GMT
       Mistral-Correlation-Id:
-      - '019f3c1b-b177-771d-8d62-065617fa5651'
+      - '019f3c2c-7461-7a47-af07-17d664e6d5b8'
       X-Kong-Request-Id:
-      - '019f3c1b-b177-771d-8d62-065617fa5651'
+      - '019f3c2c-7461-7a47-af07-17d664e6d5b8'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '91377'
+      - '93574'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2371'
+      - '2515'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '94'
+      - '97'
       X-Envoy-Upstream-Service-Time:
-      - '436'
+      - '364'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '437'
+      - '366'
       X-Kong-Proxy-Latency:
       - '13'
-      X-Content-Type-Options:
-      - nosniff
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=AH38fbdOgLoatfJgBUX4BXM0pAF4JJdrlmWimFsoECc-1783420974.0717921-1.0.1.1-xcaUROx4zMP0GSCPBgmseeQT7oHISaYYWnXYhpK0ZqdDo_CsVfqhxHB_tNIksZZP0Nh.ao4J2LKG6vugqNuW3QXaijsvo7kxLu.FFJ.JWolH1P5plumXCyXwh64RUIQk;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 11:12:54 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a17623ee7fc2fdbe-SIN
+      - a1763ebffea3ff81-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"e8556a24d9e64eeebedff7a782bef005","created":1783419875,"model":"mistral-small-latest","usage":{"prompt_tokens":2496,"total_tokens":2515,"completion_tokens":19,"prompt_tokens_details":{"cached_tokens":144}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"vxCJk0lQb","type":"function","function":{"name":"find_customer","arguments":"{\"query\":
+      string: '{"id":"ad28156591dd4c3c9eab969abc2b6a49","created":1783420974,"model":"mistral-small-latest","usage":{"prompt_tokens":2496,"total_tokens":2515,"completion_tokens":19,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"IZwKe8X0d","type":"function","function":{"name":"find_customer","arguments":"{\"query\":
         \"CZ77X12XK\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:24:36 GMT
+  recorded_at: Tue, 07 Jul 2026 10:42:54 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -463,9 +464,9 @@ http_interactions:
         and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Look
-        up customer record for customer code CZ77X12XK."},{"role":"assistant","content":"","tool_calls":[{"id":"vxCJk0lQb","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"CZ77X12XK\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":900000003,\"code\":\"CZ77X12XK\",\"full_name\":\"Portia
+        up customer record for customer code CZ77X12XK."},{"role":"assistant","content":"","tool_calls":[{"id":"IZwKe8X0d","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"CZ77X12XK\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":900000003,\"code\":\"CZ77X12XK\",\"full_name\":\"Portia
         Mendez\",\"phone\":\"+12025550183\",\"email\":\"portia.mendez@example.test\",\"patronage\":\"regular\"},{\"id\":900000003,\"code\":\"CZ77X12XK\",\"full_name\":\"Portia
-        Mendez\",\"phone\":\"+12025550183\",\"email\":\"portia.mendez@example.test\",\"patronage\":\"regular\"}],\"truncated\":false}","tool_call_id":"vxCJk0lQb"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        Mendez\",\"phone\":\"+12025550183\",\"email\":\"portia.mendez@example.test\",\"patronage\":\"regular\"}],\"truncated\":false}","tool_call_id":"IZwKe8X0d"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -510,59 +511,60 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:24:37 GMT
+      - Tue, 07 Jul 2026 10:42:55 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=z4daWBV6Ka67TSvFwtVsZsRaPCc9xx9cSKImjv0k19A-1783419876.4321167-1.0.1.1-70wsEgSqZA8cBOLxMRJzVaOb3hAoyphgspf_1ucT3WCSakPT1nG55OtpBFKwp7hzTHLAruocE905zMXBsysXpRzmh_nM3_YdVga9qsoYY96nDVoAPLKrvC1XawGakE0.;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:54:37 GMT
       Mistral-Correlation-Id:
-      - '019f3c1b-b4ba-728c-b778-f10be5db9ac1'
+      - '019f3c2c-7786-72d4-8cc2-ad3b6995e23f'
       X-Kong-Request-Id:
-      - '019f3c1b-b4ba-728c-b778-f10be5db9ac1'
+      - '019f3c2c-7786-72d4-8cc2-ad3b6995e23f'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '91111'
+      - '90852'
       X-Ratelimit-Tokens-Query-Cost:
-      - '266'
+      - '2722'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '93'
+      - '96'
       X-Envoy-Upstream-Service-Time:
-      - '552'
+      - '711'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '552'
+      - '711'
       X-Kong-Proxy-Latency:
-      - '18'
-      X-Content-Type-Options:
-      - nosniff
+      - '12'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=TGRxs50xmZeBZM.KNSuEpbaajkbWbI_ajYzPqHOyXW0-1783420974.8737154-1.0.1.1-7QzEpgCjbtVi7x6Da1oYZTa.4v6BFH9uqa1D9RJEX6FugwoNB9YrAkPMSxL3gFxB8S1hG6HjP_b2uraZXO5Pkf8Gx0NTVeqLF6cfTrfgVsiSwDdijI1dKpY1p41jb3SV;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 11:12:55 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a17623f3b817fdbe-SIN
+      - a1763ec4ec6aff81-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"492653c1055f4524a077306cab37506d","created":1783419876,"model":"mistral-small-latest","usage":{"prompt_tokens":2654,"total_tokens":2714,"completion_tokens":60,"prompt_tokens_details":{"cached_tokens":2448}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
-        record for **CZ77X12XK**:\n- **Full name:** Portia Mendez\n- **Phone:** +12025550183\n-
-        **Email:** portia.mendez@example.test\n- **Patronage:** regular"}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:24:37 GMT
+      string: '{"id":"0885809213684fba9760b0cda3d37291","created":1783420975,"model":"mistral-small-latest","usage":{"prompt_tokens":2654,"total_tokens":2722,"completion_tokens":68,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
+        record for code **CZ77X12XK**:\n\n- **Full Name:** Portia Mendez\n- **Phone:**
+        +12025550183\n- **Email:** portia.mendez@example.test\n- **Patronage:** Regular
+        (has contact info on file)"}}]}'
+  recorded_at: Tue, 07 Jul 2026 10:42:55 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -613,12 +615,12 @@ http_interactions:
         cancellation, rescheduling, and provider availability lookups for one customer/provider
         pair. Provide the customer code, provider code (if known), and the requested
         date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
-        session management: queueing a customer, cancelling or transferring a queued
-        customer, starting a queued session, adding items/products to an open order,
-        finishing a session, and checking a customer''s active session. Provide the
-        customer code, provider code (if known), service/product code(s) as needed,
-        and the requested action.\n- clerk: Delegates customer record lookups, creation,
-        updates, general customer/provider/service inquiries, provider attendance
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
         (late/unavailable), and platform how-it-works questions. Provide the customer''s
         name/code/phone, the provider''s name/code and reason for attendance flags,
         or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
@@ -638,10 +640,11 @@ http_interactions:
         time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Look
-        up customer CZ77X12XK."},{"role":"assistant","content":"","tool_calls":[{"id":"dl1cZ3JSM","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Look
+        up customer CZ77X12XK."},{"role":"assistant","content":"","tool_calls":[{"id":"RUnP1iXuk","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Look
         up customer record for customer code CZ77X12XK.\"}"}}]},{"role":"tool","content":"Customer
-        record for **CZ77X12XK**:\n- **Full name:** Portia Mendez\n- **Phone:** +12025550183\n-
-        **Email:** portia.mendez@example.test\n- **Patronage:** regular","tool_call_id":"dl1cZ3JSM"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        record for code **CZ77X12XK**:\n\n- **Full Name:** Portia Mendez\n- **Phone:**
+        +12025550183\n- **Email:** portia.mendez@example.test\n- **Patronage:** Regular
+        (has contact info on file)","tool_call_id":"RUnP1iXuk"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
         single question to ask the user"},"options":{"type":"array","description":"At
@@ -650,11 +653,12 @@ http_interactions:
         lookups for one customer/provider pair. Provide the customer code, provider
         code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
-        today''s walk-in queue and in-progress session management: queueing a customer,
-        cancelling or transferring a queued customer, starting a queued session, adding
-        items/products to an open order, finishing a session, and checking a customer''s
-        active session. Provide the customer code, provider code (if known), service/product
-        code(s) as needed, and the requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
         customer record lookups, creation, updates, general customer/provider/service
         inquiries, provider attendance (late/unavailable), and platform how-it-works
@@ -686,7 +690,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:24:38 GMT
+      - Tue, 07 Jul 2026 10:42:56 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -694,49 +698,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019f3c1b-b807-7b75-aeab-2ea064ac80a5'
+      - '019f3c2c-7bc0-7370-899f-84a27d4f507e'
       X-Kong-Request-Id:
-      - '019f3c1b-b807-7b75-aeab-2ea064ac80a5'
+      - '019f3c2c-7bc0-7370-899f-84a27d4f507e'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '89094'
+      - '88793'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2017'
+      - '2059'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '92'
+      - '95'
       X-Envoy-Upstream-Service-Time:
-      - '516'
+      - '626'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '517'
+      - '627'
       X-Kong-Proxy-Latency:
-      - '17'
+      - '16'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=2ucEtp7kW1.wHF.t393DPTKW2IlJE4G7Rn3TLq3oi8w-1783419877.2882273-1.0.1.1-oAcGKKk._hHmJdmutPE5fPrWWAqlSJRteICsPchW4qyWVUXChCQC3djh.0hxxZJeQMPQb89zM0LGn7KTcBl2bH9Uhc7aoCnAvxXacaCk8QY3yD60Rjj3uiDZ5uiURyyZ;
+      - __cf_bm=fJ.eCd3HqErXZ23skfC2gFX39PZq7KmwdlWrRgT6zZc-1783420975.9673004-1.0.1.1-sAgwtQsMQdiTONQMlYpJOsVmZ9m3FlI5FqovR.NBUtNXF6OxlZCtsDB__oSPBqSng8oqmTGR3brd6rhCTr4KvN0Eiw.TB27X_EGvxLLDXRfBbCKYGaynuFNYuXe3EK11;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:54:38 GMT
+        Jul 2026 11:12:56 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a17623f90ef3806f-SIN
+      - a1763ecbcbc413b2-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"ad6d3b89a166498b85c06fee70d8b858","created":1783419877,"model":"mistral-small-latest","usage":{"prompt_tokens":1970,"total_tokens":2017,"completion_tokens":47,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
-        **CZ77X12XK** is **Portia Mendez** (+1 202-555-0183, portia.mendez@example.test),
-        a regular patron."}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:24:38 GMT
+      string: '{"id":"219098e71993486c8ef42c8cf1ed666f","created":1783420976,"model":"mistral-small-latest","usage":{"prompt_tokens":1988,"total_tokens":2059,"completion_tokens":71,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
+        record for code **CZ77X12XK**:\n\n- **Full Name:** Portia Mendez\n- **Phone:**
+        +1 202-555-0183\n- **Email:** portia.mendez@example.test\n- **Patronage:**
+        Regular (has contact info on file)"}}]}'
+  recorded_at: Tue, 07 Jul 2026 10:42:56 GMT
 recorded_with: VCR 6.3.1
