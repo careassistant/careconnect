@@ -7,7 +7,7 @@ RSpec.describe ReAct::AnalyticsAgent do
     config = described_class.config
     expect(config).to be_a(ReAct::Domain::AgentConfig)
     expect(config.name).to eq("analytics")
-    expect(config.model).to eq("mistral-small-latest")
+    expect(config.model).to eq("mistral-large-latest")
     expect(config.tools.map(&:name)).to contain_exactly("analyze")
     expect(config.elicitation_prompt).to eq(ReAct::Elicitation::ZERO_BUDGET)
     expect(config.policy.max_steps).to eq(4)

@@ -5,7 +5,7 @@ module ReAct
     agent_name "analytics"
     description "Operational analytics and reporting — revenue, counts, trends, rankings over " \
                 "orders/sessions/customers/providers/services/products."
-    model "mistral-small-latest"
+    model "mistral-large-latest"
 
     role <<~ROLE
       You are the Care Connect analytics specialist. You answer operational and

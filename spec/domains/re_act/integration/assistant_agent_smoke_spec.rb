@@ -196,4 +196,74 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(order.reload).not_to be_in_progress
     end
   end
+
+  # Analytics delegation (root -> analytics, spec §7's specialist routing) over one
+  # multi-turn chat: a revenue question, then a same-chat follow-up comparison.
+  # AnalyticsAgent's analyze tool result is JSON (RubyLLMToolAdapter#success_halt
+  # serializes the Success payload via to_json) and always carries a `groups` array
+  # (Assistant::Analytics::Query#run_aggregate/#finalize) — this proves that array
+  # survives the full delegation round-trip as parseable {key,value,magnitude} data,
+  # the raw material a host-side chart would render, not just prose in the envelope.
+  context "with a revenue report followed by a week-over-week comparison" do
+    before do
+      create(:commerce_order, :completed, :with_service_item, created_at: Time.current.all_week.begin + 1.day)
+      create(:commerce_order, :completed, :with_service_item, created_at: Time.current)
+      create(:commerce_order, :completed, :with_service_item, created_at: 1.week.ago.all_week.begin + 1.day)
+      create(:commerce_order, :completed, :with_service_item, created_at: 1.week.ago.all_week.begin + 2.days)
+    end
+
+    it "answers a revenue question and a follow-up comparison with chart-testable groups data",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat  = ReAct.spawn(ReAct::AssistantAgent, goal: "What's the revenue this week?", account:)
+      first = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(first[:status]).to eq(:completed)
+
+      first_groups = chart_groups(chat)
+      expect(first_groups).not_to be_empty
+      expect(first_groups).to all(include("key", "value", "magnitude"))
+      expect(first_groups.map { |group| group["magnitude"] }).to all(be_a(Numeric))
+
+      chat.messages.by(:user).create!(content: "Compare that to last week.")
+      second = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(second[:status]).to eq(:completed)
+
+      all_groups = chart_groups(chat)
+      expect(all_groups.size).to be > first_groups.size
+    end
+
+    # Regression coverage for a harder phrasing: "past week" has no matching
+    # preset (Assistant::Analytics::Spec::PRESETS only has calendar-week
+    # presets, not a rolling "the week before last_7_days"), and the natural
+    # follow-up asks the model to derive an explicit comparison range itself.
+    # On mistral-small-latest this used to spiral — the model invented invalid
+    # placeholder date_range values (e.g. {"from":"previous_week_start",...})
+    # instead of computing literal ISO dates from recorded_at, exhausting
+    # max_steps and failing. mistral-large-latest resolves it in one pass with
+    # correct literal {from,to} dates, which is why AnalyticsAgent is pinned to
+    # it — this test guards that behavior against a future model downgrade.
+    it "resolves an ambiguous 'past week' vs 'last week' comparison without a matching preset",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat  = ReAct.spawn(ReAct::AssistantAgent, goal: "What's the revenue for the past week?", account:)
+      first = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(first[:status]).to eq(:completed)
+
+      chat.messages.by(:user).create!(content: "Compare from last week.")
+      second = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(second[:status]).to eq(:completed)
+    end
+
+    # Sub-chat aware (chat.tree spans root + the analytics delegation's child chat) —
+    # the analyze tool call happens two levels down from the root chat, same as
+    # tool_observations above for booking/session, but also parses each JSON tool
+    # message and flattens every `groups` entry found (a chat may include tool calls
+    # from other sub-agents too, e.g. clerk resolving a name — those simply have no
+    # `groups` key and contribute nothing).
+    def chart_groups(chat)
+      ReAct::Message.where(assistant_chat_id: chat.tree.map(&:id), role: "tool").order(:id).flat_map do |message|
+        JSON.parse(message.content)["groups"] || []
+      rescue JSON::ParserError
+        []
+      end
+    end
+  end
 end
