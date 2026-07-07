@@ -404,7 +404,6 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
 
       event = Calendar::Event.status_in_session.find_by!(customer:, owner: alice)
       order = Commerce::Order.find_by!(created_by: event)
-      # $pry=1
 
       parked_add = ReAct.run(chat:, run_at: Time.current.to_f, message: "Add Hair Gel to Nora's order.")
       expect(parked_add[:status]).to eq(:awaiting_confirmation)

@@ -8,6 +8,8 @@ module ReAct
   module Composed; end
 
   class << self
+    include Dry::Monads[:result]
+
     # → the §10.1 envelope hash. Callers only ever have one thing to say:
     # `message`. A parked chat (awaiting_confirmation/awaiting_input/blocked)
     # treats it as the decision that resolves the pending gate/question; any
@@ -17,14 +19,21 @@ module ReAct
     # `chat.messages.by(:user).create!(...)` + `ReAct.run(chat:, run_at:)`
     # two-step call sites this replaces).
     def run(chat:, run_at:, message: nil)
-      # TODO: if stale, exit immediately
-      decision = message if chat.root.resumable?
-      persist_plain_message(chat:, message:) if message && decision.nil? && !stale?(chat, run_at)
+      return superseded_envelope(chat) if stale?(chat, run_at)
 
-      # TODO: need to fix the sequence here, the call was executed before the decision was persisted
-      # resulting in a message sequence where the output of the decision is persisted first, before the approved text
-      result = Application::RunAgent.new.call(chat:, run_at:, decision:)
-      record_decision(chat:, decision:, result:)
+      decision = message if chat.root.resumable?
+      persist_plain_message(chat:, message:) if message && decision.nil?
+
+      # Captured before the call, not after: RunAgent may spend real wall-clock
+      # time (LLM/tool calls) advancing the trajectory before returning, so a
+      # decision message written with `Time.current` AFTER the call would sort
+      # later than the very steps it authorized (chat.rb's debug ordering and
+      # every other `order(:created_at, :id)` query included). Stamping the
+      # moment the decision was received keeps it first regardless of how long
+      # applying it takes.
+      decided_at = Time.current
+      result     = Application::RunAgent.new.call(chat:, run_at:, decision:)
+      record_decision(chat:, decision:, result:, decided_at:)
 
       envelope = Application::EnvelopeBuilder.new.call(
         result,
@@ -74,18 +83,26 @@ module ReAct
     end
 
     # A stale dispatch (an older run_at than one already accepted for this
-    # chat) is rejected by RunAgent's own fence below regardless — but that
-    # check only runs AFTER this method would already have written the plain
-    # message above. record_decision avoids this for free by persisting
-    # AFTER result is known (result.failure? guards it); a plain message has
-    # to exist BEFORE advancing so the model can see it this turn, so it
-    # needs its own pre-check instead. InterruptSignal#status only reads (no
-    # CAS write), so peeking here doesn't interfere with RunAgent's real
-    # acquire — it just keeps a duplicate/late resume from writing anything
-    # before it's discovered superseded (spec §8.2 rule 3: the loser writes
-    # nothing).
+    # chat) is rejected by RunAgent's own fence regardless (signal.acquire's
+    # real CAS) — this is a cheap read-only peek so `run` can exit before
+    # writing anything at all, rather than only guarding the plain-message
+    # pre-write and still running the whole RunAgent pipeline just to get the
+    # same superseded Failure back. InterruptSignal#status only reads (no CAS
+    # write), so peeking here doesn't interfere with RunAgent's real acquire —
+    # it just keeps a duplicate/late resume from writing anything before it's
+    # discovered superseded (spec §8.2 rule 3: the loser writes nothing).
     def stale?(chat, run_at)
       Container[:signal_factory].call(root_chat_id: chat.root.id, run_at:).status == :superseded
+    end
+
+    # Same shape RunAgent's own signal.acquire would have produced had it run
+    # (EnvelopeBuilder's Failure[:interrupted, SUPERSEDED_MESSAGE] branch) —
+    # returned directly here so a dispatch already known stale never touches
+    # RunAgent, decision recording, or suspension recording.
+    def superseded_envelope(chat)
+      Application::EnvelopeBuilder.new.call(
+        Failure[:interrupted, Application::EnvelopeBuilder::SUPERSEDED_MESSAGE], chat_id: chat.root.id
+      ).to_h
     end
 
     # A real, applied human decision (approve/deny/answer) becomes a normal-
@@ -94,11 +111,11 @@ module ReAct
     # computation (TrajectoryProjection::SKIPPED_ROLES already covers "user").
     # The sweep's __expired__ decision isn't a real user answer (apply_decision.rb)
     # and result.failure? means nothing was actually applied — skip both.
-    def record_decision(chat:, decision:, result:)
+    def record_decision(chat:, decision:, result:, decided_at:)
       return unless decision && decision != Application::ApplyDecision::EXPIRE
       return if result.failure?
 
-      chat.root.messages.by(:user).create!(content: decision, kind: "decision")
+      chat.root.messages.by(:user).create!(content: decision, kind: "decision", created_at: decided_at)
     end
 
     # The envelope's confirm/ask prompt is otherwise only ever computed and

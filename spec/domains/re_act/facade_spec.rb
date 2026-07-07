@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "dry/container/stub"
 
 RSpec.describe ReAct do
   include Dry::Monads[:result]
@@ -42,6 +43,21 @@ RSpec.describe ReAct do
       envelope = described_class.run(chat:, run_at: 1.0)
       expect(envelope[:status]).to eq(:closed)
       expect(chat.reload.status).to eq("closed")
+    end
+
+    it "exits immediately on a stale run_at — no RunAgent call, no writes" do
+      ReAct::Container.enable_stubs!
+      ReAct::Container.stub(:signal_factory, ->(**) { instance_double(ReAct::Domain::Ports::InterruptSignal, status: :superseded) })
+      allow(ReAct::Application::RunAgent).to receive(:new)
+
+      envelope = described_class.run(chat:, run_at: 1.0, message: "hello")
+
+      expect(envelope[:status]).to eq(:halted)
+      expect(envelope[:reason]).to eq(:superseded)
+      expect(ReAct::Application::RunAgent).not_to have_received(:new)
+      expect(chat.messages).to be_empty
+    ensure
+      ReAct::Container.unstub
     end
 
     it "enriches a suspended envelope with the pending chain, tool and args (§7.3)" do
@@ -123,6 +139,23 @@ RSpec.describe ReAct do
       recorded = chat.messages.where(kind: "decision").sole
       expect(recorded.role).to eq("user")
       expect(recorded.content).to eq("approve")
+    end
+
+    it "orders the decision before messages RunAgent writes while applying it, however long that takes" do
+      chat.update!(status: :awaiting_confirmation)
+      outcome   = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
+      run_agent = instance_double(ReAct::Application::RunAgent)
+      allow(ReAct::Application::RunAgent).to receive(:new).and_return(run_agent)
+      allow(run_agent).to receive(:call) do
+        sleep 0.05
+        chat.messages.create!(role: "assistant", content: "next step")
+        outcome
+      end
+
+      described_class.run(chat:, run_at: 1.0, message: "approve")
+
+      ordered = chat.messages.reorder(created_at: :asc, id: :asc).pluck(:kind, :content)
+      expect(ordered).to eq([["decision", "approve"], [nil, "next step"]])
     end
 
     it "persists the message as an ordinary untagged user turn when the chat isn't parked" do
