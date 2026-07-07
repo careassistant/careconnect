@@ -92,6 +92,24 @@ RSpec.describe ReAct::Chat do
     end
   end
 
+  describe "#order_messages_for_llm (private)" do
+    subject(:ordered) { chat.send(:order_messages_for_llm, chat.messages.to_a) }
+
+    let(:chat) { build_chat }
+
+    it "drops tagged confirmation/decision messages, keeps everything else" do
+      chat.messages.create!(role: "system", content: "instructions")
+      chat.messages.create!(role: "user", content: "hi")
+      chat.messages.create!(role: "assistant", content: "wants to run finish_session", kind: "confirmation")
+      chat.messages.create!(role: "user", content: "approve", kind: "decision")
+      real_final = chat.messages.create!(role: "assistant", content: "done")
+
+      expect(ordered.map(&:kind)).to all(be_nil)
+      expect(ordered).to include(real_final)
+      expect(ordered.size).to eq(3)
+    end
+  end
+
   describe "#pending_marker / #pending_tool_call" do
     it "returns the latest unstamped tool message and its tool call" do
       chat      = build_chat

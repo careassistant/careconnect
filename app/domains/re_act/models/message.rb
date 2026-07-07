@@ -6,6 +6,12 @@ module ReAct
   class Message < ApplicationRecord
     self.table_name = "assistant_messages"
 
+    # Host-transcript-only annotations (confirmation prompts, human decisions)
+    # that must render as normal role: assistant/user turns but never reach
+    # the model — see Chat#order_messages_for_llm and
+    # Infrastructure::Persistence::TrajectoryProjection::SKIPPED_ROLES.
+    TAGGED_KINDS = %w[confirmation decision].freeze
+
     acts_as_message chat: :chat,
       chat_class: "ReAct::Chat",
       chat_foreign_key: :assistant_chat_id,

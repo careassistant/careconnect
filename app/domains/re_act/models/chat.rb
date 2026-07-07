@@ -117,6 +117,14 @@ module ReAct
 
     private
 
+    # Confirmation/decision turns are part of the persisted, human-facing
+    # transcript but must never reach the model as if the agent/human said
+    # them mid-reasoning — mirrors Assistant::Chat's app/summary filtering
+    # (assistant/models/chat.rb#order_messages_for_llm).
+    def order_messages_for_llm(messages)
+      super.reject { |msg| msg.kind.in?(Message::TAGGED_KINDS) }
+    end
+
     def non_root_requires_spawning_tool_call
       return if parent_id.blank? || spawning_tool_call_id.present?
 
