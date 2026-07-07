@@ -11,12 +11,16 @@ module ReAct
     # → the §10.1 envelope hash.
     def run(chat:, run_at:, decision: nil)
       result = Application::RunAgent.new.call(chat:, run_at:, decision:)
-      Application::EnvelopeBuilder.new.call(
+      record_decision(chat:, decision:, result:)
+
+      envelope = Application::EnvelopeBuilder.new.call(
         result,
         chat_id: chat.root.id,
         final_answer: final_answer_for(result, chat),
         pending: pending_context_for(result)
-      ).to_h
+      )
+      record_suspension(chat:, envelope:)
+      envelope.to_h
     end
 
     # → a persisted pending root chat for the agent class (design §4.7).
@@ -50,6 +54,30 @@ module ReAct
 
     private
 
+    # A real, applied human decision (approve/deny/answer) becomes a normal-
+    # looking role: user turn on the root — tagged so it's excluded from the
+    # model's own history (Chat#order_messages_for_llm) and from trajectory
+    # computation (TrajectoryProjection::SKIPPED_ROLES already covers "user").
+    # The sweep's __expired__ decision isn't a real user answer (apply_decision.rb)
+    # and result.failure? means nothing was actually applied — skip both.
+    def record_decision(chat:, decision:, result:)
+      return unless decision && decision != Application::ApplyDecision::EXPIRE
+      return if result.failure?
+
+      chat.root.messages.by(:user).create!(content: decision, kind: "decision")
+    end
+
+    # The envelope's confirm/ask prompt is otherwise only ever computed and
+    # handed back to the caller — never part of the persisted transcript.
+    # Tagged role: assistant so it renders like a normal turn but stays
+    # invisible to the model and to TrajectoryProjection's FinalAnswer
+    # detection (both keyed on Message::TAGGED_KINDS).
+    def record_suspension(chat:, envelope:)
+      return unless %i[awaiting_confirmation awaiting_input].include?(envelope.status)
+
+      chat.root.messages.by(:assistant).create!(content: envelope.message, kind: "confirmation")
+    end
+
     def ensure_composable!(name, const_name)
       if Agents::Registry.names.include?(name.to_s)
         raise Agents::Registry::DuplicateName, "agent '#{name}' is already registered"
@@ -74,8 +102,20 @@ module ReAct
       {
         chain: chain_for(pending),
         pending_tool: tool_call&.name,
-        pending_args: tool_call&.arguments
+        pending_args: tool_call&.arguments,
+        pending_message: confirmation_message_for(pending, tool_call)
       }
+    end
+
+    # The tool that resolved names to codes and generated the frozen args is
+    # also the one best placed to phrase the confirmation prompt (it can look
+    # up the real customer/provider behind those codes) — EnvelopeBuilder has
+    # no business making that DB call itself.
+    def confirmation_message_for(pending, tool_call)
+      return nil unless tool_call
+
+      config = Container[:registry].agent_config_for(pending)
+      config.tools.find { |candidate| candidate.name == tool_call.name }&.confirmation_message(tool_call.arguments)
     end
 
     # Config names along the tree path, root → pending chat (spec §7.3 chain).

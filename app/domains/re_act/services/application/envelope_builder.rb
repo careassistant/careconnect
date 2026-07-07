@@ -80,8 +80,8 @@ module ReAct
 
         case reason
         when :awaiting_confirmation
-          "#{pending[:chain].join(" → ")} wants to run " \
-          "#{pending[:pending_tool]}(#{pending[:pending_args].to_json})"
+          pending[:pending_message] || "#{pending[:chain].join(" → ")} wants to run " \
+                                       "#{pending[:pending_tool]}(#{pending[:pending_args].to_json})"
         when :awaiting_input
           pending.dig(:pending_args, "question") || SUSPENSION_MESSAGES.fetch(reason)
         else

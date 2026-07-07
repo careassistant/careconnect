@@ -123,6 +123,14 @@ RSpec.describe ReAct::Application::EnvelopeBuilder do
       expect(envelope[:options].map { |option| option[:value] }).to eq(%w[approve deny])
     end
 
+    it "prefers a tool-supplied pending_message over the mechanical rendering" do
+      outcome = suspended_outcome(reason: :awaiting_confirmation, pending_chat_id: 9)
+      pending = pending_confirmation.merge(pending_message: "Finish Nora Bright's session — confirm?")
+
+      envelope = builder.call(Success(outcome), chat_id: 1, pending:).to_h
+      expect(envelope[:message]).to eq("Finish Nora Bright's session — confirm?")
+    end
+
     it "enriches awaiting_input with the question and model-proposed options" do
       outcome = suspended_outcome(reason: :awaiting_input, pending_chat_id: 9)
       pending = {
