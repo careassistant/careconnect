@@ -26,40 +26,52 @@ http_interactions:
         status for\n    exactly this. Reserve analytics for aggregates or queries
         spanning more\n    than one customer.\n\nGive each specialist a complete,
         self-contained goal — they only see what you\ntell them, not the staff member''s
-        original message. If a request spans more than\none specialist (e.g. \"find
-        Bob''s code, then book him with Alice\"), delegate to\nthe first, read its
-        result, then compose the second specialist''s goal from it.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask
-        the human user ONE question when a required detail is missing or the goal
-        is ambiguous. The run pauses until they answer.\n- booking: Delegates future
-        appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, provider
-        code (if known), and the requested date/time or action.\n- session: Delegates
-        today''s walk-in queue and in-progress session management: queueing a customer,
-        cancelling a queued customer, starting a queued session, finishing a session,
-        and checking a customer''s active session. Provide the customer code, provider
-        code (if known), service code(s) for starting a session, and the requested
-        action.\n- clerk: Delegates customer record lookups, creation, updates, general
-        customer/provider/service inquiries, and platform how-it-works questions.
-        Provide the customer''s name/code/phone or the inquiry itself.\n- analytics:
-        Delegates operational reporting and analytics queries (revenue, counts, trends,
-        rankings) over orders/sessions/customers/providers/services/products. Provide
-        the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
+        original message.\n\nNeither booking nor session can look up or create a customer/provider
+        by name —\nthey only take codes. Before delegating an ACTION request (book/queue/start/\nfinish/cancel)
+        to booking or session, resolve EVERY customer and provider it\nnames to a
+        code first: delegate to clerk ONCE with all of them (it looks up, and\ncreates
+        a customer that doesn''t exist yet, without asking permission), read back\nevery
+        code, then delegate to booking/session with every name replaced by its\ncode.
+        Never delegate to booking/session with any name still unresolved. Ask the\nstaff
+        member directly only if clerk itself can''t resolve one (no match, or more\nthan
+        one equally-likely match) — that''s genuine ambiguity, not a routing shortcut.\n\nResolving
+        codes is a PREREQUISITE STEP, never a substitute for the action itself.\nThe
+        delegation goal you finally send to booking/session must still name the full\noriginal
+        action the staff member asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\",
+        \"book\") — do not let it collapse into a lesser step (e.g. \"queue\")\nalong
+        the way just because that step happened first.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
+        ONE question when a required detail is missing or the goal is ambiguous. The
+        run pauses until they answer.\n- booking: Delegates future appointment booking,
+        cancellation, rescheduling, and provider availability lookups for one customer/provider
+        pair. Provide the customer code, provider code (if known), and the requested
+        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
+        session management: queueing a customer, cancelling a queued customer, starting
+        a queued session, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service code(s) for starting
+        a session, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, and platform
+        how-it-works questions. Provide the customer''s name/code/phone or the inquiry
+        itself.\n- analytics: Delegates operational reporting and analytics queries
+        (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
         is\nmeant, or which specialist a vague request belongs to. Never ask about
         anything a\nspecialist''s own result already answered, or anything inferable
         from the request\nitself. When you ask, propose at most 4 mutually exclusive
-        options with short\nlabels; free text is always allowed.\nBudget: at most
-        2 questions per run. If already spent, proceed with an explicit,\nstated assumption
-        and list it in your final answer.\nAsking is planning-time only — your specialists''
-        gated write tools are separately\nconfirmed at execution time; never ask permission
-        for an action the system will\nalready gate.\n\nOUTPUT\nWhen the goal is achieved
-        (or cannot be), reply with your final answer\nas plain text and call no tools.
-        State any assumptions you made."},{"role":"user","content":"I need something
-        done for a customer, not sure what."}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        options with short\nlabels; free text is always allowed.\nTo ask, you MUST
+        call the ask_user tool — writing the question as your own message\ninstead
+        does not reach the staff member and ends the run as if you were done.\nBudget:
+        at most 2 questions per run. If already spent, proceed with an explicit,\nstated
+        assumption and list it in your final answer.\nAsking is planning-time only
+        — your specialists'' gated write tools are separately\nconfirmed at execution
+        time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"I
+        need something done for a customer, not sure what."}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
         single question to ask the user"},"options":{"type":"array","description":"At
@@ -103,56 +115,59 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 03:19:59 GMT
+      - Tue, 07 Jul 2026 03:59:43 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=cZ4tBiilaeOS5AFaiw_lzUUArogFPqM.A0u0ynQcXHM-1783394398.3422134-1.0.1.1-ZdLZ.5jq35U1Qtxse7jyNDFYBgnNuQeLbdsRVVux8lfqH7mIg9b2SAnKWYh.MZPcOjpsc6txeyxKiYlMLUEqlBL6UTKGtHcYYRWGf4pe42gYD6HLwnw_eieCslfYPq6H;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 03:49:59 GMT
       Mistral-Correlation-Id:
-      - '019f3a96-f0f6-7ea0-b466-53d5f6fdd261'
+      - '019f3abb-5125-776c-ab67-43fef39d5a2b'
       X-Kong-Request-Id:
-      - '019f3a96-f0f6-7ea0-b466-53d5f6fdd261'
+      - '019f3abb-5125-776c-ab67-43fef39d5a2b'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98258'
+      - '98135'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1742'
+      - '1865'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '99'
       X-Envoy-Upstream-Service-Time:
-      - '1286'
+      - '745'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1286'
+      - '746'
       X-Kong-Proxy-Latency:
-      - '12'
-      X-Content-Type-Options:
-      - nosniff
+      - '8'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=Z80KJLw0_GZXpyWARq4uWJKmApIGIcR1D5ePslp7cgg-1783396782.247592-1.0.1.1-Mbb8OQxn.AWDojWj.f4vMPe7ys3xx9aY1uCwniRDHMQqtXfd1d18AwuH7knVmWMiCm.qU1zwz_hFFdmoTRU6Udlj0ZrAXQZAsm09b0.dtgJJtsqhQdMjfARH3b_f6GiX;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 04:29:43 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a173b5eda97a06fc-HKG
+      - a173f0210b97e656-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: !binary |-
-        eyJpZCI6IjIxM2YxYzA0YjJkNjRkMDZhODNhOWMxZjVkMDc3ZTNiIiwiY3JlYXRlZCI6MTc4MzM5NDM5OCwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjE1NTYsInRvdGFsX3Rva2VucyI6MTc0MiwiY29tcGxldGlvbl90b2tlbnMiOjE4NiwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjB9fSwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImZpbmlzaF9yZWFzb24iOiJ0b29sX2NhbGxzIiwibWVzc2FnZSI6eyJyb2xlIjoiYXNzaXN0YW50IiwidG9vbF9jYWxscyI6W3siaWQiOiJZeDBPOEZoV0EiLCJ0eXBlIjoiZnVuY3Rpb24iLCJmdW5jdGlvbiI6eyJuYW1lIjoiYXNrX3VzZXIiLCJhcmd1bWVudHMiOiJ7XCJxdWVzdGlvblwiOiBcIldoYXQgd291bGQgeW91IGxpa2UgZG9uZSBmb3IgdGhlIGN1c3RvbWVyPyAoUGxlYXNlIGNob29zZSBvbmUgb3B0aW9uIG9yIGRlc2NyaWJlIGZyZWVseSlcXG5cXG5PcHRpb25zOlxcbjEpIExvb2sgdXAgb3IgdXBkYXRlIHRoZWlyIHJlY29yZCwgY2hlY2sgcHJvdmlkZXIvc2VydmljZSBpbmZvLCBvciBhc2sgYSBwbGF0Zm9ybSBxdWVzdGlvblxcbjIpIEJvb2ssIGNhbmNlbCwgcmVzY2hlZHVsZSwgb3IgY2hlY2sgYXZhaWxhYmlsaXR5IGZvciBhIGZ1dHVyZSBhcHBvaW50bWVudFxcbjMpIEhhbmRsZSB0b2RheeKAmXMgd2Fsay1pbiBxdWV1ZSAoY2hlY2staW4sIHN0YXJ0LCBmaW5pc2gsIG9yIGNhbmNlbCBhIHNlc3Npb24pXFxuNCkgR2VuZXJhdGUgYSByZXBvcnQgb3IgYW5hbHl0aWNzIHF1ZXJ5IChlLmcuLCBjb3VudHMsIHRyZW5kcywgcmV2ZW51ZSlcIiwgXCJvcHRpb25zXCI6IFtcIkxvb2sgdXAgb3IgdXBkYXRlIHRoZWlyIHJlY29yZCwgY2hlY2sgcHJvdmlkZXIvc2VydmljZSBpbmZvLCBvciBhc2sgYSBwbGF0Zm9ybSBxdWVzdGlvblwiLCBcIkJvb2ssIGNhbmNlbCwgcmVzY2hlZHVsZSwgb3IgY2hlY2sgYXZhaWxhYmlsaXR5IGZvciBhIGZ1dHVyZSBhcHBvaW50bWVudFwiLCBcIkhhbmRsZSB0b2RheeKAmXMgd2Fsay1pbiBxdWV1ZSAoY2hlY2staW4sIHN0YXJ0LCBmaW5pc2gsIG9yIGNhbmNlbCBhIHNlc3Npb24pXCIsIFwiR2VuZXJhdGUgYSByZXBvcnQgb3IgYW5hbHl0aWNzIHF1ZXJ5IChlLmcuLCBjb3VudHMsIHRyZW5kcywgcmV2ZW51ZSlcIl19In0sImluZGV4IjowfV0sImNvbnRlbnQiOiIifX1dfQ==
-  recorded_at: Tue, 07 Jul 2026 03:19:59 GMT
+      string: '{"id":"7e7e3305cb934cfea4e37add3c0d37d9","created":1783396782,"model":"mistral-small-latest","usage":{"prompt_tokens":1801,"total_tokens":1865,"completion_tokens":64,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"XYofpp1oM","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
+        \"Which specialist area does this request fall under?\", \"options\": [\"Future
+        appointment (booking/cancelling/rescheduling)\", \"Today''s walk-in queue
+        or in-progress session\", \"Customer record lookup/create/update or provider/service
+        inquiry\", \"Operational report or analytics query\"]}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:59:43 GMT
 recorded_with: VCR 6.3.1

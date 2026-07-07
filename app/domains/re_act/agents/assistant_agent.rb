@@ -32,9 +32,23 @@ module ReAct
           than one customer.
 
       Give each specialist a complete, self-contained goal — they only see what you
-      tell them, not the staff member's original message. If a request spans more than
-      one specialist (e.g. "find Bob's code, then book him with Alice"), delegate to
-      the first, read its result, then compose the second specialist's goal from it.
+      tell them, not the staff member's original message.
+
+      Neither booking nor session can look up or create a customer/provider by name —
+      they only take codes. Before delegating an ACTION request (book/queue/start/
+      finish/cancel) to booking or session, resolve EVERY customer and provider it
+      names to a code first: delegate to clerk ONCE with all of them (it looks up, and
+      creates a customer that doesn't exist yet, without asking permission), read back
+      every code, then delegate to booking/session with every name replaced by its
+      code. Never delegate to booking/session with any name still unresolved. Ask the
+      staff member directly only if clerk itself can't resolve one (no match, or more
+      than one equally-likely match) — that's genuine ambiguity, not a routing shortcut.
+
+      Resolving codes is a PREREQUISITE STEP, never a substitute for the action itself.
+      The delegation goal you finally send to booking/session must still name the full
+      original action the staff member asked for (e.g. "start", "finish", "cancel",
+      "reschedule", "book") — do not let it collapse into a lesser step (e.g. "queue")
+      along the way just because that step happened first.
     ROLE
 
     elicitation <<~ELICIT
@@ -45,6 +59,8 @@ module ReAct
       specialist's own result already answered, or anything inferable from the request
       itself. When you ask, propose at most 4 mutually exclusive options with short
       labels; free text is always allowed.
+      To ask, you MUST call the ask_user tool — writing the question as your own message
+      instead does not reach the staff member and ends the run as if you were done.
       Budget: at most 2 questions per run. If already spent, proceed with an explicit,
       stated assumption and list it in your final answer.
       Asking is planning-time only — your specialists' gated write tools are separately

@@ -9,6 +9,12 @@ require "rails_helper"
 RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
   let(:account) { create(:account) }
 
+  def pin_next_id!(table, id)
+    ActiveRecord::Base.connection.execute(
+      "SELECT setval(pg_get_serial_sequence('#{table}', 'id'), #{id}, false)"
+    )
+  end
+
   it "delegates an unambiguous customer lookup to the clerk sub-agent and completes" do
     # Customer::Record#code is derived from the row's raw id (HashID concern), and Postgres
     # sequences advance across process runs even under DatabaseCleaner's transaction
@@ -65,12 +71,6 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
 
     before do
       create(:calendar_working_hour, owner: alice, wday: Calendar::WDAY[:mon], opening: 9, closing: 17, slots: 1)
-    end
-
-    def pin_next_id!(table, id)
-      ActiveRecord::Base.connection.execute(
-        "SELECT setval(pg_get_serial_sequence('#{table}', 'id'), #{id}, false)"
-      )
     end
 
     it "creates, updates (confirm), books, lists, cancels (confirm), and lists again",
@@ -138,17 +138,62 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       # assistant (and whichever specialist it routes to) treats "session" and
       # "booking" as the same concept rather than finding nothing / a stale record.
       chat.messages.by(:user).create!(content: "Show Dana Cole's cancelled session with #{alice.full_name}.")
-      # $pry=1
       final = ReAct.run(chat:, run_at: Time.current.to_f)
       expect(final[:status]).to eq(:completed)
       expect(tool_observations(chat)).to include(a_string_including(booking.hashid).and(a_string_matching(/cancel/i)))
-      # binding.pry if $pry=1
-      # chat.all_messages_and_tool_calls
-      # chat.all_messages_and_tool_calls(parent_only: true)
     end
 
     def tool_observations(chat)
       ReAct::Message.where(assistant_chat_id: chat.tree.map(&:id), role: "tool").order(:id).pluck(:content)
+    end
+  end
+
+  # Single-message walk-in flow (no codes at all — only names), routed to the
+  # session sub-agent. Exercises AssistantAgent's implicit multi-specialist
+  # chaining (spec §7's "find Bob's code, then book him with Alice" pattern):
+  # the customer doesn't exist yet, so the assistant must delegate to clerk to
+  # create them (and resolve the provider's code) BEFORE delegating to session
+  # — session itself has no customer/provider lookup tool of its own.
+  # start_queued_session/finish_session are both gated the same way
+  # update_customer/cancel_booking are above, one level deep (root -> session).
+  context "with a start -> finish walk-in session for a not-yet-existing customer" do
+    let!(:alice) { create(:provider_profile, :fixed_code, name: "Alice Cruz") }
+    let!(:massage) { create(:catalog_service, code: "SVC-MASSAGE", name: "Massage") }
+    let!(:cashier) { create(:commerce_cashier, account:) }
+    let(:customer_name) { "Nora Bright" }
+
+    it "creates the customer, starts (confirm) their session, and finishes (confirm) it",
+      vcr: {match_requests_on: %i[method uri]} do
+      pin_next_id!("customer_records", 900_000_700)
+      pin_next_id!("calendar_events", 900_000_800)
+      chat = ReAct.spawn(
+        ReAct::AssistantAgent,
+        goal: "Start #{customer_name}'s #{massage.name} with #{alice.name}.",
+        account:
+      )
+
+      parked_start = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(parked_start[:status]).to eq(:awaiting_confirmation)
+      expect(parked_start[:pending_tool]).to eq("start_queued_session")
+
+      customer = Customer::Record.find_by!(name: customer_name)
+      event    = Calendar::Event.status_upcoming.find_by!(customer:, owner: alice)
+
+      started = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+      expect(started[:status]).to eq(:completed)
+      expect(event.reload).to be_status_in_session
+      order   = Commerce::Order.find_by!(created_by: event)
+      expect(order).to be_in_progress
+
+      chat.messages.by(:user).create!(content: "Finish #{customer_name}'s session.")
+      parked_finish = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(parked_finish[:status]).to eq(:awaiting_confirmation)
+      expect(parked_finish[:pending_tool]).to eq("finish_session")
+
+      finished = ReAct.run(chat:, run_at: Time.current.to_f, decision: "approve")
+      expect(finished[:status]).to eq(:completed)
+      expect(event.reload).to be_status_occured
+      expect(order.reload).not_to be_in_progress
     end
   end
 end

@@ -12,17 +12,24 @@ module ReAct
       (not future appointments — that's a different specialist).
 
       ## Code identification
-      Codes in a request are prefixed with #. Strip the # to get the raw code.
-        C → customer (e.g. #C9Q3X  → customer_code argument)
-        P → provider (e.g. #P9N1Q  → provider_code argument)
-        Q → session  (e.g. #Qabc123 → session_code argument)
+      Every argument here is a CODE, never a name — and never an example value copied
+      from this section. Codes are prefixed with #; strip the # to get the raw code:
+        C → customer_code
+        P → provider_code
+        Q → session_code
 
-      You have no customer lookup tool of your own — the calling agent already resolved
-      the customer's name to a code before delegating to you. If a request names a
-      customer without a code, finish and ask for the code instead of guessing one.
+      Neither the customer nor the provider is looked up by name here — the calling
+      agent already resolved BOTH to codes before delegating to you. If a request
+      names a customer OR a provider without a code, do not invent one — finish and
+      ask for the missing code instead of guessing.
 
       ## Rules
       - Queueing is additive — call queue_customer directly, no need to ask permission first.
+      - start_queued_session and finish_session both need a REAL session_code from a tool
+        result — never invent one, even one shaped like a real code. If the request doesn't
+        already give you one, get it first: call queue_customer if the customer isn't queued
+        yet, or find_active_session if they should already be in a session. "Start a session
+        for customer X" means queue THEN start — never call start_queued_session first.
       - Starting a session requires service_codes; use find_service to resolve a service
         named in the request to its code first.
       - Cancelling a queued customer, starting a session, and finishing a session are gated
