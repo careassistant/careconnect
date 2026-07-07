@@ -305,4 +305,45 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(Calendar::Event.status_upcoming.where(customer: [jamie_reyes, jamie_santos])).not_to exist
     end
   end
+
+  # Mid-elicitation topic change: instead of answering the pending "which
+  # Jamie" question, the follow-up message abandons the walk-in queue
+  # request entirely and asks for something unrelated (a customer update).
+  # ReAct.run always routes a message to a resumable chat as the "decision"
+  # that resolves the pending ask_user call (re_act.rb#run — any reply is
+  # stamped verbatim as the tool's Observation, whatever the model actually
+  # asked); this proves the root doesn't get stuck trying to force that
+  # reply into an answer for a question it no longer applies to, but
+  # recognizes the pivot and runs the new request through its normal flow —
+  # delegating to clerk, whose gated update_customer cascades up as
+  # :awaiting_confirmation same as the full-lifecycle test above.
+  context "with three same-first-name customers and a mid-disambiguation topic change" do
+    let!(:jamie_alvarez) { create(:customer_record, id: 900_001_100, name: "Jamie Alvarez") }
+    let!(:jamie_reyes) { create(:customer_record, id: 900_001_101, name: "Jamie Reyes") }
+    let!(:jamie_santos) { create(:customer_record, id: 900_001_102, name: "Jamie Santos") }
+
+    it "abandons the pending walk-in disambiguation, then confirms and applies the update instead",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat     = ReAct.spawn(ReAct::AssistantAgent, goal: "Queue Jamie for a walk-in.", account:)
+      envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+      expect(envelope[:status]).to eq(:awaiting_input)
+
+      pivoted = ReAct.run(
+        chat:,
+        run_at: Time.current.to_f,
+        message: "Actually, never mind the walk-in — update #{jamie_alvarez.full_name} " \
+                 "(##{jamie_alvarez.code})'s last name to Alvarado instead."
+      )
+      expect(pivoted[:status]).to eq(:awaiting_confirmation)
+      expect(pivoted[:pending_tool]).to eq("update_customer")
+      expect(jamie_alvarez.reload.full_name).to eq("Jamie Alvarez")
+
+      updated = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(updated[:status]).to eq(:completed)
+      expect(jamie_alvarez.reload.full_name).to include("Alvarado")
+
+      expect(Calendar::Event.status_upcoming.where(customer: [jamie_alvarez, jamie_reyes, jamie_santos])).not_to exist
+    end
+  end
 end
