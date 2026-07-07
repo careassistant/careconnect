@@ -346,4 +346,163 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(Calendar::Event.status_upcoming.where(customer: [jamie_alvarez, jamie_reyes, jamie_santos])).not_to exist
     end
   end
+
+  # Provider attendance (root -> clerk -> mark_provider_late), gated the same
+  # way update_customer/cancel_booking are above. v3 has full end-to-end
+  # coverage for this (orchestrator_flows_spec.rb "Mark provider late
+  # end-to-end"); until now the ReAct tree only had unit-level proof
+  # (mark_provider_late_spec.rb, clerk_agent_spec.rb wiring), never a live
+  # root-delegation smoke test.
+  context "with a provider marked late through root delegation" do
+    let!(:alice) { create(:provider_profile, :fixed_code, name: "Alice Cruz") }
+
+    it "confirms and marks Alice late for today", vcr: {match_requests_on: %i[method uri]} do
+      chat = ReAct.spawn(ReAct::AssistantAgent, goal: "Mark Alice Cruz late today.", account:)
+
+      parked = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(parked[:status]).to eq(:awaiting_confirmation)
+      expect(parked[:pending_tool]).to eq("mark_provider_late")
+      expect(alice.reload.late_on?(Date.current)).to be(false)
+
+      confirmed = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(confirmed[:status]).to eq(:completed)
+      expect(alice.reload.late_on?(Date.current)).to be(true)
+    end
+  end
+
+  # Order upsell mid-session (root -> session -> find_product then
+  # add_item_to_order), gated the same way start_queued_session/finish_session
+  # are. Closes the other half of the "provider attendance" gap category:
+  # unit specs existed (find_product_spec.rb, add_item_to_order_spec.rb) but
+  # no smoke test proved the root can drive create -> start -> upsell ->
+  # finish as one staff conversation.
+  context "with a start -> add-item -> finish walk-in session" do
+    let!(:alice) { create(:provider_profile, :fixed_code, name: "Alice Cruz") }
+    let!(:massage) { create(:catalog_service, code: "SVC-MASSAGE", name: "Massage") }
+    let!(:gel) { create(:catalog_product, code: "PRD-GEL", name: "Hair Gel") }
+    let!(:cashier) { create(:commerce_cashier, account:) }
+    let!(:customer) { create(:customer_record, id: 900_001_200, name: "Nora Bright") }
+
+    it "starts the session, resolves and adds a product by name (confirm), then finishes (confirm)",
+      vcr: {match_requests_on: %i[method uri]} do
+      # The queued event and its order are created BY the agent mid-conversation (queue_customer /
+      # start_queued_session), so there's no factory call to attach an id: to — pin the sequences
+      # instead, same as the other multi-turn tests, so the recorded cassette's frozen session_code/
+      # order_code tool-call args match this run's records on replay.
+      pin_next_id!("calendar_events", 900_001_210)
+      pin_next_id!("commerce_orders", 900_001_220)
+      chat = ReAct.spawn(
+        ReAct::AssistantAgent, goal: "Start Nora Bright's Massage with Alice Cruz.", account:
+      )
+
+      parked_start = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(parked_start[:status]).to eq(:awaiting_confirmation)
+      expect(parked_start[:pending_tool]).to eq("start_queued_session")
+
+      started = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(started[:status]).to eq(:completed)
+
+      event = Calendar::Event.status_in_session.find_by!(customer:, owner: alice)
+      order = Commerce::Order.find_by!(created_by: event)
+
+      parked_add = ReAct.run(chat:, run_at: Time.current.to_f, message: "Add Hair Gel to Nora's order.")
+      expect(parked_add[:status]).to eq(:awaiting_confirmation)
+      expect(parked_add[:pending_tool]).to eq("add_item_to_order")
+      expect(order.reload.line_items.find_by(catalog_item: gel)).to be_nil
+
+      added = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(added[:status]).to eq(:completed)
+      expect(order.reload.line_items.find_by(catalog_item: gel)).to be_present
+
+      parked_finish = ReAct.run(chat:, run_at: Time.current.to_f, message: "Finish Nora's session.")
+      expect(parked_finish[:status]).to eq(:awaiting_confirmation)
+      expect(parked_finish[:pending_tool]).to eq("finish_session")
+
+      finished = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(finished[:status]).to eq(:completed)
+      expect(event.reload).to be_status_occured
+    end
+  end
+
+  # Booking conflict fallback (root -> booking -> book_appointment reports a
+  # slot_limit conflict -> list_available_slots -> propose an alternate time).
+  # BookingAgent's role prompt has carried this instruction since it was
+  # written, but no smoke test proved it live end-to-end — v3's closest
+  # analog tests a busy-PROVIDER walk-in fallback (a different flow, today's
+  # queue not a future appointment), so this is new coverage, not a port.
+  context "with a booking conflict that falls back to an alternate slot" do
+    let!(:carl) { create(:customer_record, id: 900_001_300, name: "Carl Booking") }
+    let!(:dana) { create(:customer_record, id: 900_001_301, name: "Dana Booked") }
+    let!(:alice) { create(:provider_profile, :without_default_working_hours, :fixed_code, name: "Alice Cruz") }
+    let(:monday) { Date.current.next_occurring(:monday) }
+
+    before do
+      create(:calendar_working_hour, owner: alice, wday: Calendar::WDAY[:mon], opening: 9, closing: 17, slots: 1)
+      Calendar::Event.book!(customer: dana, provider: alice, starts_at: monday.in_time_zone.change(hour: 10))
+    end
+
+    it "recovers from the conflict by finding and booking an alternate open slot",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat   = ReAct.spawn(
+        ReAct::AssistantAgent,
+        goal: "Book #{carl.full_name} (##{carl.code}) with #{alice.full_name} (##{alice.code}) " \
+              "for #{monday.iso8601} at 10am.",
+        account:
+      )
+      booked = ReAct.run(chat:, run_at: Time.current.to_f)
+
+      # book_appointment is not confirmable — completes in one turn. Since booking is
+      # additive per BookingAgent's role prompt, on a slot_limit conflict it calls
+      # list_available_slots and books a different open time directly rather than
+      # stopping to ask — no need to force a second turn to get a real booking.
+      expect(booked[:status]).to eq(:completed)
+      event = Calendar::Event.where(customer: carl, owner: alice).sole
+      expect(event.starts_at.to_date).to eq(monday)
+      expect(event.starts_at.hour).not_to eq(10)
+    end
+  end
+
+  # Multi-bucket status report (root -> analytics -> analyze, chained across
+  # several models/filters in one turn). v3 composes this from 3 dedicated
+  # report tools (count_walk_ins_today/count_new_customers_today/
+  # orders_summary_today) plus list_queue; ReAct's AnalyticsAgent has to
+  # compose the same answer from its single generalized analyze tool across
+  # multiple calls — untested until now whether the model reliably does so
+  # for a broad, multi-part request rather than just the single-metric
+  # queries the existing analytics smoke tests cover.
+  context "with a full status report spanning queue, walk-ins, new customers, and orders" do
+    let!(:waiting_customer) { create(:customer_record, name: "Carl Queue") }
+    let!(:walk_in_customer) { create(:customer_record, name: "John WalkIn") }
+    let!(:new_customer_today) { create(:customer_record, name: "Fresh Today") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:queued) do
+      event = Calendar::Event.new(customer: waiting_customer, owner: Organization.current, starts_at: 20.minutes.ago)
+      event.queue_with_details(title: Customer.t(:appointment, name: waiting_customer.full_name))
+      event.save!(context: :queue)
+      event
+    end
+    let!(:in_session) do
+      Calendar::Event.enqueue_and_start!(
+        customer: walk_in_customer, provider: alice, title: Customer.t(:appointment, name: walk_in_customer.full_name)
+      )
+    end
+    let!(:todays_order) { create(:commerce_order, :completed, :with_service_item, created_at: Time.current) }
+
+    it "answers a full report covering waiting, walk-ins, new customers, and orders",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat     = ReAct.spawn(
+        ReAct::AssistantAgent,
+        goal: "Give me today's report: how many customers are waiting, how many walk-ins, " \
+              "how many new customers, and today's orders.",
+        account:
+      )
+      envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+      expect(envelope[:status]).to eq(:completed)
+      expect(envelope[:message]).to match(/Carl|waiting|queue/i)
+      expect(envelope[:message]).to match(/walk[\s-]?in|John|session/i)
+      expect(envelope[:message]).to match(/Fresh|new customer/i)
+      expect(envelope[:message]).to match(/order|revenue/i)
+    end
+  end
 end

@@ -10,7 +10,7 @@ RSpec.describe ReAct::AnalyticsAgent do
     expect(config.model).to eq("mistral-large-latest")
     expect(config.tools.map(&:name)).to contain_exactly("analyze")
     expect(config.elicitation_prompt).to eq(ReAct::Elicitation::ZERO_BUDGET)
-    expect(config.policy.max_steps).to eq(4)
+    expect(config.policy.max_steps).to eq(6)
   end
 
   it "is registered in the Agent Registry" do

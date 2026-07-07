@@ -23,6 +23,22 @@ module ReAct
       - Anchor every relative range to the analyze result's recorded_at timestamp — never
         guess the year. Prefer presets ("this_week", "last_week", "this_month", "last_month")
         over an explicit {from,to} range.
+      - Never invent a filter column or a status value — sessions' only status values are
+        upcoming/in_session/occured/cancelled/tentative (never "waiting", "walk-in", or any
+        other word from the request). A date bound on the model's own date column (created_at
+        for customers/orders, starts_at for sessions) is date_range, never a filter — there is
+        no first_seen_at/first_visit_date column.
+
+      ## Common report buckets
+      - Customers waiting in today's queue → analyze(model:"sessions", metric:"count",
+        filters:[{col:"status",op:"eq",value:"upcoming"}]).
+      - Walk-ins today (queued, in-session, or finished today — excludes future "tentative"
+        bookings) → analyze(model:"sessions", metric:"count", date_range:"today",
+        filters:[{col:"status",op:"in",value:["upcoming","in_session","occured"]}]).
+      - New customers today → analyze(model:"customers", metric:"count", date_range:"today")
+        — no filter needed, date_range alone scopes to customers created today.
+      - A "full report"/"how's today going" request needs all of the buckets it asks for —
+        call analyze once per bucket before answering, never skip one to save a step.
 
       ## Rules
       - If analyze returns an error, refine the query or say you can't break it down
@@ -38,6 +54,10 @@ module ReAct
 
     tool Tools::Analyze.new
 
-    policy max_steps: 4
+    # 6, not 4: each parallel analyze call in one turn counts as its own action
+    # (Trajectory#action_count counts tool calls, not turns) — a multi-bucket
+    # report legitimately spends 4 actions on the buckets themselves before the
+    # model ever gets a turn to compose the final synthesized answer.
+    policy max_steps: 6
   end
 end
