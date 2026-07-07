@@ -109,6 +109,21 @@ RSpec.describe ReAct::Infrastructure::Persistence::TrajectoryProjection do
     expect(final.data).to eq({"confidence" => 0.5})
   end
 
+  it "does not let a tagged confirmation message steal the FinalAnswer slot from the real last answer" do
+    chat.messages.create!(role: "user", content: "find the code")
+    tool_call = add_action
+    add_observation(tool_call, content: "code is ZX-99")
+    chat.messages.create!(role: "assistant", content: "The code is ZX-99.")
+    chat.messages.create!(role: "assistant", content: "wants to run archive", kind: "confirmation")
+
+    trajectory = described_class.from(chat)
+    expect(trajectory.steps.map(&:class)).to eq(
+      [steps_mod::Thought, steps_mod::Action, steps_mod::Observation, steps_mod::FinalAnswer]
+    )
+    expect(trajectory.steps.last.text).to eq("The code is ZX-99.")
+    expect(trajectory).to be_finished
+  end
+
   it "falls back to the raw JSON as text when the schema'd message field is blank, not just absent" do
     chat.messages.create!(role: "assistant", content: nil, content_raw: {"message" => "", "confidence" => 0.5})
 

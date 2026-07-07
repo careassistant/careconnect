@@ -12,7 +12,7 @@ module ReAct
         class << self
           def from(chat)
             relevant = chat.messages.order(:created_at, :id).includes(:tool_calls)
-              .reject { |message| SKIPPED_ROLES.include?(message.role.to_s) }
+              .reject { |message| skip?(message) }
 
             steps = relevant.flat_map.with_index do |message, index|
               map_message(message, last: index == relevant.size - 1)
@@ -22,6 +22,14 @@ module ReAct
           end
 
           private
+
+          # Tagged confirmation/decision messages (Message::TAGGED_KINDS) must be
+          # invisible here, not just unmapped by map_message's case/else — an
+          # unskipped tagged row still counts toward `last:` below, which would
+          # steal the FinalAnswer slot from the real last assistant message.
+          def skip?(message)
+            SKIPPED_ROLES.include?(message.role.to_s) || message.kind.in?(ReAct::Message::TAGGED_KINDS)
+          end
 
           def map_message(message, last:)
             case message.role.to_s
