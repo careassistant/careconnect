@@ -23,6 +23,15 @@ module ReAct
         # before the gate on every execution (spec §9.2, v2.2).
         def allowed?(_context) = true
 
+        # Human-readable "please confirm" text shown before this tool executes
+        # (spec §9.2's suspension prompt). Default: readable-but-generic —
+        # override for anything domain-aware (see Tools::FinishSession for a
+        # Translation-backed example).
+        def confirmation_message(args)
+          pairs = args.map { |k, v| "#{k.to_s.tr("_", " ")}: #{v}" }.join(", ")
+          "#{name.to_s.tr("_", " ").capitalize}#{pairs.present? ? " (#{pairs})" : ""} — confirm?"
+        end
+
         def call(context:, **_args) = raise NotImplementedError
       end
     end

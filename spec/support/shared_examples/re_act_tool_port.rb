@@ -26,4 +26,10 @@ RSpec.shared_examples "a ReAct tool port" do
   it "answers allowed? with a boolean for a context" do
     expect([true, false]).to include(tool.allowed?(tool_context))
   end
+
+  it "answers confirmation_message with a non-blank string, even for empty args" do
+    message = tool.confirmation_message({})
+    expect(message).to be_a(String)
+    expect(message).not_to be_empty
+  end
 end

@@ -52,6 +52,14 @@ RSpec.describe "ReAct::Domain::Ports" do
     it "returns Success payloads that become Observation(success: true)" do
       expect(tool.call(context: tool_context, text: "hi")).to eq(Dry::Monads::Success("echo: hi"))
     end
+
+    it "builds a readable confirm message from name+args by default" do
+      expect(tool.confirmation_message(text: "hi")).to eq("Echo (text: hi) — confirm?")
+    end
+
+    it "drops the parenthetical when there are no args" do
+      expect(tool.confirmation_message({})).to eq("Echo — confirm?")
+    end
   end
 
   describe ReAct::Domain::Ports::ToolContext do
