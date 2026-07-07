@@ -91,10 +91,11 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       # Gated update — cascades from root (assistant) through clerk before the
       # gate fires, so the root chat itself reports :blocked while clerk holds
       # :awaiting_confirmation; the envelope still resolves pending_tool correctly.
-      chat.messages.by(:user).create!(
-        content: "Update Dana Cole's phone to +12025550199 and email to dana.cole@example.test."
+      parked_update = ReAct.run(
+        chat:,
+        run_at: Time.current.to_f,
+        message: "Update Dana Cole's phone to +12025550199 and email to dana.cole@example.test."
       )
-      parked_update = ReAct.run(chat:, run_at: Time.current.to_f)
       expect(parked_update[:status]).to eq(:awaiting_confirmation)
       expect(parked_update[:pending_tool]).to eq("update_customer")
       expect(customer.reload.email).not_to eq("dana.cole@example.test")
@@ -106,26 +107,27 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
 
       # book_appointment is not confirmable — completes in one turn.
       pin_next_id!("calendar_events", 900_000_600)
-      chat.messages.by(:user).create!(
-        content: "Book Dana Cole with provider ##{alice.code} for #{monday.iso8601} at 10am."
+      booked = ReAct.run(
+        chat:,
+        run_at: Time.current.to_f,
+        message: "Book Dana Cole with provider ##{alice.code} for #{monday.iso8601} at 10am."
       )
-      booked = ReAct.run(chat:, run_at: Time.current.to_f)
       expect(booked[:status]).to eq(:completed)
 
       booking = Calendar::Event.find_by!(customer:, owner: alice)
       expect(booking).to be_status_tentative
 
       # "bookings" wording — reads back the same booking just created.
-      chat.messages.by(:user).create!(content: "Show Dana Cole's current bookings.")
-      listed = ReAct.run(chat:, run_at: Time.current.to_f)
+      listed = ReAct.run(chat:, run_at: Time.current.to_f, message: "Show Dana Cole's current bookings.")
       expect(listed[:status]).to eq(:completed)
       expect(tool_observations(chat)).to include(a_string_including(booking.hashid))
 
       # Gated cancel — cascades from root through booking before the gate fires.
-      chat.messages.by(:user).create!(
-        content: "Cancel Dana Cole's booking with #{alice.full_name} on #{monday.iso8601}."
+      parked_cancel = ReAct.run(
+        chat:,
+        run_at: Time.current.to_f,
+        message: "Cancel Dana Cole's booking with #{alice.full_name} on #{monday.iso8601}."
       )
-      parked_cancel = ReAct.run(chat:, run_at: Time.current.to_f)
       expect(parked_cancel[:status]).to eq(:awaiting_confirmation)
       expect(parked_cancel[:pending_tool]).to eq("cancel_booking")
       expect(booking.reload).to be_status_tentative
@@ -137,8 +139,11 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       # "session" wording — same underlying record, different word. Proves the
       # assistant (and whichever specialist it routes to) treats "session" and
       # "booking" as the same concept rather than finding nothing / a stale record.
-      chat.messages.by(:user).create!(content: "Show Dana Cole's cancelled session with #{alice.full_name}.")
-      final = ReAct.run(chat:, run_at: Time.current.to_f)
+      final = ReAct.run(
+        chat:,
+        run_at: Time.current.to_f,
+        message: "Show Dana Cole's cancelled session with #{alice.full_name}."
+      )
       expect(final[:status]).to eq(:completed)
       expect(tool_observations(chat)).to include(a_string_including(booking.hashid).and(a_string_matching(/cancel/i)))
     end
@@ -185,8 +190,7 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       order   = Commerce::Order.find_by!(created_by: event)
       expect(order).to be_in_progress
 
-      chat.messages.by(:user).create!(content: "Finish #{customer_name}'s session.")
-      parked_finish = ReAct.run(chat:, run_at: Time.current.to_f)
+      parked_finish = ReAct.run(chat:, run_at: Time.current.to_f, message: "Finish #{customer_name}'s session.")
       expect(parked_finish[:status]).to eq(:awaiting_confirmation)
       expect(parked_finish[:pending_tool]).to eq("finish_session")
 
@@ -223,8 +227,7 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(first_groups).to all(include("key", "value", "magnitude"))
       expect(first_groups.map { |group| group["magnitude"] }).to all(be_a(Numeric))
 
-      chat.messages.by(:user).create!(content: "Compare that to last week.")
-      second = ReAct.run(chat:, run_at: Time.current.to_f)
+      second = ReAct.run(chat:, run_at: Time.current.to_f, message: "Compare that to last week.")
       expect(second[:status]).to eq(:completed)
 
       all_groups = chart_groups(chat)
@@ -247,8 +250,7 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       first = ReAct.run(chat:, run_at: Time.current.to_f)
       expect(first[:status]).to eq(:completed)
 
-      chat.messages.by(:user).create!(content: "Compare from last week.")
-      second = ReAct.run(chat:, run_at: Time.current.to_f)
+      second = ReAct.run(chat:, run_at: Time.current.to_f, message: "Compare from last week.")
       expect(second[:status]).to eq(:completed)
     end
 
