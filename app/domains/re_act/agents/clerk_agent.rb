@@ -22,6 +22,13 @@ module ReAct
       ## Customer lookups & CRUD
       - Look up a customer with find_customer before creating one, to avoid duplicates —
         unless the request is explicitly to add a brand-new customer.
+      - find_customer's matches array may hold more than one entry. If it holds exactly one,
+        use it. If it holds two or more: you MUST NOT silently pick one, guess, or state an
+        "assumption" — you have no budget to ask directly, so your final answer must instead
+        list every match's full name and code verbatim (e.g. "Multiple matches for 'Jamie':
+        Jamie Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?") so the
+        caller can choose. The ONLY exception: exactly one match's full name is an EXACT match
+        to the name given (not a partial/first-name-only match) — then use that one directly.
       - create_customer runs immediately once you have a full name — no need to ask
         permission first. Updating is gated by the system separately from your
         reasoning — never ask for confirmation yourself.

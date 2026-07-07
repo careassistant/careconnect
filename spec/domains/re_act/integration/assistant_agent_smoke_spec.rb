@@ -268,4 +268,41 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       end
     end
   end
+
+  # Elicitation ask-vs-assume boundary when a SPECIALIST itself can't resolve a
+  # name (spec §11.4, distinct from the "ambiguous routing target" test above,
+  # which is about which specialist to pick — this is about which customer
+  # within clerk's own domain). Three regular customers share a first name, so
+  # clerk's find_customer returns all three as equally-likely matches; clerk
+  # (ZERO_BUDGET elicitation) cannot ask, so it reports the ambiguity back to
+  # the root — which then asks the staff member directly via ask_user before
+  # ever delegating to session, per the root's own role prompt ("Ask the staff
+  # member directly only if clerk itself can't resolve one... that's genuine
+  # ambiguity, not a routing shortcut").
+  context "with three same-first-name customers and an ambiguous walk-in queue request" do
+    let!(:jamie_alvarez) { create(:customer_record, id: 900_000_900, name: "Jamie Alvarez") }
+    let!(:jamie_reyes) { create(:customer_record, id: 900_000_901, name: "Jamie Reyes") }
+    let!(:jamie_santos) { create(:customer_record, id: 900_000_902, name: "Jamie Santos") }
+
+    it "asks which Jamie is meant, then queues the selected (first-created) customer",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat     = ReAct.spawn(ReAct::AssistantAgent, goal: "Queue Jamie for a walk-in.", account:)
+      envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+      expect(envelope[:status]).to eq(:awaiting_input)
+      expect(envelope[:options].map { |option| option[:label] }).to include(
+        a_string_including("Jamie Alvarez"), a_string_including("Jamie Reyes"), a_string_including("Jamie Santos")
+      )
+
+      resumed = ReAct.run(
+        chat:,
+        run_at: Time.current.to_f,
+        message: "#{jamie_alvarez.full_name} (##{jamie_alvarez.code})"
+      )
+      expect(resumed[:status]).to eq(:completed)
+
+      expect(Calendar::Event.status_upcoming.where(customer: jamie_alvarez)).to exist
+      expect(Calendar::Event.status_upcoming.where(customer: [jamie_reyes, jamie_santos])).not_to exist
+    end
+  end
 end

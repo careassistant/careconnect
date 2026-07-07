@@ -120,7 +120,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:02:08 GMT
+      - Tue, 07 Jul 2026 10:24:35 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -128,50 +128,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019f3c07-2244-7da2-b69f-91b8e89e84b5'
+      - '019f3c1b-ad99-741c-ab61-02b8a3aa7d74'
       X-Kong-Request-Id:
-      - '019f3c07-2244-7da2-b69f-91b8e89e84b5'
+      - '019f3c1b-ad99-741c-ab61-02b8a3aa7d74'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '96076'
+      - '93748'
       X-Ratelimit-Tokens-Query-Cost:
       - '1909'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '98'
+      - '95'
       X-Envoy-Upstream-Service-Time:
-      - '435'
+      - '420'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '437'
+      - '421'
       X-Kong-Proxy-Latency:
-      - '16'
+      - '39'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=MQc7F64J.HdGCeo_lKJHDQu.PO_pkL27DtD_N8EZT.o-1783418528.2205212-1.0.1.1-V7LQu07fJD4YDAHhzH3sCIqM8uhHzhK.AM5djhzkG7.pMka.CSuuUpSjni0IK0mUNFQCP2nL4f5wdckNULjzIxL63..8PreB.h.8P3un8UvMk.xxlYWigcarTuiFXK7g;
+      - __cf_bm=9ji3x5cvDcDdm77cuCbBuQqRoBKZ7n7riiuHtNgAiEg-1783419874.6114812-1.0.1.1-e_cJi.9cK96JKEmNYuHemqEo6slgf6QrMbcp60ivoBMZkH43b3rfy7TUhwQsuQj0fxSC7Qu2Z95iMlfk.VEd.rQbpMJIL5a7h6gI3pdTBLWmuCS9uKKQ1X2kAO8VPHsa;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:32:08 GMT
+        Jul 2026 10:54:35 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a176030959e09998-SIN
+      - a17623e8481b806f-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"3826302e29564b789dc735d75fa688fd","created":1783418528,"model":"mistral-small-latest","usage":{"prompt_tokens":1882,"total_tokens":1909,"completion_tokens":27,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"lzDID0lvI","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
+      string: '{"id":"34cd7b0d1bdd4a659d3724cc5b2b904f","created":1783419874,"model":"mistral-small-latest","usage":{"prompt_tokens":1882,"total_tokens":1909,"completion_tokens":27,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"dl1cZ3JSM","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
         \"Look up customer record for customer code CZ77X12XK.\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:02:08 GMT
+  recorded_at: Tue, 07 Jul 2026 10:24:35 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -187,20 +187,29 @@ http_interactions:
         refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
         Customer lookups & CRUD\n- Look up a customer with find_customer before creating
         one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
-        customer.\n- create_customer runs immediately once you have a full name —
-        no need to ask\n  permission first. Updating is gated by the system separately
-        from your\n  reasoning — never ask for confirmation yourself.\n\n## Provider/service
-        inquiries\n- Use find_provider / find_service for \"is X available\" / \"what''s
-        the price of Y\"\n  style questions.\n\n## Provider attendance\n- Use mark_provider_late
-        when a provider is running late but will still come in.\n- Use mark_provider_unavailable
-        when a provider will not come in at all today;\n  reason must be one of: absent,
-        sick, emergency_leave — never invent another reason,\n  ask which of the three
-        applies if the request doesn''t say.\n- Both are gated by the system separately
-        from your reasoning — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n#
-        Care Connect — platform guide for staff\n\nCare Connect helps front-desk staff
-        run a salon / barbershop / spa:\nmanaging customers, the waiting queue, walk-in
-        sessions, and orders.\n\n## Core concepts\n\n- Customer — a person you serve.
-        Every customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        customer.\n- find_customer''s matches array may hold more than one entry.
+        If it holds exactly one,\n  use it. If it holds two or more: you MUST NOT
+        silently pick one, guess, or state an\n  \"assumption\" — you have no budget
+        to ask directly, so your final answer must instead\n  list every match''s
+        full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
+        Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
+        so the\n  caller can choose. The ONLY exception: exactly one match''s full
+        name is an EXACT match\n  to the name given (not a partial/first-name-only
+        match) — then use that one directly.\n- create_customer runs immediately once
+        you have a full name — no need to ask\n  permission first. Updating is gated
+        by the system separately from your\n  reasoning — never ask for confirmation
+        yourself.\n\n## Provider/service inquiries\n- Use find_provider / find_service
+        for \"is X available\" / \"what''s the price of Y\"\n  style questions.\n\n##
+        Provider attendance\n- Use mark_provider_late when a provider is running late
+        but will still come in.\n- Use mark_provider_unavailable when a provider will
+        not come in at all today;\n  reason must be one of: absent, sick, emergency_leave
+        — never invent another reason,\n  ask which of the three applies if the request
+        doesn''t say.\n- Both are gated by the system separately from your reasoning
+        — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
         email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
         info.\n  A walk-in becomes a regular once you add a phone or email to their
         record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
@@ -305,58 +314,58 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:02:09 GMT
+      - Tue, 07 Jul 2026 10:24:36 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
+      Set-Cookie:
+      - __cf_bm=3i3SNrOiu.Phs8gVyKg7M9MQZPQOQi8rdgvlr1UuwBw-1783419875.598994-1.0.1.1-TpSKQBKmoc7I6MwE6NZysQXk5MLNm.bKU0xcGdK4OmYfN2jF2xTRx3t7A3fYpgdu4KBd61wQOd0JkH0Ypd_dRdJhV3TPNSYn1TkypGyOCyu37.20cBhKVYyEBx9L1ejk;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 10:54:36 GMT
       Mistral-Correlation-Id:
-      - '019f3c07-260c-76a4-bfa7-d92943377343'
+      - '019f3c1b-b177-771d-8d62-065617fa5651'
       X-Kong-Request-Id:
-      - '019f3c07-260c-76a4-bfa7-d92943377343'
+      - '019f3c1b-b177-771d-8d62-065617fa5651'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '93717'
+      - '91377'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2359'
+      - '2371'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '97'
+      - '94'
       X-Envoy-Upstream-Service-Time:
-      - '411'
+      - '436'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '412'
+      - '437'
       X-Kong-Proxy-Latency:
-      - '15'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=2Xs7jIL9OoXhOMLrT6XO6NdjILEBhqhNwd1MnM_rPas-1783418529.176533-1.0.1.1-zCSEuIEsJjwn2ERmNPXtlorzFDu8PQsfNZx99.aQ3zVEYKu0hIPz.uXM_AcX60HqtAdIRBsOY9X6BuuBj.R_wO6tKtt0OefrE2S3UxctdkDLBy6uGFlln6MC3NpJqLDQ;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:32:09 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - '13'
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a176030f5e6eef69-SIN
+      - a17623ee7fc2fdbe-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"07466c1e635d4f4b87a34ff62371b2b7","created":1783418529,"model":"mistral-small-latest","usage":{"prompt_tokens":2340,"total_tokens":2359,"completion_tokens":19,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"pAMcFQ4b4","type":"function","function":{"name":"find_customer","arguments":"{\"query\":
+      string: '{"id":"e8556a24d9e64eeebedff7a782bef005","created":1783419875,"model":"mistral-small-latest","usage":{"prompt_tokens":2496,"total_tokens":2515,"completion_tokens":19,"prompt_tokens_details":{"cached_tokens":144}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"vxCJk0lQb","type":"function","function":{"name":"find_customer","arguments":"{\"query\":
         \"CZ77X12XK\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:02:09 GMT
+  recorded_at: Tue, 07 Jul 2026 10:24:36 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -372,20 +381,29 @@ http_interactions:
         refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
         Customer lookups & CRUD\n- Look up a customer with find_customer before creating
         one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
-        customer.\n- create_customer runs immediately once you have a full name —
-        no need to ask\n  permission first. Updating is gated by the system separately
-        from your\n  reasoning — never ask for confirmation yourself.\n\n## Provider/service
-        inquiries\n- Use find_provider / find_service for \"is X available\" / \"what''s
-        the price of Y\"\n  style questions.\n\n## Provider attendance\n- Use mark_provider_late
-        when a provider is running late but will still come in.\n- Use mark_provider_unavailable
-        when a provider will not come in at all today;\n  reason must be one of: absent,
-        sick, emergency_leave — never invent another reason,\n  ask which of the three
-        applies if the request doesn''t say.\n- Both are gated by the system separately
-        from your reasoning — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n#
-        Care Connect — platform guide for staff\n\nCare Connect helps front-desk staff
-        run a salon / barbershop / spa:\nmanaging customers, the waiting queue, walk-in
-        sessions, and orders.\n\n## Core concepts\n\n- Customer — a person you serve.
-        Every customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        customer.\n- find_customer''s matches array may hold more than one entry.
+        If it holds exactly one,\n  use it. If it holds two or more: you MUST NOT
+        silently pick one, guess, or state an\n  \"assumption\" — you have no budget
+        to ask directly, so your final answer must instead\n  list every match''s
+        full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
+        Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
+        so the\n  caller can choose. The ONLY exception: exactly one match''s full
+        name is an EXACT match\n  to the name given (not a partial/first-name-only
+        match) — then use that one directly.\n- create_customer runs immediately once
+        you have a full name — no need to ask\n  permission first. Updating is gated
+        by the system separately from your\n  reasoning — never ask for confirmation
+        yourself.\n\n## Provider/service inquiries\n- Use find_provider / find_service
+        for \"is X available\" / \"what''s the price of Y\"\n  style questions.\n\n##
+        Provider attendance\n- Use mark_provider_late when a provider is running late
+        but will still come in.\n- Use mark_provider_unavailable when a provider will
+        not come in at all today;\n  reason must be one of: absent, sick, emergency_leave
+        — never invent another reason,\n  ask which of the three applies if the request
+        doesn''t say.\n- Both are gated by the system separately from your reasoning
+        — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
         email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
         info.\n  A walk-in becomes a regular once you add a phone or email to their
         record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
@@ -445,9 +463,9 @@ http_interactions:
         and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Look
-        up customer record for customer code CZ77X12XK."},{"role":"assistant","content":"","tool_calls":[{"id":"pAMcFQ4b4","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"CZ77X12XK\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":900000003,\"code\":\"CZ77X12XK\",\"full_name\":\"Portia
+        up customer record for customer code CZ77X12XK."},{"role":"assistant","content":"","tool_calls":[{"id":"vxCJk0lQb","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"CZ77X12XK\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":900000003,\"code\":\"CZ77X12XK\",\"full_name\":\"Portia
         Mendez\",\"phone\":\"+12025550183\",\"email\":\"portia.mendez@example.test\",\"patronage\":\"regular\"},{\"id\":900000003,\"code\":\"CZ77X12XK\",\"full_name\":\"Portia
-        Mendez\",\"phone\":\"+12025550183\",\"email\":\"portia.mendez@example.test\",\"patronage\":\"regular\"}],\"truncated\":false}","tool_call_id":"pAMcFQ4b4"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        Mendez\",\"phone\":\"+12025550183\",\"email\":\"portia.mendez@example.test\",\"patronage\":\"regular\"}],\"truncated\":false}","tool_call_id":"vxCJk0lQb"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -492,60 +510,59 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:02:10 GMT
+      - Tue, 07 Jul 2026 10:24:37 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
+      Set-Cookie:
+      - __cf_bm=z4daWBV6Ka67TSvFwtVsZsRaPCc9xx9cSKImjv0k19A-1783419876.4321167-1.0.1.1-70wsEgSqZA8cBOLxMRJzVaOb3hAoyphgspf_1ucT3WCSakPT1nG55OtpBFKwp7hzTHLAruocE905zMXBsysXpRzmh_nM3_YdVga9qsoYY96nDVoAPLKrvC1XawGakE0.;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 10:54:37 GMT
       Mistral-Correlation-Id:
-      - '019f3c07-292e-701d-baeb-42ba95b1e3bf'
+      - '019f3c1b-b4ba-728c-b778-f10be5db9ac1'
       X-Kong-Request-Id:
-      - '019f3c07-292e-701d-baeb-42ba95b1e3bf'
+      - '019f3c1b-b4ba-728c-b778-f10be5db9ac1'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '91151'
+      - '91111'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2566'
+      - '266'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '96'
+      - '93'
       X-Envoy-Upstream-Service-Time:
-      - '574'
+      - '552'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '575'
+      - '552'
       X-Kong-Proxy-Latency:
-      - '32'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=Y1XD5VGdG7bNYLSJ4ejlPpKSvSsQUKPzlE8M_VZVYzw-1783418529.9973006-1.0.1.1-aumGoEgLv4x7HdFGVU3M7eWfy3kQY8khnXcLlN..07GYMc.z.OwonPps9ZsJ6RKCghU_JQ6lzc48Fj_yh5Adk3aw3LdbTVgURlm0SKD1czfX7hggA3ijlJ5F4bvb0wfi;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:32:10 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - '18'
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17603147f05ef69-SIN
+      - a17623f3b817fdbe-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"4bd38f09e2a949b19e4f400a959b63f6","created":1783418530,"model":"mistral-small-latest","usage":{"prompt_tokens":2498,"total_tokens":2566,"completion_tokens":68,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
-        record for code **CZ77X12XK**:\n\n- **Full Name:** Portia Mendez\n- **Phone:**
-        +12025550183\n- **Email:** portia.mendez@example.test\n- **Patronage:** Regular
-        (has contact info on file)"}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:02:10 GMT
+      string: '{"id":"492653c1055f4524a077306cab37506d","created":1783419876,"model":"mistral-small-latest","usage":{"prompt_tokens":2654,"total_tokens":2714,"completion_tokens":60,"prompt_tokens_details":{"cached_tokens":2448}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
+        record for **CZ77X12XK**:\n- **Full name:** Portia Mendez\n- **Phone:** +12025550183\n-
+        **Email:** portia.mendez@example.test\n- **Patronage:** regular"}}]}'
+  recorded_at: Tue, 07 Jul 2026 10:24:37 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -621,11 +638,10 @@ http_interactions:
         time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Look
-        up customer CZ77X12XK."},{"role":"assistant","content":"","tool_calls":[{"id":"lzDID0lvI","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Look
+        up customer CZ77X12XK."},{"role":"assistant","content":"","tool_calls":[{"id":"dl1cZ3JSM","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Look
         up customer record for customer code CZ77X12XK.\"}"}}]},{"role":"tool","content":"Customer
-        record for code **CZ77X12XK**:\n\n- **Full Name:** Portia Mendez\n- **Phone:**
-        +12025550183\n- **Email:** portia.mendez@example.test\n- **Patronage:** Regular
-        (has contact info on file)","tool_call_id":"lzDID0lvI"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        record for **CZ77X12XK**:\n- **Full name:** Portia Mendez\n- **Phone:** +12025550183\n-
+        **Email:** portia.mendez@example.test\n- **Patronage:** regular","tool_call_id":"dl1cZ3JSM"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
         single question to ask the user"},"options":{"type":"array","description":"At
@@ -670,7 +686,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:02:11 GMT
+      - Tue, 07 Jul 2026 10:24:38 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -678,50 +694,49 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019f3c07-2d06-7eda-a666-84286e5d8a12'
+      - '019f3c1b-b807-7b75-aeab-2ea064ac80a5'
       X-Kong-Request-Id:
-      - '019f3c07-2d06-7eda-a666-84286e5d8a12'
+      - '019f3c1b-b807-7b75-aeab-2ea064ac80a5'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '89102'
+      - '89094'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2049'
+      - '2017'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '95'
+      - '92'
       X-Envoy-Upstream-Service-Time:
-      - '597'
+      - '516'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '597'
+      - '517'
       X-Kong-Proxy-Latency:
-      - '19'
+      - '17'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=qK.dRYPXU2Qa1Fcgc00xXeIqJz110bhLsDzCdtwPEIo-1783418530.9778223-1.0.1.1-l92Jr2_0Tn5._1fnQuuMLaTyR.FLvGhQ.2kUkRqlwKIvTBv77zaCFGvFUE2qlcCslJmhExf7qmt9SwLNbUznf.Y6_.nNm3prOte0zactHyL21SZ6dltyqOF_byxKutEQ;
+      - __cf_bm=2ucEtp7kW1.wHF.t393DPTKW2IlJE4G7Rn3TLq3oi8w-1783419877.2882273-1.0.1.1-oAcGKKk._hHmJdmutPE5fPrWWAqlSJRteICsPchW4qyWVUXChCQC3djh.0hxxZJeQMPQb89zM0LGn7KTcBl2bH9Uhc7aoCnAvxXacaCk8QY3yD60Rjj3uiDZ5uiURyyZ;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:32:11 GMT
+        Jul 2026 10:54:38 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a176031a9a839998-SIN
+      - a17623f90ef3806f-SIN
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"7998d790ef8549ea80c6b7c76b9146eb","created":1783418531,"model":"mistral-small-latest","usage":{"prompt_tokens":1978,"total_tokens":2049,"completion_tokens":71,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
-        record for code **CZ77X12XK**:\n\n- **Full Name:** Portia Mendez\n- **Phone:**
-        +1 202-555-0183\n- **Email:** portia.mendez@example.test\n- **Patronage:**
-        Regular (has contact info on file)"}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:02:11 GMT
+      string: '{"id":"ad6d3b89a166498b85c06fee70d8b858","created":1783419877,"model":"mistral-small-latest","usage":{"prompt_tokens":1970,"total_tokens":2017,"completion_tokens":47,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
+        **CZ77X12XK** is **Portia Mendez** (+1 202-555-0183, portia.mendez@example.test),
+        a regular patron."}}]}'
+  recorded_at: Tue, 07 Jul 2026 10:24:38 GMT
 recorded_with: VCR 6.3.1
