@@ -43,6 +43,11 @@ RSpec.describe ReAct::Tools::UpdateCustomer do
       expect(result).to eq(Failure[:tool_error, "no customer found for code 'CZZZZZ'"])
     end
 
+    it "returns a failure instead of raising for a malformed (unhashable) customer_code" do
+      result = tool.call(context: tool_context, customer_code: "Cnor9", full_name: "anything")
+      expect(result).to eq(Failure[:tool_error, "no customer found for code 'Cnor9'"])
+    end
+
     it "returns a failure when nothing changed" do
       result = tool.call(context: tool_context, customer_code: john.code)
       expect(result).to eq(Failure[:tool_error, "no changes given"])

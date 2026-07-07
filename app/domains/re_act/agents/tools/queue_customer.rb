@@ -26,7 +26,7 @@ module ReAct
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       # rubocop:disable Metrics/MethodLength
       def call(context:, customer_code:, provider_code: nil)
-        customer = Customer::Record.find_by_hashid(customer_code)
+        customer = Customer::Record.find_by_hashid(customer_code, skip_invalid: true)
         return Failure[:tool_error, "no customer found for code '#{customer_code}'"] unless customer
 
         owner = resolve_owner(provider_code)

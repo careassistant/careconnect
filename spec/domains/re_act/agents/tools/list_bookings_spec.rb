@@ -56,6 +56,11 @@ RSpec.describe ReAct::Tools::ListBookings do
       expect(result).to eq(Failure[:tool_error, "no customer found for code 'CZZZZZ'"])
     end
 
+    it "returns a failure instead of raising for a malformed (unhashable) customer_code" do
+      result = tool.call(context: tool_context, customer_code: "Cnor9")
+      expect(result).to eq(Failure[:tool_error, "no customer found for code 'Cnor9'"])
+    end
+
     it "returns a failure when the customer has no bookings" do
       other  = create(:customer_record)
       result = tool.call(context: tool_context, customer_code: other.code)

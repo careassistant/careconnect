@@ -58,7 +58,7 @@ module ReAct
       private
 
       def find_order(order_code)
-        result = Commerce::Order.find_by_hashid(order_code)
+        result = Commerce::Order.find_by_hashid(order_code, skip_invalid: true)
         result.is_a?(Array) ? nil : result
       rescue ActiveRecord::RecordNotFound
         nil

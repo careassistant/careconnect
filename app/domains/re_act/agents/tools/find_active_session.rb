@@ -18,7 +18,7 @@ module ReAct
 
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, customer_code:)
-        customer = Customer::Record.find_by_hashid(customer_code)
+        customer = Customer::Record.find_by_hashid(customer_code, skip_invalid: true)
         return Failure[:tool_error, "no customer found for code '#{customer_code}'"] unless customer
 
         event = Calendar::Event.status_in_session.where(customer:).first

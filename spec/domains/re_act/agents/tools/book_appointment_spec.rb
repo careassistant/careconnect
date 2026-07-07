@@ -55,6 +55,11 @@ RSpec.describe ReAct::Tools::BookAppointment do
       expect(result).to eq(Failure[:tool_error, "no customer found for code 'CZZZZZ'"])
     end
 
+    it "returns a failure instead of raising for a malformed (unhashable) customer_code" do
+      result = tool.call(context: tool_context, customer_code: "Cnor9", provider_code: alice.code, starts_at: starts_at.iso8601)
+      expect(result).to eq(Failure[:tool_error, "no customer found for code 'Cnor9'"])
+    end
+
     it "returns a failure for an unknown provider_code" do
       result = tool.call(context: tool_context, customer_code: carl.code, provider_code: "PZZZZZ", starts_at: starts_at.iso8601)
       expect(result).to eq(Failure[:tool_error, "no provider found for code 'PZZZZZ'"])

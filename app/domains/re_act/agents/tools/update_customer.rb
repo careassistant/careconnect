@@ -21,7 +21,7 @@ module ReAct
 
       # rubocop:disable Lint/UnusedMethodArgument
       def call(context:, customer_code:, full_name: nil, phone: nil, email: nil)
-        customer = Customer::Record.find_by_hashid(customer_code)
+        customer = Customer::Record.find_by_hashid(customer_code, skip_invalid: true)
         return Failure[:tool_error, "no customer found for code '#{customer_code}'"] unless customer
 
         changed = apply_changes(customer, full_name, phone, email)

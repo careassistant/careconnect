@@ -63,6 +63,11 @@ RSpec.describe ReAct::Tools::AddItemToOrder do
       expect(result).to eq(Failure[:tool_error, "no order found for code 'OZZZZZ'"])
     end
 
+    it "returns a failure instead of raising for a malformed (unhashable) order_code" do
+      result = tool.call(context: tool_context, order_code: "Onor9", service_codes: [massage.code])
+      expect(result).to eq(Failure[:tool_error, "no order found for code 'Onor9'"])
+    end
+
     it "returns a failure when the order is terminal (not modifiable)" do
       completed = create(:commerce_order, :completed)
       result    = tool.call(context: tool_context, order_code: completed.hashid, service_codes: [massage.code])

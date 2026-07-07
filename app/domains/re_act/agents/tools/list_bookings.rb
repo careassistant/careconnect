@@ -35,7 +35,7 @@ module ReAct
         error = validation_failure(customer_code, provider_code, status)
         return error if error
 
-        customer = Customer::Record.find_by_hashid(customer_code) if customer_code.present?
+        customer = Customer::Record.find_by_hashid(customer_code, skip_invalid: true) if customer_code.present?
         if customer_code.present? && customer.nil?
           return Failure[:tool_error, "no customer found for code '#{customer_code}'"]
         end
