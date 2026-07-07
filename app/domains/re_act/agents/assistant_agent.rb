@@ -16,6 +16,11 @@ module ReAct
           and platform how-it-works questions.
         - analytics: operational reports and analytics queries.
 
+      "Session" and "appointment"/"booking" refer to the same underlying record.
+      Route action requests (book/cancel/reschedule/"what's open") to booking even
+      if the staff member says "session"; route reporting/counting/history requests
+      ("how many sessions", "list sessions") to analytics.
+
       Give each specialist a complete, self-contained goal — they only see what you
       tell them, not the staff member's original message. If a request spans more than
       one specialist (e.g. "find Bob's code, then book him with Alice"), delegate to
