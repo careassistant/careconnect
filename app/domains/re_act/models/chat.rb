@@ -34,6 +34,16 @@ module ReAct
     validates :goal, presence: true
     validate :non_root_requires_spawning_tool_call
 
+    # NOTE: not closed and any failure
+    scope :engaged, -> do
+      except_statuses = %i[
+        closed
+        error
+        failed
+      ].filter_map {|status| Assistant::Chat::STATUSES[status] }
+      where.not(status: except_statuses)
+    end
+
     def resumable? = RESUMABLE.include?(status)
 
     # The unstamped :tool marker row — the pending action awaiting a human:
@@ -58,6 +68,32 @@ module ReAct
     def tree_cost
       Message.where(assistant_chat_id: tree.map(&:id))
         .sum(Arel.sql("COALESCE(input_tokens, 0) + COALESCE(output_tokens, 0)"))
+    end
+
+    # NOTE: for debugging
+    def all_messages_and_tool_calls(from_last_user_message: true)
+      chat_ids = sub_chats.ids + [id]
+      all_messages = Message.where(assistant_chat_id: chat_ids)
+                       .includes(:chat, :tool_calls)
+                       .reorder(created_at: :asc, id: :asc)
+
+      if from_last_user_message
+        last_user_message = messages.by(:user).last
+        all_messages = all_messages.where(id: last_user_message.id...)
+      end
+
+      all_messages.map do |m|
+        content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content)
+        [
+          m.id,
+          m.chat.parent_id? ? nil : :SUBAGENT,
+          m.chat.agent,
+          m.role.to_sym,
+          content,
+          m.tool_calls
+           .map { |t| ['tool_call', t.name, t.arguments] }
+        ].flatten.select(&:present?)
+      end
     end
 
     private

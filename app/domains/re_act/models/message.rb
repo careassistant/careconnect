@@ -25,5 +25,13 @@ module ReAct
       optional: true
 
     alias_attribute :tool_call_id, :assistant_tool_call_id
+
+    scope :by, -> (role) { where(role:) }
+
+    before_create :assign_account
+
+    def assign_account
+      self.account_id = chat&.account_id
+    end
   end
 end
