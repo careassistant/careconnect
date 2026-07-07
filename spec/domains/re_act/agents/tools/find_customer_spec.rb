@@ -65,5 +65,16 @@ RSpec.describe ReAct::Tools::FindCustomer do
       result = tool.call(context: tool_context, query: "nobody-xyz-zzz-999")
       expect(result).to eq(Failure[:tool_error, "no customer matches for 'nobody-xyz-zzz-999'"])
     end
+
+    it "finds a customer by their code, independent of any name match" do
+      result = tool.call(context: tool_context, query: customer.code)
+      ids    = result.value![:matches].map { |m| m[:id] }
+      expect(ids).to include(customer.id)
+    end
+
+    it "returns a failure for a malformed code that also matches no name" do
+      result = tool.call(context: tool_context, query: "###not-a-real-code###")
+      expect(result).to eq(Failure[:tool_error, "no customer matches for '###not-a-real-code###'"])
+    end
   end
 end

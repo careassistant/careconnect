@@ -19,7 +19,7 @@ module ReAct
 
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, query:)
-        customers = scope.hybrid_search(query, match: "name", limit: 8)
+        customers = (scope.hybrid_search(query, match: "name", limit: 8) + find_by_code(query)).compact
         return Failure[:tool_error, "no customer matches for '#{query}'"] if customers.empty?
 
         identified = customers.select(&:identified?)
@@ -30,6 +30,12 @@ module ReAct
       # rubocop:enable Lint/UnusedMethodArgument
 
       private
+
+      def find_by_code(code)
+        Array(scope.find_by_hashid(code, skip_invalid: true))
+      rescue ActiveRecord::RecordNotFound
+        [nil]
+      end
 
       def scope
         Customer::Record.identified.or(Customer::Record.anonymous.today)

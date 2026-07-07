@@ -53,8 +53,8 @@ module ReAct
                    "customer/provider/service inquiries, and platform how-it-works " \
                    "questions. Provide the customer's name/code/phone or the inquiry itself."
     sub_agent AnalyticsAgent.agent_name,
-      description: "Delegates operational reporting and analytics queries (revenue, " \
-                   "counts, trends, rankings) over orders/sessions/customers/providers/" \
+      description: "Delegates operational reporting and analytics queries " \
+                   "(revenue, counts, trends, rankings) over orders/sessions/customers/providers/" \
                    "services/products. Provide the metric, time range, and any breakdown needed."
 
     policy max_steps: 8
