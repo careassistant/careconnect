@@ -8,8 +8,9 @@ module ReAct
       def name = "find_active_session"
 
       def description
-        "Return the customer's currently in-progress session, if any. " \
-          "Use before finish_session to look up the session_code."
+        "Return the customer's currently in-progress session, if any — including its " \
+          "order_code. Use before finish_session (session_code) or add_item_to_order " \
+          "(order_code) to look them up."
       end
 
       def schema
@@ -24,23 +25,19 @@ module ReAct
         event = Calendar::Event.status_in_session.where(customer:).first
         return Failure[:tool_error, "no active session for customer '#{customer_code}'"] unless event
 
+        order = Commerce::Order.find_by(created_by: event)
         Success(
           {
             session_code: event.hashid,
+            order_code: order&.hashid,
             provider_code: event.owner.respond_to?(:code) ? event.owner.code : nil,
             provider_name: event.owner.respond_to?(:full_name) ? event.owner.full_name : nil,
             started_at: event.starts_at.iso8601,
-            service_names: service_names_for(event)
+            service_names: order&.line_items&.map(&:description) || []
           }.compact
         )
       end
       # rubocop:enable Lint/UnusedMethodArgument
-
-      private
-
-      def service_names_for(event)
-        Commerce::Order.find_by(created_by: event)&.line_items&.map(&:description) || []
-      end
     end
   end
 end

@@ -39,7 +39,7 @@ RSpec.describe "ReAct Phase 4 smoke", :mistral, :vcr do
     expect(ReActDemo::ArchiveTool.invocations.size).to eq(1)
     expect(envelope[:status]).to eq(:completed)
     expect(chat.reload.status).to eq("completed")
-    expect(child.reload.status).to eq("completed")
+    expect(child.reload.status).to eq("active") # AgentTool#call: reusable, not terminal
   end
 
   it "denies at depth 2 — the deepest chat replans and the tree completes (assert 8)" do
@@ -56,7 +56,7 @@ RSpec.describe "ReAct Phase 4 smoke", :mistral, :vcr do
     expect(ReActDemo::ArchiveTool.invocations).to be_empty
     expect(envelope[:status]).to eq(:completed)
     child = chat.sub_chats.sole
-    expect(child.reload.status).to eq("completed")
+    expect(child.reload.status).to eq("active") # AgentTool#call: reusable, not terminal
     expect(
       child.messages.where(role: "tool").where.not(tool_success: nil)
             .order(:id).first.content

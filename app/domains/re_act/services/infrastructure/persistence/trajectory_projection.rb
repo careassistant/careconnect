@@ -11,8 +11,8 @@ module ReAct
 
         class << self
           def from(chat)
-            relevant = chat.messages.order(:created_at, :id).includes(:tool_calls)
-              .reject { |message| skip?(message) }
+            relevant = chat.messages.where(id: current_turn_start(chat)..).order(:created_at, :id)
+              .includes(:tool_calls).reject { |message| skip?(message) }
 
             steps = relevant.flat_map.with_index do |message, index|
               map_message(message, last: index == relevant.size - 1)
@@ -22,6 +22,18 @@ module ReAct
           end
 
           private
+
+          # A reused specialist chat (AgentTool#find_or_spawn's continuation
+          # path) or a multi-turn root (console_chat.rb's `ask`) carries prior
+          # turns' messages forever — without this anchor, action_count/
+          # finished?/failure_streak would accumulate across every turn ever
+          # asked on the row instead of just this one, exhausting max_steps on
+          # turn 2+ even though each turn's own reasoning fit the budget. A
+          # chat with only one turn ever (the common case) is unaffected: the
+          # anchor is that same lone user message, so scoping is a no-op.
+          def current_turn_start(chat)
+            chat.messages.by(:user).untagged.order(:created_at, :id).last&.id || 0
+          end
 
           # Tagged confirmation/decision messages (Message::TAGGED_KINDS) must be
           # invisible here, not just unmapped by map_message's case/else — an

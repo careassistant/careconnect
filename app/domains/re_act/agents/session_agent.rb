@@ -47,18 +47,16 @@ module ReAct
         a named provider.
 
       ## Adding items to an open order
-      - add_item_to_order's order_code has no lookup tool — it exists ONLY in a prior
-        start_queued_session result. You have no memory of any earlier delegation (each one is
-        a fresh conversation), so the order_code must appear VERBATIM in the goal you were just
-        given. If it isn't there, you do not have it — finish and ask for it instead of deriving,
-        combining, or guessing one from the customer/session code.
+      - add_item_to_order needs an order_code. If the goal you were just given doesn't already
+        state one verbatim, get it from find_active_session(customer_code) — its result includes
+        order_code. Never derive, combine, or guess one from the customer/session code.
       - Use find_product / find_service to resolve an item name in the request to its code first.
       - Gated by the system separately from your reasoning — never ask for confirmation yourself.
 
       ## Starting a session
-      - Your final answer after start_queued_session succeeds MUST state the exact order_code
-        from the tool result verbatim (e.g. "Order code: O5R1X") — it's the only way that code
-        can ever reach a later "add an item" request in a different delegation.
+      - State the exact order_code from start_queued_session's result in your final answer
+        (e.g. "Order code: O5R1X") — a later "add an item" request may still have it verbatim
+        and can skip the find_active_session lookup if so.
     ROLE
 
     elicitation ReAct::Elicitation::ZERO_BUDGET

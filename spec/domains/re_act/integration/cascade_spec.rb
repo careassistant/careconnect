@@ -78,7 +78,7 @@ RSpec.describe "ReAct cascade (offline)", type: :model do
     expect(ReActDemo::ArchiveTool.invocations).to eq([{city: "Berlin"}])
     expect(envelope[:status]).to eq(:completed)
     expect(envelope[:message]).to eq("Delegation complete: Berlin archived.")
-    expect(child.reload.status).to eq("completed")
+    expect(child.reload.status).to eq("active") # AgentTool#call: reusable, not terminal
     expect(chat.reload.status).to eq("completed")
     # The delegation observation carries the child's final answer:
     expect(chat.messages.where(role: "tool").order(:id).last.content).to eq("Archived Berlin.")

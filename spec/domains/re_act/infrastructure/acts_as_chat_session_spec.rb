@@ -33,6 +33,14 @@ RSpec.describe ReAct::Infrastructure::LLM::ActsAsChatSession do
       expect(chat).not_to receive(:ask)
       expect(session.first_or_continue).to eq(Success())
     end
+
+    it "asks with the new goal when reused for a continuation (goal changed since the last ask)" do
+      chat.messages.create!(role: "user", content: "find the code")
+      chat.update!(goal: "add hair gel to the order")
+
+      expect(chat).to receive(:ask).with("add hair gel to the order")
+      expect(session.first_or_continue).to eq(Success())
+    end
   end
 
   describe "#continue" do

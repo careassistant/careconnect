@@ -41,33 +41,25 @@ http_interactions:
         delegation goal you finally send to booking/session must still name the full\noriginal
         action the staff member asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\",
         \"book\") — do not let it collapse into a lesser step (e.g. \"queue\")\nalong
-        the way just because that step happened first.\n\nEvery delegation is a FRESH
-        conversation for the specialist — it remembers nothing\nfrom any earlier delegation,
-        even one from earlier in this same chat. Any code a\nspecialist''s own answer
-        already gave you (session code, order code, booking code,\ncustomer/provider
-        code) only survives if YOU restate it verbatim in the next\ndelegation''s
-        goal. Never derive, combine, or guess a code from other codes — if you\ndon''t
-        have the exact code a later step needs from a previous answer, delegate again\nto
-        get it (e.g. session''s find_active_session) rather than inventing one.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask
-        the human user ONE question when a required detail is missing or the goal
-        is ambiguous. The run pauses until they answer.\n- booking: Delegates future
-        appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, provider
-        code (if known), and the requested date/time or action.\n- session: Delegates
-        today''s walk-in queue and in-progress session management: listing who''s
-        waiting, queueing a customer, cancelling or transferring a queued customer,
-        starting a queued session, adding items/products to an open order, finishing
-        a session, and checking a customer''s active session. Provide the customer
-        code, provider code (if known), service/product code(s) as needed, and the
-        requested action.\n- clerk: Delegates customer record lookups, creation, updates,
-        general customer/provider/service inquiries, provider attendance (late/unavailable),
-        and platform how-it-works questions. Provide the customer''s name/code/phone,
-        the provider''s name/code and reason for attendance flags, or the inquiry
-        itself.\n- analytics: Delegates operational reporting and analytics queries
-        (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        the way just because that step happened first.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
+        ONE question when a required detail is missing or the goal is ambiguous. The
+        run pauses until they answer.\n- booking: Delegates future appointment booking,
+        cancellation, rescheduling, and provider availability lookups for one customer/provider
+        pair. Provide the customer code, provider code (if known), and the requested
+        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
+        (late/unavailable), and platform how-it-works questions. Provide the customer''s
+        name/code/phone, the provider''s name/code and reason for attendance flags,
+        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
+        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -129,58 +121,58 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 13:53:05 GMT
+      - Tue, 07 Jul 2026 14:32:54 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=Mj.T8w0cGJuCn_mYprO_2PmMFZ5fO7eF3obaXBuq50s-1783432385.0396929-1.0.1.1-1vDYINuruMvWWpbAy5.5oxLTltgKyV6QpaHIRuXERIlH.Gj01FWe5uW18CzKZIohVizxFnWmyhw80mhk5RiS6UKpEp6jbNeCl1c1B7SWsyftEgNX_r46hFi5yTrfLOSV;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 14:23:05 GMT
       Mistral-Correlation-Id:
-      - '019f3cda-927b-7257-afbb-79eb79d8c767'
+      - '019f3cff-03ed-7c86-b757-7fe450aa2397'
       X-Kong-Request-Id:
-      - '019f3cda-927b-7257-afbb-79eb79d8c767'
+      - '019f3cff-03ed-7c86-b757-7fe450aa2397'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97967'
+      - '23653'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2033'
+      - '46'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '99'
+      - '49'
       X-Envoy-Upstream-Service-Time:
-      - '368'
+      - '473'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '369'
+      - '475'
       X-Kong-Proxy-Latency:
-      - '13'
-      X-Content-Type-Options:
-      - nosniff
+      - '18'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=HpdjUF97Y7YzUTh3bqBCWTW4ppCpEl.sG2nSkfIBgzg-1783434773.3736057-1.0.1.1-j2GBiSTn6zKN5_23syFLMaNqmrqWO_hK_sNTMRAS_Dl9Gx6Rvcq7tAulk7Q5O7buQzW_xWKcjEvEo2e9hkJeoLe0oEHFwoAzQnhky_lCwV8C0KTKYYknUaUQ40y.dIq2;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:02:54 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a17755567ebae8cb-HKG
+      - a1778fa59d2a09f4-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"10d9d0b01c49451fa9e980e0f45917c5","created":1783432385,"model":"mistral-small-latest","usage":{"prompt_tokens":2012,"total_tokens":2033,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"IAkbmiHwj","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
-        \"Mark provider Alice Cruz as late today for attendance purposes.\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 13:53:05 GMT
+      string: '{"id":"5b585093520d417ca287eee55f658ed7","created":1783434773,"model":"mistral-small-latest","usage":{"prompt_tokens":1885,"total_tokens":1902,"completion_tokens":17,"prompt_tokens_details":{"cached_tokens":1856}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"yLRmSDGBM","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
+        \"Mark provider Alice Cruz late today.\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:32:54 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -278,7 +270,7 @@ http_interactions:
         and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Mark
-        provider Alice Cruz as late today for attendance purposes."}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        provider Alice Cruz late today."}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -323,7 +315,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 13:53:06 GMT
+      - Tue, 07 Jul 2026 14:32:54 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -331,35 +323,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=yZfUE4ljwnCxxxMbRMDz.7Mrd60.kgzDNbzZ6xM6h.0-1783432385.8100417-1.0.1.1-kClzDqdhew1jSMF9gdIFbJhyxN9HJEcH5cs7dZJY3aANpKSm8utFkfAI8.KWmzjta4u19UCcDy0XSx3nUMQTNMfRhOxFLuaH67SUnECvlWQcJKMP_i933UxiGuGFFCde;
+      - __cf_bm=BXaETSJ5ApzVq_jyMN.5VXDZNlaWnJDSs5eGRXWVCiU-1783434774.273589-1.0.1.1-dN9iteRUT.hIbL8i3hR8AHY5qSegs2qgjMnn_f.XAruqyv4WEc4KaLSFCEVardKhMNklBPGPJogY4q3jIGXO9Crt6ktG7Xz5qjSdspUGBtSKZqC6usR4uBxXA6lDMFrh;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 14:23:06 GMT
+        Jul 2026 15:02:54 GMT
       Mistral-Correlation-Id:
-      - '019f3cda-9584-79d5-9636-e2a9ccb3340a'
+      - '019f3cff-079d-78ff-84df-71a6d1a7081b'
       X-Kong-Request-Id:
-      - '019f3cda-9584-79d5-9636-e2a9ccb3340a'
+      - '019f3cff-079d-78ff-84df-71a6d1a7081b'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '95465'
+      - '23603'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2502'
+      - '50'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '98'
+      - '48'
       X-Envoy-Upstream-Service-Time:
-      - '312'
+      - '304'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '314'
+      - '305'
       X-Kong-Proxy-Latency:
-      - '298'
+      - '21'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -367,14 +359,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a177555b4c9304eb-HKG
+      - a1778fab381384a3-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"978ae97a8e3747eebce701c114e40a87","created":1783432386,"model":"mistral-small-latest","usage":{"prompt_tokens":2490,"total_tokens":2502,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"hxwBpstZC","type":"function","function":{"name":"find_provider","arguments":"{\"query\":
+      string: '{"id":"088fe32331d44041a7c2fb190f3020f6","created":1783434774,"model":"mistral-small-latest","usage":{"prompt_tokens":2486,"total_tokens":2498,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":2448}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"tqC2QQqld","type":"function","function":{"name":"find_provider","arguments":"{\"query\":
         \"Alice Cruz\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 13:53:06 GMT
+  recorded_at: Tue, 07 Jul 2026 14:32:54 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -472,9 +464,9 @@ http_interactions:
         and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Mark
-        provider Alice Cruz as late today for attendance purposes."},{"role":"assistant","content":"","tool_calls":[{"id":"hxwBpstZC","type":"function","function":{"name":"find_provider","arguments":"{\"query\":\"Alice
-        Cruz\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":2124,\"code\":\"P23NQ\",\"full_name\":\"Alice
-        Cruz\",\"currently_busy\":false,\"next_free_at\":null}]}","tool_call_id":"hxwBpstZC"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        provider Alice Cruz late today."},{"role":"assistant","content":"","tool_calls":[{"id":"tqC2QQqld","type":"function","function":{"name":"find_provider","arguments":"{\"query\":\"Alice
+        Cruz\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":2917,\"code\":\"P23NQ\",\"full_name\":\"Alice
+        Cruz\",\"currently_busy\":false,\"next_free_at\":null}]}","tool_call_id":"tqC2QQqld"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -519,58 +511,58 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 13:53:07 GMT
+      - Tue, 07 Jul 2026 14:32:55 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
+      Set-Cookie:
+      - __cf_bm=BmYFKAFRgrKgFegtZNHiJDIFSggBresh8.8o_EnN11Y-1783434774.9903738-1.0.1.1-r5CB2gvBEYLFORO.SrgmCKDqe0aIGX5sN0WRhZssXVJCFOg6Bc36ezFiruR6ZGIFY0mjNn4wVJSwc47LTMugHSnzamJvYJg8RcIwJeG6_aGrkiIjL3Liyf1stiGkqgEA;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:02:55 GMT
       Mistral-Correlation-Id:
-      - '019f3cda-994d-7c03-9661-8d14dde7849c'
+      - '019f3cff-0a3e-7c32-9166-da4b5ab9a5ea'
       X-Kong-Request-Id:
-      - '019f3cda-994d-7c03-9661-8d14dde7849c'
+      - '019f3cff-0a3e-7c32-9166-da4b5ab9a5ea'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '92905'
+      - '23495'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2560'
+      - '108'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '97'
+      - '47'
       X-Envoy-Upstream-Service-Time:
-      - '362'
+      - '264'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '363'
+      - '265'
       X-Kong-Proxy-Latency:
-      - '16'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=CtRAcLKEp76VgJokuMXyzNWa3yHdnERTv0.E1VUNjjA-1783432386.7868512-1.0.1.1-uBs67zvURVdAUiKcaMjHL5Ul0z3rJTMut7b1Q58zjHXx7ORHufWWiDbpix5Jg1qNyiirTlgZ86TSx541VjY3Q2HrlXR90WK7NF3psh_EU7mWg18zFK3EWIoNoiwQNJuN;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 14:23:07 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - '12'
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a177556168c304eb-HKG
+      - a1778fafabac84a3-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"f82d0d2757d948849712b293a4bc7109","created":1783432386,"model":"mistral-small-latest","usage":{"prompt_tokens":2542,"total_tokens":2560,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"NpXW33Ild","type":"function","function":{"name":"mark_provider_late","arguments":"{\"provider_code\":
+      string: '{"id":"59d5b520d5b14a9b948c547342384495","created":1783434775,"model":"mistral-small-latest","usage":{"prompt_tokens":2538,"total_tokens":2556,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":2448}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"xbyPOE5mD","type":"function","function":{"name":"mark_provider_late","arguments":"{\"provider_code\":
         \"P23NQ\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 13:53:07 GMT
+  recorded_at: Tue, 07 Jul 2026 14:32:55 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -668,10 +660,10 @@ http_interactions:
         and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Mark
-        provider Alice Cruz as late today for attendance purposes."},{"role":"assistant","content":"","tool_calls":[{"id":"hxwBpstZC","type":"function","function":{"name":"find_provider","arguments":"{\"query\":\"Alice
-        Cruz\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":2124,\"code\":\"P23NQ\",\"full_name\":\"Alice
-        Cruz\",\"currently_busy\":false,\"next_free_at\":null}]}","tool_call_id":"hxwBpstZC"},{"role":"assistant","content":"","tool_calls":[{"id":"NpXW33Ild","type":"function","function":{"name":"mark_provider_late","arguments":"{\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"provider_code\":\"P23NQ\",\"date\":\"2026-07-07\",\"summary\":\"Marked
-        Alice Cruz (P23NQ) late on 2026-07-07\"}","tool_call_id":"NpXW33Ild"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        provider Alice Cruz late today."},{"role":"assistant","content":"","tool_calls":[{"id":"tqC2QQqld","type":"function","function":{"name":"find_provider","arguments":"{\"query\":\"Alice
+        Cruz\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":2917,\"code\":\"P23NQ\",\"full_name\":\"Alice
+        Cruz\",\"currently_busy\":false,\"next_free_at\":null}]}","tool_call_id":"tqC2QQqld"},{"role":"assistant","content":"","tool_calls":[{"id":"xbyPOE5mD","type":"function","function":{"name":"mark_provider_late","arguments":"{\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"provider_code\":\"P23NQ\",\"date\":\"2026-07-07\",\"summary\":\"Marked
+        Alice Cruz (P23NQ) late on 2026-07-07\"}","tool_call_id":"xbyPOE5mD"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -716,7 +708,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 13:53:08 GMT
+      - Tue, 07 Jul 2026 14:32:57 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -724,35 +716,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=j69IoXdGmjIrHzdAtwpyie6SFXdGSwBKBHitG3JO7AA-1783432387.7243016-1.0.1.1-0KxOezEIDDTOXTdD8mwSPkPAjRfVjEo6UOmSlzbaXHA1tWyrrgH9cFIdA5zvk4g_lfQF8votB2dJHzPrBWl5b8PYDYNYHmefhfYf824KgCIZKJZSO0FJUvjb4VJ76FCj;
+      - __cf_bm=A8P_Ohhai4PZrOv1YFpht0cwWkzLd5HST3_qPAs164M-1783434775.7577174-1.0.1.1-UDLXmbsZAkPvMcRMRQl5duJpJfMWTW9e498Rp5ASBu5jR7yjnUlezHiMzB9369PfjkTh4p1aEoo7SHhx00ngd8nm1E7bDVywBL2E9z0gNgOaNml9KYgFZ1xWBXBZJBaG;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 14:23:08 GMT
+        Jul 2026 15:02:57 GMT
       Mistral-Correlation-Id:
-      - '019f3cda-9d04-7e92-b748-a4f4ea70a484'
+      - '019f3cff-0d68-737e-8a2c-a28eb25bf608'
       X-Kong-Request-Id:
-      - '019f3cda-9d04-7e92-b748-a4f4ea70a484'
+      - '019f3cff-0d68-737e-8a2c-a28eb25bf608'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '90263'
+      - '20858'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2642'
+      - '2637'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '96'
+      - '46'
       X-Envoy-Upstream-Service-Time:
-      - '454'
+      - '1103'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '455'
+      - '1104'
       X-Kong-Proxy-Latency:
-      - '10'
+      - '19'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -760,14 +752,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17755674c39a8ad-HKG
+      - a1778fb47e0f8527-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: !binary |-
-        eyJpZCI6ImM5YTUyMDliNTlmNjQ0OTViNjIxMjcxM2I1MTZmNDdjIiwiY3JlYXRlZCI6MTc4MzQzMjM4NywibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjI2MTIsInRvdGFsX3Rva2VucyI6MjY0MiwiY29tcGxldGlvbl90b2tlbnMiOjMwLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiRG9uZSDigJQgQWxpY2UgQ3J1eiAoUDIzTlEpIGhhcyBiZWVuIG1hcmtlZCBsYXRlIGZvciB0b2RheSAoMjAyNi0wNy0wNykuIn19XX0=
-  recorded_at: Tue, 07 Jul 2026 13:53:08 GMT
+      string: '{"id":"ec32a3ba58f54016b85dbd32562598a0","created":1783434776,"model":"mistral-small-latest","usage":{"prompt_tokens":2608,"total_tokens":2637,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Marked
+        provider Alice Cruz (P23NQ) late for today, 2026-07-07."}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:32:57 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -809,33 +801,25 @@ http_interactions:
         delegation goal you finally send to booking/session must still name the full\noriginal
         action the staff member asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\",
         \"book\") — do not let it collapse into a lesser step (e.g. \"queue\")\nalong
-        the way just because that step happened first.\n\nEvery delegation is a FRESH
-        conversation for the specialist — it remembers nothing\nfrom any earlier delegation,
-        even one from earlier in this same chat. Any code a\nspecialist''s own answer
-        already gave you (session code, order code, booking code,\ncustomer/provider
-        code) only survives if YOU restate it verbatim in the next\ndelegation''s
-        goal. Never derive, combine, or guess a code from other codes — if you\ndon''t
-        have the exact code a later step needs from a previous answer, delegate again\nto
-        get it (e.g. session''s find_active_session) rather than inventing one.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask
-        the human user ONE question when a required detail is missing or the goal
-        is ambiguous. The run pauses until they answer.\n- booking: Delegates future
-        appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, provider
-        code (if known), and the requested date/time or action.\n- session: Delegates
-        today''s walk-in queue and in-progress session management: listing who''s
-        waiting, queueing a customer, cancelling or transferring a queued customer,
-        starting a queued session, adding items/products to an open order, finishing
-        a session, and checking a customer''s active session. Provide the customer
-        code, provider code (if known), service/product code(s) as needed, and the
-        requested action.\n- clerk: Delegates customer record lookups, creation, updates,
-        general customer/provider/service inquiries, provider attendance (late/unavailable),
-        and platform how-it-works questions. Provide the customer''s name/code/phone,
-        the provider''s name/code and reason for attendance flags, or the inquiry
-        itself.\n- analytics: Delegates operational reporting and analytics queries
-        (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        the way just because that step happened first.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
+        ONE question when a required detail is missing or the goal is ambiguous. The
+        run pauses until they answer.\n- booking: Delegates future appointment booking,
+        cancellation, rescheduling, and provider availability lookups for one customer/provider
+        pair. Provide the customer code, provider code (if known), and the requested
+        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
+        (late/unavailable), and platform how-it-works questions. Provide the customer''s
+        name/code/phone, the provider''s name/code and reason for attendance flags,
+        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
+        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -851,9 +835,9 @@ http_interactions:
         time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Mark
-        Alice Cruz late today."},{"role":"assistant","content":"","tool_calls":[{"id":"IAkbmiHwj","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Mark
-        provider Alice Cruz as late today for attendance purposes.\"}"}}]},{"role":"tool","content":"Done
-        — Alice Cruz (P23NQ) has been marked late for today (2026-07-07).","tool_call_id":"IAkbmiHwj"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        Alice Cruz late today."},{"role":"assistant","content":"","tool_calls":[{"id":"yLRmSDGBM","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Mark
+        provider Alice Cruz late today.\"}"}}]},{"role":"tool","content":"Marked provider
+        Alice Cruz (P23NQ) late for today, 2026-07-07.","tool_call_id":"yLRmSDGBM"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
         single question to ask the user"},"options":{"type":"array","description":"At
@@ -899,56 +883,56 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 13:53:09 GMT
+      - Tue, 07 Jul 2026 14:32:57 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=J9Iu3e.OrCknqBnh4mTa9RHFuOrax9Pz0SJhXbrR02E-1783432388.4855247-1.0.1.1-dB6MAztrbPFGLTgNzHse.0Nu7L3DrxiWt0wpkxcb5THjqVx.CNvbm.V5MfChJu8ddNJcgtSMrNPUFf.SdGzgglgbfav.Rn6PqeO7p8aslO7E6_639qFQmgE6wZSVPwdC;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 14:23:09 GMT
       Mistral-Correlation-Id:
-      - '019f3cda-9ff1-7542-9b76-ace398ac357d'
+      - '019f3cff-1338-7fc1-a098-dc6f83c15dcd'
       X-Kong-Request-Id:
-      - '019f3cda-9ff1-7542-9b76-ace398ac357d'
+      - '019f3cff-1338-7fc1-a098-dc6f83c15dcd'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '88169'
+      - '18908'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2094'
+      - '1950'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '95'
+      - '45'
       X-Envoy-Upstream-Service-Time:
-      - '481'
+      - '364'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '482'
+      - '365'
       X-Kong-Proxy-Latency:
-      - '15'
-      X-Content-Type-Options:
-      - nosniff
+      - '17'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=pJGK1PXJ9zzBUQ27GWL_rDc2lydHbACBCi1pVmXGds8-1783434777.2907293-1.0.1.1-hKqZJ6t1h75L0FD9BjMx.coUdzY3BMLZVsGnTJYkfqrq6rdUZFqFq6_rT7POczkrarB1eR2AVslokSorob.9isDbLhMeYeJIkI_V.V9GzpHX9UpGSGpR9gdBL3sRbkjy;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:02:57 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a177556c0cb0e8cb-HKG
+      - a1778fbe0e7609f4-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"df9f82d3ea5647ca9d523507409c6a2a","created":1783432388,"model":"mistral-small-latest","usage":{"prompt_tokens":2064,"total_tokens":2094,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Alice
-        Cruz (provider code P23NQ) has been marked late for today (2026-07-07)."}}]}'
-  recorded_at: Tue, 07 Jul 2026 13:53:09 GMT
+      string: '{"id":"3ca5dc4683354221a2e23b12aa7a11d4","created":1783434777,"model":"mistral-small-latest","usage":{"prompt_tokens":1932,"total_tokens":1950,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Provider
+        Alice Cruz (P23NQ) has been marked late for today."}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:32:57 GMT
 recorded_with: VCR 6.3.1

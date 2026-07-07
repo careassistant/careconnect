@@ -51,14 +51,6 @@ module ReAct
       original action the staff member asked for (e.g. "start", "finish", "cancel",
       "reschedule", "book") — do not let it collapse into a lesser step (e.g. "queue")
       along the way just because that step happened first.
-
-      Every delegation is a FRESH conversation for the specialist — it remembers nothing
-      from any earlier delegation, even one from earlier in this same chat. Any code a
-      specialist's own answer already gave you (session code, order code, booking code,
-      customer/provider code) only survives if YOU restate it verbatim in the next
-      delegation's goal. Never derive, combine, or guess a code from other codes — if you
-      don't have the exact code a later step needs from a previous answer, delegate again
-      to get it (e.g. session's find_active_session) rather than inventing one.
     ROLE
 
     elicitation <<~ELICIT

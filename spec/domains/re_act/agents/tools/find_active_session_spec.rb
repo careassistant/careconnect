@@ -31,11 +31,13 @@ RSpec.describe ReAct::Tools::FindActiveSession do
       )
     end
 
-    it "returns the customer's in-progress session details" do
+    it "returns the customer's in-progress session details, including the order_code" do
+      order  = Commerce::Order.find_by!(created_by: queued)
       result = tool.call(context: tool_context, customer_code: carl.code)
 
       expect(result).to be_success
       expect(result.success[:session_code]).to eq(queued.reload.hashid)
+      expect(result.success[:order_code]).to eq(order.hashid)
       expect(result.success[:provider_code]).to eq(alice.code)
       expect(result.success[:provider_name]).to eq(alice.full_name)
       expect(result.success[:service_names]).to eq(["Massage"])

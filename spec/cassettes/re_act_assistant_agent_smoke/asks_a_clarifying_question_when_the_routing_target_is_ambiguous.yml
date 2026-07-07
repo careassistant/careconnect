@@ -41,33 +41,25 @@ http_interactions:
         delegation goal you finally send to booking/session must still name the full\noriginal
         action the staff member asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\",
         \"book\") — do not let it collapse into a lesser step (e.g. \"queue\")\nalong
-        the way just because that step happened first.\n\nEvery delegation is a FRESH
-        conversation for the specialist — it remembers nothing\nfrom any earlier delegation,
-        even one from earlier in this same chat. Any code a\nspecialist''s own answer
-        already gave you (session code, order code, booking code,\ncustomer/provider
-        code) only survives if YOU restate it verbatim in the next\ndelegation''s
-        goal. Never derive, combine, or guess a code from other codes — if you\ndon''t
-        have the exact code a later step needs from a previous answer, delegate again\nto
-        get it (e.g. session''s find_active_session) rather than inventing one.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask
-        the human user ONE question when a required detail is missing or the goal
-        is ambiguous. The run pauses until they answer.\n- booking: Delegates future
-        appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, provider
-        code (if known), and the requested date/time or action.\n- session: Delegates
-        today''s walk-in queue and in-progress session management: listing who''s
-        waiting, queueing a customer, cancelling or transferring a queued customer,
-        starting a queued session, adding items/products to an open order, finishing
-        a session, and checking a customer''s active session. Provide the customer
-        code, provider code (if known), service/product code(s) as needed, and the
-        requested action.\n- clerk: Delegates customer record lookups, creation, updates,
-        general customer/provider/service inquiries, provider attendance (late/unavailable),
-        and platform how-it-works questions. Provide the customer''s name/code/phone,
-        the provider''s name/code and reason for attendance flags, or the inquiry
-        itself.\n- analytics: Delegates operational reporting and analytics queries
-        (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        the way just because that step happened first.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
+        ONE question when a required detail is missing or the goal is ambiguous. The
+        run pauses until they answer.\n- booking: Delegates future appointment booking,
+        cancellation, rescheduling, and provider availability lookups for one customer/provider
+        pair. Provide the customer code, provider code (if known), and the requested
+        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
+        (late/unavailable), and platform how-it-works questions. Provide the customer''s
+        name/code/phone, the provider''s name/code and reason for attendance flags,
+        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
+        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -129,7 +121,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 13:53:37 GMT
+      - Tue, 07 Jul 2026 14:31:14 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -137,53 +129,50 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019f3cdb-0b2c-75f2-890e-713fb1be0876'
+      - '019f3cfd-7fe4-7e06-9215-da809a10af13'
       X-Kong-Request-Id:
-      - '019f3cdb-0b2c-75f2-890e-713fb1be0876'
+      - '019f3cfd-7fe4-7e06-9215-da809a10af13'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '78592'
+      - '98063'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2113'
+      - '1937'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '90'
+      - '99'
       X-Envoy-Upstream-Service-Time:
-      - '1614'
+      - '525'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1615'
+      - '526'
       X-Kong-Proxy-Latency:
-      - '37'
+      - '13'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=g7py1OOzIstt9.NWCAMugVLAK4QJhZmYNfKVrwkf8gA-1783432415.9365935-1.0.1.1-hVuu2gevsMgWqKhsETwjvNXrXk_9sq7HAH8krrsegqt1U7EZ2pvrKQZKw7nR97XREh5p97AC7dNFfa_99AompKeQtEsdU2jgkgPSsHv3sVfP0AcOVIub0taIGE35OhQb;
+      - __cf_bm=YdxfEIKhuX6QJqAnPiRLTS9MLt6DtFaeOhD2p1whMkM-1783434674.0378706-1.0.1.1-amcWGPNDm0s8iK.MS8MklPkijzi5KQSWyzKY2xIuiGFZgDEPtKFeRet6UmnlxZ9WdkzOQLBs7yY0qSR2465WgQZ6iHLj5jjjWlajHOaEaewGJMxRlj6RIz8hif4h1zBM;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 14:23:37 GMT
+        Jul 2026 15:01:14 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a17756179d35a61c-HKG
+      - a1778d38b83dbcca-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"efe44e8152b8451d969202c13f783823","created":1783432416,"model":"mistral-small-latest","usage":{"prompt_tokens":2018,"total_tokens":2113,"completion_tokens":95,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"8hv5OHVwM","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
-        \"What would you like done for the customer? (Please choose one option)\",
-        \"options\": [\"Book a future appointment\", \"Cancel or reschedule a future
-        appointment\", \"Check or update a customer record\", \"Queue the customer
-        for today''s walk-in session\", \"Start a queued session\", \"Finish an in-progress
-        session\", \"Look up provider availability\", \"Run a report or analytics
-        query\", \"Something else\"]}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 13:53:37 GMT
+      string: '{"id":"697dc674f558467a808673841e6d74a8","created":1783434674,"model":"mistral-small-latest","usage":{"prompt_tokens":1891,"total_tokens":1937,"completion_tokens":46,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"L4upU2Fn9","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
+        \"Which customer is this for? Please provide their name, phone number, or
+        customer code.\", \"options\": [\"Name\", \"Phone number\", \"Customer code\",
+        \"Not sure\"]}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:31:14 GMT
 recorded_with: VCR 6.3.1

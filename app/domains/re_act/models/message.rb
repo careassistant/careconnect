@@ -32,9 +32,9 @@ module ReAct
 
     alias_attribute :tool_call_id, :assistant_tool_call_id
 
-    scope :by, -> (role) { where(role:) }
-
     before_create :assign_chat_account, :assign_chat_status
+    scope :by, ->(role) { where(role:) }
+    scope :untagged, -> { where(kind: nil) }
 
     def assign_chat_account
       self.account_id = chat&.account_id

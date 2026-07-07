@@ -124,6 +124,47 @@ RSpec.describe ReAct::Infrastructure::Persistence::TrajectoryProjection do
     expect(trajectory).to be_finished
   end
 
+  describe "multi-turn scoping (a reused chat's earlier turns don't leak into the current one)" do
+    it "excludes a finished prior turn's steps once a new user turn has started" do
+      chat.messages.create!(role: "user", content: "find the code")
+      tool_call = add_action
+      add_observation(tool_call, content: "code is ZX-99")
+      chat.messages.create!(role: "assistant", content: "The code is ZX-99.")
+
+      chat.update!(goal: "find another code")
+      chat.messages.create!(role: "user", content: "find another code")
+
+      trajectory = described_class.from(chat)
+      expect(trajectory.steps).to be_empty
+      expect(trajectory).not_to be_finished
+    end
+
+    it "counts only the current turn's tool calls toward the budget after a reuse" do
+      chat.messages.create!(role: "user", content: "find the code")
+      first_call = add_action
+      add_observation(first_call, content: "code is ZX-99")
+      chat.messages.create!(role: "assistant", content: "The code is ZX-99.")
+
+      chat.update!(goal: "find another code")
+      chat.messages.create!(role: "user", content: "find another code")
+      add_action(tool: "lookup2")
+
+      expect(described_class.from(chat).action_count).to eq(1)
+    end
+
+    it "ignores a tagged decision reply (ReAct.rb#record_decision) as a turn anchor" do
+      chat.messages.create!(role: "user", content: "find the code")
+      tool_call = add_action
+      add_observation(tool_call, content: "code is ZX-99")
+      chat.messages.create!(role: "assistant", content: "The code is ZX-99.")
+      chat.messages.create!(role: "user", content: "approve", kind: "decision")
+
+      trajectory = described_class.from(chat)
+      expect(trajectory.steps.last).to be_a(steps_mod::FinalAnswer)
+      expect(trajectory.steps.last.text).to eq("The code is ZX-99.")
+    end
+  end
+
   it "falls back to the raw JSON as text when the schema'd message field is blank, not just absent" do
     chat.messages.create!(role: "assistant", content: nil, content_raw: {"message" => "", "confidence" => 0.5})
 

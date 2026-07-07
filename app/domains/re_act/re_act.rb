@@ -17,9 +17,12 @@ module ReAct
     # `chat.messages.by(:user).create!(...)` + `ReAct.run(chat:, run_at:)`
     # two-step call sites this replaces).
     def run(chat:, run_at:, message: nil)
+      # TODO: if stale, exit immediately
       decision = message if chat.root.resumable?
       persist_plain_message(chat:, message:) if message && decision.nil? && !stale?(chat, run_at)
 
+      # TODO: need to fix the sequence here, the call was executed before the decision was persisted
+      # resulting in a message sequence where the output of the decision is persisted first, before the approved text
       result = Application::RunAgent.new.call(chat:, run_at:, decision:)
       record_decision(chat:, decision:, result:)
 

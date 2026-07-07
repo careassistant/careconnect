@@ -50,12 +50,12 @@ http_interactions:
         cancellation, rescheduling, and provider availability lookups for one customer/provider
         pair. Provide the customer code, provider code (if known), and the requested
         date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
-        session management: queueing a customer, cancelling or transferring a queued
-        customer, starting a queued session, adding items/products to an open order,
-        finishing a session, and checking a customer''s active session. Provide the
-        customer code, provider code (if known), service/product code(s) as needed,
-        and the requested action.\n- clerk: Delegates customer record lookups, creation,
-        updates, general customer/provider/service inquiries, provider attendance
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
         (late/unavailable), and platform how-it-works questions. Provide the customer''s
         name/code/phone, the provider''s name/code and reason for attendance flags,
         or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
@@ -84,11 +84,12 @@ http_interactions:
         lookups for one customer/provider pair. Provide the customer code, provider
         code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
-        today''s walk-in queue and in-progress session management: queueing a customer,
-        cancelling or transferring a queued customer, starting a queued session, adding
-        items/products to an open order, finishing a session, and checking a customer''s
-        active session. Provide the customer code, provider code (if known), service/product
-        code(s) as needed, and the requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
         customer record lookups, creation, updates, general customer/provider/service
         inquiries, provider attendance (late/unavailable), and platform how-it-works
@@ -120,7 +121,203 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:23:57 GMT
+      - Tue, 07 Jul 2026 14:31:34 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3cfd-cc09-75d1-a284-25bfd59f394e'
+      X-Kong-Request-Id:
+      - '019f3cfd-cc09-75d1-a284-25bfd59f394e'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '62541'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1916'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '83'
+      X-Envoy-Upstream-Service-Time:
+      - '477'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '478'
+      X-Kong-Proxy-Latency:
+      - '17'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=lpAzOC.qRs1vfDXBOriCCKBPDBUfj963kPZYr3rMtj4-1783434693.526355-1.0.1.1-KjixHFK84sGNxT2byO0avg9jB8AL7NBahhVNvOMuNPm4SiOeN6mycPVpoXZJjGY8hP2PhDLYSJAC.JYoXDEaOotuueYsig_bfZx7XqKPN6ipejXZ3w9h3u418w9BGbjS;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:01:34 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a1778db2886103ad-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"633b699a81c4461ba3c762ff6178923d","created":1783434693,"model":"mistral-small-latest","usage":{"prompt_tokens":1886,"total_tokens":1916,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"zwvw5Y9be","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
+        \"Resolve the name Jamie to a customer code (create a new customer record
+        if no exact match exists).\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:31:34 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect clerk — you look up, create, and update customer\nrecords,
+        answer general provider/service inquiries, and explain how the\nplatform works
+        to staff.\n\n## General rules\n- For knowledge questions, use only facts from
+        the Knowledge section below. If\n  the answer isn''t there, say you don''t
+        have that detail — never invent\n  capabilities, fields, or rules.\n- Never
+        perform or promise a write beyond create_customer/update_customer. For\n  deletes,
+        refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
+        Customer lookups & CRUD\n- Look up a customer with find_customer before creating
+        one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
+        customer.\n- find_customer''s matches array may hold more than one entry.
+        If it holds exactly one,\n  use it. If it holds two or more: you MUST NOT
+        silently pick one, guess, or state an\n  \"assumption\" — you have no budget
+        to ask directly, so your final answer must instead\n  list every match''s
+        full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
+        Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
+        so the\n  caller can choose. The ONLY exception: exactly one match''s full
+        name is an EXACT match\n  to the name given (not a partial/first-name-only
+        match) — then use that one directly.\n- create_customer runs immediately once
+        you have a full name — no need to ask\n  permission first. Updating is gated
+        by the system separately from your\n  reasoning — never ask for confirmation
+        yourself.\n\n## Provider/service inquiries\n- Use find_provider / find_service
+        for \"is X available\" / \"what''s the price of Y\"\n  style questions.\n\n##
+        Provider attendance\n- Use mark_provider_late when a provider is running late
+        but will still come in.\n- Use mark_provider_unavailable when a provider will
+        not come in at all today;\n  reason must be one of: absent, sick, emergency_leave
+        — never invent another reason,\n  ask which of the three applies if the request
+        doesn''t say.\n- Both are gated by the system separately from your reasoning
+        — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\nREASONING\nWork in a loop of
+        Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
+        by name, code, or phone. Returns up to 5 matches. Each match includes: code,
+        full_name, phone, email, and patronage (:regular = has email/phone on file;
+        :walkin = anonymous walk-in today, no contact info).\n- create_customer: Create
+        a new customer.\n- update_customer: Update an existing customer''s fields.\n-
+        find_provider: Look up providers by name or code. Returns availability status.\n-
+        find_service: Look up bookable services by name. Returns price details.\n-
+        mark_provider_late: Flag a provider as late (tardy) for a day. A late day
+        disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
+        Mark a provider unavailable for a day (absent, sick, or emergency leave).
+        They will not receive customers that day and forfeit the daily commission
+        guarantee.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
+        anything. If a required detail is\nmissing, proceed with an explicit assumption
+        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Resolve
+        the name Jamie to a customer code (create a new customer record if no exact
+        match exists)."}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches. Each match
+        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
+        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"create_customer","description":"Create
+        a new customer.","parameters":{"type":"object","properties":{"full_name":{"type":"string","description":"Customer
+        full name"},"phone":{"type":"string","description":"Optional phone number
+        (E.164, e.g. +639171234567)"},"email":{"type":"string","description":"Optional
+        email"}},"required":["full_name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"update_customer","description":"Update
+        an existing customer''s fields.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"full_name":{"type":"string","description":"New full name"},"phone":{"type":"string","description":"New
+        phone number"},"email":{"type":"string","description":"New email"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_late","description":"Flag
+        a provider as late (tardy) for a day. A late day disqualifies that provider''s
+        daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
+        code"},"date":{"type":"string","description":"ISO date (YYYY-MM-DD); defaults
+        to today"}},"required":["provider_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_unavailable","description":"Mark
+        a provider unavailable for a day (absent, sick, or emergency leave). They
+        will not receive customers that day and forfeit the daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
+        code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
+        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 14:31:35 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -128,33 +325,231 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=6k1KpPGDD3V8cysG7r.cGxkf71we1r5xqkL1bLbZ_Fs-1783419836.4469264-1.0.1.1-BM5Asfve_CVE0HhziNFGFjZZ2jxyjg7JXw71kjasok9WhNIvOKTn9aB57qqUYR1bIS6CZvNy5GroVz0JA0jlYa5345INe4eY6AI49VmBCb1A302mJdX.U4mYNMj4FP7F;
+      - __cf_bm=scRx0aL6vuwyWFh7kahOcNDLOxfb.El6CLHbt2dJaJ0-1783434694.5551627-1.0.1.1-oRyLMUoS1oZohod6WztEmisb8rkX8MQG9oTOWFOqY4ly7JcTF6jfT1ObfLzDDq9eBTV5CbfimE2t5bp6MLR5LGONrexQ.2zOkjIQseCeSCSwGRcFiotKBySSqlbB_HuF;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:53:57 GMT
+        Jul 2026 15:01:35 GMT
       Mistral-Correlation-Id:
-      - '019f3c1b-188f-72e6-89be-2d9bf5735d17'
+      - '019f3cfd-d025-79b5-8305-35903489ae41'
       X-Kong-Request-Id:
-      - '019f3c1b-188f-72e6-89be-2d9bf5735d17'
+      - '019f3cfd-d025-79b5-8305-35903489ae41'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '88888'
+      - '60030'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1898'
+      - '2511'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '95'
+      - '82'
       X-Envoy-Upstream-Service-Time:
-      - '442'
+      - '302'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '443'
+      - '303'
+      X-Kong-Proxy-Latency:
+      - '16'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a1778db8f905dd65-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"e9cb02e319284d46b0538593b3465a75","created":1783434694,"model":"mistral-small-latest","usage":{"prompt_tokens":2499,"total_tokens":2511,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"EDfCDzRoK","type":"function","function":{"name":"find_customer","arguments":"{\"query\":
+        \"Jamie\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:31:35 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect clerk — you look up, create, and update customer\nrecords,
+        answer general provider/service inquiries, and explain how the\nplatform works
+        to staff.\n\n## General rules\n- For knowledge questions, use only facts from
+        the Knowledge section below. If\n  the answer isn''t there, say you don''t
+        have that detail — never invent\n  capabilities, fields, or rules.\n- Never
+        perform or promise a write beyond create_customer/update_customer. For\n  deletes,
+        refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
+        Customer lookups & CRUD\n- Look up a customer with find_customer before creating
+        one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
+        customer.\n- find_customer''s matches array may hold more than one entry.
+        If it holds exactly one,\n  use it. If it holds two or more: you MUST NOT
+        silently pick one, guess, or state an\n  \"assumption\" — you have no budget
+        to ask directly, so your final answer must instead\n  list every match''s
+        full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
+        Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
+        so the\n  caller can choose. The ONLY exception: exactly one match''s full
+        name is an EXACT match\n  to the name given (not a partial/first-name-only
+        match) — then use that one directly.\n- create_customer runs immediately once
+        you have a full name — no need to ask\n  permission first. Updating is gated
+        by the system separately from your\n  reasoning — never ask for confirmation
+        yourself.\n\n## Provider/service inquiries\n- Use find_provider / find_service
+        for \"is X available\" / \"what''s the price of Y\"\n  style questions.\n\n##
+        Provider attendance\n- Use mark_provider_late when a provider is running late
+        but will still come in.\n- Use mark_provider_unavailable when a provider will
+        not come in at all today;\n  reason must be one of: absent, sick, emergency_leave
+        — never invent another reason,\n  ask which of the three applies if the request
+        doesn''t say.\n- Both are gated by the system separately from your reasoning
+        — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\nREASONING\nWork in a loop of
+        Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
+        by name, code, or phone. Returns up to 5 matches. Each match includes: code,
+        full_name, phone, email, and patronage (:regular = has email/phone on file;
+        :walkin = anonymous walk-in today, no contact info).\n- create_customer: Create
+        a new customer.\n- update_customer: Update an existing customer''s fields.\n-
+        find_provider: Look up providers by name or code. Returns availability status.\n-
+        find_service: Look up bookable services by name. Returns price details.\n-
+        mark_provider_late: Flag a provider as late (tardy) for a day. A late day
+        disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
+        Mark a provider unavailable for a day (absent, sick, or emergency leave).
+        They will not receive customers that day and forfeit the daily commission
+        guarantee.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
+        anything. If a required detail is\nmissing, proceed with an explicit assumption
+        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Resolve
+        the name Jamie to a customer code (create a new customer record if no exact
+        match exists)."},{"role":"assistant","content":"","tool_calls":[{"id":"EDfCDzRoK","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"Jamie\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":900000900,\"code\":\"C6ZZN4GN6\",\"full_name\":\"Jamie
+        Alvarez\",\"phone\":\"+13179079199\",\"email\":\"alvarez.jamie@hilpert-johnson.example\",\"patronage\":\"regular\"},{\"id\":900000901,\"code\":\"C444GRNGZ\",\"full_name\":\"Jamie
+        Reyes\",\"phone\":\"+15809847721\",\"email\":\"jamie_reyes@lang.example\",\"patronage\":\"regular\"},{\"id\":900000902,\"code\":\"CYQQZ1MZM\",\"full_name\":\"Jamie
+        Santos\",\"phone\":\"+12289105881\",\"email\":\"jamie.santos@lockman.test\",\"patronage\":\"regular\"}],\"truncated\":false}","tool_call_id":"EDfCDzRoK"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        up customers by name, code, or phone. Returns up to 5 matches. Each match
+        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
+        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
+        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"create_customer","description":"Create
+        a new customer.","parameters":{"type":"object","properties":{"full_name":{"type":"string","description":"Customer
+        full name"},"phone":{"type":"string","description":"Optional phone number
+        (E.164, e.g. +639171234567)"},"email":{"type":"string","description":"Optional
+        email"}},"required":["full_name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"update_customer","description":"Update
+        an existing customer''s fields.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"full_name":{"type":"string","description":"New full name"},"phone":{"type":"string","description":"New
+        phone number"},"email":{"type":"string","description":"New email"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_provider","description":"Look
+        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_late","description":"Flag
+        a provider as late (tardy) for a day. A late day disqualifies that provider''s
+        daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
+        code"},"date":{"type":"string","description":"ISO date (YYYY-MM-DD); defaults
+        to today"}},"required":["provider_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_unavailable","description":"Mark
+        a provider unavailable for a day (absent, sick, or emergency leave). They
+        will not receive customers that day and forfeit the daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
+        code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
+        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 14:31:36 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=N7fDYqfF6lDaDxeWq51Ja6_ydR59hOpA4NnzHlD4FJA-1783434695.2583792-1.0.1.1-qCBs_ScdQimaTqm6oouxW_4FykSadPMZ2LgKq29VnCNOd1gfcGHn2O1zNaMgAc1SJAZLQ9XBFVbOBR20GqBpyFBtGrkokiXx.KBTAFT6aFnXVMhPVesx0HjDZshaDEAE;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:01:36 GMT
+      Mistral-Correlation-Id:
+      - '019f3cfd-d2c1-713c-bf84-fe16f5c78fcf'
+      X-Kong-Request-Id:
+      - '019f3cfd-d2c1-713c-bf84-fe16f5c78fcf'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '57267'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '2763'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '81'
+      X-Envoy-Upstream-Service-Time:
+      - '546'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '547'
       X-Kong-Proxy-Latency:
       - '17'
       X-Content-Type-Options:
@@ -164,406 +559,15 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17622f9c80b40a4-SIN
+      - a1778dbd5f86dd65-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"6de4f6b5c3704e52b0b6e8dc14d7f7e5","created":1783419836,"model":"mistral-small-latest","usage":{"prompt_tokens":1876,"total_tokens":1898,"completion_tokens":22,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"qhWT5o9S6","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
-        \"resolve customer name Jamie to a code (create if missing)\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:23:57 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
-        are the Care Connect clerk — you look up, create, and update customer\nrecords,
-        answer general provider/service inquiries, and explain how the\nplatform works
-        to staff.\n\n## General rules\n- For knowledge questions, use only facts from
-        the Knowledge section below. If\n  the answer isn''t there, say you don''t
-        have that detail — never invent\n  capabilities, fields, or rules.\n- Never
-        perform or promise a write beyond create_customer/update_customer. For\n  deletes,
-        refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
-        Customer lookups & CRUD\n- Look up a customer with find_customer before creating
-        one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
-        customer.\n- find_customer''s matches array may hold more than one entry.
-        If it holds exactly one,\n  use it. If it holds two or more: you MUST NOT
-        silently pick one, guess, or state an\n  \"assumption\" — you have no budget
-        to ask directly, so your final answer must instead\n  list every match''s
-        full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
-        Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
-        so the\n  caller can choose. The ONLY exception: exactly one match''s full
-        name is an EXACT match\n  to the name given (not a partial/first-name-only
-        match) — then use that one directly.\n- create_customer runs immediately once
-        you have a full name — no need to ask\n  permission first. Updating is gated
-        by the system separately from your\n  reasoning — never ask for confirmation
-        yourself.\n\n## Provider/service inquiries\n- Use find_provider / find_service
-        for \"is X available\" / \"what''s the price of Y\"\n  style questions.\n\n##
-        Provider attendance\n- Use mark_provider_late when a provider is running late
-        but will still come in.\n- Use mark_provider_unavailable when a provider will
-        not come in at all today;\n  reason must be one of: absent, sick, emergency_leave
-        — never invent another reason,\n  ask which of the three applies if the request
-        doesn''t say.\n- Both are gated by the system separately from your reasoning
-        — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect
-        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
-        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
-        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
-        customer has a `patronage`:\n  - regular — has contact info (phone and/or
-        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
-        info.\n  A walk-in becomes a regular once you add a phone or email to their
-        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
-        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
-        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
-        Both can be added to an order.\n- Session — one customer being served by one
-        provider. Sessions always go\n  through the queue first: a customer is queued,
-        then their session starts.\n- Queue — the waiting line. A queued customer
-        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
-        session\".\n- Order — the bill for a session. Items (services/products) are
-        added to it\n  while open; finishing the session settles the order.\n\n##
-        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
-        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
-        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
-        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
-        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
-        or transfer them to another provider.\n- Start a walk-in session and finish
-        / check out a session.\n- Add services or products to an in-progress order.\n-
-        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
-        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
-        refunds, exports, and payment capture are not available here — those\nare
-        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
-        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
-        A customer who isn''t on file\n  is added automatically as a new walk-in.
-        If the provider is busy, the\n  options are to queue anyway, pick the next
-        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
-        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
-        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
-        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
-        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
-        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
-        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
-        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
-        Cashier session: finishing a session and adding items to an order require
-        a\n  cashier to be checked in at the register first.\n- Attendance impact:
-        marking a provider unavailable means they take no\n  customers that day and
-        forfeit their daily commission guarantee; marking\n  them late affects that
-        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
-        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
-        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
-        there are no walk-ins and it is past noon.\n\nREASONING\nWork in a loop of
-        Thought, Action, Observation. Think before acting.\nRead every observation
-        — including failed ones — as information to\nreason about; replan or ask rather
-        than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
-        by name, code, or phone. Returns up to 5 matches. Each match includes: code,
-        full_name, phone, email, and patronage (:regular = has email/phone on file;
-        :walkin = anonymous walk-in today, no contact info).\n- create_customer: Create
-        a new customer.\n- update_customer: Update an existing customer''s fields.\n-
-        find_provider: Look up providers by name or code. Returns availability status.\n-
-        find_service: Look up bookable services by name. Returns price details.\n-
-        mark_provider_late: Flag a provider as late (tardy) for a day. A late day
-        disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
-        Mark a provider unavailable for a day (absent, sick, or emergency leave).
-        They will not receive customers that day and forfeit the daily commission
-        guarantee.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
-        anything. If a required detail is\nmissing, proceed with an explicit assumption
-        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"resolve
-        customer name Jamie to a code (create if missing)"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
-        up customers by name, code, or phone. Returns up to 5 matches. Each match
-        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
-        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
-        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"create_customer","description":"Create
-        a new customer.","parameters":{"type":"object","properties":{"full_name":{"type":"string","description":"Customer
-        full name"},"phone":{"type":"string","description":"Optional phone number
-        (E.164, e.g. +639171234567)"},"email":{"type":"string","description":"Optional
-        email"}},"required":["full_name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"update_customer","description":"Update
-        an existing customer''s fields.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. CABC1)"},"full_name":{"type":"string","description":"New full name"},"phone":{"type":"string","description":"New
-        phone number"},"email":{"type":"string","description":"New email"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_provider","description":"Look
-        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
-        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
-        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
-        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_late","description":"Flag
-        a provider as late (tardy) for a day. A late day disqualifies that provider''s
-        daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
-        code"},"date":{"type":"string","description":"ISO date (YYYY-MM-DD); defaults
-        to today"}},"required":["provider_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_unavailable","description":"Mark
-        a provider unavailable for a day (absent, sick, or emergency leave). They
-        will not receive customers that day and forfeit the daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
-        code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
-        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}}]}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-      Connection:
-      - keep-alive
-      Keep-Alive:
-      - '30'
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Tue, 07 Jul 2026 10:23:58 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Set-Cookie:
-      - __cf_bm=mXtK5ZfMTYpFaf.1eYwgpRlfNSoOF41.IYkzJyhLyDo-1783419837.4576719-1.0.1.1-KvB7cNYmAnQXch_JuU8Oi7S1sZrFMTalUpqavcuOI_CCuUEl0J3CO8cQjc0Hxf1oXCYHiIV._0rtnHLpGljFYKIElLrrvdNuNgxYFmrliOvVpBpddeOyI_rAdgv_AMqP;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:53:58 GMT
-      Mistral-Correlation-Id:
-      - '019f3c1b-1c7a-7c34-927c-05506b444376'
-      X-Kong-Request-Id:
-      - '019f3c1b-1c7a-7c34-927c-05506b444376'
-      X-Max-Retry-Attempts-Reached:
-      - 'false'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '100000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '86385'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2503'
-      X-Ratelimit-Limit-Req-Minute:
-      - '100'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '94'
-      X-Envoy-Upstream-Service-Time:
-      - '371'
-      Server:
-      - cloudflare
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '372'
-      X-Kong-Proxy-Latency:
-      - '13'
-      X-Content-Type-Options:
-      - nosniff
-      Cf-Cache-Status:
-      - DYNAMIC
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      Cf-Ray:
-      - a17623001b65f892-SIN
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"eff2db84dab249d6a9b2dc33e0105a42","created":1783419837,"model":"mistral-small-latest","usage":{"prompt_tokens":2491,"total_tokens":2503,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"LMkoJNJ9i","type":"function","function":{"name":"find_customer","arguments":"{\"query\":
-        \"Jamie\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:23:58 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
-        are the Care Connect clerk — you look up, create, and update customer\nrecords,
-        answer general provider/service inquiries, and explain how the\nplatform works
-        to staff.\n\n## General rules\n- For knowledge questions, use only facts from
-        the Knowledge section below. If\n  the answer isn''t there, say you don''t
-        have that detail — never invent\n  capabilities, fields, or rules.\n- Never
-        perform or promise a write beyond create_customer/update_customer. For\n  deletes,
-        refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
-        Customer lookups & CRUD\n- Look up a customer with find_customer before creating
-        one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
-        customer.\n- find_customer''s matches array may hold more than one entry.
-        If it holds exactly one,\n  use it. If it holds two or more: you MUST NOT
-        silently pick one, guess, or state an\n  \"assumption\" — you have no budget
-        to ask directly, so your final answer must instead\n  list every match''s
-        full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
-        Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
-        so the\n  caller can choose. The ONLY exception: exactly one match''s full
-        name is an EXACT match\n  to the name given (not a partial/first-name-only
-        match) — then use that one directly.\n- create_customer runs immediately once
-        you have a full name — no need to ask\n  permission first. Updating is gated
-        by the system separately from your\n  reasoning — never ask for confirmation
-        yourself.\n\n## Provider/service inquiries\n- Use find_provider / find_service
-        for \"is X available\" / \"what''s the price of Y\"\n  style questions.\n\n##
-        Provider attendance\n- Use mark_provider_late when a provider is running late
-        but will still come in.\n- Use mark_provider_unavailable when a provider will
-        not come in at all today;\n  reason must be one of: absent, sick, emergency_leave
-        — never invent another reason,\n  ask which of the three applies if the request
-        doesn''t say.\n- Both are gated by the system separately from your reasoning
-        — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect
-        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
-        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
-        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
-        customer has a `patronage`:\n  - regular — has contact info (phone and/or
-        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
-        info.\n  A walk-in becomes a regular once you add a phone or email to their
-        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
-        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
-        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
-        Both can be added to an order.\n- Session — one customer being served by one
-        provider. Sessions always go\n  through the queue first: a customer is queued,
-        then their session starts.\n- Queue — the waiting line. A queued customer
-        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
-        session\".\n- Order — the bill for a session. Items (services/products) are
-        added to it\n  while open; finishing the session settles the order.\n\n##
-        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
-        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
-        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
-        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
-        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
-        or transfer them to another provider.\n- Start a walk-in session and finish
-        / check out a session.\n- Add services or products to an in-progress order.\n-
-        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
-        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
-        refunds, exports, and payment capture are not available here — those\nare
-        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
-        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
-        A customer who isn''t on file\n  is added automatically as a new walk-in.
-        If the provider is busy, the\n  options are to queue anyway, pick the next
-        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
-        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
-        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
-        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
-        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
-        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
-        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
-        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
-        Cashier session: finishing a session and adding items to an order require
-        a\n  cashier to be checked in at the register first.\n- Attendance impact:
-        marking a provider unavailable means they take no\n  customers that day and
-        forfeit their daily commission guarantee; marking\n  them late affects that
-        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
-        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
-        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
-        there are no walk-ins and it is past noon.\n\nREASONING\nWork in a loop of
-        Thought, Action, Observation. Think before acting.\nRead every observation
-        — including failed ones — as information to\nreason about; replan or ask rather
-        than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
-        by name, code, or phone. Returns up to 5 matches. Each match includes: code,
-        full_name, phone, email, and patronage (:regular = has email/phone on file;
-        :walkin = anonymous walk-in today, no contact info).\n- create_customer: Create
-        a new customer.\n- update_customer: Update an existing customer''s fields.\n-
-        find_provider: Look up providers by name or code. Returns availability status.\n-
-        find_service: Look up bookable services by name. Returns price details.\n-
-        mark_provider_late: Flag a provider as late (tardy) for a day. A late day
-        disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
-        Mark a provider unavailable for a day (absent, sick, or emergency leave).
-        They will not receive customers that day and forfeit the daily commission
-        guarantee.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
-        anything. If a required detail is\nmissing, proceed with an explicit assumption
-        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"resolve
-        customer name Jamie to a code (create if missing)"},{"role":"assistant","content":"","tool_calls":[{"id":"LMkoJNJ9i","type":"function","function":{"name":"find_customer","arguments":"{\"query\":\"Jamie\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":900000900,\"code\":\"C6ZZN4GN6\",\"full_name\":\"Jamie
-        Alvarez\",\"phone\":\"+14108653306\",\"email\":\"jamie_alvarez@sporer.test\",\"patronage\":\"regular\"},{\"id\":900000901,\"code\":\"C444GRNGZ\",\"full_name\":\"Jamie
-        Reyes\",\"phone\":\"+12706411559\",\"email\":\"reyes_jamie@boyle.example\",\"patronage\":\"regular\"},{\"id\":900000902,\"code\":\"CYQQZ1MZM\",\"full_name\":\"Jamie
-        Santos\",\"phone\":\"+14787748192\",\"email\":\"santos.jamie@beier.example\",\"patronage\":\"regular\"}],\"truncated\":false}","tool_call_id":"LMkoJNJ9i"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
-        up customers by name, code, or phone. Returns up to 5 matches. Each match
-        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
-        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
-        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"create_customer","description":"Create
-        a new customer.","parameters":{"type":"object","properties":{"full_name":{"type":"string","description":"Customer
-        full name"},"phone":{"type":"string","description":"Optional phone number
-        (E.164, e.g. +639171234567)"},"email":{"type":"string","description":"Optional
-        email"}},"required":["full_name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"update_customer","description":"Update
-        an existing customer''s fields.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
-        code (e.g. CABC1)"},"full_name":{"type":"string","description":"New full name"},"phone":{"type":"string","description":"New
-        phone number"},"email":{"type":"string","description":"New email"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_provider","description":"Look
-        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
-        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
-        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
-        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_late","description":"Flag
-        a provider as late (tardy) for a day. A late day disqualifies that provider''s
-        daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
-        code"},"date":{"type":"string","description":"ISO date (YYYY-MM-DD); defaults
-        to today"}},"required":["provider_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_unavailable","description":"Mark
-        a provider unavailable for a day (absent, sick, or emergency leave). They
-        will not receive customers that day and forfeit the daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
-        code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
-        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}}]}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-      Connection:
-      - keep-alive
-      Keep-Alive:
-      - '30'
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Tue, 07 Jul 2026 10:23:59 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Set-Cookie:
-      - __cf_bm=Rty4EwdUkAyb4q4DWIcqkPKYCt1qwLRHfSdrXCoU7Bc-1783419838.2653396-1.0.1.1-uiRPNZK8vl_4sT5P2f8QVhisSxxPQ8lF7sSHyhO.GDx05K.khtvX_M3vzvmx3sb9Lg3EO3fuUPLsnzMbl1XzvVrZySTiutkXHGeQLxbI9hP_1JoWQ.c9tfBJ0aL9RTAx;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:53:59 GMT
-      Mistral-Correlation-Id:
-      - '019f3c1b-1f97-70cd-b550-b949a5118574'
-      X-Kong-Request-Id:
-      - '019f3c1b-1f97-70cd-b550-b949a5118574'
-      X-Max-Retry-Attempts-Reached:
-      - 'false'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '100000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '83631'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2754'
-      X-Ratelimit-Limit-Req-Minute:
-      - '100'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '93'
-      X-Envoy-Upstream-Service-Time:
-      - '570'
-      Server:
-      - cloudflare
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '571'
-      X-Kong-Proxy-Latency:
-      - '15'
-      X-Content-Type-Options:
-      - nosniff
-      Cf-Cache-Status:
-      - DYNAMIC
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      Cf-Ray:
-      - a1762305294ef892-SIN
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"45838a4988cf4e748f803db1c14c2e80","created":1783419838,"model":"mistral-small-latest","usage":{"prompt_tokens":2706,"total_tokens":2754,"completion_tokens":48,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Multiple
+      string: '{"id":"fcadcb3d92e4463199aa6f2990a71e5e","created":1783434695,"model":"mistral-small-latest","usage":{"prompt_tokens":2715,"total_tokens":2763,"completion_tokens":48,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Multiple
         matches for ''Jamie'':\n- Jamie Alvarez (#C6ZZN4GN6)\n- Jamie Reyes (#C444GRNGZ)\n-
         Jamie Santos (#CYQQZ1MZM)\n\nWhich one?"}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:23:59 GMT
+  recorded_at: Tue, 07 Jul 2026 14:31:36 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -614,12 +618,12 @@ http_interactions:
         cancellation, rescheduling, and provider availability lookups for one customer/provider
         pair. Provide the customer code, provider code (if known), and the requested
         date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
-        session management: queueing a customer, cancelling or transferring a queued
-        customer, starting a queued session, adding items/products to an open order,
-        finishing a session, and checking a customer''s active session. Provide the
-        customer code, provider code (if known), service/product code(s) as needed,
-        and the requested action.\n- clerk: Delegates customer record lookups, creation,
-        updates, general customer/provider/service inquiries, provider attendance
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
         (late/unavailable), and platform how-it-works questions. Provide the customer''s
         name/code/phone, the provider''s name/code and reason for attendance flags,
         or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
@@ -639,10 +643,11 @@ http_interactions:
         time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
-        Jamie for a walk-in."},{"role":"assistant","content":"","tool_calls":[{"id":"qhWT5o9S6","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"resolve
-        customer name Jamie to a code (create if missing)\"}"}}]},{"role":"tool","content":"Multiple
-        matches for ''Jamie'':\n- Jamie Alvarez (#C6ZZN4GN6)\n- Jamie Reyes (#C444GRNGZ)\n-
-        Jamie Santos (#CYQQZ1MZM)\n\nWhich one?","tool_call_id":"qhWT5o9S6"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        Jamie for a walk-in."},{"role":"assistant","content":"","tool_calls":[{"id":"zwvw5Y9be","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Resolve
+        the name Jamie to a customer code (create a new customer record if no exact
+        match exists).\"}"}}]},{"role":"tool","content":"Multiple matches for ''Jamie'':\n-
+        Jamie Alvarez (#C6ZZN4GN6)\n- Jamie Reyes (#C444GRNGZ)\n- Jamie Santos (#CYQQZ1MZM)\n\nWhich
+        one?","tool_call_id":"zwvw5Y9be"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
         single question to ask the user"},"options":{"type":"array","description":"At
@@ -651,11 +656,12 @@ http_interactions:
         lookups for one customer/provider pair. Provide the customer code, provider
         code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
-        today''s walk-in queue and in-progress session management: queueing a customer,
-        cancelling or transferring a queued customer, starting a queued session, adding
-        items/products to an open order, finishing a session, and checking a customer''s
-        active session. Provide the customer code, provider code (if known), service/product
-        code(s) as needed, and the requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
         customer record lookups, creation, updates, general customer/provider/service
         inquiries, provider attendance (late/unavailable), and platform how-it-works
@@ -687,58 +693,58 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:23:59 GMT
+      - Tue, 07 Jul 2026 14:31:36 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=ZyB3Z4m2BW..dWoeUe8yJdGXYa2.kzYVCy9XKjF63IU-1783419839.1119287-1.0.1.1-l6aPX1u5hSMhC_H7z7kPnpKiu1sw3.gDKVLoy4JQNFDmv9fDFLRsXoP3g6bxehzg2oi92fLDqUVM9C4RYlSJrSG.vWXiTeBmhaIpd4jx5gIYWltos7D1.qdXd3_NLgeY;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:53:59 GMT
       Mistral-Correlation-Id:
-      - '019f3c1b-22ea-76db-840a-28e1f8e6fccf'
+      - '019f3cfd-d629-7ece-9a57-9861d6ca1660'
       X-Kong-Request-Id:
-      - '019f3c1b-22ea-76db-840a-28e1f8e6fccf'
+      - '019f3cfd-d629-7ece-9a57-9861d6ca1660'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '81635'
+      - '57109'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1996'
+      - '158'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '92'
+      - '80'
       X-Envoy-Upstream-Service-Time:
-      - '603'
+      - '500'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '604'
+      - '502'
       X-Kong-Proxy-Latency:
-      - '17'
-      X-Content-Type-Options:
-      - nosniff
+      - '66'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=Immoj2DqZk1V3Xs1Gkgu8x6TEQYTx0FlrQCAJ_dwbVM-1783434696.1124814-1.0.1.1-pdXvR6TrE3Rl.Mb9EOXQ2MGGcJppHCFjqQDEZlNSgpU0b3Qmp.Doiqk0yPiHEY1y9Ij1IwaTj_xg7YzbRko1w7QdCThRfZJ3luIetFdYkJD69QH70LbABAPnAYPZc0SN;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:01:36 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a176230a6a6540a4-SIN
+      - a1778dc2bc7403ad-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6Ijg2OTBlYjA3MTE5ZTRlZGViNGZhNGY4ODE4MDk1OGE2IiwiY3JlYXRlZCI6MTc4MzQxOTgzOSwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjE5NDcsInRvdGFsX3Rva2VucyI6MTk5NiwiY29tcGxldGlvbl90b2tlbnMiOjQ5LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpbeyJpZCI6IjdKaXJnczJWbSIsInR5cGUiOiJmdW5jdGlvbiIsImZ1bmN0aW9uIjp7Im5hbWUiOiJhc2tfdXNlciIsImFyZ3VtZW50cyI6IntcInF1ZXN0aW9uXCI6IFwiV2hpY2ggSmFtaWUgaXMgcXVldWluZyBmb3IgYSB3YWxrLWluP1wiLCBcIm9wdGlvbnNcIjogW1wiSmFtaWUgQWx2YXJlelwiLCBcIkphbWllIFJleWVzXCIsIFwiSmFtaWUgU2FudG9zXCIsIFwiTm9uZSBvZiB0aGVzZSDigJQgdGhlIG5hbWUgaXMgc3BlbGxlZCBkaWZmZXJlbnRseVwiXX0ifSwiaW5kZXgiOjB9XSwiY29udGVudCI6IiJ9fV19
-  recorded_at: Tue, 07 Jul 2026 10:23:59 GMT
+        eyJpZCI6IjBmYTZmMjAyYmU0NDQ1NmY4ZDFmYjhkODZlNmE4MDNlIiwiY3JlYXRlZCI6MTc4MzQzNDY5NiwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjE5NjUsInRvdGFsX3Rva2VucyI6MjAxNCwiY29tcGxldGlvbl90b2tlbnMiOjQ5LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MTg1Nn19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpbeyJpZCI6IllRVTQxd2drVCIsInR5cGUiOiJmdW5jdGlvbiIsImZ1bmN0aW9uIjp7Im5hbWUiOiJhc2tfdXNlciIsImFyZ3VtZW50cyI6IntcInF1ZXN0aW9uXCI6IFwiV2hpY2ggSmFtaWUgaXMgcXVldWluZyBmb3IgYSB3YWxrLWluP1wiLCBcIm9wdGlvbnNcIjogW1wiSmFtaWUgQWx2YXJlelwiLCBcIkphbWllIFJleWVzXCIsIFwiSmFtaWUgU2FudG9zXCIsIFwiTm9uZSBvZiB0aGVzZSDigJQgdGFrZSBuYW1lIGFzIGZyZWUgdGV4dFwiXX0ifSwiaW5kZXgiOjB9XSwiY29udGVudCI6IiJ9fV19
+  recorded_at: Tue, 07 Jul 2026 14:31:36 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -789,12 +795,12 @@ http_interactions:
         cancellation, rescheduling, and provider availability lookups for one customer/provider
         pair. Provide the customer code, provider code (if known), and the requested
         date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
-        session management: queueing a customer, cancelling or transferring a queued
-        customer, starting a queued session, adding items/products to an open order,
-        finishing a session, and checking a customer''s active session. Provide the
-        customer code, provider code (if known), service/product code(s) as needed,
-        and the requested action.\n- clerk: Delegates customer record lookups, creation,
-        updates, general customer/provider/service inquiries, provider attendance
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
         (late/unavailable), and platform how-it-works questions. Provide the customer''s
         name/code/phone, the provider''s name/code and reason for attendance flags,
         or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
@@ -814,13 +820,14 @@ http_interactions:
         time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
-        Jamie for a walk-in."},{"role":"assistant","content":"","tool_calls":[{"id":"qhWT5o9S6","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"resolve
-        customer name Jamie to a code (create if missing)\"}"}}]},{"role":"tool","content":"Multiple
-        matches for ''Jamie'':\n- Jamie Alvarez (#C6ZZN4GN6)\n- Jamie Reyes (#C444GRNGZ)\n-
-        Jamie Santos (#CYQQZ1MZM)\n\nWhich one?","tool_call_id":"qhWT5o9S6"},{"role":"assistant","content":"","tool_calls":[{"id":"7Jirgs2Vm","type":"function","function":{"name":"ask_user","arguments":"{\"options\":[\"Jamie
-        Alvarez\",\"Jamie Reyes\",\"Jamie Santos\",\"None of these — the name is spelled
-        differently\"],\"question\":\"Which Jamie is queuing for a walk-in?\"}"}}]},{"role":"tool","content":"Jamie
-        Alvarez (#C6ZZN4GN6)","tool_call_id":"7Jirgs2Vm"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        Jamie for a walk-in."},{"role":"assistant","content":"","tool_calls":[{"id":"zwvw5Y9be","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Resolve
+        the name Jamie to a customer code (create a new customer record if no exact
+        match exists).\"}"}}]},{"role":"tool","content":"Multiple matches for ''Jamie'':\n-
+        Jamie Alvarez (#C6ZZN4GN6)\n- Jamie Reyes (#C444GRNGZ)\n- Jamie Santos (#CYQQZ1MZM)\n\nWhich
+        one?","tool_call_id":"zwvw5Y9be"},{"role":"assistant","content":"","tool_calls":[{"id":"YQU41wgkT","type":"function","function":{"name":"ask_user","arguments":"{\"options\":[\"Jamie
+        Alvarez\",\"Jamie Reyes\",\"Jamie Santos\",\"None of these — take name as
+        free text\"],\"question\":\"Which Jamie is queuing for a walk-in?\"}"}}]},{"role":"tool","content":"Jamie
+        Alvarez (#C6ZZN4GN6)","tool_call_id":"YQU41wgkT"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
         single question to ask the user"},"options":{"type":"array","description":"At
@@ -829,11 +836,12 @@ http_interactions:
         lookups for one customer/provider pair. Provide the customer code, provider
         code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
-        today''s walk-in queue and in-progress session management: queueing a customer,
-        cancelling or transferring a queued customer, starting a queued session, adding
-        items/products to an open order, finishing a session, and checking a customer''s
-        active session. Provide the customer code, provider code (if known), service/product
-        code(s) as needed, and the requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
         customer record lookups, creation, updates, general customer/provider/service
         inquiries, provider attendance (late/unavailable), and platform how-it-works
@@ -865,58 +873,58 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:24:00 GMT
+      - Tue, 07 Jul 2026 14:31:37 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=oMREvbrvfqbyWAbBVIlW2xufi4uXQvbU34ktsAJ.3rQ-1783419840.0211453-1.0.1.1-_qlmAXCW5uFms4ZbCSAdT2fVx3VEHSifgT.uN8HF1zLNZWSh.hYjYUydL4eHacpB1OunsvOW1ygx1pPYLm4001WsypIc8nqMPDeTmefetSDiWld.JbmdePUhtuG5TVU3;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:54:00 GMT
       Mistral-Correlation-Id:
-      - '019f3c1b-2678-79f4-9d83-521ee02d7e82'
+      - '019f3cfd-da0b-7e9d-9f60-c9e96195e449'
       X-Kong-Request-Id:
-      - '019f3c1b-2678-79f4-9d83-521ee02d7e82'
+      - '019f3cfd-da0b-7e9d-9f60-c9e96195e449'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97962'
+      - '56924'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2038'
+      - '185'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '99'
+      - '79'
       X-Envoy-Upstream-Service-Time:
-      - '406'
+      - '332'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '407'
+      - '333'
       X-Kong-Proxy-Latency:
-      - '10'
-      X-Content-Type-Options:
-      - nosniff
+      - '14'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=Wu28uJUttmygMdRHq.DP2pjeIZGMXyRf1lQooZnTqGU-1783434697.1109996-1.0.1.1-togVf5CsQoUN2hwL6oE8bSjT6sBAX6RYSnrG7G6zgsW2QwOZRtdglZbxYXFBn0YjFldOpjWv85ODvalDG7rm_J1x1X7lLHI2OL5vQ1LVkoubPVXIx2e2cxVC99SJxzhy;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:01:37 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a17623101e8d40a4-SIN
+      - a1778dc8e85403ad-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"f4d5dbaee2f04344a836e2cd18c1ff07","created":1783419840,"model":"mistral-small-latest","usage":{"prompt_tokens":2010,"total_tokens":2038,"completion_tokens":28,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"k8srWpWTJ","type":"function","function":{"name":"session","arguments":"{\"goal\":
-        \"queue customer C6ZZN4GN6 (Jamie Alvarez) for a walk-in today\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:24:00 GMT
+      string: '{"id":"ce12a8a71f01421eb502707f518f6599","created":1783434697,"model":"mistral-small-latest","usage":{"prompt_tokens":2028,"total_tokens":2057,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":1872}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"i7Upaf78x","type":"function","function":{"name":"session","arguments":"{\"goal\":
+        \"Queue customer C6ZZN4GN6 (Jamie Alvarez) for a walk-in today.\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:31:37 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -932,50 +940,67 @@ http_interactions:
         here — the calling\nagent already resolved BOTH to codes before delegating
         to you. If a request\nnames a customer OR a provider without a code, do not
         invent one — finish and\nask for the missing code instead of guessing.\n\n##
-        Rules\n- Queueing is additive — call queue_customer directly, no need to ask
-        permission first.\n- start_queued_session and finish_session both need a REAL
-        session_code from a tool\n  result — never invent one, even one shaped like
-        a real code. If the request doesn''t\n  already give you one, get it first:
-        call queue_customer if the customer isn''t queued\n  yet, or find_active_session
-        if they should already be in a session. \"Start a session\n  for customer
-        X\" means queue THEN start — never call start_queued_session first.\n- Starting
-        a session requires service_codes; use find_service to resolve a service\n  named
-        in the request to its code first.\n- Cancelling a queued customer, starting
-        a session, and finishing a session are gated\n  by the system separately from
+        Rules\n- \"Who''s waiting\" / queue-status questions → call list_queue directly
+        (no arguments).\n  Don''t confuse this with find_active_session, which needs
+        a customer_code and only\n  answers for that one customer.\n- Queueing is
+        additive — call queue_customer directly, no need to ask permission first.\n-
+        start_queued_session and finish_session both need a REAL session_code from
+        a tool\n  result — never invent one, even one shaped like a real code. If
+        the request doesn''t\n  already give you one, get it first: call queue_customer
+        if the customer isn''t queued\n  yet, or find_active_session if they should
+        already be in a session. \"Start a session\n  for customer X\" means queue
+        THEN start — never call start_queued_session first.\n- Starting a session
+        requires service_codes; use find_service to resolve a service\n  named in
+        the request to its code first.\n- Cancelling a queued customer, starting a
+        session, and finishing a session are gated\n  by the system separately from
         your reasoning — never ask for confirmation yourself.\n- Finish as soon as
         you can answer. Keep the final answer under 3 sentences, lead with\n  the
         outcome, and use the session code when available.\n\n## Transferring a queued
         customer\n- transfer_customer is additive — call it directly, no need to ask
         permission first.\n- Pass provider_code=\"generic\" to move a customer to
         the any-provider line rather than\n  a named provider.\n\n## Adding items
-        to an open order\n- add_item_to_order needs the order_code from a prior start_queued_session
-        result — never\n  invent one. Use find_product / find_service to resolve a
-        name in the request to its\n  code first.\n- Gated by the system separately
-        from your reasoning — never ask for confirmation yourself.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- queue_customer:
-        Add a customer to today''s walk-in queue. If provider_code is given, queue
-        under that provider''s line; otherwise queue in the generic line.\n- cancel_queued_customer:
-        Remove a customer from today''s waiting queue by cancelling their queued session.
-        Pass session_code to target a specific queue entry when the customer appears
-        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
-        Promote a queued (upcoming) session to in_session and open its order. Use
-        after queue_customer once the chosen provider is available.\n- finish_session:
-        Mark an in-progress session as completed and close its order.\n- find_active_session:
-        Return the customer''s currently in-progress session, if any. Use before finish_session
-        to look up the session_code.\n- find_service: Look up bookable services by
-        name. Returns price details.\n- find_product: Look up available catalog products
-        by name, code, or SKU. Returns pricing details.\n- add_item_to_order: Add
-        services and/or products to an existing open order. Pass the order code with
-        at least one of service_codes or product_codes.\n- transfer_customer: Move
-        a queued customer to a different provider (or to the generic line). Pass provider_code=\"generic\"
-        to move to the any-provider queue.\n\nELICITATION POLICY\nBudget: 0 questions.
-        Never ask the user anything. If a required detail is\nmissing, proceed with
-        an explicit assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        to an open order\n- add_item_to_order''s order_code has no lookup tool — it
+        exists ONLY in a prior\n  start_queued_session result. You have no memory
+        of any earlier delegation (each one is\n  a fresh conversation), so the order_code
+        must appear VERBATIM in the goal you were just\n  given. If it isn''t there,
+        you do not have it — finish and ask for it instead of deriving,\n  combining,
+        or guessing one from the customer/session code.\n- Use find_product / find_service
+        to resolve an item name in the request to its code first.\n- Gated by the
+        system separately from your reasoning — never ask for confirmation yourself.\n\n##
+        Starting a session\n- Your final answer after start_queued_session succeeds
+        MUST state the exact order_code\n  from the tool result verbatim (e.g. \"Order
+        code: O5R1X\") — it''s the only way that code\n  can ever reach a later \"add
+        an item\" request in a different delegation.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- list_queue: List every customer
+        currently waiting in today''s walk-in queue, with wait times. Use for \"who''s
+        waiting\" / queue-status questions — not for one customer''s own session.\n-
+        queue_customer: Add a customer to today''s walk-in queue. If provider_code
+        is given, queue under that provider''s line; otherwise queue in the generic
+        line.\n- cancel_queued_customer: Remove a customer from today''s waiting queue
+        by cancelling their queued session. Pass session_code to target a specific
+        queue entry when the customer appears in multiple queues; omit to cancel the
+        oldest entry.\n- start_queued_session: Promote a queued (upcoming) session
+        to in_session and open its order. Use after queue_customer once the chosen
+        provider is available.\n- finish_session: Mark an in-progress session as completed
+        and close its order.\n- find_active_session: Return the customer''s currently
+        in-progress session, if any. Use before finish_session to look up the session_code.\n-
+        find_service: Look up bookable services by name. Returns price details.\n-
+        find_product: Look up available catalog products by name, code, or SKU. Returns
+        pricing details.\n- add_item_to_order: Add services and/or products to an
+        existing open order. Pass the order code with at least one of service_codes
+        or product_codes.\n- transfer_customer: Move a queued customer to a different
+        provider (or to the generic line). Pass provider_code=\"generic\" to move
+        to the any-provider queue.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"queue
-        customer C6ZZN4GN6 (Jamie Alvarez) for a walk-in today"}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer C6ZZN4GN6 (Jamie Alvarez) for a walk-in today."}],"stream":false,"tools":[{"type":"function","function":{"name":"list_queue","description":"List
+        every customer currently waiting in today''s walk-in queue, with wait times.
+        Use for \"who''s waiting\" / queue-status questions — not for one customer''s
+        own session.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"queue_customer","description":"Add
         a customer to today''s walk-in queue. If provider_code is given, queue under
         that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1032,58 +1057,58 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:24:01 GMT
+      - Tue, 07 Jul 2026 14:31:38 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
+      Set-Cookie:
+      - __cf_bm=t3eacMbBG2.VfIMKcwjOxNGP_YA8yeaAOG5jbrF9cWQ-1783434697.9230762-1.0.1.1-DiCiiLzrrgvQkr5sVTcm9.DhR8Asm4u77anHMCyJuykqI.1ho33DVBe1ZTWxWssmfirQoiF.1zxV5w4ExzygxtEGhXyhgPlST1WoEj_VaYF1xaNHsdt2ShbyANF7TKkA;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:01:38 GMT
       Mistral-Correlation-Id:
-      - '019f3c1b-2a04-7b16-a805-d99cc9b3b406'
+      - '019f3cfd-dd56-709d-bfea-9e347129957b'
       X-Kong-Request-Id:
-      - '019f3c1b-2a04-7b16-a805-d99cc9b3b406'
+      - '019f3cfd-dd56-709d-bfea-9e347129957b'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97896'
+      - '54446'
       X-Ratelimit-Tokens-Query-Cost:
-      - '66'
+      - '2478'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '98'
+      - '78'
       X-Envoy-Upstream-Service-Time:
-      - '320'
+      - '334'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '321'
+      - '335'
       X-Kong-Proxy-Latency:
-      - '15'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=VxXPSTXBht4eWZYyY0KJBFFZgJ2bh8b6v2ipmBFBaCk-1783419840.935246-1.0.1.1-QeEojTSURA1WlM4bTrm1a6_aD3NjMISA5_Cg2qBp_KYMzvAXbsLMMUtQvmprUc6fuTpPrUPcb2rEdJEhzacn8IQ1XZWlJYQ6sPodblkaWtGrma5b1MJ6XpbtTezsjeUj;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:54:01 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - '11'
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a1762315d84ca742-SIN
+      - a1778dce0f658567-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"a9764e529b2d46fa90984f3aa9bb684d","created":1783419841,"model":"mistral-small-latest","usage":{"prompt_tokens":2144,"total_tokens":2162,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":2096}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"NVZvRYYFk","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":
+      string: '{"id":"a579cc8615114dd7a425b8be00b34bf7","created":1783434698,"model":"mistral-small-latest","usage":{"prompt_tokens":2460,"total_tokens":2478,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"QPAiO1scb","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":
         \"C6ZZN4GN6\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:24:01 GMT
+  recorded_at: Tue, 07 Jul 2026 14:31:38 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -1099,51 +1124,68 @@ http_interactions:
         here — the calling\nagent already resolved BOTH to codes before delegating
         to you. If a request\nnames a customer OR a provider without a code, do not
         invent one — finish and\nask for the missing code instead of guessing.\n\n##
-        Rules\n- Queueing is additive — call queue_customer directly, no need to ask
-        permission first.\n- start_queued_session and finish_session both need a REAL
-        session_code from a tool\n  result — never invent one, even one shaped like
-        a real code. If the request doesn''t\n  already give you one, get it first:
-        call queue_customer if the customer isn''t queued\n  yet, or find_active_session
-        if they should already be in a session. \"Start a session\n  for customer
-        X\" means queue THEN start — never call start_queued_session first.\n- Starting
-        a session requires service_codes; use find_service to resolve a service\n  named
-        in the request to its code first.\n- Cancelling a queued customer, starting
-        a session, and finishing a session are gated\n  by the system separately from
+        Rules\n- \"Who''s waiting\" / queue-status questions → call list_queue directly
+        (no arguments).\n  Don''t confuse this with find_active_session, which needs
+        a customer_code and only\n  answers for that one customer.\n- Queueing is
+        additive — call queue_customer directly, no need to ask permission first.\n-
+        start_queued_session and finish_session both need a REAL session_code from
+        a tool\n  result — never invent one, even one shaped like a real code. If
+        the request doesn''t\n  already give you one, get it first: call queue_customer
+        if the customer isn''t queued\n  yet, or find_active_session if they should
+        already be in a session. \"Start a session\n  for customer X\" means queue
+        THEN start — never call start_queued_session first.\n- Starting a session
+        requires service_codes; use find_service to resolve a service\n  named in
+        the request to its code first.\n- Cancelling a queued customer, starting a
+        session, and finishing a session are gated\n  by the system separately from
         your reasoning — never ask for confirmation yourself.\n- Finish as soon as
         you can answer. Keep the final answer under 3 sentences, lead with\n  the
         outcome, and use the session code when available.\n\n## Transferring a queued
         customer\n- transfer_customer is additive — call it directly, no need to ask
         permission first.\n- Pass provider_code=\"generic\" to move a customer to
         the any-provider line rather than\n  a named provider.\n\n## Adding items
-        to an open order\n- add_item_to_order needs the order_code from a prior start_queued_session
-        result — never\n  invent one. Use find_product / find_service to resolve a
-        name in the request to its\n  code first.\n- Gated by the system separately
-        from your reasoning — never ask for confirmation yourself.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- queue_customer:
-        Add a customer to today''s walk-in queue. If provider_code is given, queue
-        under that provider''s line; otherwise queue in the generic line.\n- cancel_queued_customer:
-        Remove a customer from today''s waiting queue by cancelling their queued session.
-        Pass session_code to target a specific queue entry when the customer appears
-        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
-        Promote a queued (upcoming) session to in_session and open its order. Use
-        after queue_customer once the chosen provider is available.\n- finish_session:
-        Mark an in-progress session as completed and close its order.\n- find_active_session:
-        Return the customer''s currently in-progress session, if any. Use before finish_session
-        to look up the session_code.\n- find_service: Look up bookable services by
-        name. Returns price details.\n- find_product: Look up available catalog products
-        by name, code, or SKU. Returns pricing details.\n- add_item_to_order: Add
-        services and/or products to an existing open order. Pass the order code with
-        at least one of service_codes or product_codes.\n- transfer_customer: Move
-        a queued customer to a different provider (or to the generic line). Pass provider_code=\"generic\"
-        to move to the any-provider queue.\n\nELICITATION POLICY\nBudget: 0 questions.
-        Never ask the user anything. If a required detail is\nmissing, proceed with
-        an explicit assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        to an open order\n- add_item_to_order''s order_code has no lookup tool — it
+        exists ONLY in a prior\n  start_queued_session result. You have no memory
+        of any earlier delegation (each one is\n  a fresh conversation), so the order_code
+        must appear VERBATIM in the goal you were just\n  given. If it isn''t there,
+        you do not have it — finish and ask for it instead of deriving,\n  combining,
+        or guessing one from the customer/session code.\n- Use find_product / find_service
+        to resolve an item name in the request to its code first.\n- Gated by the
+        system separately from your reasoning — never ask for confirmation yourself.\n\n##
+        Starting a session\n- Your final answer after start_queued_session succeeds
+        MUST state the exact order_code\n  from the tool result verbatim (e.g. \"Order
+        code: O5R1X\") — it''s the only way that code\n  can ever reach a later \"add
+        an item\" request in a different delegation.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- list_queue: List every customer
+        currently waiting in today''s walk-in queue, with wait times. Use for \"who''s
+        waiting\" / queue-status questions — not for one customer''s own session.\n-
+        queue_customer: Add a customer to today''s walk-in queue. If provider_code
+        is given, queue under that provider''s line; otherwise queue in the generic
+        line.\n- cancel_queued_customer: Remove a customer from today''s waiting queue
+        by cancelling their queued session. Pass session_code to target a specific
+        queue entry when the customer appears in multiple queues; omit to cancel the
+        oldest entry.\n- start_queued_session: Promote a queued (upcoming) session
+        to in_session and open its order. Use after queue_customer once the chosen
+        provider is available.\n- finish_session: Mark an in-progress session as completed
+        and close its order.\n- find_active_session: Return the customer''s currently
+        in-progress session, if any. Use before finish_session to look up the session_code.\n-
+        find_service: Look up bookable services by name. Returns price details.\n-
+        find_product: Look up available catalog products by name, code, or SKU. Returns
+        pricing details.\n- add_item_to_order: Add services and/or products to an
+        existing open order. Pass the order code with at least one of service_codes
+        or product_codes.\n- transfer_customer: Move a queued customer to a different
+        provider (or to the generic line). Pass provider_code=\"generic\" to move
+        to the any-provider queue.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"queue
-        customer C6ZZN4GN6 (Jamie Alvarez) for a walk-in today"},{"role":"assistant","content":"","tool_calls":[{"id":"NVZvRYYFk","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4GN6\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q5K6WP68j\",\"customer_code\":\"C6ZZN4GN6\",\"queue_position\":1,\"summary\":\"Jamie
-        Alvarez queued at position 1\"}","tool_call_id":"NVZvRYYFk"}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer C6ZZN4GN6 (Jamie Alvarez) for a walk-in today."},{"role":"assistant","content":"","tool_calls":[{"id":"QPAiO1scb","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4GN6\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q606jR4R3\",\"customer_code\":\"C6ZZN4GN6\",\"queue_position\":1,\"summary\":\"Jamie
+        Alvarez queued at position 1\"}","tool_call_id":"QPAiO1scb"}],"stream":false,"tools":[{"type":"function","function":{"name":"list_queue","description":"List
+        every customer currently waiting in today''s walk-in queue, with wait times.
+        Use for \"who''s waiting\" / queue-status questions — not for one customer''s
+        own session.","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"queue_customer","description":"Add
         a customer to today''s walk-in queue. If provider_code is given, queue under
         that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
@@ -1200,7 +1242,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 10:24:02 GMT
+      - Tue, 07 Jul 2026 14:31:39 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -1208,230 +1250,230 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019f3c1b-2d2e-7ce2-b73e-dbc04f93beee'
+      - '019f3cfd-e07d-7a31-b399-f040a424d7d4'
       X-Kong-Request-Id:
-      - '019f3c1b-2d2e-7ce2-b73e-dbc04f93beee'
+      - '019f3cfd-e07d-7a31-b399-f040a424d7d4'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97764'
+      - '51890'
       X-Ratelimit-Tokens-Query-Cost:
-      - '132'
+      - '2556'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '97'
+      - '77'
       X-Envoy-Upstream-Service-Time:
-      - '424'
+      - '411'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '425'
-      X-Kong-Proxy-Latency:
-      - '15'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=vj2CB71T8NwyAADGWDzGktBZGKMaT4y527TyQZifnOc-1783419841.7384212-1.0.1.1-xJiYyeINveeLfl1O5ag0Ejr0QiPaag4EchRfW_2v9mvztae6V6X7K1_GhnnpFA50NX0koTjlO3ITl1CHA1Ix6uV.xXFh06gbNjygKzAwtDNpHbf.mRK9TpSvF_Yv2a6c;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:54:02 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      X-Content-Type-Options:
-      - nosniff
-      Cf-Ray:
-      - a176231adeb3a742-SIN
-      Alt-Svc:
-      - h3=":443"; ma=86400
-    body:
-      encoding: ASCII-8BIT
-      string: '{"id":"35ab79274b2e4b3b94498e10c9ed7f7a","created":1783419841,"model":"mistral-small-latest","usage":{"prompt_tokens":2205,"total_tokens":2244,"completion_tokens":39,"prompt_tokens_details":{"cached_tokens":2112}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Jamie
-        Alvarez (C6ZZN4GN6) is now queued in the generic walk-in line at position
-        1 (session code Q5K6WP68j)."}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:24:02 GMT
-- request:
-    method: post
-    uri: https://api.mistral.ai/v1/chat/completions
-    body:
-      encoding: UTF-8
-      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
-        are the Care Connect staff assistant. You never book, look up, or analyze\nanything
-        directly — you delegate every request to one of your four specialists\nand
-        report back their result:\n  - booking: future appointments — booking, cancelling,
-        rescheduling, availability.\n  - session: TODAY''s walk-in queue and in-progress
-        sessions — queueing, starting,\n    finishing, cancelling or transferring
-        a queued customer, adding items to an open\n    order, checking a customer''s
-        active session.\n  - clerk: customer records (lookup/create/update), provider/service
-        inquiries,\n    provider attendance (marking a provider late or unavailable),
-        and platform\n    how-it-works questions.\n  - analytics: operational reports
-        and analytics queries.\n\n\"Session\" is ambiguous on its own — disambiguate
-        by WHEN, not by the word:\n  - TODAY''s walk-in queue/check-in/start/finish
-        (\"queue Bob in\", \"start Alice''s\n    session\", \"finish this session\",
-        \"who''s waiting\") → session.\n  - A FUTURE appointment referred to as a
-        \"session\" (\"cancel Bob''s session next\n    Tuesday\", \"book a session
-        with Alice\") → booking, same as \"appointment\"/\"booking\".\n  - Reporting/counting/history
-        requests (\"how many sessions today\", \"list sessions\")\n    → analytics.\n  -
-        A lookup of ONE named customer''s own bookings/sessions, past or present,\n    cancelled
-        or not (e.g. \"show Bob''s bookings\", \"has Alice''s session been\n    cancelled?\")
-        → booking — its list_bookings tool spans every status for\n    exactly this.
-        Reserve analytics for aggregates or queries spanning more\n    than one customer.\n\nGive
-        each specialist a complete, self-contained goal — they only see what you\ntell
-        them, not the staff member''s original message.\n\nNeither booking nor session
-        can look up or create a customer/provider by name —\nthey only take codes.
-        Before delegating an ACTION request (book/queue/start/\nfinish/cancel) to
-        booking or session, resolve EVERY customer and provider it\nnames to a code
-        first: delegate to clerk ONCE with all of them (it looks up, and\ncreates
-        a customer that doesn''t exist yet, without asking permission), read back\nevery
-        code, then delegate to booking/session with every name replaced by its\ncode.
-        Never delegate to booking/session with any name still unresolved. Ask the\nstaff
-        member directly only if clerk itself can''t resolve one (no match, or more\nthan
-        one equally-likely match) — that''s genuine ambiguity, not a routing shortcut.\n\nResolving
-        codes is a PREREQUISITE STEP, never a substitute for the action itself.\nThe
-        delegation goal you finally send to booking/session must still name the full\noriginal
-        action the staff member asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\",
-        \"book\") — do not let it collapse into a lesser step (e.g. \"queue\")\nalong
-        the way just because that step happened first.\n\nREASONING\nWork in a loop
-        of Thought, Action, Observation. Think before acting.\nRead every observation
-        — including failed ones — as information to\nreason about; replan or ask rather
-        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
-        ONE question when a required detail is missing or the goal is ambiguous. The
-        run pauses until they answer.\n- booking: Delegates future appointment booking,
-        cancellation, rescheduling, and provider availability lookups for one customer/provider
-        pair. Provide the customer code, provider code (if known), and the requested
-        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
-        session management: queueing a customer, cancelling or transferring a queued
-        customer, starting a queued session, adding items/products to an open order,
-        finishing a session, and checking a customer''s active session. Provide the
-        customer code, provider code (if known), service/product code(s) as needed,
-        and the requested action.\n- clerk: Delegates customer record lookups, creation,
-        updates, general customer/provider/service inquiries, provider attendance
-        (late/unavailable), and platform how-it-works questions. Provide the customer''s
-        name/code/phone, the provider''s name/code and reason for attendance flags,
-        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
-        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
-        Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
-        the staff member a clarifying question ONLY when a detail needed to route
-        the\nrequest is missing or ambiguous — most commonly, which customer or provider
-        is\nmeant, or which specialist a vague request belongs to. Never ask about
-        anything a\nspecialist''s own result already answered, or anything inferable
-        from the request\nitself. When you ask, propose at most 4 mutually exclusive
-        options with short\nlabels; free text is always allowed.\nTo ask, you MUST
-        call the ask_user tool — writing the question as your own message\ninstead
-        does not reach the staff member and ends the run as if you were done.\nBudget:
-        at most 2 questions per run. If already spent, proceed with an explicit,\nstated
-        assumption and list it in your final answer.\nAsking is planning-time only
-        — your specialists'' gated write tools are separately\nconfirmed at execution
-        time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
-        Jamie for a walk-in."},{"role":"assistant","content":"","tool_calls":[{"id":"qhWT5o9S6","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"resolve
-        customer name Jamie to a code (create if missing)\"}"}}]},{"role":"tool","content":"Multiple
-        matches for ''Jamie'':\n- Jamie Alvarez (#C6ZZN4GN6)\n- Jamie Reyes (#C444GRNGZ)\n-
-        Jamie Santos (#CYQQZ1MZM)\n\nWhich one?","tool_call_id":"qhWT5o9S6"},{"role":"assistant","content":"","tool_calls":[{"id":"7Jirgs2Vm","type":"function","function":{"name":"ask_user","arguments":"{\"options\":[\"Jamie
-        Alvarez\",\"Jamie Reyes\",\"Jamie Santos\",\"None of these — the name is spelled
-        differently\"],\"question\":\"Which Jamie is queuing for a walk-in?\"}"}}]},{"role":"tool","content":"Jamie
-        Alvarez (#C6ZZN4GN6)","tool_call_id":"7Jirgs2Vm"},{"role":"assistant","content":"","tool_calls":[{"id":"k8srWpWTJ","type":"function","function":{"name":"session","arguments":"{\"goal\":\"queue
-        customer C6ZZN4GN6 (Jamie Alvarez) for a walk-in today\"}"}}]},{"role":"tool","content":"Jamie
-        Alvarez (C6ZZN4GN6) is now queued in the generic walk-in line at position
-        1 (session code Q5K6WP68j).","tool_call_id":"k8srWpWTJ"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
-        the human user ONE question when a required detail is missing or the goal
-        is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
-        single question to ask the user"},"options":{"type":"array","description":"At
-        most 4 short, mutually exclusive option labels","items":{"type":"string"}}},"required":["question"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
-        future appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, provider
-        code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
-        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
-        today''s walk-in queue and in-progress session management: queueing a customer,
-        cancelling or transferring a queued customer, starting a queued session, adding
-        items/products to an open order, finishing a session, and checking a customer''s
-        active session. Provide the customer code, provider code (if known), service/product
-        code(s) as needed, and the requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
-        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
-        customer record lookups, creation, updates, general customer/provider/service
-        inquiries, provider attendance (late/unavailable), and platform how-it-works
-        questions. Provide the customer''s name/code/phone, the provider''s name/code
-        and reason for attendance flags, or the inquiry itself.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
-        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"analytics","description":"Delegates
-        operational reporting and analytics queries (revenue, counts, trends, rankings)
-        over orders/sessions/customers/providers/services/products. Provide the metric,
-        time range, and any breakdown needed.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
-        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}}]}'
-    headers:
-      User-Agent:
-      - Faraday v2.14.1
-      Authorization:
-      - "[AUTHORIZATION]"
-      Content-Type:
-      - application/json
-      Accept-Encoding:
-      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
-      Accept:
-      - "*/*"
-      Connection:
-      - keep-alive
-      Keep-Alive:
-      - '30'
-  response:
-    status:
-      code: 200
-      message: OK
-    headers:
-      Date:
-      - Tue, 07 Jul 2026 10:24:03 GMT
-      Content-Type:
-      - application/json
-      Transfer-Encoding:
-      - chunked
-      Connection:
-      - keep-alive
-      Set-Cookie:
-      - __cf_bm=FUMDNnsKrAIbzPJFTvdf.QXobOUdlpiXywK9G2aFAns-1783419842.498474-1.0.1.1-yIsi4rhnk2SAgMFolPj0Vz0OstpAeRFLwWUZk94pvwwqy3Us_H8B65Ydl9wDyiz6VnG.Km4_CvBtNJiezMzBxDOOndScbVkfK0ixY.tfZt88FMIjI1Q1OXeQVE4c8PZ0;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 10:54:03 GMT
-      Mistral-Correlation-Id:
-      - '019f3c1b-3022-7b8e-b118-7a5c4f8958c2'
-      X-Kong-Request-Id:
-      - '019f3c1b-3022-7b8e-b118-7a5c4f8958c2'
-      X-Max-Retry-Attempts-Reached:
-      - 'false'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '100000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '95657'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2107'
-      X-Ratelimit-Limit-Req-Minute:
-      - '100'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '96'
-      X-Envoy-Upstream-Service-Time:
-      - '433'
-      Server:
-      - cloudflare
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '434'
+      - '412'
       X-Kong-Proxy-Latency:
       - '12'
-      X-Content-Type-Options:
-      - nosniff
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=enOFo8i67nhk6TMfYcUwvnoYJJOoHoZE2vlfL5n.72g-1783434698.7688324-1.0.1.1-N2AI95PTKGRe6GLZR4USUjJKcSHL76d9Swz7_i6BdaGXSv7p32tlm5DtUYPHQlkYzZaC85qrXE0kkF.q7Jl6srocUAJ0GVFKNrpRQY7Ipw6lVloNfYiFW867ISRVBruV;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:01:39 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a176231f9a6940a4-SIN
+      - a1778dd34b998567-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"38dbd44abd9f4bb6a326db0ef1578cf1","created":1783419842,"model":"mistral-small-latest","usage":{"prompt_tokens":2078,"total_tokens":2107,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Jamie
-        Alvarez is now queued for a walk-in today at position 1 (session code Q5K6WP68j)."}}]}'
-  recorded_at: Tue, 07 Jul 2026 10:24:03 GMT
+      string: '{"id":"e6beefa2719a4d82be1382a375ff54cf","created":1783434698,"model":"mistral-small-latest","usage":{"prompt_tokens":2522,"total_tokens":2556,"completion_tokens":34,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Jamie
+        Alvarez (C6ZZN4GN6) has been added to the walk-in queue.\nSession code: Q606jR4R3"}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:31:39 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect staff assistant. You never book, look up, or analyze\nanything
+        directly — you delegate every request to one of your four specialists\nand
+        report back their result:\n  - booking: future appointments — booking, cancelling,
+        rescheduling, availability.\n  - session: TODAY''s walk-in queue and in-progress
+        sessions — queueing, starting,\n    finishing, cancelling or transferring
+        a queued customer, adding items to an open\n    order, checking a customer''s
+        active session.\n  - clerk: customer records (lookup/create/update), provider/service
+        inquiries,\n    provider attendance (marking a provider late or unavailable),
+        and platform\n    how-it-works questions.\n  - analytics: operational reports
+        and analytics queries.\n\n\"Session\" is ambiguous on its own — disambiguate
+        by WHEN, not by the word:\n  - TODAY''s walk-in queue/check-in/start/finish
+        (\"queue Bob in\", \"start Alice''s\n    session\", \"finish this session\",
+        \"who''s waiting\") → session.\n  - A FUTURE appointment referred to as a
+        \"session\" (\"cancel Bob''s session next\n    Tuesday\", \"book a session
+        with Alice\") → booking, same as \"appointment\"/\"booking\".\n  - Reporting/counting/history
+        requests (\"how many sessions today\", \"list sessions\")\n    → analytics.\n  -
+        A lookup of ONE named customer''s own bookings/sessions, past or present,\n    cancelled
+        or not (e.g. \"show Bob''s bookings\", \"has Alice''s session been\n    cancelled?\")
+        → booking — its list_bookings tool spans every status for\n    exactly this.
+        Reserve analytics for aggregates or queries spanning more\n    than one customer.\n\nGive
+        each specialist a complete, self-contained goal — they only see what you\ntell
+        them, not the staff member''s original message.\n\nNeither booking nor session
+        can look up or create a customer/provider by name —\nthey only take codes.
+        Before delegating an ACTION request (book/queue/start/\nfinish/cancel) to
+        booking or session, resolve EVERY customer and provider it\nnames to a code
+        first: delegate to clerk ONCE with all of them (it looks up, and\ncreates
+        a customer that doesn''t exist yet, without asking permission), read back\nevery
+        code, then delegate to booking/session with every name replaced by its\ncode.
+        Never delegate to booking/session with any name still unresolved. Ask the\nstaff
+        member directly only if clerk itself can''t resolve one (no match, or more\nthan
+        one equally-likely match) — that''s genuine ambiguity, not a routing shortcut.\n\nResolving
+        codes is a PREREQUISITE STEP, never a substitute for the action itself.\nThe
+        delegation goal you finally send to booking/session must still name the full\noriginal
+        action the staff member asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\",
+        \"book\") — do not let it collapse into a lesser step (e.g. \"queue\")\nalong
+        the way just because that step happened first.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
+        ONE question when a required detail is missing or the goal is ambiguous. The
+        run pauses until they answer.\n- booking: Delegates future appointment booking,
+        cancellation, rescheduling, and provider availability lookups for one customer/provider
+        pair. Provide the customer code, provider code (if known), and the requested
+        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
+        (late/unavailable), and platform how-it-works questions. Provide the customer''s
+        name/code/phone, the provider''s name/code and reason for attendance flags,
+        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
+        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
+        the staff member a clarifying question ONLY when a detail needed to route
+        the\nrequest is missing or ambiguous — most commonly, which customer or provider
+        is\nmeant, or which specialist a vague request belongs to. Never ask about
+        anything a\nspecialist''s own result already answered, or anything inferable
+        from the request\nitself. When you ask, propose at most 4 mutually exclusive
+        options with short\nlabels; free text is always allowed.\nTo ask, you MUST
+        call the ask_user tool — writing the question as your own message\ninstead
+        does not reach the staff member and ends the run as if you were done.\nBudget:
+        at most 2 questions per run. If already spent, proceed with an explicit,\nstated
+        assumption and list it in your final answer.\nAsking is planning-time only
+        — your specialists'' gated write tools are separately\nconfirmed at execution
+        time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        Jamie for a walk-in."},{"role":"assistant","content":"","tool_calls":[{"id":"zwvw5Y9be","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"Resolve
+        the name Jamie to a customer code (create a new customer record if no exact
+        match exists).\"}"}}]},{"role":"tool","content":"Multiple matches for ''Jamie'':\n-
+        Jamie Alvarez (#C6ZZN4GN6)\n- Jamie Reyes (#C444GRNGZ)\n- Jamie Santos (#CYQQZ1MZM)\n\nWhich
+        one?","tool_call_id":"zwvw5Y9be"},{"role":"assistant","content":"","tool_calls":[{"id":"YQU41wgkT","type":"function","function":{"name":"ask_user","arguments":"{\"options\":[\"Jamie
+        Alvarez\",\"Jamie Reyes\",\"Jamie Santos\",\"None of these — take name as
+        free text\"],\"question\":\"Which Jamie is queuing for a walk-in?\"}"}}]},{"role":"tool","content":"Jamie
+        Alvarez (#C6ZZN4GN6)","tool_call_id":"YQU41wgkT"},{"role":"assistant","content":"","tool_calls":[{"id":"i7Upaf78x","type":"function","function":{"name":"session","arguments":"{\"goal\":\"Queue
+        customer C6ZZN4GN6 (Jamie Alvarez) for a walk-in today.\"}"}}]},{"role":"tool","content":"Jamie
+        Alvarez (C6ZZN4GN6) has been added to the walk-in queue.\nSession code: Q606jR4R3","tool_call_id":"i7Upaf78x"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        the human user ONE question when a required detail is missing or the goal
+        is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
+        single question to ask the user"},"options":{"type":"array","description":"At
+        most 4 short, mutually exclusive option labels","items":{"type":"string"}}},"required":["question"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
+        future appointment booking, cancellation, rescheduling, and provider availability
+        lookups for one customer/provider pair. Provide the customer code, provider
+        code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
+        customer record lookups, creation, updates, general customer/provider/service
+        inquiries, provider attendance (late/unavailable), and platform how-it-works
+        questions. Provide the customer''s name/code/phone, the provider''s name/code
+        and reason for attendance flags, or the inquiry itself.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"analytics","description":"Delegates
+        operational reporting and analytics queries (revenue, counts, trends, rankings)
+        over orders/sessions/customers/providers/services/products. Provide the metric,
+        time range, and any breakdown needed.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 14:31:40 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3cfd-e348-77c8-8671-57d35dd93e17'
+      X-Kong-Request-Id:
+      - '019f3cfd-e348-77c8-8671-57d35dd93e17'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '49763'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '2127'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '76'
+      X-Envoy-Upstream-Service-Time:
+      - '411'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '412'
+      X-Kong-Proxy-Latency:
+      - '14'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=jdX5HSwFGtIu6X92_T71V5h5rdidAOsXHXb7eIe05K0-1783434699.4820175-1.0.1.1-VmryAlKC4eiO2QSEAOEHNnVk6nlDjWzBl9Gc1gmPbnafcQpzpRf5Xk8Om6u7yFv8JQfCn95XoAWmDUu9IL.vI7bQhNpc.kOm8udBRGmfVRbnBKBj7pzokk5iNp84OFkm;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:01:40 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a1778dd7c82e03ad-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"a1d72d80906040a089d14c8d97a8065f","created":1783434699,"model":"mistral-small-latest","usage":{"prompt_tokens":2092,"total_tokens":2127,"completion_tokens":35,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Jamie
+        Alvarez (C6ZZN4GN6) has been queued for a walk-in today.\nSession code: Q606jR4R3"}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:31:40 GMT
 recorded_with: VCR 6.3.1
