@@ -23,6 +23,10 @@ stateDiagram-v2
     paused --> closed: chat.close!
     blocked --> closed: chat.close! (root closes whole parked tree)
 
+    completed --> active: AgentTool overrides a delegated child (see note)
+    active --> running: AgentTool#find_or_spawn reuses it (no topic shift)
+    active --> closed: topic shift detected, or chat.close!
+
     completed --> [*]
     failed --> [*]
     halted --> [*]
@@ -38,4 +42,17 @@ stateDiagram-v2
         at most one chat per tree holds
         awaiting_confirmation or awaiting_input;
         all ancestors hold blocked
+    end note
+
+    note right of active
+        delegation-only: AgentTool#call flips a completed
+        delegated child to active right after RunAgent
+        finishes it (RunAgent itself never sets this),
+        keeping its message history reusable for the next
+        delegation to that same specialist.
+        Assistant::DiscourseContinuity (bi-encoder, no LLM
+        call) decides reuse vs. close by comparing the
+        delegating chat's last two user turns. Root chats
+        never enter this state — only AgentTool-spawned
+        children do.
     end note

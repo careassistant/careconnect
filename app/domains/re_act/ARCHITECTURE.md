@@ -11,7 +11,8 @@ Full design rationale lives in
 Concrete agents currently registered on top of the framework — the actual
 consumer of this domain today — live in `app/domains/re_act/agents/`:
 `AssistantAgent` (root, routes staff requests) delegating to `BookingAgent`,
-`ClerkAgent`, and `AnalyticsAgent` (leaves). See **Agent tree** below.
+`SessionAgent`, `ClerkAgent`, and `AnalyticsAgent` (leaves). See **Agent
+tree** below.
 
 ## Layers
 
@@ -71,7 +72,7 @@ the projection and never write to it.
 | `ReAct::Application::EnvelopeBuilder` | Turns the loop's `RunOutcome`/`Failure` into the one structured result hash every caller sees. |
 | `ReAct::Infrastructure::LLM::ActsAsChatSession` | The LLM boundary. Wires the system prompt, tool adapters, and `tool_success` stamping once per chat; `first_or_continue`/`continue` are the only two ways the loop talks to the model. |
 | `ReAct::Infrastructure::Tools::RubyLLMToolAdapter` | Wraps a `Ports::Tool` as a `RubyLLM::Tool`. The actual per-tool-call enforcement point: authorization → gate → breaker → timeout → execute, always ending in `halt`. |
-| `ReAct::Infrastructure::Tools::AgentTool` | A whole sub-agent behind the tool port. `find_or_spawn` is idempotent by `spawning_tool_call_id`, which is what makes resume-descent land on the right child. |
+| `ReAct::Infrastructure::Tools::AgentTool` | A whole sub-agent behind the tool port. `find_or_spawn` is idempotent by `spawning_tool_call_id` (resume-descent lands on the right child); failing that, it reuses the specialist's previous `:active` chat across turns unless a topic shift is detected — see **Delegation reuse across turns** below. |
 | `ReAct::Infrastructure::Tools::AskUserTool` | The only tool that produces a `Suspended(reason: :awaiting_input)` outcome. |
 | `ReAct::Infrastructure::Gates::SuspendingGate` | Default `ConfirmationGate` — pure decision (`:proceed`/`:suspend`), no side effects. |
 | `ReAct::Infrastructure::Signals::RedisFenceSignal` | The `run_at` supersession fence + pause/halt intent, one Redis key per root chat. |
@@ -79,6 +80,7 @@ the projection and never write to it.
 | `ReAct::Agents::Registry` | name → class catalog; `lint!` (boot/CI) enforces the elicitation-prompt contract and reserved-param checks, warns on sub-agent cycles. |
 | `ReAct::Agents::Resolver` | `chat.agent.constantize.config` — how a resuming job recovers the right `AgentConfig`. |
 | `ReAct::Chat` (model) | The persisted aggregate (`acts_as_chat` over `assistant_chats`). `root`, `tree`, `pending_marker`, `close!`. |
+| `ReAct::Infrastructure::Persistence::TrajectoryProjection` | `Trajectory.from(chat)` — the read-model projection. Scoped to messages since the current turn's last untagged user message, so a reused specialist chat's (or a multi-turn root's) `action_count`/`failure_streak` don't accumulate across turns. |
 | `ReAct::AgentRunJob` | The unit of execution — host-app boundary. `run_at` is stamped at enqueue time and never changes across retries. |
 | `ReAct::ConfirmationTtlSweeperJob` | Cron job; deny-by-timeout for trees parked past `policy.confirmation_ttl`. |
 
@@ -87,12 +89,13 @@ the projection and never write to it.
 ```mermaid
 flowchart TD
     A["AssistantAgent (root)<br/>mistral-small-latest<br/>tool: ask_user · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
-    A -->|sub_agent| C["ClerkAgent<br/>customer CRUD, provider/service lookup<br/>ZERO_BUDGET · max_steps 6"]
-    A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze tool<br/>ZERO_BUDGET · max_steps 4"]
+    A -->|sub_agent| E["SessionAgent<br/>today's queue, sessions, order upsell,<br/>transfer · ZERO_BUDGET · max_steps 6"]
+    A -->|sub_agent| C["ClerkAgent<br/>customer CRUD, provider/service lookup,<br/>provider attendance · ZERO_BUDGET · max_steps 6"]
+    A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze tool<br/>ZERO_BUDGET · max_steps 6"]
 ```
 
 Only `AssistantAgent` carries a real, budgeted elicitation prompt
-(`ask_user` tool, budget 2/run). The three leaves use
+(`ask_user` tool, budget 2/run). The four leaves use
 `ReAct::Elicitation::ZERO_BUDGET` — "never ask; state assumptions in the
 final answer" — by deliberate design: human contact is centralized at
 exactly one point in the tree (`docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md`
@@ -102,6 +105,15 @@ its own `ask_user` call if it judges the round trip worth it. The mechanism
 for a leaf to ask directly exists structurally (`AgentTool`'s suspension
 cascade is depth-agnostic — see **Cascade** below) — it's just unused by
 current leaf configs.
+
+`SessionAgent` and `BookingAgent` split "session" by *when*, not by name —
+`SessionAgent` owns today's walk-in queue only (queue/start/finish/cancel/
+transfer a queued customer, adding items to an open order, checking a
+customer's active session); a future appointment referred to as a
+"session" is `BookingAgent`'s. `ClerkAgent` additionally owns provider
+attendance (`mark_provider_late`/`mark_provider_unavailable`) alongside its
+original customer-record and lookup duties — folded in rather than given
+its own agent, since it already owns provider lookups.
 
 ## The main loop (`ReAct::Application::RunAgent`)
 
@@ -344,6 +356,78 @@ returns `Suspended(reason: :awaiting_input)` directly from `#call` instead
 of the gate producing it, so any agent with an `AskUserTool` (today, only
 `AssistantAgent`) can suspend a whole tree the same way a nested gate does.
 
+## Delegation reuse across turns
+
+Before this, every delegation to a specialist spawned a brand-new child
+chat — a fresh conversation with no memory of any earlier delegation to
+that same specialist, even one from earlier in the same parent chat.
+`AgentTool#find_or_spawn` (`agent_tool.rb:78`) now reuses a specialist's
+previous chat when the delegating chat's own subject hasn't moved on,
+mirroring the v3 orchestrator's `Assistant::ReactAgent::StepChat` lifecycle
+for this tree's specialist chats:
+
+```ruby
+def find_or_spawn(context, goal, definition)
+  existing = Chat.find_by(spawning_tool_call_id: context.tool_call.id)
+  return existing if existing                       # resume-descent — unaffected by any of this
+
+  ensure_sequential!(context.chat)
+
+  previous = previous_active_child(context.chat, definition.name)
+  return reuse(previous, context, goal) if previous && !topic_shifted?(context.chat)
+
+  previous&.close!
+  spawn(context, goal, definition)
+end
+```
+
+(`app/domains/re_act/services/infrastructure/tools/agent_tool.rb:78`)
+
+- **Idempotency by `spawning_tool_call_id` still comes first** and is
+  untouched — a resume/descent replay always lands on the exact existing
+  child, same as before.
+- **Reuse candidate:** the specialist's most recent child chat left
+  `:active` (see the state machine above) by a prior delegation.
+- **Topic shift check:** `topic_shifted?` compares the *delegating* chat's
+  own last two real user turns (not the specialist's goal text, which is an
+  LLM-composed artifact that can reword an identically-topical request) via
+  `Assistant::DiscourseContinuity.topic_shift?` — an embedding-only
+  bi-encoder comparison, no LLM call, so it's deterministic for fixed input
+  text. Fewer than two user turns on record (e.g. two delegations to the
+  same specialist within a single staff turn) defaults to continuation.
+- **Reuse** (`#reuse`) updates the existing chat's `goal` and
+  `spawning_tool_call` for the new turn but leaves its message history
+  untouched — that continuity, including whatever the specialist already
+  knows (codes it looked up, decisions it made), is the entire point.
+- **No reuse:** the stale `:active` child is closed and a fresh one spawned,
+  identical to the original no-continuity behavior.
+
+Two supporting fixes make reuse safe rather than just possible:
+
+- **`TrajectoryProjection` scopes to the current turn** — messages since
+  the reused chat's last *untagged* user message (`ReAct::Message.untagged`,
+  i.e. excluding `kind: "decision"`/`"confirmation"` rows) — so a reused
+  chat's `action_count`/`failure_streak` don't accumulate across every turn
+  it's ever been asked, only the current one. Without this, a chat reused
+  for a second or third turn would hit `policy.max_steps` immediately even
+  though each individual turn's own reasoning fit comfortably within budget.
+  This also fixes a latent version of the same bug for the pre-existing
+  multi-turn root chat pattern (`console_chat.rb`'s `ask`, which already
+  re-asks the same root chat across separate staff turns).
+- **`ActsAsChatSession#fresh?`** compares the last user message's content
+  against `chat.goal` rather than just checking for any prior user message,
+  so a reused chat (old messages present, new goal not yet asked) still
+  gets `chat.ask(goal)` for its new turn instead of silently falling into
+  `#continue` (which sends nothing new to the model).
+
+A structural gap surfaced while validating this end-to-end: `find_active_session`
+(session lookup) never returned an order's `order_code`, so whenever
+continuity *didn't* apply (a genuine topic shift) the model had no
+deterministic way to recover it for a later `add_item_to_order` call and
+would hallucinate one. Fixed at the source — `find_active_session` now
+returns `order_code` alongside `session_code` — rather than by tuning the
+reuse heuristic.
+
 ## Chat status state machine
 
 ```mermaid
@@ -372,11 +456,25 @@ stateDiagram-v2
     paused --> closed: chat.close!
     blocked --> closed: chat.close! (root closes whole parked tree)
 
+    completed --> active: AgentTool overrides a delegated child
+    active --> running: AgentTool#find_or_spawn reuses it (no topic shift)
+    active --> closed: topic shift detected, or chat.close!
+
     completed --> [*]
     failed --> [*]
     halted --> [*]
     closed --> [*]
 ```
+
+`active` is delegation-only: `AgentTool#call` (`agent_tool.rb:55`) flips a
+just-completed *delegated child* to `active` right after `RunAgent`
+finishes it — `RunAgent` itself never sets this, and root chats never enter
+it. It marks the child reusable across turns instead of terminal; the next
+delegation to that same specialist reuses it (`AgentTool#find_or_spawn`)
+unless `Assistant::DiscourseContinuity.topic_shift?` (bi-encoder, no LLM
+call — compares the delegating chat's last two user turns) says the
+subject moved on, in which case it's closed and a fresh child is spawned
+instead. See **Delegation reuse across turns** above.
 
 (source: [`docs/re_act/chat_status_state_machine.mermaid`](../../../docs/re_act/chat_status_state_machine.mermaid))
 
