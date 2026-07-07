@@ -13,13 +13,13 @@ RSpec.describe ReAct::AssistantAgent do
 
   it "carries an ask_user tool plus one delegation tool per sub-agent" do
     tools = described_class.config.tools
-    expect(tools.map(&:name)).to contain_exactly("ask_user", "booking", "clerk", "analytics")
+    expect(tools.map(&:name)).to contain_exactly("ask_user", "booking", "session", "clerk", "analytics")
   end
 
   it "wires each sub_agent with its slot-3 description" do
     delegations = described_class.config.tools.select { |t| t.is_a?(ReAct::Infrastructure::Tools::AgentTool) }
     expect(delegations.map(&:description)).to all(be_present)
-    expect(described_class.sub_agent_refs).to eq(%w[booking clerk analytics])
+    expect(described_class.sub_agent_refs).to eq(%w[booking session clerk analytics])
   end
 
   it "has a real, non-zero-budget elicitation prompt" do

@@ -18,6 +18,18 @@ module ReAct
 
         Assistant::Broadcaster.providers << provider
       end
+
+      def broadcast_session(event)
+        return if event.in?(Assistant::Broadcaster.sessions)
+
+        Assistant::Broadcaster.sessions << event
+      end
+
+      def broadcast_order(order)
+        return if order.in?(Assistant::Broadcaster.orders)
+
+        Assistant::Broadcaster.orders << order
+      end
     end
   end
 end

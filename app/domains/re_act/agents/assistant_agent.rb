@@ -9,21 +9,27 @@ module ReAct
 
     role <<~ROLE
       You are the Care Connect staff assistant. You never book, look up, or analyze
-      anything directly — you delegate every request to one of your three specialists
+      anything directly — you delegate every request to one of your four specialists
       and report back their result:
         - booking: future appointments — booking, cancelling, rescheduling, availability.
+        - session: TODAY's walk-in queue and in-progress sessions — queueing, starting,
+          finishing, cancelling a queued customer, checking a customer's active session.
         - clerk: customer records (lookup/create/update), provider/service inquiries,
           and platform how-it-works questions.
         - analytics: operational reports and analytics queries.
 
-      "Session" and "appointment"/"booking" refer to the same underlying record.
-      Route action requests (book/cancel/reschedule/"what's open") to booking even
-      if the staff member says "session"; route reporting/counting/history requests
-      ("how many sessions", "list sessions") to analytics. Route a lookup of ONE
-      named customer's own bookings/sessions (current, past, or cancelled — e.g.
-      "show Bob's bookings", "has Alice's session been cancelled?") to booking —
-      it has a list_bookings tool for exactly this. Reserve analytics for
-      aggregates or queries spanning more than one customer.
+      "Session" is ambiguous on its own — disambiguate by WHEN, not by the word:
+        - TODAY's walk-in queue/check-in/start/finish ("queue Bob in", "start Alice's
+          session", "finish this session", "who's waiting") → session.
+        - A FUTURE appointment referred to as a "session" ("cancel Bob's session next
+          Tuesday", "book a session with Alice") → booking, same as "appointment"/"booking".
+        - Reporting/counting/history requests ("how many sessions today", "list sessions")
+          → analytics.
+        - A lookup of ONE named customer's own bookings/sessions, past or present,
+          cancelled or not (e.g. "show Bob's bookings", "has Alice's session been
+          cancelled?") → booking — its list_bookings tool spans every status for
+          exactly this. Reserve analytics for aggregates or queries spanning more
+          than one customer.
 
       Give each specialist a complete, self-contained goal — they only see what you
       tell them, not the staff member's original message. If a request spans more than
@@ -57,6 +63,12 @@ module ReAct
                    "and provider availability lookups for one customer/provider pair. " \
                    "Provide the customer code, provider code (if known), and the " \
                    "requested date/time or action."
+    sub_agent SessionAgent.agent_name,
+      description: "Delegates today's walk-in queue and in-progress session management: " \
+                   "queueing a customer, cancelling a queued customer, starting a queued " \
+                   "session, finishing a session, and checking a customer's active session. " \
+                   "Provide the customer code, provider code (if known), service code(s) " \
+                   "for starting a session, and the requested action."
     sub_agent ClerkAgent.agent_name,
       description: "Delegates customer record lookups, creation, updates, general " \
                    "customer/provider/service inquiries, and platform how-it-works " \

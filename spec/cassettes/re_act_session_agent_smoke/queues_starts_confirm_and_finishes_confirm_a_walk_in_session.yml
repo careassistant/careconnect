@@ -1,0 +1,1131 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        handle Care Connect''s live walk-in queue and in-progress sessions for TODAY
+        only\n(not future appointments — that''s a different specialist).\n\n## Code
+        identification\nCodes in a request are prefixed with #. Strip the # to get
+        the raw code.\n  C → customer (e.g. #C9Q3X  → customer_code argument)\n  P
+        → provider (e.g. #P9N1Q  → provider_code argument)\n  Q → session  (e.g. #Qabc123
+        → session_code argument)\n\nYou have no customer lookup tool of your own —
+        the calling agent already resolved\nthe customer''s name to a code before
+        delegating to you. If a request names a\ncustomer without a code, finish and
+        ask for the code instead of guessing one.\n\n## Rules\n- Queueing is additive
+        — call queue_customer directly, no need to ask permission first.\n- Starting
+        a session requires service_codes; use find_service to resolve a service\n  named
+        in the request to its code first.\n- Cancelling a queued customer, starting
+        a session, and finishing a session are gated\n  by the system separately from
+        your reasoning — never ask for confirmation yourself.\n- Finish as soon as
+        you can answer. Keep the final answer under 3 sentences, lead with\n  the
+        outcome, and use the session code when available.\n\nREASONING\nWork in a
+        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- queue_customer: Add a customer
+        to today''s walk-in queue. If provider_code is given, queue under that provider''s
+        line; otherwise queue in the generic line.\n- cancel_queued_customer: Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
+        Promote a queued (upcoming) session to in_session and open its order. Use
+        after queue_customer once the chosen provider is available.\n- finish_session:
+        Mark an in-progress session as completed and close its order.\n- find_active_session:
+        Return the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.\n- find_service: Look up bookable services by
+        name. Returns price details.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer #C6ZZN4KY1 under provider #P23NQ."}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        a customer to today''s walk-in queue. If provider_code is given, queue under
+        that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
+        customer joins this provider''s queue. Omit for a generic queue entry."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_queued_customer","description":"Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"session_code":{"type":"string","description":"Queue session
+        code (e.g. Qabc123). Disambiguates when the customer is in more than one queue."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"start_queued_session","description":"Promote
+        a queued (upcoming) session to in_session and open its order. Use after queue_customer
+        once the chosen provider is available.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Code
+        of the upcoming queued session (e.g. Qabc123)"},"provider_code":{"type":"string","description":"Provider
+        who will serve this session. Omit to use the provider the customer is already
+        queued under."},"service_codes":{"type":"array","description":"Service codes
+        (at least 1)","items":{"type":"string"}}},"required":["session_code","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
+        code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_active_session","description":"Return
+        the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 03:21:18 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=MPG6V62KQThStUe5y.Ln3sjn0T6u8wMskQtaQPC2vaU-1783394477.9363215-1.0.1.1-QNch3vfg_Tno1jG5EgbcpTnjw_HR2JF2Hk1_dobl6MFFK8BGFSWz8ebplgaI7Kr2CYffJKWLGn3r_BJAq6K4n9uzeI5BZEa.zT1rehvWA4dbVNZUSOGbnUZo9WAPfNV7;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 03:51:18 GMT
+      Mistral-Correlation-Id:
+      - '019f3a98-27e1-7a01-909b-78a24765f322'
+      X-Kong-Request-Id:
+      - '019f3a98-27e1-7a01-909b-78a24765f322'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '98578'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1422'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '99'
+      X-Envoy-Upstream-Service-Time:
+      - '418'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '418'
+      X-Kong-Proxy-Latency:
+      - '13'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a173b7df188bd76d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"f787df1f4f7f4c139a68522f8498049e","created":1783394478,"model":"mistral-small-latest","usage":{"prompt_tokens":1392,"total_tokens":1422,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"sfByyzLuA","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":
+        \"C6ZZN4KY1\", \"provider_code\": \"P23NQ\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:21:18 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        handle Care Connect''s live walk-in queue and in-progress sessions for TODAY
+        only\n(not future appointments — that''s a different specialist).\n\n## Code
+        identification\nCodes in a request are prefixed with #. Strip the # to get
+        the raw code.\n  C → customer (e.g. #C9Q3X  → customer_code argument)\n  P
+        → provider (e.g. #P9N1Q  → provider_code argument)\n  Q → session  (e.g. #Qabc123
+        → session_code argument)\n\nYou have no customer lookup tool of your own —
+        the calling agent already resolved\nthe customer''s name to a code before
+        delegating to you. If a request names a\ncustomer without a code, finish and
+        ask for the code instead of guessing one.\n\n## Rules\n- Queueing is additive
+        — call queue_customer directly, no need to ask permission first.\n- Starting
+        a session requires service_codes; use find_service to resolve a service\n  named
+        in the request to its code first.\n- Cancelling a queued customer, starting
+        a session, and finishing a session are gated\n  by the system separately from
+        your reasoning — never ask for confirmation yourself.\n- Finish as soon as
+        you can answer. Keep the final answer under 3 sentences, lead with\n  the
+        outcome, and use the session code when available.\n\nREASONING\nWork in a
+        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- queue_customer: Add a customer
+        to today''s walk-in queue. If provider_code is given, queue under that provider''s
+        line; otherwise queue in the generic line.\n- cancel_queued_customer: Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
+        Promote a queued (upcoming) session to in_session and open its order. Use
+        after queue_customer once the chosen provider is available.\n- finish_session:
+        Mark an in-progress session as completed and close its order.\n- find_active_session:
+        Return the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.\n- find_service: Look up bookable services by
+        name. Returns price details.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer #C6ZZN4KY1 under provider #P23NQ."},{"role":"assistant","content":"","tool_calls":[{"id":"sfByyzLuA","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\",\"queue_position\":1,\"summary\":\"Fiona
+        Reyes queued at position 1\"}","tool_call_id":"sfByyzLuA"}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        a customer to today''s walk-in queue. If provider_code is given, queue under
+        that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
+        customer joins this provider''s queue. Omit for a generic queue entry."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_queued_customer","description":"Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"session_code":{"type":"string","description":"Queue session
+        code (e.g. Qabc123). Disambiguates when the customer is in more than one queue."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"start_queued_session","description":"Promote
+        a queued (upcoming) session to in_session and open its order. Use after queue_customer
+        once the chosen provider is available.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Code
+        of the upcoming queued session (e.g. Qabc123)"},"provider_code":{"type":"string","description":"Provider
+        who will serve this session. Omit to use the provider the customer is already
+        queued under."},"service_codes":{"type":"array","description":"Service codes
+        (at least 1)","items":{"type":"string"}}},"required":["session_code","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
+        code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_active_session","description":"Return
+        the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 03:21:19 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=4kyUIK5VHrDge549vorP.xY0lx.VVD7AjDqPZJkJDPw-1783394478.9140048-1.0.1.1-3yNucUk2AOiGINluxW72lkz_JMqUt90wPUZDmEo04S4sNOTrvD9aL46CnJaqfrXPqyVjYRLRm8DQnu7qOai9.RzyX0N4YcZRiW3lRblWJlU9_YzxszXyMhzTCYZSTEE0;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 03:51:19 GMT
+      Mistral-Correlation-Id:
+      - '019f3a98-2bab-7227-94b9-b0e6195818a4'
+      X-Kong-Request-Id:
+      - '019f3a98-2bab-7227-94b9-b0e6195818a4'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '98435'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '143'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '98'
+      X-Envoy-Upstream-Service-Time:
+      - '496'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '497'
+      X-Kong-Proxy-Latency:
+      - '9'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a173b7e5393fd76d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"f3c9096ad6654b4887ae928098926b59","created":1783394479,"model":"mistral-small-latest","usage":{"prompt_tokens":1476,"total_tokens":1519,"completion_tokens":43,"prompt_tokens_details":{"cached_tokens":1376}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Customer
+        Fiona Reyes (#C6ZZN4KY1) queued under provider #P23NQ at position 1. Session
+        code: #Q7l4j8P88."}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:21:19 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        handle Care Connect''s live walk-in queue and in-progress sessions for TODAY
+        only\n(not future appointments — that''s a different specialist).\n\n## Code
+        identification\nCodes in a request are prefixed with #. Strip the # to get
+        the raw code.\n  C → customer (e.g. #C9Q3X  → customer_code argument)\n  P
+        → provider (e.g. #P9N1Q  → provider_code argument)\n  Q → session  (e.g. #Qabc123
+        → session_code argument)\n\nYou have no customer lookup tool of your own —
+        the calling agent already resolved\nthe customer''s name to a code before
+        delegating to you. If a request names a\ncustomer without a code, finish and
+        ask for the code instead of guessing one.\n\n## Rules\n- Queueing is additive
+        — call queue_customer directly, no need to ask permission first.\n- Starting
+        a session requires service_codes; use find_service to resolve a service\n  named
+        in the request to its code first.\n- Cancelling a queued customer, starting
+        a session, and finishing a session are gated\n  by the system separately from
+        your reasoning — never ask for confirmation yourself.\n- Finish as soon as
+        you can answer. Keep the final answer under 3 sentences, lead with\n  the
+        outcome, and use the session code when available.\n\nREASONING\nWork in a
+        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- queue_customer: Add a customer
+        to today''s walk-in queue. If provider_code is given, queue under that provider''s
+        line; otherwise queue in the generic line.\n- cancel_queued_customer: Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
+        Promote a queued (upcoming) session to in_session and open its order. Use
+        after queue_customer once the chosen provider is available.\n- finish_session:
+        Mark an in-progress session as completed and close its order.\n- find_active_session:
+        Return the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.\n- find_service: Look up bookable services by
+        name. Returns price details.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer #C6ZZN4KY1 under provider #P23NQ."},{"role":"assistant","content":"","tool_calls":[{"id":"sfByyzLuA","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\",\"queue_position\":1,\"summary\":\"Fiona
+        Reyes queued at position 1\"}","tool_call_id":"sfByyzLuA"},{"role":"assistant","content":"Customer
+        Fiona Reyes (#C6ZZN4KY1) queued under provider #P23NQ at position 1. Session
+        code: #Q7l4j8P88."},{"role":"user","content":"Start Fiona Reyes''s session
+        #Q7l4j8P88 with service #SVC-MASSAGE."}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        a customer to today''s walk-in queue. If provider_code is given, queue under
+        that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
+        customer joins this provider''s queue. Omit for a generic queue entry."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_queued_customer","description":"Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"session_code":{"type":"string","description":"Queue session
+        code (e.g. Qabc123). Disambiguates when the customer is in more than one queue."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"start_queued_session","description":"Promote
+        a queued (upcoming) session to in_session and open its order. Use after queue_customer
+        once the chosen provider is available.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Code
+        of the upcoming queued session (e.g. Qabc123)"},"provider_code":{"type":"string","description":"Provider
+        who will serve this session. Omit to use the provider the customer is already
+        queued under."},"service_codes":{"type":"array","description":"Service codes
+        (at least 1)","items":{"type":"string"}}},"required":["session_code","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
+        code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_active_session","description":"Return
+        the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 03:21:20 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=EN4MmqE9EYbcj0bvXQDO2SeRuxZrGRuql3t6p0sfe7U-1783394479.7108345-1.0.1.1-IFlD3ozG6jXW621Uqw.OJeHzGa.Ot6BY_eWlV134aHaHaKSSe5JjcU4i5vXWtebsL_Dfq6dGpMymQW.yCd3gcEH5ckKVglQhdwR3GJyUfEfygsrBjqg2KBgImlg6T9Nw;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 03:51:20 GMT
+      Mistral-Correlation-Id:
+      - '019f3a98-2eca-75a4-80d3-428830876b43'
+      X-Kong-Request-Id:
+      - '019f3a98-2eca-75a4-80d3-428830876b43'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '96875'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1560'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '97'
+      X-Envoy-Upstream-Service-Time:
+      - '410'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '411'
+      X-Kong-Proxy-Latency:
+      - '11'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a173b7ea3e2cd76d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"0d34365b60c948b8ae94c78ec7ed89f0","created":1783394479,"model":"mistral-small-latest","usage":{"prompt_tokens":1545,"total_tokens":1560,"completion_tokens":15,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"NCtjhTBTN","type":"function","function":{"name":"find_service","arguments":"{\"query\":
+        \"SVC-MASSAGE\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:21:20 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        handle Care Connect''s live walk-in queue and in-progress sessions for TODAY
+        only\n(not future appointments — that''s a different specialist).\n\n## Code
+        identification\nCodes in a request are prefixed with #. Strip the # to get
+        the raw code.\n  C → customer (e.g. #C9Q3X  → customer_code argument)\n  P
+        → provider (e.g. #P9N1Q  → provider_code argument)\n  Q → session  (e.g. #Qabc123
+        → session_code argument)\n\nYou have no customer lookup tool of your own —
+        the calling agent already resolved\nthe customer''s name to a code before
+        delegating to you. If a request names a\ncustomer without a code, finish and
+        ask for the code instead of guessing one.\n\n## Rules\n- Queueing is additive
+        — call queue_customer directly, no need to ask permission first.\n- Starting
+        a session requires service_codes; use find_service to resolve a service\n  named
+        in the request to its code first.\n- Cancelling a queued customer, starting
+        a session, and finishing a session are gated\n  by the system separately from
+        your reasoning — never ask for confirmation yourself.\n- Finish as soon as
+        you can answer. Keep the final answer under 3 sentences, lead with\n  the
+        outcome, and use the session code when available.\n\nREASONING\nWork in a
+        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- queue_customer: Add a customer
+        to today''s walk-in queue. If provider_code is given, queue under that provider''s
+        line; otherwise queue in the generic line.\n- cancel_queued_customer: Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
+        Promote a queued (upcoming) session to in_session and open its order. Use
+        after queue_customer once the chosen provider is available.\n- finish_session:
+        Mark an in-progress session as completed and close its order.\n- find_active_session:
+        Return the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.\n- find_service: Look up bookable services by
+        name. Returns price details.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer #C6ZZN4KY1 under provider #P23NQ."},{"role":"assistant","content":"","tool_calls":[{"id":"sfByyzLuA","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\",\"queue_position\":1,\"summary\":\"Fiona
+        Reyes queued at position 1\"}","tool_call_id":"sfByyzLuA"},{"role":"assistant","content":"Customer
+        Fiona Reyes (#C6ZZN4KY1) queued under provider #P23NQ at position 1. Session
+        code: #Q7l4j8P88."},{"role":"user","content":"Start Fiona Reyes''s session
+        #Q7l4j8P88 with service #SVC-MASSAGE."},{"role":"assistant","content":"","tool_calls":[{"id":"NCtjhTBTN","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"SVC-MASSAGE\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":1178,\"code\":\"SVC-MASSAGE\",\"name\":\"Massage\",\"price_cents\":15000,\"currency\":\"PHP\"}]}","tool_call_id":"NCtjhTBTN"}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        a customer to today''s walk-in queue. If provider_code is given, queue under
+        that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
+        customer joins this provider''s queue. Omit for a generic queue entry."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_queued_customer","description":"Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"session_code":{"type":"string","description":"Queue session
+        code (e.g. Qabc123). Disambiguates when the customer is in more than one queue."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"start_queued_session","description":"Promote
+        a queued (upcoming) session to in_session and open its order. Use after queue_customer
+        once the chosen provider is available.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Code
+        of the upcoming queued session (e.g. Qabc123)"},"provider_code":{"type":"string","description":"Provider
+        who will serve this session. Omit to use the provider the customer is already
+        queued under."},"service_codes":{"type":"array","description":"Service codes
+        (at least 1)","items":{"type":"string"}}},"required":["session_code","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
+        code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_active_session","description":"Return
+        the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 03:21:21 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3a98-3231-7ec0-90d4-0015cf7fc830'
+      X-Kong-Request-Id:
+      - '019f3a98-3231-7ec0-90d4-0015cf7fc830'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '95238'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1637'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '96'
+      X-Envoy-Upstream-Service-Time:
+      - '435'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '436'
+      X-Kong-Proxy-Latency:
+      - '14'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=4zsPN5gBMlVudIBDXOk4S908nZdV3cc7xYIibBguoms-1783394480.5260766-1.0.1.1-A.vjtfo0cWhDDPKJobuKhceeGyF7Xv0bjAhOtc4E_qmvXVo8hSP7TFXzBY2z7dx98NLRNe8zYiOe6zeZJfJKflELRt3U6LpxtDiYNNOIwf9gFJoxOI0yX2s6oXoiZ9Qr;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 03:51:21 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a173b7ef4bc8d76d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"ad5532c8405f476ea33974ba075b39a8","created":1783394480,"model":"mistral-small-latest","usage":{"prompt_tokens":1601,"total_tokens":1637,"completion_tokens":36,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"oCKJmCm0k","type":"function","function":{"name":"start_queued_session","arguments":"{\"session_code\":
+        \"Q7l4j8P88\", \"service_codes\": [\"SVC-MASSAGE\"]}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:21:21 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        handle Care Connect''s live walk-in queue and in-progress sessions for TODAY
+        only\n(not future appointments — that''s a different specialist).\n\n## Code
+        identification\nCodes in a request are prefixed with #. Strip the # to get
+        the raw code.\n  C → customer (e.g. #C9Q3X  → customer_code argument)\n  P
+        → provider (e.g. #P9N1Q  → provider_code argument)\n  Q → session  (e.g. #Qabc123
+        → session_code argument)\n\nYou have no customer lookup tool of your own —
+        the calling agent already resolved\nthe customer''s name to a code before
+        delegating to you. If a request names a\ncustomer without a code, finish and
+        ask for the code instead of guessing one.\n\n## Rules\n- Queueing is additive
+        — call queue_customer directly, no need to ask permission first.\n- Starting
+        a session requires service_codes; use find_service to resolve a service\n  named
+        in the request to its code first.\n- Cancelling a queued customer, starting
+        a session, and finishing a session are gated\n  by the system separately from
+        your reasoning — never ask for confirmation yourself.\n- Finish as soon as
+        you can answer. Keep the final answer under 3 sentences, lead with\n  the
+        outcome, and use the session code when available.\n\nREASONING\nWork in a
+        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- queue_customer: Add a customer
+        to today''s walk-in queue. If provider_code is given, queue under that provider''s
+        line; otherwise queue in the generic line.\n- cancel_queued_customer: Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
+        Promote a queued (upcoming) session to in_session and open its order. Use
+        after queue_customer once the chosen provider is available.\n- finish_session:
+        Mark an in-progress session as completed and close its order.\n- find_active_session:
+        Return the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.\n- find_service: Look up bookable services by
+        name. Returns price details.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer #C6ZZN4KY1 under provider #P23NQ."},{"role":"assistant","content":"","tool_calls":[{"id":"sfByyzLuA","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\",\"queue_position\":1,\"summary\":\"Fiona
+        Reyes queued at position 1\"}","tool_call_id":"sfByyzLuA"},{"role":"assistant","content":"Customer
+        Fiona Reyes (#C6ZZN4KY1) queued under provider #P23NQ at position 1. Session
+        code: #Q7l4j8P88."},{"role":"user","content":"Start Fiona Reyes''s session
+        #Q7l4j8P88 with service #SVC-MASSAGE."},{"role":"assistant","content":"","tool_calls":[{"id":"NCtjhTBTN","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"SVC-MASSAGE\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":1178,\"code\":\"SVC-MASSAGE\",\"name\":\"Massage\",\"price_cents\":15000,\"currency\":\"PHP\"}]}","tool_call_id":"NCtjhTBTN"},{"role":"assistant","content":"","tool_calls":[{"id":"oCKJmCm0k","type":"function","function":{"name":"start_queued_session","arguments":"{\"session_code\":\"Q7l4j8P88\",\"service_codes\":[\"SVC-MASSAGE\"]}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"order_code\":\"OXVY5\",\"summary\":\"Session
+        Q7l4j8P88 started: Fiona Reyes with Alice Cruz (Massage)\"}","tool_call_id":"oCKJmCm0k"}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        a customer to today''s walk-in queue. If provider_code is given, queue under
+        that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
+        customer joins this provider''s queue. Omit for a generic queue entry."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_queued_customer","description":"Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"session_code":{"type":"string","description":"Queue session
+        code (e.g. Qabc123). Disambiguates when the customer is in more than one queue."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"start_queued_session","description":"Promote
+        a queued (upcoming) session to in_session and open its order. Use after queue_customer
+        once the chosen provider is available.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Code
+        of the upcoming queued session (e.g. Qabc123)"},"provider_code":{"type":"string","description":"Provider
+        who will serve this session. Omit to use the provider the customer is already
+        queued under."},"service_codes":{"type":"array","description":"Service codes
+        (at least 1)","items":{"type":"string"}}},"required":["session_code","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
+        code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_active_session","description":"Return
+        the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 03:21:22 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=1ETYGdxwTQ8FdB3N0g5cxqFngYU5qDlQ8ShmyUp7CKM-1783394481.5565002-1.0.1.1-ZDeoQ4IBjxmQQVUiv.hrl6_6lrHfC.cDaZd56KXRrVYRB2Q_VYtEhzL5JB4eRifG6tJh6qTWD0k0GJvzQemuiBxJhcOmMC30OAkd0x3CRuHL53N5llv_FDhCfAAmxUwo;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 03:51:22 GMT
+      Mistral-Correlation-Id:
+      - '019f3a98-3602-76e2-aa17-8382e3708669'
+      X-Kong-Request-Id:
+      - '019f3a98-3602-76e2-aa17-8382e3708669'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '93521'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1717'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '95'
+      X-Envoy-Upstream-Service-Time:
+      - '471'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '472'
+      X-Kong-Proxy-Latency:
+      - '14'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a173b7f5be19d76d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"b27c4a40eac04ff1bf601d8bec302bdc","created":1783394481,"model":"mistral-small-latest","usage":{"prompt_tokens":1685,"total_tokens":1717,"completion_tokens":32,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Session
+        #Q7l4j8P88 for Fiona Reyes started with Alice Cruz (Massage). Order code:
+        OXVY5."}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:21:22 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        handle Care Connect''s live walk-in queue and in-progress sessions for TODAY
+        only\n(not future appointments — that''s a different specialist).\n\n## Code
+        identification\nCodes in a request are prefixed with #. Strip the # to get
+        the raw code.\n  C → customer (e.g. #C9Q3X  → customer_code argument)\n  P
+        → provider (e.g. #P9N1Q  → provider_code argument)\n  Q → session  (e.g. #Qabc123
+        → session_code argument)\n\nYou have no customer lookup tool of your own —
+        the calling agent already resolved\nthe customer''s name to a code before
+        delegating to you. If a request names a\ncustomer without a code, finish and
+        ask for the code instead of guessing one.\n\n## Rules\n- Queueing is additive
+        — call queue_customer directly, no need to ask permission first.\n- Starting
+        a session requires service_codes; use find_service to resolve a service\n  named
+        in the request to its code first.\n- Cancelling a queued customer, starting
+        a session, and finishing a session are gated\n  by the system separately from
+        your reasoning — never ask for confirmation yourself.\n- Finish as soon as
+        you can answer. Keep the final answer under 3 sentences, lead with\n  the
+        outcome, and use the session code when available.\n\nREASONING\nWork in a
+        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- queue_customer: Add a customer
+        to today''s walk-in queue. If provider_code is given, queue under that provider''s
+        line; otherwise queue in the generic line.\n- cancel_queued_customer: Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
+        Promote a queued (upcoming) session to in_session and open its order. Use
+        after queue_customer once the chosen provider is available.\n- finish_session:
+        Mark an in-progress session as completed and close its order.\n- find_active_session:
+        Return the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.\n- find_service: Look up bookable services by
+        name. Returns price details.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer #C6ZZN4KY1 under provider #P23NQ."},{"role":"assistant","content":"","tool_calls":[{"id":"sfByyzLuA","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\",\"queue_position\":1,\"summary\":\"Fiona
+        Reyes queued at position 1\"}","tool_call_id":"sfByyzLuA"},{"role":"assistant","content":"Customer
+        Fiona Reyes (#C6ZZN4KY1) queued under provider #P23NQ at position 1. Session
+        code: #Q7l4j8P88."},{"role":"user","content":"Start Fiona Reyes''s session
+        #Q7l4j8P88 with service #SVC-MASSAGE."},{"role":"assistant","content":"","tool_calls":[{"id":"NCtjhTBTN","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"SVC-MASSAGE\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":1178,\"code\":\"SVC-MASSAGE\",\"name\":\"Massage\",\"price_cents\":15000,\"currency\":\"PHP\"}]}","tool_call_id":"NCtjhTBTN"},{"role":"assistant","content":"","tool_calls":[{"id":"oCKJmCm0k","type":"function","function":{"name":"start_queued_session","arguments":"{\"session_code\":\"Q7l4j8P88\",\"service_codes\":[\"SVC-MASSAGE\"]}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"order_code\":\"OXVY5\",\"summary\":\"Session
+        Q7l4j8P88 started: Fiona Reyes with Alice Cruz (Massage)\"}","tool_call_id":"oCKJmCm0k"},{"role":"assistant","content":"Session
+        #Q7l4j8P88 for Fiona Reyes started with Alice Cruz (Massage). Order code:
+        OXVY5."},{"role":"user","content":"Finish session #Q7l4j8P88."}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        a customer to today''s walk-in queue. If provider_code is given, queue under
+        that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
+        customer joins this provider''s queue. Omit for a generic queue entry."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_queued_customer","description":"Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"session_code":{"type":"string","description":"Queue session
+        code (e.g. Qabc123). Disambiguates when the customer is in more than one queue."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"start_queued_session","description":"Promote
+        a queued (upcoming) session to in_session and open its order. Use after queue_customer
+        once the chosen provider is available.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Code
+        of the upcoming queued session (e.g. Qabc123)"},"provider_code":{"type":"string","description":"Provider
+        who will serve this session. Omit to use the provider the customer is already
+        queued under."},"service_codes":{"type":"array","description":"Service codes
+        (at least 1)","items":{"type":"string"}}},"required":["session_code","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
+        code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_active_session","description":"Return
+        the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 03:21:23 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=AzoKyDAOPOY3qsXExVKrxHONkMyY15XIPGbVrkQwf38-1783394482.423925-1.0.1.1-25lpCFz2dc6a.Pf_QWxaep9skq_UrsgOmZu9UBz.wuzacXOnKcYc1mmv11.spXCI8GV8vNvirCw8wj_FVgSt53vP.VZ1C0.9IYVEabrRtsJUCeHBUrKyvHE2_ORBZruQ;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 03:51:23 GMT
+      Mistral-Correlation-Id:
+      - '019f3a98-3964-7209-82c5-20e20b5b6cb4'
+      X-Kong-Request-Id:
+      - '019f3a98-3964-7209-82c5-20e20b5b6cb4'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '91769'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1752'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '94'
+      X-Envoy-Upstream-Service-Time:
+      - '382'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '383'
+      X-Kong-Proxy-Latency:
+      - '15'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a173b7fb2f51d76d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"ba4b271589c8408eb1d0fb7c95ba2624","created":1783394482,"model":"mistral-small-latest","usage":{"prompt_tokens":1732,"total_tokens":1752,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"QCgvd6Led","type":"function","function":{"name":"find_active_session","arguments":"{\"customer_code\":
+        \"C6ZZN4KY1\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:21:23 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        handle Care Connect''s live walk-in queue and in-progress sessions for TODAY
+        only\n(not future appointments — that''s a different specialist).\n\n## Code
+        identification\nCodes in a request are prefixed with #. Strip the # to get
+        the raw code.\n  C → customer (e.g. #C9Q3X  → customer_code argument)\n  P
+        → provider (e.g. #P9N1Q  → provider_code argument)\n  Q → session  (e.g. #Qabc123
+        → session_code argument)\n\nYou have no customer lookup tool of your own —
+        the calling agent already resolved\nthe customer''s name to a code before
+        delegating to you. If a request names a\ncustomer without a code, finish and
+        ask for the code instead of guessing one.\n\n## Rules\n- Queueing is additive
+        — call queue_customer directly, no need to ask permission first.\n- Starting
+        a session requires service_codes; use find_service to resolve a service\n  named
+        in the request to its code first.\n- Cancelling a queued customer, starting
+        a session, and finishing a session are gated\n  by the system separately from
+        your reasoning — never ask for confirmation yourself.\n- Finish as soon as
+        you can answer. Keep the final answer under 3 sentences, lead with\n  the
+        outcome, and use the session code when available.\n\nREASONING\nWork in a
+        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- queue_customer: Add a customer
+        to today''s walk-in queue. If provider_code is given, queue under that provider''s
+        line; otherwise queue in the generic line.\n- cancel_queued_customer: Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
+        Promote a queued (upcoming) session to in_session and open its order. Use
+        after queue_customer once the chosen provider is available.\n- finish_session:
+        Mark an in-progress session as completed and close its order.\n- find_active_session:
+        Return the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.\n- find_service: Look up bookable services by
+        name. Returns price details.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer #C6ZZN4KY1 under provider #P23NQ."},{"role":"assistant","content":"","tool_calls":[{"id":"sfByyzLuA","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\",\"queue_position\":1,\"summary\":\"Fiona
+        Reyes queued at position 1\"}","tool_call_id":"sfByyzLuA"},{"role":"assistant","content":"Customer
+        Fiona Reyes (#C6ZZN4KY1) queued under provider #P23NQ at position 1. Session
+        code: #Q7l4j8P88."},{"role":"user","content":"Start Fiona Reyes''s session
+        #Q7l4j8P88 with service #SVC-MASSAGE."},{"role":"assistant","content":"","tool_calls":[{"id":"NCtjhTBTN","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"SVC-MASSAGE\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":1178,\"code\":\"SVC-MASSAGE\",\"name\":\"Massage\",\"price_cents\":15000,\"currency\":\"PHP\"}]}","tool_call_id":"NCtjhTBTN"},{"role":"assistant","content":"","tool_calls":[{"id":"oCKJmCm0k","type":"function","function":{"name":"start_queued_session","arguments":"{\"session_code\":\"Q7l4j8P88\",\"service_codes\":[\"SVC-MASSAGE\"]}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"order_code\":\"OXVY5\",\"summary\":\"Session
+        Q7l4j8P88 started: Fiona Reyes with Alice Cruz (Massage)\"}","tool_call_id":"oCKJmCm0k"},{"role":"assistant","content":"Session
+        #Q7l4j8P88 for Fiona Reyes started with Alice Cruz (Massage). Order code:
+        OXVY5."},{"role":"user","content":"Finish session #Q7l4j8P88."},{"role":"assistant","content":"","tool_calls":[{"id":"QCgvd6Led","type":"function","function":{"name":"find_active_session","arguments":"{\"customer_code\":\"C6ZZN4KY1\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"provider_code\":\"P23NQ\",\"provider_name\":\"Alice
+        Cruz\",\"started_at\":\"2026-07-07T11:21:21+08:00\",\"service_names\":[\"Massage\"]}","tool_call_id":"QCgvd6Led"}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        a customer to today''s walk-in queue. If provider_code is given, queue under
+        that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
+        customer joins this provider''s queue. Omit for a generic queue entry."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_queued_customer","description":"Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"session_code":{"type":"string","description":"Queue session
+        code (e.g. Qabc123). Disambiguates when the customer is in more than one queue."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"start_queued_session","description":"Promote
+        a queued (upcoming) session to in_session and open its order. Use after queue_customer
+        once the chosen provider is available.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Code
+        of the upcoming queued session (e.g. Qabc123)"},"provider_code":{"type":"string","description":"Provider
+        who will serve this session. Omit to use the provider the customer is already
+        queued under."},"service_codes":{"type":"array","description":"Service codes
+        (at least 1)","items":{"type":"string"}}},"required":["session_code","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
+        code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_active_session","description":"Return
+        the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 03:21:25 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=CSW5R1fy8Qzism8vd0xzimK2Uhsp0.iJmFmvju5nJIE-1783394483.191939-1.0.1.1-tY53soF_G1.0jc.L_7xW7PrQCW6NqslDJN4it3yFy5iGQCD82g69EbFVFEgOAgFzVhTbBBkPK2B8eV5mRYlIHo9Nk255EN2X063qQs_xFDKSIApZxpDKmwtsHqC8TSrQ;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 03:51:25 GMT
+      Mistral-Correlation-Id:
+      - '019f3a98-3c66-7f27-adaa-d2bb05bfd261'
+      X-Kong-Request-Id:
+      - '019f3a98-3c66-7f27-adaa-d2bb05bfd261'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '89928'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1841'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '93'
+      X-Envoy-Upstream-Service-Time:
+      - '2299'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '2299'
+      X-Kong-Proxy-Latency:
+      - '15'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a173b7fffcd9d76d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"701e3e52c43b4691ae132bad05768621","created":1783394483,"model":"mistral-small-latest","usage":{"prompt_tokens":1821,"total_tokens":1841,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"HU9XXnkUo","type":"function","function":{"name":"finish_session","arguments":"{\"session_code\":
+        \"Q7l4j8P88\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:21:25 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        handle Care Connect''s live walk-in queue and in-progress sessions for TODAY
+        only\n(not future appointments — that''s a different specialist).\n\n## Code
+        identification\nCodes in a request are prefixed with #. Strip the # to get
+        the raw code.\n  C → customer (e.g. #C9Q3X  → customer_code argument)\n  P
+        → provider (e.g. #P9N1Q  → provider_code argument)\n  Q → session  (e.g. #Qabc123
+        → session_code argument)\n\nYou have no customer lookup tool of your own —
+        the calling agent already resolved\nthe customer''s name to a code before
+        delegating to you. If a request names a\ncustomer without a code, finish and
+        ask for the code instead of guessing one.\n\n## Rules\n- Queueing is additive
+        — call queue_customer directly, no need to ask permission first.\n- Starting
+        a session requires service_codes; use find_service to resolve a service\n  named
+        in the request to its code first.\n- Cancelling a queued customer, starting
+        a session, and finishing a session are gated\n  by the system separately from
+        your reasoning — never ask for confirmation yourself.\n- Finish as soon as
+        you can answer. Keep the final answer under 3 sentences, lead with\n  the
+        outcome, and use the session code when available.\n\nREASONING\nWork in a
+        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- queue_customer: Add a customer
+        to today''s walk-in queue. If provider_code is given, queue under that provider''s
+        line; otherwise queue in the generic line.\n- cancel_queued_customer: Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.\n- start_queued_session:
+        Promote a queued (upcoming) session to in_session and open its order. Use
+        after queue_customer once the chosen provider is available.\n- finish_session:
+        Mark an in-progress session as completed and close its order.\n- find_active_session:
+        Return the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.\n- find_service: Look up bookable services by
+        name. Returns price details.\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Queue
+        customer #C6ZZN4KY1 under provider #P23NQ."},{"role":"assistant","content":"","tool_calls":[{"id":"sfByyzLuA","type":"function","function":{"name":"queue_customer","arguments":"{\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"customer_code\":\"C6ZZN4KY1\",\"provider_code\":\"P23NQ\",\"queue_position\":1,\"summary\":\"Fiona
+        Reyes queued at position 1\"}","tool_call_id":"sfByyzLuA"},{"role":"assistant","content":"Customer
+        Fiona Reyes (#C6ZZN4KY1) queued under provider #P23NQ at position 1. Session
+        code: #Q7l4j8P88."},{"role":"user","content":"Start Fiona Reyes''s session
+        #Q7l4j8P88 with service #SVC-MASSAGE."},{"role":"assistant","content":"","tool_calls":[{"id":"NCtjhTBTN","type":"function","function":{"name":"find_service","arguments":"{\"query\":\"SVC-MASSAGE\"}"}}]},{"role":"tool","content":"{\"matches\":[{\"id\":1178,\"code\":\"SVC-MASSAGE\",\"name\":\"Massage\",\"price_cents\":15000,\"currency\":\"PHP\"}]}","tool_call_id":"NCtjhTBTN"},{"role":"assistant","content":"","tool_calls":[{"id":"oCKJmCm0k","type":"function","function":{"name":"start_queued_session","arguments":"{\"session_code\":\"Q7l4j8P88\",\"service_codes\":[\"SVC-MASSAGE\"]}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"order_code\":\"OXVY5\",\"summary\":\"Session
+        Q7l4j8P88 started: Fiona Reyes with Alice Cruz (Massage)\"}","tool_call_id":"oCKJmCm0k"},{"role":"assistant","content":"Session
+        #Q7l4j8P88 for Fiona Reyes started with Alice Cruz (Massage). Order code:
+        OXVY5."},{"role":"user","content":"Finish session #Q7l4j8P88."},{"role":"assistant","content":"","tool_calls":[{"id":"QCgvd6Led","type":"function","function":{"name":"find_active_session","arguments":"{\"customer_code\":\"C6ZZN4KY1\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"provider_code\":\"P23NQ\",\"provider_name\":\"Alice
+        Cruz\",\"started_at\":\"2026-07-07T11:21:21+08:00\",\"service_names\":[\"Massage\"]}","tool_call_id":"QCgvd6Led"},{"role":"assistant","content":"","tool_calls":[{"id":"HU9XXnkUo","type":"function","function":{"name":"finish_session","arguments":"{\"session_code\":\"Q7l4j8P88\"}"}}]},{"role":"tool","content":"{\"session_code\":\"Q7l4j8P88\",\"order_code\":\"OXVY5\",\"total_cents\":15000,\"summary\":\"Session
+        Q7l4j8P88 finished, order OXVY5 closed\"}","tool_call_id":"HU9XXnkUo"}],"stream":false,"tools":[{"type":"function","function":{"name":"queue_customer","description":"Add
+        a customer to today''s walk-in queue. If provider_code is given, queue under
+        that provider''s line; otherwise queue in the generic line.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"provider_code":{"type":"string","description":"If provided,
+        customer joins this provider''s queue. Omit for a generic queue entry."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"cancel_queued_customer","description":"Remove
+        a customer from today''s waiting queue by cancelling their queued session.
+        Pass session_code to target a specific queue entry when the customer appears
+        in multiple queues; omit to cancel the oldest entry.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"},"session_code":{"type":"string","description":"Queue session
+        code (e.g. Qabc123). Disambiguates when the customer is in more than one queue."}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"start_queued_session","description":"Promote
+        a queued (upcoming) session to in_session and open its order. Use after queue_customer
+        once the chosen provider is available.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Code
+        of the upcoming queued session (e.g. Qabc123)"},"provider_code":{"type":"string","description":"Provider
+        who will serve this session. Omit to use the provider the customer is already
+        queued under."},"service_codes":{"type":"array","description":"Service codes
+        (at least 1)","items":{"type":"string"}}},"required":["session_code","service_codes"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"finish_session","description":"Mark
+        an in-progress session as completed and close its order.","parameters":{"type":"object","properties":{"session_code":{"type":"string","description":"Session
+        code (e.g. Qabc123)"}},"required":["session_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_active_session","description":"Return
+        the customer''s currently in-progress session, if any. Use before finish_session
+        to look up the session_code.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
+        code (e.g. CABC1)"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
+        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 03:21:26 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3a98-479b-7e72-a649-65c3ee5abf53'
+      X-Kong-Request-Id:
+      - '019f3a98-479b-7e72-a649-65c3ee5abf53'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '87997'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1931'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '92'
+      X-Envoy-Upstream-Service-Time:
+      - '536'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '537'
+      X-Kong-Proxy-Latency:
+      - '15'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=m0aAwPBe7Ctt.zUifiUZ15quMMyuNBkVfM_.Cxmru9Q-1783394486.0161285-1.0.1.1-qzOLz.9ly1Uo3sDOKC3OEFOxSgL3MkZawv8g.hCjhERq4np3o4ProIFaoCbnqIJJa4wq3iD1smSvc574SdFGNodrxeChPUKPJGVLthvTwLo3JxsZmTrCaJ3HxFhsMF.w;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 03:51:26 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a173b8119fcad76d-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"69817e0b665144f6935f2bb78b344fd5","created":1783394486,"model":"mistral-small-latest","usage":{"prompt_tokens":1897,"total_tokens":1931,"completion_tokens":34,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Session
+        #Q7l4j8P88 for Fiona Reyes completed; order OXVY5 closed with PHP 150.00."}}]}'
+  recorded_at: Tue, 07 Jul 2026 03:21:26 GMT
+recorded_with: VCR 6.3.1
