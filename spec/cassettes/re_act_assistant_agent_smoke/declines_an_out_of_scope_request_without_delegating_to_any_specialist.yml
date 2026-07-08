@@ -85,25 +85,26 @@ http_interactions:
         providers, sessions, bookings, orders, or how the platform works\nhas a specialist;
         when in doubt it is NOT out of scope — route it, or clarify\nit with the ask_user
         tool, never refuse.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
-        Think before acting.\nRead every observation — including failed ones — as
-        information to\nreason about; replan or ask rather than repeating a failing
-        approach.\n\nTOOLS\n- ask_user: Ask the human user ONE question when a required
-        detail is missing or the goal is ambiguous. The run pauses until they answer.\n-
-        booking: Delegates future appointment booking, cancellation, rescheduling,
-        and provider availability lookups for one customer/provider pair. Provide
-        the customer code, provider code (if known), and the requested date/time or
-        action.\n- session: Delegates today''s walk-in queue and in-progress session
-        management: listing who''s waiting, queueing a customer, cancelling or transferring
-        a queued customer, starting a queued session, adding items/products to an
-        open order, finishing a session, and checking a customer''s active session.
-        Provide the customer code, provider code (if known), service/product code(s)
-        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
-        creation, updates, general customer/provider/service inquiries, provider attendance
-        (late/unavailable), and platform how-it-works questions. Provide the customer''s
-        name/code/phone, the provider''s name/code for attendance flags (plus the
-        absence reason ONLY if the staff member stated one — never invent it), or
-        the inquiry itself.\n- analytics: Delegates operational reporting and analytics
-        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        Think before acting.\nBefore each tool call, state in one sentence what you
+        are doing and why.\nRead every observation — including failed ones — as information
+        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
+        ask_user: Ask the human user ONE question when a required detail is missing
+        or the goal is ambiguous. The run pauses until they answer.\n- booking: Delegates
+        future appointment booking, cancellation, rescheduling, and provider availability
+        lookups for one customer/provider pair. Provide the customer code, provider
+        code (if known), and the requested date/time or action.\n- session: Delegates
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.\n- clerk: Delegates customer record lookups, creation, updates,
+        general customer/provider/service inquiries, provider attendance (late/unavailable),
+        and platform how-it-works questions. Provide the customer''s name/code/phone,
+        the provider''s name/code for attendance flags (plus the absence reason ONLY
+        if the staff member stated one — never invent it), or the inquiry itself.\n-
+        analytics: Delegates operational reporting and analytics queries (revenue,
+        counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -172,56 +173,56 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 06:03:16 GMT
+      - Wed, 08 Jul 2026 13:48:31 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
+      Set-Cookie:
+      - __cf_bm=l.JACWwj0RKMkEiV6zKUI.TKpxw.ncVqcmiVQayIBPc-1783518510.2299566-1.0.1.1-7CEc_5TCyyLhoeve2dNNauogMNX41C.ZvxHXUFq9vbco.HLSWtIK621tV9kahgqCoKEqZQXK8Kmmvy8jyb3McAlVeS8ykDjw65tUfv288wvTAZ1IMbUZ3ST4SFT91Z64;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
+        Jul 2026 14:18:31 GMT
       Mistral-Correlation-Id:
-      - '019f4052-cc48-7281-bb6f-803ed3471a4d'
+      - '019f41fc-bd02-7907-83ea-470cf398d545'
       X-Kong-Request-Id:
-      - '019f4052-cc48-7281-bb6f-803ed3471a4d'
+      - '019f41fc-bd02-7907-83ea-470cf398d545'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '77757'
+      - '85228'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2784'
+      - '2801'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '91'
+      - '95'
       X-Envoy-Upstream-Service-Time:
-      - '441'
+      - '437'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '442'
+      - '438'
       X-Kong-Proxy-Latency:
-      - '10'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=qDO6qoldPPHmbaSOMAtDoWnFxAQ9bjrKH4so6mVI85I-1783490595.7506866-1.0.1.1-wsnOdaKmakvhnLSMq9M68Ge7iyYqVdHnVCCERMDftQjEcqpvfi27qjxVfnfOQWQTUfLBCKvp5AdiumouT_phfaBWv3ICD.vD1MQxPscAjmXfBQ0lQRpQbWDAG_F3oL5Q;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 06:33:16 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - '162'
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17ce27f6c2a1f05-HKG
+      - a17f8c00ed3dcf4c-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjZiNjA2MzFkNDAxNDQ0Nzg4NDkyNDAyMDMwOGUwZDM2IiwiY3JlYXRlZCI6MTc4MzQ5MDU5NSwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjI3NTgsInRvdGFsX3Rva2VucyI6Mjc4NCwiY29tcGxldGlvbl90b2tlbnMiOjI2LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiSSBjYW4ndCBoZWxwIHdpdGggdGhlIHdlYXRoZXIg4oCUIEkgb25seSBoYW5kbGUgY3VzdG9tZXIsIHByb3ZpZGVyLCBzZXNzaW9uLCBib29raW5nLCBvcmRlciwgYW5kIHBsYXRmb3JtIHF1ZXN0aW9ucy4ifX1dfQ==
-  recorded_at: Wed, 08 Jul 2026 02:00:00 GMT
+        eyJpZCI6IjM3YmRhYTM3M2U4MjQ3OTg5YTA5ZmZhNDM2M2QxMmVjIiwiY3JlYXRlZCI6MTc4MzUxODUxMCwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjI3NzQsInRvdGFsX3Rva2VucyI6MjgwMSwiY29tcGxldGlvbl90b2tlbnMiOjI3LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiSSBjYW4ndCBoZWxwIHdpdGggdGhlIHdlYXRoZXIg4oCUIEkgb25seSBoYW5kbGUgY3VzdG9tZXIsIHByb3ZpZGVyLCBzZXNzaW9uLCBib29raW5nLCBvcmRlciwgYW5kIHBsYXRmb3JtLXdvcmsgcXVlc3Rpb25zLiJ9fV19
+  recorded_at: Wed, 08 Jul 2026 02:00:01 GMT
 recorded_with: VCR 6.3.1

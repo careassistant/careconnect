@@ -92,7 +92,8 @@ http_interactions:
         when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
         has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
         or\n  - there are no walk-ins and it is past noon.\n\nREASONING\nWork in a
-        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        loop of Thought, Action, Observation. Think before acting.\nBefore each tool
+        call, state in one sentence what you are doing and why.\nRead every observation
         — including failed ones — as information to\nreason about; replan or ask rather
         than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
         by name, code, or phone. Returns up to 5 matches. Each match includes: code,
@@ -155,7 +156,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 03:02:10 GMT
+      - Wed, 08 Jul 2026 13:47:56 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -163,35 +164,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=EPxf3F8sGuqn_KTX9eA3eprAmcegTwLzrTxsJ9v0nP8-1783479729.7994158-1.0.1.1-aARgdclu.xLC2wc0BrUxSDA9tzXjRKoZys8F8kvpUTS53LikCBuk8Lr8VAmnasWnUuxD_G9suBpWHB8dXNDZzUmhaSgqrb3BeGF2cNycZ3wHWM8fGKKFDtQzBOGCE.8I;
+      - __cf_bm=c0feuc5_gulPU9MKna8pQ7fZG.S1gEbpBs985AR_iOc-1783518476.148279-1.0.1.1-bmLo8QUUTf6g5OEF44PujIMYC2niN.3BNuUO_7xE45TLnJGhIjbcqF2H7E5axTyASWWZ3bX9Dwy3YFaqH8CBITke75pA4X8kTaEEKWnLUikUHszRM3R4JLxz8flVRppz;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 03:32:10 GMT
+        Jul 2026 14:17:56 GMT
       Mistral-Correlation-Id:
-      - '019f3fac-fef2-739f-b123-b5ddf83b9abb'
+      - '019f41fc-37eb-71e7-9144-b537c88d6739'
       X-Kong-Request-Id:
-      - '019f3fac-fef2-739f-b123-b5ddf83b9abb'
+      - '019f41fc-37eb-71e7-9144-b537c88d6739'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97227'
+      - '97211'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2773'
+      - '2789'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '99'
       X-Envoy-Upstream-Service-Time:
-      - '380'
+      - '473'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '381'
+      - '474'
       X-Kong-Proxy-Latency:
-      - '9'
+      - '51'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -199,14 +200,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17bd9373a55dd34-HKG
+      - a17f8b2bef54e2f1-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"ff81cf5d47ff45f593983d66c22f1e00","created":1783479729,"model":"mistral-small-latest","usage":{"prompt_tokens":2744,"total_tokens":2773,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"cvYoDAFuJ","type":"function","function":{"name":"update_customer","arguments":"{\"customer_code\":
-        \"CYQQZ1KN3\", \"email\": \"john.doe@example.com\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Wed, 08 Jul 2026 03:02:10 GMT
+      string: '{"id":"f7018bb03924443c911c753e44212205","created":1783518476,"model":"mistral-small-latest","usage":{"prompt_tokens":2760,"total_tokens":2789,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"mi2nMTBBv","type":"function","function":{"name":"update_customer","arguments":"{\"customer_code\":
+        \"#CYQQZ1KN3\", \"email\": \"john.doe@example.com\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Wed, 08 Jul 2026 13:47:56 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -299,7 +300,8 @@ http_interactions:
         when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
         has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
         or\n  - there are no walk-ins and it is past noon.\n\nREASONING\nWork in a
-        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        loop of Thought, Action, Observation. Think before acting.\nBefore each tool
+        call, state in one sentence what you are doing and why.\nRead every observation
         — including failed ones — as information to\nreason about; replan or ask rather
         than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
         by name, code, or phone. Returns up to 5 matches. Each match includes: code,
@@ -317,8 +319,8 @@ http_interactions:
         and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Update
-        customer #CYQQZ1KN3''s email to john.doe@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"cvYoDAFuJ","type":"function","function":{"name":"update_customer","arguments":"{\"email\":\"john.doe@example.com\",\"customer_code\":\"CYQQZ1KN3\"}"}}]},{"role":"tool","content":"{\"code\":\"CYQQZ1KN3\",\"changed_fields\":[\"email\"],\"summary\":\"Updated
-        John Smith (CYQQZ1KN3): email\"}","tool_call_id":"cvYoDAFuJ"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        customer #CYQQZ1KN3''s email to john.doe@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"mi2nMTBBv","type":"function","function":{"name":"update_customer","arguments":"{\"email\":\"john.doe@example.com\",\"customer_code\":\"#CYQQZ1KN3\"}"}}]},{"role":"tool","content":"{\"code\":\"CYQQZ1KN3\",\"changed_fields\":[\"email\"],\"summary\":\"Updated
+        John Smith (CYQQZ1KN3): email\"}","tool_call_id":"mi2nMTBBv"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -363,7 +365,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 03:02:11 GMT
+      - Wed, 08 Jul 2026 13:47:57 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -371,35 +373,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=WAqhD1p_dwEaa6.LBZA_QF6lHaDuxcp0JzYHhlNG26g-1783479730.698022-1.0.1.1-ZvhAgndh1yJ.Y4CxIaDPQ.xXIkcCeHu6_UN74VMzyxrcPYW14CBxbfLtyXuqFclZNyHfXS8LeiwKl4fbxpKmKLro48HNfKz6paT981Vt_9.wKns_iDfCcbjNsNod7equ;
+      - __cf_bm=vZ65rsvdRQrJkgctU8N91eub8YqugO61ZWAUuvcVZPc-1783518477.1767879-1.0.1.1-4Ww06T_yOhhK1G1zE2zfFYMzgfw.ovc1Kqp1SSM1yQytq8WU4qTZ.ncg9DGa9ezYm8ghSwQ.q7bLKC1HXyHj8TcQXdBuvdtItwO34VaYEVeR2h1JoDej4Nk8p5rtnrK4;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 03:32:11 GMT
+        Jul 2026 14:17:57 GMT
       Mistral-Correlation-Id:
-      - '019f3fad-0272-785e-8997-106cc0b86b58'
+      - '019f41fc-3be9-72ff-8433-a1892d9cba25'
       X-Kong-Request-Id:
-      - '019f3fad-0272-785e-8997-106cc0b86b58'
+      - '019f41fc-3be9-72ff-8433-a1892d9cba25'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '94395'
+      - '94363'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2832'
+      - '2848'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '98'
       X-Envoy-Upstream-Service-Time:
-      - '362'
+      - '434'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '363'
+      - '435'
       X-Kong-Proxy-Latency:
-      - '11'
+      - '17'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -407,12 +409,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17bd93cdc47dd34-HKG
+      - a17f8b325a65e2f1-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"89f4ff6150b94361a2a429bd0bf28861","created":1783479730,"model":"mistral-small-latest","usage":{"prompt_tokens":2809,"total_tokens":2832,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Updated
+      string: '{"id":"2550f0d7f8b0490bb66302c85c80e42e","created":1783518477,"model":"mistral-small-latest","usage":{"prompt_tokens":2825,"total_tokens":2848,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Updated
         John Smith (#CYQQZ1KN3): email set to john.doe@example.com."}}]}'
-  recorded_at: Wed, 08 Jul 2026 03:02:11 GMT
+  recorded_at: Wed, 08 Jul 2026 13:47:57 GMT
 recorded_with: VCR 6.3.1

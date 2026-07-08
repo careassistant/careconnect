@@ -85,25 +85,26 @@ http_interactions:
         providers, sessions, bookings, orders, or how the platform works\nhas a specialist;
         when in doubt it is NOT out of scope — route it, or clarify\nit with the ask_user
         tool, never refuse.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
-        Think before acting.\nRead every observation — including failed ones — as
-        information to\nreason about; replan or ask rather than repeating a failing
-        approach.\n\nTOOLS\n- ask_user: Ask the human user ONE question when a required
-        detail is missing or the goal is ambiguous. The run pauses until they answer.\n-
-        booking: Delegates future appointment booking, cancellation, rescheduling,
-        and provider availability lookups for one customer/provider pair. Provide
-        the customer code, provider code (if known), and the requested date/time or
-        action.\n- session: Delegates today''s walk-in queue and in-progress session
-        management: listing who''s waiting, queueing a customer, cancelling or transferring
-        a queued customer, starting a queued session, adding items/products to an
-        open order, finishing a session, and checking a customer''s active session.
-        Provide the customer code, provider code (if known), service/product code(s)
-        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
-        creation, updates, general customer/provider/service inquiries, provider attendance
-        (late/unavailable), and platform how-it-works questions. Provide the customer''s
-        name/code/phone, the provider''s name/code for attendance flags (plus the
-        absence reason ONLY if the staff member stated one — never invent it), or
-        the inquiry itself.\n- analytics: Delegates operational reporting and analytics
-        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        Think before acting.\nBefore each tool call, state in one sentence what you
+        are doing and why.\nRead every observation — including failed ones — as information
+        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
+        ask_user: Ask the human user ONE question when a required detail is missing
+        or the goal is ambiguous. The run pauses until they answer.\n- booking: Delegates
+        future appointment booking, cancellation, rescheduling, and provider availability
+        lookups for one customer/provider pair. Provide the customer code, provider
+        code (if known), and the requested date/time or action.\n- session: Delegates
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.\n- clerk: Delegates customer record lookups, creation, updates,
+        general customer/provider/service inquiries, provider attendance (late/unavailable),
+        and platform how-it-works questions. Provide the customer''s name/code/phone,
+        the provider''s name/code for attendance flags (plus the absence reason ONLY
+        if the staff member stated one — never invent it), or the inquiry itself.\n-
+        analytics: Delegates operational reporting and analytics queries (revenue,
+        counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -172,61 +173,60 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 06:03:10 GMT
+      - Wed, 08 Jul 2026 13:45:38 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
+      Set-Cookie:
+      - __cf_bm=9WmnEZyZ7JmKAaB0JkVih89L4s.D.S7iSNtMp3GA6FE-1783518337.09222-1.0.1.1-GefX1i0ipgWe.O5OQUK.WgRhCmQJ9h5hkORWi_sjgc83USsytixLUTjqf9fE9e4GcIYemBinnSmnsD14xZ0DXSrCFklRN5AMvUS3rr4oHz4IqMRenN7zoiZ_ItSR3FRD;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
+        Jul 2026 14:15:38 GMT
       Mistral-Correlation-Id:
-      - '019f4052-b466-7706-9b61-4e19f3e17972'
+      - '019f41fa-18b7-7967-b4ed-f0197b940bad'
       X-Kong-Request-Id:
-      - '019f4052-b466-7706-9b61-4e19f3e17972'
+      - '019f41fa-18b7-7967-b4ed-f0197b940bad'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '91937'
+      - '97032'
       X-Ratelimit-Tokens-Query-Cost:
-      - '142'
+      - '2869'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '96'
+      - '98'
       X-Envoy-Upstream-Service-Time:
-      - '835'
+      - '1015'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '837'
+      - '1016'
       X-Kong-Proxy-Latency:
       - '11'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=DHbXKK3yh5DCjIxdlbxzKee2WCnIw8qOA1R_rd4cAJQ-1783490589.6880634-1.0.1.1-6OaGv6Xpr4GRjKrOQY6pseHCeJJHSWpXrnwGQN26CzyBsW5eTx21_FG7UGOhtqeY7DDd5guZOhTOjp3uYYGdljGvYHllkOiTSl.PSVRRkL6d0tC4Qqr7xa2T7yr000Jl;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 06:33:10 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17ce2598fa074bd-HKG
+      - a17f87c6d8442673-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"6267af5809544746a487733b585ed3a7","created":1783490589,"model":"mistral-small-latest","usage":{"prompt_tokens":2763,"total_tokens":2862,"completion_tokens":99,"prompt_tokens_details":{"cached_tokens":2720}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"XRLsfbI9N","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
-        \"Which of these best describes what you need to do for the customer?\", \"options\":
-        [\"Book a future appointment\", \"Cancel or reschedule a future appointment\",
-        \"Check or update a customer record\", \"Start or finish a walk-in session
-        today\", \"Add items to an open session order today\", \"Look up provider
-        availability or mark a provider late/unavailable\", \"Run a report or analytics
-        query\", \"Something else (please describe)\"]}"},"index":0}],"content":""}}]}'
+      string: '{"id":"7b2fb06f30f04016b20152cf7646257e","created":1783518337,"model":"mistral-small-latest","usage":{"prompt_tokens":2779,"total_tokens":2869,"completion_tokens":90,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"DZh7PZrIm","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
+        \"What would you like done for the customer? (e.g., look up their record,
+        book an appointment, check them into a session, cancel something, update their
+        info, etc.)\", \"options\": [\"Look up or update their record\", \"Book a
+        future appointment\", \"Check them into a session today\", \"Cancel or reschedule
+        something\", \"Check their active session\", \"Something else\"]}"},"index":0}],"content":""}}]}'
   recorded_at: Wed, 08 Jul 2026 02:00:01 GMT
 recorded_with: VCR 6.3.1
