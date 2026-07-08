@@ -1,5 +1,7 @@
 # ReAct Domain Architecture
 
+source: [https://arxiv.org/abs/2210.03629](https://arxiv.org/abs/2210.03629)
+
 `ReAct` is a self-contained Thought → Action → Observation loop framework
 (Yao et al., 2022) plus a delegation mechanism that lets one agent call
 another as a tool. It owns the loop, the persistence model, and the
