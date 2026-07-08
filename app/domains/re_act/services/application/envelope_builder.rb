@@ -28,6 +28,14 @@ module ReAct
         paused: "Run paused"
       }.freeze
 
+      # ask_user's schema says "at most 4 options", but nothing enforces it at
+      # execution time — the args are persisted before the tool runs, and the
+      # model does occasionally exceed the cap (a deliberately unpatched prompt
+      # gap; see AssistantAgent's tool comment). Enforce at render time instead:
+      # hosts get at most 4 choice buttons, and anything truncated stays
+      # reachable through free text, which every elicitation prompt allows.
+      MAX_INPUT_OPTIONS = 4
+
       def call(result, chat_id:, final_answer: nil, pending: nil)
         case result
         in Success(Domain::RunOutcome::Completed => outcome)
@@ -100,7 +108,7 @@ module ReAct
 
       def input_options(pending)
         labels = pending&.dig(:pending_args, "options") || []
-        labels.map { |label| Option.new(label: label.to_s, value: label.to_s) }
+        labels.first(MAX_INPUT_OPTIONS).map { |label| Option.new(label: label.to_s, value: label.to_s) }
       end
 
       def build(status, message, options: [], **data)

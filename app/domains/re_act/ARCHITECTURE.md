@@ -554,6 +554,13 @@ Every run — root or delegated — returns one hash via `EnvelopeBuilder`:
 (`blocked` is a *chat* status only — the envelope always speaks from the
 root's perspective, per `EnvelopeBuilder#suspended`.)
 
+`options` holds the framework's fixed choices (Approve/Deny, Resume/Cancel)
+or, for `awaiting_input`, the model-proposed ask_user options — capped at
+render time to `EnvelopeBuilder::MAX_INPUT_OPTIONS` (4), since nothing
+enforces the ask_user schema's "at most 4" when the model exceeds it;
+truncated choices stay reachable through free text, which every elicitation
+prompt allows.
+
 ## The `run_at` fence
 
 Solves duplicate job deliveries, retries after deploys, double-clicked

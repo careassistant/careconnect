@@ -28,6 +28,21 @@ RSpec.describe ReAct::AssistantAgent do
     expect(described_class.config.elicitation_prompt.downcase).to match(/budget/)
   end
 
+  # Drift guards: the role prompt's routing bullets hand-duplicate what the
+  # sub_agent declarations register, and the elicitation prompt states the
+  # ask budget — d7aa9588 fixed exactly this class of drift once already.
+  it "names every registered sub-agent in its role prompt" do
+    described_class.sub_agent_refs.each do |name|
+      expect(described_class.config.role_prompt).to include(name),
+        "role prompt no longer mentions sub-agent '#{name}' — routing bullets have drifted"
+    end
+  end
+
+  it "states the enforced ask budget verbatim in its elicitation prompt" do
+    expect(described_class.config.elicitation_prompt)
+      .to include("at most #{described_class.config.policy.ask_budget} questions per run")
+  end
+
   it "is registered in the Agent Registry" do
     expect(ReAct::Agents::Registry.resolve("assistant")).to eq(described_class)
   end

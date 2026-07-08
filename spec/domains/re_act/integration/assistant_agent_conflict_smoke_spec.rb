@@ -4,8 +4,9 @@ require "rails_helper"
 
 # Conflict handling through the root: booking's own alternate-slot recovery,
 # the busy-provider fallback for starting a walk-in session (with and without
-# a free alternative), and the non-conflict case — queueing behind a busy
-# provider is normal queue behavior, not a conflict.
+# a free alternative), and the two non-conflict cases — queueing behind a busy
+# provider is normal queue behavior, and a FUTURE booking with a busy-right-now
+# provider is no conflict at all.
 #
 # Part of the "ReAct AssistantAgent smoke" family — the shared top-level
 # describe string keeps cassette paths stable across the file split; both
@@ -186,6 +187,52 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(envelope[:status]).to eq(:completed)
       expect(Calendar::Event.status_upcoming.find_by(customer: eli, owner: alice)).to be_present
       expect(Calendar::Event.status_in_session.where(customer: eli)).not_to exist
+    end
+  end
+
+  # The BOOKING twin of the queue-request context above. Clerk's name resolution
+  # always reports currently_busy when it's true (its role prompt forbids
+  # dropping it), so a booking request naming a provider who is mid-session
+  # RIGHT NOW exercises the root's guard directly: the conflict steps apply only
+  # to starting a session now — busy-now is irrelevant to a future appointment.
+  # The root must resolve both names through clerk, see currently_busy on the
+  # provider, and still delegate straight to booking: no list-available-providers
+  # detour through session, no ask_user about switching, booked as requested.
+  context "with a booking request for a provider who is busy right now" do
+    let!(:alice) { create(:provider_profile, :without_default_working_hours, :fixed_code, name: "Alice Cruz") }
+    let!(:carl) { create(:customer_record, id: 900_002_400, name: "Carl Booking") }
+    let!(:busy_one) { create(:customer_record, name: "Busy One") }
+    let(:monday) { Date.current.next_occurring(:monday) }
+
+    before do
+      # Monday hours host the future booking; today's hours (WDAY matches Ruby's
+      # Date#wday) let the walk-in busy session pass the :queue save context's
+      # working-hour validation under the frozen smoke clock.
+      create(:calendar_working_hour, owner: alice, wday: Calendar::WDAY[:mon], opening: 9, closing: 17, slots: 1)
+      create(:calendar_working_hour, owner: alice, wday: Date.current.wday, opening: 9, closing: 17, slots: 1)
+      pin_next_id!("calendar_events", 900_008_000)
+      Calendar::Event.enqueue_and_start!(customer: busy_one, provider: alice, title: "Haircut")
+    end
+
+    it "books the future appointment without running the busy-provider conflict steps",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat     = ReAct.spawn(
+        ReAct::AssistantAgent,
+        goal: "Book Carl Booking with Alice Cruz for #{monday.iso8601} at 10am.",
+        account:
+      )
+      envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+      # Completed in a single run: booking is additive (never gated), and the
+      # conflict steps never fired — no session delegation to list alternatives,
+      # no ask_user about switching away from Alice.
+      expect(envelope[:status]).to eq(:completed)
+      expect(ReAct::ToolCall.where(name: %w[ask_user session])).not_to exist
+
+      event = Calendar::Event.where(customer: carl, owner: alice).sole
+      expect(event.starts_at.to_date).to eq(monday)
+      expect(event.starts_at.hour).to eq(10)
+      expect(Calendar::Event.status_in_session.where(customer: carl)).not_to exist
     end
   end
 end

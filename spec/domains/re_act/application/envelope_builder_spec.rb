@@ -151,6 +151,23 @@ RSpec.describe ReAct::Application::EnvelopeBuilder do
       )
     end
 
+    it "caps model-proposed awaiting_input options at MAX_INPUT_OPTIONS, keeping the first ones" do
+      outcome = suspended_outcome(reason: :awaiting_input, pending_chat_id: 9)
+      pending = {
+        chain: %w[asker],
+        pending_tool: "ask_user",
+        pending_args: {
+          "question" => "Which Jamie?",
+          "options" => %w[Alvarez Reyes Santos Cruz Patel Ruiz]
+        }
+      }
+
+      envelope = builder.call(Success(outcome), chat_id: 1, pending:).to_h
+
+      expect(envelope[:options].map { |option| option[:label] }).to eq(%w[Alvarez Reyes Santos Cruz])
+      expect(envelope[:question]).to eq("Which Jamie?")
+    end
+
     it "keeps the Phase 3 shape when no pending context is given" do
       outcome  = suspended_outcome(reason: :awaiting_confirmation, pending_chat_id: 9)
       envelope = builder.call(Success(outcome), chat_id: 1).to_h

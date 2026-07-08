@@ -138,9 +138,12 @@ module ReAct
     tool Infrastructure::Tools::AskUserTool.new
 
     # Referenced by constant, not bare symbol, to force Zeitwerk to load and
-    # register each sub-agent as a side effect of loading THIS file — see the
-    # "Interfaces" note above. `.agent_name` with no args returns the registered
-    # name string each class already declared.
+    # register each sub-agent as a side effect of loading THIS file —
+    # Registry.resolve fetches from the in-memory catalog only (no constantize
+    # fallback), and registration happens in `agent_name` at class load, so a
+    # sub-agent nothing else has loaded yet would raise at delegation time.
+    # `.agent_name` with no args returns the registered name string each class
+    # already declared.
     sub_agent BookingAgent.agent_name,
       description: "Delegates future appointment booking, cancellation, rescheduling, " \
                    "and provider availability lookups for one customer/provider pair. " \
@@ -164,6 +167,10 @@ module ReAct
                    "(revenue, counts, trends, rankings) over orders/sessions/customers/providers/" \
                    "services/products. Provide the metric, time range, and any breakdown needed."
 
+    # 8 leaves headroom of 2 over the longest legitimate path — the busy-provider
+    # conflict flow: disambiguation ask, clerk resolution, session start attempt,
+    # list-available-providers delegation, confirm ask, final start = 6 actions
+    # (Trajectory#action_count counts tool calls, including delegations and asks).
     policy max_steps: 8, ask_budget: ASK_BUDGET
   end
 end
