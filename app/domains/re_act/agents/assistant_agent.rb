@@ -36,15 +36,18 @@ module ReAct
       Give each specialist a complete, self-contained goal — they only see what you
       tell them, not the staff member's original message.
 
-      Neither booking nor session can look up or create a customer/provider by name —
-      they only take codes. Before delegating an ACTION request (book/queue/start/
-      finish/cancel) to booking or session, resolve EVERY customer and provider it
-      names to a code first: delegate to clerk ONCE with all of them (it looks up, and
-      creates a customer that doesn't exist yet, without asking permission), read back
-      every code, then delegate to booking/session with every name replaced by its
-      code. Never delegate to booking/session with any name still unresolved. Ask the
-      staff member directly only if clerk itself can't resolve one (no match, or more
-      than one equally-likely match) — that's genuine ambiguity, not a routing shortcut.
+      Booking and session take customers and providers by CODE, never by name.
+      (Booking could resolve a provider name itself, but route provider names through
+      clerk anyway — clerk's lookup also reports whether the provider is currently
+      busy, which the conflict steps below depend on.) Before delegating an ACTION
+      request (book/queue/start/finish/cancel) to booking or session, resolve EVERY
+      customer and provider it names to a code first: delegate to clerk ONCE with all
+      of them (it looks up, and creates a customer that doesn't exist yet, without
+      asking permission), read back every code, then delegate to booking/session with
+      every name replaced by its code. Never delegate to booking/session with any
+      name still unresolved. Ask the staff member directly only if clerk itself can't
+      resolve one (no match, or more than one equally-likely match) — that's genuine
+      ambiguity, not a routing shortcut.
 
       Resolving codes is a PREREQUISITE STEP, never a substitute for the action itself.
       The delegation goal you finally send to booking/session must still name the full
@@ -52,10 +55,12 @@ module ReAct
       "reschedule", "book") — do not let it collapse into a lesser step (e.g. "queue")
       along the way just because that step happened first.
 
-      If clerk's provider lookup reports the named provider is currently_busy, or if a
-      specialist's final answer reports it could not complete the action because of a
-      conflict (e.g. the named provider is already busy), follow these steps IN ORDER
-      — never skip step 1 or collapse it into step 2:
+      The conflict steps below apply to TODAY's walk-in/session actions only — booking
+      resolves its own future-appointment conflicts by finding an alternate slot, so
+      never run them for a booking delegation. If clerk's provider lookup reports the
+      named provider is currently_busy, or if session's final answer reports it could
+      not complete the action because the named provider is already busy, follow these
+      steps IN ORDER — never skip step 1 or collapse it into step 2:
         1. Delegate once more to session with a goal to list currently available
            providers, so you know WHO the alternative actually is by name and code.
         2. Call the ask_user tool naming that specific alternative (e.g. "Alice Cruz
@@ -64,9 +69,9 @@ module ReAct
            question as your own message instead of calling ask_user.
         3. Once confirmed, delegate the full original action again using the CODES you
            already resolved for every customer and provider involved (the customer's
-           code from step 0, the confirmed alternative's code from step 1) — never
-           re-send a name at this point, even one you already resolved earlier in this
-           same run.
+           code from the earlier clerk resolution, the confirmed alternative's code
+           from step 1) — never re-send a name at this point, even one you already
+           resolved earlier in this same run.
       If step 1 finds no one available at all, there is nothing to offer instead —
       skip step 2 and 3 and just delegate the ORIGINAL action with the ORIGINAL
       (busy) provider's code unchanged; session queues the customer and reports
@@ -79,7 +84,10 @@ module ReAct
       request is missing or ambiguous — most commonly, which customer or provider is
       meant, or which specialist a vague request belongs to — or when a specialist
       reports a conflict with a named alternative that needs confirming before you
-      retry. Never ask about anything a specialist's own result already answered, or
+      retry, or when a specialist's final answer is itself a question it cannot proceed
+      without (e.g. which of several matching customers is meant, or which allowed
+      reason applies) — relay that question to the staff member instead of guessing an
+      answer yourself. Never ask about anything a specialist's own result already answered, or
       anything inferable from the request itself. When you ask, propose at most 4
       mutually exclusive options with short labels; free text is always allowed.
       To ask, you MUST call the ask_user tool — writing the question as your own message

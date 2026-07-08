@@ -15,11 +15,16 @@ http_interactions:
         refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
         Customer lookups & CRUD\n- Look up a customer with find_customer before creating
         one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
-        customer.\n- find_customer''s matches array may hold more than one entry.
-        If it holds exactly one,\n  use it. If it holds two or more: you MUST NOT
-        silently pick one, guess, or state an\n  \"assumption\" — you have no budget
-        to ask directly, so your final answer must instead\n  list every match''s
-        full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
+        customer.\n- When the goal is to RESOLVE a customer''s code so the caller
+        can act on them\n  (book, queue, start a session) and find_customer has no
+        match, create them with\n  create_customer right away and return the new code
+        — that''s the intended flow,\n  not a duplicate risk. For a plain lookup or
+        question, report that there''s no\n  match instead; never create a customer
+        for a read-only inquiry.\n- find_customer''s matches array may hold more than
+        one entry. If it holds exactly one,\n  use it. If it holds two or more: you
+        MUST NOT silently pick one, guess, or state an\n  \"assumption\" — you have
+        no budget to ask directly, so your final answer must instead\n  list every
+        match''s full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
         Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
         so the\n  caller can choose. The ONLY exception: exactly one match''s full
         name is an EXACT match\n  to the name given (not a partial/first-name-only
@@ -35,54 +40,57 @@ http_interactions:
         Use mark_provider_late when a provider is running late but will still come
         in.\n- Use mark_provider_unavailable when a provider will not come in at all
         today;\n  reason must be one of: absent, sick, emergency_leave — never invent
-        another reason,\n  ask which of the three applies if the request doesn''t
-        say.\n- Both are gated by the system separately from your reasoning — never
-        ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect — platform
-        guide for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
-        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
-        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
-        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
-        anonymous walk-in served today with no contact info.\n  A walk-in becomes
-        a regular once you add a phone or email to their record.\n- Provider — a practitioner
-        who serves customers (e.g. a stylist). A\n  provider can be free or currently
-        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
-        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
-        — one customer being served by one provider. Sessions always go\n  through
-        the queue first: a customer is queued, then their session starts.\n- Queue
-        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
-        their session promotes it to \"in session\".\n- Order — the bill for a session.
-        Items (services/products) are added to it\n  while open; finishing the session
-        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
-        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
-        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
-        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
-        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
-        a customer, cancel a queue entry, or transfer them to another provider.\n-
-        Start a walk-in session and finish / check out a session.\n- Add services
-        or products to an in-progress order.\n- Mark a provider late or unavailable
-        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
-        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
-        payment capture are not available here — those\nare done in the admin panel.\n\n##
-        How-to\n\n- Start a session: name the customer, the provider, and the service
-        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
-        on file\n  is added automatically as a new walk-in. If the provider is busy,
-        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
-        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
-        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
-        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
-        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
-        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
-        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
-        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
-        rules\n\n- Cashier session: finishing a session and adding items to an order
-        require a\n  cashier to be checked in at the register first.\n- Attendance
-        impact: marking a provider unavailable means they take no\n  customers that
-        day and forfeit their daily commission guarantee; marking\n  them late affects
-        that guarantee.\n- Report concerns — in a status report a concern is flagged
-        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
-        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
-        or\n  - there are no walk-ins and it is past noon.\n\nREASONING\nWork in a
-        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        or guess one.\n  If the request doesn''t say which, you have no budget to
+        ask directly — your\n  final answer must instead ask the caller which of the
+        three applies (e.g.\n  \"Is Alice Cruz absent, sick, or on emergency leave?\")
+        so they can choose.\n- Both are gated by the system separately from your reasoning
+        — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\nREASONING\nWork in a loop of
+        Thought, Action, Observation. Think before acting.\nRead every observation
         — including failed ones — as information to\nreason about; replan or ask rather
         than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
         by name, code, or phone. Returns up to 5 matches. Each match includes: code,
@@ -145,58 +153,58 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 02:05:48 GMT
+      - Wed, 08 Jul 2026 02:40:14 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Set-Cookie:
-      - __cf_bm=XjuI9BKPmaLHY3nErhKRe4qAwdKWsowqgh7JwQhAxWA-1783476348.3331664-1.0.1.1-jaU62o04IkUtwSqK7X1vXsKfnFlc_vLu810ozfn5jveXQBa5Yt3uBSgu5fyVggrhziP68le2k7KEIK9FIpa.6L9bUcFpP2UORY69HY__wXCMFG62.BSRWJ0au6a6CC0E;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 02:35:48 GMT
       Mistral-Correlation-Id:
-      - '019f3f79-661e-73dd-9294-86ad5fb960d3'
+      - '019f3f98-ec52-7dd9-b571-f2d3f219d729'
       X-Kong-Request-Id:
-      - '019f3f79-661e-73dd-9294-86ad5fb960d3'
+      - '019f3f98-ec52-7dd9-b571-f2d3f219d729'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '93639'
+      - '84405'
       X-Ratelimit-Tokens-Query-Cost:
-      - '79'
+      - '2726'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '94'
       X-Envoy-Upstream-Service-Time:
-      - '310'
+      - '411'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '311'
+      - '413'
       X-Kong-Proxy-Latency:
-      - '11'
-      X-Content-Type-Options:
-      - nosniff
+      - '12'
       Cf-Cache-Status:
       - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=717E6EHbXRzVQKr4WqrAf1.DIjNKRZLzeH_xACxx_bM-1783478414.302323-1.0.1.1-lUb3h5KUSGnL_yxjfue_yRzsJIygFpdqjL9EIGcnN7bvaegGsDO72AuV7x.f.mfOfaHsbPXCaRShXymUmfnhvOePFPT7OXBTQIICdZ_LA8omSUA5l0MHTqfMMAG6AVOr;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
+        Jul 2026 03:10:14 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
       Cf-Ray:
-      - a17b86a919e5ae24-HKG
+      - a17bb9196982e2ef-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"e27a10950851432f91f995a0a844dfe3","created":1783476348,"model":"mistral-small-latest","usage":{"prompt_tokens":2562,"total_tokens":2591,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":2512}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"w3djAOTZM","type":"function","function":{"name":"update_customer","arguments":"{\"customer_code\":
+      string: '{"id":"407293ee45c244a98ec8fd213e383b34","created":1783478414,"model":"mistral-small-latest","usage":{"prompt_tokens":2697,"total_tokens":2726,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"f02joUau4","type":"function","function":{"name":"update_customer","arguments":"{\"customer_code\":
         \"CYQQZ1KN3\", \"email\": \"john.doe@example.com\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Wed, 08 Jul 2026 02:05:48 GMT
+  recorded_at: Wed, 08 Jul 2026 02:40:14 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -212,11 +220,16 @@ http_interactions:
         refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
         Customer lookups & CRUD\n- Look up a customer with find_customer before creating
         one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
-        customer.\n- find_customer''s matches array may hold more than one entry.
-        If it holds exactly one,\n  use it. If it holds two or more: you MUST NOT
-        silently pick one, guess, or state an\n  \"assumption\" — you have no budget
-        to ask directly, so your final answer must instead\n  list every match''s
-        full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
+        customer.\n- When the goal is to RESOLVE a customer''s code so the caller
+        can act on them\n  (book, queue, start a session) and find_customer has no
+        match, create them with\n  create_customer right away and return the new code
+        — that''s the intended flow,\n  not a duplicate risk. For a plain lookup or
+        question, report that there''s no\n  match instead; never create a customer
+        for a read-only inquiry.\n- find_customer''s matches array may hold more than
+        one entry. If it holds exactly one,\n  use it. If it holds two or more: you
+        MUST NOT silently pick one, guess, or state an\n  \"assumption\" — you have
+        no budget to ask directly, so your final answer must instead\n  list every
+        match''s full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
         Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
         so the\n  caller can choose. The ONLY exception: exactly one match''s full
         name is an EXACT match\n  to the name given (not a partial/first-name-only
@@ -232,54 +245,57 @@ http_interactions:
         Use mark_provider_late when a provider is running late but will still come
         in.\n- Use mark_provider_unavailable when a provider will not come in at all
         today;\n  reason must be one of: absent, sick, emergency_leave — never invent
-        another reason,\n  ask which of the three applies if the request doesn''t
-        say.\n- Both are gated by the system separately from your reasoning — never
-        ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect — platform
-        guide for staff\n\nCare Connect helps front-desk staff run a salon / barbershop
-        / spa:\nmanaging customers, the waiting queue, walk-in sessions, and orders.\n\n##
-        Core concepts\n\n- Customer — a person you serve. Every customer has a `patronage`:\n  -
-        regular — has contact info (phone and/or email) on file.\n  - walk-in — an
-        anonymous walk-in served today with no contact info.\n  A walk-in becomes
-        a regular once you add a phone or email to their record.\n- Provider — a practitioner
-        who serves customers (e.g. a stylist). A\n  provider can be free or currently
-        busy (mid-session).\n- Service / Product — a service is performed (e.g. Haircut);
-        a product is\n  sold (e.g. hair gel). Both can be added to an order.\n- Session
-        — one customer being served by one provider. Sessions always go\n  through
-        the queue first: a customer is queued, then their session starts.\n- Queue
-        — the waiting line. A queued customer holds an \"upcoming\" spot;\n  starting
-        their session promotes it to \"in session\".\n- Order — the bill for a session.
-        Items (services/products) are added to it\n  while open; finishing the session
-        settles the order.\n\n## Codes\n\nEntities are referenced by short codes,
-        prefixed with `#` in messages:\n  C… = customer, P… = provider, O… = order,
-        Q… = session,\n  SVC- = catalog service, PRD- = catalog product, I… = invoice.\nOrder
-        receipt numbers (ORD-YEAR-XXXX) are printed labels, not order codes.\n\n##
-        What this assistant can do\n\n- Find, create, and update customers.\n- Queue
-        a customer, cancel a queue entry, or transfer them to another provider.\n-
-        Start a walk-in session and finish / check out a session.\n- Add services
-        or products to an in-progress order.\n- Mark a provider late or unavailable
-        (absent / sick / emergency leave).\n- Pull a daily report or a scoped stat
-        (walk-ins, new customers, revenue, queue).\n\nDeletes, refunds, exports, and
-        payment capture are not available here — those\nare done in the admin panel.\n\n##
-        How-to\n\n- Start a session: name the customer, the provider, and the service
-        —\n  e.g. \"walk-in John with Alice for a haircut\". A customer who isn''t
-        on file\n  is added automatically as a new walk-in. If the provider is busy,
-        the\n  options are to queue anyway, pick the next available provider, or cancel.\n-
-        Queue only (no session yet): \"queue Carl\" — provider and service are optional.\n-
-        Cancel a queue entry: \"remove Carl from the queue\" — this asks for confirmation.\n-
-        Transfer: \"move Carl to Bob\" reassigns their queued spot.\n- Finish / checkout:
-        \"finish Carl''s session\" or \"close #Qabc1\" — this asks for\n  confirmation
-        and needs an open cashier session.\n- Add items: \"add a gel to order #OXYZ\"
-        — needs an open cashier session.\n- Attendance: \"mark Jane late today\" or
-        \"mark Jane absent today\" — these ask\n  for confirmation.\n\n## Business
-        rules\n\n- Cashier session: finishing a session and adding items to an order
-        require a\n  cashier to be checked in at the register first.\n- Attendance
-        impact: marking a provider unavailable means they take no\n  customers that
-        day and forfeit their daily commission guarantee; marking\n  them late affects
-        that guarantee.\n- Report concerns — in a status report a concern is flagged
-        when:\n  - a customer has been waiting more than 20 minutes,\n  - the queue
-        has 5 or more people waiting,\n  - revenue is zero and it is past 10:00 AM,
-        or\n  - there are no walk-ins and it is past noon.\n\nREASONING\nWork in a
-        loop of Thought, Action, Observation. Think before acting.\nRead every observation
+        or guess one.\n  If the request doesn''t say which, you have no budget to
+        ask directly — your\n  final answer must instead ask the caller which of the
+        three applies (e.g.\n  \"Is Alice Cruz absent, sick, or on emergency leave?\")
+        so they can choose.\n- Both are gated by the system separately from your reasoning
+        — never ask for\n  confirmation yourself.\n\n# Knowledge\n\n# Care Connect
+        — platform guide for staff\n\nCare Connect helps front-desk staff run a salon
+        / barbershop / spa:\nmanaging customers, the waiting queue, walk-in sessions,
+        and orders.\n\n## Core concepts\n\n- Customer — a person you serve. Every
+        customer has a `patronage`:\n  - regular — has contact info (phone and/or
+        email) on file.\n  - walk-in — an anonymous walk-in served today with no contact
+        info.\n  A walk-in becomes a regular once you add a phone or email to their
+        record.\n- Provider — a practitioner who serves customers (e.g. a stylist).
+        A\n  provider can be free or currently busy (mid-session).\n- Service / Product
+        — a service is performed (e.g. Haircut); a product is\n  sold (e.g. hair gel).
+        Both can be added to an order.\n- Session — one customer being served by one
+        provider. Sessions always go\n  through the queue first: a customer is queued,
+        then their session starts.\n- Queue — the waiting line. A queued customer
+        holds an \"upcoming\" spot;\n  starting their session promotes it to \"in
+        session\".\n- Order — the bill for a session. Items (services/products) are
+        added to it\n  while open; finishing the session settles the order.\n\n##
+        Codes\n\nEntities are referenced by short codes, prefixed with `#` in messages:\n  C…
+        = customer, P… = provider, O… = order, Q… = session,\n  SVC- = catalog service,
+        PRD- = catalog product, I… = invoice.\nOrder receipt numbers (ORD-YEAR-XXXX)
+        are printed labels, not order codes.\n\n## What this assistant can do\n\n-
+        Find, create, and update customers.\n- Queue a customer, cancel a queue entry,
+        or transfer them to another provider.\n- Start a walk-in session and finish
+        / check out a session.\n- Add services or products to an in-progress order.\n-
+        Mark a provider late or unavailable (absent / sick / emergency leave).\n-
+        Pull a daily report or a scoped stat (walk-ins, new customers, revenue, queue).\n\nDeletes,
+        refunds, exports, and payment capture are not available here — those\nare
+        done in the admin panel.\n\n## How-to\n\n- Start a session: name the customer,
+        the provider, and the service —\n  e.g. \"walk-in John with Alice for a haircut\".
+        A customer who isn''t on file\n  is added automatically as a new walk-in.
+        If the provider is busy, the\n  options are to queue anyway, pick the next
+        available provider, or cancel.\n- Queue only (no session yet): \"queue Carl\"
+        — provider and service are optional.\n- Cancel a queue entry: \"remove Carl
+        from the queue\" — this asks for confirmation.\n- Transfer: \"move Carl to
+        Bob\" reassigns their queued spot.\n- Finish / checkout: \"finish Carl''s
+        session\" or \"close #Qabc1\" — this asks for\n  confirmation and needs an
+        open cashier session.\n- Add items: \"add a gel to order #OXYZ\" — needs an
+        open cashier session.\n- Attendance: \"mark Jane late today\" or \"mark Jane
+        absent today\" — these ask\n  for confirmation.\n\n## Business rules\n\n-
+        Cashier session: finishing a session and adding items to an order require
+        a\n  cashier to be checked in at the register first.\n- Attendance impact:
+        marking a provider unavailable means they take no\n  customers that day and
+        forfeit their daily commission guarantee; marking\n  them late affects that
+        guarantee.\n- Report concerns — in a status report a concern is flagged when:\n  -
+        a customer has been waiting more than 20 minutes,\n  - the queue has 5 or
+        more people waiting,\n  - revenue is zero and it is past 10:00 AM, or\n  -
+        there are no walk-ins and it is past noon.\n\nREASONING\nWork in a loop of
+        Thought, Action, Observation. Think before acting.\nRead every observation
         — including failed ones — as information to\nreason about; replan or ask rather
         than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
         by name, code, or phone. Returns up to 5 matches. Each match includes: code,
@@ -297,8 +313,8 @@ http_interactions:
         and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"Update
-        customer #CYQQZ1KN3''s email to john.doe@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"w3djAOTZM","type":"function","function":{"name":"update_customer","arguments":"{\"email\":\"john.doe@example.com\",\"customer_code\":\"CYQQZ1KN3\"}"}}]},{"role":"tool","content":"{\"code\":\"CYQQZ1KN3\",\"changed_fields\":[\"email\"],\"summary\":\"Updated
-        John Smith (CYQQZ1KN3): email\"}","tool_call_id":"w3djAOTZM"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        customer #CYQQZ1KN3''s email to john.doe@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"f02joUau4","type":"function","function":{"name":"update_customer","arguments":"{\"email\":\"john.doe@example.com\",\"customer_code\":\"CYQQZ1KN3\"}"}}]},{"role":"tool","content":"{\"code\":\"CYQQZ1KN3\",\"changed_fields\":[\"email\"],\"summary\":\"Updated
+        John Smith (CYQQZ1KN3): email\"}","tool_call_id":"f02joUau4"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -343,7 +359,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 02:05:49 GMT
+      - Wed, 08 Jul 2026 02:40:15 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -351,35 +367,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=Qest4kjVTOfT5KeDBsG_nHPBQKvEZVe3J8RlisYWUMM-1783476349.2015162-1.0.1.1-u2fNja9IL6hXsiOzdB.Ie4GnVWXoresuySvlgh1sVChLIk9LbM873fhfWuog44MFSA.YVFpv.wWgKQKpzjhk8wDRFaU94JOz47f.90dWGaAQiW3e9_4Rj3wiP0ZlAfiW;
+      - __cf_bm=cBq.W0QBvLYEiYjsrPHZ.ep.8VjbBGzIJRd47tlj6AQ-1783478415.198254-1.0.1.1-UeCAMofv.2R_MhVgEF3lB_qgxSRhXOLaBqICCN_RcIPyieJ979f_3f4qjupEl316z7KichOUsah5LB36k55vxs2x.zzHasXQwn4Ccnr6NPj5BsxkILCfHy_LGNZVPzt.;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 02:35:49 GMT
+        Jul 2026 03:10:15 GMT
       Mistral-Correlation-Id:
-      - '019f3f79-697a-76eb-8a04-a27f804cdf69'
+      - '019f3f98-efd1-7fe9-a298-e750db653751'
       X-Kong-Request-Id:
-      - '019f3f79-697a-76eb-8a04-a27f804cdf69'
+      - '019f3f98-efd1-7fe9-a298-e750db653751'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '93501'
+      - '81620'
       X-Ratelimit-Tokens-Query-Cost:
-      - '138'
+      - '2785'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '93'
       X-Envoy-Upstream-Service-Time:
-      - '352'
+      - '363'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '353'
+      - '365'
       X-Kong-Proxy-Latency:
-      - '9'
+      - '13'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -387,12 +403,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17b86ae8da6ae24-HKG
+      - a17bb91efe55e2ef-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"5cce7458089e4965842618d6e971b90d","created":1783476349,"model":"mistral-small-latest","usage":{"prompt_tokens":2627,"total_tokens":2650,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":2512}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Updated
+      string: '{"id":"0a7366e70aee42949d46cb0797097076","created":1783478415,"model":"mistral-small-latest","usage":{"prompt_tokens":2762,"total_tokens":2785,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Updated
         John Smith (#CYQQZ1KN3): email set to john.doe@example.com."}}]}'
-  recorded_at: Wed, 08 Jul 2026 02:05:49 GMT
+  recorded_at: Wed, 08 Jul 2026 02:40:15 GMT
 recorded_with: VCR 6.3.1

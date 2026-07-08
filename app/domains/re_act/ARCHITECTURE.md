@@ -117,12 +117,15 @@ its own agent, since it already owns provider lookups.
 
 **Busy-provider fallback** is a concrete instance of the ambiguity-surfacing
 pattern above, not a separate mechanism. `ClerkAgent`'s `find_provider`
-always reports `currently_busy`/`next_free_at`; the root catches that (or a
-specialist's own conflict report) *before* attempting the write, delegates
+always reports `currently_busy`/`next_free_at`; the root catches that (or
+`SessionAgent`'s own conflict report) *before* attempting the write, delegates
 once more to `SessionAgent`'s `list_available_providers` to learn who's
 actually free, then confirms the specific alternative via its own `ask_user`
 — `SessionAgent` itself never asks (`ZERO_BUDGET`), it only supplies the
-data the root's question needs.
+data the root's question needs. The fallback is scoped to TODAY's walk-in
+actions: `BookingAgent` resolves its own future-appointment conflicts by
+finding an alternate slot, so the root never runs these steps for a booking
+delegation.
 
 ## The main loop (`ReAct::Application::RunAgent`)
 

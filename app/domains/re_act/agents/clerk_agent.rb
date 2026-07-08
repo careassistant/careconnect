@@ -22,6 +22,11 @@ module ReAct
       ## Customer lookups & CRUD
       - Look up a customer with find_customer before creating one, to avoid duplicates —
         unless the request is explicitly to add a brand-new customer.
+      - When the goal is to RESOLVE a customer's code so the caller can act on them
+        (book, queue, start a session) and find_customer has no match, create them with
+        create_customer right away and return the new code — that's the intended flow,
+        not a duplicate risk. For a plain lookup or question, report that there's no
+        match instead; never create a customer for a read-only inquiry.
       - find_customer's matches array may hold more than one entry. If it holds exactly one,
         use it. If it holds two or more: you MUST NOT silently pick one, guess, or state an
         "assumption" — you have no budget to ask directly, so your final answer must instead
@@ -44,8 +49,10 @@ module ReAct
       ## Provider attendance
       - Use mark_provider_late when a provider is running late but will still come in.
       - Use mark_provider_unavailable when a provider will not come in at all today;
-        reason must be one of: absent, sick, emergency_leave — never invent another reason,
-        ask which of the three applies if the request doesn't say.
+        reason must be one of: absent, sick, emergency_leave — never invent or guess one.
+        If the request doesn't say which, you have no budget to ask directly — your
+        final answer must instead ask the caller which of the three applies (e.g.
+        "Is Alice Cruz absent, sick, or on emergency leave?") so they can choose.
       - Both are gated by the system separately from your reasoning — never ask for
         confirmation yourself.
 
