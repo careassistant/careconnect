@@ -127,6 +127,12 @@ sub-chats are never returned); staleness policy — when to `close!` an old
 chat and spawn fresh — stays with the host (see
 `Assistant::ReActAssistantChatJob#resolve_chat` for an example).
 
+For an open-ended conversational root (that same job), spawn with a static
+descriptor goal and pass every staff message — including the first — as
+`ReAct.run(message:)`: the persisted user turn makes the session skip
+`ask(goal)`, so a root chat's frozen `goal` column never reaches the model
+and can't go stale as "current intent".
+
 `run_at` is stamped at enqueue time and doubles as the fencing token: a stale delivery
 (superseded by a newer enqueue) exits silently without writing state (spec §8.2).
 

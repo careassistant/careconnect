@@ -7,15 +7,17 @@ RSpec.describe Assistant::ReActAssistantChatJob do
 
   before { allow(ReAct).to receive(:run).and_return({status: :completed}) }
 
-  it "spawns a fresh AssistantAgent chat carrying the message as goal when none exists" do
+  it "spawns a fresh AssistantAgent chat and passes the message as the first turn" do
     described_class.new.perform(account.id, {"message" => "queue Carl for a haircut"})
 
     chat = ReAct::Chat.sole
     expect(chat.agent).to eq("ReAct::AssistantAgent")
-    expect(chat.goal).to eq("queue Carl for a haircut")
+    # The goal is a static descriptor, never per-turn intent — the message
+    # itself is the first user turn, same path as every later turn.
+    expect(chat.goal).to eq(described_class::ASSISTANT_GOAL)
     expect(chat.account).to eq(account)
-    # The goal already carries the first turn — no separate message.
-    expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: nil)
+    expect(ReAct).to have_received(:run)
+      .with(chat:, run_at: kind_of(Time), message: "queue Carl for a haircut")
   end
 
   it "resumes the account's engaged chat, passing the message as the next turn" do
@@ -37,8 +39,8 @@ RSpec.describe Assistant::ReActAssistantChatJob do
 
     expect(stale.reload.status).to eq("closed")
     fresh = ReAct::Chat.where.not(id: stale.id).sole
-    expect(fresh.goal).to eq("new business")
-    expect(ReAct).to have_received(:run).with(chat: fresh, run_at: kind_of(Time), message: nil)
+    expect(fresh.goal).to eq(described_class::ASSISTANT_GOAL)
+    expect(ReAct).to have_received(:run).with(chat: fresh, run_at: kind_of(Time), message: "new business")
   end
 
   it "treats a chat with no messages as active based on its own age" do
@@ -53,6 +55,7 @@ RSpec.describe Assistant::ReActAssistantChatJob do
   it "accepts a plain String payload" do
     described_class.new.perform(account.id, "walk-in for Ana")
 
-    expect(ReAct::Chat.sole.goal).to eq("walk-in for Ana")
+    expect(ReAct).to have_received(:run)
+      .with(chat: ReAct::Chat.sole, run_at: kind_of(Time), message: "walk-in for Ana")
   end
 end

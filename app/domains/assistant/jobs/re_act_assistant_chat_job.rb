@@ -6,6 +6,14 @@ module Assistant
     # before a new message starts a fresh chat instead.
     IDLE_AFTER = 6.hours
 
+    # A static descriptor, not per-turn intent: the root assistant chat is an
+    # open-ended conversation, so its goal column can't hold "what the staff
+    # wants" without going stale. Each turn — including the first — travels
+    # as a user message instead (ReAct.run's persist_plain_message), so this
+    # text never reaches the model (ActsAsChatSession only asks the goal on
+    # a chat with zero user messages).
+    ASSISTANT_GOAL = "Open-ended staff assistant conversation"
+
     def perform(account_id, data)
       account              = Account.find(account_id)
       organization         = account.current_tenant
@@ -13,24 +21,21 @@ module Assistant
       Current.organization = organization
 
       organization.switch do
-        message    = extract_message(data)
-        chat, turn = resume_or_spawn(account:, message:)
+        message = extract_message(data)
+        chat    = resume_or_spawn(account:)
 
         set_sentry_context(chat, message)
-        ReAct.run(chat:, run_at: Time.zone.now, message: turn)
+        ReAct.run(chat:, run_at: Time.zone.now, message:)
       end
     end
 
     private
 
-    # → [chat, message-for-run]. A fresh spawn carries the message as its
-    # goal (the first turn), so nothing is left to pass to ReAct.run; a
-    # resumed chat gets it as the next turn / pending decision.
-    def resume_or_spawn(account:, message:)
-      chat = resolve_chat(account:)
-      return [chat, message] if chat
-
-      [ReAct.spawn(ReAct::AssistantAgent, goal: message, account:), nil]
+    # → the chat to run. The message always rides as the turn (ReAct.run
+    # persists it): the first user turn on a fresh spawn, the next turn /
+    # pending decision on a resumed chat.
+    def resume_or_spawn(account:)
+      resolve_chat(account:) || ReAct.spawn(ReAct::AssistantAgent, goal: ASSISTANT_GOAL, account:)
     end
 
     def resolve_chat(account:)
