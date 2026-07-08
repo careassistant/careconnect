@@ -68,8 +68,15 @@ RSpec.describe Assistant::BookingAgent::Tools::ListBookings do
     end
 
     it "reports the true total even when it exceeds the capped bookings list" do
-      11.times do |n|
-        Calendar::Event.book!(customer: carl, provider: alice, starts_at: (monday + (n + 1).days).change(hour: 10))
+      # Anchored on a Saturday so "next Monday" is always +2 days — the 11 extra
+      # bookings then span a fixed, small range that never crosses the app's
+      # 2-week booking horizon (feature_flags.max_future_date), regardless of
+      # which real-world day the suite runs on.
+      travel_to Date.current.next_occurring(:saturday) do
+        monday = Date.current.next_occurring(:monday)
+        11.times do |n|
+          Calendar::Event.book!(customer: carl, provider: alice, starts_at: (monday + (n + 1).days).change(hour: 10))
+        end
       end
 
       result = described_class.new.execute(customer_code: carl.code)
