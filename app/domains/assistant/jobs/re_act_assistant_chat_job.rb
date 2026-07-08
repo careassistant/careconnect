@@ -25,11 +25,21 @@ module Assistant
         chat    = resume_or_spawn(account:)
 
         set_sentry_context(chat, message)
-        ReAct.run(chat:, run_at: Time.zone.now, message:)
+        envelope = ReAct.run(chat:, run_at: Time.zone.now, message:)
+        clear_fence(chat, envelope)
       end
     end
 
     private
+
+    # The superseded loser writes nothing it no longer owns — including the
+    # fence key the successor is running under (spec §8.2 rule 3).
+    def clear_fence(chat, envelope)
+      return unless TERMINAL_STATUSES.include?(envelope[:status])
+      return if envelope[:reason] == :superseded
+
+      Infrastructure::Signals::RedisFenceSignal.clear!(chat.root.id)
+    end
 
     # → the chat to run. The message always rides as the turn (ReAct.run
     # persists it): the first user turn on a fresh spawn, the next turn /
