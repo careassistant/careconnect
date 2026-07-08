@@ -396,7 +396,9 @@ end
   text. Fewer than two user turns on record (e.g. two delegations to the
   same specialist within a single staff turn) defaults to continuation.
 - **Reuse** (`#reuse`) updates the existing chat's `goal` and
-  `spawning_tool_call` for the new turn but leaves its message history
+  `spawning_tool_call` for the new turn, persists that goal as a plain
+  `role: "user"` message (mirroring `ReAct.run`'s `persist_plain_message`
+  for the root — see below), and leaves the rest of the message history
   untouched — that continuity, including whatever the specialist already
   knows (codes it looked up, decisions it made), is the entire point.
 - **No reuse:** the stale `:active` child is closed and a fresh one spawned,
@@ -414,11 +416,25 @@ Two supporting fixes make reuse safe rather than just possible:
   This also fixes a latent version of the same bug for the pre-existing
   multi-turn root chat pattern (`console_chat.rb`'s `ask`, which already
   re-asks the same root chat across separate staff turns).
-- **`ActsAsChatSession#fresh?`** compares the last user message's content
-  against `chat.goal` rather than just checking for any prior user message,
-  so a reused chat (old messages present, new goal not yet asked) still
-  gets `chat.ask(goal)` for its new turn instead of silently falling into
-  `#continue` (which sends nothing new to the model).
+- **`AgentTool#reuse` persists the new goal as a message itself**, rather
+  than leaving `ActsAsChatSession#fresh?` to infer "the goal changed" from a
+  content comparison against the (possibly stale) `chat.goal` column. An
+  earlier version of this feature tried the comparison approach instead —
+  it broke for the ROOT chat's own pre-existing multi-turn pattern
+  (`ReAct.run`'s `persist_plain_message`), because a root chat's `goal`
+  column is set once at `ReAct.spawn` and never updated: comparing the
+  latest user message against that frozen goal stayed true (mismatched)
+  forever after turn one, so every later turn re-asked the ORIGINAL goal
+  as a duplicate message alongside the real new one — occasionally letting
+  the model try to act on both in the same turn (caught by a smoke test:
+  starting a second customer's session while the stale re-ask of the first
+  customer's original goal was still sitting in context led the model to
+  fire two competing `session` delegations in one turn, tripping
+  `ensure_sequential!`/`ConcurrentDelegation`). Symmetric responsibility
+  fixes it cleanly: whoever adds a new turn — `ReAct.run` for the root,
+  `AgentTool#reuse` for a specialist — persists that turn's message
+  itself, so `ActsAsChatSession#fresh?` only ever needs to ask "has
+  anything been asked yet at all" (`@chat.messages.where(role: "user").none?`).
 
 A structural gap surfaced while validating this end-to-end: `find_active_session`
 (session lookup) never returned an order's `order_code`, so whenever

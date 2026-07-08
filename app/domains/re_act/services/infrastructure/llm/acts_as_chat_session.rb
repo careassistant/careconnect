@@ -40,14 +40,14 @@ module ReAct
 
         private
 
-        # "Fresh" means the CURRENT goal hasn't been asked yet — true both for
-        # a brand-new chat (no user messages at all) and for one AgentTool
-        # reused for a continuation (old user messages exist, but none of them
-        # is this turn's goal). Comparing content rather than just presence is
-        # what lets a reused chat receive its new turn's goal instead of
-        # silently falling into #continue, which sends nothing.
+        # A brand-new chat has no user messages at all — everything else
+        # (an ordinary next root turn via ReAct.run's persist_plain_message,
+        # or a reused specialist's new goal via AgentTool#reuse) already
+        # persists its own turn's user message before #first_or_continue
+        # ever runs, so #continue (plain @chat.complete, resending full
+        # history) is always the right call once any user message exists.
         def fresh?
-          @chat.messages.where(role: "user").order(:id).last&.content != @chat.goal
+          @chat.messages.where(role: "user").none?
         end
 
         def guard

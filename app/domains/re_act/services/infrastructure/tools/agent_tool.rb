@@ -110,8 +110,16 @@ module ReAct
         # Same chat row, new turn: goal + spawning_tool_call move to this
         # delegation, but the message history (and the specialist's own
         # memory of it) is left untouched — that continuity is the point.
+        # Persisting the new goal as a plain user message here (mirroring
+        # ReAct.run's persist_plain_message for the root) is what lets
+        # ActsAsChatSession#fresh? stay a simple "no user messages yet"
+        # check: #first_or_continue never needs to notice the goal changed
+        # and re-ask it, because by the time it runs, this turn's message is
+        # already the last one in the transcript — the same shape a root
+        # chat's second turn already has by then.
         def reuse(previous, context, goal)
           previous.update!(spawning_tool_call: context.tool_call, goal:)
+          previous.messages.by(:user).create!(content: goal)
           previous
         end
 

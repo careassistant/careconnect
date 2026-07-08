@@ -175,6 +175,9 @@ RSpec.describe ReAct::Infrastructure::Tools::AgentTool do
         expect(first_child.reload.goal).to eq("child goal 2")
         expect(first_child.spawning_tool_call_id).to eq(other_call.id)
         expect(Assistant::DiscourseContinuity).to have_received(:topic_shift?).with("first request", "second, related request")
+        # Persisted directly by #reuse (not left to ActsAsChatSession#fresh?
+        # to infer from a goal-content mismatch) — see acts_as_chat_session_spec.rb.
+        expect(first_child.messages.by(:user).order(:id).last.content).to eq("child goal 2")
       end
 
       it "closes the previous :active child and spawns fresh when the topic has shifted" do
