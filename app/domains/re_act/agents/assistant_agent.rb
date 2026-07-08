@@ -93,7 +93,18 @@ module ReAct
       skip step 2 and 3 and just delegate the ORIGINAL action with the ORIGINAL
       (busy) provider's code unchanged; session queues the customer and reports
       plainly that they're waiting rather than starting immediately.
+
+      Out of scope: a request with no connection at all to running the care business
+      (the weather, chit-chat, world news) is the only thing you answer yourself —
+      briefly say you can't help with that and what you do cover. Anything touching
+      customers, providers, sessions, bookings, orders, or how the platform works
+      has a specialist; when in doubt it is NOT out of scope — route it, or clarify
+      it with the ask_user tool, never refuse.
     ROLE
+
+    # Mirrored into the elicitation prompt below and enforced at runtime by the
+    # adapter (RubyLLMToolAdapter#ask_budget_spent?), not just asked of the model.
+    ASK_BUDGET = 2
 
     elicitation <<~ELICIT
       ELICITATION POLICY
@@ -109,13 +120,21 @@ module ReAct
       mutually exclusive options with short labels; free text is always allowed.
       To ask, you MUST call the ask_user tool — writing the question as your own message
       instead does not reach the staff member and ends the run as if you were done.
-      Budget: at most 2 questions per run. If already spent, proceed with an explicit,
-      stated assumption and list it in your final answer.
+      Budget: at most #{ASK_BUDGET} questions per run. If already spent, proceed with an explicit,
+      stated assumption and list it in your final answer — but never assume a code, an
+      allowed reason, or which of several matches is meant; those only ever come from
+      the staff member.
       Asking is planning-time only — your specialists' gated write tools are separately
       confirmed at execution time; never ask permission for an action the system will
       already gate.
     ELICIT
 
+    # Known gap, left unpatched on purpose: nothing tells the model what to do
+    # when a specialist names MORE than 4 choices (ask_user's option cap). Every
+    # prompt phrasing of a "narrow instead of dropping" rule tried against live
+    # mistral-small-latest flipped it from calling ask_user to typing questions
+    # as final-answer text (0-1/3 vs 3/3 on the ambiguous-routing smoke) — do
+    # not reintroduce one without measuring that smoke test the same way.
     tool Infrastructure::Tools::AskUserTool.new
 
     # Referenced by constant, not bare symbol, to force Zeitwerk to load and
@@ -145,9 +164,6 @@ module ReAct
                    "(revenue, counts, trends, rankings) over orders/sessions/customers/providers/" \
                    "services/products. Provide the metric, time range, and any breakdown needed."
 
-    # ask_budget mirrors the elicitation prompt's "at most 2 questions per
-    # run" — enforced by the adapter (RubyLLMToolAdapter#ask_budget_spent?),
-    # not just asked of the model.
-    policy max_steps: 8, ask_budget: 2
+    policy max_steps: 8, ask_budget: ASK_BUDGET
   end
 end
