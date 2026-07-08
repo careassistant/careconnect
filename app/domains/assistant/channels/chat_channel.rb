@@ -23,7 +23,7 @@ module Assistant
     def ask(data)
       broadcast_to(current_account, {thinking: true})
       # ChatAskJob.perform_later(current_account.id, data)
-      ReActChatJob.perform_later(current_account.id, data)
+      ReAct::ChatJob.perform_later(current_account.id, data)
     end
 
     def checkin(data)

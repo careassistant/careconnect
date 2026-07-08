@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Assistant::ReActChatJob do
+RSpec.describe ReAct::ChatJob do
   let(:account) { create(:account) }
 
   before { allow(ReAct).to receive(:run).and_return({status: :completed}) }

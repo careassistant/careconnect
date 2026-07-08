@@ -125,7 +125,7 @@ chat = ReAct.find_chat(WeatherAgent, account:)   # or WeatherAgent.find_chat(acc
 Returns `nil` when nothing engaged exists (closed/failed/error chats and
 sub-chats are never returned); staleness policy — when to `close!` an old
 chat and spawn fresh — stays with the host (see
-`Assistant::ReActChatJob#resolve_chat` for an example).
+`ReAct::ChatJob#resolve_chat` for an example).
 
 For an open-ended conversational root (that same job), spawn with a static
 descriptor goal and pass every staff message — including the first — as

@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
-module Assistant
-  class ReActChatJob < BaseJob
+module ReAct
+  class ChatJob < ApplicationJob
+    queue_as :re_act
+    retry_on RubyLLM::BadRequestError, wait: :polynomially_longer, attempts: 3
+
     # Host policy, not ReAct's: how long a conversation stays resumable
     # before a new message starts a fresh chat instead.
     IDLE_AFTER = 6.hours
