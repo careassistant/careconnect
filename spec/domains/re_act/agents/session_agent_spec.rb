@@ -18,7 +18,8 @@ RSpec.describe ReAct::SessionAgent do
       "find_service",
       "find_product",
       "add_item_to_order",
-      "transfer_customer"
+      "transfer_customer",
+      "list_available_providers"
     )
     expect(config.elicitation_prompt).to eq(ReAct::Elicitation::ZERO_BUDGET)
     expect(config.policy.max_steps).to eq(6)

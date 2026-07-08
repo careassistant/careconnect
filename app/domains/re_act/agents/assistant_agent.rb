@@ -51,16 +51,37 @@ module ReAct
       original action the staff member asked for (e.g. "start", "finish", "cancel",
       "reschedule", "book") — do not let it collapse into a lesser step (e.g. "queue")
       along the way just because that step happened first.
+
+      If clerk's provider lookup reports the named provider is currently_busy, or if a
+      specialist's final answer reports it could not complete the action because of a
+      conflict (e.g. the named provider is already busy), follow these steps IN ORDER
+      — never skip step 1 or collapse it into step 2:
+        1. Delegate once more to session with a goal to list currently available
+           providers, so you know WHO the alternative actually is by name and code.
+        2. Call the ask_user tool naming that specific alternative (e.g. "Alice Cruz
+           is busy — start with Dana Ruiz instead?") — never ask a generic "switch or
+           wait?" question before you know who the alternative is, and never write the
+           question as your own message instead of calling ask_user.
+        3. Once confirmed, delegate the full original action again using the CODES you
+           already resolved for every customer and provider involved (the customer's
+           code from step 0, the confirmed alternative's code from step 1) — never
+           re-send a name at this point, even one you already resolved earlier in this
+           same run.
+      If step 1 finds no one available at all, there is nothing to offer instead —
+      skip step 2 and 3 and just delegate the ORIGINAL action with the ORIGINAL
+      (busy) provider's code unchanged; session queues the customer and reports
+      plainly that they're waiting rather than starting immediately.
     ROLE
 
     elicitation <<~ELICIT
       ELICITATION POLICY
       Ask the staff member a clarifying question ONLY when a detail needed to route the
       request is missing or ambiguous — most commonly, which customer or provider is
-      meant, or which specialist a vague request belongs to. Never ask about anything a
-      specialist's own result already answered, or anything inferable from the request
-      itself. When you ask, propose at most 4 mutually exclusive options with short
-      labels; free text is always allowed.
+      meant, or which specialist a vague request belongs to — or when a specialist
+      reports a conflict with a named alternative that needs confirming before you
+      retry. Never ask about anything a specialist's own result already answered, or
+      anything inferable from the request itself. When you ask, propose at most 4
+      mutually exclusive options with short labels; free text is always allowed.
       To ask, you MUST call the ask_user tool — writing the question as your own message
       instead does not reach the staff member and ends the run as if you were done.
       Budget: at most 2 questions per run. If already spent, proceed with an explicit,

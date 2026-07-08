@@ -57,6 +57,16 @@ module ReAct
       - State the exact order_code from start_queued_session's result in your final answer
         (e.g. "Order code: O5R1X") — a later "add an item" request may still have it verbatim
         and can skip the find_active_session lookup if so.
+
+      ## Named provider already busy
+      - start_queued_session fails when the named provider is already serving another
+        session. When that happens, call list_available_providers to see who else is
+        free right now. You have no budget to ask directly, so your final answer must
+        name the available provider(s) (full name and code) and ask the caller to
+        confirm switching before you retry start_queued_session with a different
+        provider_code — never retry with a different provider on your own.
+      - If list_available_providers finds none, say so plainly instead of proposing
+        an alternative.
     ROLE
 
     elicitation ReAct::Elicitation::ZERO_BUDGET
@@ -71,6 +81,7 @@ module ReAct
     tool Tools::FindProduct.new
     tool Tools::AddItemToOrder.new
     tool Tools::TransferCustomer.new
+    tool Tools::ListAvailableProviders.new
 
     policy max_steps: 6
   end

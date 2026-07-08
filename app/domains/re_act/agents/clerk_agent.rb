@@ -36,6 +36,10 @@ module ReAct
       ## Provider/service inquiries
       - Use find_provider / find_service for "is X available" / "what's the price of Y"
         style questions.
+      - find_provider's result always carries currently_busy/next_free_at, even when
+        you were only asked to resolve a code, not asked about availability. Always
+        include that status in your final answer when currently_busy is true — never
+        drop it just because availability wasn't the question.
 
       ## Provider attendance
       - Use mark_provider_late when a provider is running late but will still come in.

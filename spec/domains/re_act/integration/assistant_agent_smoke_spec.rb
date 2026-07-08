@@ -568,4 +568,108 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(envelope[:message]).to match(/order|revenue/i)
     end
   end
+
+  # Busy-provider fallback for a walk-in session. find_provider already reports
+  # currently_busy/next_free_at (root -> clerk), so root discovers the conflict
+  # before ever attempting to start anything, delegates once more to session to
+  # list who's actually free (session -> list_available_providers), and asks the
+  # staff member to confirm the one alternative via ask_user before proceeding.
+  # Distinct from the booking conflict fallback above: booking auto-books the
+  # alternate slot itself (queueing/booking is additive, no confirmation needed
+  # either way), while session's start_queued_session is a confirmable write —
+  # the model can't silently swap providers on its own, so a second, separate
+  # confirmation (this time the system's own gate) still follows once the
+  # staff member picks the alternative.
+  context "with a busy named provider and one available alternative for a walk-in session" do
+    let!(:alice) { create(:provider_profile, :fixed_code, name: "Alice Cruz") }
+    let!(:priya) { create(:provider_profile, code: "P77QRS", name: "Priya Patel") }
+    # Provider::Profile#code hashes full_name + birth_date, not id — an explicit
+    # code: (same technique as :fixed_code/priya above) keeps it deterministic
+    # across a recording vs. replay run.
+    let!(:dana) { create(:provider_profile, code: "P55DNA", name: "Dana Ruiz") }
+    let!(:haircut) { create(:catalog_service, code: "SVC-HAIRCUT3", name: "Haircut") }
+    let!(:cashier) { create(:commerce_cashier, account:) }
+    let!(:eli) { create(:customer_record, id: 900_001_600, name: "Eli Fox") }
+    let!(:busy_one) { create(:customer_record, name: "Busy One") }
+    let!(:busy_two) { create(:customer_record, name: "Busy Two") }
+
+    before do
+      # Pinned once, before ANY calendar_events row in this example, so the two busy
+      # sessions below and Eli's own queued event all land at deterministic ids —
+      # setval bypasses transaction rollback in Postgres, so re-pinning to the same
+      # fixed id after other rows already consumed it (auto-incremented) would collide
+      # with those rows on a later run.
+      pin_next_id!("calendar_events", 900_005_000)
+      Calendar::Event.enqueue_and_start!(customer: busy_one, provider: alice, title: "Haircut")
+      Calendar::Event.enqueue_and_start!(customer: busy_two, provider: priya, title: "Haircut")
+    end
+
+    it "reports the conflict, confirms the free alternative, then starts the session under it",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat = ReAct.spawn(
+        ReAct::AssistantAgent, goal: "Start Eli Fox's Haircut with Alice Cruz.", account:
+      )
+
+      # Alice is named but busy — root discovers this from clerk's own provider lookup
+      # (find_provider reports currently_busy/next_free_at), finds Dana is the one free
+      # alternative via a session delegation, and asks before ever attempting to start
+      # anything — so this first run never reaches a gated tool at all.
+      conflict = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(conflict[:status]).to eq(:awaiting_input)
+      expect(conflict[:message]).to match(/Dana/i)
+      expect(Calendar::Event.status_in_session.where(customer: eli)).not_to exist
+
+      parked_switch = ReAct.run(chat:, run_at: Time.current.to_f, message: "Yes, start with Dana Ruiz.")
+      expect(parked_switch[:status]).to eq(:awaiting_confirmation)
+      expect(parked_switch[:pending_tool]).to eq("start_queued_session")
+
+      switched = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(switched[:status]).to eq(:completed)
+      expect(Calendar::Event.status_in_session.find_by(customer: eli, owner: dana)).to be_present
+      expect(Calendar::Event.status_in_session.where(customer: eli, owner: alice)).not_to exist
+    end
+  end
+
+  # Same busy-provider discovery as above, but with NO free alternative at all —
+  # list_available_providers returns a Failure (list_available_providers_spec.rb
+  # covers that in isolation; this is the first place it's exercised end-to-end
+  # through the agent tree). Per AssistantAgent's role prompt, with nothing to
+  # offer instead there's nothing to confirm either: root proceeds with the
+  # ORIGINAL request and provider unchanged. start_queued_session still gates
+  # and still fails the busy check on approve, so the customer ends up queued
+  # (status_upcoming) behind the very provider they asked for, not started.
+  context "with every provider busy and no available alternative for a walk-in session" do
+    let!(:alice) { create(:provider_profile, :fixed_code, name: "Alice Cruz") }
+    let!(:priya) { create(:provider_profile, code: "P77QRS", name: "Priya Patel") }
+    let!(:dana) { create(:provider_profile, code: "P55DNA", name: "Dana Ruiz") }
+    let!(:haircut) { create(:catalog_service, code: "SVC-HAIRCUT4", name: "Haircut") }
+    let!(:cashier) { create(:commerce_cashier, account:) }
+    let!(:eli) { create(:customer_record, id: 900_001_700, name: "Eli Fox") }
+    let!(:busy_one) { create(:customer_record, name: "Busy One") }
+    let!(:busy_two) { create(:customer_record, name: "Busy Two") }
+    let!(:busy_three) { create(:customer_record, name: "Busy Three") }
+
+    before do
+      pin_next_id!("calendar_events", 900_006_000)
+      Calendar::Event.enqueue_and_start!(customer: busy_one, provider: alice, title: "Haircut")
+      Calendar::Event.enqueue_and_start!(customer: busy_two, provider: priya, title: "Haircut")
+      Calendar::Event.enqueue_and_start!(customer: busy_three, provider: dana, title: "Haircut")
+    end
+
+    it "queues the customer behind the requested provider instead of offering an alternative",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat = ReAct.spawn(
+        ReAct::AssistantAgent, goal: "Start Eli Fox's Haircut with Alice Cruz.", account:
+      )
+
+      parked = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(parked[:status]).to eq(:awaiting_confirmation)
+      expect(parked[:pending_tool]).to eq("start_queued_session")
+
+      finished = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(finished[:status]).to eq(:completed)
+      expect(Calendar::Event.status_upcoming.find_by(customer: eli, owner: alice)).to be_present
+      expect(Calendar::Event.status_in_session.where(customer: eli)).not_to exist
+    end
+  end
 end

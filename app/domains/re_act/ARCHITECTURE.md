@@ -89,7 +89,7 @@ the projection and never write to it.
 ```mermaid
 flowchart TD
     A["AssistantAgent (root)<br/>mistral-small-latest<br/>tool: ask_user · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
-    A -->|sub_agent| E["SessionAgent<br/>today's queue, sessions, order upsell,<br/>transfer · ZERO_BUDGET · max_steps 6"]
+    A -->|sub_agent| E["SessionAgent<br/>today's queue, sessions, order upsell,<br/>transfer, busy-provider fallback · ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| C["ClerkAgent<br/>customer CRUD, provider/service lookup,<br/>provider attendance · ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze tool<br/>ZERO_BUDGET · max_steps 6"]
 ```
@@ -114,6 +114,15 @@ customer's active session); a future appointment referred to as a
 attendance (`mark_provider_late`/`mark_provider_unavailable`) alongside its
 original customer-record and lookup duties — folded in rather than given
 its own agent, since it already owns provider lookups.
+
+**Busy-provider fallback** is a concrete instance of the ambiguity-surfacing
+pattern above, not a separate mechanism. `ClerkAgent`'s `find_provider`
+always reports `currently_busy`/`next_free_at`; the root catches that (or a
+specialist's own conflict report) *before* attempting the write, delegates
+once more to `SessionAgent`'s `list_available_providers` to learn who's
+actually free, then confirms the specific alternative via its own `ask_user`
+— `SessionAgent` itself never asks (`ZERO_BUDGET`), it only supplies the
+data the root's question needs.
 
 ## The main loop (`ReAct::Application::RunAgent`)
 
