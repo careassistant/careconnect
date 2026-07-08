@@ -27,6 +27,14 @@ module ReAct
         }
       end
 
+      def preflight(args)
+        customer = Customer::Record.find_by_hashid(args["customer_code"], skip_invalid: true)
+        return "no customer found for code '#{args["customer_code"]}'" unless customer
+        return if queued_event_for(customer, args["session_code"])
+
+        "no queued session found for customer '#{args["customer_code"]}'"
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, customer_code:, session_code: nil)
         customer = Customer::Record.find_by_hashid(customer_code, skip_invalid: true)

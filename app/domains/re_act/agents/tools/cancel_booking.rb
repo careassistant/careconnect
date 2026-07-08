@@ -15,6 +15,14 @@ module ReAct
         {booking_code: {type: :string, description: "Booking code (e.g. Qabc123)", required: true}}
       end
 
+      def preflight(args)
+        event = find_booking(args["booking_code"])
+        return "no booking found for code '#{args["booking_code"]}'" unless event
+        return if event.status_tentative?
+
+        "booking '#{args["booking_code"]}' is #{event.status}, not cancellable"
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, booking_code:)
         event = find_booking(booking_code)

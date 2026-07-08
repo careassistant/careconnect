@@ -122,10 +122,11 @@ always reports `currently_busy`/`next_free_at`; the root catches that (or
 once more to `SessionAgent`'s `list_available_providers` to learn who's
 actually free, then confirms the specific alternative via its own `ask_user`
 — `SessionAgent` itself never asks (`ZERO_BUDGET`), it only supplies the
-data the root's question needs. The fallback is scoped to TODAY's walk-in
-actions: `BookingAgent` resolves its own future-appointment conflicts by
-finding an alternate slot, so the root never runs these steps for a booking
-delegation.
+data the root's question needs. The fallback is scoped to starting a
+session right now: queueing or transferring a customer behind a busy
+provider is normal queue behavior (no conflict, no ask), and
+`BookingAgent` resolves its own future-appointment conflicts by finding an
+alternate slot — the root never runs these steps for either.
 
 ## The main loop (`ReAct::Application::RunAgent`)
 
@@ -262,6 +263,10 @@ durable and auditable) but before anything runs. The gate check is
 def execute(**args)
   return marker_halt("superseded — standing down") if @signal.status == :superseded
   return failure_halt("not authorized for tool '#{name}'") unless @port.allowed?(tool_context)
+  return failure_halt(ask_budget_message) if ask_budget_spent?      # ← elicitation budget
+  if (preflight_error = preflight_error_for(args))                  # ← pre-park validation
+    return failure_halt(preflight_error)
+  end
   return suspend_halt if suspend?(args)                 # ← the gate check
   if breaker_open?
     return failure_halt("tool '#{name}' disabled after repeated failures — use another approach")
@@ -272,6 +277,31 @@ end
 ```
 
 (`ruby_llm_tool_adapter.rb:41`)
+
+**Preflight — a human never confirms garbage.** Before the gate can park a
+confirmable tool, the adapter calls the port's read-only
+`preflight(string_keyed_args)` (`Ports::Tool#preflight`, default `nil`).
+Each confirmable tool mirrors its own `#call` early guards there — a code
+that resolves to no record, a non-tentative booking, an invalid absence
+reason — and a non-nil message becomes an immediate error observation
+instead of a suspension: the model self-corrects in the same turn, and the
+staff member is only ever asked to approve arguments that can actually
+execute. (Live recordings caught mistral-small gating on invented codes
+like `booking_code: "Qabc123"` — the schema example — which burned a human
+confirmation on an approve that could only fail.) Deliberately *live*
+state, like a provider being busy right now, is NOT preflighted: it can
+change between park and approve, and `#call` still validates everything on
+approve, so preflight drift degrades to the old behavior, never to a bad
+write.
+
+**Ask budget — enforced, not just prompted.** `Policy#ask_budget` (default
+2) caps how many times an elicitation tool (`AskUserTool#elicitation?`) can
+suspend per run; the count is `Trajectory#action_count_for("ask_user")`
+over the current turn's steps, so answered and pending questions both
+spend it. Past the budget the adapter returns an explicit "proceed with a
+stated assumption" error observation instead of parking — the elicitation
+prompt's "at most 2 questions per run" line is now a mechanical guarantee,
+and an ask-loop can no longer ride `max_steps` all the way down.
 
 `suspend?` builds a domain `Action` and asks `SuspendingGate#decision`
 (`suspending_gate.rb:9`) — a **pure** decision, no side effects:

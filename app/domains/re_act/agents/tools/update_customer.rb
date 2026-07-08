@@ -19,6 +19,12 @@ module ReAct
         }
       end
 
+      def preflight(args)
+        return if Customer::Record.find_by_hashid(args["customer_code"], skip_invalid: true)
+
+        "no customer found for code '#{args["customer_code"]}'"
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument
       def call(context:, customer_code:, full_name: nil, phone: nil, email: nil)
         customer = Customer::Record.find_by_hashid(customer_code, skip_invalid: true)

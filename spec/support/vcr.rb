@@ -53,6 +53,18 @@ module VCR::RSpec::Metadata
 end
 
 RSpec.configure do |config|
+  # record_on_error: false is inert under configure_rspec_metadata!: VCR's own
+  # integration ejects the cassette from an after(:each) hook where nothing
+  # raises, so Cassette#run_failed? never flips and a FAILED example's partial
+  # recording is still written to disk — where it then silently replays as if
+  # it were a good recording. Marking the cassette failed ourselves (in an
+  # after hook declared AFTER VCR's, so it runs BEFORE the eject — RSpec runs
+  # after hooks in reverse declaration order) makes record_on_error behave as
+  # documented: a red recording run writes nothing.
+  config.after(:each, vcr: ->(v) { !!v }) do |example|
+    VCR.current_cassette&.run_failed! if example.exception
+  end
+
   def check_vcr_rerecord_mode
     cassette = VCR.current_cassette
     return unless cassette.present?

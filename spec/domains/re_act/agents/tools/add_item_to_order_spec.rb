@@ -29,6 +29,26 @@ RSpec.describe ReAct::Tools::AddItemToOrder do
     end
   end
 
+  describe "#preflight" do
+    let!(:order) { create(:commerce_order, status: :draft) }
+    let!(:gel) { create(:catalog_product, name: "Gel Polish") }
+    let(:good_preflight_args) { {"order_code" => order.hashid, "product_codes" => [gel.code]} }
+    let(:bad_preflight_args) { {"order_code" => "OZZZZZ", "product_codes" => [gel.code]} }
+
+    it_behaves_like "a preflighted confirmable tool"
+
+    it "rejects a terminal order" do
+      completed = create(:commerce_order, :completed)
+      expect(tool.preflight("order_code" => completed.hashid, "product_codes" => [gel.code]))
+        .to match(/not modifiable/)
+    end
+
+    it "rejects unknown catalog codes" do
+      expect(tool.preflight("order_code" => order.hashid, "service_codes" => ["SVC-ZZZZ"]))
+        .to match(/no service found/)
+    end
+  end
+
   describe "#call" do
     let!(:order) { create(:commerce_order, status: :draft) }
     let!(:massage) { create(:catalog_service, name: "Massage") }

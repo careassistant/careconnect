@@ -23,6 +23,14 @@ module ReAct
         Calendar::Event.t(:finish_confirmation, customer: event.customer.full_name)
       end
 
+      def preflight(args)
+        event = find_event(args["session_code"])
+        return "no session found for code '#{args["session_code"]}'" unless event
+        return if event.status_in_session?
+
+        "session '#{args["session_code"]}' is #{event.status}, not in session"
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, session_code:)
         event = find_event(session_code)

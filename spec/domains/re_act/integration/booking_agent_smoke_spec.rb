@@ -7,6 +7,11 @@ require "rails_helper"
 #   RERECORD_CASSETTES=1 with-rvm bin/rspec --tag mistral \
 #     spec/domains/re_act/integration/booking_agent_smoke_spec.rb
 RSpec.describe "ReAct BookingAgent smoke", :mistral, vcr: {match_requests_on: %i[method uri]} do
+  # Frozen clock (spec/support/re_act_smoke.rb): the goal embeds
+  # next_occurring(:monday), so an unfrozen replay drifts away from the
+  # cassette's recorded monday as the real calendar advances.
+  include_context "ReAct smoke clock"
+
   let(:account) { create(:account) }
   # Customer::Record#code is derived from the row's raw id (HashID concern), and Postgres
   # sequences advance across process runs even under DatabaseCleaner's transaction

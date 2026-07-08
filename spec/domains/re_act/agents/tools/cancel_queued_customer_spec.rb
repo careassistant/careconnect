@@ -16,6 +16,21 @@ RSpec.describe ReAct::Tools::CancelQueuedCustomer do
     expect(tool.confirmable?).to be(true)
   end
 
+  describe "#preflight" do
+    let!(:carl) { create(:customer_record, name: "Carl Walkin") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:event) { Calendar::Event.enqueue!(customer: carl, provider: alice) }
+    let(:good_preflight_args) { {"customer_code" => carl.code} }
+    let(:bad_preflight_args) { {"customer_code" => "CZZZZZ"} }
+
+    it_behaves_like "a preflighted confirmable tool"
+
+    it "rejects a customer with no queued session" do
+      event.status_cancelled!
+      expect(tool.preflight(good_preflight_args)).to match(/no queued session/)
+    end
+  end
+
   describe "#call" do
     let!(:carl) { create(:customer_record, name: "Carl Walkin") }
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }

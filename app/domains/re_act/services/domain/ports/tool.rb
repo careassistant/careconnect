@@ -15,6 +15,22 @@ module ReAct
         # true ⇒ a human confirms each execution (spec §9.2).
         def confirmable? = false
 
+        # true ⇒ this tool asks the human a question (AskUserTool). The adapter
+        # enforces the policy's ask_budget on elicitation tools per run.
+        def elicitation? = false
+
+        # Read-only pre-park validation for confirmable tools: return an error
+        # message String when the FROZEN args could never execute (a code that
+        # resolves to no record, an invalid enum value), nil when they look
+        # runnable. The adapter checks this before suspending so a human is
+        # never asked to approve arguments that are already known to fail —
+        # the model gets the error observation immediately and self-corrects
+        # in the same turn instead. Mirror #call's own early guards (same
+        # messages); #call still validates on approve, so drift here degrades
+        # to the old behavior, never to a bad write. Args arrive with String
+        # keys, same as #confirmation_message.
+        def preflight(_args) = nil
+
         # true ⇒ this tool runs a whole sub-agent (AgentTool). The adapter exempts
         # delegations from step_timeout — the child has its own budget guards.
         def delegation? = false

@@ -41,6 +41,10 @@ module ReAct
         def execute(**args)
           return marker_halt("superseded — standing down") if @signal.status == :superseded
           return failure_halt("not authorized for tool '#{name}'") unless @port.allowed?(tool_context)
+          return failure_halt(ask_budget_message) if ask_budget_spent?
+          if (preflight_error = preflight_error_for(args))
+            return failure_halt(preflight_error)
+          end
           return suspend_halt if suspend?(args)
           if breaker_open?
             return failure_halt("tool '#{name}' disabled after repeated failures — use another approach")
@@ -72,6 +76,31 @@ module ReAct
           decision = @gate.decision(action:, tool: @port, policy: @policy)
           ActiveSupport::Notifications.instrument("re_act.gate", chat_id: @chat.id, tool_name: name, decision:)
           decision == :suspend
+        end
+
+        # Pre-park validation (Ports::Tool#preflight): args a confirmable tool
+        # already knows can't execute become an immediate error observation —
+        # the human is never asked to approve them, and the model corrects
+        # within the same turn instead of after a wasted confirmation.
+        def preflight_error_for(args)
+          return nil unless @port.confirmable?
+
+          @port.preflight(args.transform_keys(&:to_s))
+        end
+
+        # The role prompt's ask budget, enforced (design §11.4 hardening): the
+        # current ask action is already persisted when this runs, so a spent
+        # budget reads as count > budget, and the model gets an explicit
+        # instruction to proceed on assumptions instead of a parked question.
+        def ask_budget_spent?
+          return false unless @port.elicitation?
+
+          @projection.from(@chat).action_count_for(name) > @policy.ask_budget
+        end
+
+        def ask_budget_message
+          "ask budget (#{@policy.ask_budget} per run) exhausted — do not ask again; proceed with an " \
+            "explicit, stated assumption and list it in your final answer"
         end
 
         # Nothing executes; the chat parks. ruby_llm still persists the halt

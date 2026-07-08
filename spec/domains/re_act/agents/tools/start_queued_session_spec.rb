@@ -29,6 +29,32 @@ RSpec.describe ReAct::Tools::StartQueuedSession do
     end
   end
 
+  describe "#preflight" do
+    let!(:carl) { create(:customer_record, name: "Carl Walkin") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:massage) { create(:catalog_service, name: "Massage") }
+    let!(:event) { Calendar::Event.enqueue!(customer: carl, provider: alice) }
+    let(:good_preflight_args) { {"session_code" => event.hashid, "service_codes" => [massage.code]} }
+    let(:bad_preflight_args) { {"session_code" => "QZZZZZ", "service_codes" => [massage.code]} }
+
+    it_behaves_like "a preflighted confirmable tool"
+
+    it "rejects an unknown service code" do
+      expect(tool.preflight("session_code" => event.hashid, "service_codes" => ["SVC-ZZZ"]))
+        .to match(/no service found/)
+    end
+
+    it "rejects an unknown provider code" do
+      args = {"session_code" => event.hashid, "provider_code" => "PZZZZZ", "service_codes" => [massage.code]}
+      expect(tool.preflight(args)).to match(/no provider found/)
+    end
+
+    it "stays clean when the provider is merely busy — approve-time state, not arg garbage" do
+      Calendar::Event.enqueue!(customer: create(:customer_record), provider: alice).status_in_session!
+      expect(tool.preflight(good_preflight_args)).to be_nil
+    end
+  end
+
   describe "#call" do
     let!(:carl) { create(:customer_record, name: "Carl Walkin") }
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }

@@ -45,7 +45,9 @@ module ReAct
       relay it via the ask_user tool, wait for the answer, then re-delegate with that
       answer. Never answer a specialist's question yourself, and never re-delegate
       with a value the staff member didn't give (e.g. picking an absence reason for
-      them).
+      them). When you relay, offer exactly the choices the specialist named — never
+      add a substantive option of your own (a generic "Other" catch-all is fine;
+      free text is always allowed anyway).
 
       Booking and session take customers and providers by CODE, never by name.
       (Booking could resolve a provider name itself, but route provider names through
@@ -67,12 +69,15 @@ module ReAct
       "reschedule", "book") — do not let it collapse into a lesser step (e.g. "queue")
       along the way just because that step happened first.
 
-      The conflict steps below apply to TODAY's walk-in/session actions only — booking
-      resolves its own future-appointment conflicts by finding an alternate slot, so
-      never run them for a booking delegation. If clerk's provider lookup reports the
-      named provider is currently_busy, or if session's final answer reports it could
-      not complete the action because the named provider is already busy, follow these
-      steps IN ORDER — never skip step 1 or collapse it into step 2:
+      The conflict steps below apply ONLY when the request STARTS a session right now.
+      Queueing or transferring a customer behind a busy provider is normal queue
+      behavior — delegate it directly, busy or not, without these steps. Booking
+      resolves its own future-appointment conflicts by finding an alternate slot —
+      never run them for a booking delegation either. If clerk's provider lookup
+      reports the named provider is currently_busy, or if session's final answer
+      reports it could not START the session because the named provider is already
+      busy, follow these steps IN ORDER — never skip step 1 or collapse it into
+      step 2:
         1. Delegate once more to session with a goal to list currently available
            providers, so you know WHO the alternative actually is by name and code.
         2. Call the ask_user tool naming that specific alternative (e.g. "Alice Cruz
@@ -140,6 +145,9 @@ module ReAct
                    "(revenue, counts, trends, rankings) over orders/sessions/customers/providers/" \
                    "services/products. Provide the metric, time range, and any breakdown needed."
 
-    policy max_steps: 8
+    # ask_budget mirrors the elicitation prompt's "at most 2 questions per
+    # run" — enforced by the adapter (RubyLLMToolAdapter#ask_budget_spent?),
+    # not just asked of the model.
+    policy max_steps: 8, ask_budget: 2
   end
 end

@@ -29,6 +29,21 @@ RSpec.describe ReAct::Tools::FinishSession do
     end
   end
 
+  describe "#preflight" do
+    let!(:carl) { create(:customer_record, name: "Carl Walkin") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:event) { Calendar::Event.enqueue!(customer: carl, provider: alice).tap(&:status_in_session!) }
+    let(:good_preflight_args) { {"session_code" => event.hashid} }
+    let(:bad_preflight_args) { {"session_code" => "QZZZZZ"} }
+
+    it_behaves_like "a preflighted confirmable tool"
+
+    it "rejects a session that is not in session" do
+      event.status_upcoming!
+      expect(tool.preflight(good_preflight_args)).to match(/not in session/)
+    end
+  end
+
   describe "#call" do
     let!(:carl) { create(:customer_record, name: "Carl Walkin") }
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }

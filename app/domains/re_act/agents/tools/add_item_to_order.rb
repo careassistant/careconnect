@@ -35,6 +35,15 @@ module ReAct
         Commerce::Order.t(:add_item_confirmation, items:, order: order.hashid)
       end
 
+      def preflight(args)
+        order = find_order(args["order_code"])
+        return "no order found for code '#{args["order_code"]}'" unless order
+        return "order '#{args["order_code"]}' is #{order.status}, not modifiable" unless order.modifiable?
+
+        missing_catalog_message(Catalog::Service, Array(args["service_codes"]), "service") ||
+          missing_catalog_message(Catalog::Product, Array(args["product_codes"]), "product")
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, order_code:, service_codes: [], product_codes: [], unit_qty: 1)
         order = find_order(order_code)
@@ -89,6 +98,11 @@ module ReAct
         return [nil, Failure[:tool_error, "no #{label} found for code(s): #{missing.join(", ")}"]] if missing.any?
 
         [records.to_a, nil]
+      end
+
+      def missing_catalog_message(klass, codes, label)
+        missing = codes - klass.where(code: codes).pluck(:code)
+        "no #{label} found for code(s): #{missing.join(", ")}" if missing.any?
       end
 
       def describe_items(codes)

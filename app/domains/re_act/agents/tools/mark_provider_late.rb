@@ -31,6 +31,12 @@ module ReAct
         super
       end
 
+      def preflight(args)
+        return if find_provider(args["provider_code"])
+
+        "no provider found for code '#{args["provider_code"]}'"
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, provider_code:, date: nil)
         provider = find_provider(provider_code)

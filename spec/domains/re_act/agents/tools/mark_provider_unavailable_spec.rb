@@ -16,6 +16,18 @@ RSpec.describe ReAct::Tools::MarkProviderUnavailable do
     expect(tool.confirmable?).to be(true)
   end
 
+  describe "#preflight" do
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let(:good_preflight_args) { {"provider_code" => alice.code, "reason" => "sick"} }
+    let(:bad_preflight_args) { {"provider_code" => "PZZZZZ", "reason" => "sick"} }
+
+    it_behaves_like "a preflighted confirmable tool"
+
+    it "rejects an invalid reason before the provider lookup" do
+      expect(tool.preflight("provider_code" => alice.code, "reason" => "vacation")).to match(/invalid reason/)
+    end
+  end
+
   describe "#call" do
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
 

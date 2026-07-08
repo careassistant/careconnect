@@ -16,6 +16,14 @@ RSpec.describe ReAct::Tools::MarkProviderLate do
     expect(tool.confirmable?).to be(true)
   end
 
+  describe "#preflight" do
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let(:good_preflight_args) { {"provider_code" => alice.code} }
+    let(:bad_preflight_args) { {"provider_code" => "PZZZZZ"} }
+
+    it_behaves_like "a preflighted confirmable tool"
+  end
+
   describe "#call" do
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
 

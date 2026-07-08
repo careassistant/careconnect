@@ -27,6 +27,11 @@ RSpec.describe "ReAct::Domain::Ports" do
     it "answers delegation? false by default" do
       expect(ReAct::Domain::Ports::Tool.new.delegation?).to be(false)
     end
+
+    it "answers elicitation? false and preflight nil by default" do
+      expect(tool.elicitation?).to be(false)
+      expect(tool.preflight({"anything" => "goes"})).to be_nil
+    end
   end
 
   describe "a concrete tool" do

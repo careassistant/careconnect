@@ -16,6 +16,14 @@ RSpec.describe ReAct::Tools::UpdateCustomer do
     expect(tool.confirmable?).to be(true)
   end
 
+  describe "#preflight" do
+    let!(:john) { create(:customer_record, name: "John Smith") }
+    let(:good_preflight_args) { {"customer_code" => john.code} }
+    let(:bad_preflight_args) { {"customer_code" => "CZZZZZ"} }
+
+    it_behaves_like "a preflighted confirmable tool"
+  end
+
   describe "#call" do
     let!(:john) { create(:customer_record, name: "John Smith") }
 

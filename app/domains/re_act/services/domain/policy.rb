@@ -6,6 +6,9 @@ module ReAct
     class Policy < Dry::Struct
       attribute :max_steps, Types::Strict::Integer.default(10)
       attribute :max_depth, Types::Strict::Integer.default(2)
+      # Questions an elicitation tool (ask_user) may ask per run — enforced by
+      # the adapter, not just the elicitation prompt (see ask_budget_spent?).
+      attribute :ask_budget, Types::Strict::Integer.default(2)
       attribute :step_timeout, Types::Strict::Integer.default(60)
       attribute :max_consecutive_failures, Types::Strict::Integer.default(3)
       attribute :tool_failure_threshold, Types::Strict::Integer.default(2)

@@ -26,6 +26,15 @@ module ReAct
         }
       end
 
+      def preflight(args)
+        event = find_booking(args["booking_code"])
+        return "no booking found for code '#{args["booking_code"]}'" unless event
+        return "booking '#{args["booking_code"]}' is #{event.status}, not reschedulable" unless event.status_tentative?
+        return if parse_datetime(args["starts_at"].to_s)
+
+        "'#{args["starts_at"]}' is not a valid ISO8601 date-time"
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, booking_code:, starts_at:, duration_minutes: nil)
         event = find_booking(booking_code)

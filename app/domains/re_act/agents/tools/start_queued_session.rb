@@ -49,6 +49,23 @@ module ReAct
         )
       end
 
+      # Deliberately does NOT preflight the busy-provider check: busy is live
+      # state that can change between park and approve (and queuing behind a
+      # busy provider after a failed approve is the intended fallback), unlike
+      # a code that resolves to nothing — that can only be arg garbage.
+      def preflight(args)
+        event = find_event(args["session_code"])
+        return "no queued session found for code '#{args["session_code"]}'" unless event
+        return "session '#{args["session_code"]}' is #{event.status}, not queued" unless event.status_upcoming?
+
+        provider_failure, _provider = resolve_provider(event, args["provider_code"])
+        return provider_failure.failure.last if provider_failure
+
+        codes   = Array(args["service_codes"])
+        missing = codes - Catalog::Service.where(code: codes).pluck(:code)
+        "no service found for code(s): #{missing.join(", ")}" if missing.any?
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       # rubocop:disable Metrics/MethodLength
       def call(context:, session_code:, service_codes:, provider_code: nil)

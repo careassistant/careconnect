@@ -42,6 +42,16 @@ module ReAct
         super
       end
 
+      def preflight(args)
+        unless valid_reason(args["reason"])
+          allowed = Calendar::Schedule::ABSENCE_TITLES.keys.join(", ")
+          return "invalid reason '#{args["reason"]}' — must be one of: #{allowed}"
+        end
+        return if find_provider(args["provider_code"])
+
+        "no provider found for code '#{args["provider_code"]}'"
+      end
+
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
       def call(context:, provider_code:, reason:, date: nil)
         reason_key = valid_reason(reason)

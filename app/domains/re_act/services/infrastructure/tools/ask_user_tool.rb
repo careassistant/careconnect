@@ -18,6 +18,8 @@ module ReAct
 
         def name = "ask_user"
 
+        def elicitation? = true
+
         def description
           "Ask the human user ONE question when a required detail is missing or the goal " \
             "is ambiguous. The run pauses until they answer."

@@ -21,6 +21,10 @@ RSpec.describe ReAct::Infrastructure::Tools::AskUserTool do
     expect(described_class.new.delegation?).to be(false)
   end
 
+  it "declares itself an elicitation tool — the adapter's ask_budget hook" do
+    expect(described_class.new.elicitation?).to be(true)
+  end
+
   it "returns an awaiting_input suspension pointing at the asking chat itself" do
     result = described_class.new.call(context:, question: "Which city?", options: %w[Paris Berlin])
 

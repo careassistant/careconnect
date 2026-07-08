@@ -9,6 +9,7 @@ RSpec.describe ReAct::AssistantAgent do
     expect(config.name).to eq("assistant")
     expect(config.model).to eq("mistral-small-latest")
     expect(config.policy.max_steps).to eq(8)
+    expect(config.policy.ask_budget).to eq(2)
   end
 
   it "carries an ask_user tool plus one delegation tool per sub-agent" do

@@ -16,6 +16,27 @@ RSpec.describe ReAct::Tools::CancelBooking do
     expect(tool.confirmable?).to be(true)
   end
 
+  describe "#preflight" do
+    let!(:carl) { create(:customer_record, name: "Carl Booking") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:booking) do
+      Calendar::Event.book!(
+        customer: carl,
+        provider: alice,
+        starts_at: Date.current.next_occurring(:monday).in_time_zone.change(hour: 10)
+      )
+    end
+    let(:good_preflight_args) { {"booking_code" => booking.hashid} }
+    let(:bad_preflight_args) { {"booking_code" => "QZZZZZ"} }
+
+    it_behaves_like "a preflighted confirmable tool"
+
+    it "rejects a non-tentative booking" do
+      booking.status_cancelled!
+      expect(tool.preflight(good_preflight_args)).to match(/not cancellable/)
+    end
+  end
+
   describe "#call" do
     let!(:carl) { create(:customer_record, name: "Carl Booking") }
     let!(:alice) { create(:provider_profile, name: "Alice Cruz") }

@@ -16,6 +16,28 @@ RSpec.describe ReAct::Tools::RescheduleBooking do
     expect(tool.confirmable?).to be(true)
   end
 
+  describe "#preflight" do
+    let!(:carl) { create(:customer_record, name: "Carl Booking") }
+    let!(:alice) { create(:provider_profile, name: "Alice Cruz") }
+    let!(:booking) do
+      Calendar::Event.book!(
+        customer: carl,
+        provider: alice,
+        starts_at: Date.current.next_occurring(:monday).in_time_zone.change(hour: 10)
+      )
+    end
+    let(:new_time) { Date.current.next_occurring(:monday).in_time_zone.change(hour: 14) }
+    let(:good_preflight_args) { {"booking_code" => booking.hashid, "starts_at" => new_time.iso8601} }
+    let(:bad_preflight_args) { {"booking_code" => "QZZZZZ", "starts_at" => new_time.iso8601} }
+
+    it_behaves_like "a preflighted confirmable tool"
+
+    it "rejects an unparseable starts_at" do
+      expect(tool.preflight("booking_code" => booking.hashid, "starts_at" => "not a date"))
+        .to match(/not a valid ISO8601/)
+    end
+  end
+
   describe "#call" do
     let!(:carl) { create(:customer_record, name: "Carl Booking") }
     let!(:alice) { create(:provider_profile, :without_default_working_hours, name: "Alice Cruz") }
