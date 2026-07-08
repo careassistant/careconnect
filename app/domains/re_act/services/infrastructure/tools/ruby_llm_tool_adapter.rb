@@ -92,21 +92,59 @@ module ReAct
           tripped
         end
 
+        # The pre-checks in #execute only catch staleness discovered before
+        # the tool starts — a newer dispatch can still take over the run_at
+        # fence WHILE a leaf tool is executing (a slow write). Wrapping the
+        # tool's own writes in a transaction and re-checking the fence
+        # immediately after lets a superseded run discard everything it just
+        # wrote — via ActiveRecord::Rollback — instead of leaving a completed
+        # write behind for a dispatch that's already lost the fence.
+        # #run_port deliberately returns a plain Result rather than halting
+        # directly, so that decision can wait until we know whether the
+        # transaction actually committed.
+        #
+        # Delegation tool calls skip this wrap — same reasoning that already
+        # exempts them from the step_timeout below: a child run legitimately
+        # spans its own multi-turn loop (every leaf write already gets this
+        # same protection independently, one level down, inside the child's
+        # own RubyLLMToolAdapter instances), so wrapping the whole delegation
+        # in one outer transaction would hold a single Postgres transaction
+        # open for that entire nested run for no protection this doesn't
+        # already provide piecemeal.
         def run_validated(args)
-          case contract.call(args)
-          in Success(clean) then run_port(clean)
-          in Failure[_, message] then failure_halt(message)
+          return finalize_outcome(run_port(args)) if @port.delegation?
+
+          outcome = Chat.transaction do
+            computed = run_port(args)
+            raise ActiveRecord::Rollback if @signal.status == :superseded
+
+            computed
           end
+
+          return marker_halt("superseded — standing down") if outcome.nil?
+
+          finalize_outcome(outcome)
         end
 
+        # Just the work — contract validation through the port's own call —
+        # as a plain Success/Failure. Never halts and never records an
+        # #on_outcome directly, so nothing is reported twice if
+        # #run_validated ends up rolling this back instead of finalizing it.
         def run_port(args)
-          case instrumented_execute(args)
+          case contract.call(args)
+          in Success(clean) then instrumented_execute(clean)
+          in Failure[_, message] then Failure[:tool_error, message]
+          end
+        rescue Timeout::Error
+          Failure[:tool_error, "tool '#{name}' timed out after #{@policy.step_timeout}s"]
+        end
+
+        def finalize_outcome(result)
+          case result
           in Success(Domain::RunOutcome::Suspended => outcome) then propagate_halt(outcome)
           in Success(payload) then success_halt(payload)
           in Failure[_, message] then failure_halt(message.to_s)
           end
-        rescue Timeout::Error
-          failure_halt("tool '#{name}' timed out after #{@policy.step_timeout}s")
         end
 
         def instrumented_execute(args)

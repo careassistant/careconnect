@@ -552,6 +552,21 @@ acquire the fence, outermost to innermost — all going through the same
    tightest-grained peek, right before a tool actually executes. Refuses to
    run a tool if the fence flipped between the loop's last checkpoint and
    the model deciding to call it.
+5. **`RubyLLMToolAdapter#run_validated`** (`ruby_llm_tool_adapter.rb:115`) —
+   a peek *after* a **leaf** tool ran, closing the one gap none of the
+   checks above can: a fresher dispatch taking the fence *while this tool
+   is still executing*. The tool's own writes run inside `Chat.transaction`;
+   if the peek immediately after finds the fence superseded, it raises
+   `ActiveRecord::Rollback` and the tool's writes never commit — the run
+   reports the same `"superseded — standing down"` marker halt as a
+   pre-execution refusal, instead of leaving a completed write behind for a
+   dispatch that already lost. **Delegation tool calls skip this wrap** —
+   same reasoning that already exempts them from `step_timeout`: a child
+   run's own leaf writes already get this exact protection independently,
+   one level down, inside the child's own `RubyLLMToolAdapter` instances;
+   wrapping the whole delegation in one outer transaction would just hold a
+   single Postgres transaction open for that entire nested multi-turn run
+   for no protection it doesn't already provide piecemeal.
 
 ## See also
 

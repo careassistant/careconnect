@@ -234,6 +234,46 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(outcomes).to eq([nil])
   end
 
+  it "rolls back the tool's own writes if a newer dispatch takes the fence mid-execution" do
+    fence    = ReAct::Application::Signals::AtomicSignal::Fence.new
+    mine     = ReAct::Application::Signals::AtomicSignal.new(run_at: 1.0, fence:)
+    takeover = Class.new(port_class) do
+      define_method(:call) do |context:, **args|
+        context.chat.messages.create!(role: "assistant", content: "side effect from #{args[:city]}")
+        # Simulates a fresher dispatch acquiring the fence WHILE this tool
+        # runs (not before it started, which the earlier test covers).
+        ReAct::Application::Signals::AtomicSignal.new(run_at: 2.0, fence:).acquire
+        Success("done")
+      end
+    end.new
+
+    result = adapter(takeover, the_signal: mine).execute(city: "Paris")
+
+    expect(result.content).to include("superseded")
+    expect(outcomes).to eq([nil])
+    expect(chat.reload.messages.where(content: "side effect from Paris")).to be_empty
+  end
+
+  it "does not roll back a delegation port even if the fence flips mid-execution" do
+    fence      = ReAct::Application::Signals::AtomicSignal::Fence.new
+    mine       = ReAct::Application::Signals::AtomicSignal.new(run_at: 1.0, fence:)
+    delegating = Class.new(port_class) do
+      def delegation? = true
+
+      define_method(:call) do |context:, **args|
+        context.chat.messages.create!(role: "assistant", content: "side effect from #{args[:city]}")
+        ReAct::Application::Signals::AtomicSignal.new(run_at: 2.0, fence:).acquire
+        Success("done")
+      end
+    end.new
+
+    result = adapter(delegating, the_signal: mine).execute(city: "Paris")
+
+    expect(result.content).to eq("done")
+    expect(outcomes).to eq([true])
+    expect(chat.reload.messages.where(content: "side effect from Paris")).to be_present
+  end
+
   describe "propagation (design §3.3)" do
     it "flips the chat blocked and markers-halts when a descendant suspended" do
       outcome    = ReAct::Domain::RunOutcome::Suspended.new(
