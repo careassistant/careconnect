@@ -31,7 +31,7 @@ RSpec.describe ReAct::AgentRunJob do
   end
 
   it "forwards a decision on resume enqueues" do
-    described_class.perform_now(account.id, chat_id: chat.id, run_at: 2.0, decision: "approve")
+    described_class.perform_now(account.id, chat_id: chat.id, run_at: 2.0, message: "approve")
     expect(captured[:args]).to include(message: "approve")
   end
 
@@ -57,11 +57,11 @@ RSpec.describe ReAct::AgentRunJob do
     events = []
     ActiveSupport::Notifications.subscribe("re_act.run") { |*, payload| events << payload }
 
-    described_class.perform_now(account.id, chat_id: chat.id, run_at: 3.0, decision: "approve")
+    described_class.perform_now(account.id, chat_id: chat.id, run_at: 3.0, message: "approve")
 
     expect(events.size).to eq(1)
     expect(events.first).to include(
-      chat_id: chat.id, agent_name: chat.agent, run_at: 3.0, decision: "approve", status: :completed
+      chat_id: chat.id, agent_name: chat.agent, run_at: 3.0, message: "approve", status: :completed
     )
   ensure
     ActiveSupport::Notifications.unsubscribe("re_act.run")
