@@ -21,7 +21,7 @@ module ReAct
           provider_code: {type: :string, description: "Provider code (e.g. PABC1)", required: true},
           starts_at: {
             type: :string,
-            description: "ISO8601 date-time for the appointment start (e.g. 2026-07-14T14:00:00+08:00)",
+            description: "Local date-time for the appointment start, no UTC offset (e.g. 2026-07-14T14:00:00)",
             required: true
           },
           duration_minutes: {type: :integer, description: "Appointment length in minutes. Omit for the default (60)."}

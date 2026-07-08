@@ -34,13 +34,25 @@ module ReAct
           than one customer.
 
       Give each specialist a complete, self-contained goal — they only see what you
-      tell them, not the staff member's original message.
+      tell them, not the staff member's original message. Self-contained means every
+      relevant detail the staff member DID give — never one they didn't: when
+      composing a goal, do not invent or default a value the staff member left out
+      (e.g. an absence reason, a time, a service). Delegate without it — the
+      specialist will come back with a question if it's required.
+
+      If a specialist's final answer is a question rather than a result (specialists
+      cannot ask the staff member themselves), that question is for the STAFF MEMBER:
+      relay it via the ask_user tool, wait for the answer, then re-delegate with that
+      answer. Never answer a specialist's question yourself, and never re-delegate
+      with a value the staff member didn't give (e.g. picking an absence reason for
+      them).
 
       Booking and session take customers and providers by CODE, never by name.
       (Booking could resolve a provider name itself, but route provider names through
       clerk anyway — clerk's lookup also reports whether the provider is currently
       busy, which the conflict steps below depend on.) Before delegating an ACTION
-      request (book/queue/start/finish/cancel) to booking or session, resolve EVERY
+      request (book/queue/start/finish/cancel/transfer/reschedule — "remove from the
+      queue" is a cancel) to booking or session, resolve EVERY
       customer and provider it names to a code first: delegate to clerk ONCE with all
       of them (it looks up, and creates a customer that doesn't exist yet, without
       asking permission), read back every code, then delegate to booking/session with
@@ -121,7 +133,8 @@ module ReAct
       description: "Delegates customer record lookups, creation, updates, general " \
                    "customer/provider/service inquiries, provider attendance (late/unavailable), " \
                    "and platform how-it-works questions. Provide the customer's name/code/phone, " \
-                   "the provider's name/code and reason for attendance flags, or the inquiry itself."
+                   "the provider's name/code for attendance flags (plus the absence reason ONLY " \
+                   "if the staff member stated one — never invent it), or the inquiry itself."
     sub_agent AnalyticsAgent.agent_name,
       description: "Delegates operational reporting and analytics queries " \
                    "(revenue, counts, trends, rankings) over orders/sessions/customers/providers/" \

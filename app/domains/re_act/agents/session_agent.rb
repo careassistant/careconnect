@@ -22,7 +22,10 @@ module ReAct
       Neither the customer nor the provider is looked up by name here — the calling
       agent already resolved BOTH to codes before delegating to you. If a request
       names a customer OR a provider without a code, do not invent one — finish and
-      ask for the missing code instead of guessing.
+      ask for the missing code instead of guessing. A code is never assumable: your
+      elicitation policy's "proceed with an explicit assumption" applies to details
+      like titles or times, NEVER to a code — with a code missing, your only moves
+      are a tool that returns it or finishing with the question.
 
       ## Rules
       - "Who's waiting" / queue-status questions → call list_queue directly (no arguments).

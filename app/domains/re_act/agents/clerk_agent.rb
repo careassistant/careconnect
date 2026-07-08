@@ -53,6 +53,9 @@ module ReAct
         If the request doesn't say which, you have no budget to ask directly — your
         final answer must instead ask the caller which of the three applies (e.g.
         "Is Alice Cruz absent, sick, or on emergency leave?") so they can choose.
+      - Both take a provider_code from a find_provider result in THIS conversation,
+        or stated verbatim in the request — never pass a code you made up. Look the
+        provider up first if you don't have one yet.
       - Both are gated by the system separately from your reasoning — never ask for
         confirmation yourself.
 

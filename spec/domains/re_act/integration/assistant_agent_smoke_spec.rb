@@ -672,4 +672,153 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(Calendar::Event.status_in_session.where(customer: eli)).not_to exist
     end
   end
+
+  # Reschedule through the root (root -> booking -> list_bookings then
+  # reschedule_booking) — the only gated booking tool the full-lifecycle test
+  # doesn't drive (it covers update/book/cancel). Codes are given in the goal
+  # so the test stays about the reschedule path rather than name resolution;
+  # booking still has to discover the booking_code itself via list_bookings.
+  context "with an existing booking rescheduled to a new time" do
+    let!(:rhea) { create(:customer_record, id: 900_002_000, name: "Rhea Cole") }
+    let!(:alice) { create(:provider_profile, :without_default_working_hours, :fixed_code, name: "Alice Cruz") }
+    let(:monday) { Date.current.next_occurring(:monday) }
+
+    before do
+      create(:calendar_working_hour, owner: alice, wday: Calendar::WDAY[:mon], opening: 9, closing: 17, slots: 2)
+      pin_next_id!("calendar_events", 900_002_010)
+      Calendar::Event.book!(customer: rhea, provider: alice, starts_at: monday.in_time_zone.change(hour: 10))
+    end
+
+    it "parks on the reschedule gate, then moves the booking on approve",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat = ReAct.spawn(
+        ReAct::AssistantAgent,
+        goal: "Reschedule #{rhea.full_name}'s (##{rhea.code}) booking with " \
+              "#{alice.full_name} (##{alice.code}) on #{monday.iso8601} to 2pm the same day.",
+        account:
+      )
+
+      booking = Calendar::Event.find_by!(customer: rhea, owner: alice)
+      parked  = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(parked[:status]).to eq(:awaiting_confirmation)
+      expect(parked[:pending_tool]).to eq("reschedule_booking")
+      expect(booking.reload.starts_at.hour).to eq(10)
+
+      confirmed = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(confirmed[:status]).to eq(:completed)
+      expect(booking.reload.starts_at.hour).to eq(14)
+      expect(booking).to be_status_tentative
+    end
+  end
+
+  # Transfer through the root (root -> clerk resolve -> session ->
+  # transfer_customer). Additive like queueing — no gate, completes in one
+  # turn. Names only in the goal, so it also exercises the resolution
+  # prerequisite for the "transfer" action wording.
+  context "with a queued customer transferred to a different provider" do
+    let!(:tessa) { create(:customer_record, id: 900_002_100, name: "Tessa Brook") }
+    let!(:alice) { create(:provider_profile, :fixed_code, name: "Alice Cruz") }
+    let!(:priya) { create(:provider_profile, code: "P77QRS", name: "Priya Patel") }
+
+    before do
+      pin_next_id!("calendar_events", 900_002_110)
+      Calendar::Event.enqueue!(customer: tessa, provider: alice)
+    end
+
+    it "moves the queued spot from one provider to the other in one turn",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat = ReAct.spawn(
+        ReAct::AssistantAgent,
+        goal: "Move Tessa Brook from Alice Cruz's queue to Priya Patel's.",
+        account:
+      )
+      envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+      expect(envelope[:status]).to eq(:completed)
+      event = Calendar::Event.status_upcoming.find_by!(customer: tessa)
+      expect(event.owner).to eq(priya)
+    end
+  end
+
+  # Cancel-queue through the root (root -> clerk resolve -> session ->
+  # cancel_queued_customer), gated like the other destructive session writes.
+  context "with a queued customer removed from the queue" do
+    let!(:carl) { create(:customer_record, id: 900_002_200, name: "Carl Waiting") }
+
+    before do
+      pin_next_id!("calendar_events", 900_002_210)
+      Calendar::Event.enqueue!(customer: carl, provider: Organization.current)
+    end
+
+    it "parks on the cancel gate, then cancels the queued session on approve",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat = ReAct.spawn(ReAct::AssistantAgent, goal: "Remove Carl Waiting from today's queue.", account:)
+
+      parked = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(parked[:status]).to eq(:awaiting_confirmation)
+      expect(parked[:pending_tool]).to eq("cancel_queued_customer")
+      event = Calendar::Event.find_by!(customer: carl)
+      expect(event).to be_status_upcoming
+
+      confirmed = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(confirmed[:status]).to eq(:completed)
+      expect(event.reload).to be_status_cancelled
+    end
+  end
+
+  # Provider unavailable with the reason missing from the request — drives the
+  # relay contract end-to-end: clerk cannot ask (ZERO_BUDGET) and must not
+  # guess a reason, so its final answer surfaces the absent/sick/emergency_leave
+  # choice as a question; the root's elicitation policy names exactly this case
+  # ("a specialist's final answer is itself a question") and relays it via
+  # ask_user before anything is written. The staff member's answer then flows
+  # back down to clerk's gated mark_provider_unavailable.
+  context "with a provider unavailable and no reason given" do
+    let!(:alice) { create(:provider_profile, :fixed_code, name: "Alice Cruz") }
+
+    it "relays the reason question, then confirms and marks Alice unavailable",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat = ReAct.spawn(
+        ReAct::AssistantAgent,
+        goal: "Our provider Alice Cruz won't be coming in at all today — she didn't say why.",
+        account:
+      )
+
+      asked = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(asked[:status]).to eq(:awaiting_input)
+      # The three allowed reasons may arrive in the question text or as option
+      # labels, depending on how the model phrases the relay — accept either.
+      relayed = "#{asked[:message]} #{(asked[:options] || []).map { |option| option[:label] }.join(" ")}"
+      expect(relayed).to match(/absent/i).and match(/sick/i).and match(/emergency/i)
+      expect(alice.reload.unavailable_on?(Date.current)).to be(false)
+
+      parked = ReAct.run(chat:, run_at: Time.current.to_f, message: "She's sick.")
+      expect(parked[:status]).to eq(:awaiting_confirmation)
+      expect(parked[:pending_tool]).to eq("mark_provider_unavailable")
+      expect(alice.reload.unavailable_on?(Date.current)).to be(false)
+
+      confirmed = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      expect(confirmed[:status]).to eq(:completed)
+      expect(alice.reload.unavailable_on?(Date.current)).to be(true)
+    end
+  end
+
+  # Platform how-it-works question through the root (root -> clerk answering
+  # from Assistant::PlatformKnowledge::CONTENT) — the clerk duty named in the
+  # root's role that had no root-level coverage. Read-only: no gate, no writes.
+  context "with a platform how-it-works question" do
+    it "routes to clerk and answers from platform knowledge",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat = ReAct.spawn(
+        ReAct::AssistantAgent,
+        goal: "How does a walk-in customer become a regular customer?",
+        account:
+      )
+      envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+      expect(envelope[:status]).to eq(:completed)
+      expect(envelope[:message]).to match(/phone|email|contact/i)
+      expect(chat.sub_chats.sole.agent).to eq("ReAct::ClerkAgent")
+    end
+  end
 end

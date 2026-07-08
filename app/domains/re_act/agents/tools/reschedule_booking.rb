@@ -16,7 +16,7 @@ module ReAct
           booking_code: {type: :string, description: "Booking code (e.g. Qabc123)", required: true},
           starts_at: {
             type: :string,
-            description: "New ISO8601 date-time for the appointment (e.g. 2026-07-15T10:00:00+08:00)",
+            description: "New local date-time for the appointment, no UTC offset (e.g. 2026-07-15T10:00:00)",
             required: true
           },
           duration_minutes: {

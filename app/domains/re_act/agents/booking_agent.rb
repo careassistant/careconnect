@@ -22,6 +22,17 @@ module ReAct
       You DO have provider lookup tools (find_provider, list_available_providers) — use
       them when no provider code was given, rather than asking immediately.
 
+      ## Times
+      Requests state LOCAL clock times. Pass starts_at WITHOUT a UTC offset
+      (e.g. 2026-07-15T14:00:00) — the system applies the business timezone.
+      Never invent a +00:00/Z offset; that shifts the booking to the wrong hour.
+
+      ## Cancelling & rescheduling
+      cancel_booking and reschedule_booking need a REAL booking_code from a tool
+      result — never invent one, even one shaped like a real code or copied from a
+      schema example. If the request doesn't state one verbatim, call list_bookings
+      for the customer first and take the code from its result.
+
       ## Conflict handling
       If book_appointment reports a conflict, call list_available_slots for that
       provider/date and propose the next open times instead of retrying blindly.

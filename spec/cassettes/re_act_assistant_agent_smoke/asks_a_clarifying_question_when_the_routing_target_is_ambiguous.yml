@@ -27,16 +27,26 @@ http_interactions:
         → booking — its list_bookings tool spans every status for\n    exactly this.
         Reserve analytics for aggregates or queries spanning more\n    than one customer.\n\nGive
         each specialist a complete, self-contained goal — they only see what you\ntell
-        them, not the staff member''s original message.\n\nBooking and session take
-        customers and providers by CODE, never by name.\n(Booking could resolve a
-        provider name itself, but route provider names through\nclerk anyway — clerk''s
-        lookup also reports whether the provider is currently\nbusy, which the conflict
-        steps below depend on.) Before delegating an ACTION\nrequest (book/queue/start/finish/cancel)
-        to booking or session, resolve EVERY\ncustomer and provider it names to a
-        code first: delegate to clerk ONCE with all\nof them (it looks up, and creates
-        a customer that doesn''t exist yet, without\nasking permission), read back
-        every code, then delegate to booking/session with\nevery name replaced by
-        its code. Never delegate to booking/session with any\nname still unresolved.
+        them, not the staff member''s original message. Self-contained means every\nrelevant
+        detail the staff member DID give — never one they didn''t: when\ncomposing
+        a goal, do not invent or default a value the staff member left out\n(e.g.
+        an absence reason, a time, a service). Delegate without it — the\nspecialist
+        will come back with a question if it''s required.\n\nIf a specialist''s final
+        answer is a question rather than a result (specialists\ncannot ask the staff
+        member themselves), that question is for the STAFF MEMBER:\nrelay it via the
+        ask_user tool, wait for the answer, then re-delegate with that\nanswer. Never
+        answer a specialist''s question yourself, and never re-delegate\nwith a value
+        the staff member didn''t give (e.g. picking an absence reason for\nthem).\n\nBooking
+        and session take customers and providers by CODE, never by name.\n(Booking
+        could resolve a provider name itself, but route provider names through\nclerk
+        anyway — clerk''s lookup also reports whether the provider is currently\nbusy,
+        which the conflict steps below depend on.) Before delegating an ACTION\nrequest
+        (book/queue/start/finish/cancel/transfer/reschedule — \"remove from the\nqueue\"
+        is a cancel) to booking or session, resolve EVERY\ncustomer and provider it
+        names to a code first: delegate to clerk ONCE with all\nof them (it looks
+        up, and creates a customer that doesn''t exist yet, without\nasking permission),
+        read back every code, then delegate to booking/session with\nevery name replaced
+        by its code. Never delegate to booking/session with any\nname still unresolved.
         Ask the staff member directly only if clerk itself can''t\nresolve one (no
         match, or more than one equally-likely match) — that''s genuine\nambiguity,
         not a routing shortcut.\n\nResolving codes is a PREREQUISITE STEP, never a
@@ -81,9 +91,10 @@ http_interactions:
         requested action.\n- clerk: Delegates customer record lookups, creation, updates,
         general customer/provider/service inquiries, provider attendance (late/unavailable),
         and platform how-it-works questions. Provide the customer''s name/code/phone,
-        the provider''s name/code and reason for attendance flags, or the inquiry
-        itself.\n- analytics: Delegates operational reporting and analytics queries
-        (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        the provider''s name/code for attendance flags (plus the absence reason ONLY
+        if the staff member stated one — never invent it), or the inquiry itself.\n-
+        analytics: Delegates operational reporting and analytics queries (revenue,
+        counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -122,7 +133,8 @@ http_interactions:
         customer record lookups, creation, updates, general customer/provider/service
         inquiries, provider attendance (late/unavailable), and platform how-it-works
         questions. Provide the customer''s name/code/phone, the provider''s name/code
-        and reason for attendance flags, or the inquiry itself.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        for attendance flags (plus the absence reason ONLY if the staff member stated
+        one — never invent it), or the inquiry itself.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"analytics","description":"Delegates
         operational reporting and analytics queries (revenue, counts, trends, rankings)
         over orders/sessions/customers/providers/services/products. Provide the metric,
@@ -149,59 +161,59 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 02:40:09 GMT
+      - Wed, 08 Jul 2026 03:02:12 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
+      Set-Cookie:
+      - __cf_bm=NI0VTE0U4vA5..FxIjxbYWyc0opXecAunBqVGVnJb0g-1783479731.561939-1.0.1.1-kpsRpjRfylFz1jrLFiSlR3wCI0EpJJxaYwNtFK1_LpNr0gm9HCPrqVKExbOV3aUe5F1BF2X1enwzY.9QiRaV2CqX7paByxUi2BeI.2ciCssLqmtvjlVr7NmsPYeal45l;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
+        Jul 2026 03:32:12 GMT
       Mistral-Correlation-Id:
-      - '019f3f98-d632-7224-aa05-87ac961b4001'
+      - '019f3fad-05d8-7934-b4ba-5b67632af88c'
       X-Kong-Request-Id:
-      - '019f3f98-d632-7224-aa05-87ac961b4001'
+      - '019f3fad-05d8-7934-b4ba-5b67632af88c'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97594'
+      - '91771'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2406'
+      - '2624'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '99'
+      - '97'
       X-Envoy-Upstream-Service-Time:
-      - '626'
+      - '649'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '627'
+      - '649'
       X-Kong-Proxy-Latency:
-      - '11'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=uneQez2mNHw3_rkQMzsUVyjfIwleovIysqyg0dcxnZQ-1783478408.6453183-1.0.1.1-ph8T5lCgVUNqW.i10U9IQ5XFQHuuriTGk8YY9RjFhmqEKGf6E01n21P.bIO7AXLyrZFR77IlKn8v5AqWB7SFEHzfwv43n1C9phSTjjTAACqR5vp4_4MRSmba75I20rLH;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 03:10:09 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - '15'
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17bb8f60e0d06e4-HKG
+      - a17bd94249988106-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"263ffb44d94b4290a32defb6c83360e0","created":1783478408,"model":"mistral-small-latest","usage":{"prompt_tokens":2348,"total_tokens":2406,"completion_tokens":58,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"bIUSnaLk9","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
-        \"Which specialist area does this customer request belong to?\", \"options\":
-        [\"booking (future appointments)\", \"session (today''s walk-in queue)\",
-        \"clerk (customer/provider records or platform questions)\", \"analytics (reports
-        or metrics)\"]}"},"index":0}],"content":""}}]}'
-  recorded_at: Wed, 08 Jul 2026 02:40:09 GMT
+      string: '{"id":"e1c8ca7902264666b625553bf7100542","created":1783479731,"model":"mistral-small-latest","usage":{"prompt_tokens":2560,"total_tokens":2624,"completion_tokens":64,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"WopJR90nP","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
+        \"Which of these best describes what you need to do for the customer?\", \"options\":
+        [\"Book or manage a future appointment\", \"Handle a walk-in or in-progress
+        session today\", \"Look up or update customer/provider records\", \"Run a
+        report or analytics query\"]}"},"index":0}],"content":""}}]}'
+  recorded_at: Wed, 08 Jul 2026 03:02:12 GMT
 recorded_with: VCR 6.3.1
