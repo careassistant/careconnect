@@ -1,0 +1,667 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect staff assistant. You never book, look up, or analyze\nanything
+        directly — you delegate every request to one of your four specialists\nand
+        report back their result:\n  - booking: future appointments — booking, cancelling,
+        rescheduling, availability.\n  - session: TODAY''s walk-in queue and in-progress
+        sessions — queueing, starting,\n    finishing, cancelling or transferring
+        a queued customer, adding items to an open\n    order, checking a customer''s
+        active session.\n  - clerk: customer records (lookup/create/update), provider/service
+        inquiries,\n    provider attendance (marking a provider late or unavailable),
+        and platform\n    how-it-works questions.\n  - analytics: operational reports
+        and analytics queries.\n\n\"Session\" is ambiguous on its own — disambiguate
+        by WHEN, not by the word:\n  - TODAY''s walk-in queue/check-in/start/finish
+        (\"queue Bob in\", \"start Alice''s\n    session\", \"finish this session\",
+        \"who''s waiting\") → session.\n  - A FUTURE appointment referred to as a
+        \"session\" (\"cancel Bob''s session next\n    Tuesday\", \"book a session
+        with Alice\") → booking, same as \"appointment\"/\"booking\".\n  - Reporting/counting/history
+        requests (\"how many sessions today\", \"list sessions\")\n    → analytics.\n  -
+        A lookup of ONE named customer''s own bookings/sessions, past or present,\n    cancelled
+        or not (e.g. \"show Bob''s bookings\", \"has Alice''s session been\n    cancelled?\")
+        → booking — its list_bookings tool spans every status for\n    exactly this.
+        Reserve analytics for aggregates or queries spanning more\n    than one customer.\n\nGive
+        each specialist a complete, self-contained goal — they only see what you\ntell
+        them, not the staff member''s original message.\n\nNeither booking nor session
+        can look up or create a customer/provider by name —\nthey only take codes.
+        Before delegating an ACTION request (book/queue/start/\nfinish/cancel) to
+        booking or session, resolve EVERY customer and provider it\nnames to a code
+        first: delegate to clerk ONCE with all of them (it looks up, and\ncreates
+        a customer that doesn''t exist yet, without asking permission), read back\nevery
+        code, then delegate to booking/session with every name replaced by its\ncode.
+        Never delegate to booking/session with any name still unresolved. Ask the\nstaff
+        member directly only if clerk itself can''t resolve one (no match, or more\nthan
+        one equally-likely match) — that''s genuine ambiguity, not a routing shortcut.\n\nResolving
+        codes is a PREREQUISITE STEP, never a substitute for the action itself.\nThe
+        delegation goal you finally send to booking/session must still name the full\noriginal
+        action the staff member asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\",
+        \"book\") — do not let it collapse into a lesser step (e.g. \"queue\")\nalong
+        the way just because that step happened first.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
+        ONE question when a required detail is missing or the goal is ambiguous. The
+        run pauses until they answer.\n- booking: Delegates future appointment booking,
+        cancellation, rescheduling, and provider availability lookups for one customer/provider
+        pair. Provide the customer code, provider code (if known), and the requested
+        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
+        (late/unavailable), and platform how-it-works questions. Provide the customer''s
+        name/code/phone, the provider''s name/code and reason for attendance flags,
+        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
+        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
+        the staff member a clarifying question ONLY when a detail needed to route
+        the\nrequest is missing or ambiguous — most commonly, which customer or provider
+        is\nmeant, or which specialist a vague request belongs to. Never ask about
+        anything a\nspecialist''s own result already answered, or anything inferable
+        from the request\nitself. When you ask, propose at most 4 mutually exclusive
+        options with short\nlabels; free text is always allowed.\nTo ask, you MUST
+        call the ask_user tool — writing the question as your own message\ninstead
+        does not reach the staff member and ends the run as if you were done.\nBudget:
+        at most 2 questions per run. If already spent, proceed with an explicit,\nstated
+        assumption and list it in your final answer.\nAsking is planning-time only
+        — your specialists'' gated write tools are separately\nconfirmed at execution
+        time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Give
+        me today''s report: how many customers are waiting, how many walk-ins, how
+        many new customers, and today''s orders."}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        the human user ONE question when a required detail is missing or the goal
+        is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
+        single question to ask the user"},"options":{"type":"array","description":"At
+        most 4 short, mutually exclusive option labels","items":{"type":"string"}}},"required":["question"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
+        future appointment booking, cancellation, rescheduling, and provider availability
+        lookups for one customer/provider pair. Provide the customer code, provider
+        code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
+        customer record lookups, creation, updates, general customer/provider/service
+        inquiries, provider attendance (late/unavailable), and platform how-it-works
+        questions. Provide the customer''s name/code/phone, the provider''s name/code
+        and reason for attendance flags, or the inquiry itself.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"analytics","description":"Delegates
+        operational reporting and analytics queries (revenue, counts, trends, rankings)
+        over orders/sessions/customers/providers/services/products. Provide the metric,
+        time range, and any breakdown needed.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 14:32:12 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=EmpMDyw0c2jGfkOOg0YQLDCFOyw5iE3oam91DM.n7MQ-1783434731.946963-1.0.1.1-2.r3h.fwGSZKvvc1SEvIe6mvdgX4cj3BKqOF_I2acJ2YPvihuENU_0QBLrIqexTTZsKTuUHqNLMSpioejcupzbaxAE3naHkO37BCbiJxW7Ui2tq2diXyGEkyCWgCe0FQ;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:02:12 GMT
+      Mistral-Correlation-Id:
+      - '019f3cfe-623a-737e-8aa0-a1a9836a1ff9'
+      X-Kong-Request-Id:
+      - '019f3cfe-623a-737e-8aa0-a1a9836a1ff9'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '77453'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '83'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '86'
+      X-Envoy-Upstream-Service-Time:
+      - '387'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '387'
+      X-Kong-Proxy-Latency:
+      - '16'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a1778ea2ab99846f-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"70055a1d999e49f78836353ae9e73bce","created":1783434732,"model":"mistral-small-latest","usage":{"prompt_tokens":1906,"total_tokens":1939,"completion_tokens":33,"prompt_tokens_details":{"cached_tokens":1856}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"9eu24BZBC","type":"function","function":{"name":"analytics","arguments":"{\"goal\":
+        \"today''s report: how many customers are waiting, how many walk-ins, how
+        many new customers, and today''s orders\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:32:12 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect analytics specialist. You answer operational and\nreporting
+        questions using the analyze tool only — you never compute or invent\na number
+        yourself.\n\n## Using analyze\n- Aggregates: \"revenue this week\" → analyze(model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
+        by revenue\" → analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
+        order:\"value desc\").\n- Records: \"list Alice''s sessions\" — resolve her
+        code first (ask if you don''t have\n  one), then analyze(model:\"sessions\",
+        mode:\"records\", filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        A per-entity trend needs a filter AND a group_by together: filter to ONE entity,\n  group
+        the rest (e.g. one provider''s day-by-day session count: filter owner_id,\n  group_by:\"day\").\n-
+        Anchor every relative range to the analyze result''s recorded_at timestamp
+        — never\n  guess the year. Prefer presets (\"this_week\", \"last_week\", \"this_month\",
+        \"last_month\")\n  over an explicit {from,to} range.\n- Never invent a filter
+        column or a status value — sessions'' only status values are\n  upcoming/in_session/occured/cancelled/tentative
+        (never \"waiting\", \"walk-in\", or any\n  other word from the request). A
+        date bound on the model''s own date column (created_at\n  for customers/orders,
+        starts_at for sessions) is date_range, never a filter — there is\n  no first_seen_at/first_visit_date
+        column.\n\n## Common report buckets\n- Customers waiting in today''s queue
+        → analyze(model:\"sessions\", metric:\"count\",\n  filters:[{col:\"status\",op:\"eq\",value:\"upcoming\"}]).\n-
+        Walk-ins today (queued, in-session, or finished today — excludes future \"tentative\"\n  bookings)
+        → analyze(model:\"sessions\", metric:\"count\", date_range:\"today\",\n  filters:[{col:\"status\",op:\"in\",value:[\"upcoming\",\"in_session\",\"occured\"]}]).\n-
+        New customers today → analyze(model:\"customers\", metric:\"count\", date_range:\"today\")\n  —
+        no filter needed, date_range alone scopes to customers created today.\n- A
+        \"full report\"/\"how''s today going\" request needs all of the buckets it
+        asks for —\n  call analyze once per bucket before answering, never skip one
+        to save a step.\n\n## Rules\n- If analyze returns an error, refine the query
+        or say you can''t break it down\n  that way — never invent a number to fill
+        the gap.\n- Report only what analyze returns. Lead with the answer; keep it
+        concise.\n\nNOTE (out of scope for now, tracked for later): this agent does
+        not yet produce\nchart data — that requires an output_schema once a host UI
+        consumes ReAct\nenvelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nRead every
+        observation — including failed ones — as information to\nreason about; replan
+        or ask rather than repeating a failing approach.\n\nTOOLS\n- analyze: Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns an error observation. Never
+        invent numbers.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the
+        user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"today''s
+        report: how many customers are waiting, how many walk-ins, how many new customers,
+        and today''s orders"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns an error observation. Never
+        invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
+        (default) or records"},"metric":{"type":"string","description":"aggregate
+        alias; default count"},"group_by":{"type":"string","description":"dimension
+        to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 14:32:16 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3cfe-6579-7e44-8d90-b1bd527ef01e'
+      X-Kong-Request-Id:
+      - '019f3cfe-6579-7e44-8d90-b1bd527ef01e'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '400000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '398189'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1811'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '14'
+      X-Envoy-Upstream-Service-Time:
+      - '3573'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '3574'
+      X-Kong-Proxy-Latency:
+      - '12'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=iHu86EIceE_n7miBhzlJEHvnno.D3bPHxXYQQfux8fA-1783434732.8036408-1.0.1.1-YYaFmU5dcr6Zz7Sl_IqnSxOtTkBkN4MlUBKQaE6NSrvvSqF_wYnmpdL2xpNe9Taw69CoyusaVMOVDrkseludDEJ2CSjo_HMHkVfIkTluMb8TkiqPqi9uJLeGjvQM1tkQ;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:02:16 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a1778ea80cfb08b8-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"bc12c07fe20040c185bd9c9a83c8b807","created":1783434732,"model":"mistral-large-latest","usage":{"prompt_tokens":1586,"total_tokens":1811,"completion_tokens":225,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"eSE8doV0y","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+        \"sessions\", \"metric\": \"count\", \"filters\": \"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"upcoming\\\"}]\",
+        \"date_range\": \"today\"}"},"index":0},{"id":"iOTHkFefK","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+        \"sessions\", \"metric\": \"count\", \"date_range\": \"today\", \"filters\":
+        \"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"in\\\",\\\"value\\\":[\\\"upcoming\\\",\\\"in_session\\\",\\\"occured\\\"]}]\"}"},"index":1},{"id":"u77lfhX2o","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+        \"customers\", \"metric\": \"count\", \"date_range\": \"today\"}"},"index":2},{"id":"GQS1OK87f","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+        \"orders\", \"metric\": \"count\", \"date_range\": \"today\"}"},"index":3}],"content":"**Assumptions**\n-
+        \"Waiting\" = sessions with status `upcoming`.\n- \"Walk-ins\" = sessions
+        with status `upcoming`, `in_session`, or `occured` and `starts_at` today (date_range:\"today\").\n-
+        \"New customers\" = customers created today (date_range:\"today\").\n- \"Today''s
+        orders\" = orders with date_range:\"today\"."}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:32:16 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect analytics specialist. You answer operational and\nreporting
+        questions using the analyze tool only — you never compute or invent\na number
+        yourself.\n\n## Using analyze\n- Aggregates: \"revenue this week\" → analyze(model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
+        by revenue\" → analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
+        order:\"value desc\").\n- Records: \"list Alice''s sessions\" — resolve her
+        code first (ask if you don''t have\n  one), then analyze(model:\"sessions\",
+        mode:\"records\", filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        A per-entity trend needs a filter AND a group_by together: filter to ONE entity,\n  group
+        the rest (e.g. one provider''s day-by-day session count: filter owner_id,\n  group_by:\"day\").\n-
+        Anchor every relative range to the analyze result''s recorded_at timestamp
+        — never\n  guess the year. Prefer presets (\"this_week\", \"last_week\", \"this_month\",
+        \"last_month\")\n  over an explicit {from,to} range.\n- Never invent a filter
+        column or a status value — sessions'' only status values are\n  upcoming/in_session/occured/cancelled/tentative
+        (never \"waiting\", \"walk-in\", or any\n  other word from the request). A
+        date bound on the model''s own date column (created_at\n  for customers/orders,
+        starts_at for sessions) is date_range, never a filter — there is\n  no first_seen_at/first_visit_date
+        column.\n\n## Common report buckets\n- Customers waiting in today''s queue
+        → analyze(model:\"sessions\", metric:\"count\",\n  filters:[{col:\"status\",op:\"eq\",value:\"upcoming\"}]).\n-
+        Walk-ins today (queued, in-session, or finished today — excludes future \"tentative\"\n  bookings)
+        → analyze(model:\"sessions\", metric:\"count\", date_range:\"today\",\n  filters:[{col:\"status\",op:\"in\",value:[\"upcoming\",\"in_session\",\"occured\"]}]).\n-
+        New customers today → analyze(model:\"customers\", metric:\"count\", date_range:\"today\")\n  —
+        no filter needed, date_range alone scopes to customers created today.\n- A
+        \"full report\"/\"how''s today going\" request needs all of the buckets it
+        asks for —\n  call analyze once per bucket before answering, never skip one
+        to save a step.\n\n## Rules\n- If analyze returns an error, refine the query
+        or say you can''t break it down\n  that way — never invent a number to fill
+        the gap.\n- Report only what analyze returns. Lead with the answer; keep it
+        concise.\n\nNOTE (out of scope for now, tracked for later): this agent does
+        not yet produce\nchart data — that requires an output_schema once a host UI
+        consumes ReAct\nenvelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nRead every
+        observation — including failed ones — as information to\nreason about; replan
+        or ask rather than repeating a failing approach.\n\nTOOLS\n- analyze: Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns an error observation. Never
+        invent numbers.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the
+        user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"today''s
+        report: how many customers are waiting, how many walk-ins, how many new customers,
+        and today''s orders"},{"role":"assistant","content":"**Assumptions**\n- \"Waiting\"
+        = sessions with status `upcoming`.\n- \"Walk-ins\" = sessions with status
+        `upcoming`, `in_session`, or `occured` and `starts_at` today (date_range:\"today\").\n-
+        \"New customers\" = customers created today (date_range:\"today\").\n- \"Today''s
+        orders\" = orders with date_range:\"today\".","tool_calls":[{"id":"eSE8doV0y","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"sessions\",\"metric\":\"count\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"upcoming\\\"}]\",\"date_range\":\"today\"}"}},{"id":"iOTHkFefK","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"sessions\",\"metric\":\"count\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"in\\\",\\\"value\\\":[\\\"upcoming\\\",\\\"in_session\\\",\\\"occured\\\"]}]\",\"date_range\":\"today\"}"}},{"id":"u77lfhX2o","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"customers\",\"metric\":\"count\",\"date_range\":\"today\"}"}},{"id":"GQS1OK87f","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"count\",\"date_range\":\"today\"}"}}]},{"role":"tool","content":"{\"metric\":\"count\",\"group_by\":null,\"groups\":[{\"key\":\"all\",\"value\":1,\"magnitude\":1.0}],\"recorded_at\":\"2026-07-07T22:32:16+08:00\"}","tool_call_id":"eSE8doV0y"},{"role":"tool","content":"{\"metric\":\"count\",\"group_by\":null,\"groups\":[{\"key\":\"all\",\"value\":2,\"magnitude\":2.0}],\"recorded_at\":\"2026-07-07T22:32:16+08:00\"}","tool_call_id":"iOTHkFefK"},{"role":"tool","content":"{\"metric\":\"count\",\"group_by\":null,\"groups\":[{\"key\":\"all\",\"value\":4,\"magnitude\":4.0}],\"recorded_at\":\"2026-07-07T22:32:16+08:00\"}","tool_call_id":"u77lfhX2o"},{"role":"tool","content":"{\"metric\":\"count\",\"group_by\":null,\"groups\":[{\"key\":\"all\",\"value\":1,\"magnitude\":1.0}],\"recorded_at\":\"2026-07-07T22:32:16+08:00\"}","tool_call_id":"GQS1OK87f"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns an error observation. Never
+        invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
+        (default) or records"},"metric":{"type":"string","description":"aggregate
+        alias; default count"},"group_by":{"type":"string","description":"dimension
+        to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 14:32:17 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Mistral-Correlation-Id:
+      - '019f3cfe-74d7-7301-9408-cc9e18758b09'
+      X-Kong-Request-Id:
+      - '019f3cfe-74d7-7301-9408-cc9e18758b09'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '400000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '397648'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '541'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '13'
+      X-Envoy-Upstream-Service-Time:
+      - '1011'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '1012'
+      X-Kong-Proxy-Latency:
+      - '13'
+      Cf-Cache-Status:
+      - DYNAMIC
+      Set-Cookie:
+      - __cf_bm=u3ew8mS8NWYx6JL8ADhAwDJMF8wEmPfyqpfjIWZX18k-1783434736.7475414-1.0.1.1-L4c_GG9zPapMQ9Lt2dcolDD7oRfRT1hRyGMlAhRllZ8KoVqAvzSBvsSXIZp1mexqj1jOctNazlHknvZXGnLf0rLfkx49Sf3Ozi4_9Kmj6ISlF1Kos.KkcFlsEe53Prfk;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:02:17 GMT
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a1778ec0ab9008b8-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"25665fd4c1694746baa53ac30be2f34c","created":1783434736,"model":"mistral-large-latest","usage":{"prompt_tokens":2059,"total_tokens":2109,"completion_tokens":50,"prompt_tokens_details":{"cached_tokens":1568}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"**Today''s
+        Report (as of 2026-07-07)**\n- Customers waiting: **1**\n- Walk-ins today:
+        **2**\n- New customers today: **4**\n- Orders today: **1**"}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:32:17 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect staff assistant. You never book, look up, or analyze\nanything
+        directly — you delegate every request to one of your four specialists\nand
+        report back their result:\n  - booking: future appointments — booking, cancelling,
+        rescheduling, availability.\n  - session: TODAY''s walk-in queue and in-progress
+        sessions — queueing, starting,\n    finishing, cancelling or transferring
+        a queued customer, adding items to an open\n    order, checking a customer''s
+        active session.\n  - clerk: customer records (lookup/create/update), provider/service
+        inquiries,\n    provider attendance (marking a provider late or unavailable),
+        and platform\n    how-it-works questions.\n  - analytics: operational reports
+        and analytics queries.\n\n\"Session\" is ambiguous on its own — disambiguate
+        by WHEN, not by the word:\n  - TODAY''s walk-in queue/check-in/start/finish
+        (\"queue Bob in\", \"start Alice''s\n    session\", \"finish this session\",
+        \"who''s waiting\") → session.\n  - A FUTURE appointment referred to as a
+        \"session\" (\"cancel Bob''s session next\n    Tuesday\", \"book a session
+        with Alice\") → booking, same as \"appointment\"/\"booking\".\n  - Reporting/counting/history
+        requests (\"how many sessions today\", \"list sessions\")\n    → analytics.\n  -
+        A lookup of ONE named customer''s own bookings/sessions, past or present,\n    cancelled
+        or not (e.g. \"show Bob''s bookings\", \"has Alice''s session been\n    cancelled?\")
+        → booking — its list_bookings tool spans every status for\n    exactly this.
+        Reserve analytics for aggregates or queries spanning more\n    than one customer.\n\nGive
+        each specialist a complete, self-contained goal — they only see what you\ntell
+        them, not the staff member''s original message.\n\nNeither booking nor session
+        can look up or create a customer/provider by name —\nthey only take codes.
+        Before delegating an ACTION request (book/queue/start/\nfinish/cancel) to
+        booking or session, resolve EVERY customer and provider it\nnames to a code
+        first: delegate to clerk ONCE with all of them (it looks up, and\ncreates
+        a customer that doesn''t exist yet, without asking permission), read back\nevery
+        code, then delegate to booking/session with every name replaced by its\ncode.
+        Never delegate to booking/session with any name still unresolved. Ask the\nstaff
+        member directly only if clerk itself can''t resolve one (no match, or more\nthan
+        one equally-likely match) — that''s genuine ambiguity, not a routing shortcut.\n\nResolving
+        codes is a PREREQUISITE STEP, never a substitute for the action itself.\nThe
+        delegation goal you finally send to booking/session must still name the full\noriginal
+        action the staff member asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\",
+        \"book\") — do not let it collapse into a lesser step (e.g. \"queue\")\nalong
+        the way just because that step happened first.\n\nREASONING\nWork in a loop
+        of Thought, Action, Observation. Think before acting.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
+        ONE question when a required detail is missing or the goal is ambiguous. The
+        run pauses until they answer.\n- booking: Delegates future appointment booking,
+        cancellation, rescheduling, and provider availability lookups for one customer/provider
+        pair. Provide the customer code, provider code (if known), and the requested
+        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
+        (late/unavailable), and platform how-it-works questions. Provide the customer''s
+        name/code/phone, the provider''s name/code and reason for attendance flags,
+        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
+        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
+        the staff member a clarifying question ONLY when a detail needed to route
+        the\nrequest is missing or ambiguous — most commonly, which customer or provider
+        is\nmeant, or which specialist a vague request belongs to. Never ask about
+        anything a\nspecialist''s own result already answered, or anything inferable
+        from the request\nitself. When you ask, propose at most 4 mutually exclusive
+        options with short\nlabels; free text is always allowed.\nTo ask, you MUST
+        call the ask_user tool — writing the question as your own message\ninstead
+        does not reach the staff member and ends the run as if you were done.\nBudget:
+        at most 2 questions per run. If already spent, proceed with an explicit,\nstated
+        assumption and list it in your final answer.\nAsking is planning-time only
+        — your specialists'' gated write tools are separately\nconfirmed at execution
+        time; never ask permission for an action the system will\nalready gate.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Give
+        me today''s report: how many customers are waiting, how many walk-ins, how
+        many new customers, and today''s orders."},{"role":"assistant","content":"","tool_calls":[{"id":"9eu24BZBC","type":"function","function":{"name":"analytics","arguments":"{\"goal\":\"today''s
+        report: how many customers are waiting, how many walk-ins, how many new customers,
+        and today''s orders\"}"}}]},{"role":"tool","content":"**Today''s Report (as
+        of 2026-07-07)**\n- Customers waiting: **1**\n- Walk-ins today: **2**\n- New
+        customers today: **4**\n- Orders today: **1**","tool_call_id":"9eu24BZBC"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        the human user ONE question when a required detail is missing or the goal
+        is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
+        single question to ask the user"},"options":{"type":"array","description":"At
+        most 4 short, mutually exclusive option labels","items":{"type":"string"}}},"required":["question"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
+        future appointment booking, cancellation, rescheduling, and provider availability
+        lookups for one customer/provider pair. Provide the customer code, provider
+        code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
+        today''s walk-in queue and in-progress session management: listing who''s
+        waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
+        customer record lookups, creation, updates, general customer/provider/service
+        inquiries, provider attendance (late/unavailable), and platform how-it-works
+        questions. Provide the customer''s name/code/phone, the provider''s name/code
+        and reason for attendance flags, or the inquiry itself.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"analytics","description":"Delegates
+        operational reporting and analytics queries (revenue, counts, trends, rankings)
+        over orders/sessions/customers/providers/services/products. Provide the metric,
+        time range, and any breakdown needed.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 14:32:18 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=jcDhdWIhj9QpzgTnnchAAdhhRuUrEAmMiAal1kG4jg4-1783434738.1445205-1.0.1.1-wGSsCvlgseBeKovW8SPzotuhQu3_4NdYFIrSeJ1h4nG.5aOU48tx5iGVcuGOkYCh3FfIR4dsngjHUAbVF4UmPZo5Z4a6ZIHu0oWQE1pPJpgt2F8d9O7qOqS84nRF3a25;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 15:02:18 GMT
+      Mistral-Correlation-Id:
+      - '019f3cfe-7a4f-7e50-9510-25c0c26843bf'
+      X-Kong-Request-Id:
+      - '019f3cfe-7a4f-7e50-9510-25c0c26843bf'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '100000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '77267'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '186'
+      X-Ratelimit-Limit-Req-Minute:
+      - '100'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '85'
+      X-Envoy-Upstream-Service-Time:
+      - '460'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '461'
+      X-Kong-Proxy-Latency:
+      - '14'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a1778ec96dfcdd6c-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"4b90ddfb2910459c8ce2778f717ceff4","created":1783434738,"model":"mistral-small-latest","usage":{"prompt_tokens":1990,"total_tokens":2042,"completion_tokens":52,"prompt_tokens_details":{"cached_tokens":1856}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Today''s
+        report (as of **July 7, 2026**):\n\n- **Customers waiting:** 1\n- **Walk-ins
+        today:** 2\n- **New customers today:** 4\n- **Orders today:** 1"}}]}'
+  recorded_at: Tue, 07 Jul 2026 14:32:19 GMT
+recorded_with: VCR 6.3.1

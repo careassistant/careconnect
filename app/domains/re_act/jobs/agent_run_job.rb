@@ -24,6 +24,7 @@ module ReAct
         chat     = Chat.find(chat_id)
         set_sentry_context(chat)
         envelope = instrument_run(chat, run_at, decision)
+        Assistant::Broadcaster.push
         clear_fence(chat, envelope)
         Rails.logger.info("[ReAct::AgentRunJob] chat=#{chat.id} status=#{envelope[:status]}")
       end
@@ -46,7 +47,7 @@ module ReAct
       ActiveSupport::Notifications.instrument(
         "re_act.run", chat_id: chat.id, agent_name: chat.agent, run_at:, decision:
       ) do |payload|
-        envelope          = ReAct.run(chat:, run_at:, decision:)
+        envelope          = ReAct.run(chat:, run_at:, message: decision)
         payload[:status]  = envelope[:status]
         envelope
       end

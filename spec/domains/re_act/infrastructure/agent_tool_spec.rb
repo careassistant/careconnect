@@ -136,6 +136,73 @@ RSpec.describe ReAct::Infrastructure::Tools::AgentTool do
       ActiveSupport::Notifications.unsubscribe("re_act.delegate")
     end
 
+    it "marks the completed child :active — reusable for a same-topic continuation, not terminal" do
+      runner = lambda do |chat:, **|
+        chat.messages.create!(role: "assistant", content: "child answer")
+        completed_for(chat.id)
+      end
+
+      tool(runner:).call(context:, goal: "child goal")
+
+      child = ReAct::Chat.find_by(spawning_tool_call_id: tool_call.id)
+      expect(child.status).to eq("active")
+    end
+
+    describe "reuse across separate delegations to the same specialist" do
+      def delegate_again(goal:)
+        message    = parent.messages.create!(role: "assistant", content: "delegating again")
+        other_call = message.tool_calls.create!(tool_call_id: "tc-del-2", name: "demo", arguments: {"goal" => goal})
+        context    = ReAct::Domain::Ports::ToolContext.new(
+          chat: parent, user: account, agent_name: parent.agent, depth: 0, tool_call: other_call, run_at: 1.0
+        )
+        [context, other_call]
+      end
+
+      before do
+        parent.messages.create!(role: "user", content: "first request")
+        tool(runner: ->(chat:, **) { completed_for(chat.id) }).call(context:, goal: "child goal")
+      end
+
+      it "reuses the previous :active child (same row) when the topic hasn't shifted" do
+        first_child               = ReAct::Chat.find_by(spawning_tool_call_id: tool_call.id)
+        parent.messages.create!(role: "user", content: "second, related request")
+        other_context, other_call = delegate_again(goal: "child goal 2")
+        allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(false)
+
+        expect { tool(runner: ->(chat:, **) { completed_for(chat.id) }).call(context: other_context, goal: "child goal 2") }
+          .not_to change(ReAct::Chat, :count)
+
+        expect(first_child.reload.goal).to eq("child goal 2")
+        expect(first_child.spawning_tool_call_id).to eq(other_call.id)
+        expect(Assistant::DiscourseContinuity).to have_received(:topic_shift?).with("first request", "second, related request")
+        # Persisted directly by #reuse (not left to ActsAsChatSession#fresh?
+        # to infer from a goal-content mismatch) — see acts_as_chat_session_spec.rb.
+        expect(first_child.messages.by(:user).order(:id).last.content).to eq("child goal 2")
+      end
+
+      it "closes the previous :active child and spawns fresh when the topic has shifted" do
+        first_child    = ReAct::Chat.find_by(spawning_tool_call_id: tool_call.id)
+        parent.messages.create!(role: "user", content: "unrelated request")
+        other_context, = delegate_again(goal: "child goal 2")
+        allow(Assistant::DiscourseContinuity).to receive(:topic_shift?).and_return(true)
+
+        expect { tool(runner: ->(chat:, **) { completed_for(chat.id) }).call(context: other_context, goal: "child goal 2") }
+          .to change(ReAct::Chat, :count).by(1)
+
+        expect(first_child.reload.status).to eq("closed")
+      end
+
+      it "defaults to continuation when only one staff turn is on record (same-turn delegations)" do
+        other_context, other_call = delegate_again(goal: "child goal 2")
+        expect(Assistant::DiscourseContinuity).not_to receive(:topic_shift?)
+
+        first_child = ReAct::Chat.find_by(spawning_tool_call_id: tool_call.id)
+        tool(runner: ->(chat:, **) { completed_for(chat.id) }).call(context: other_context, goal: "child goal 2")
+
+        expect(first_child.reload.spawning_tool_call_id).to eq(other_call.id)
+      end
+    end
+
     it "raises ConcurrentDelegation when another child is already in flight" do
       other_call = parent.messages.create!(role: "assistant", content: "other")
         .tool_calls.create!(tool_call_id: "tc-other", name: "demo", arguments: {})

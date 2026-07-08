@@ -33,7 +33,10 @@ module ReAct
         signal = signal_factory.call(root_chat_id: chat.root.id, run_at: run_at)
 
         yield ensure_open(chat)                 # closed chats never run — no writes
-        yield signal.acquire                    # fence CAS: stale delivery exits silently
+        # fence CAS (compare-and-swap): atomically read the cached run_at and
+        # write mine only if it's not older — see RedisFenceSignal::ACQUIRE_LUA.
+        # A stale delivery loses the swap and exits silently right here.
+        yield signal.acquire
         yield check_depth(chat, config.policy)
 
         if decision

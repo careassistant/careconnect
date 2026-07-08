@@ -7,6 +7,7 @@ RSpec.describe ReAct::Domain::Policy do
     policy = described_class.new
     expect(policy.max_steps).to eq(10)
     expect(policy.max_depth).to eq(2)
+    expect(policy.ask_budget).to eq(2)
     expect(policy.step_timeout).to eq(60)
     expect(policy.max_consecutive_failures).to eq(3)
     expect(policy.tool_failure_threshold).to eq(2)

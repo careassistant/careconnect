@@ -8,15 +8,41 @@ module ReAct
   module Composed; end
 
   class << self
-    # → the §10.1 envelope hash.
-    def run(chat:, run_at:, decision: nil)
-      result = Application::RunAgent.new.call(chat:, run_at:, decision:)
-      Application::EnvelopeBuilder.new.call(
+    include Dry::Monads[:result]
+
+    # → the §10.1 envelope hash. Callers only ever have one thing to say:
+    # `message`. A parked chat (awaiting_confirmation/awaiting_input/blocked)
+    # treats it as the decision that resolves the pending gate/question; any
+    # other chat treats it as an ordinary next turn — persisted as a normal
+    # user message (no `kind` tag) before advancing, same as a fresh reply the
+    # caller used to have to write themselves (see the old
+    # `chat.messages.by(:user).create!(...)` + `ReAct.run(chat:, run_at:)`
+    # two-step call sites this replaces).
+    def run(chat:, run_at:, message: nil)
+      return superseded_envelope(chat) if stale?(chat, run_at)
+
+      decision = message if chat.root.resumable?
+      persist_plain_message(chat:, message:) if message && decision.nil?
+
+      # Captured before the call, not after: RunAgent may spend real wall-clock
+      # time (LLM/tool calls) advancing the trajectory before returning, so a
+      # decision message written with `Time.current` AFTER the call would sort
+      # later than the very steps it authorized (chat.rb's debug ordering and
+      # every other `order(:created_at, :id)` query included). Stamping the
+      # moment the decision was received keeps it first regardless of how long
+      # applying it takes.
+      decided_at = Time.current
+      result     = Application::RunAgent.new.call(chat:, run_at:, decision:)
+      record_decision(chat:, decision:, result:, decided_at:)
+
+      envelope = Application::EnvelopeBuilder.new.call(
         result,
         chat_id: chat.root.id,
         final_answer: final_answer_for(result, chat),
         pending: pending_context_for(result)
-      ).to_h
+      )
+      record_suspension(chat:, envelope:)
+      envelope.to_h
     end
 
     # → a persisted pending root chat for the agent class (design §4.7).
@@ -50,6 +76,59 @@ module ReAct
 
     private
 
+    # An ordinary next turn (chat isn't parked) — a real, untagged user
+    # message, exactly like any message the LLM should see and respond to.
+    def persist_plain_message(chat:, message:)
+      chat.root.messages.by(:user).create!(content: message)
+    end
+
+    # A stale dispatch (an older run_at than one already accepted for this
+    # chat) is rejected by RunAgent's own fence regardless (signal.acquire's
+    # real CAS) — this is a cheap read-only peek so `run` can exit before
+    # writing anything at all, rather than only guarding the plain-message
+    # pre-write and still running the whole RunAgent pipeline just to get the
+    # same superseded Failure back. InterruptSignal#status only reads (no CAS
+    # write), so peeking here doesn't interfere with RunAgent's real acquire —
+    # it just keeps a duplicate/late resume from writing anything before it's
+    # discovered superseded (spec §8.2 rule 3: the loser writes nothing).
+    def stale?(chat, run_at)
+      Container[:signal_factory].call(root_chat_id: chat.root.id, run_at:).status == :superseded
+    end
+
+    # Same shape RunAgent's own signal.acquire would have produced had it run
+    # (EnvelopeBuilder's Failure[:interrupted, SUPERSEDED_MESSAGE] branch) —
+    # returned directly here so a dispatch already known stale never touches
+    # RunAgent, decision recording, or suspension recording.
+    def superseded_envelope(chat)
+      Application::EnvelopeBuilder.new.call(
+        Failure[:interrupted, Application::EnvelopeBuilder::SUPERSEDED_MESSAGE], chat_id: chat.root.id
+      ).to_h
+    end
+
+    # A real, applied human decision (approve/deny/answer) becomes a normal-
+    # looking role: user turn on the root — tagged so it's excluded from the
+    # model's own history (Chat#order_messages_for_llm) and from trajectory
+    # computation (TrajectoryProjection::SKIPPED_ROLES already covers "user").
+    # The sweep's __expired__ decision isn't a real user answer (apply_decision.rb)
+    # and result.failure? means nothing was actually applied — skip both.
+    def record_decision(chat:, decision:, result:, decided_at:)
+      return unless decision && decision != Application::ApplyDecision::EXPIRE
+      return if result.failure?
+
+      chat.root.messages.by(:user).create!(content: decision, kind: "decision", created_at: decided_at)
+    end
+
+    # The envelope's confirm/ask prompt is otherwise only ever computed and
+    # handed back to the caller — never part of the persisted transcript.
+    # Tagged role: assistant so it renders like a normal turn but stays
+    # invisible to the model and to TrajectoryProjection's FinalAnswer
+    # detection (both keyed on Message::TAGGED_KINDS).
+    def record_suspension(chat:, envelope:)
+      return unless %i[awaiting_confirmation awaiting_input].include?(envelope.status)
+
+      chat.root.messages.by(:assistant).create!(content: envelope.message, kind: "confirmation")
+    end
+
     def ensure_composable!(name, const_name)
       if Agents::Registry.names.include?(name.to_s)
         raise Agents::Registry::DuplicateName, "agent '#{name}' is already registered"
@@ -74,8 +153,20 @@ module ReAct
       {
         chain: chain_for(pending),
         pending_tool: tool_call&.name,
-        pending_args: tool_call&.arguments
+        pending_args: tool_call&.arguments,
+        pending_message: confirmation_message_for(pending, tool_call)
       }
+    end
+
+    # The tool that resolved names to codes and generated the frozen args is
+    # also the one best placed to phrase the confirmation prompt (it can look
+    # up the real customer/provider behind those codes) — EnvelopeBuilder has
+    # no business making that DB call itself.
+    def confirmation_message_for(pending, tool_call)
+      return nil unless tool_call
+
+      config = Container[:registry].agent_config_for(pending)
+      config.tools.find { |candidate| candidate.name == tool_call.name }&.confirmation_message(tool_call.arguments)
     end
 
     # Config names along the tree path, root → pending chat (spec §7.3 chain).

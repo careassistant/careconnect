@@ -72,13 +72,13 @@ RSpec.describe "ReAct cascade (offline)", type: :model do
     chat = ReAct.spawn(ReActDemo::OrchestratorAgent, goal: "Archive Berlin", account:)
     ReAct.run(chat:, run_at: 1.0)
 
-    envelope = ReAct.run(chat:, run_at: 2.0, decision: "approve")
+    envelope = ReAct.run(chat:, run_at: 2.0, message: "approve")
 
     child = chat.sub_chats.sole
     expect(ReActDemo::ArchiveTool.invocations).to eq([{city: "Berlin"}])
     expect(envelope[:status]).to eq(:completed)
     expect(envelope[:message]).to eq("Delegation complete: Berlin archived.")
-    expect(child.reload.status).to eq("completed")
+    expect(child.reload.status).to eq("active") # AgentTool#call: reusable, not terminal
     expect(chat.reload.status).to eq("completed")
     # The delegation observation carries the child's final answer:
     expect(chat.messages.where(role: "tool").order(:id).last.content).to eq("Archived Berlin.")
@@ -109,7 +109,7 @@ RSpec.describe "ReAct cascade (offline)", type: :model do
     chat = ReAct.spawn(ReActDemo::OrchestratorAgent, goal: "Archive Berlin", account:)
     ReAct.run(chat:, run_at: 1.0)
 
-    envelope = ReAct.run(chat:, run_at: 2.0, decision: "no thanks")
+    envelope = ReAct.run(chat:, run_at: 2.0, message: "no thanks")
 
     child  = chat.sub_chats.sole
     expect(ReActDemo::ArchiveTool.invocations).to be_empty
@@ -137,7 +137,7 @@ RSpec.describe "ReAct cascade (offline)", type: :model do
     expect(parked[:options].map { |option| option[:label] }).to eq(%w[Paris Berlin])
     expect(chat.reload.status).to eq("awaiting_input")
 
-    envelope = ReAct.run(chat:, run_at: 2.0, decision: "Berlin")
+    envelope = ReAct.run(chat:, run_at: 2.0, message: "Berlin")
     expect(envelope[:status]).to eq(:completed)
     answer   = chat.messages.where(role: "tool").order(:id).first.reload
     expect(answer.content).to eq("Berlin")
@@ -149,12 +149,16 @@ RSpec.describe "ReAct cascade (offline)", type: :model do
     chat = ReAct.spawn(ReActDemo::OrchestratorAgent, goal: "Archive Berlin", account:)
     ReAct.run(chat:, run_at: 1.0)
 
-    ReAct.run(chat:, run_at: 3.0, decision: "approve")
-    stale = ReAct.run(chat:, run_at: 2.0, decision: "approve")
+    ReAct.run(chat:, run_at: 3.0, message: "approve")
+    stale = ReAct.run(chat:, run_at: 2.0, message: "approve")
 
     expect(stale[:status]).to eq(:halted)
     expect(stale[:reason]).to eq(:superseded)
     expect(ReActDemo::ArchiveTool.invocations.size).to eq(1)
+    # The stale call's own "approve" message must not land in the transcript
+    # either — the loser writes nothing (spec §8.2 rule 3), not even a plain
+    # message, since it was never a real turn.
+    expect(chat.messages.by(:user).where(kind: nil)).to be_empty
   end
 
   it "a depth-capped sub-agent hard-fails into a parent observation (spec depth guard)" do

@@ -29,10 +29,49 @@ module ReAct
       class_name: "ReAct::Chat",
       foreign_key: :parent_id,
       inverse_of: :parent,
-      dependent: :destroy
+      dependent: :destroy do
+        def query_all_messages_and_tool_calls(
+          from_last_user_message: false,
+          skip_system: true,
+          include_parent: true,
+          parent_only: false
+        )
+          chat_ids = ids
+          parent   = proxy_association.owner
+          chat_ids << parent.id if include_parent
+          chat_ids = [parent.id] if parent_only
+
+          all_messages = Message
+            .where(assistant_chat_id: chat_ids)
+            .includes(:chat, :tool_calls)
+            .reorder(created_at: :asc, id: :asc)
+
+          all_messages = all_messages.where.not(role: :system) if skip_system
+
+          if from_last_user_message
+            last_user_message = parent.messages.by(:user).last
+            all_messages      = all_messages.where(id: last_user_message.id...)
+          end
+
+          all_messages
+        end
+      end
 
     validates :goal, presence: true
     validate :non_root_requires_spawning_tool_call
+
+    # NOTE: not closed and any failure
+    scope :engaged,
+      lambda {
+        except_statuses = %i[
+          closed
+          error
+          failed
+        ].filter_map { |status| Assistant::Chat::STATUSES[status] }
+        where.not(status: except_statuses)
+      }
+
+    # before_create :assign_account
 
     def resumable? = RESUMABLE.include?(status)
 
@@ -60,7 +99,36 @@ module ReAct
         .sum(Arel.sql("COALESCE(input_tokens, 0) + COALESCE(output_tokens, 0)"))
     end
 
+    # NOTE: for debugging
+    def all_messages_and_tool_calls(from_last_user_message: false, skip_system: true, include_parent: true, parent_only: false) # rubocop:disable Layout/LineLength
+      sub_chats.query_all_messages_and_tool_calls(
+        from_last_user_message:,
+        skip_system:,
+        include_parent:,
+        parent_only:
+      ).map do |m|
+        content = JSON.parse(m.send(:extract_content)) rescue m.send(:extract_content) # rubocop:disable Style/RescueModifier
+        [
+          m.id,
+          m.chat.parent_id? ? :SUBAGENT : :ROOTAGENT,
+          [m.chat.agent, m.chat.id].join(" #"),
+          [m.status, m.kind].join("."),
+          m.role.to_sym,
+          content,
+          m.tool_calls.map { |t| ["tool_call", t.name, t.arguments] }
+        ].flatten.compact_blank
+      end
+    end
+
     private
+
+    # Confirmation/decision turns are part of the persisted, human-facing
+    # transcript but must never reach the model as if the agent/human said
+    # them mid-reasoning — mirrors Assistant::Chat's app/summary filtering
+    # (assistant/models/chat.rb#order_messages_for_llm).
+    def order_messages_for_llm(messages)
+      super.reject { |msg| msg.kind.in?(Message::TAGGED_KINDS) }
+    end
 
     def non_root_requires_spawning_tool_call
       return if parent_id.blank? || spawning_tool_call_id.present?

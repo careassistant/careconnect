@@ -26,4 +26,25 @@ RSpec.shared_examples "a ReAct tool port" do
   it "answers allowed? with a boolean for a context" do
     expect([true, false]).to include(tool.allowed?(tool_context))
   end
+
+  it "answers confirmation_message with a non-blank string, even for empty args" do
+    message = tool.confirmation_message({})
+    expect(message).to be_a(String)
+    expect(message).not_to be_empty
+  end
+end
+
+# Preflight contract for confirmable tools (Ports::Tool#preflight): read-only
+# arg validation the adapter runs BEFORE parking, so a human is never asked to
+# approve args already known to fail. Expects let bindings: `tool`,
+# `good_preflight_args` (String-keyed, resolvable), and `bad_preflight_args`
+# (String-keyed, referencing at least one nonexistent record).
+RSpec.shared_examples "a preflighted confirmable tool" do
+  it "returns an error message for args that resolve to nothing" do
+    expect(tool.preflight(bad_preflight_args)).to be_a(String)
+  end
+
+  it "returns nil for args that resolve" do
+    expect(tool.preflight(good_preflight_args)).to be_nil
+  end
 end

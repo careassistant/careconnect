@@ -48,7 +48,12 @@ module ReAct
           )
 
           case runner.call(chat: child, run_at: context.run_at, decision:)
-          in Success(Domain::RunOutcome::Completed) then Success(marshal(child))
+          in Success(Domain::RunOutcome::Completed)
+            # :active, not :completed — stays eligible for #find_or_spawn's reuse
+            # path on the next delegation to this same specialist; only a
+            # detected topic shift ever moves it to :closed (see find_or_spawn).
+            child.active!
+            Success(marshal(child))
           in Success(Domain::RunOutcome::Suspended => outcome) then Success(outcome)
           in Failure[reason, message] then Failure[:tool_error, "sub-agent failed (#{reason}): #{message}"]
           end
@@ -64,12 +69,61 @@ module ReAct
         def runner = @runner || Application::RunAgent.new
 
         # Idempotent by spawning_tool_call — a resume descent MUST land on
-        # the existing child (spec §7.2).
+        # the existing child (spec §7.2). Failing that, a prior :active child
+        # of the SAME specialist is reused (goal continuity — see #reuse)
+        # when the delegating chat's own subject hasn't shifted; otherwise
+        # it's closed and a fresh child is spawned, same as before this
+        # existed. Mirrors Assistant::ReactAgent::StepChat's step_chat
+        # lifecycle for this tree's specialist chats.
         def find_or_spawn(context, goal, definition)
           existing = Chat.find_by(spawning_tool_call_id: context.tool_call.id)
           return existing if existing
 
           ensure_sequential!(context.chat)
+
+          previous = previous_active_child(context.chat, definition.name)
+          return reuse(previous, context, goal) if previous && !topic_shifted?(context.chat)
+
+          previous&.close!
+          spawn(context, goal, definition)
+        end
+
+        def previous_active_child(parent, agent_name)
+          parent.sub_chats.where(agent: agent_name, status: :active).order(id: :desc).first
+        end
+
+        # Bi-encoder, no LLM call (Assistant::DiscourseContinuity — same tool
+        # the v3 orchestrator uses for its own topic-shift discard). Compares
+        # the delegating chat's own last two USER turns, not the specialist's
+        # goal text, since the goal is an LLM-composed artifact that can
+        # reword identically-topical requests. Fewer than two user turns on
+        # record (e.g. two delegations to the same specialist within a single
+        # staff turn) means there's nothing to compare yet — default to
+        # continuation.
+        def topic_shifted?(parent)
+          previous, current = parent.messages.by(:user).untagged.order(:created_at, :id).last(2)
+          return false if current.nil?
+
+          Assistant::DiscourseContinuity.topic_shift?(previous.content, current.content)
+        end
+
+        # Same chat row, new turn: goal + spawning_tool_call move to this
+        # delegation, but the message history (and the specialist's own
+        # memory of it) is left untouched — that continuity is the point.
+        # Persisting the new goal as a plain user message here (mirroring
+        # ReAct.run's persist_plain_message for the root) is what lets
+        # ActsAsChatSession#fresh? stay a simple "no user messages yet"
+        # check: #first_or_continue never needs to notice the goal changed
+        # and re-ask it, because by the time it runs, this turn's message is
+        # already the last one in the transcript — the same shape a root
+        # chat's second turn already has by then.
+        def reuse(previous, context, goal)
+          previous.update!(spawning_tool_call: context.tool_call, goal:)
+          previous.messages.by(:user).create!(content: goal)
+          previous
+        end
+
+        def spawn(context, goal, definition)
           Chat.create!(
             parent: context.chat,
             spawning_tool_call: context.tool_call,

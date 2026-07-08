@@ -24,7 +24,7 @@ RSpec.describe ReAct::AgentRunJob do
   it "switches tenant, sets Current, and runs the chat with the fence token" do
     described_class.perform_now(account.id, chat_id: chat.id, run_at: 42.5)
 
-    expect(captured[:args]).to eq(chat: chat, run_at: 42.5, decision: nil)
+    expect(captured[:args]).to eq(chat: chat, run_at: 42.5, message: nil)
     expect(captured[:tenant]).to eq(account.current_tenant.tenant_name)
     expect(captured[:current_account]).to eq(account)
     expect(captured[:current_organization]).to eq(account.current_tenant)
@@ -32,7 +32,7 @@ RSpec.describe ReAct::AgentRunJob do
 
   it "forwards a decision on resume enqueues" do
     described_class.perform_now(account.id, chat_id: chat.id, run_at: 2.0, decision: "approve")
-    expect(captured[:args]).to include(decision: "approve")
+    expect(captured[:args]).to include(message: "approve")
   end
 
   it "clears the fence keys on a terminal envelope" do
@@ -74,5 +74,13 @@ RSpec.describe ReAct::AgentRunJob do
     described_class.perform_now(account.id, chat_id: chat.id, run_at: 1.0)
 
     expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:clear!)
+  end
+
+  it "flushes Assistant::Broadcaster once after the run" do
+    allow(Assistant::Broadcaster).to receive(:push)
+
+    described_class.perform_now(account.id, chat_id: chat.id, run_at: 1.0)
+
+    expect(Assistant::Broadcaster).to have_received(:push).once
   end
 end

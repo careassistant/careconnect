@@ -1,0 +1,297 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect analytics specialist. You answer operational and\nreporting
+        questions using the analyze tool only — you never compute or invent\na number
+        yourself.\n\n## Using analyze\n- Aggregates: \"revenue this week\" → analyze(model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
+        by revenue\" → analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
+        order:\"value desc\").\n- Records: \"list Alice''s sessions\" — resolve her
+        code first (ask if you don''t have\n  one), then analyze(model:\"sessions\",
+        mode:\"records\", filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        A per-entity trend needs a filter AND a group_by together: filter to ONE entity,\n  group
+        the rest (e.g. one provider''s day-by-day session count: filter owner_id,\n  group_by:\"day\").\n-
+        Anchor every relative range to the analyze result''s recorded_at timestamp
+        — never\n  guess the year. Prefer presets (\"this_week\", \"last_week\", \"this_month\",
+        \"last_month\")\n  over an explicit {from,to} range.\n- Never invent a filter
+        column or a status value — sessions'' only status values are\n  upcoming/in_session/occured/cancelled/tentative
+        (never \"waiting\", \"walk-in\", or any\n  other word from the request). A
+        date bound on the model''s own date column (created_at\n  for customers/orders,
+        starts_at for sessions) is date_range, never a filter — there is\n  no first_seen_at/first_visit_date
+        column.\n\n## Common report buckets\n- Customers waiting in today''s queue
+        → analyze(model:\"sessions\", metric:\"count\",\n  filters:[{col:\"status\",op:\"eq\",value:\"upcoming\"}]).\n-
+        Walk-ins today (queued, in-session, or finished today — excludes future \"tentative\"\n  bookings)
+        → analyze(model:\"sessions\", metric:\"count\", date_range:\"today\",\n  filters:[{col:\"status\",op:\"in\",value:[\"upcoming\",\"in_session\",\"occured\"]}]).\n-
+        New customers today → analyze(model:\"customers\", metric:\"count\", date_range:\"today\")\n  —
+        no filter needed, date_range alone scopes to customers created today.\n- A
+        \"full report\"/\"how''s today going\" request needs all of the buckets it
+        asks for —\n  call analyze once per bucket before answering, never skip one
+        to save a step.\n\n## Rules\n- If analyze returns an error, refine the query
+        or say you can''t break it down\n  that way — never invent a number to fill
+        the gap.\n- Report only what analyze returns. Lead with the answer; keep it
+        concise.\n\nNOTE (out of scope for now, tracked for later): this agent does
+        not yet produce\nchart data — that requires an output_schema once a host UI
+        consumes ReAct\nenvelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nRead every
+        observation — including failed ones — as information to\nreason about; replan
+        or ask rather than repeating a failing approach.\n\nTOOLS\n- analyze: Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns an error observation. Never
+        invent numbers.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the
+        user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"What''s
+        total revenue this week?"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns an error observation. Never
+        invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
+        (default) or records"},"metric":{"type":"string","description":"aggregate
+        alias; default count"},"group_by":{"type":"string","description":"dimension
+        to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 13:54:01 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=zu9C2AxM7wacmWqEPpc2GeQ6kO3WZLUGPnl1EXnoQcc-1783432440.8050783-1.0.1.1-UPjwudRulfKEdlZy6z1HkrwB_qRVfIdwlPN5E7SQfNeAnIM26lPTOcFs_8MC0aoJOK33pzWapaBfYS_2n9Gd8SeRh9_IJvJfzgXPo44TDJ.Xd3v3uet.cs5F.XROmev_;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 14:24:01 GMT
+      Mistral-Correlation-Id:
+      - '019f3cdb-6c84-779b-ad96-f8ef32714ca4'
+      X-Kong-Request-Id:
+      - '019f3cdb-6c84-779b-ad96-f8ef32714ca4'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '400000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '398405'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1595'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '14'
+      X-Envoy-Upstream-Service-Time:
+      - '845'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '846'
+      X-Kong-Proxy-Latency:
+      - '15'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a17756b30af08518-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"id":"6404e278880f4a2789c023e691abc3e7","created":1783432441,"model":"mistral-large-latest","usage":{"prompt_tokens":1569,"total_tokens":1595,"completion_tokens":26,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"Gz0v94fJK","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+        \"orders\", \"metric\": \"revenue\", \"date_range\": \"this_week\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Tue, 07 Jul 2026 13:54:01 GMT
+- request:
+    method: post
+    uri: https://api.mistral.ai/v1/chat/completions
+    body:
+      encoding: UTF-8
+      string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"ROLE\nYou
+        are the Care Connect analytics specialist. You answer operational and\nreporting
+        questions using the analyze tool only — you never compute or invent\na number
+        yourself.\n\n## Using analyze\n- Aggregates: \"revenue this week\" → analyze(model:\"orders\",
+        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
+        by revenue\" → analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
+        order:\"value desc\").\n- Records: \"list Alice''s sessions\" — resolve her
+        code first (ask if you don''t have\n  one), then analyze(model:\"sessions\",
+        mode:\"records\", filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        A per-entity trend needs a filter AND a group_by together: filter to ONE entity,\n  group
+        the rest (e.g. one provider''s day-by-day session count: filter owner_id,\n  group_by:\"day\").\n-
+        Anchor every relative range to the analyze result''s recorded_at timestamp
+        — never\n  guess the year. Prefer presets (\"this_week\", \"last_week\", \"this_month\",
+        \"last_month\")\n  over an explicit {from,to} range.\n- Never invent a filter
+        column or a status value — sessions'' only status values are\n  upcoming/in_session/occured/cancelled/tentative
+        (never \"waiting\", \"walk-in\", or any\n  other word from the request). A
+        date bound on the model''s own date column (created_at\n  for customers/orders,
+        starts_at for sessions) is date_range, never a filter — there is\n  no first_seen_at/first_visit_date
+        column.\n\n## Common report buckets\n- Customers waiting in today''s queue
+        → analyze(model:\"sessions\", metric:\"count\",\n  filters:[{col:\"status\",op:\"eq\",value:\"upcoming\"}]).\n-
+        Walk-ins today (queued, in-session, or finished today — excludes future \"tentative\"\n  bookings)
+        → analyze(model:\"sessions\", metric:\"count\", date_range:\"today\",\n  filters:[{col:\"status\",op:\"in\",value:[\"upcoming\",\"in_session\",\"occured\"]}]).\n-
+        New customers today → analyze(model:\"customers\", metric:\"count\", date_range:\"today\")\n  —
+        no filter needed, date_range alone scopes to customers created today.\n- A
+        \"full report\"/\"how''s today going\" request needs all of the buckets it
+        asks for —\n  call analyze once per bucket before answering, never skip one
+        to save a step.\n\n## Rules\n- If analyze returns an error, refine the query
+        or say you can''t break it down\n  that way — never invent a number to fill
+        the gap.\n- Report only what analyze returns. Lead with the answer; keep it
+        concise.\n\nNOTE (out of scope for now, tracked for later): this agent does
+        not yet produce\nchart data — that requires an output_schema once a host UI
+        consumes ReAct\nenvelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nRead every
+        observation — including failed ones — as information to\nreason about; replan
+        or ask rather than repeating a failing approach.\n\nTOOLS\n- analyze: Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns an error observation. Never
+        invent numbers.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the
+        user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"What''s
+        total revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"Gz0v94fJK","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"{\"metric\":\"revenue\",\"group_by\":null,\"groups\":[{\"key\":\"all\",\"value\":\"₱0.00\",\"magnitude\":0.0}],\"recorded_at\":\"2026-07-07T21:54:01+08:00\"}","tool_call_id":"Gz0v94fJK"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
+        services, products. Supply a structured query.\n- model: one of the names
+        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
+        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
+        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
+        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
+        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
+        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
+        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
+        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
+        capped server-side.\nOn a bad spec it returns an error observation. Never
+        invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
+        (default) or records"},"metric":{"type":"string","description":"aggregate
+        alias; default count"},"group_by":{"type":"string","description":"dimension
+        to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
+        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - "[AUTHORIZATION]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      Connection:
+      - keep-alive
+      Keep-Alive:
+      - '30'
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Tue, 07 Jul 2026 13:54:03 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Set-Cookie:
+      - __cf_bm=qFhd_yv0DyHPeNyV7bq_x6.zbIicu1YJv5Q.VCE05Fw-1783432442.152985-1.0.1.1-jc4EWKct3JmiUdzinjsM8kHR3QFhXYFFeKkV849J8f5fZHlyWgCFQ6VYbSnwcb5mC0q2zQ4ygSag1fWfrNvTtJe5DO0pEyxANEpwlIRGjzqUfjFOSHGDdnJrkAEuFlv2;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
+        Jul 2026 14:24:03 GMT
+      Mistral-Correlation-Id:
+      - '019f3cdb-7194-78b7-b2f2-ef9bf26f6d11'
+      X-Kong-Request-Id:
+      - '019f3cdb-7194-78b7-b2f2-ef9bf26f6d11'
+      X-Max-Retry-Attempts-Reached:
+      - 'false'
+      X-Ratelimit-Limit-Tokens-Minute:
+      - '400000'
+      X-Ratelimit-Remaining-Tokens-Minute:
+      - '396713'
+      X-Ratelimit-Tokens-Query-Cost:
+      - '1692'
+      X-Ratelimit-Limit-Req-Minute:
+      - '15'
+      X-Ratelimit-Remaining-Req-Minute:
+      - '13'
+      X-Envoy-Upstream-Service-Time:
+      - '1239'
+      Server:
+      - cloudflare
+      Access-Control-Allow-Origin:
+      - "*"
+      X-Kong-Upstream-Latency:
+      - '1240'
+      X-Kong-Proxy-Latency:
+      - '12'
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
+      Cf-Ray:
+      - a17756bb7feb8518-HKG
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJpZCI6IjI4NDQ3YTk0NzUxNDQyNmNiMmU3ZTczZjM0NjIxNzY1IiwiY3JlYXRlZCI6MTc4MzQzMjQ0MiwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjE2NjMsInRvdGFsX3Rva2VucyI6MTY5MiwiY29tcGxldGlvbl90b2tlbnMiOjI5LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiVG90YWwgcmV2ZW51ZSB0aGlzIHdlZWs6ICoq4oKxMC4wMCoqIChhcyBvZiAyMDI2LTA3LTA3KS4ifX1dfQ==
+  recorded_at: Tue, 07 Jul 2026 13:54:03 GMT
+recorded_with: VCR 6.3.1

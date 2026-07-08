@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "dry/container/stub"
 
 RSpec.describe ReAct do
   include Dry::Monads[:result]
@@ -44,6 +45,21 @@ RSpec.describe ReAct do
       expect(chat.reload.status).to eq("closed")
     end
 
+    it "exits immediately on a stale run_at — no RunAgent call, no writes" do
+      ReAct::Container.enable_stubs!
+      ReAct::Container.stub(:signal_factory, ->(**) { instance_double(ReAct::Domain::Ports::InterruptSignal, status: :superseded) })
+      allow(ReAct::Application::RunAgent).to receive(:new)
+
+      envelope = described_class.run(chat:, run_at: 1.0, message: "hello")
+
+      expect(envelope[:status]).to eq(:halted)
+      expect(envelope[:reason]).to eq(:superseded)
+      expect(ReAct::Application::RunAgent).not_to have_received(:new)
+      expect(chat.messages).to be_empty
+    ensure
+      ReAct::Container.unstub
+    end
+
     it "enriches a suspended envelope with the pending chain, tool and args (§7.3)" do
       message   = chat.messages.create!(role: "assistant", content: "calling archive")
       tool_call = message.tool_calls.create!(
@@ -70,6 +86,117 @@ RSpec.describe ReAct do
       expect(envelope[:chain]).to eq(["demo"])
       expect(envelope[:pending_tool]).to eq("archive_city")
       expect(envelope[:pending_args]).to eq({"city" => "Berlin"})
+      expect(envelope[:message]).to eq("Archive city (city: Berlin) — confirm?")
+    end
+  end
+
+  describe ".run — confirmation/decision transcript" do
+    let(:chat) { described_class.spawn(ReActDemo::DemoAgent, goal: "g", account:) }
+
+    def suspend_chat_on_archive_city!
+      message   = chat.messages.create!(role: "assistant", content: "calling archive")
+      tool_call = message.tool_calls.create!(
+        tool_call_id: "tc-1", name: "archive_city", arguments: {"city" => "Berlin"}
+      )
+      chat.messages.create!(
+        role: "tool",
+        content: "awaiting confirmation",
+        assistant_tool_call_id: tool_call.id,
+        tool_success: nil
+      )
+    end
+
+    def stub_run_agent(outcome)
+      run_agent = instance_double(ReAct::Application::RunAgent, call: outcome)
+      allow(ReAct::Application::RunAgent).to receive(:new).and_return(run_agent)
+      run_agent
+    end
+
+    it "persists the confirmation prompt as a tagged assistant message when a run suspends" do
+      suspend_chat_on_archive_city!
+      outcome = Success(
+        ReAct::Domain::RunOutcome::Suspended.new(
+          chat_id: chat.id, reason: :awaiting_confirmation, pending_chat_id: chat.id
+        )
+      )
+      stub_run_agent(outcome)
+
+      described_class.run(chat:, run_at: 1.0)
+
+      recorded = chat.messages.where(kind: "confirmation").sole
+      expect(recorded.role).to eq("assistant")
+      expect(recorded.content).to eq("Archive city (city: Berlin) — confirm?")
+    end
+
+    it "routes the message to RunAgent as the decision when the chat is parked, and tags it" do
+      chat.update!(status: :awaiting_confirmation)
+      outcome   = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
+      run_agent = stub_run_agent(outcome)
+
+      described_class.run(chat:, run_at: 1.0, message: "approve")
+
+      expect(run_agent).to have_received(:call).with(chat:, run_at: 1.0, decision: "approve")
+      recorded = chat.messages.where(kind: "decision").sole
+      expect(recorded.role).to eq("user")
+      expect(recorded.content).to eq("approve")
+    end
+
+    it "orders the decision before messages RunAgent writes while applying it, however long that takes" do
+      chat.update!(status: :awaiting_confirmation)
+      outcome   = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
+      run_agent = instance_double(ReAct::Application::RunAgent)
+      allow(ReAct::Application::RunAgent).to receive(:new).and_return(run_agent)
+      allow(run_agent).to receive(:call) do
+        sleep 0.05
+        chat.messages.create!(role: "assistant", content: "next step")
+        outcome
+      end
+
+      described_class.run(chat:, run_at: 1.0, message: "approve")
+
+      ordered = chat.messages.reorder(created_at: :asc, id: :asc).pluck(:kind, :content)
+      expect(ordered).to eq([["decision", "approve"], [nil, "next step"]])
+    end
+
+    it "persists the message as an ordinary untagged user turn when the chat isn't parked" do
+      outcome   = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
+      run_agent = stub_run_agent(outcome)
+
+      described_class.run(chat:, run_at: 1.0, message: "What about tomorrow?")
+
+      expect(run_agent).to have_received(:call).with(chat:, run_at: 1.0, decision: nil)
+      recorded = chat.messages.by(:user).sole
+      expect(recorded.kind).to be_nil
+      expect(recorded.content).to eq("What about tomorrow?")
+      expect(chat.messages.where(kind: "decision")).to be_empty
+    end
+
+    it "does not persist a decision message for a plain non-suspending advance with no message" do
+      outcome = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
+      stub_run_agent(outcome)
+
+      described_class.run(chat:, run_at: 1.0)
+
+      expect(chat.messages.where(kind: "decision")).to be_empty
+    end
+
+    it "does not persist the sweep's internal expiry decision" do
+      chat.update!(status: :awaiting_confirmation)
+      outcome = Success(ReAct::Domain::RunOutcome::Completed.new(chat_id: chat.id))
+      stub_run_agent(outcome)
+
+      described_class.run(chat:, run_at: 1.0, message: ReAct::Application::ApplyDecision::EXPIRE)
+
+      expect(chat.messages).to be_empty
+    end
+
+    it "does not persist a decision when it was never actually applied (invalid_decision failure)" do
+      chat.update!(status: :awaiting_confirmation)
+      stub_run_agent(Failure[:invalid_decision, "chat #{chat.id} is pending — nothing to decide"])
+
+      described_class.run(chat:, run_at: 1.0, message: "approve")
+
+      expect(chat.messages.where(kind: "decision")).to be_empty
     end
   end
 

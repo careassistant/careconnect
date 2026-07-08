@@ -28,6 +28,15 @@ RSpec.describe ReAct::Domain::Trajectory do
     end
   end
 
+  describe "#action_count_for" do
+    it "counts only the named tool's actions" do
+      t = trajectory(action("ask_user"), obs, action("lookup"), obs, action("ask_user"), obs)
+      expect(t.action_count_for("ask_user")).to eq(2)
+      expect(t.action_count_for("lookup")).to eq(1)
+      expect(t.action_count_for("nope")).to eq(0)
+    end
+  end
+
   describe "#final_answer" do
     it "returns the final answer step or nil" do
       expect(trajectory(action, obs, final("42")).final_answer.text).to eq("42")

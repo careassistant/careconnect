@@ -175,6 +175,91 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(outcomes).to eq([nil])
   end
 
+  describe "preflight (pre-park validation)" do
+    it "halts a confirmable tool's failing preflight as an error observation instead of parking" do
+      guarded = Class.new(port_class) do
+        def confirmable? = true
+        def preflight(args) = "no city found for '#{args["city"]}'"
+      end.new
+
+      result = adapter(guarded).execute(city: "Nowhere")
+
+      expect(chat.reload.status).to eq("running")
+      expect(result.content).to eq("no city found for 'Nowhere'")
+      expect(guarded.calls).to be_empty
+      expect(outcomes).to eq([false])
+    end
+
+    it "passes String-keyed args to preflight and still parks when it returns nil" do
+      guarded = Class.new(port_class) do
+        def confirmable? = true
+      end.new
+      seen    = nil
+      allow(guarded).to receive(:preflight) do |args|
+        seen = args
+        nil
+      end
+
+      adapter(guarded).execute(city: "Paris")
+
+      expect(seen).to eq("city" => "Paris")
+      expect(chat.reload.status).to eq("awaiting_confirmation")
+    end
+
+    it "never preflights a non-confirmable tool" do
+      allow(port).to receive(:preflight)
+      adapter.execute(city: "Paris")
+      expect(port).not_to have_received(:preflight)
+    end
+  end
+
+  describe "ask budget enforcement" do
+    let(:asking_port) do
+      Class.new(port_class) do
+        def name = "ask_user"
+        def elicitation? = true
+      end.new
+    end
+
+    # Interleaved action/observation pairs, same as the breaker examples —
+    # two simultaneously-pending Actions would trip the §4.3 invariants.
+    def persist_ask_actions(count)
+      count.times do |i|
+        message   = chat.messages.create!(role: "assistant", content: "ask #{i}")
+        tool_call = message.tool_calls.create!(tool_call_id: "ask#{i}", name: "ask_user", arguments: {})
+        chat.messages.create!(role: "tool", content: "answer #{i}", parent_tool_call: tool_call, tool_success: true)
+      end
+    end
+
+    it "halts an elicitation call past the policy's ask_budget without running the port" do
+      persist_ask_actions(3)
+
+      result = adapter(asking_port).execute(city: "one more?")
+
+      expect(result.content).to include("ask budget")
+      expect(asking_port.calls).to be_empty
+      expect(outcomes).to eq([false])
+    end
+
+    it "lets an elicitation call through while the budget lasts" do
+      persist_ask_actions(2)
+
+      result = adapter(asking_port).execute(city: "still fine?")
+
+      expect(result.content).to include("code for still fine? is ZX-99")
+      expect(outcomes).to eq([true])
+    end
+
+    it "never budget-checks a non-elicitation tool, whatever its name's history" do
+      persist_ask_actions(3)
+
+      result = adapter.execute(city: "Paris")
+
+      expect(result.content).to eq("code for Paris is ZX-99")
+      expect(outcomes).to eq([true])
+    end
+  end
+
   it "halts with the breaker message once the tool's failures reach the threshold" do
     # Interleave action/observation pairs — two simultaneously-pending
     # Actions would trip the §4.3 invariants inside the projection.
@@ -232,6 +317,46 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(result.content).to include("superseded")
     expect(port.calls).to be_empty
     expect(outcomes).to eq([nil])
+  end
+
+  it "rolls back the tool's own writes if a newer dispatch takes the fence mid-execution" do
+    fence    = ReAct::Application::Signals::AtomicSignal::Fence.new
+    mine     = ReAct::Application::Signals::AtomicSignal.new(run_at: 1.0, fence:)
+    takeover = Class.new(port_class) do
+      define_method(:call) do |context:, **args|
+        context.chat.messages.create!(role: "assistant", content: "side effect from #{args[:city]}")
+        # Simulates a fresher dispatch acquiring the fence WHILE this tool
+        # runs (not before it started, which the earlier test covers).
+        ReAct::Application::Signals::AtomicSignal.new(run_at: 2.0, fence:).acquire
+        Success("done")
+      end
+    end.new
+
+    result = adapter(takeover, the_signal: mine).execute(city: "Paris")
+
+    expect(result.content).to include("superseded")
+    expect(outcomes).to eq([nil])
+    expect(chat.reload.messages.where(content: "side effect from Paris")).to be_empty
+  end
+
+  it "does not roll back a delegation port even if the fence flips mid-execution" do
+    fence      = ReAct::Application::Signals::AtomicSignal::Fence.new
+    mine       = ReAct::Application::Signals::AtomicSignal.new(run_at: 1.0, fence:)
+    delegating = Class.new(port_class) do
+      def delegation? = true
+
+      define_method(:call) do |context:, **args|
+        context.chat.messages.create!(role: "assistant", content: "side effect from #{args[:city]}")
+        ReAct::Application::Signals::AtomicSignal.new(run_at: 2.0, fence:).acquire
+        Success("done")
+      end
+    end.new
+
+    result = adapter(delegating, the_signal: mine).execute(city: "Paris")
+
+    expect(result.content).to eq("done")
+    expect(outcomes).to eq([true])
+    expect(chat.reload.messages.where(content: "side effect from Paris")).to be_present
   end
 
   describe "propagation (design §3.3)" do

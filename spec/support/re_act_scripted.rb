@@ -38,7 +38,10 @@ module ReActScripted
 
     def step
       turns  = self.class.scripts.fetch(@chat.agent) { raise "no script for #{@chat.agent}" }
-      cursor = @chat.messages.where(role: "assistant").count
+      # kind: nil excludes tagged host-transcript-only rows (confirmation/decision,
+      # ReAct::Message::TAGGED_KINDS) — they're real assistant/user messages for
+      # display, but never a turn this fake session itself produced.
+      cursor = @chat.messages.where(role: "assistant", kind: nil).count
       turn   = turns.fetch(cursor) { raise "script for #{@chat.agent} exhausted at turn #{cursor}" }
 
       case turn

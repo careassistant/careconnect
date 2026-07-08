@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+require "tty-markdown"
 
 if Rails.env.development?
   require "factory_bot"
@@ -12,6 +13,7 @@ Current.organization = Organization.current
 
 @account = Account.first
 @chat = Assistant::Chat.status_open.find_or_create_by!(account: @account)
+@re_act_chat = nil
 
 def chat = @chat # rubocop:disable Style/TrivialAccessors
 
@@ -22,6 +24,7 @@ end
 
 def reload_chat
   @chat = Assistant::Chat.status_open.find_or_create_by!(account: @account)
+  @re_act_chat = ReAct::Chat.engaged.find_or_create_by!(account: @account)
 end
 
 # NOTE: v2 router/send_message helpers removed in Task 2 of the v3 plan.
@@ -29,7 +32,30 @@ end
 
 def all_messages_and_tool_calls(from_last_user_message: true)
   reload_chat
-  chat.all_messages_and_tool_calls(from_last_user_message:)
+  (@chat || @re_act_chat ).all_messages_and_tool_calls(from_last_user_message:)
+end
+
+=begin
+customer = Calendar::Event.first.customer
+ask "Look up customer #{customer.code}."
+ask "any bookings for that customer"
+ask "show customers all bookings"
+ask "can you fetch me the customers bookings"
+ask "show his previous bookings?"
+
+@re_act_chat.all_messages_and_tool_calls(from_last_user_message: false)
+=end
+def ask(message)
+  if @re_act_chat.blank?
+    @re_act_chat = ReAct.spawn(ReAct::AssistantAgent, goal: message, account: @account)
+  else
+    @re_act_chat.messages.by(:user).create(content: message)
+  end
+  @envelope = ReAct.run(chat: @re_act_chat, run_at: Time.current.to_f)
+  ap @envelope
+  puts "--------------------------------------"
+  puts TTY::Markdown.parse(@envelope[:message])
+  puts "--------------------------------------"
 end
 
 =begin
@@ -39,7 +65,7 @@ result1 = ask message
 close_all_open_chat
 result2 = react_ask message
 =end
-def ask(message)
+def orchestrator_ask(message)
   Assistant::Orchestrator.new(chat: chat).call(message: message)
   chat.messages.by(:assistant).last
     .message_record

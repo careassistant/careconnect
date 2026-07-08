@@ -21,6 +21,11 @@ module ReAct
 
       def action_count = steps.count { |step| step.is_a?(Steps::Action) }
 
+      # Actions for one named tool — the adapter's ask_budget input.
+      def action_count_for(tool_name)
+        steps.count { |step| step.is_a?(Steps::Action) && step.tool_name == tool_name }
+      end
+
       def final_answer = steps.reverse.find { |step| step.is_a?(Steps::FinalAnswer) }
 
       # Trailing consecutive failed observations — the run-level breaker input.

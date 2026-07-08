@@ -33,6 +33,16 @@ RSpec.describe ReAct::Infrastructure::LLM::ActsAsChatSession do
       expect(chat).not_to receive(:ask)
       expect(session.first_or_continue).to eq(Success())
     end
+
+    it "completes rather than re-asking, even when the goal changed since the last message " \
+       "(AgentTool#reuse already persisted the new goal as a user message)" do
+      chat.messages.create!(role: "user", content: "find the code")
+      chat.update!(goal: "add hair gel to the order")
+
+      expect(chat).to receive(:complete)
+      expect(chat).not_to receive(:ask)
+      expect(session.first_or_continue).to eq(Success())
+    end
   end
 
   describe "#continue" do
