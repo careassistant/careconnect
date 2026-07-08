@@ -23,6 +23,51 @@ RSpec.describe ReAct do
     end
   end
 
+  describe ".find_chat" do
+    it "returns the latest engaged root chat for the agent and account" do
+      described_class.spawn(ReActDemo::DemoAgent, goal: "older", account:)
+      latest = described_class.spawn(ReActDemo::DemoAgent, goal: "newer", account:)
+
+      expect(described_class.find_chat(ReActDemo::DemoAgent, account:)).to eq(latest)
+    end
+
+    it "returns nil when the account has no chat for the agent" do
+      expect(described_class.find_chat(ReActDemo::DemoAgent, account:)).to be_nil
+    end
+
+    it "ignores disengaged chats (closed/failed/error)" do
+      chat = described_class.spawn(ReActDemo::DemoAgent, goal: "g", account:)
+      chat.update!(status: :closed)
+
+      expect(described_class.find_chat(ReActDemo::DemoAgent, account:)).to be_nil
+    end
+
+    it "ignores chats of other agents and other accounts" do
+      described_class.spawn(ReActDemo::AskerAgent, goal: "g", account:)
+      described_class.spawn(ReActDemo::DemoAgent, goal: "g", account: create(:account))
+
+      expect(described_class.find_chat(ReActDemo::DemoAgent, account:)).to be_nil
+    end
+
+    it "ignores sub-chats — only roots are resumable entry points" do
+      root      = described_class.spawn(ReActDemo::DemoAgent, goal: "g", account:)
+      message   = root.messages.create!(role: "assistant", content: "delegating")
+      tool_call = message.tool_calls.create!(tool_call_id: "tc-1", name: "agent__demo", arguments: {})
+      ReAct::Chat.create!(
+        agent: "ReActDemo::DemoAgent",
+        goal: "sub",
+        account:,
+        depth: 1,
+        status: :running,
+        parent: root,
+        spawning_tool_call: tool_call
+      )
+      root.update!(status: :closed)
+
+      expect(described_class.find_chat(ReActDemo::DemoAgent, account:)).to be_nil
+    end
+  end
+
   describe ".run" do
     let(:chat) { described_class.spawn(ReActDemo::DemoAgent, goal: "g", account:) }
 

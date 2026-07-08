@@ -49,7 +49,7 @@ lib/re_act/
 ├── models/            Chat, Message, ToolCall, AIModel — over the shared assistant_chats/* tables
 ├── jobs/              AgentRunJob, ConfirmationTtlSweeperJob
 ├── container.rb       dry-container wiring (registry/gate/breaker/session_factory/signal_factory/...)
-└── re_act.rb           facade: ReAct.run(chat:, run_at:, decision:), ReAct.compose, ReAct.spawn
+└── re_act.rb           facade: ReAct.run(chat:, run_at:, message:), ReAct.spawn, ReAct.find_chat, ReAct.compose
 ```
 
 **Dependency rule:** arrows point inward. `ruby_llm`, Redis, and

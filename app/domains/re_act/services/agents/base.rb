@@ -36,6 +36,10 @@ module ReAct
           @policy_options = options
         end
 
+        # Sugar over the facade: MyAgent.find_chat(account:) reads better at
+        # host call sites than ReAct.find_chat(MyAgent, account:).
+        def find_chat(account:) = ReAct.find_chat(self, account:)
+
         def tools = @tools ||= []
 
         def sub_agent_refs = @sub_agent_refs ||= []

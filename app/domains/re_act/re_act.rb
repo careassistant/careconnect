@@ -54,6 +54,16 @@ module ReAct
       end
     end
 
+    # → the latest engaged root chat for this agent class and account, or nil.
+    # Read-only: staleness/rollover policy stays with the host (spec §8) —
+    # pair with `spawn` (and Chat#close!) when nothing usable comes back.
+    def find_chat(agent_class, account:)
+      Chat.engaged
+        .where(agent: agent_class.name, account:, parent_id: nil)
+        .order(:created_at, :id)
+        .last
+    end
+
     # rubocop:disable Metrics/ParameterLists -- design §5.3's full ad-hoc composition surface
     def compose(name:, model:, role:, elicitation:, description: nil,
                 tools: [], agents: [], policy: {})

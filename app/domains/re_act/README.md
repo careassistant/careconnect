@@ -115,18 +115,30 @@ ReAct::AgentRunJob.perform_later(account.id, chat_id: chat.id, run_at: Time.curr
 `app/domains/re_act/jobs/agent_run_job.rb`; verified in
 `spec/domains/re_act/jobs/agent_run_job_spec.rb`.)
 
+To pick a conversation back up instead of spawning a new one, ask for the
+account's latest engaged root chat — via the facade or the agent-class sugar:
+
+```ruby
+chat = ReAct.find_chat(WeatherAgent, account:)   # or WeatherAgent.find_chat(account:)
+```
+
+Returns `nil` when nothing engaged exists (closed/failed/error chats and
+sub-chats are never returned); staleness policy — when to `close!` an old
+chat and spawn fresh — stays with the host (see
+`Assistant::ReActAssistantChatJob#resolve_chat` for an example).
+
 `run_at` is stamped at enqueue time and doubles as the fencing token: a stale delivery
 (superseded by a newer enqueue) exits silently without writing state (spec §8.2).
 
 When a run suspends (`awaiting_confirmation`, `awaiting_input`, or `paused`), resume it
-by enqueueing the same job again against the **same root chat id**, passing `decision:`
+by enqueueing the same job again against the **same root chat id**, passing `message:`
 and a fresh `run_at`:
 
 ```ruby
-ReAct::AgentRunJob.perform_later(account.id, chat_id: chat.id, run_at: Time.current.to_f, decision: "approve")
+ReAct::AgentRunJob.perform_later(account.id, chat_id: chat.id, run_at: Time.current.to_f, message: "approve")
 ```
 
-`decision` is never LLM-authored — it comes from whatever surface presented the
+On a parked chat the message is applied as the decision; it is never LLM-authored — it comes from whatever surface presented the
 envelope's `options` to a human (`approve`/`deny` for confirmations, `resume`/`cancel`
 for pauses, free text or a proposed option's `value` for `awaiting_input`). See
 `spec/domains/re_act/jobs/agent_run_job_spec.rb` ("forwards a decision on resume
@@ -140,7 +152,7 @@ logic in place — no behavior change when nothing subscribes.
 
 | Event | Fired where | Payload |
 |---|---|---|
-| `re_act.run` | `AgentRunJob#perform`, wrapping `ReAct.run` | `chat_id, agent_name, run_at, decision, status` |
+| `re_act.run` | `AgentRunJob#perform`, wrapping `ReAct.run` | `chat_id, agent_name, run_at, message, status` |
 | `re_act.gate` | `RubyLLMToolAdapter#suspend?`, on a confirmation-gate decision | `chat_id, tool_name, decision` (`:proceed`/`:suspend`) |
 | `re_act.tool_call` | `RubyLLMToolAdapter#instrumented_execute`, after a tool runs | `chat_id, tool_name, success` |
 | `re_act.breaker_trip` | `RunAgent#advance` (run-level) and `RubyLLMToolAdapter#breaker_open?` (tool-level) | `chat_id, scope` (`:run`/`:tool`), `tool_name` (nil for run-level) |

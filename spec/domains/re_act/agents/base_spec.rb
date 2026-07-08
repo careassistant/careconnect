@@ -60,6 +60,19 @@ RSpec.describe ReAct::Agents::Base do
     expect(klass.sub_agent_refs).to eq(%w[demo])
   end
 
+  describe ".find_chat" do
+    it "returns the agent's latest engaged root chat for the account via the facade" do
+      account = create(:account)
+      chat    = ReAct.spawn(ReActDemo::DemoAgent, goal: "g", account:)
+
+      expect(ReActDemo::DemoAgent.find_chat(account:)).to eq(chat)
+    end
+
+    it "returns nil when the account has no engaged chat for the agent" do
+      expect(ReActDemo::DemoAgent.find_chat(account: create(:account))).to be_nil
+    end
+  end
+
   it "raises through AgentConfig when required DSL fields are missing" do
     klass = define_agent("dsl_test") do
       agent_name "dsl_test"
