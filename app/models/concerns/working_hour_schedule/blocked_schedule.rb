@@ -22,17 +22,12 @@ module WorkingHourSchedule
       ) { datetime.in_working_hours? }
       return Failure([:no_calendar_event, datetime]) unless result
 
-      events_by_range = all_calendar_events.index_by(&:to_range)
-      range_key       = merge_ranges(events_by_range.keys).first
+      events    = all_calendar_events.to_a
+      ranges    = merge_ranges(events.map(&:to_range).uniq)
+      range_key = ranges.find { |range| range.cover?(datetime) } || ranges.first
+      busy      = events.select { |event| range_key.cover?(event.to_range) }
 
-      Success(
-        [
-          :busy_calendar_event,
-          datetime,
-          events_by_range.values.count,
-          events_by_range.values.select { |event| range_key.cover?(event.to_range) }
-        ]
-      )
+      Success([:busy_calendar_event, datetime, busy.count, busy])
     end
 
     # Events overlapping datetime's specific calendar day — NOT `.on(datetime)`,
@@ -45,7 +40,8 @@ module WorkingHourSchedule
     # same-day (e.g. finishing an in-session walk-in, or rescheduling a
     # booking) would see its own prior range as "blocking" and reject itself.
     def query_calendar_events(datetime, exclude: nil)
-      scope = calendar_events.where(ends_at: datetime.beginning_of_day..)
+      scope = calendar_events.schedule_blocking
+        .where(ends_at: datetime.beginning_of_day..)
         .where(starts_at: ..datetime.end_of_day)
         .max_date(max_future_date)
       exclude ? scope.where.not(id: exclude) : scope
@@ -60,13 +56,15 @@ module WorkingHourSchedule
       end
 
       event_days.each_with_object({}) do |(wday, ranges), result|
-        time_ranges = ranges.compact
+        time_ranges  = ranges.compact
         next if time_ranges.empty?
-        time_ranges = merge_ranges(time_ranges) if time_ranges.many?
+
+        time_ranges  = merge_ranges(time_ranges) if time_ranges.many?
         # Discard ranges where truncating to "%H:%M" produces an equal start/end —
         # WorkingHours rejects those as "ends before it starts".
-        valid = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
+        valid        = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
         next if valid.empty?
+
         result[wday] = valid.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
       end
     end

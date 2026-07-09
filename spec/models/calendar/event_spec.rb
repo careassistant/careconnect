@@ -258,11 +258,11 @@ RSpec.describe Calendar::Event, type: :model do
         create(:calendar_event, owner: owner, booked_date: 1.day.from_now.change(hour: 10))
       end
 
-      it "does not apply the comparison validation" do
+      it "still applies the comparison validation" do
         event.ends_at = event.starts_at - 1.minute
         event.valid?(:create_overlapping_event)
 
-        expect(event.errors.of_kind?(:ends_at, :greater_than)).to be(false)
+        expect(event.errors.of_kind?(:ends_at, :greater_than)).to be(true)
       end
     end
   end
