@@ -99,8 +99,9 @@ export function AIMessage({ message, isLast, avatar = false }) {
 
     if (Array.isArray(opts) && !isYesNo && opts.length >= 1) {
       setSuggestions([
-        ...opts.map(o => ({ label: `${o.value}. ${o.label}`, value: `${o.value}. ${o.label}` })),
-        ...[{label: 'Cancel', value: 'Cancel'}]
+        ...opts,
+        // ...opts.map(o => ({ label: `${o.value}. ${o.label}`, value: `${o.value}. ${o.label}` })),
+        // ...[{label: 'Cancel', value: 'Cancel'}]
       ])
     } else {
       setSuggestions([])
