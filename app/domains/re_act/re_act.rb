@@ -18,7 +18,7 @@ module ReAct
     # caller used to have to write themselves (see the old
     # `chat.messages.by(:user).create!(...)` + `ReAct.run(chat:, run_at:)`
     # two-step call sites this replaces).
-    def run(chat:, run_at:, message: nil)
+    def run(chat:, run_at:, message: nil, &on_turn)
       return superseded_envelope(chat) if stale?(chat, run_at)
 
       decision = message if chat.root.resumable?
@@ -31,8 +31,13 @@ module ReAct
       # every other `order(:created_at, :id)` query included). Stamping the
       # moment the decision was received keeps it first regardless of how long
       # applying it takes.
-      decided_at = Time.current
-      result     = Application::RunAgent.new.call(chat:, run_at:, decision:)
+      decided_at         = Time.current
+      # &on_turn (optional) fires once per completed turn — the host's per-turn
+      # UI channel (ReAct::ChatJob flushes ReAct::Broadcaster there). Omitted →
+      # RunAgent's NOOP_LISTENER.
+      run_args           = {chat:, run_at:, decision:}
+      run_args[:on_turn] = on_turn if on_turn
+      result             = Application::RunAgent.new.call(**run_args)
       record_decision(chat:, decision:, result:, decided_at:)
 
       envelope = Application::EnvelopeBuilder.new.call(

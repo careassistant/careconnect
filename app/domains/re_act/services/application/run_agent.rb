@@ -19,16 +19,19 @@ module ReAct
       PENDING_STATUSES = %w[awaiting_confirmation awaiting_input paused].freeze
       # Abort reasons that flip the chat's durable status to failed (§5.2).
       FAILURE_REASONS  = %i[llm_error max_steps max_depth circuit_open invalid_state].freeze
+      # Hosts that don't want per-turn notifications pass nothing.
+      NOOP_LISTENER    = ->(_chat) {}
+      private_constant :NOOP_LISTENER
 
-      def call(chat:, run_at:, decision: nil)
-        run(chat, run_at, decision).tap do |result|
+      def call(chat:, run_at:, decision: nil, on_turn: NOOP_LISTENER)
+        run(chat, run_at, decision, on_turn).tap do |result|
           mark_failed(chat, result)
         end
       end
 
       private
 
-      def run(chat, run_at, decision)
+      def run(chat, run_at, decision, on_turn)
         config = registry.agent_config_for(chat)
         signal = signal_factory.call(root_chat_id: chat.root.id, run_at: run_at)
 
@@ -44,17 +47,18 @@ module ReAct
           return Success(routed) if routed.is_a?(Domain::RunOutcome::Suspended)
         end
 
-        advance(chat, config, signal)
+        advance(chat, config, signal, on_turn)
       end
 
       # One line over Metrics/MethodLength: the loop body IS the spec §6.1
       # checkpoint sequence — splitting it would scatter the ordered gates.
-      def advance(chat, config, signal) # rubocop:disable Metrics/MethodLength
+      def advance(chat, config, signal, on_turn) # rubocop:disable Metrics/MethodLength
         chat.running!
         session = session_factory.call(chat, config:, gate:, signal:)
         yield session.first_or_continue
+        emit(on_turn, chat)
 
-        loop do
+        loop do # rubocop:disable Metrics/BlockLength -- the spec §6.1 checkpoint sequence, kept whole
           trajectory = projection.from(chat)
 
           case signal.status                                        # ①
@@ -85,7 +89,17 @@ module ReAct
           end
 
           yield session.continue                                    # heartbeat: one more turn
+          emit(on_turn, chat)
         end
+      end
+
+      # Best-effort per-turn notification for the host (UI progress). A broken
+      # listener must never abort a specced run, so failures are reported and
+      # swallowed rather than propagated into the loop.
+      def emit(on_turn, chat)
+        on_turn.call(chat)
+      rescue => e
+        Rails.error.report(e)
       end
 
       def ensure_open(chat)

@@ -449,4 +449,49 @@ RSpec.describe ReAct::Application::RunAgent do
       expect(chat.status).to eq("running")    # the successor owns the row
     end
   end
+
+  describe "per-turn listener (on_turn)" do
+    def run_with_listener(session_turns, listener)
+      session = ReActFakes::FakeChatSession.new(turns: session_turns)
+      run_agent(session).call(chat:, run_at: 1.0, on_turn: listener)
+    end
+
+    it "invokes the listener once per completed turn" do
+      seen = []
+      run_with_listener(
+        [
+          lambda {
+            world.steps.push(thought, act_step, obs)
+            Success()
+          },
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ],
+        ->(chat_arg) { seen << chat_arg }
+      )
+      expect(seen).to eq([chat, chat])
+    end
+
+    it "does not invoke the listener for a turn whose heartbeat fails" do
+      seen = []
+      run_with_listener([-> { Failure[:llm_error, "boom"] }], ->(chat_arg) { seen << chat_arg })
+      expect(seen).to be_empty
+    end
+
+    it "isolates a raising listener so the run still completes" do
+      result = run_with_listener(
+        [
+          lambda {
+            world.steps.push(final)
+            Success()
+          }
+        ],
+        ->(_chat) { raise "listener boom" }
+      )
+      expect(result).to be_success
+      expect(chat.status).to eq("completed")
+    end
+  end
 end
