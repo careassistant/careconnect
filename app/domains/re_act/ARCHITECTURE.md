@@ -563,6 +563,30 @@ enforces the ask_user schema's "at most 4" when the model exceeds it;
 truncated choices stay reachable through free text, which every elicitation
 prompt allows.
 
+## Live UI streaming (host)
+
+`ReAct::ChatJob` — the host, not the engine — pushes turn-by-turn progress to
+the chat UI over `Assistant::ChatChannel` (scoped to `Organization.current`).
+Two broadcasts, both host-owned:
+
+- **Ephemeral per-turn trace.** `RunAgent#emit` hands the job's `on_turn`
+  block the turn's cumulative trajectory steps (`projection.from(chat).steps`);
+  the block serialises them to neutral hashes (`trace_entry`) and broadcasts
+  `{reply: {role: "assistant", content: {status: :ephemeral, steps: […]}}}`.
+  `FinalAnswer` is excluded. The frontend routes `content.status ==
+  "ephemeral"` to a live preview and never appends it to history, so the trace
+  is broadcast-only — it grows as the run progresses and is cleared by the next
+  non-ephemeral reply.
+- **Final answer.** After `ReAct.run` returns, `broadcast_final_answer` fires
+  only on `status: :completed` with a present `message`, broadcasting a normal
+  (non-ephemeral) `{reply: {…, text: envelope[:message]}}`. That reply clears
+  the ephemeral trace and lands in the conversation.
+
+The engine owns the domain `Step` structs; the host owns their wire
+serialisation. Suspension prompts (`awaiting_confirmation`/`awaiting_input`)
+keep their own persistence path (`ReAct.run`'s `record_suspension`) and are not
+part of the trace.
+
 ## The `run_at` fence
 
 Solves duplicate job deliveries, retries after deploys, double-clicked
