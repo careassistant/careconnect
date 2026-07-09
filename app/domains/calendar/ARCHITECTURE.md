@@ -709,16 +709,23 @@ blockers: `upcoming`, `in_session`, `tentative`, or status-less rows (late
 markers save without a status); cancelled and occured events free their time.
 Degenerate rows where `ends_at <= starts_at` never block.
 
-Conflict resolution is slot-aware (`blocking_conflict?`):
+Conflict resolution is slot- and capacity-aware (`schedule_blocked?`):
 
 - A **non-slot** blocker (> 1 hour: all-day late markers, multi-hour blocks)
   blocks any real overlap.
-- An **identical-range slot event** never blocks — slot bookings legitimately
-  stack up to `WorkingHour#slots`, which is enforced by
-  `verify_booked_slot_availability` on the `:queue`/`:book` contexts.
+- A **slot-event conflict is capacity-aware**: slot bookings legitimately
+  stack (identical ranges or partial overlaps alike), so a conflicting slot
+  event only blocks when its working-hour block is already at
+  `WorkingHour#slots` capacity (checked via
+  `owner.events.booked_slot_availability(conflict.starts_at, exclude: id)`).
+  Owners without a covering working hour have no defined capacity and are
+  never blocked by slot conflicts.
 - An **in_session save is never vetoed by slot events** — starting a walk-in
   session must not conflict with the queued/booked slot events it is drawn
   from.
+- A **non-slot event saving over slot bookings** (e.g. a multi-hour block on
+  top of existing appointments) is always blocked; capacity semantics don't
+  apply to it.
 
 `ends_at` beyond the owner's `FeatureFlags#max_future_date` horizon is always
 blocked. `ends_at > starts_at` is enforced for **every** status (not just

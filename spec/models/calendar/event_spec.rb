@@ -150,6 +150,10 @@ RSpec.describe Calendar::Event, type: :model do
 
     context "when the owner's schedule is blocked at ends_at" do
       # 9:30 + default 1-hour duration → ends_at 10:30, inside the 10:00-11:00 block.
+      # Slot capacity 1 so the overlapped hour is full — with free capacity a
+      # partially overlapping slot event is allowed (capacity-aware blocking).
+      before { Calendar::WorkingHour.update_all(slots: 1) }
+
       let(:event) { build(:calendar_event, owner: owner, booked_date: day.change(hour: 9, min: 30)) }
 
       it "adds a blocked error on ends_at" do

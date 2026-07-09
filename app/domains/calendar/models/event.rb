@@ -288,24 +288,25 @@ module Calendar
       errors.add(:ends_at, :blocked) if schedule_blocked?
     end
 
+    # Non-slot conflicts (all-day late markers, multi-hour blocks) block any
+    # overlap. Slot-sized conflicts are capacity-aware: slot events
+    # legitimately stack, so they only block while their working-hour block
+    # is at slot capacity — and never veto an in_session save, since a
+    # starting session is drawn from the very slot events it overlaps.
     def schedule_blocked?
       return true if ends_at >= owner.feature_flags.max_future_date.beginning_of_day
 
-      conflicts = owner.events.schedule_blocking.overlapping(starts_at, ends_at).browse
-      conflicts = conflicts.where.not(id: id) if id
-      conflicts.any? { |event| blocking_conflict?(event) }
-    end
+      conflicts                      = owner.events.schedule_blocking.overlapping(starts_at, ends_at).browse
+      conflicts                      = conflicts.where.not(id: id) if id
+      slot_conflicts, hard_conflicts = conflicts.partition(&:slot?)
 
-    # Slot-sized events legitimately stack up to the working hour's capacity
-    # (enforced by verify_booked_slot_availability on :queue/:book), so an
-    # identical-range slot event never blocks, and an in_session save is not
-    # vetoed by the queued/booked slot events it is drawn from. Non-slot
-    # events (all-day late markers, multi-hour blocks) block any overlap.
-    def blocking_conflict?(event)
-      return true unless event.slot?
-      return false if status_in_session?
+      return true if hard_conflicts.any?
+      return false if slot_conflicts.none? || status_in_session?
+      return true unless slot?
 
-      event.starts_at != starts_at || event.ends_at != ends_at
+      slot_conflicts.map(&:starts_at).uniq.any? do |datetime|
+        owner.events.booked_slot_availability(datetime, exclude: id).failure?
+      end
     end
 
     def verify_booked_slot_availability

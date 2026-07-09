@@ -23,7 +23,14 @@ RSpec.describe Calendar::Event, "schedule blocking" do
       expect(event.errors.of_kind?(:ends_at, :blocked)).to be(true)
     end
 
-    it "blocks an event whose leading edge overlaps an existing event" do
+    it "allows a partially overlapping slot event while the hour still has slot capacity" do
+      event = build(:calendar_event, owner: owner, booked_date: day.change(hour: 10, min: 30))
+
+      expect(event.valid?).to be(true)
+    end
+
+    it "blocks a partially overlapping slot event when the slot capacity is used up" do
+      Calendar::WorkingHour.update_all(slots: 1)
       event = build(:calendar_event, owner: owner, booked_date: day.change(hour: 10, min: 30))
 
       expect(event.valid?).to be(false)
@@ -46,6 +53,14 @@ RSpec.describe Calendar::Event, "schedule blocking" do
       event = build(:calendar_event, owner: owner, booked_date: day.change(hour: 10))
 
       expect(event.valid?).to be(true)
+    end
+
+    it "blocks an identical-range event when the slot capacity is used up" do
+      Calendar::WorkingHour.update_all(slots: 1)
+      event = build(:calendar_event, owner: owner, booked_date: day.change(hour: 10))
+
+      expect(event.valid?).to be(false)
+      expect(event.errors.of_kind?(:ends_at, :blocked)).to be(true)
     end
   end
 
