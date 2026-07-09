@@ -25,4 +25,29 @@ describe("EphemeralMessage", () => {
     // MessageTime renders a <time> element — ephemeral messages must not have one
     expect(document.querySelector("time")).toBeNull();
   });
+
+  const makeStepsMessage = (steps) => ({
+    id: "ephemeral-steps",
+    content: { status: "ephemeral", steps },
+    time: Date.now(),
+  });
+
+  it("renders each trajectory step when content.steps is present", () => {
+    render(
+      <EphemeralMessage
+        message={makeStepsMessage([
+          { type: "thought", text: "Checking the queue" },
+          { type: "action", tool: "list_queue", arguments: {} },
+          { type: "observation", content: "1 waiting", success: true },
+        ])}
+      />
+    );
+    expect(screen.getByText("Checking the queue")).toBeInTheDocument();
+    expect(screen.getByText("list_queue")).toBeInTheDocument();
+  });
+
+  it("falls back to message.text when there are no steps", () => {
+    render(<EphemeralMessage message={makeMessage("Processing...")} />);
+    expect(screen.getByText("Processing...")).toBeInTheDocument();
+  });
 });
