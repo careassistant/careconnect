@@ -123,6 +123,28 @@ RSpec.describe ReAct::ChatJob do
     allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Approve?"})
 
     expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
-      .not_to have_broadcasted_to(organization).from_channel(Assistant::ChatChannel)
+      .not_to have_broadcasted_to(organization)
+      .from_channel(Assistant::ChatChannel)
+      .with(a_hash_including("reply"))
+  end
+
+  it "stops the thinking indicator on completion" do
+    organization = account.current_tenant
+    allow(ReAct).to receive(:run).and_return({status: :completed, message: "Carl is queued."})
+
+    expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+      .to have_broadcasted_to(organization)
+      .from_channel(Assistant::ChatChannel)
+      .with(a_hash_including("thinking" => false))
+  end
+
+  it "stops the thinking indicator when the run suspends" do
+    organization = account.current_tenant
+    allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Approve?"})
+
+    expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+      .to have_broadcasted_to(organization)
+      .from_channel(Assistant::ChatChannel)
+      .with(a_hash_including("thinking" => false))
   end
 end

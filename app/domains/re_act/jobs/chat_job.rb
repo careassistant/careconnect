@@ -36,7 +36,7 @@ module ReAct
           Broadcaster.push
           broadcast_trace(steps)
         end
-        broadcast_final_answer(chat, envelope)
+        broadcast_outcome(chat, envelope)
         clear_fence(chat, envelope)
       end
     end
@@ -78,15 +78,20 @@ module ReAct
       end
     end
 
-    # The completed run's answer, pushed as a normal (non-ephemeral) reply so
-    # the frontend clears the ephemeral trace (setEphemeralMsg(null)) and
-    # appends the answer to the conversation. Only completed runs carry an
-    # answer here; suspensions keep their own persistence path (re_act.rb).
-    def broadcast_final_answer(chat, envelope)
-      return unless envelope[:status] == :completed
-      return if envelope[:message].blank?
-
-      Assistant::ChatChannel.broadcast_to(Organization.current, reply: final_reply_for(chat, envelope))
+    # The turn is over: stop the "thinking…" indicator that ChatChannel#ask
+    # turned on, and — on a completed run — deliver the final answer as a
+    # normal reply (which also clears the ephemeral trace and appends to the
+    # conversation). Non-completed outcomes (suspension/failure) only stop the
+    # spinner here; their prompts surface through ReAct.run's own persistence
+    # path.
+    def broadcast_outcome(chat, envelope)
+      if envelope[:status] == :completed && envelope[:message].present?
+        Assistant::ChatChannel.broadcast_to(
+          Organization.current, thinking: false, reply: final_reply_for(chat, envelope)
+        )
+      else
+        Assistant::ChatChannel.broadcast_to(Organization.current, thinking: false)
+      end
     end
 
     def final_reply_for(chat, envelope)
