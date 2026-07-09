@@ -567,8 +567,19 @@ prompt allows.
 
 `ReAct::ChatJob` — the host, not the engine — pushes turn-by-turn progress to
 the chat UI over `Assistant::ChatChannel` (scoped to `Organization.current`).
-Two broadcasts, both host-owned:
+Three broadcasts, all host-owned, in the sequence the UI expects
+(`thinking: true` from `ChatChannel#ask` precedes them all):
 
+- **User echo.** The UI's first expected reply of a turn is its own message
+  echoed back as `{reply: {role: "user", text, …}}` — that event clears the
+  "sending…" bubble (`CareAppContext` keys on `reply.role == "user"`) and
+  appends the user turn to history. On the Assistant path `Assistant::Message`
+  does this via its `after_create` broadcast; `ReAct::Message` has no broadcast
+  callbacks by design, so `broadcast_user_echo` fires at the top of `perform` —
+  before `normalize_decision`, so staff see what they typed ("yes"), not the
+  canonical `"approve"` it becomes. The echo is optimistic (`id: nil`, host
+  timestamps); the persisted row (`persist_plain_message` / `record_decision`)
+  backs it on reload.
 - **Ephemeral per-turn trace.** `RunAgent#emit` hands the job's `on_turn`
   block the turn's cumulative trajectory steps (`projection.from(chat).steps`);
   the block serialises them to neutral hashes (`trace_entry`) and broadcasts

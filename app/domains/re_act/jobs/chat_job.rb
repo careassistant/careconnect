@@ -42,6 +42,7 @@ module ReAct
 
       organization.switch do
         message = extract_message(data)
+        broadcast_user_echo(message)
         chat    = resume_or_spawn(account:)
         message = normalize_decision(chat, message)
 
@@ -68,6 +69,30 @@ module ReAct
       return if envelope[:reason] == :superseded
 
       ReAct::Infrastructure::Signals::RedisFenceSignal.clear!(chat.root.id)
+    end
+
+    # The UI's expected first reply of a turn is its own message echoed back as
+    # a role: user reply — that event clears the "sending…" bubble
+    # (CareAppContext keys on reply.role == "user") and appends the user turn
+    # to history. Assistant::Message does this via its after_create broadcast;
+    # ReAct::Message has no broadcast callbacks by design, so the host echoes.
+    # Fired before normalize_decision so staff see what they typed ("yes"),
+    # not the canonical decision ("approve") it becomes.
+    def broadcast_user_echo(message)
+      return if message.blank?
+
+      now = Time.zone.now
+      Assistant::ChatChannel.broadcast_to(
+        Organization.current,
+        reply: {
+          id: nil,
+          role: "user",
+          created_at: now,
+          content: {},
+          text: message,
+          time: (now.to_f * 1000).to_i
+        }
+      )
     end
 
     # Ephemeral per-turn trajectory trace. Rides the existing ephemeral `reply`

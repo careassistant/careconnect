@@ -118,14 +118,52 @@ RSpec.describe ReAct::ChatJob do
       )
   end
 
-  it "does not broadcast a reply when the run fails" do
+  it "does not broadcast an assistant reply when the run fails" do
     organization = account.current_tenant
     allow(ReAct).to receive(:run).and_return({status: :failed, message: "boom"})
 
     expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
       .not_to have_broadcasted_to(organization)
       .from_channel(Assistant::ChatChannel)
-      .with(a_hash_including("reply"))
+      .with(a_hash_including("reply" => a_hash_including("role" => "assistant")))
+  end
+
+  it "echoes the user's message as a role-user reply" do
+    organization = account.current_tenant
+
+    expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+      .to have_broadcasted_to(organization)
+      .from_channel(Assistant::ChatChannel)
+      .with(
+        a_hash_including(
+          "reply" => a_hash_including("role" => "user", "text" => "queue Carl", "time" => kind_of(Integer))
+        )
+      )
+  end
+
+  it "echoes the user's message before the run's own broadcasts" do
+    organization = account.current_tenant
+    allow(ReAct).to receive(:run).and_return({status: :completed, message: "Queued."})
+    # The test adapter's broadcast log survives across examples (no
+    # ActionCable::TestHelper here) — start this ordering assertion clean.
+    ActionCable.server.pubsub.clear
+
+    described_class.new.perform(account.id, {"message" => "queue Carl"})
+
+    replies = ActionCable.server.pubsub
+      .broadcasts(Assistant::ChatChannel.broadcasting_for(organization))
+      .map { |raw| ActiveSupport::JSON.decode(raw) }
+      .filter_map { |payload| payload["reply"] }
+    expect(replies.first).to include("role" => "user", "text" => "queue Carl")
+  end
+
+  it "does not echo a blank message" do
+    organization = account.current_tenant
+
+    expect { described_class.new.perform(account.id, {"message" => ""}) }
+      .not_to have_broadcasted_to(organization)
+      .from_channel(Assistant::ChatChannel)
+      .with(a_hash_including("reply" => a_hash_including("role" => "user")))
   end
 
   it "stops the thinking indicator on completion" do
@@ -236,6 +274,17 @@ RSpec.describe ReAct::ChatJob do
       described_class.new.perform(account.id, {"message" => "no, wrong time"})
 
       expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: "no, wrong time")
+    end
+
+    it "echoes what the user typed, not the normalized decision" do
+      awaiting_confirmation_chat
+      organization = account.current_tenant
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Booked."})
+
+      expect { described_class.new.perform(account.id, {"message" => "yes"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including("reply" => a_hash_including("role" => "user", "text" => "yes")))
     end
 
     it "does not rewrite an affirmative-looking answer while awaiting input" do
