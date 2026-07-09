@@ -36,6 +36,7 @@ module ReAct
           Broadcaster.push
           broadcast_trace(steps)
         end
+        broadcast_final_answer(chat, envelope)
         clear_fence(chat, envelope)
       end
     end
@@ -75,6 +76,32 @@ module ReAct
       when ReAct::Domain::Steps::Observation
         {type: :observation, content: step.content, success: step.success}
       end
+    end
+
+    # The completed run's answer, pushed as a normal (non-ephemeral) reply so
+    # the frontend clears the ephemeral trace (setEphemeralMsg(null)) and
+    # appends the answer to the conversation. Only completed runs carry an
+    # answer here; suspensions keep their own persistence path (re_act.rb).
+    def broadcast_final_answer(chat, envelope)
+      return unless envelope[:status] == :completed
+      return if envelope[:message].blank?
+
+      Assistant::ChatChannel.broadcast_to(Organization.current, reply: final_reply_for(chat, envelope))
+    end
+
+    def final_reply_for(chat, envelope)
+      message = final_answer_message(chat)
+      {
+        id: message&.id,
+        role: "assistant",
+        content: {},
+        text: envelope[:message],
+        time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
+      }
+    end
+
+    def final_answer_message(chat)
+      chat.root.messages.by(:assistant).untagged.order(:created_at, :id).last
     end
 
     # → the chat to run. The message always rides as the turn (ReAct.run

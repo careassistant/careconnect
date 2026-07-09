@@ -103,4 +103,26 @@ RSpec.describe ReAct::ChatJob do
         )
       )
   end
+
+  it "broadcasts the final answer as a non-ephemeral reply on completion" do
+    organization = account.current_tenant
+    allow(ReAct).to receive(:run).and_return({status: :completed, message: "Carl is queued."})
+
+    expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+      .to have_broadcasted_to(organization)
+      .from_channel(Assistant::ChatChannel)
+      .with(
+        a_hash_including(
+          "reply" => a_hash_including("role" => "assistant", "text" => "Carl is queued.")
+        )
+      )
+  end
+
+  it "does not broadcast a final reply when the run did not complete" do
+    organization = account.current_tenant
+    allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Approve?"})
+
+    expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+      .not_to have_broadcasted_to(organization).from_channel(Assistant::ChatChannel)
+  end
 end
