@@ -93,7 +93,7 @@ module Calendar
 
     validates :starts_at, presence: true
     validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
-    validates :ends_at, presence: true, comparison: {greater_than: :starts_at} #, if: [:status_in_session?]
+    validates :ends_at, presence: true, comparison: {greater_than: :starts_at}, if: [:status_in_session?]
     validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability,
       unless: lambda {
@@ -253,7 +253,7 @@ module Calendar
     end
 
     def verify_schedule_availability
-      errors.add(:ends_at, :blocked) if !status_cancelled? && owner.events.blocked?(ends_at, exclude: id)
+      errors.add(:ends_at, :blocked) if (!status_cancelled? && !status_occured?) && owner.events.blocked?(ends_at, exclude: id)
     end
 
     def verify_booked_slot_availability

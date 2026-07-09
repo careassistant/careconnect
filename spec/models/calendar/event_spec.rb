@@ -26,7 +26,7 @@ RSpec.describe Calendar::Event, type: :model do
     context "when the event has zero duration (starts_at == ends_at)" do
       # Simulates a corrupt DB record — bypasses the ends_at > starts_at validation.
       let(:event) do
-        e = build(:calendar_event, starts_at: Time.zone.parse("2025-03-17 15:34:00"), owner: owner)
+        e         = build(:calendar_event, starts_at: Time.zone.parse("2025-03-17 15:34:00"), owner: owner)
         e.ends_at = e.starts_at
         e.save!(validate: false)
         e
@@ -39,7 +39,7 @@ RSpec.describe Calendar::Event, type: :model do
 
     context "when the event has sub-minute duration (start and end in the same minute)" do
       let(:event) do
-        e = build(:calendar_event, starts_at: Time.zone.parse("2025-03-17 15:34:10"), owner: owner)
+        e         = build(:calendar_event, starts_at: Time.zone.parse("2025-03-17 15:34:10"), owner: owner)
         e.ends_at = Time.zone.parse("2025-03-17 15:34:45")
         e.save!(validate: false)
         e
@@ -93,12 +93,12 @@ RSpec.describe Calendar::Event, type: :model do
 
   describe "before_validation: ends_at recomputation on starts_at change" do
     let(:base_start) { Time.zone.parse("2026-06-21 10:00:00") }
-    let(:base_end)   { Time.zone.parse("2026-06-21 11:00:00") }
+    let(:base_end) { Time.zone.parse("2026-06-21 11:00:00") }
 
     # Builds a persisted in-session event bypassing validations so tests focus
     # solely on the before_validation callback at line 120.
     let!(:in_session_event) do
-      e = build(:calendar_event, owner: owner, starts_at: base_start)
+      e         = build(:calendar_event, owner: owner, starts_at: base_start)
       e.ends_at = base_end
       e.status  = :in_session
       e.save!(validate: false)
@@ -108,7 +108,7 @@ RSpec.describe Calendar::Event, type: :model do
 
     context "when starts_at changes on an in_session event" do
       it "recomputes ends_at to preserve duration" do
-        new_start = Time.zone.parse("2026-06-21 14:00:00")
+        new_start    = Time.zone.parse("2026-06-21 14:00:00")
         expected_end = new_start + in_session_event.duration
 
         in_session_event.starts_at = new_start
@@ -137,6 +137,132 @@ RSpec.describe Calendar::Event, type: :model do
         upcoming_event.valid?(context: :create_overlapping_event)
 
         expect(upcoming_event.ends_at).to eq(base_end)
+      end
+    end
+  end
+
+  describe "#verify_schedule_availability (blocked schedule)" do
+    let(:day) { 1.day.from_now }
+
+    let!(:blocking_event) do
+      create(:calendar_event, owner: owner, booked_date: day.change(hour: 10, min: 0))
+    end
+
+    context "when the owner's schedule is blocked at ends_at" do
+      # 9:30 + default 1-hour duration → ends_at 10:30, inside the 10:00-11:00 block.
+      let(:event) { build(:calendar_event, owner: owner, booked_date: day.change(hour: 9, min: 30)) }
+
+      it "adds a blocked error on ends_at" do
+        expect(event.valid?).to be(false)
+        expect(event.errors.of_kind?(:ends_at, :blocked)).to be(true)
+      end
+
+      it "is skipped under the :create_overlapping_event context" do
+        event.valid?(:create_overlapping_event)
+        expect(event.errors.of_kind?(:ends_at, :blocked)).to be(false)
+      end
+
+      it "is skipped under the :queue context" do
+        # :queue also runs verify_customer_uniqueness, which requires a customer.
+        event.customer = create(:customer_record)
+        event.valid?(:queue)
+        expect(event.errors.of_kind?(:ends_at, :blocked)).to be(false)
+      end
+
+      it "does not add an error when the event is cancelled" do
+        event.status = :cancelled
+        event.valid?
+        expect(event.errors.of_kind?(:ends_at, :blocked)).to be(false)
+      end
+
+      it "does not add an error when the event has occured" do
+        event.status = :occured
+        event.valid?
+        expect(event.errors.of_kind?(:ends_at, :blocked)).to be(false)
+      end
+    end
+
+    context "when the schedule is free at ends_at" do
+      let(:event) { build(:calendar_event, owner: owner, booked_date: day.change(hour: 14, min: 0)) }
+
+      it "is valid" do
+        expect(event.valid?).to be(true)
+      end
+    end
+
+    context "when re-validating a persisted event on its own blocked day" do
+      it "excludes itself from the busy-day query and stays valid" do
+        expect(blocking_event.valid?).to be(true)
+      end
+    end
+
+    context "when ends_at falls beyond the owner's max_future_date" do
+      let(:event) { build(:calendar_event, owner: owner, booked_date: 3.weeks.from_now.change(hour: 10)) }
+
+      it "adds a blocked error on ends_at" do
+        expect(event.valid?).to be(false)
+        expect(event.errors.of_kind?(:ends_at, :blocked)).to be(true)
+      end
+    end
+  end
+
+  describe "ends_at comparison validation" do
+    context "when a new in_session event has zero duration (ends_at == starts_at)" do
+      let(:event) do
+        build(:calendar_event, owner: owner, booked_date: 1.hour.from_now).tap do |e|
+          e.status   = :in_session
+          e.duration = 0
+        end
+      end
+
+      it "is invalid with a greater_than error on ends_at" do
+        event.valid?(:create_overlapping_event)
+        expect(event.errors.of_kind?(:ends_at, :greater_than)).to be(true)
+      end
+    end
+
+    context "when a persisted in_session event's ends_at is moved before starts_at" do
+      let(:event) do
+        e         = build(:calendar_event, owner: owner, booked_date: 1.hour.from_now)
+        e.ends_at = e.starts_at + 1.hour
+        e.status  = :in_session
+        e.save!(validate: false)
+        e.reload
+      end
+
+      it "is invalid with a greater_than error on ends_at" do
+        event.ends_at = event.starts_at - 1.minute
+
+        expect(event.valid?(:create_overlapping_event)).to be(false)
+        expect(event.errors.of_kind?(:ends_at, :greater_than)).to be(true)
+      end
+    end
+
+    context "when an in_session event ends after it starts" do
+      let(:event) do
+        e         = build(:calendar_event, owner: owner, booked_date: 1.hour.from_now)
+        e.ends_at = e.starts_at + 1.hour
+        e.status  = :in_session
+        e.save!(validate: false)
+        e.reload
+      end
+
+      it "passes the comparison validation" do
+        event.valid?(:create_overlapping_event)
+        expect(event.errors.of_kind?(:ends_at, :greater_than)).to be(false)
+      end
+    end
+
+    context "when the event is not in_session" do
+      let(:event) do
+        create(:calendar_event, owner: owner, booked_date: 1.day.from_now.change(hour: 10))
+      end
+
+      it "does not apply the comparison validation" do
+        event.ends_at = event.starts_at - 1.minute
+        event.valid?(:create_overlapping_event)
+
+        expect(event.errors.of_kind?(:ends_at, :greater_than)).to be(false)
       end
     end
   end
