@@ -28,7 +28,9 @@ module ReAct
         chat    = resume_or_spawn(account:)
 
         set_sentry_context(chat, message)
-        envelope = ReAct.run(chat:, run_at: Time.zone.now, message:)
+        # Flush the turn's records to the live UI as each turn completes,
+        # instead of one batch at the end — see ReAct::Broadcaster#push.
+        envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) { Broadcaster.push }
         clear_fence(chat, envelope)
       end
     end

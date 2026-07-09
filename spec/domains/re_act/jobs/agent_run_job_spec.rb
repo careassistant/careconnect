@@ -76,11 +76,11 @@ RSpec.describe ReAct::AgentRunJob do
     expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:clear!)
   end
 
-  it "flushes Assistant::Broadcaster once after the run" do
-    allow(Assistant::Broadcaster).to receive(:push)
+  it "flushes ReAct::Broadcaster once after the run" do
+    allow(ReAct::Broadcaster).to receive(:push)
 
     described_class.perform_now(account.id, chat_id: chat.id, run_at: 1.0)
 
-    expect(Assistant::Broadcaster).to have_received(:push).once
+    expect(ReAct::Broadcaster).to have_received(:push).once
   end
 end

@@ -58,4 +58,17 @@ RSpec.describe ReAct::ChatJob do
     expect(ReAct).to have_received(:run)
       .with(chat: ReAct::Chat.sole, run_at: kind_of(Time), message: "walk-in for Ana")
   end
+
+  it "flushes the per-turn broadcaster on each turn ReAct.run reports" do
+    allow(ReAct::Broadcaster).to receive(:push)
+    allow(ReAct).to receive(:run) do |**_kwargs, &on_turn|
+      on_turn.call(nil)
+      on_turn.call(nil)
+      {status: :completed}
+    end
+
+    described_class.new.perform(account.id, {"message" => "queue Carl"})
+
+    expect(ReAct::Broadcaster).to have_received(:push).twice
+  end
 end
