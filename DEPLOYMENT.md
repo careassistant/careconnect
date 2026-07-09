@@ -153,6 +153,16 @@ Then start services for the first time:
 ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl start careconnect-web careconnect-job"
 ```
 
+### 11. Download the in-browser classifier assets
+
+The chat UI's browser classifier needs the e5-small ONNX model (~129 MB) and the onnxruntime-web wasm (~60 MB) served from `public/models` and `public/ort`. Both are Capistrano `linked_dirs`, so this is a once-per-environment step (run after the first deploy — it executes `pnpm fetch:model` inside the current release):
+
+```bash
+cap production classifier:fetch_model
+```
+
+Re-run it after upgrading `@huggingface/transformers` so the wasm matches the bundled onnxruntime-web version. If the assets are missing, chat still works — the browser classifier fails its warm-up and every turn falls back to server-side classification.
+
 ## Operations
 
 ### Service control
