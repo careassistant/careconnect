@@ -577,15 +577,29 @@ Two broadcasts, both host-owned:
   "ephemeral"` to a live preview and never appends it to history, so the trace
   is broadcast-only — it grows as the run progresses and is cleared by the next
   non-ephemeral reply.
-- **Final answer.** After `ReAct.run` returns, `broadcast_final_answer` fires
-  only on `status: :completed` with a present `message`, broadcasting a normal
-  (non-ephemeral) `{reply: {…, text: envelope[:message]}}`. That reply clears
-  the ephemeral trace and lands in the conversation.
+- **Run outcome.** After `ReAct.run` returns, `broadcast_outcome` always stops
+  the "thinking…" spinner (`thinking: false`) and then, by `envelope[:status]`:
+  - `:completed` with a `message` → the final answer as a normal (non-ephemeral)
+    `{reply: {…, text: envelope[:message]}}`, which clears the trace and lands in
+    the conversation.
+  - `:awaiting_confirmation` / `:awaiting_input` → the suspension prompt as a
+    non-ephemeral `{reply: {…, content: {options}, text}}`. `content.options`
+    drives the frontend's existing affordances: confirm options are remapped to
+    `yes`/`no` values (labels stay Approve/Deny) so the hold-to-confirm gesture
+    fires; ask_user passes the model's options through. The prompt clears the
+    trace and appends. Reload serves the persisted `record_suspension` text (no
+    buttons — accepted asymmetry). `paused` is not surfaced (the engine can't
+    resolve a paused resume) and takes the clear path.
+  - anything else (`:failed`/`:halted`/`:closed`, or completed without a message)
+    → `{thinking: false, clear_trace: true}`, which just clears the lingering
+    trace, no bubble.
 
-The engine owns the domain `Step` structs; the host owns their wire
-serialisation. Suspension prompts (`awaiting_confirmation`/`awaiting_input`)
-keep their own persistence path (`ReAct.run`'s `record_suspension`) and are not
-part of the trace.
+The engine owns the domain `Step` structs and emits/consumes the canonical
+decision `"approve"`; the host owns the wire serialisation both ways. Because
+the hold-to-confirm gesture sends `"yes"`, `ChatJob#normalize_decision` rewrites
+an affirmative reply (anchored regex) to `"approve"` while the chat awaits
+confirmation — the engine's strict, regex-only confirmation semantics stay
+untouched. `awaiting_input` answers are free text and pass through.
 
 ## The `run_at` fence
 
