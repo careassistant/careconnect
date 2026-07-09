@@ -22,6 +22,18 @@ module ReAct
     # confirmation regex-matched, never semantic/LLM-decided.
     AFFIRMATIVE = /\A\s*(yes|y|ok|okay|sure|go|do it|proceed|confirm|sige|oo)\s*[.!]?\s*\z/i
 
+    # Suspension states surfaced live as a prompt reply. paused is NOT here:
+    # the engine's route_decision can't resolve a paused resume, so a
+    # Resume/Cancel button would be a dead affordance — paused clears the trace.
+    SUSPENSION_STATUSES = %i[awaiting_confirmation awaiting_input].freeze
+
+    # Confirm options carry yes/no VALUES so the frontend's hold-to-confirm
+    # gesture fires (it keys on value "yes"/"no"); labels stay Approve/Deny.
+    CONFIRM_OPTIONS = [
+      {label: "Approve", value: "yes"}.freeze,
+      {label: "Deny", value: "no"}.freeze
+    ].freeze
+
     def perform(account_id, data)
       account              = Account.find(account_id)
       organization         = account.current_tenant
@@ -84,19 +96,26 @@ module ReAct
       end
     end
 
-    # The turn is over: stop the "thinking…" indicator that ChatChannel#ask
-    # turned on, and — on a completed run — deliver the final answer as a
-    # normal reply (which also clears the ephemeral trace and appends to the
-    # conversation). Non-completed outcomes (suspension/failure) only stop the
-    # spinner here; their prompts surface through ReAct.run's own persistence
-    # path.
+    # The turn is over: always stop the "thinking…" indicator ChatChannel#ask
+    # turned on. A completed run delivers its final answer; a suspension
+    # (confirm/ask) delivers its prompt + options; every other outcome just
+    # clears the lingering ephemeral trace. Non-ephemeral replies clear the
+    # trace on their own; the explicit clear_trace covers the no-reply cases.
     def broadcast_outcome(chat, envelope)
-      if envelope[:status] == :completed && envelope[:message].present?
-        Assistant::ChatChannel.broadcast_to(
-          Organization.current, thinking: false, reply: final_reply_for(chat, envelope)
-        )
+      reply = outcome_reply(chat, envelope)
+      if reply
+        Assistant::ChatChannel.broadcast_to(Organization.current, thinking: false, reply:)
       else
-        Assistant::ChatChannel.broadcast_to(Organization.current, thinking: false)
+        Assistant::ChatChannel.broadcast_to(Organization.current, thinking: false, clear_trace: true)
+      end
+    end
+
+    def outcome_reply(chat, envelope)
+      case envelope[:status]
+      when :completed
+        final_reply_for(chat, envelope) if envelope[:message].present?
+      when *SUSPENSION_STATUSES
+        suspension_reply_for(chat, envelope)
       end
     end
 
@@ -113,6 +132,29 @@ module ReAct
 
     def final_answer_message(chat)
       chat.root.messages.by(:assistant).untagged.order(:created_at, :id).last
+    end
+
+    def suspension_reply_for(chat, envelope)
+      message = suspension_message(chat)
+      {
+        id: message&.id,
+        role: "assistant",
+        content: {options: ui_options(envelope)},
+        text: envelope[:message],
+        time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
+      }
+    end
+
+    def ui_options(envelope)
+      case envelope[:status]
+      when :awaiting_confirmation then CONFIRM_OPTIONS
+      when :awaiting_input then Array(envelope[:options])
+      else []
+      end
+    end
+
+    def suspension_message(chat)
+      chat.root.messages.by(:assistant).where(kind: "confirmation").order(:created_at, :id).last
     end
 
     # → the chat to run. The message always rides as the turn (ReAct.run

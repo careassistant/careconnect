@@ -118,9 +118,9 @@ RSpec.describe ReAct::ChatJob do
       )
   end
 
-  it "does not broadcast a final reply when the run did not complete" do
+  it "does not broadcast a reply when the run fails" do
     organization = account.current_tenant
-    allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Approve?"})
+    allow(ReAct).to receive(:run).and_return({status: :failed, message: "boom"})
 
     expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
       .not_to have_broadcasted_to(organization)
@@ -146,6 +146,70 @@ RSpec.describe ReAct::ChatJob do
       .to have_broadcasted_to(organization)
       .from_channel(Assistant::ChatChannel)
       .with(a_hash_including("thinking" => false))
+  end
+
+  it "broadcasts the confirmation prompt with hold-gesture yes/no options" do
+    organization = account.current_tenant
+    allow(ReAct).to receive(:run).and_return(
+      {
+        status: :awaiting_confirmation,
+        message: "Book Carl for 2pm?",
+        options: [{label: "Approve", value: "approve"}, {label: "Deny", value: "deny"}]
+      }
+    )
+
+    expect { described_class.new.perform(account.id, {"message" => "book carl"}) }
+      .to have_broadcasted_to(organization).from_channel(Assistant::ChatChannel)
+      .with(
+        a_hash_including(
+          "thinking" => false,
+          "reply" => a_hash_including(
+            "text" => "Book Carl for 2pm?",
+            "content" => a_hash_including(
+              "options" => [
+                a_hash_including("label" => "Approve", "value" => "yes"),
+                a_hash_including("label" => "Deny", "value" => "no")
+              ]
+            )
+          )
+        )
+      )
+  end
+
+  it "broadcasts the ask_user question with the model's options" do
+    organization = account.current_tenant
+    allow(ReAct).to receive(:run).and_return(
+      {
+        status: :awaiting_input,
+        message: "Which branch?",
+        options: [{label: "Downtown", value: "Downtown"}, {label: "Uptown", value: "Uptown"}]
+      }
+    )
+
+    expect { described_class.new.perform(account.id, {"message" => "book"}) }
+      .to have_broadcasted_to(organization).from_channel(Assistant::ChatChannel)
+      .with(
+        a_hash_including(
+          "reply" => a_hash_including(
+            "text" => "Which branch?",
+            "content" => a_hash_including(
+              "options" => [
+                a_hash_including("label" => "Downtown", "value" => "Downtown"),
+                a_hash_including("label" => "Uptown", "value" => "Uptown")
+              ]
+            )
+          )
+        )
+      )
+  end
+
+  it "broadcasts a trace-clear (and no reply) when the run fails" do
+    organization = account.current_tenant
+    allow(ReAct).to receive(:run).and_return({status: :failed, message: "boom"})
+
+    expect { described_class.new.perform(account.id, {"message" => "book"}) }
+      .to have_broadcasted_to(organization).from_channel(Assistant::ChatChannel)
+      .with(a_hash_including("thinking" => false, "clear_trace" => true))
   end
 
   describe "confirm-decision normalization" do
