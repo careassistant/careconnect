@@ -24,6 +24,7 @@ module API
           .messages
           .parent_chat
           .assistant_user_conversations
+          .without_tool_calls
           .exclude_statuses(%w[ephemeral failure])
           .created(created_at)
           .limit(page_size)

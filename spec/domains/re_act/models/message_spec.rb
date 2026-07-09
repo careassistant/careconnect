@@ -24,6 +24,16 @@ RSpec.describe ReAct::Message do
     expect(result.tool_success).to be(true)
   end
 
+  describe ".without_tool_calls" do
+    it "returns only messages with no associated tool calls" do
+      with_calls    = chat.messages.create!(role: "assistant", content: "calling")
+      with_calls.tool_calls.create!(tool_call_id: "tc-3", name: "lookup", arguments: {})
+      without_calls = chat.messages.create!(role: "assistant", content: "answer")
+
+      expect(described_class.without_tool_calls).to contain_exactly(without_calls)
+    end
+  end
+
   it "is readable as an Assistant::Message on the same row (shared table)" do
     message = chat.messages.create!(role: "user", content: "hi")
     expect(Assistant::Message.find(message.id).content).to eq("hi")

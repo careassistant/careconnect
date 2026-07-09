@@ -34,6 +34,7 @@ module Assistant
     scope :by, -> (role) { where(role:) }
     scope :with_statuses, -> (statuses) { where(status: statuses) }
     scope :exclude_statuses, -> (statuses) { where.not(status: statuses).or(where(status: nil)) }
+    scope :without_tool_calls, -> { where.missing(:tool_calls) }
 
     before_save  :assign_message_status
     after_commit :broadcast_to_account, if: [:assistant?, :text_present?, :parent_chat?]
