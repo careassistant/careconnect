@@ -368,7 +368,7 @@ flowchart TD
 | `WorkingHourSchedule` | `app/models/concerns/working_hour_schedule.rb` | The scheduling engine. Declares `has_many :events`, `:working_hours`, `:schedules` with rich collection proxy methods. Mixed into `Provider::Profile` and `Organization`. |
 | `WorkingHourSchedule::ScheduleAvailability` | `app/models/concerns/working_hour_schedule/schedule_availability.rb` | Class-level scopes: `available_on(datetime:)` filters owners to those with working hours and no schedule exceptions; `currently_idle` filters to owners with no in-session events. |
 | `WorkingHourSchedule::AvailableSchedule` | `app/models/concerns/working_hour_schedule/available_schedule.rb` | Service object that evaluates whether a datetime falls within working hours. Bridges per-owner `Calendar::WorkingHour` records with the `working_hours` gem engine. Returns `Dry::Monads` `Success`/`Failure`. |
-| `WorkingHourSchedule::BlockedSchedule` | `app/models/concerns/working_hour_schedule/blocked_schedule.rb` | Service object that checks if a datetime is blocked by existing calendar events. Handles overlapping multi-day events via `MultiRange`. Enforces `max_future_date` from `FeatureFlags`. Returns `Dry::Monads` `Success`/`Failure`. |
+| `WorkingHourSchedule::BlockedSchedule` | `app/models/concerns/working_hour_schedule/blocked_schedule.rb` | Service object that checks if a datetime is blocked by existing calendar events. Only considers `schedule_blocking` events (active statuses + status-less late markers; cancelled/occured events are ignored). Handles overlapping multi-day events via `MultiRange`, and picks the busy cluster that actually covers the datetime when a day has disjoint clusters. Enforces `max_future_date` from `FeatureFlags`. Returns `Dry::Monads` `Success`/`Failure`. |
 
 ### Provider Absence and Schedule Expiry
 
@@ -587,7 +587,8 @@ From `app/domains/calendar/models/calendar/event.rb`:
 
 ```ruby
 before_validation do
-  self.ends_at ||= starts_at + duration
+  computed_ends_at = compute_ends_at # nil-safe: nil when starts_at or duration is missing
+  self.ends_at   ||= computed_ends_at
 
   if new_record? && customer.present?
     self.title       ||= customer.full_name
@@ -697,6 +698,34 @@ The `:queue` validation context enforces:
 - The same customer cannot be queued twice on the same day
 
 The `:create_overlapping_event` context intentionally skips all of these checks, allowing manual event creation that overlaps existing bookings.
+
+### Schedule Blocking (`verify_schedule_availability`)
+
+Outside the `:queue` and `:create_overlapping_event` contexts, saving an event
+validates the **whole `starts_at...ends_at` interval** against the owner's
+other events (strict SQL interval intersection via the `overlapping` scope —
+back-to-back events do not conflict). Only `schedule_blocking` events count as
+blockers: `upcoming`, `in_session`, `tentative`, or status-less rows (late
+markers save without a status); cancelled and occured events free their time.
+Degenerate rows where `ends_at <= starts_at` never block.
+
+Conflict resolution is slot-aware (`blocking_conflict?`):
+
+- A **non-slot** blocker (> 1 hour: all-day late markers, multi-hour blocks)
+  blocks any real overlap.
+- An **identical-range slot event** never blocks — slot bookings legitimately
+  stack up to `WorkingHour#slots`, which is enforced by
+  `verify_booked_slot_availability` on the `:queue`/`:book` contexts.
+- An **in_session save is never vetoed by slot events** — starting a walk-in
+  session must not conflict with the queued/booked slot events it is drawn
+  from.
+
+`ends_at` beyond the owner's `FeatureFlags#max_future_date` horizon is always
+blocked. `ends_at > starts_at` is enforced for **every** status (not just
+in_session). There is deliberately **no DB-level exclusion constraint**: slot
+events must be allowed to overlap up to capacity, which a plain
+`EXCLUDE USING gist` range constraint cannot express, so concurrent saves can
+still race past validation.
 
 ### Slot Capacity (Default 30)
 
