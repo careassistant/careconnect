@@ -20,7 +20,7 @@ module ReAct
       # Abort reasons that flip the chat's durable status to failed (§5.2).
       FAILURE_REASONS  = %i[llm_error max_steps max_depth circuit_open invalid_state].freeze
       # Hosts that don't want per-turn notifications pass nothing.
-      NOOP_LISTENER    = ->(_chat) {}
+      NOOP_LISTENER    = ->(_steps) {}
       private_constant :NOOP_LISTENER
 
       def call(chat:, run_at:, decision: nil, on_turn: NOOP_LISTENER)
@@ -93,11 +93,11 @@ module ReAct
         end
       end
 
-      # Best-effort per-turn notification for the host (UI progress). A broken
-      # listener must never abort a specced run, so failures are reported and
-      # swallowed rather than propagated into the loop.
+      # Best-effort per-turn notification for the host (UI progress): the turn's
+      # cumulative trajectory steps. A broken listener must never abort a specced
+      # run, so failures are reported and swallowed rather than propagated.
       def emit(on_turn, chat)
-        on_turn.call(chat)
+        on_turn.call(projection.from(chat).steps)
       rescue => e
         Rails.error.report(e)
       end

@@ -456,7 +456,7 @@ RSpec.describe ReAct::Application::RunAgent do
       run_agent(session).call(chat:, run_at: 1.0, on_turn: listener)
     end
 
-    it "invokes the listener once per completed turn" do
+    it "invokes the listener once per completed turn with the turn's steps" do
       seen = []
       run_with_listener(
         [
@@ -469,14 +469,19 @@ RSpec.describe ReAct::Application::RunAgent do
             Success()
           }
         ],
-        ->(chat_arg) { seen << chat_arg }
+        ->(steps) { seen << steps }
       )
-      expect(seen).to eq([chat, chat])
+      expect(seen).to eq(
+        [
+          [thought, act_step, obs],
+          [thought, act_step, obs, final]
+        ]
+      )
     end
 
     it "does not invoke the listener for a turn whose heartbeat fails" do
       seen = []
-      run_with_listener([-> { Failure[:llm_error, "boom"] }], ->(chat_arg) { seen << chat_arg })
+      run_with_listener([-> { Failure[:llm_error, "boom"] }], ->(steps) { seen << steps })
       expect(seen).to be_empty
     end
 
@@ -488,7 +493,7 @@ RSpec.describe ReAct::Application::RunAgent do
             Success()
           }
         ],
-        ->(_chat) { raise "listener boom" }
+        ->(_steps) { raise "listener boom" }
       )
       expect(result).to be_success
       expect(chat.status).to eq("completed")
