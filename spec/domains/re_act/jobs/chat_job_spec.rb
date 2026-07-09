@@ -62,13 +62,45 @@ RSpec.describe ReAct::ChatJob do
   it "flushes the per-turn broadcaster on each turn ReAct.run reports" do
     allow(ReAct::Broadcaster).to receive(:push)
     allow(ReAct).to receive(:run) do |**_kwargs, &on_turn|
-      on_turn.call(nil)
-      on_turn.call(nil)
+      on_turn.call([])
+      on_turn.call([])
       {status: :completed}
     end
 
     described_class.new.perform(account.id, {"message" => "queue Carl"})
 
     expect(ReAct::Broadcaster).to have_received(:push).twice
+  end
+
+  it "broadcasts the turn's steps as an ephemeral trace, excluding the final answer" do
+    organization = account.current_tenant
+    steps        = [
+      ReAct::Domain::Steps::Thought.new(text: "Checking the queue"),
+      ReAct::Domain::Steps::Action.new(tool_name: "list_queue", arguments: {}),
+      ReAct::Domain::Steps::Observation.new(content: "1 waiting", success: true),
+      ReAct::Domain::Steps::FinalAnswer.new(text: "Carl is next")
+    ]
+    allow(ReAct).to receive(:run) do |**_kwargs, &on_turn|
+      on_turn.call(steps)
+      {status: :completed}
+    end
+
+    expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+      .to have_broadcasted_to(organization)
+      .from_channel(Assistant::ChatChannel)
+      .with(
+        a_hash_including(
+          "reply" => a_hash_including(
+            "content" => a_hash_including(
+              "status" => "ephemeral",
+              "steps" => [
+                a_hash_including("type" => "thought", "text" => "Checking the queue"),
+                a_hash_including("type" => "action", "tool" => "list_queue"),
+                a_hash_including("type" => "observation", "content" => "1 waiting", "success" => true)
+              ]
+            )
+          )
+        )
+      )
   end
 end

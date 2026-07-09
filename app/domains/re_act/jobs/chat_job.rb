@@ -28,9 +28,14 @@ module ReAct
         chat    = resume_or_spawn(account:)
 
         set_sentry_context(chat, message)
-        # Flush the turn's records to the live UI as each turn completes,
-        # instead of one batch at the end — see ReAct::Broadcaster#push.
-        envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) { Broadcaster.push }
+        # Flush the turn's touched records to the live UI as each turn
+        # completes (ReAct::Broadcaster#push), and stream the turn's reasoning
+        # trajectory as an ephemeral trace (broadcast-only, cleared when the
+        # final answer lands).
+        envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) do |steps|
+          Broadcaster.push
+          broadcast_trace(steps)
+        end
         clear_fence(chat, envelope)
       end
     end
@@ -44,6 +49,32 @@ module ReAct
       return if envelope[:reason] == :superseded
 
       ReAct::Infrastructure::Signals::RedisFenceSignal.clear!(chat.root.id)
+    end
+
+    # Ephemeral per-turn trajectory trace. Rides the existing ephemeral `reply`
+    # seam: the frontend routes `content.status == "ephemeral"` to a live
+    # preview and never appends it to history. Cumulative each turn — the
+    # preview grows as the run progresses. The FinalAnswer is not part of the
+    # trace; it arrives as the real reply (broadcast_final_answer).
+    def broadcast_trace(steps)
+      entries = steps.filter_map { |step| trace_entry(step) }
+      return if entries.empty?
+
+      Assistant::ChatChannel.broadcast_to(
+        Organization.current,
+        reply: {role: "assistant", content: {status: :ephemeral, steps: entries}}
+      )
+    end
+
+    def trace_entry(step)
+      case step
+      when ReAct::Domain::Steps::Thought
+        {type: :thought, text: step.text}
+      when ReAct::Domain::Steps::Action
+        {type: :action, tool: step.tool_name, arguments: step.arguments}
+      when ReAct::Domain::Steps::Observation
+        {type: :observation, content: step.content, success: step.success}
+      end
     end
 
     # → the chat to run. The message always rides as the turn (ReAct.run
