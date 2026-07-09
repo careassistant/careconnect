@@ -17,6 +17,11 @@ module ReAct
     # a chat with zero user messages).
     ASSISTANT_GOAL = "Open-ended staff assistant conversation"
 
+    # Anchored affirmatives only — "yes and book Bob" must never match. Mirrors
+    # Assistant::ConfirmGate::AFFIRMATIVE's regex fast-path; ReAct keeps
+    # confirmation regex-matched, never semantic/LLM-decided.
+    AFFIRMATIVE = /\A\s*(yes|y|ok|okay|sure|go|do it|proceed|confirm|sige|oo)\s*[.!]?\s*\z/i
+
     def perform(account_id, data)
       account              = Account.find(account_id)
       organization         = account.current_tenant
@@ -26,6 +31,7 @@ module ReAct
       organization.switch do
         message = extract_message(data)
         chat    = resume_or_spawn(account:)
+        message = normalize_decision(chat, message)
 
         set_sentry_context(chat, message)
         # Flush the turn's touched records to the live UI as each turn
@@ -138,6 +144,21 @@ module ReAct
         message: message
       )
       Sentry.set_user(id: account.id) if account.present?
+    end
+
+    # The hold-to-confirm gesture sends "yes"; the engine (ApplyDecision) approves
+    # only on the canonical "approve". Translate an affirmative reply to "approve"
+    # while the chat awaits confirmation; everything else passes through (the
+    # engine denies and keeps the text as the reason). awaiting_input answers are
+    # free text and are never rewritten.
+    def normalize_decision(chat, message)
+      return message unless chat.root.status == "awaiting_confirmation"
+
+      affirmative?(message) ? ReAct::Application::ApplyDecision::APPROVE : message
+    end
+
+    def affirmative?(message)
+      AFFIRMATIVE.match?(message.to_s.strip)
     end
 
     def extract_message(data)

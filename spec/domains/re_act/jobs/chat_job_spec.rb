@@ -147,4 +147,42 @@ RSpec.describe ReAct::ChatJob do
       .from_channel(Assistant::ChatChannel)
       .with(a_hash_including("thinking" => false))
   end
+
+  describe "confirm-decision normalization" do
+    def awaiting_confirmation_chat
+      chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      chat.messages.create!(role: "assistant", content: "Book Carl?", created_at: 1.minute.ago)
+      chat.awaiting_confirmation!
+      chat
+    end
+
+    it "rewrites an affirmative reply to 'approve' while awaiting confirmation" do
+      chat = awaiting_confirmation_chat
+      allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Book Carl?"})
+
+      described_class.new.perform(account.id, {"message" => "yes"})
+
+      expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: "approve")
+    end
+
+    it "passes a non-affirmative reply through unchanged while awaiting confirmation" do
+      chat = awaiting_confirmation_chat
+      allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Book Carl?"})
+
+      described_class.new.perform(account.id, {"message" => "no, wrong time"})
+
+      expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: "no, wrong time")
+    end
+
+    it "does not rewrite an affirmative-looking answer while awaiting input" do
+      chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      chat.messages.create!(role: "assistant", content: "Which branch?", created_at: 1.minute.ago)
+      chat.awaiting_input!
+      allow(ReAct).to receive(:run).and_return({status: :awaiting_input, message: "Which branch?"})
+
+      described_class.new.perform(account.id, {"message" => "yes"})
+
+      expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: "yes")
+    end
+  end
 end
