@@ -50,4 +50,28 @@ describe("EphemeralMessage", () => {
     render(<EphemeralMessage message={makeMessage("Processing...")} />);
     expect(screen.getByText("Processing...")).toBeInTheDocument();
   });
+
+  it("exposes screen-reader labels for step category and observation outcome", () => {
+    render(
+      <EphemeralMessage
+        message={makeStepsMessage([
+          { type: "thought", text: "Checking the queue" },
+          { type: "action", tool: "list_queue", arguments: {} },
+          { type: "observation", content: "1 waiting", success: true },
+        ])}
+      />,
+    );
+    expect(screen.getByText("Thinking:")).toBeInTheDocument();
+    expect(screen.getByText("Action:")).toBeInTheDocument();
+    expect(screen.getByText("Observation succeeded:")).toBeInTheDocument();
+  });
+
+  it("labels a failed observation for screen readers", () => {
+    render(
+      <EphemeralMessage
+        message={makeStepsMessage([{ type: "observation", content: "not found", success: false }])}
+      />,
+    );
+    expect(screen.getByText("Observation failed:")).toBeInTheDocument();
+  });
 });

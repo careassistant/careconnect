@@ -3,6 +3,7 @@ function TraceStep({ step }) {
     return (
       <li className="not-prose">
         <span aria-hidden="true">💭 </span>
+        <span className="sr-only">Thinking: </span>
         {step.text}
       </li>
     );
@@ -10,6 +11,7 @@ function TraceStep({ step }) {
     return (
       <li className="not-prose">
         <span aria-hidden="true">🔧 </span>
+        <span className="sr-only">Action: </span>
         {step.tool}
       </li>
     );
@@ -17,6 +19,9 @@ function TraceStep({ step }) {
     return (
       <li className="not-prose">
         <span aria-hidden="true">{step.success ? "✓" : "✗"} </span>
+        <span className="sr-only">
+          {step.success ? "Observation succeeded: " : "Observation failed: "}
+        </span>
         {step.content}
       </li>
     );
