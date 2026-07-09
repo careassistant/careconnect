@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { List } from "immutable";
+import { mockConsumer } from "@rails/actioncable";
 import {
   CareAppProvider,
   useCareApp,
@@ -331,5 +332,28 @@ describe("CareAppProvider / useCareApp", () => {
       result.current.setCashier({ hashid: "T-ABC", state: "open" });
     });
     expect(result.current.cashier).toEqual({ hashid: "T-ABC", state: "open" });
+  });
+});
+
+describe("CareAppProvider received()", () => {
+  const handler = () => mockConsumer.subscriptions.create.mock.calls[0][1];
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it("clears the ephemeral trace on a clear_trace message", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper: CareAppProvider });
+
+    act(() =>
+      handler().received({
+        reply: {
+          role: "assistant",
+          content: { status: "ephemeral", steps: [{ type: "thought", text: "Working" }] },
+        },
+      }),
+    );
+    expect(result.current.ephemeralMsg).not.toBeNull();
+
+    act(() => handler().received({ clear_trace: true }));
+    expect(result.current.ephemeralMsg).toBeNull();
   });
 });
