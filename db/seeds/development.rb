@@ -80,11 +80,14 @@ dan   = create(:provider_profile, name: "Dan Lopez", commission_modifier: 0)   #
 attended_paid_order = lambda do |provider:, service:, customer: nil|
   customer ||= create(:customer_record)
 
+  # Random session length, kept under 1 hour so today's occured windows never
+  # cover the `now + 1h` ends_at of the in-session walk-in seeded further down
+  # (Calendar::Event#verify_schedule_availability would reject it otherwise).
   event = Calendar::Event.new(
     customer: customer,
     owner: provider,
     starts_at: Time.zone.now,
-    ends_at: 45.minutes.from_now,
+    ends_at: rand(20..55).minutes.from_now,
     title: service.name,
     status: :occured
   )
@@ -186,8 +189,10 @@ ap "--------------------------------------"
 # rubocop:enable Rails/Output
 
 # --- Queue / session lifecycle examples -------------------------------------
-# Reuse alice/bob/carol (created AFTER reconciliation so these events don't
-# affect today's guarantee calculation).
+# Reuse alice/bob (created AFTER reconciliation so these events don't affect
+# today's guarantee calculation). Carol can't hold queue events: her all-day
+# Late marker blocks Calendar::Event schedule-availability validation for the
+# rest of the day, so the finished-session example uses a dedicated provider.
 
 # Queued (waiting): Alice has a walk-in customer waiting in her queue.
 Calendar::Event.enqueue!(
@@ -206,16 +211,23 @@ Assistant::SessionOrchestrator.start_from_queue!(
   event: in_session_event, provider: bob, services: [haircut]
 )
 
-# Finished: Carol just wrapped up a session (event → occured, order completed).
+# Finished: Eve just wrapped up a session (event → occured, order checked out).
+# Created after reconciliation on purpose — she has no guarantee row and no
+# other events, so any randomized session length passes schedule validation.
+eve = create(:provider_profile, name: "Eve Tan", commission_modifier: 0)
+
 finished_event   = Calendar::Event.enqueue!(
   customer: create(:customer_record, name: "Fred Finished"),
-  provider: carol,
+  provider: eve,
   title: "Walk-in — finished"
 )
 finished_session = Assistant::SessionOrchestrator.start_from_queue!(
-  event: finished_event, provider: carol, services: [face_massage]
+  event: finished_event, provider: eve, services: [face_massage]
 )
-Assistant::SessionOrchestrator.finish!(event: finished_session[:event])
+# Finish "in the future" so the occured event gets a random session duration.
+travel_to(rand(20..75).minutes.from_now) do
+  Assistant::SessionOrchestrator.finish!(event: finished_session[:event])
+end
 
 # rubocop:disable Rails/Output
 ap "--------------------------------------"
