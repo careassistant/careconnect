@@ -109,6 +109,33 @@ RSpec.describe ReAct::Tools::Query::Runner do
     expect(result[:rows].map { |r| r[:code] }).to eq([on_last_day.hashid])
   end
 
+  it "applies the customers default scope — stale anonymous customers never appear" do
+    identified = create(:customer_record)
+    today_anon = create(:customer_record, email: nil, msisdn: nil)
+    create(:customer_record, email: nil, msisdn: nil, created_at: 2.days.ago) # stale walk-in
+
+    customers = ReAct::Tools::Query::Registry.fetch("customers")
+    spec      = ReAct::Tools::Query::Spec.call(entry: customers)
+
+    result = described_class.call(spec.query)
+
+    expect(result[:rows].map { |r| r[:code] }).to contain_exactly(identified.code, today_anon.code)
+  end
+
+  it "filters customers by the customer person filter (name or code)" do
+    create(:customer_record)
+    target = create(:customer_record)
+
+    customers = ReAct::Tools::Query::Registry.fetch("customers")
+    spec      = ReAct::Tools::Query::Spec.call(
+      entry: customers, filters: %([{"col":"customer","value":"#{target.code}"}])
+    )
+
+    result = described_class.call(spec.query)
+
+    expect(result[:rows].map { |r| r[:code] }).to eq([target.code])
+  end
+
   it "lists a model without a date column deterministically" do
     create(:provider_profile)
     create(:provider_profile)

@@ -21,6 +21,12 @@ RSpec.describe ReAct::Tools::Query::Registry do
     expect(entry[:projection]).to respond_to(:call)
   end
 
+  it "scopes customers to identified-or-today's-anonymous with a name-or-code filter" do
+    entry = described_class.fetch("customers")
+    expect(entry[:scope]).to respond_to(:call)
+    expect(entry[:filters].keys).to contain_exactly("created_at", "customer")
+  end
+
   it "gives providers no date axis" do
     expect(described_class.fetch("providers")[:date_column]).to be_nil
   end
