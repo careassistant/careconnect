@@ -119,6 +119,12 @@ module Calendar
       end
     end
 
+    # First, so the owner's calendar is locked before any validation reads it.
+    # Rails runs validations inside the save transaction, making the
+    # check-then-write sequence race-free; a bare valid? outside a transaction
+    # skips the lock (it doesn't write, and an xact lock would be a no-op).
+    before_validation :lock_owner_schedule
+
     before_validation do
       computed_ends_at = compute_ends_at
       self.ends_at   ||= computed_ends_at
@@ -294,6 +300,13 @@ module Calendar
         self.title       = title
         self.description = description
       end
+    end
+
+    def lock_owner_schedule
+      return unless owner.respond_to?(:lock_schedule!)
+      return unless self.class.connection.transaction_open?
+
+      owner.lock_schedule!
     end
 
     # Blocking rules live in WorkingHourSchedule::ScheduleConflicts.

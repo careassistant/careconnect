@@ -165,6 +165,23 @@ Re-run it after upgrading `@huggingface/transformers` so the wasm matches the bu
 
 ## Operations
 
+### Pre-migration check: active customer-day unique index (2026-07-10)
+
+Migration `20260710090000` adds a partial unique index on
+`calendar_events (customer_type, customer_id, list_date)` for active statuses
+(0 upcoming, 3 in_session, 4 tentative). If production data contains a
+customer with two active events on the same `list_date`, the migration fails.
+Check per tenant before deploying:
+
+```sql
+SELECT customer_type, customer_id, list_date, COUNT(*)
+FROM calendar_events
+WHERE customer_id IS NOT NULL AND status IN (0, 3, 4)
+GROUP BY 1, 2, 3 HAVING COUNT(*) > 1;
+```
+
+Resolve duplicates by cancelling (`status = 1`) the stale rows.
+
 ### Service control
 
 ```bash

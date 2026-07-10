@@ -170,6 +170,37 @@ RSpec.describe Calendar::Event, "schedule blocking" do
     end
   end
 
+  describe "write serialization (advisory lock)" do
+    def captured_sql(&)
+      statements = []
+      collector  = lambda do |_name, _start, _finish, _id, payload|
+        statements << payload[:sql]
+      end
+      ActiveSupport::Notifications.subscribed(collector, "sql.active_record", &)
+      statements
+    end
+
+    it "acquires a per-owner advisory lock inside the save transaction" do
+      customer = create(:customer_record)
+
+      statements = captured_sql { described_class.enqueue!(customer: customer, provider: owner) }
+
+      expect(statements.grep(/pg_advisory_xact_lock/)).not_to be_empty
+    end
+  end
+
+  describe "active customer-day unique index (DB backstop)" do
+    it "rejects a second active same-day event for the same customer past validations" do
+      customer          = create(:customer_record)
+      described_class.enqueue!(customer: customer, provider: owner)
+      duplicate         = build(:calendar_event, owner: owner, customer: customer, booked_date: Time.zone.now)
+      duplicate.ends_at = duplicate.starts_at + 1.hour
+      duplicate.status  = :upcoming
+
+      expect { duplicate.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+  end
+
   describe "validation query budget" do
     def count_select_queries(&)
       count   = 0

@@ -109,6 +109,22 @@ module WorkingHourSchedule
 
     after_commit :setup_default_working_hours!, if: :setup_default_working_hours?
 
+    # Serializes calendar writes per owner so validation reads can't race a
+    # concurrent save into a double booking. Transaction-scoped: released at
+    # commit/rollback; must be called inside a transaction (Rails wraps
+    # validations inside the save transaction, so a before_validation caller
+    # qualifies). Keyed by tenant schema + owner so tenants don't contend.
+    def lock_schedule!
+      self.class.connection.select_value(
+        ActiveRecord::Base.sanitize_sql_array(
+          [
+            "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ?, 0))",
+            ":calendar:#{self.class.name}:#{id}"
+          ]
+        )
+      )
+    end
+
     private
 
     def setup_default_working_hours
