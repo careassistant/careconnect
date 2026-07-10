@@ -101,9 +101,15 @@ id — resolved the same way `find_customer`/`find_provider` already do.
 Output is CSV (header from the registry's `columns:`, capped rows, a
 truncation/`recorded_at` footer) rather than JSON, to keep multi-row
 observations small. Its aggregation twin `Tools::Analyze` owns
-aggregates/metrics/group_by — `query` is records-only. `SessionAgent` is the
-first wired consumer, scoped to `sessions` only; the other three registry
-entries exist for future agents to adopt.
+aggregates/metrics/group_by — `query` is records-only. Wired consumers:
+`SessionAgent` and `BookingAgent` scope to `sessions` (bookings and sessions
+are the same `Calendar::Event` rows — booking's dedicated `list_bookings`
+tool was retired in favor of `query`), `ClerkAgent` to
+`customers`/`providers`, and `AnalyticsAgent` to all four. The specialized
+point-lookup tools (`find_customer`, `find_provider`, `find_active_session`,
+`list_queue`, `list_available_providers`) stay — each carries data or
+semantics `query` doesn't (contact details, busy/next-free status,
+`order_code`, wait times, working-schedule availability).
 
 ## The `analyze` tool (aggregation)
 

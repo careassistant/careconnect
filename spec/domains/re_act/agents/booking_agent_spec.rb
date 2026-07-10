@@ -13,9 +13,9 @@ RSpec.describe ReAct::BookingAgent do
       "cancel_booking",
       "reschedule_booking",
       "list_available_slots",
-      "list_bookings",
       "find_provider",
-      "list_available_providers"
+      "list_available_providers",
+      "query"
     )
     expect(config.elicitation_prompt).to eq(ReAct::Elicitation::ZERO_BUDGET)
     expect(config.policy.max_steps).to eq(6)

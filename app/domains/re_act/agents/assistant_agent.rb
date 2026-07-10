@@ -29,7 +29,7 @@ module ReAct
           → analytics.
         - A lookup of ONE named customer's own bookings/sessions, past or present,
           cancelled or not (e.g. "show Bob's bookings", "has Alice's session been
-          cancelled?") → booking — its list_bookings tool spans every status for
+          cancelled?") → booking — its listing tool spans every status and date for
           exactly this. Reserve analytics for aggregates or queries spanning more
           than one customer.
 

@@ -26,7 +26,7 @@ RSpec.describe ReAct::Tools::Query do
   describe "#description" do
     it "advertises the scoped model's columns, filters, live enum values, and presets" do
       expect(tool.description).to include("sessions")
-      expect(tool.description).to include("code, customer_name, provider_code, status, starts_at, duration")
+      expect(tool.description).to include("code, customer_name, provider_code, service, status, starts_at, duration")
       expect(tool.description).to include("upcoming|cancelled|occured|in_session|tentative")
       expect(tool.description).to include("provider (eq; provider name or code)")
       expect(tool.description).to include("customer (eq; customer name or code)")
@@ -70,7 +70,7 @@ RSpec.describe ReAct::Tools::Query do
 
       csv   = result.value!
       lines = csv.lines
-      expect(lines.first.strip).to eq("code,customer_name,provider_code,status,starts_at,duration")
+      expect(lines.first.strip).to eq("code,customer_name,provider_code,service,status,starts_at,duration")
       expect(csv).to include('"Alice Reyes, Jr."')
       expect(csv).to include(event.hashid)
       expect(lines.last).to match(/\A# 1 row, recorded_at /)

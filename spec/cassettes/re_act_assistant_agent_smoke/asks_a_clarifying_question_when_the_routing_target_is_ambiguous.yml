@@ -24,19 +24,19 @@ http_interactions:
         requests (\"how many sessions today\", \"list sessions\")\n    → analytics.\n  -
         A lookup of ONE named customer''s own bookings/sessions, past or present,\n    cancelled
         or not (e.g. \"show Bob''s bookings\", \"has Alice''s session been\n    cancelled?\")
-        → booking — its list_bookings tool spans every status for\n    exactly this.
-        Reserve analytics for aggregates or queries spanning more\n    than one customer.\n\nGive
-        each specialist a complete, self-contained goal — they only see what you\ntell
-        them, not the staff member''s original message. Self-contained means every\nrelevant
-        detail the staff member DID give — never one they didn''t: when\ncomposing
-        a goal, do not invent or default a value the staff member left out\n(e.g.
-        an absence reason, a time, a service). Delegate without it — the\nspecialist
-        will come back with a question if it''s required.\n\nIf a specialist''s final
-        answer is a question rather than a result (specialists\ncannot ask the staff
-        member themselves), that question is for the STAFF MEMBER:\nrelay it via the
-        ask_user tool, wait for the answer, then re-delegate with that\nanswer. Never
-        answer a specialist''s question yourself, and never re-delegate\nwith a value
-        the staff member didn''t give (e.g. picking an absence reason for\nthem).
+        → booking — its listing tool spans every status and date for\n    exactly
+        this. Reserve analytics for aggregates or queries spanning more\n    than
+        one customer.\n\nGive each specialist a complete, self-contained goal — they
+        only see what you\ntell them, not the staff member''s original message. Self-contained
+        means every\nrelevant detail the staff member DID give — never one they didn''t:
+        when\ncomposing a goal, do not invent or default a value the staff member
+        left out\n(e.g. an absence reason, a time, a service). Delegate without it
+        — the\nspecialist will come back with a question if it''s required.\n\nIf
+        a specialist''s final answer is a question rather than a result (specialists\ncannot
+        ask the staff member themselves), that question is for the STAFF MEMBER:\nrelay
+        it via the ask_user tool, wait for the answer, then re-delegate with that\nanswer.
+        Never answer a specialist''s question yourself, and never re-delegate\nwith
+        a value the staff member didn''t give (e.g. picking an absence reason for\nthem).
         When you relay, offer exactly the choices the specialist named — never\nadd
         a substantive option of your own (a generic \"Other\" catch-all is fine;\nfree
         text is always allowed anyway).\n\nBooking and session take customers and
@@ -173,7 +173,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 13:45:38 GMT
+      - Fri, 10 Jul 2026 13:23:56 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -181,35 +181,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=9WmnEZyZ7JmKAaB0JkVih89L4s.D.S7iSNtMp3GA6FE-1783518337.09222-1.0.1.1-GefX1i0ipgWe.O5OQUK.WgRhCmQJ9h5hkORWi_sjgc83USsytixLUTjqf9fE9e4GcIYemBinnSmnsD14xZ0DXSrCFklRN5AMvUS3rr4oHz4IqMRenN7zoiZ_ItSR3FRD;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 14:15:38 GMT
+      - __cf_bm=nhNnWiFbHDyVmCD6QoO6GgtXTzSytmGEvlXs.ZeZBmc-1783689835.6977248-1.0.1.1-.cxulwDP1wYXxaMwMBHbzLCpzRX3uNOhPMpLtHZ7WH5eBsmV2ecXnjYfkeV9vOXgrbrXW705qqw6J7g_4GQfwgEcCF9z06jMObB2KsuLSj.afLOIgRuSmkPKDvPkD5Tc;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
+        Jul 2026 13:53:56 GMT
       Mistral-Correlation-Id:
-      - '019f41fa-18b7-7967-b4ed-f0197b940bad'
+      - '019f4c32-f522-7ac5-8f9b-9773a5ca2301'
       X-Kong-Request-Id:
-      - '019f41fa-18b7-7967-b4ed-f0197b940bad'
+      - '019f4c32-f522-7ac5-8f9b-9773a5ca2301'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97032'
+      - '3901'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2869'
+      - '127'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '98'
+      - '64'
       X-Envoy-Upstream-Service-Time:
-      - '1015'
+      - '786'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1016'
+      - '787'
       X-Kong-Proxy-Latency:
-      - '11'
+      - '15'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -217,16 +217,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17f87c6d8442673-HKG
+      - a18fe2c11cceddbd-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"7b2fb06f30f04016b20152cf7646257e","created":1783518337,"model":"mistral-small-latest","usage":{"prompt_tokens":2779,"total_tokens":2869,"completion_tokens":90,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"DZh7PZrIm","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
-        \"What would you like done for the customer? (e.g., look up their record,
-        book an appointment, check them into a session, cancel something, update their
-        info, etc.)\", \"options\": [\"Look up or update their record\", \"Book a
-        future appointment\", \"Check them into a session today\", \"Cancel or reschedule
-        something\", \"Check their active session\", \"Something else\"]}"},"index":0}],"content":""}}]}'
+      string: !binary |-
+        eyJpZCI6ImI0NDQ4NzE1OWU0MjQ2MmI4N2NiNWYzMDBiOGIyZGE2IiwiY3JlYXRlZCI6MTc4MzY4OTgzNSwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjI3NzksInRvdGFsX3Rva2VucyI6Mjg2MywiY29tcGxldGlvbl90b2tlbnMiOjg0LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MjczNn19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpbeyJpZCI6Im0yR0thNU1HaiIsInR5cGUiOiJmdW5jdGlvbiIsImZ1bmN0aW9uIjp7Im5hbWUiOiJhc2tfdXNlciIsImFyZ3VtZW50cyI6IntcInF1ZXN0aW9uXCI6IFwiV2hhdCB3b3VsZCB5b3UgbGlrZSBkb25lIGZvciB0aGUgY3VzdG9tZXI/IChlLmcuLCBib29rIGFuIGFwcG9pbnRtZW50LCBjaGVjayB0aGVpciByZWNvcmRzLCBhZGQgdGhlbSB0byB0b2RheeKAmXMgcXVldWUsIGxvb2sgdXAgYSBwcm92aWRlciwgZXRjLilcIiwgXCJvcHRpb25zXCI6IFtcIkJvb2sgYSBmdXR1cmUgYXBwb2ludG1lbnRcIiwgXCJDaGVjayBvciB1cGRhdGUgY3VzdG9tZXIgcmVjb3Jkc1wiLCBcIkFkZCB0aGVtIHRvIHRvZGF54oCZcyB3YWxrLWluIHF1ZXVlXCIsIFwiTG9vayB1cCBhIHByb3ZpZGVy4oCZcyBhdmFpbGFiaWxpdHlcIiwgXCJTb21ldGhpbmcgZWxzZVwiXX0ifSwiaW5kZXgiOjB9XSwiY29udGVudCI6IiJ9fV19
   recorded_at: Wed, 08 Jul 2026 02:00:01 GMT
 recorded_with: VCR 6.3.1

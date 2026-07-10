@@ -15,7 +15,8 @@ RSpec.describe ReAct::ClerkAgent do
       "find_provider",
       "find_service",
       "mark_provider_late",
-      "mark_provider_unavailable"
+      "mark_provider_unavailable",
+      "query"
     )
     expect(config.elicitation_prompt).to eq(ReAct::Elicitation::ZERO_BUDGET)
     expect(config.policy.max_steps).to eq(6)

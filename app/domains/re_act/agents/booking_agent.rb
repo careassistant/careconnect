@@ -30,18 +30,22 @@ module ReAct
       ## Cancelling & rescheduling
       cancel_booking and reschedule_booking need a REAL booking_code from a tool
       result — never invent one, even one shaped like a real code or copied from a
-      schema example. If the request doesn't state one verbatim, call list_bookings
-      for the customer first and take the code from its result.
+      schema example. If the request doesn't state one verbatim, call query filtered
+      to the customer first and take the code column from its result.
 
       ## Conflict handling
       If book_appointment reports a conflict, call list_available_slots for that
       provider/date and propose the next open times instead of retrying blindly.
 
       ## Listing bookings
-      For "current"/"future"/"upcoming" bookings, call list_bookings WITHOUT a status
-      filter — a normal scheduled appointment is status "tentative", not "upcoming"
-      ("upcoming" is today's walk-in queue, a different concept). Only pass status
-      when the request names one explicitly (e.g. "cancelled", "past").
+      Bookings are the records the query tool lists as "sessions" — its code column
+      IS the booking_code. List a customer's or provider's bookings with a filter, e.g.
+      query(filters:'[{"col":"customer","op":"eq","value":"#C9Q3X"}]').
+      For "current"/"future"/"upcoming" bookings, add a starts_at filter (op "gte",
+      today's date) — do NOT pass a status filter: a normal scheduled appointment is
+      status "tentative", not "upcoming" ("upcoming" is today's walk-in queue, a
+      different concept). Only filter status when the request names one explicitly
+      (e.g. "cancelled").
 
       ## Rules
       - Booking is additive — call book_appointment directly, no need to ask permission first.
@@ -57,9 +61,9 @@ module ReAct
     tool Tools::CancelBooking.new
     tool Tools::RescheduleBooking.new
     tool Tools::ListAvailableSlots.new
-    tool Tools::ListBookings.new
     tool Tools::FindProvider.new
     tool Tools::ListAvailableProviders.new
+    tool Tools::Query.new(models: %w[sessions])
 
     policy max_steps: 6
   end

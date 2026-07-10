@@ -24,19 +24,19 @@ http_interactions:
         requests (\"how many sessions today\", \"list sessions\")\n    → analytics.\n  -
         A lookup of ONE named customer''s own bookings/sessions, past or present,\n    cancelled
         or not (e.g. \"show Bob''s bookings\", \"has Alice''s session been\n    cancelled?\")
-        → booking — its list_bookings tool spans every status for\n    exactly this.
-        Reserve analytics for aggregates or queries spanning more\n    than one customer.\n\nGive
-        each specialist a complete, self-contained goal — they only see what you\ntell
-        them, not the staff member''s original message. Self-contained means every\nrelevant
-        detail the staff member DID give — never one they didn''t: when\ncomposing
-        a goal, do not invent or default a value the staff member left out\n(e.g.
-        an absence reason, a time, a service). Delegate without it — the\nspecialist
-        will come back with a question if it''s required.\n\nIf a specialist''s final
-        answer is a question rather than a result (specialists\ncannot ask the staff
-        member themselves), that question is for the STAFF MEMBER:\nrelay it via the
-        ask_user tool, wait for the answer, then re-delegate with that\nanswer. Never
-        answer a specialist''s question yourself, and never re-delegate\nwith a value
-        the staff member didn''t give (e.g. picking an absence reason for\nthem).
+        → booking — its listing tool spans every status and date for\n    exactly
+        this. Reserve analytics for aggregates or queries spanning more\n    than
+        one customer.\n\nGive each specialist a complete, self-contained goal — they
+        only see what you\ntell them, not the staff member''s original message. Self-contained
+        means every\nrelevant detail the staff member DID give — never one they didn''t:
+        when\ncomposing a goal, do not invent or default a value the staff member
+        left out\n(e.g. an absence reason, a time, a service). Delegate without it
+        — the\nspecialist will come back with a question if it''s required.\n\nIf
+        a specialist''s final answer is a question rather than a result (specialists\ncannot
+        ask the staff member themselves), that question is for the STAFF MEMBER:\nrelay
+        it via the ask_user tool, wait for the answer, then re-delegate with that\nanswer.
+        Never answer a specialist''s question yourself, and never re-delegate\nwith
+        a value the staff member didn''t give (e.g. picking an absence reason for\nthem).
         When you relay, offer exactly the choices the specialist named — never\nadd
         a substantive option of your own (a generic \"Other\" catch-all is fine;\nfree
         text is always allowed anyway).\n\nBooking and session take customers and
@@ -173,7 +173,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 13:48:31 GMT
+      - Fri, 10 Jul 2026 13:24:03 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -181,35 +181,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=Sa4pFA9HCjI0nLVz5KA75B7ROWeCkawqDztG0nZpFmg-1783518511.347368-1.0.1.1-YTuDAwcNG3Vk3YI9YQHuSHAz7UEnl3gfumHKyn0RpxGYT5Utf3ypYbTBhQj6n_ohKxHinDDMZAVARvEaYUl18yaBgwSK3V1seW.G3CHNdG5C5vsqRNOsaXLsY5BwDabE;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 14:18:31 GMT
+      - __cf_bm=_Px6lW4zJylTKwyLZuOpTOCCgdAnPaPKFBlxLQd64Vk-1783689842.7563195-1.0.1.1-06ALVth9HJeYSx09RsVx3Fch9HNanrWQOQCJN0jtR_AqOt5d7whKSXBxplOXF0qR1CbOWslJZw1JRPJzbT3KPLYSJpQ8bVgG73eSNc3oOmzoKOWT1BjZNZL85xXPaxFN;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
+        Jul 2026 13:54:03 GMT
       Mistral-Correlation-Id:
-      - '019f41fc-c16e-736a-adf5-2340a6c88623'
+      - '019f4c33-10b1-7538-bbcc-be408df6de65'
       X-Kong-Request-Id:
-      - '019f41fc-c16e-736a-adf5-2340a6c88623'
+      - '019f4c33-10b1-7538-bbcc-be408df6de65'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '82429'
+      - '93403'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2799'
+      - '71'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '94'
+      - '96'
       X-Envoy-Upstream-Service-Time:
-      - '326'
+      - '446'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '327'
+      - '448'
       X-Kong-Proxy-Latency:
-      - '20'
+      - '11'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -217,13 +217,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17f8c07ed740719-HKG
+      - a18fe2ed3e7a1086-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"23daf2b7a71d42aa897ff992ec701936","created":1783518511,"model":"mistral-small-latest","usage":{"prompt_tokens":2778,"total_tokens":2799,"completion_tokens":21,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"a0yhT1ceu","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
-        \"How does a walk-in customer become a regular customer?\"}"},"index":0}],"content":""}}]}'
+      string: '{"id":"834e08fe03374232a628a3b4c564e0f9","created":1783689843,"model":"mistral-small-latest","usage":{"prompt_tokens":2778,"total_tokens":2807,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":2736}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"JiVsFBfZi","type":"function","function":{"name":"clerk","arguments":"{\"goal\":
+        \"How does a walk-in customer become a regular customer? (platform how-it-works
+        question)\"}"},"index":0}],"content":""}}]}'
   recorded_at: Wed, 08 Jul 2026 02:00:00 GMT
 - request:
     method: post
@@ -261,7 +262,13 @@ http_interactions:
         find_provider''s result always carries currently_busy/next_free_at, even when\n  you
         were only asked to resolve a code, not asked about availability. Always\n  include
         that status in your final answer when currently_busy is true — never\n  drop
-        it just because availability wasn''t the question.\n\n## Provider attendance\n-
+        it just because availability wasn''t the question.\n\n## Listing customers
+        or providers\n- find_customer / find_provider resolve ONE person. For broadcast/\"list
+        all\"\n  questions (\"list customers created this week\", \"which providers
+        are free\n  right now\") call query instead, e.g.\n  query(model:\"customers\",
+        date_range:\"this_week\") or\n  query(model:\"providers\", filters:''[{\"col\":\"availability\",\"op\":\"eq\",\"value\":\"available\"}]'').\n-
+        query never returns contact details (phone/email) or a provider''s next free\n  time
+        — use find_customer / find_provider for those.\n\n## Provider attendance\n-
         Use mark_provider_late when a provider is running late but will still come
         in.\n- Use mark_provider_unavailable when a provider will not come in at all
         today;\n  reason must be one of: absent, sick, emergency_leave — never invent
@@ -331,12 +338,20 @@ http_interactions:
         disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
         Mark a provider unavailable for a day (absent, sick, or emergency leave).
         They will not receive customers that day and forfeit the daily commission
-        guarantee.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
-        anything. If a required detail is\nmissing, proceed with an explicit assumption
-        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"How
-        does a walk-in customer become a regular customer?"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        guarantee.\n- query: Read-only record listing (CSV output, capped rows). Never
+        invents data.\nmodel: customers|providers\ncustomers — columns: code, full_name,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability;\n  filters:
+        status (eq/in: active|inactive), provider (eq; provider name or code), availability
+        (eq: available|busy; busy = currently in session).\n\nELICITATION POLICY\nBudget:
+        0 questions. Never ask the user anything. If a required detail is\nmissing,
+        proceed with an explicit assumption and list every assumption you\nmade in
+        your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot be), reply
+        with your final answer\nas plain text and call no tools. State any assumptions
+        you made."},{"role":"user","content":"How does a walk-in customer become a
+        regular customer? (platform how-it-works question)"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -359,7 +374,19 @@ http_interactions:
         a provider unavailable for a day (absent, sick, or emergency leave). They
         will not receive customers that day and forfeit the daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
         code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
-        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}}]}'
+        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
+        — columns: code, full_name, patronage, created_at;\n  filters: created_at
+        (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
+        status, availability;\n  filters: status (eq/in: active|inactive), provider
+        (eq; provider name or code), availability (eq: available|busy; busy = currently
+        in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: customers, providers"},"filters":{"type":"string","description":"JSON
+        array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
+        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -381,7 +408,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 13:48:33 GMT
+      - Fri, 10 Jul 2026 13:24:04 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -389,52 +416,51 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019f41fc-c493-7888-9ebe-15c90ccd9f4f'
+      - '019f4c33-1403-74f2-9dff-425c0df8d94a'
       X-Kong-Request-Id:
-      - '019f41fc-c493-7888-9ebe-15c90ccd9f4f'
+      - '019f4c33-1403-74f2-9dff-425c0df8d94a'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '79623'
+      - '90016'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2806'
+      - '3387'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '93'
+      - '95'
       X-Envoy-Upstream-Service-Time:
-      - '642'
+      - '522'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '643'
+      - '523'
       X-Kong-Proxy-Latency:
-      - '11'
+      - '16'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=8m6ks_.fYbv7yEhH6Cx8Nv0MVbN8RPsIBoIi3YUpqVQ-1783518512.1596081-1.0.1.1-iB2o1DItVofi5pmtp3RQ.zjAo0kDryyzX16N_TAuPCwM_qKcQw_ZtPJK4LfOH1CDZDGJGGTwK502lAK8k08szWbLHfmercRafuNDpAkqjlSEmimOJcITikoaK.lPDjhV;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 14:18:33 GMT
+      - __cf_bm=4pOb0YDQtS5lZ3FwQPka0hepjFLV72_AjGdbe5kubjU-1783689843.6035037-1.0.1.1-jO8cA.fmTH7ocjMofv4eFd0D2bLbJm8RV61g759XHrvyJdPEmUBNKl7YbpSE16EiX3HikVQAcZ8I9JzC9LfWozq2tqKdyAN.bLjuaT_keuRNbcgDdHFtrzsrlfJE5EZD;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
+        Jul 2026 13:54:04 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a17f8c0cf8cd11e1-HKG
+      - a18fe2f28b2809ed-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"bb728bb214e94b60963cacdda2e1185b","created":1783518512,"model":"mistral-small-latest","usage":{"prompt_tokens":2751,"total_tokens":2806,"completion_tokens":55,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"A
-        walk-in customer becomes a **regular customer** when you add either a phone
-        number or an email address to their record. Once that contact information
-        is saved, their patronage status updates from `:walkin` to `:regular`.\n\n(No
-        tools are needed for this explanation.)"}}]}'
+      string: '{"id":"dbfbb512bdc441e295db2f288a360a28","created":1783689843,"model":"mistral-small-latest","usage":{"prompt_tokens":3345,"total_tokens":3387,"completion_tokens":42,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"A
+        walk-in customer becomes a **regular customer** once you add a phone number
+        or email to their record. Until then, they remain a walk-in (anonymous for
+        today with no contact info on file)."}}]}'
   recorded_at: Wed, 08 Jul 2026 02:00:01 GMT
 - request:
     method: post
@@ -460,19 +486,19 @@ http_interactions:
         requests (\"how many sessions today\", \"list sessions\")\n    → analytics.\n  -
         A lookup of ONE named customer''s own bookings/sessions, past or present,\n    cancelled
         or not (e.g. \"show Bob''s bookings\", \"has Alice''s session been\n    cancelled?\")
-        → booking — its list_bookings tool spans every status for\n    exactly this.
-        Reserve analytics for aggregates or queries spanning more\n    than one customer.\n\nGive
-        each specialist a complete, self-contained goal — they only see what you\ntell
-        them, not the staff member''s original message. Self-contained means every\nrelevant
-        detail the staff member DID give — never one they didn''t: when\ncomposing
-        a goal, do not invent or default a value the staff member left out\n(e.g.
-        an absence reason, a time, a service). Delegate without it — the\nspecialist
-        will come back with a question if it''s required.\n\nIf a specialist''s final
-        answer is a question rather than a result (specialists\ncannot ask the staff
-        member themselves), that question is for the STAFF MEMBER:\nrelay it via the
-        ask_user tool, wait for the answer, then re-delegate with that\nanswer. Never
-        answer a specialist''s question yourself, and never re-delegate\nwith a value
-        the staff member didn''t give (e.g. picking an absence reason for\nthem).
+        → booking — its listing tool spans every status and date for\n    exactly
+        this. Reserve analytics for aggregates or queries spanning more\n    than
+        one customer.\n\nGive each specialist a complete, self-contained goal — they
+        only see what you\ntell them, not the staff member''s original message. Self-contained
+        means every\nrelevant detail the staff member DID give — never one they didn''t:
+        when\ncomposing a goal, do not invent or default a value the staff member
+        left out\n(e.g. an absence reason, a time, a service). Delegate without it
+        — the\nspecialist will come back with a question if it''s required.\n\nIf
+        a specialist''s final answer is a question rather than a result (specialists\ncannot
+        ask the staff member themselves), that question is for the STAFF MEMBER:\nrelay
+        it via the ask_user tool, wait for the answer, then re-delegate with that\nanswer.
+        Never answer a specialist''s question yourself, and never re-delegate\nwith
+        a value the staff member didn''t give (e.g. picking an absence reason for\nthem).
         When you relay, offer exactly the choices the specialist named — never\nadd
         a substantive option of your own (a generic \"Other\" catch-all is fine;\nfree
         text is always allowed anyway).\n\nBooking and session take customers and
@@ -562,12 +588,11 @@ http_interactions:
         an action the system will\nalready gate.\n\nOUTPUT\nWhen the goal is achieved
         (or cannot be), reply with your final answer\nas plain text and call no tools.
         State any assumptions you made."},{"role":"user","content":"How does a walk-in
-        customer become a regular customer?"},{"role":"assistant","content":"","tool_calls":[{"id":"a0yhT1ceu","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"How
-        does a walk-in customer become a regular customer?\"}"}}]},{"role":"tool","content":"A
-        walk-in customer becomes a **regular customer** when you add either a phone
-        number or an email address to their record. Once that contact information
-        is saved, their patronage status updates from `:walkin` to `:regular`.\n\n(No
-        tools are needed for this explanation.)","tool_call_id":"a0yhT1ceu"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
+        customer become a regular customer?"},{"role":"assistant","content":"","tool_calls":[{"id":"JiVsFBfZi","type":"function","function":{"name":"clerk","arguments":"{\"goal\":\"How
+        does a walk-in customer become a regular customer? (platform how-it-works
+        question)\"}"}}]},{"role":"tool","content":"A walk-in customer becomes a **regular
+        customer** once you add a phone number or email to their record. Until then,
+        they remain a walk-in (anonymous for today with no contact info on file).","tool_call_id":"JiVsFBfZi"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
         single question to ask the user"},"options":{"type":"array","description":"At
@@ -614,7 +639,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 13:48:33 GMT
+      - Fri, 10 Jul 2026 13:24:05 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -622,35 +647,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=dECYp77NAZstganxgEdzuSaeBSP27Q6ZCYDKLamDdQw-1783518513.2687633-1.0.1.1-iijN_LFGdRIme0dV0U9TNFY_onIgF8pSghUwFHKBKyDXo_6wpwGgUkCImXyvGAJpiPBcbA3JVx9GHOEEkuhiwUOp_y0g8WK.9JK0p6m8UEdHcceRjeJ563yc1m4nPzdM;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 14:18:33 GMT
+      - __cf_bm=Bzsnwle6hlD5qErYPnoH0CcIkcNMnjtXCeayOk2zed8-1783689844.5357444-1.0.1.1-.y.mgcLNyz62c1tOd7Fp9IEufmJxlpuL2CHXZVVaSRorOrem_9pxgnTrfCCqmOL9gBzhtOLuwydUQyQd4I7LLrt5qgEO30Jvph78ycz8LRx5.vfs7iXpBBjRfIv74o.k;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
+        Jul 2026 13:54:05 GMT
       Mistral-Correlation-Id:
-      - '019f41fc-c8e2-71a4-a1eb-d88f7c1eb700'
+      - '019f4c33-17a1-76ae-a189-7a96ede12590'
       X-Kong-Request-Id:
-      - '019f41fc-c8e2-71a4-a1eb-d88f7c1eb700'
+      - '019f4c33-17a1-76ae-a189-7a96ede12590'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '76722'
+      - '87124'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2901'
+      - '2892'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '92'
+      - '94'
       X-Envoy-Upstream-Service-Time:
-      - '471'
+      - '410'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '473'
+      - '413'
       X-Kong-Proxy-Latency:
-      - '15'
+      - '17'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -658,14 +683,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17f8c13ea020719-HKG
+      - a18fe2f85e8c1086-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"00de117f7df9452bb7bce6ca9d247193","created":1783518513,"model":"mistral-small-latest","usage":{"prompt_tokens":2855,"total_tokens":2901,"completion_tokens":46,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"A
-        walk-in customer becomes a **regular customer** when you add either a phone
-        number or an email address to their record. Once that contact information
-        is saved, their patronage status updates from **walk-in** to **regular**."}}]}'
+      string: '{"id":"7f27f1835c4b42bba125aaee00833d29","created":1783689844,"model":"mistral-small-latest","usage":{"prompt_tokens":2850,"total_tokens":2892,"completion_tokens":42,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"A
+        walk-in customer becomes a **regular customer** once you add a phone number
+        or email to their record. Until then, they remain a walk-in (anonymous for
+        today with no contact info on file)."}}]}'
   recorded_at: Wed, 08 Jul 2026 02:00:02 GMT
 recorded_with: VCR 6.3.1

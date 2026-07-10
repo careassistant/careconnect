@@ -46,6 +46,15 @@ module ReAct
         include that status in your final answer when currently_busy is true — never
         drop it just because availability wasn't the question.
 
+      ## Listing customers or providers
+      - find_customer / find_provider resolve ONE person. For broadcast/"list all"
+        questions ("list customers created this week", "which providers are free
+        right now") call query instead, e.g.
+        query(model:"customers", date_range:"this_week") or
+        query(model:"providers", filters:'[{"col":"availability","op":"eq","value":"available"}]').
+      - query never returns contact details (phone/email) or a provider's next free
+        time — use find_customer / find_provider for those.
+
       ## Provider attendance
       - Use mark_provider_late when a provider is running late but will still come in.
       - Use mark_provider_unavailable when a provider will not come in at all today;
@@ -73,6 +82,7 @@ module ReAct
     tool Tools::FindService.new
     tool Tools::MarkProviderLate.new
     tool Tools::MarkProviderUnavailable.new
+    tool Tools::Query.new(models: %w[customers providers])
 
     policy max_steps: 6
   end

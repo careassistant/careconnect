@@ -18,7 +18,7 @@ module ReAct
           "sessions" => {
             model: Calendar::Event,
             date_column: :starts_at,
-            columns: %w[code customer_name provider_code status starts_at duration],
+            columns: %w[code customer_name provider_code service status starts_at duration],
             # Only customer-bearing events with known owner types: keeps
             # provider-owned AND generic-line (Organization-owned) queue
             # sessions visible, excludes provider blocking/late-marker events.
@@ -53,6 +53,7 @@ module ReAct
                 code: e.hashid,
                 customer_name: e.customer_full_name,
                 provider_code: e.pro_code,
+                service: e.service,
                 status: e.status,
                 starts_at: e.starts_at.iso8601,
                 duration: e.duration

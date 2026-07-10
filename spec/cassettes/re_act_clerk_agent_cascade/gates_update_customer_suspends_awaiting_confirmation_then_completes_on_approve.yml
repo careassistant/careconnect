@@ -36,7 +36,13 @@ http_interactions:
         find_provider''s result always carries currently_busy/next_free_at, even when\n  you
         were only asked to resolve a code, not asked about availability. Always\n  include
         that status in your final answer when currently_busy is true — never\n  drop
-        it just because availability wasn''t the question.\n\n## Provider attendance\n-
+        it just because availability wasn''t the question.\n\n## Listing customers
+        or providers\n- find_customer / find_provider resolve ONE person. For broadcast/\"list
+        all\"\n  questions (\"list customers created this week\", \"which providers
+        are free\n  right now\") call query instead, e.g.\n  query(model:\"customers\",
+        date_range:\"this_week\") or\n  query(model:\"providers\", filters:''[{\"col\":\"availability\",\"op\":\"eq\",\"value\":\"available\"}]'').\n-
+        query never returns contact details (phone/email) or a provider''s next free\n  time
+        — use find_customer / find_provider for those.\n\n## Provider attendance\n-
         Use mark_provider_late when a provider is running late but will still come
         in.\n- Use mark_provider_unavailable when a provider will not come in at all
         today;\n  reason must be one of: absent, sick, emergency_leave — never invent
@@ -106,12 +112,20 @@ http_interactions:
         disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
         Mark a provider unavailable for a day (absent, sick, or emergency leave).
         They will not receive customers that day and forfeit the daily commission
-        guarantee.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
-        anything. If a required detail is\nmissing, proceed with an explicit assumption
-        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"Update
-        customer #CYQQZ1KN3''s email to john.doe@example.com."}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        guarantee.\n- query: Read-only record listing (CSV output, capped rows). Never
+        invents data.\nmodel: customers|providers\ncustomers — columns: code, full_name,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability;\n  filters:
+        status (eq/in: active|inactive), provider (eq; provider name or code), availability
+        (eq: available|busy; busy = currently in session).\n\nELICITATION POLICY\nBudget:
+        0 questions. Never ask the user anything. If a required detail is\nmissing,
+        proceed with an explicit assumption and list every assumption you\nmade in
+        your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot be), reply
+        with your final answer\nas plain text and call no tools. State any assumptions
+        you made."},{"role":"user","content":"Update customer #CYQQZ1KN3''s email
+        to john.doe@example.com."}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -134,7 +148,19 @@ http_interactions:
         a provider unavailable for a day (absent, sick, or emergency leave). They
         will not receive customers that day and forfeit the daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
         code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
-        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}}]}'
+        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
+        — columns: code, full_name, patronage, created_at;\n  filters: created_at
+        (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
+        status, availability;\n  filters: status (eq/in: active|inactive), provider
+        (eq; provider name or code), availability (eq: available|busy; busy = currently
+        in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: customers, providers"},"filters":{"type":"string","description":"JSON
+        array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
+        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -156,7 +182,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 13:47:56 GMT
+      - Fri, 10 Jul 2026 13:27:46 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -164,35 +190,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=c0feuc5_gulPU9MKna8pQ7fZG.S1gEbpBs985AR_iOc-1783518476.148279-1.0.1.1-bmLo8QUUTf6g5OEF44PujIMYC2niN.3BNuUO_7xE45TLnJGhIjbcqF2H7E5axTyASWWZ3bX9Dwy3YFaqH8CBITke75pA4X8kTaEEKWnLUikUHszRM3R4JLxz8flVRppz;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 14:17:56 GMT
+      - __cf_bm=koqyFgv11jrzd9UdPuWjtcIfLk1XHQQbIV7hCGmROe8-1783690066.3692174-1.0.1.1-vxzO9Adil64wgxjHT4xd7JjcTKfA7LLUzZ4RdkO6y4j2qCJkOI4XM.kVQUcTdB0Tuzttyg0c_XnERIv2H89MFjEAtoY3_FRGEdy0szS2tWFIFEbEFVCrX26ZfWU8KrFc;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
+        Jul 2026 13:57:46 GMT
       Mistral-Correlation-Id:
-      - '019f41fc-37eb-71e7-9144-b537c88d6739'
+      - '019f4c36-7a4d-745d-b0bb-e0fbe8fe5911'
       X-Kong-Request-Id:
-      - '019f41fc-37eb-71e7-9144-b537c88d6739'
+      - '019f4c36-7a4d-745d-b0bb-e0fbe8fe5911'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '97211'
+      - '96625'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2789'
+      - '3375'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '99'
       X-Envoy-Upstream-Service-Time:
-      - '473'
+      - '370'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '474'
+      - '371'
       X-Kong-Proxy-Latency:
-      - '51'
+      - '12'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -200,14 +226,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17f8b2bef54e2f1-HKG
+      - a18fe862cac4848b-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"f7018bb03924443c911c753e44212205","created":1783518476,"model":"mistral-small-latest","usage":{"prompt_tokens":2760,"total_tokens":2789,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"mi2nMTBBv","type":"function","function":{"name":"update_customer","arguments":"{\"customer_code\":
-        \"#CYQQZ1KN3\", \"email\": \"john.doe@example.com\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Wed, 08 Jul 2026 13:47:56 GMT
+      string: '{"id":"94117276951749eba7b3fd4a37475fca","created":1783690066,"model":"mistral-small-latest","usage":{"prompt_tokens":3346,"total_tokens":3375,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"g3bdQTntP","type":"function","function":{"name":"update_customer","arguments":"{\"customer_code\":
+        \"CYQQZ1KN3\", \"email\": \"john.doe@example.com\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Fri, 10 Jul 2026 13:27:46 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -244,7 +270,13 @@ http_interactions:
         find_provider''s result always carries currently_busy/next_free_at, even when\n  you
         were only asked to resolve a code, not asked about availability. Always\n  include
         that status in your final answer when currently_busy is true — never\n  drop
-        it just because availability wasn''t the question.\n\n## Provider attendance\n-
+        it just because availability wasn''t the question.\n\n## Listing customers
+        or providers\n- find_customer / find_provider resolve ONE person. For broadcast/\"list
+        all\"\n  questions (\"list customers created this week\", \"which providers
+        are free\n  right now\") call query instead, e.g.\n  query(model:\"customers\",
+        date_range:\"this_week\") or\n  query(model:\"providers\", filters:''[{\"col\":\"availability\",\"op\":\"eq\",\"value\":\"available\"}]'').\n-
+        query never returns contact details (phone/email) or a provider''s next free\n  time
+        — use find_customer / find_provider for those.\n\n## Provider attendance\n-
         Use mark_provider_late when a provider is running late but will still come
         in.\n- Use mark_provider_unavailable when a provider will not come in at all
         today;\n  reason must be one of: absent, sick, emergency_leave — never invent
@@ -314,13 +346,21 @@ http_interactions:
         disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
         Mark a provider unavailable for a day (absent, sick, or emergency leave).
         They will not receive customers that day and forfeit the daily commission
-        guarantee.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
-        anything. If a required detail is\nmissing, proceed with an explicit assumption
-        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"Update
-        customer #CYQQZ1KN3''s email to john.doe@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"mi2nMTBBv","type":"function","function":{"name":"update_customer","arguments":"{\"email\":\"john.doe@example.com\",\"customer_code\":\"#CYQQZ1KN3\"}"}}]},{"role":"tool","content":"{\"code\":\"CYQQZ1KN3\",\"changed_fields\":[\"email\"],\"summary\":\"Updated
-        John Smith (CYQQZ1KN3): email\"}","tool_call_id":"mi2nMTBBv"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
+        guarantee.\n- query: Read-only record listing (CSV output, capped rows). Never
+        invents data.\nmodel: customers|providers\ncustomers — columns: code, full_name,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability;\n  filters:
+        status (eq/in: active|inactive), provider (eq; provider name or code), availability
+        (eq: available|busy; busy = currently in session).\n\nELICITATION POLICY\nBudget:
+        0 questions. Never ask the user anything. If a required detail is\nmissing,
+        proceed with an explicit assumption and list every assumption you\nmade in
+        your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot be), reply
+        with your final answer\nas plain text and call no tools. State any assumptions
+        you made."},{"role":"user","content":"Update customer #CYQQZ1KN3''s email
+        to john.doe@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"g3bdQTntP","type":"function","function":{"name":"update_customer","arguments":"{\"email\":\"john.doe@example.com\",\"customer_code\":\"CYQQZ1KN3\"}"}}]},{"role":"tool","content":"{\"code\":\"CYQQZ1KN3\",\"changed_fields\":[\"email\"],\"summary\":\"Updated
+        John Smith (CYQQZ1KN3): email\"}","tool_call_id":"g3bdQTntP"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
         up customers by name, code, or phone. Returns up to 5 matches. Each match
         includes: code, full_name, phone, email, and patronage (:regular = has email/phone
         on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
@@ -343,7 +383,19 @@ http_interactions:
         a provider unavailable for a day (absent, sick, or emergency leave). They
         will not receive customers that day and forfeit the daily commission guarantee.","parameters":{"type":"object","properties":{"provider_code":{"type":"string","description":"Provider
         code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
-        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}}]}'
+        date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
+        — columns: code, full_name, patronage, created_at;\n  filters: created_at
+        (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
+        status, availability;\n  filters: status (eq/in: active|inactive), provider
+        (eq; provider name or code), availability (eq: available|busy; busy = currently
+        in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: customers, providers"},"filters":{"type":"string","description":"JSON
+        array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
+        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -365,7 +417,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Wed, 08 Jul 2026 13:47:57 GMT
+      - Fri, 10 Jul 2026 13:27:47 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -373,35 +425,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=vZ65rsvdRQrJkgctU8N91eub8YqugO61ZWAUuvcVZPc-1783518477.1767879-1.0.1.1-4Ww06T_yOhhK1G1zE2zfFYMzgfw.ovc1Kqp1SSM1yQytq8WU4qTZ.ncg9DGa9ezYm8ghSwQ.q7bLKC1HXyHj8TcQXdBuvdtItwO34VaYEVeR2h1JoDej4Nk8p5rtnrK4;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
-        Jul 2026 14:17:57 GMT
+      - __cf_bm=W.eaNo1k5rV6IxZgIOOD4RAp54R6VH0iKU4zJ8n9v3A-1783690067.244117-1.0.1.1-z7sYXdPsmuDJQtHz9G.kR1roOueQMT8LfwZ9WSZtPLUAcVEMazORrchs7RqbihH4f3IuSsfv1KnTHVdlR0kSOb5CkNkivpI976ofTz2cgc2VsQ2qWg_hYqf8E7nHl1o8;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
+        Jul 2026 13:57:47 GMT
       Mistral-Correlation-Id:
-      - '019f41fc-3be9-72ff-8433-a1892d9cba25'
+      - '019f4c36-7d99-75de-8816-a1593b6a5866'
       X-Kong-Request-Id:
-      - '019f41fc-3be9-72ff-8433-a1892d9cba25'
+      - '019f4c36-7d99-75de-8816-a1593b6a5866'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '94363'
+      - '93191'
       X-Ratelimit-Tokens-Query-Cost:
-      - '2848'
+      - '3434'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '98'
       X-Envoy-Upstream-Service-Time:
-      - '434'
+      - '419'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '435'
+      - '420'
       X-Kong-Proxy-Latency:
-      - '17'
+      - '25'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -409,12 +461,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17f8b325a65e2f1-HKG
+      - a18fe8684e9f848b-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"2550f0d7f8b0490bb66302c85c80e42e","created":1783518477,"model":"mistral-small-latest","usage":{"prompt_tokens":2825,"total_tokens":2848,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Updated
+      string: '{"id":"88949a2ba1f5465a89db5893dea05537","created":1783690067,"model":"mistral-small-latest","usage":{"prompt_tokens":3411,"total_tokens":3434,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Updated
         John Smith (#CYQQZ1KN3): email set to john.doe@example.com."}}]}'
-  recorded_at: Wed, 08 Jul 2026 13:47:57 GMT
+  recorded_at: Fri, 10 Jul 2026 13:27:47 GMT
 recorded_with: VCR 6.3.1

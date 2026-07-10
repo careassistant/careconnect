@@ -122,11 +122,11 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
     end
   end
 
-  # Reschedule through the root (root -> booking -> list_bookings then
+  # Reschedule through the root (root -> booking -> query then
   # reschedule_booking) — the only gated booking tool the full-lifecycle test
   # doesn't drive (it covers update/book/cancel). Codes are given in the goal
   # so the test stays about the reschedule path rather than name resolution;
-  # booking still has to discover the booking_code itself via list_bookings.
+  # booking still has to discover the booking_code itself via query.
   context "with an existing booking rescheduled to a new time" do
     let!(:rhea) { create(:customer_record, id: 900_002_000, name: "Rhea Cole") }
     let!(:alice) { create(:provider_profile, :without_default_working_hours, :fixed_code, name: "Alice Cruz") }

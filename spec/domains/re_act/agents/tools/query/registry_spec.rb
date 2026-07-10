@@ -15,7 +15,7 @@ RSpec.describe ReAct::Tools::Query::Registry do
     entry = described_class.fetch("sessions")
     expect(entry[:model]).to eq(Calendar::Event)
     expect(entry[:date_column]).to eq(:starts_at)
-    expect(entry[:columns]).to eq(%w[code customer_name provider_code status starts_at duration])
+    expect(entry[:columns]).to eq(%w[code customer_name provider_code service status starts_at duration])
     expect(entry[:filters].keys).to contain_exactly("status", "starts_at", "list_date", "provider", "customer")
     expect(entry[:scope]).to respond_to(:call)
     expect(entry[:projection]).to respond_to(:call)
