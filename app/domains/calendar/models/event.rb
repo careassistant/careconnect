@@ -121,6 +121,10 @@ module Calendar
 
       self.ends_at = computed_ends_at if computed_ends_at && starts_at_changed? && status_in_session?
 
+      # Direct starts_at/ends_at assignment (e.g. rescheduling) leaves the
+      # derived duration stale — refresh it so slot? classifies by the actual span.
+      self.duration = (ends_at - starts_at).to_i if ends_at && starts_at && (ends_at_changed? || starts_at_changed?)
+
       if new_record? && customer.present?
         self.title       ||= customer.full_name
         self.description ||= customer.full_name if title?
@@ -216,7 +220,10 @@ module Calendar
     scope :not_done, -> { not_status_cancelled.and(not_status_occured) }
     scope :list_today,
       lambda {
-        where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc)
+        where(list_date: Time.current.to_date)
+          .where.not(working_hour_id: nil)
+          .where.not(position: nil)
+          .order(position: :asc)
       }
     scope :with_statuses, ->(values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
 
@@ -304,8 +311,11 @@ module Calendar
       return false if slot_conflicts.none? || status_in_session?
       return true unless slot?
 
+      # Only exhausted capacity blocks. Other failures (conflict outside the
+      # owner's current working hours, horizon) mean capacity is undefined
+      # there, not full.
       slot_conflicts.map(&:starts_at).uniq.any? do |datetime|
-        owner.events.booked_slot_availability(datetime, exclude: id).failure?
+        owner.events.booked_slot_availability(datetime, exclude: id) in Failure[:scheduled_slot_limit, *]
       end
     end
 

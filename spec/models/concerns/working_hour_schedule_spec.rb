@@ -193,6 +193,23 @@ RSpec.describe WorkingHourSchedule, type: :model do
     end
 
     describe ".booked" do
+      context "when the covering event has a sub-minute offset and the probe is on the hour" do
+        it "selects the cluster whose truncated minute covers the datetime, not the day's first cluster" do
+          owner.events.create!(starts_at: datetime.change(hour: 9), ends_at: datetime.change(hour: 10))
+          afternoon = owner.events.create!(
+            starts_at: datetime.change(hour: 14) + 40.seconds,
+            ends_at: datetime.change(hour: 15) + 40.seconds
+          )
+
+          result = owner.events.booked(datetime.change(hour: 14))
+
+          expect(result).to be_success
+          _label, _datetime, count, events = result.value!
+          expect(events).to contain_exactly(afternoon)
+          expect(count).to eq(1)
+        end
+      end
+
       context "when the day has two disjoint busy clusters" do
         it "returns the events of the cluster covering the datetime, not the first cluster" do
           owner.events.create!(starts_at: datetime.change(hour: 9), ends_at: datetime.change(hour: 10))

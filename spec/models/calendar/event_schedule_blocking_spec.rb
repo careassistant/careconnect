@@ -135,6 +135,41 @@ RSpec.describe Calendar::Event, "schedule blocking" do
     end
   end
 
+  describe "duration refresh on direct span reassignment (reschedule)" do
+    let!(:existing) { create(:calendar_event, owner: owner, booked_date: day.change(hour: 12)) }
+    let(:booking) { create(:calendar_event, owner: owner, booked_date: day.change(hour: 10)) }
+
+    it "refreshes duration from the new span when ends_at is reassigned" do
+      booking.ends_at = booking.starts_at + 3.hours
+      booking.valid?
+
+      expect(booking.duration).to eq(3.hours.to_i)
+    end
+
+    it "hard-blocks a booking stretched past slot size over another event" do
+      booking.ends_at = booking.starts_at + 3.hours
+
+      expect(booking.valid?).to be(false)
+      expect(booking.errors.of_kind?(:ends_at, :blocked)).to be(true)
+    end
+  end
+
+  describe "conflicts outside the owner's working hours" do
+    let(:provider) { create(:provider_profile, :without_default_working_hours) }
+    let(:monday) { Date.current.next_occurring(:monday) }
+    let!(:working_hour) do
+      create(:calendar_working_hour, owner: provider, wday: Calendar::WDAY[:mon], opening: 9, closing: 17, slots: 2)
+    end
+
+    it "does not block a new booking when the conflicting slot sits outside narrowed working hours" do
+      create(:calendar_event, owner: provider, booked_date: monday.in_time_zone.change(hour: 10, min: 30))
+      working_hour.update!(opening: 11)
+      event = build(:calendar_event, owner: provider, booked_date: monday.in_time_zone.change(hour: 11))
+
+      expect(event.valid?).to be(true)
+    end
+  end
+
   describe "nil safety" do
     it "reports validation errors instead of raising when starts_at is nil" do
       event = described_class.new

@@ -715,11 +715,15 @@ Conflict resolution is slot- and capacity-aware (`schedule_blocked?`):
   blocks any real overlap.
 - A **slot-event conflict is capacity-aware**: slot bookings legitimately
   stack (identical ranges or partial overlaps alike), so a conflicting slot
-  event only blocks when its working-hour block is already at
-  `WorkingHour#slots` capacity (checked via
-  `owner.events.booked_slot_availability(conflict.starts_at, exclude: id)`).
-  Owners without a covering working hour have no defined capacity and are
-  never blocked by slot conflicts.
+  event only blocks on an explicit `Failure[:scheduled_slot_limit, ...]` from
+  `owner.events.booked_slot_availability(conflict.starts_at, exclude: id)`.
+  Any other failure (conflict outside the owner's current working hours,
+  holiday, horizon) means capacity is undefined there, not full — it never
+  blocks. Owners without a covering working hour are likewise never blocked
+  by slot conflicts.
+- `duration` is refreshed from `ends_at - starts_at` in `before_validation`
+  whenever either timestamp is directly reassigned (e.g. rescheduling), so
+  `slot?` always classifies by the actual span being saved.
 - An **in_session save is never vetoed by slot events** — starting a walk-in
   session must not conflict with the queued/booked slot events it is drawn
   from.

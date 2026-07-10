@@ -23,11 +23,21 @@ module WorkingHourSchedule
       return Failure([:no_calendar_event, datetime]) unless result
 
       events    = all_calendar_events.to_a
-      ranges    = merge_ranges(events.map(&:to_range).uniq)
-      range_key = ranges.find { |range| range.cover?(datetime) } || ranges.first
-      busy      = events.select { |event| range_key.cover?(event.to_range) }
+      range_key = covering_range(merge_ranges(events.map(&:to_range).uniq), datetime)
+      return Failure([:no_calendar_event, datetime]) if range_key.blank?
+
+      busy = events.select { |event| range_key.cover?(event.to_range) }
 
       Success([:busy_calendar_event, datetime, busy.count, busy])
+    end
+
+    # The in_working_hours? gate is minute-truncated while ranges keep full
+    # precision, so an on-the-hour probe can pass the gate yet fall in the
+    # sub-minute gap before a range begins — widen begin to the minute rather
+    # than falling back to an arbitrary (first) cluster.
+    def covering_range(ranges, datetime)
+      ranges.find { |range| range.cover?(datetime) } ||
+        ranges.find { |range| range.begin.change(sec: 0) <= datetime && datetime < range.end }
     end
 
     # Events overlapping datetime's specific calendar day — NOT `.on(datetime)`,
