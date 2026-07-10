@@ -46,6 +46,11 @@ RSpec.describe ReAct::Tools::Analyze::Spec do
       .to eq('unknown group_by "cashier"; available: status, day, hour, provider, service, product')
   end
 
+  it "rejects a metric without line-item semantics on a line_item group" do
+    result = call(metric: "avg_total", group_by: "service")
+    expect(result.error[:detail]).to eq('metric "avg_total" cannot group by "service"; use count or revenue')
+  end
+
   it "parses enum filters and defaults op to eq" do
     result = call(filters: '[{"col":"status","value":"completed"}]')
     expect(result.error).to be_nil

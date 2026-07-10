@@ -17,6 +17,10 @@ module ReAct
         DATE_OPS  = %w[gt lt gte lte between].freeze
         VALID_OPS = (VALUE_OPS + DATE_OPS).freeze
 
+        # Line-item groups aggregate order line items, not orders — only
+        # count and revenue have meaningful line-item semantics.
+        LINE_ITEM_METRICS = %w[count revenue].freeze
+
         # Aliased from the records twin — date presets must never drift
         # between the two tools.
         PRESETS = Query::Spec::PRESETS
@@ -41,6 +45,9 @@ module ReAct
 
           group = resolve_group(entry, group_by)
           return group if group.is_a?(Result)
+
+          compat = validate_metric_group(resolved_metric, group)
+          return compat if compat.is_a?(Result)
 
           parsed_filters = parse_filters(entry, filters)
           return parsed_filters if parsed_filters.is_a?(Result)
@@ -102,6 +109,14 @@ module ReAct
           [group_by.to_s, gdef]
         end
         private_class_method :resolve_group
+
+        def validate_metric_group(metric, group)
+          return nil unless group&.last&.fetch(:type, nil) == :line_item
+          return nil if LINE_ITEM_METRICS.include?(metric)
+
+          fail!("metric #{metric.inspect} cannot group by #{group.first.inspect}; use count or revenue")
+        end
+        private_class_method :validate_metric_group
 
         def parse_filters(entry, filters)
           return [] if filters.blank?
