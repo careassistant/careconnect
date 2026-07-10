@@ -26,6 +26,9 @@ module ReAct
               rel.where(owner_type: ["Provider::Profile", "Organization"])
                 .where.not(customer_id: nil)
             },
+            # Polymorphic associations — preload (not includes/eager_load) to
+            # avoid an N+1 per row in the projection below.
+            preload: %i[customer owner],
             filters: {
               "status" => {column: :status, kind: :enum},
               "starts_at" => {column: :starts_at, kind: :date},
@@ -87,6 +90,9 @@ module ReAct
             model: Commerce::Order,
             date_column: :created_at,
             columns: %w[code receipt_number status total customer_name attendant_code created_at completed_at],
+            # Polymorphic associations — preload (not includes/eager_load) to
+            # avoid an N+1 per row in the projection below.
+            preload: %i[customer attendant],
             filters: {
               "status" => {column: :status, kind: :enum},
               "customer" => {

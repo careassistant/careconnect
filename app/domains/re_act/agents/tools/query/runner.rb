@@ -17,6 +17,7 @@ module ReAct
           entry = validated.entry
           rel   = entry[:model].all
           rel   = entry[:scope].call(rel) if entry[:scope]
+          rel   = rel.preload(*entry[:preload]) if entry[:preload]
           rel   = rel.where(entry[:date_column] => validated.date_range) if validated.date_range
 
           validated.filters.each { |f| rel = apply_filter(rel, f) }

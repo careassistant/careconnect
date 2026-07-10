@@ -46,6 +46,7 @@ module ReAct
             nil
           )
         rescue => e
+          Rails.logger.warn("[ReAct::Tools::Query::Spec] #{e.class}: #{e.message}")
           fail!(e.message)
         end
 
@@ -58,11 +59,19 @@ module ReAct
           return [] if filters.blank?
 
           raw = filters.is_a?(String) ? JSON.parse(filters) : filters
-          parse_filter_array(entry, Array(raw))
+          raw = [raw] if raw.is_a?(Hash)
+          return fail!("filters must be a JSON array of {col,op,value} objects") unless valid_filter_shape?(raw)
+
+          parse_filter_array(entry, raw)
         rescue JSON::ParserError => e
           fail!("filters not valid JSON: #{e.message}")
         end
         private_class_method :parse_filters
+
+        def valid_filter_shape?(raw)
+          raw.is_a?(Array) && raw.all?(Hash)
+        end
+        private_class_method :valid_filter_shape?
 
         def parse_filter_array(entry, raw)
           raw.map do |f|
@@ -83,17 +92,39 @@ module ReAct
         private_class_method :parse_filter_array
 
         # Person filters resolve here: name-or-#-code → ids → concrete
-        # (type-pinned where polymorphic) conditions. Plain filters stay
-        # op-based for the Runner.
+        # (type-pinned where polymorphic) conditions. Date `between` filters
+        # get end_of_day normalization here too. Plain filters stay op-based
+        # for the Runner.
         def parse_one_filter(fdef, opr, value)
+          return parse_between_filter(fdef, opr, value) if fdef[:kind] == :date && opr == "between"
           return {def: fdef, op: opr, value: value} unless fdef[:kind] == :id
 
-          ids = fdef[:resolve_id].call(value.to_s.strip.delete_prefix("#"))
+          ref = value.to_s.strip.delete_prefix("#")
+          return fail!(format(fdef[:not_found], value)) if ref.blank?
+
+          ids = fdef[:resolve_id].call(ref)
           return fail!(format(fdef[:not_found], value)) if ids.empty?
 
           {conditions: fdef[:conditions].call(ids)}
         end
         private_class_method :parse_one_filter
+
+        # Mirrors parse_explicit_date_range's end_of_day semantics so a
+        # between filter's upper bound includes the whole last day instead of
+        # Postgres casting it to midnight.
+        def parse_between_filter(fdef, opr, value)
+          from_raw, to_raw = Array(value).first(2)
+          return fail!("between needs [from, to]") if to_raw.nil?
+
+          from = Time.zone.parse(from_raw.to_s)&.beginning_of_day
+          to   = Time.zone.parse(to_raw.to_s)&.end_of_day
+          return fail!("between needs [from, to]") if from.nil? || to.nil?
+
+          {def: fdef, op: opr, value: [from, to]}
+        rescue ArgumentError
+          fail!("between needs [from, to]")
+        end
+        private_class_method :parse_between_filter
 
         def op_allowed?(kind, opr)
           case kind

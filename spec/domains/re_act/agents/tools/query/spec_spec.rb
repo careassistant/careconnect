@@ -36,6 +36,23 @@ RSpec.describe ReAct::Tools::Query::Spec do
       expect(result.error).to be_nil
     end
 
+    it "normalizes a between filter to beginning_of_day..end_of_day, mirroring date_range" do
+      result = call(filters: '[{"col":"starts_at","op":"between","value":["2026-07-01","2026-07-03"]}]')
+      expect(result.error).to be_nil
+      value  = result.query.filters.first[:value]
+      expect(value).to eq([Time.zone.parse("2026-07-01").beginning_of_day, Time.zone.parse("2026-07-03").end_of_day])
+    end
+
+    it "rejects a between filter with fewer than 2 values" do
+      result = call(filters: '[{"col":"starts_at","op":"between","value":["2026-07-01"]}]')
+      expect(result.error[:detail]).to eq("between needs [from, to]")
+    end
+
+    it "rejects a between filter with unparsable dates" do
+      result = call(filters: '[{"col":"starts_at","op":"between","value":["not-a-date","2026-07-08"]}]')
+      expect(result.error[:detail]).to eq("between needs [from, to]")
+    end
+
     it "rejects an unknown column" do
       result = call(filters: '[{"col":"state","op":"eq","value":"open"}]')
       expect(result.error[:detail]).to include('unknown filter column "state"')
@@ -54,6 +71,23 @@ RSpec.describe ReAct::Tools::Query::Spec do
     it "rejects invalid JSON" do
       result = call(filters: "not json[")
       expect(result.error[:detail]).to include("filters not valid JSON")
+    end
+
+    it "wraps a single filter object (not wrapped in an array) into one filter" do
+      result = call(filters: '{"col":"status","op":"eq","value":"in_session"}')
+      expect(result.error).to be_nil
+      expect(result.query.filters).to eq([{def: entry[:filters]["status"], op: "eq", value: "in_session"}])
+    end
+
+    it "rejects a filters array whose elements are not filter objects" do
+      result = call(filters: '["not-a-hash"]')
+      expect(result.error[:detail]).to eq("filters must be a JSON array of {col,op,value} objects")
+    end
+
+    it "still accepts a well-formed filter array" do
+      result = call(filters: '[{"col":"status","op":"eq","value":"in_session"}]')
+      expect(result.error).to be_nil
+      expect(result.query.filters.first).to include(op: "eq", value: "in_session")
     end
   end
 
@@ -92,6 +126,12 @@ RSpec.describe ReAct::Tools::Query::Spec do
     it "rejects any op other than eq on a person filter" do
       result = call(filters: '[{"col":"provider","op":"in","value":["P-A"]}]')
       expect(result.error[:detail]).to include("operator in not allowed on provider")
+    end
+
+    it "returns the not_found error for a blank person reference without querying" do
+      expect(ReAct::Tools::Query::Resolvers).not_to receive(:provider_ids)
+      result = call(filters: '[{"col":"provider","value":""}]')
+      expect(result.error[:detail]).to eq("no provider found matching ''")
     end
   end
 

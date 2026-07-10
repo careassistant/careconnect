@@ -74,6 +74,9 @@ MODELS = {
       rel.where(owner_type: ["Provider::Profile", "Organization"])
         .where.not(customer_id: nil)
     },
+    # Polymorphic associations — preload (not includes/eager_load) so the
+    # projection's e.customer_full_name / e.pro_code don't N+1 per row.
+    preload: %i[customer owner],
     filters: {
       "status" => {column: :status, kind: :enum},
       "starts_at" => {column: :starts_at, kind: :date},
@@ -135,6 +138,9 @@ MODELS = {
     model: Commerce::Order,
     date_column: :created_at,
     columns: %w[code receipt_number status total customer_name attendant_code created_at completed_at],
+    # Polymorphic associations — preload (not includes/eager_load) so the
+    # projection's o.customer / o.attendant don't N+1 per row.
+    preload: %i[customer attendant],
     filters: {
       "status" => {column: :status, kind: :enum},
       "customer" => {
@@ -171,6 +177,10 @@ MODELS = {
 - `columns:` is the static output contract: rendered into the tool description AND used
   as the CSV header. A registry drift-guard spec asserts it matches the projection's keys
   for every model.
+- `preload:` (optional) lists association names the Runner preloads before projecting —
+  sessions and orders both walk polymorphic associations per row in their projection
+  (`customer`/`owner`, `customer`/`attendant`), so both declare it to avoid an N+1.
+  Preload, not `includes`/`eager_load`, since the associations are polymorphic.
 - Every column a filter touches must be index-backed (same discipline as the analytics
   registry, asserted in the registry spec — `:column` for plain kinds, the `columns:`
   array for `:id` kinds).
@@ -233,17 +243,30 @@ smaller than the analytics `Spec`:
   array through the entry's `conditions` lambda. Empty resolution → structured error
   from the entry's `not_found` template.
 - `filters` is a JSON array of `{col, op, value}`; unknown column, invalid op, or
-  op-not-allowed-for-kind → structured error `{code: :invalid_query, detail:}`.
+  op-not-allowed-for-kind → structured error `{code: :invalid_query, detail:}`. A single
+  filter object (not array-wrapped) is accepted and treated as a one-element array; any
+  other shape (not a Hash and not an Array of Hashes) → the friendly error "filters must
+  be a JSON array of {col,op,value} objects" instead of a raw parse/`NoMethodError`.
+- A blank `:id` filter value (e.g. `provider` = `""`) short-circuits straight to the
+  entry's `not_found` error — never calls `resolve_id` (no `hybrid_search`/embedding
+  lookup on an empty string).
+- A `:date`-kind filter with op `between` is normalized the same way as an explicit
+  `date_range` `{from,to}`: both values are parsed and widened to
+  `beginning_of_day..end_of_day`, so the upper bound includes the whole last day instead
+  of Postgres casting a bare date string to midnight and excluding it. Fewer than 2
+  values or an unparsable date → "between needs [from, to]".
 - `date_range` accepts the presets `today, yesterday, this_week, last_week, this_month,
   last_month, last_7_days, last_30_days` or `{"from","to"}` JSON, applied to the entry's
   `date_column`; rejected with an error for models without one (providers).
 - Returns a query value object (entry + parsed filters + range + capped limit) or the
-  error — never raises for bad LLM input.
+  error — never raises for bad LLM input; unexpected exceptions are logged
+  (`Rails.logger.warn`) before being turned into the structured error.
 
 ### 5. `ReAct::Tools::Query::Runner` (execution)
 
-- Builds `entry[:model].all`, applies the entry's `scope:` lambda when declared, applies
-  date range on `date_column`, applies filters (op-based, or the pre-resolved
+- Builds `entry[:model].all`, applies the entry's `scope:` lambda when declared, preloads
+  the entry's `preload:` associations when declared, applies date range on `date_column`,
+  applies filters (op-based, or the pre-resolved
   `conditions` hash for `:id` filters), orders `date_column DESC` when the entry has one
   (deterministic newest-first; the cap keeps the most recent rows) and primary key DESC
   otherwise, fetches `limit + 1` to detect truncation, projects rows.

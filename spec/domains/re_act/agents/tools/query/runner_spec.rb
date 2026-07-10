@@ -70,6 +70,45 @@ RSpec.describe ReAct::Tools::Query::Runner do
     expect(earlier.reload).to be_persisted
   end
 
+  it "preloads polymorphic customer/owner associations instead of querying per row" do
+    provider = create(:provider_profile)
+    create_list(:calendar_event, 3, :queued_customer, to_owner: provider)
+
+    association_queries = []
+
+    subscriber = lambda do |*, payload|
+      next unless payload[:sql].match?(/\ASELECT/i) && payload[:sql].match?(/"customer_records"|"provider_profiles"/)
+
+      association_queries << payload[:sql]
+    end
+
+    result = nil
+    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+      result = run
+    end
+
+    expect(result[:rows].size).to eq(3)
+    expect(result[:rows]).to all(include(customer_name: be_present, provider_code: provider.code))
+    # preload issues one batched query per association (IN clause) — not one
+    # per row, which an unpreloaded N+1 would produce.
+    expect(association_queries.size).to eq(2)
+  end
+
+  it "includes an event on the last day for a between filter (end_of_day upper bound)" do
+    # :queued_customer forbids future starts_at (validated on: :queue), so use
+    # :tentative_booking for events spanning future days. A naive Postgres
+    # date-string BETWEEN casts the upper bound to midnight, excluding any
+    # daytime hour on the "to" day — not just the last few minutes of it.
+    today       = Time.zone.today
+    tomorrow    = today + 1.day
+    on_last_day = create(:calendar_event, :tentative_booking, booked_date: tomorrow.noon)
+    create(:calendar_event, :tentative_booking, booked_date: (tomorrow + 1.day).noon) # outside the range
+
+    result = run(filters: %([{"col":"starts_at","op":"between","value":["#{today}","#{tomorrow}"]}]))
+
+    expect(result[:rows].map { |r| r[:code] }).to eq([on_last_day.hashid])
+  end
+
   it "lists a model without a date column deterministically" do
     create(:provider_profile)
     create(:provider_profile)
