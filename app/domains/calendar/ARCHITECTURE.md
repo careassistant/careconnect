@@ -368,7 +368,9 @@ flowchart TD
 | `WorkingHourSchedule` | `app/models/concerns/working_hour_schedule.rb` | The scheduling engine. Declares `has_many :events`, `:working_hours`, `:schedules` with rich collection proxy methods. Mixed into `Provider::Profile` and `Organization`. |
 | `WorkingHourSchedule::ScheduleAvailability` | `app/models/concerns/working_hour_schedule/schedule_availability.rb` | Class-level scopes: `available_on(datetime:)` filters owners to those with working hours and no schedule exceptions; `currently_idle` filters to owners with no in-session events. |
 | `WorkingHourSchedule::AvailableSchedule` | `app/models/concerns/working_hour_schedule/available_schedule.rb` | Service object that evaluates whether a datetime falls within working hours. Bridges per-owner `Calendar::WorkingHour` records with the `working_hours` gem engine. Returns `Dry::Monads` `Success`/`Failure`. |
-| `WorkingHourSchedule::BlockedSchedule` | `app/models/concerns/working_hour_schedule/blocked_schedule.rb` | Service object that checks if a datetime is blocked by existing calendar events. Only considers `schedule_blocking` events (active statuses + status-less late markers; cancelled/occured events are ignored). Handles overlapping multi-day events via `MultiRange`, and picks the busy cluster that actually covers the datetime when a day has disjoint clusters. Enforces `max_future_date` from `FeatureFlags`. Returns `Dry::Monads` `Success`/`Failure`. |
+| `WorkingHourSchedule::BlockedSchedule` | `app/models/concerns/working_hour_schedule/blocked_schedule.rb` | Service object that checks if a datetime is blocked by existing calendar events. Only considers `schedule_blocking` events (active statuses + status-less late markers; cancelled/occured events are ignored). Handles overlapping multi-day events via `MultiRange`, and picks the busy cluster that actually covers the datetime when a day has disjoint clusters. Enforces `max_future_date` from `FeatureFlags`. Memoizes day events per instance for multi-probe callers. Returns `Dry::Monads` `Success`/`Failure`. |
+| `WorkingHourSchedule::SlotAvailability` | `app/models/concerns/working_hour_schedule/slot_availability.rb` | Single home for the "can another slot event fit at this datetime?" decision: busy-cluster lookup (via a memoized `BlockedSchedule`) + `WorkingHour#slots` comparison (via per-date memoized `AvailableSchedule`). Backs `events.booked` / `events.booked_slot_availability`. Instances are per-operation — never cached across writes. |
+| `WorkingHourSchedule::ScheduleConflicts` | `app/models/concerns/working_hour_schedule/schedule_conflicts.rb` | Interval-conflict engine behind `verify_schedule_availability` (via `events.schedule_blocked_for?`). Partitions overlapping events into hard blocks vs capacity-aware slot conflicts and consults one shared `SlotAvailability` for the capacity loop, keeping validation query counts flat regardless of conflict count. |
 
 ### Provider Absence and Schedule Expiry
 
@@ -709,7 +711,9 @@ blockers: `upcoming`, `in_session`, `tentative`, or status-less rows (late
 markers save without a status); cancelled and occured events free their time.
 Degenerate rows where `ends_at <= starts_at` never block.
 
-Conflict resolution is slot- and capacity-aware (`schedule_blocked?`):
+Conflict resolution is slot- and capacity-aware and lives in
+`WorkingHourSchedule::ScheduleConflicts` (reached through
+`owner.events.schedule_blocked_for?(event)`):
 
 - A **non-slot** blocker (> 1 hour: all-day late markers, multi-hour blocks)
   blocks any real overlap.

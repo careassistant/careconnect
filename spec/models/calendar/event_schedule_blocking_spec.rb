@@ -170,6 +170,42 @@ RSpec.describe Calendar::Event, "schedule blocking" do
     end
   end
 
+  describe "validation query budget" do
+    def count_select_queries(&)
+      count   = 0
+      counter = lambda do |_name, _start, _finish, _id, payload|
+        count += 1 if payload[:sql].match?(/\ASELECT/i) && payload[:name] != "SCHEMA"
+      end
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &)
+      count
+    end
+
+    it "stays bounded regardless of how many distinct-time conflicts overlap the span" do
+      create(:calendar_event, owner: owner, booked_date: day.change(hour: 10, min: 5))
+      create(:calendar_event, owner: owner, booked_date: day.change(hour: 10, min: 25))
+      create(:calendar_event, owner: owner, booked_date: day.change(hour: 10, min: 45))
+      event = build(:calendar_event, owner: owner, booked_date: day.change(hour: 10))
+
+      expect(count_select_queries { event.valid? }).to be <= 8
+    end
+  end
+
+  describe "#slot? classification" do
+    it "classifies a span fractionally longer than an hour as non-slot (no integer truncation)" do
+      event         = build(:calendar_event, owner: owner, booked_date: day.change(hour: 10))
+      event.ends_at = day.change(hour: 11) + 0.4.seconds
+      event.save!(validate: false)
+
+      expect(event.reload.slot?).to be(false)
+    end
+
+    it "falls back to duration for a new record without an ends_at" do
+      event = described_class.new(starts_at: day.change(hour: 10))
+
+      expect(event.slot?).to be(true)
+    end
+  end
+
   describe "nil safety" do
     it "reports validation errors instead of raising when starts_at is nil" do
       event = described_class.new

@@ -49,12 +49,17 @@ module WorkingHourSchedule
     # query — without it, an already-persisted event re-validating itself
     # same-day (e.g. finishing an in-session walk-in, or rescheduling a
     # booking) would see its own prior range as "blocking" and reject itself.
+    # Memoized per day+exclude: instances are short-lived (one per operation),
+    # and multi-probe callers hit the same day repeatedly.
     def query_calendar_events(datetime, exclude: nil)
-      scope = calendar_events.schedule_blocking
-        .where(ends_at: datetime.beginning_of_day..)
-        .where(starts_at: ..datetime.end_of_day)
-        .max_date(max_future_date)
-      exclude ? scope.where.not(id: exclude) : scope
+      @day_events                              ||= {}
+      @day_events[[datetime.to_date, exclude]] ||= begin
+        scope = calendar_events.schedule_blocking
+          .where(ends_at: datetime.beginning_of_day..)
+          .where(starts_at: ..datetime.end_of_day)
+          .max_date(max_future_date)
+        (exclude ? scope.where.not(id: exclude) : scope).to_a
+      end
     end
 
     def config_blocked_hours(all_calendar_events)

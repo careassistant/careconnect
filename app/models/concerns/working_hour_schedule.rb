@@ -16,32 +16,23 @@ module WorkingHourSchedule
       end
 
       def booked(datetime, exclude: nil)
-        owner = proxy_association.owner
-
-        BlockedSchedule.new(
-          calendar_events: all.browse,
-          max_future_date: owner.feature_flags.max_future_date,
-          timezone: owner.timezone
-        ).call(datetime, exclude: exclude)
+        slot_availability_context.blocked_schedule.call(datetime, exclude: exclude)
       end
 
-      def booked_slot_availability(...)
-        owner = proxy_association.owner
+      def booked_slot_availability(datetime, exclude: nil)
+        slot_availability_context.call(datetime, exclude: exclude)
+      end
 
-        case booked(...)
-        in Success[:max_future_date, _datetime]
-          Failure([:limit_max_future_date])
+      # Interval-conflict check for the record being validated — see
+      # WorkingHourSchedule::ScheduleConflicts for the blocking rules.
+      def schedule_blocked_for?(event)
+        ScheduleConflicts.new(owner: proxy_association.owner, event: event).blocked?
+      end
 
-        in Success[:busy_calendar_event, datetime, count, events] if events.map(&:slot?).any?
-          owner.working_hours.slot_availability(datetime, count)
-
-        in Success[:busy_calendar_event, _, _, booked_events] unless booked_events.map(&:slot?).any?
-          Failure([:blocked_whole_day])
-
-        in Failure[_, datetime]
-          owner.working_hours.slot_availability(datetime, 0)
-
-        end
+      # Fresh per call: SlotAvailability memoizes day events and working-hour
+      # context internally, which must not leak across separate operations.
+      def slot_availability_context
+        SlotAvailability.new(owner: proxy_association.owner, calendar_events: all.browse)
       end
 
       # INFO: queueing happens today only
@@ -104,19 +95,6 @@ module WorkingHourSchedule
           timezone: owner.timezone,
           holidays: owner.schedules.on(datetime.beginning_of_day).map(&:upcoming_date)
         ).call(datetime)
-      end
-
-      def slot_availability(datetime, booked_events_count)
-        availability_result = availability(datetime)
-        return availability_result if availability_result.failure?
-
-        working_hour = availability_result.value!.last
-
-        if working_hour.present? && (working_hour.slots <= booked_events_count)
-          Failure([:scheduled_slot_limit, datetime, working_hour])
-        else
-          Success([:scheduled_slot_available, datetime, working_hour])
-        end
       end
 
       def setup_default_working_hours

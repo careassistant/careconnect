@@ -10,6 +10,10 @@ module Calendar
 
     LATE_MARKER_TITLE = "Late"
 
+    # Events up to this long are "slot" events: stackable bookings governed by
+    # WorkingHour#slots capacity. Anything longer is a hard block.
+    SLOT_DURATION = 1.hour.freeze
+
     audited except: %i[embedding]
 
     acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
@@ -197,12 +201,12 @@ module Calendar
         where(starts_at: datetime_range).or(where(ends_at: datetime_range))
       }
 
-    # Events that occupy the owner's schedule: active statuses plus status-less
-    # rows (late markers save without a status), excluding degenerate
-    # zero/negative-duration records.
+    # Events that occupy the owner's schedule: everything not_done plus
+    # status-less rows (late markers save without a status; enum `!=` predicates
+    # exclude NULL), excluding degenerate zero/negative-duration records.
     scope :schedule_blocking,
       lambda {
-        where(status: [nil, statuses[:upcoming], statuses[:in_session], statuses[:tentative]])
+        where(status: nil).or(not_done)
           .where(arel_table[:ends_at].gt(arel_table[:starts_at]))
       }
 
@@ -231,8 +235,12 @@ module Calendar
       starts_at.to_date
     end
 
+    # Classify by the actual span — the derived duration integer truncates
+    # sub-second precision and can go stale on direct timestamp assignment.
     def slot?
-      duration <= 1.hour
+      return duration <= SLOT_DURATION if starts_at.blank? || ends_at.blank?
+
+      (ends_at - starts_at) <= SLOT_DURATION
     end
 
     def covered_days
@@ -288,35 +296,12 @@ module Calendar
       end
     end
 
+    # Blocking rules live in WorkingHourSchedule::ScheduleConflicts.
     def verify_schedule_availability
       return if status_cancelled? || status_occured?
       return if owner.blank? || starts_at.blank? || ends_at.blank?
 
-      errors.add(:ends_at, :blocked) if schedule_blocked?
-    end
-
-    # Non-slot conflicts (all-day late markers, multi-hour blocks) block any
-    # overlap. Slot-sized conflicts are capacity-aware: slot events
-    # legitimately stack, so they only block while their working-hour block
-    # is at slot capacity — and never veto an in_session save, since a
-    # starting session is drawn from the very slot events it overlaps.
-    def schedule_blocked?
-      return true if ends_at >= owner.feature_flags.max_future_date.beginning_of_day
-
-      conflicts                      = owner.events.schedule_blocking.overlapping(starts_at, ends_at).browse
-      conflicts                      = conflicts.where.not(id: id) if id
-      slot_conflicts, hard_conflicts = conflicts.partition(&:slot?)
-
-      return true if hard_conflicts.any?
-      return false if slot_conflicts.none? || status_in_session?
-      return true unless slot?
-
-      # Only exhausted capacity blocks. Other failures (conflict outside the
-      # owner's current working hours, horizon) mean capacity is undefined
-      # there, not full.
-      slot_conflicts.map(&:starts_at).uniq.any? do |datetime|
-        owner.events.booked_slot_availability(datetime, exclude: id) in Failure[:scheduled_slot_limit, *]
-      end
+      errors.add(:ends_at, :blocked) if owner.events.schedule_blocked_for?(self)
     end
 
     def verify_booked_slot_availability
