@@ -30,7 +30,10 @@ module ReAct
       ## Rules
       - "Who's waiting" / queue-status questions → call list_queue directly (no arguments).
         Don't confuse this with find_active_session, which needs a customer_code and only
-        answers for that one customer.
+        answers for that ONE customer — never use it for "everyone"/"all".
+      - Broadcast/"list all" questions over today's sessions ("who's in session right now",
+        "list everyone in-session") → call query, e.g.
+        query(filters:'[{"col":"status","op":"eq","value":"in_session"}]', date_range:"today").
       - Queueing is additive — call queue_customer directly, no need to ask permission first.
       - start_queued_session and finish_session both need a REAL session_code from a tool
         result — never invent one, even one shaped like a real code. If the request doesn't
@@ -85,6 +88,7 @@ module ReAct
     tool Tools::AddItemToOrder.new
     tool Tools::TransferCustomer.new
     tool Tools::ListAvailableProviders.new
+    tool Tools::Query.new(models: %w[sessions])
 
     policy max_steps: 6
   end

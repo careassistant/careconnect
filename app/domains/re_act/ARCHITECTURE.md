@@ -86,6 +86,26 @@ the projection and never write to it.
 | `ReAct::AgentRunJob` | The unit of execution — host-app boundary. `run_at` is stamped at enqueue time and never changes across retries. |
 | `ReAct::ConfirmationTtlSweeperJob` | Cron job; deny-by-timeout for trees parked past `policy.confirmation_ttl`. |
 
+## The `query` tool (records-listing)
+
+`ReAct::Tools::Query` (`agents/tools/query.rb`, plus `query/registry.rb`,
+`query/resolvers.rb`, `query/spec.rb`, `query/runner.rb`) gives a leaf agent a
+read-only, records-listing surface backed by its **own registry** — fully
+self-contained inside `ReAct`, zero coupling to `Assistant::Analytics`. The
+registry is seeded with four models: `sessions`, `customers`, `providers`,
+`orders`. An agent adopts a subset via `Tools::Query.new(models: %w[...])`;
+an unknown model key raises at construction, and a call for a model outside
+the wired whitelist is a corrective tool_error, not a crash. Person filters
+(`customer`, `provider`) take a full/partial name or a `#`-code — never a raw
+id — resolved the same way `find_customer`/`find_provider` already do.
+Output is CSV (header from the registry's `columns:`, capped rows, a
+truncation/`recorded_at` footer) rather than JSON, to keep multi-row
+observations small. This is deliberately narrower than `AnalyticsAgent`'s
+`Tools::Analyze`, which owns aggregates/metrics/group_by — `query` is
+records-only. `SessionAgent` is the first wired consumer, scoped to
+`sessions` only; the other three registry entries exist for future agents to
+adopt.
+
 ## Agent tree (current registrations)
 
 ```mermaid
