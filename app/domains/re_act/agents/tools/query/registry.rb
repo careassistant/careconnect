@@ -91,6 +91,13 @@ module ReAct
             columns: %w[code full_name status availability],
             filters: {
               "status" => {column: :status, kind: :enum},
+              "provider" => {
+                kind: :id,
+                columns: %i[id],
+                resolve_id: ->(ref) { Resolvers.provider_ids(ref) },
+                conditions: ->(ids) { {id: ids} },
+                not_found: "no provider found matching '%s'"
+              },
               # Mirrors Provider::Profile#availability: busy == owns an
               # in_session calendar event right now. :virtual — computed
               # from events, not a column; the scope lambda rewrites the

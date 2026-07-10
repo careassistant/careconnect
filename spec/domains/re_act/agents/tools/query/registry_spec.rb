@@ -38,6 +38,11 @@ RSpec.describe ReAct::Tools::Query::Registry do
     expect(fdef[:scope]).to respond_to(:call)
   end
 
+  it "exposes a name-or-code provider filter on providers" do
+    expect(described_class.fetch("providers")[:filters].keys)
+      .to contain_exactly("status", "provider", "availability")
+  end
+
   it "names person filters uniformly — orders' attendant association is exposed as provider" do
     expect(described_class.fetch("orders")[:filters].keys).to contain_exactly("status", "customer", "provider")
   end

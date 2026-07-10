@@ -136,6 +136,20 @@ RSpec.describe ReAct::Tools::Query::Runner do
     expect(result[:rows].map { |r| r[:code] }).to eq([target.code])
   end
 
+  it "filters providers by the provider person filter (name or code)" do
+    create(:provider_profile)
+    target = create(:provider_profile)
+
+    providers = ReAct::Tools::Query::Registry.fetch("providers")
+    spec      = ReAct::Tools::Query::Spec.call(
+      entry: providers, filters: %([{"col":"provider","value":"#{target.code}"}])
+    )
+
+    result = described_class.call(spec.query)
+
+    expect(result[:rows].map { |r| r[:code] }).to eq([target.code])
+  end
+
   it "filters providers by the availability virtual filter (busy = in session)" do
     busy = create(:provider_profile)
     free = create(:provider_profile)
