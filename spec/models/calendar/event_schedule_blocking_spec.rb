@@ -171,21 +171,36 @@ RSpec.describe Calendar::Event, "schedule blocking" do
   end
 
   describe "write serialization (advisory lock)" do
-    def captured_sql(&)
-      statements = []
-      collector  = lambda do |_name, _start, _finish, _id, payload|
-        statements << payload[:sql]
-      end
-      ActiveSupport::Notifications.subscribed(collector, "sql.active_record", &)
-      statements
+    # with_advisory_lock's PostgreSQL keys: classid = crc32(name) & 0x7fffffff,
+    # objid = 0 (no prefix env). The pid filter proves the lock is held by the
+    # same backend running the save transaction.
+    def advisory_lock_held?(lock_name)
+      classid = Zlib.crc32(lock_name) & 0x7fffffff
+      described_class.connection.select_value(<<~SQL.squish).present?
+        SELECT 1 FROM pg_locks
+        WHERE locktype = 'advisory' AND granted
+          AND pid = pg_backend_pid()
+          AND classid = #{classid} AND objid = 0
+        LIMIT 1
+      SQL
     end
 
-    it "acquires a per-owner advisory lock inside the save transaction" do
+    it "holds a tenant+owner advisory lock for the rest of the transaction after a save" do
       customer = create(:customer_record)
+      described_class.enqueue!(customer: customer, provider: owner)
 
-      statements = captured_sql { described_class.enqueue!(customer: customer, provider: owner) }
+      expect(
+        advisory_lock_held?("#{Apartment::Tenant.current}:calendar:Provider::Profile:#{owner.id}")
+      ).to be(true)
+    end
 
-      expect(statements.grep(/pg_advisory_xact_lock/)).not_to be_empty
+    it "locks organization-pool writes on the events connection with a tenant-qualified key" do
+      customer = create(:customer_record)
+      described_class.enqueue!(customer: customer, provider: Organization.current)
+
+      expect(
+        advisory_lock_held?("#{Apartment::Tenant.current}:calendar:Organization:#{Organization.current.id}")
+      ).to be(true)
     end
   end
 

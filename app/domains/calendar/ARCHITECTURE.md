@@ -740,12 +740,16 @@ blocked. `ends_at > starts_at` is enforced for **every** status (not just
 in_session). There is deliberately **no DB-level exclusion constraint**: slot
 events must be allowed to overlap up to capacity, which a plain
 `EXCLUDE USING gist` range constraint cannot express. Concurrency is handled
-by serializing writers instead: a `before_validation` callback acquires a
-per-owner `pg_advisory_xact_lock` (keyed by tenant schema + owner, via
-`WorkingHourSchedule#lock_schedule!`) whenever a transaction is open — Rails
-wraps validations inside the save transaction, so the check-then-write
-sequence cannot race another save for the same owner. A bare `valid?` outside
-a transaction skips the lock (it doesn't write). Additionally, a partial
+by serializing writers instead: a leading `before_validation` callback on
+`Calendar::Event` acquires a transaction-scoped advisory lock via the
+`with_advisory_lock` gem (`transaction: true`), keyed by
+`Apartment::Tenant.current` + owner class + id, whenever a transaction is
+open — Rails wraps validations inside the save transaction, so the
+check-then-write sequence cannot race another save for the same owner. The
+lock runs on `Calendar::Event`'s (tenant-switched) connection deliberately:
+`Organization` is an Apartment-excluded model with its own public-schema
+connection, so locking through the owner would target the wrong session. A
+bare `valid?` outside a transaction skips the lock (it doesn't write). Additionally, a partial
 unique index (`index_calendar_events_on_active_customer_day`) backstops the
 customer-uniqueness validation: one active (upcoming/in_session/tentative)
 event per customer per `list_date`, enforced by the database.

@@ -302,11 +302,19 @@ module Calendar
       end
     end
 
+    # Serializes calendar writes per tenant+owner (with_advisory_lock gem,
+    # transaction-scoped: released at commit/rollback). Runs on this model's
+    # connection — the tenant-switched one holding the save transaction; the
+    # owner's own connection can differ (Organization is an Apartment-excluded
+    # model pinned to the public schema).
     def lock_owner_schedule
-      return unless owner.respond_to?(:lock_schedule!)
+      return if owner.blank?
       return unless self.class.connection.transaction_open?
 
-      owner.lock_schedule!
+      self.class.with_advisory_lock!(
+        "#{Apartment::Tenant.current}:calendar:#{owner.class.name}:#{owner.id}",
+        transaction: true
+      ) { nil }
     end
 
     # Blocking rules live in WorkingHourSchedule::ScheduleConflicts.
