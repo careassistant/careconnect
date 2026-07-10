@@ -160,12 +160,29 @@ module ReAct
         # #on_outcome directly, so nothing is reported twice if
         # #run_validated ends up rolling this back instead of finalizing it.
         def run_port(args)
-          case contract.call(args)
+          case contract.call(normalize_codes(args))
           in Success(clean) then instrumented_execute(clean)
           in Failure[_, message] then Failure[:tool_error, message]
           end
         rescue Timeout::Error
           Failure[:tool_error, "tool '#{name}' timed out after #{@policy.step_timeout}s"]
+        end
+
+        # Role prompts teach codes as "#C..." display strings; models
+        # occasionally pass the prefix through. Raw codes never contain '#',
+        # so strip it at the boundary instead of burning a corrective
+        # observation (and a breaker strike) per slip — the same
+        # normalization Tools::Query::Spec applies to its person filters.
+        def normalize_codes(args)
+          args.to_h do |key, value|
+            next [key, value] unless key.to_s.match?(/_codes?\z/)
+
+            [key, value.is_a?(Array) ? value.map { |v| strip_code(v) } : strip_code(value)]
+          end
+        end
+
+        def strip_code(value)
+          value.is_a?(String) ? value.strip.delete_prefix("#") : value
         end
 
         def finalize_outcome(result)

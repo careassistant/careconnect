@@ -13,43 +13,43 @@ http_interactions:
         have that detail — never invent\n  capabilities, fields, or rules.\n- Never
         perform or promise a write beyond create_customer/update_customer. For\n  deletes,
         refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
-        Customer lookups & CRUD\n- Look up a customer with find_customer before creating
-        one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
-        customer.\n- When the goal is to RESOLVE a customer''s code so the caller
-        can act on them\n  (book, queue, start a session) and find_customer has no
-        match, create them with\n  create_customer right away and return the new code
-        — that''s the intended flow,\n  not a duplicate risk. For a plain lookup or
-        question, report that there''s no\n  match instead; never create a customer
-        for a read-only inquiry.\n- find_customer''s matches array may hold more than
-        one entry. If it holds exactly one,\n  use it. If it holds two or more: you
-        MUST NOT silently pick one, guess, or state an\n  \"assumption\" — you have
-        no budget to ask directly, so your final answer must instead\n  list every
-        match''s full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
+        Customer lookups & CRUD\n- All lookups go through query. Resolve ONE customer
+        with its customer filter —\n  it takes a name, #-code, or phone, e.g.\n  query(model:\"customers\",
+        filters:''[{\"col\":\"customer\",\"op\":\"eq\",\"value\":\"Jamie\"}]'').\n-
+        Look up a customer before creating one, to avoid duplicates — unless the\n  request
+        is explicitly to add a brand-new customer.\n- When the goal is to RESOLVE
+        a customer''s code so the caller can act on them\n  (book, queue, start a
+        session) and the lookup has no match, create them with\n  create_customer
+        right away and return the new code — that''s the intended flow,\n  not a duplicate
+        risk. For a plain lookup or question, report that there''s no\n  match instead;
+        never create a customer for a read-only inquiry.\n- A person lookup may return
+        more than one row. If it returns exactly one,\n  use it. If it returns two
+        or more: you MUST NOT silently pick one, guess, or state an\n  \"assumption\"
+        — you have no budget to ask directly, so your final answer must instead\n  list
+        every row''s full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
         Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
-        so the\n  caller can choose. The ONLY exception: exactly one match''s full
-        name is an EXACT match\n  to the name given (not a partial/first-name-only
-        match) — then use that one directly.\n- create_customer runs immediately once
-        you have a full name — no need to ask\n  permission first. Updating is gated
-        by the system separately from your\n  reasoning — never ask for confirmation
-        yourself.\n\n## Provider/service inquiries\n- Use find_provider / find_service
-        for \"is X available\" / \"what''s the price of Y\"\n  style questions.\n-
-        find_provider''s result always carries currently_busy/next_free_at, even when\n  you
-        were only asked to resolve a code, not asked about availability. Always\n  include
-        that status in your final answer when currently_busy is true — never\n  drop
-        it just because availability wasn''t the question.\n\n## Listing customers
-        or providers\n- find_customer / find_provider resolve ONE person. For broadcast/\"list
-        all\"\n  questions (\"list customers created this week\", \"which providers
-        are free\n  right now\") call query instead, e.g.\n  query(model:\"customers\",
-        date_range:\"this_week\") or\n  query(model:\"providers\", filters:''[{\"col\":\"availability\",\"op\":\"eq\",\"value\":\"available\"}]'').\n-
-        query never returns contact details (phone/email) or a provider''s next free\n  time
-        — use find_customer / find_provider for those.\n\n## Provider attendance\n-
-        Use mark_provider_late when a provider is running late but will still come
-        in.\n- Use mark_provider_unavailable when a provider will not come in at all
-        today;\n  reason must be one of: absent, sick, emergency_leave — never invent
-        or guess one.\n  If the request doesn''t say which, you have no budget to
-        ask directly — your\n  final answer must instead ask the caller which of the
-        three applies (e.g.\n  \"Is Alice Cruz absent, sick, or on emergency leave?\")
-        so they can choose.\n- Both take a provider_code from a find_provider result
+        so the\n  caller can choose. The ONLY exception: exactly one row''s full name
+        is an EXACT match\n  to the name given (not a partial/first-name-only match)
+        — then use that one directly.\n- create_customer runs immediately once you
+        have a full name — no need to ask\n  permission first. Updating is gated by
+        the system separately from your\n  reasoning — never ask for confirmation
+        yourself.\n\n## Provider/service inquiries\n- Use query (model:\"providers\",
+        provider filter takes a name or #-code) for\n  \"is X available\" style questions,
+        and find_service for \"what''s the price of Y\".\n- A provider row always
+        carries availability/next_free_at, even when you were\n  only asked to resolve
+        a code, not asked about availability. Always include\n  that status in your
+        final answer when availability is busy — never drop it\n  just because availability
+        wasn''t the question.\n- For broadcast/\"list all\" questions (\"list customers
+        created this week\",\n  \"which providers are free right now\") call query
+        without a person filter, e.g.\n  query(model:\"customers\", date_range:\"this_week\")
+        or\n  query(model:\"providers\", filters:''[{\"col\":\"availability\",\"op\":\"eq\",\"value\":\"available\"}]'').\n\n##
+        Provider attendance\n- Use mark_provider_late when a provider is running late
+        but will still come in.\n- Use mark_provider_unavailable when a provider will
+        not come in at all today;\n  reason must be one of: absent, sick, emergency_leave
+        — never invent or guess one.\n  If the request doesn''t say which, you have
+        no budget to ask directly — your\n  final answer must instead ask the caller
+        which of the three applies (e.g.\n  \"Is Alice Cruz absent, sick, or on emergency
+        leave?\") so they can choose.\n- Both take a provider_code from a query result
         in THIS conversation,\n  or stated verbatim in the request — never pass a
         code you made up. Look the\n  provider up first if you don''t have one yet.\n-
         Both are gated by the system separately from your reasoning — never ask for\n  confirmation
@@ -101,44 +101,33 @@ http_interactions:
         loop of Thought, Action, Observation. Think before acting.\nBefore each tool
         call, state in one sentence what you are doing and why.\nRead every observation
         — including failed ones — as information to\nreason about; replan or ask rather
-        than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
-        by name, code, or phone. Returns up to 5 matches. Each match includes: code,
-        full_name, phone, email, and patronage (:regular = has email/phone on file;
-        :walkin = anonymous walk-in today, no contact info).\n- create_customer: Create
-        a new customer.\n- update_customer: Update an existing customer''s fields.\n-
-        find_provider: Look up providers by name or code. Returns availability status.\n-
-        find_service: Look up bookable services by name. Returns price details.\n-
-        mark_provider_late: Flag a provider as late (tardy) for a day. A late day
-        disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
-        Mark a provider unavailable for a day (absent, sick, or emergency leave).
-        They will not receive customers that day and forfeit the daily commission
-        guarantee.\n- query: Read-only record listing (CSV output, capped rows). Never
-        invents data.\nmodel: customers|providers\ncustomers — columns: code, full_name,
-        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
-        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
-        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
-        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability;\n  filters:
-        status (eq/in: active|inactive), provider (eq; provider name or code), availability
-        (eq: available|busy; busy = currently in session).\n\nELICITATION POLICY\nBudget:
-        0 questions. Never ask the user anything. If a required detail is\nmissing,
-        proceed with an explicit assumption and list every assumption you\nmade in
-        your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot be), reply
-        with your final answer\nas plain text and call no tools. State any assumptions
-        you made."},{"role":"user","content":"Update customer #CYQQZ1KN3''s email
-        to john.doe@example.com."}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
-        up customers by name, code, or phone. Returns up to 5 matches. Each match
-        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
-        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
-        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"create_customer","description":"Create
+        than repeating a failing approach.\n\nTOOLS\n- create_customer: Create a new
+        customer.\n- update_customer: Update an existing customer''s fields.\n- find_service:
+        Look up bookable services by name. Returns price details.\n- mark_provider_late:
+        Flag a provider as late (tardy) for a day. A late day disqualifies that provider''s
+        daily commission guarantee.\n- mark_provider_unavailable: Mark a provider
+        unavailable for a day (absent, sick, or emergency leave). They will not receive
+        customers that day and forfeit the daily commission guarantee.\n- query: Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
+        — columns: code, full_name, phone, email, patronage, created_at;\n  filters:
+        created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
+        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
+        provider (eq; provider name or code), availability (eq: available|busy; busy
+        = currently in session).\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Update
+        customer #CYQQZ1KN3''s email to john.doe@example.com."}],"stream":false,"tools":[{"type":"function","function":{"name":"create_customer","description":"Create
         a new customer.","parameters":{"type":"object","properties":{"full_name":{"type":"string","description":"Customer
         full name"},"phone":{"type":"string","description":"Optional phone number
         (E.164, e.g. +639171234567)"},"email":{"type":"string","description":"Optional
         email"}},"required":["full_name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"update_customer","description":"Update
         an existing customer''s fields.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. CABC1)"},"full_name":{"type":"string","description":"New full name"},"phone":{"type":"string","description":"New
-        phone number"},"email":{"type":"string","description":"New email"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_provider","description":"Look
-        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
-        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        phone number"},"email":{"type":"string","description":"New email"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
         up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
         name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_late","description":"Flag
         a provider as late (tardy) for a day. A late day disqualifies that provider''s
@@ -150,13 +139,13 @@ http_interactions:
         code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
         date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
         record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
-        — columns: code, full_name, patronage, created_at;\n  filters: created_at
-        (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
+        — columns: code, full_name, phone, email, patronage, created_at;\n  filters:
+        created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability;\n  filters: status (eq/in: active|inactive), provider
-        (eq; provider name or code), availability (eq: available|busy; busy = currently
-        in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
+        provider (eq; provider name or code), availability (eq: available|busy; busy
+        = currently in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
         of: customers, providers"},"filters":{"type":"string","description":"JSON
         array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
@@ -182,7 +171,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 10 Jul 2026 13:27:46 GMT
+      - Fri, 10 Jul 2026 13:53:00 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -190,35 +179,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=koqyFgv11jrzd9UdPuWjtcIfLk1XHQQbIV7hCGmROe8-1783690066.3692174-1.0.1.1-vxzO9Adil64wgxjHT4xd7JjcTKfA7LLUzZ4RdkO6y4j2qCJkOI4XM.kVQUcTdB0Tuzttyg0c_XnERIv2H89MFjEAtoY3_FRGEdy0szS2tWFIFEbEFVCrX26ZfWU8KrFc;
+      - __cf_bm=OJq5ecD4a_bgdiMcvlF_GshqWZnMM652bWl8aYuYK1M-1783691580.26966-1.0.1.1-UghJluvqPY76ywMo6MYigoJUThobQJB51PuEQFn7IvErz6XWCx3pELFaFD4P4hBhgAcKNWaFroHt7xSywby_xtsuOyo.regsJIscQwgqXUtq3V49OcEnoQkk_iuLE2e_;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
-        Jul 2026 13:57:46 GMT
+        Jul 2026 14:23:00 GMT
       Mistral-Correlation-Id:
-      - '019f4c36-7a4d-745d-b0bb-e0fbe8fe5911'
+      - '019f4c4d-93de-7e11-b66b-92d44883ac68'
       X-Kong-Request-Id:
-      - '019f4c36-7a4d-745d-b0bb-e0fbe8fe5911'
+      - '019f4c4d-93de-7e11-b66b-92d44883ac68'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '96625'
+      - '99923'
       X-Ratelimit-Tokens-Query-Cost:
-      - '3375'
+      - '77'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '99'
       X-Envoy-Upstream-Service-Time:
-      - '370'
+      - '416'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '371'
+      - '418'
       X-Kong-Proxy-Latency:
-      - '12'
+      - '18'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -226,14 +215,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a18fe862cac4848b-HKG
+      - a1900d58adbe035b-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"94117276951749eba7b3fd4a37475fca","created":1783690066,"model":"mistral-small-latest","usage":{"prompt_tokens":3346,"total_tokens":3375,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"g3bdQTntP","type":"function","function":{"name":"update_customer","arguments":"{\"customer_code\":
-        \"CYQQZ1KN3\", \"email\": \"john.doe@example.com\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Fri, 10 Jul 2026 13:27:46 GMT
+      string: '{"id":"9701b2fbb7e44762ba36729a462e4c62","created":1783691580,"model":"mistral-small-latest","usage":{"prompt_tokens":3088,"total_tokens":3117,"completion_tokens":29,"prompt_tokens_details":{"cached_tokens":3040}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"PCgDp1jTE","type":"function","function":{"name":"update_customer","arguments":"{\"customer_code\":
+        \"#CYQQZ1KN3\", \"email\": \"john.doe@example.com\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Fri, 10 Jul 2026 13:53:00 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -247,43 +236,43 @@ http_interactions:
         have that detail — never invent\n  capabilities, fields, or rules.\n- Never
         perform or promise a write beyond create_customer/update_customer. For\n  deletes,
         refunds, exports, or payment capture, tell staff to use the admin panel.\n\n##
-        Customer lookups & CRUD\n- Look up a customer with find_customer before creating
-        one, to avoid duplicates —\n  unless the request is explicitly to add a brand-new
-        customer.\n- When the goal is to RESOLVE a customer''s code so the caller
-        can act on them\n  (book, queue, start a session) and find_customer has no
-        match, create them with\n  create_customer right away and return the new code
-        — that''s the intended flow,\n  not a duplicate risk. For a plain lookup or
-        question, report that there''s no\n  match instead; never create a customer
-        for a read-only inquiry.\n- find_customer''s matches array may hold more than
-        one entry. If it holds exactly one,\n  use it. If it holds two or more: you
-        MUST NOT silently pick one, guess, or state an\n  \"assumption\" — you have
-        no budget to ask directly, so your final answer must instead\n  list every
-        match''s full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
+        Customer lookups & CRUD\n- All lookups go through query. Resolve ONE customer
+        with its customer filter —\n  it takes a name, #-code, or phone, e.g.\n  query(model:\"customers\",
+        filters:''[{\"col\":\"customer\",\"op\":\"eq\",\"value\":\"Jamie\"}]'').\n-
+        Look up a customer before creating one, to avoid duplicates — unless the\n  request
+        is explicitly to add a brand-new customer.\n- When the goal is to RESOLVE
+        a customer''s code so the caller can act on them\n  (book, queue, start a
+        session) and the lookup has no match, create them with\n  create_customer
+        right away and return the new code — that''s the intended flow,\n  not a duplicate
+        risk. For a plain lookup or question, report that there''s no\n  match instead;
+        never create a customer for a read-only inquiry.\n- A person lookup may return
+        more than one row. If it returns exactly one,\n  use it. If it returns two
+        or more: you MUST NOT silently pick one, guess, or state an\n  \"assumption\"
+        — you have no budget to ask directly, so your final answer must instead\n  list
+        every row''s full name and code verbatim (e.g. \"Multiple matches for ''Jamie'':\n  Jamie
         Alvarez (#C...), Jamie Reyes (#C...), Jamie Santos (#C...) — which one?\")
-        so the\n  caller can choose. The ONLY exception: exactly one match''s full
-        name is an EXACT match\n  to the name given (not a partial/first-name-only
-        match) — then use that one directly.\n- create_customer runs immediately once
-        you have a full name — no need to ask\n  permission first. Updating is gated
-        by the system separately from your\n  reasoning — never ask for confirmation
-        yourself.\n\n## Provider/service inquiries\n- Use find_provider / find_service
-        for \"is X available\" / \"what''s the price of Y\"\n  style questions.\n-
-        find_provider''s result always carries currently_busy/next_free_at, even when\n  you
-        were only asked to resolve a code, not asked about availability. Always\n  include
-        that status in your final answer when currently_busy is true — never\n  drop
-        it just because availability wasn''t the question.\n\n## Listing customers
-        or providers\n- find_customer / find_provider resolve ONE person. For broadcast/\"list
-        all\"\n  questions (\"list customers created this week\", \"which providers
-        are free\n  right now\") call query instead, e.g.\n  query(model:\"customers\",
-        date_range:\"this_week\") or\n  query(model:\"providers\", filters:''[{\"col\":\"availability\",\"op\":\"eq\",\"value\":\"available\"}]'').\n-
-        query never returns contact details (phone/email) or a provider''s next free\n  time
-        — use find_customer / find_provider for those.\n\n## Provider attendance\n-
-        Use mark_provider_late when a provider is running late but will still come
-        in.\n- Use mark_provider_unavailable when a provider will not come in at all
-        today;\n  reason must be one of: absent, sick, emergency_leave — never invent
-        or guess one.\n  If the request doesn''t say which, you have no budget to
-        ask directly — your\n  final answer must instead ask the caller which of the
-        three applies (e.g.\n  \"Is Alice Cruz absent, sick, or on emergency leave?\")
-        so they can choose.\n- Both take a provider_code from a find_provider result
+        so the\n  caller can choose. The ONLY exception: exactly one row''s full name
+        is an EXACT match\n  to the name given (not a partial/first-name-only match)
+        — then use that one directly.\n- create_customer runs immediately once you
+        have a full name — no need to ask\n  permission first. Updating is gated by
+        the system separately from your\n  reasoning — never ask for confirmation
+        yourself.\n\n## Provider/service inquiries\n- Use query (model:\"providers\",
+        provider filter takes a name or #-code) for\n  \"is X available\" style questions,
+        and find_service for \"what''s the price of Y\".\n- A provider row always
+        carries availability/next_free_at, even when you were\n  only asked to resolve
+        a code, not asked about availability. Always include\n  that status in your
+        final answer when availability is busy — never drop it\n  just because availability
+        wasn''t the question.\n- For broadcast/\"list all\" questions (\"list customers
+        created this week\",\n  \"which providers are free right now\") call query
+        without a person filter, e.g.\n  query(model:\"customers\", date_range:\"this_week\")
+        or\n  query(model:\"providers\", filters:''[{\"col\":\"availability\",\"op\":\"eq\",\"value\":\"available\"}]'').\n\n##
+        Provider attendance\n- Use mark_provider_late when a provider is running late
+        but will still come in.\n- Use mark_provider_unavailable when a provider will
+        not come in at all today;\n  reason must be one of: absent, sick, emergency_leave
+        — never invent or guess one.\n  If the request doesn''t say which, you have
+        no budget to ask directly — your\n  final answer must instead ask the caller
+        which of the three applies (e.g.\n  \"Is Alice Cruz absent, sick, or on emergency
+        leave?\") so they can choose.\n- Both take a provider_code from a query result
         in THIS conversation,\n  or stated verbatim in the request — never pass a
         code you made up. Look the\n  provider up first if you don''t have one yet.\n-
         Both are gated by the system separately from your reasoning — never ask for\n  confirmation
@@ -335,45 +324,34 @@ http_interactions:
         loop of Thought, Action, Observation. Think before acting.\nBefore each tool
         call, state in one sentence what you are doing and why.\nRead every observation
         — including failed ones — as information to\nreason about; replan or ask rather
-        than repeating a failing approach.\n\nTOOLS\n- find_customer: Look up customers
-        by name, code, or phone. Returns up to 5 matches. Each match includes: code,
-        full_name, phone, email, and patronage (:regular = has email/phone on file;
-        :walkin = anonymous walk-in today, no contact info).\n- create_customer: Create
-        a new customer.\n- update_customer: Update an existing customer''s fields.\n-
-        find_provider: Look up providers by name or code. Returns availability status.\n-
-        find_service: Look up bookable services by name. Returns price details.\n-
-        mark_provider_late: Flag a provider as late (tardy) for a day. A late day
-        disqualifies that provider''s daily commission guarantee.\n- mark_provider_unavailable:
-        Mark a provider unavailable for a day (absent, sick, or emergency leave).
-        They will not receive customers that day and forfeit the daily commission
-        guarantee.\n- query: Read-only record listing (CSV output, capped rows). Never
-        invents data.\nmodel: customers|providers\ncustomers — columns: code, full_name,
-        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
-        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
-        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
-        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability;\n  filters:
-        status (eq/in: active|inactive), provider (eq; provider name or code), availability
-        (eq: available|busy; busy = currently in session).\n\nELICITATION POLICY\nBudget:
-        0 questions. Never ask the user anything. If a required detail is\nmissing,
-        proceed with an explicit assumption and list every assumption you\nmade in
-        your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot be), reply
-        with your final answer\nas plain text and call no tools. State any assumptions
-        you made."},{"role":"user","content":"Update customer #CYQQZ1KN3''s email
-        to john.doe@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"g3bdQTntP","type":"function","function":{"name":"update_customer","arguments":"{\"email\":\"john.doe@example.com\",\"customer_code\":\"CYQQZ1KN3\"}"}}]},{"role":"tool","content":"{\"code\":\"CYQQZ1KN3\",\"changed_fields\":[\"email\"],\"summary\":\"Updated
-        John Smith (CYQQZ1KN3): email\"}","tool_call_id":"g3bdQTntP"}],"stream":false,"tools":[{"type":"function","function":{"name":"find_customer","description":"Look
-        up customers by name, code, or phone. Returns up to 5 matches. Each match
-        includes: code, full_name, phone, email, and patronage (:regular = has email/phone
-        on file; :walkin = anonymous walk-in today, no contact info).","parameters":{"type":"object","properties":{"query":{"type":"string","description":"name
-        fragment, code (e.g. CXYZ), or phone digits"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"create_customer","description":"Create
+        than repeating a failing approach.\n\nTOOLS\n- create_customer: Create a new
+        customer.\n- update_customer: Update an existing customer''s fields.\n- find_service:
+        Look up bookable services by name. Returns price details.\n- mark_provider_late:
+        Flag a provider as late (tardy) for a day. A late day disqualifies that provider''s
+        daily commission guarantee.\n- mark_provider_unavailable: Mark a provider
+        unavailable for a day (absent, sick, or emergency leave). They will not receive
+        customers that day and forfeit the daily commission guarantee.\n- query: Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
+        — columns: code, full_name, phone, email, patronage, created_at;\n  filters:
+        created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
+        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
+        provider (eq; provider name or code), availability (eq: available|busy; busy
+        = currently in session).\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        the goal is achieved (or cannot be), reply with your final answer\nas plain
+        text and call no tools. State any assumptions you made."},{"role":"user","content":"Update
+        customer #CYQQZ1KN3''s email to john.doe@example.com."},{"role":"assistant","content":"","tool_calls":[{"id":"PCgDp1jTE","type":"function","function":{"name":"update_customer","arguments":"{\"email\":\"john.doe@example.com\",\"customer_code\":\"#CYQQZ1KN3\"}"}}]},{"role":"tool","content":"{\"code\":\"CYQQZ1KN3\",\"changed_fields\":[\"email\"],\"summary\":\"Updated
+        John Smith (CYQQZ1KN3): email\"}","tool_call_id":"PCgDp1jTE"}],"stream":false,"tools":[{"type":"function","function":{"name":"create_customer","description":"Create
         a new customer.","parameters":{"type":"object","properties":{"full_name":{"type":"string","description":"Customer
         full name"},"phone":{"type":"string","description":"Optional phone number
         (E.164, e.g. +639171234567)"},"email":{"type":"string","description":"Optional
         email"}},"required":["full_name"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"update_customer","description":"Update
         an existing customer''s fields.","parameters":{"type":"object","properties":{"customer_code":{"type":"string","description":"Customer
         code (e.g. CABC1)"},"full_name":{"type":"string","description":"New full name"},"phone":{"type":"string","description":"New
-        phone number"},"email":{"type":"string","description":"New email"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_provider","description":"Look
-        up providers by name or code. Returns availability status.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"provider
-        name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
+        phone number"},"email":{"type":"string","description":"New email"}},"required":["customer_code"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"find_service","description":"Look
         up bookable services by name. Returns price details.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"service
         name fragment or code"}},"required":["query"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"mark_provider_late","description":"Flag
         a provider as late (tardy) for a day. A late day disqualifies that provider''s
@@ -385,13 +363,13 @@ http_interactions:
         code"},"reason":{"type":"string","description":"One of: absent, sick, emergency_leave"},"date":{"type":"string","description":"ISO
         date (YYYY-MM-DD); defaults to today"}},"required":["provider_code","reason"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
         record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
-        — columns: code, full_name, patronage, created_at;\n  filters: created_at
-        (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
+        — columns: code, full_name, phone, email, patronage, created_at;\n  filters:
+        created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability;\n  filters: status (eq/in: active|inactive), provider
-        (eq; provider name or code), availability (eq: available|busy; busy = currently
-        in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
+        provider (eq; provider name or code), availability (eq: available|busy; busy
+        = currently in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
         of: customers, providers"},"filters":{"type":"string","description":"JSON
         array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
@@ -417,7 +395,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 10 Jul 2026 13:27:47 GMT
+      - Fri, 10 Jul 2026 13:53:01 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -425,35 +403,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=W.eaNo1k5rV6IxZgIOOD4RAp54R6VH0iKU4zJ8n9v3A-1783690067.244117-1.0.1.1-z7sYXdPsmuDJQtHz9G.kR1roOueQMT8LfwZ9WSZtPLUAcVEMazORrchs7RqbihH4f3IuSsfv1KnTHVdlR0kSOb5CkNkivpI976ofTz2cgc2VsQ2qWg_hYqf8E7nHl1o8;
+      - __cf_bm=ifW5LUUcj43qg5_9qRM2aNfIfFby6fYSfe1AatFf548-1783691581.1229613-1.0.1.1-isnGEuuR.0d_aIzDo46HZpPUywi7N0LQlEvaQMg_YdBjNFPQEH.ldjafDmP.hdGjnSBb57O6oYthJebq3SP1qgdG_IRMLXj..4vQIIvCi8c_zzDQc73a5XMa_XiWaHQc;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
-        Jul 2026 13:57:47 GMT
+        Jul 2026 14:23:01 GMT
       Mistral-Correlation-Id:
-      - '019f4c36-7d99-75de-8816-a1593b6a5866'
+      - '019f4c4d-972e-7ee6-b3c6-da83505ec5d6'
       X-Kong-Request-Id:
-      - '019f4c36-7d99-75de-8816-a1593b6a5866'
+      - '019f4c4d-972e-7ee6-b3c6-da83505ec5d6'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '93191'
+      - '96747'
       X-Ratelimit-Tokens-Query-Cost:
-      - '3434'
+      - '3176'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
       - '98'
       X-Envoy-Upstream-Service-Time:
-      - '419'
+      - '426'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '420'
+      - '427'
       X-Kong-Proxy-Latency:
-      - '25'
+      - '12'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -461,12 +439,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a18fe8684e9f848b-HKG
+      - a1900d5e0e87035b-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"88949a2ba1f5465a89db5893dea05537","created":1783690067,"model":"mistral-small-latest","usage":{"prompt_tokens":3411,"total_tokens":3434,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Updated
+      string: '{"id":"41fe06cab85847d0b5f15ce06cb116c4","created":1783691581,"model":"mistral-small-latest","usage":{"prompt_tokens":3153,"total_tokens":3176,"completion_tokens":23,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"Updated
         John Smith (#CYQQZ1KN3): email set to john.doe@example.com."}}]}'
-  recorded_at: Fri, 10 Jul 2026 13:27:47 GMT
+  recorded_at: Fri, 10 Jul 2026 13:53:01 GMT
 recorded_with: VCR 6.3.1

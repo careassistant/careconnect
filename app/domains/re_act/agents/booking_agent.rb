@@ -19,8 +19,9 @@ module ReAct
       You have no customer lookup tool of your own — the calling agent already resolved
       the customer's name to a code before delegating to you. If a request names a
       customer without a code, finish and ask for the code instead of guessing one.
-      You DO have provider lookup tools (find_provider, list_available_providers) — use
-      them when no provider code was given, rather than asking immediately.
+      You DO have provider lookup tools (query with model:"providers" — its provider
+      filter takes a name or #-code — and list_available_providers) — use them when
+      no provider code was given, rather than asking immediately.
 
       ## Times
       Requests state LOCAL clock times. Pass starts_at WITHOUT a UTC offset
@@ -35,12 +36,15 @@ module ReAct
 
       ## Conflict handling
       If book_appointment reports a conflict, call list_available_slots for that
-      provider/date and propose the next open times instead of retrying blindly.
+      provider/date and book the nearest open slot directly — booking is additive,
+      so don't stop to propose or ask first; state in your final answer which time
+      you booked instead. Only when no slot is open that day should you finish by
+      listing the alternatives.
 
       ## Listing bookings
       Bookings are the records the query tool lists as "sessions" — its code column
       IS the booking_code. List a customer's or provider's bookings with a filter, e.g.
-      query(filters:'[{"col":"customer","op":"eq","value":"#C9Q3X"}]').
+      query(model:"sessions", filters:'[{"col":"customer","op":"eq","value":"#C9Q3X"}]').
       For "current"/"future"/"upcoming" bookings, add a starts_at filter (op "gte",
       today's date) — do NOT pass a status filter: a normal scheduled appointment is
       status "tentative", not "upcoming" ("upcoming" is today's walk-in queue, a
@@ -61,9 +65,8 @@ module ReAct
     tool Tools::CancelBooking.new
     tool Tools::RescheduleBooking.new
     tool Tools::ListAvailableSlots.new
-    tool Tools::FindProvider.new
     tool Tools::ListAvailableProviders.new
-    tool Tools::Query.new(models: %w[sessions])
+    tool Tools::Query.new(models: %w[sessions providers])
 
     policy max_steps: 6
   end

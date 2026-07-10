@@ -4,9 +4,9 @@ module ReAct
   module Tools
     class Query
       # Resolves a person reference (name or code) to internal ids for the
-      # registry's :id filters. Mirrors Tools::FindCustomer /
-      # Tools::FindProvider resolution: hybrid name search ∪ code lookup,
-      # deduped. A name may legitimately match several people — the filter
+      # registry's :id filters: hybrid name search ∪ code lookup, deduped
+      # (the same resolution the retired find_customer/find_provider tools
+      # used). A name may legitimately match several people — the filter
       # becomes an IN over all of them (fuzzy list semantics, not a point
       # lookup). hybrid_search is bounded (BM25 needs a real match, the
       # vector arm has a distance ceiling), so garbage resolves to [].

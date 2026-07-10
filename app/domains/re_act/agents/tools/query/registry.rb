@@ -63,7 +63,7 @@ module ReAct
           "customers" => {
             model: Customer::Record,
             date_column: :created_at,
-            columns: %w[code full_name patronage created_at],
+            columns: %w[code full_name phone email patronage created_at],
             # Same visibility rule as Resolvers.customer_ids: identified
             # customers plus today's anonymous walk-ins.
             scope: ->(rel) { rel.identified.or(rel.anonymous.today) },
@@ -81,6 +81,8 @@ module ReAct
               {
                 code: c.code,
                 full_name: c.full_name,
+                phone: c.msisdn,
+                email: c.email,
                 patronage: c.patronage,
                 created_at: c.created_at.iso8601
               }
@@ -89,7 +91,7 @@ module ReAct
           "providers" => {
             model: Provider::Profile,
             date_column: nil,
-            columns: %w[code full_name status availability],
+            columns: %w[code full_name status availability next_free_at],
             filters: {
               "status" => {column: :status, kind: :enum},
               "provider" => {
@@ -114,8 +116,16 @@ module ReAct
                 }
               }
             },
+            # next_free_at mirrors the retired find_provider payload: the end
+            # of the provider's current in_session event, nil when free now.
             projection: lambda { |p|
-              {code: p.code, full_name: p.full_name, status: p.status, availability: p.availability}
+              {
+                code: p.code,
+                full_name: p.full_name,
+                status: p.status,
+                availability: p.availability,
+                next_free_at: p.bookings.status_in_session.order(:ends_at).first&.ends_at&.iso8601
+              }
             }
           },
           "orders" => {

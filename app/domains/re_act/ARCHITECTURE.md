@@ -97,7 +97,8 @@ registry is seeded with four models: `sessions`, `customers`, `providers`,
 an unknown model key raises at construction, and a call for a model outside
 the wired whitelist is a corrective tool_error, not a crash. Person filters
 (`customer`, `provider`) take a full/partial name or a `#`-code — never a raw
-id — resolved the same way `find_customer`/`find_provider` already do.
+id — resolved through the same hybrid-search-∪-code lookup the retired
+`find_customer`/`find_provider` tools used.
 Output is CSV (header from the registry's `columns:`, capped rows, a
 truncation/`recorded_at` footer) rather than JSON, to keep multi-row
 observations small. Its aggregation twin `Tools::Analyze` owns
@@ -105,11 +106,14 @@ aggregates/metrics/group_by — `query` is records-only. Wired consumers:
 `SessionAgent` and `BookingAgent` scope to `sessions` (bookings and sessions
 are the same `Calendar::Event` rows — booking's dedicated `list_bookings`
 tool was retired in favor of `query`), `ClerkAgent` to
-`customers`/`providers`, and `AnalyticsAgent` to all four. The specialized
-point-lookup tools (`find_customer`, `find_provider`, `find_active_session`,
-`list_queue`, `list_available_providers`) stay — each carries data or
-semantics `query` doesn't (contact details, busy/next-free status,
-`order_code`, wait times, working-schedule availability).
+`customers`/`providers` (its `find_customer`/`find_provider` point lookups
+were retired once the registry gained `phone`/`email` and `next_free_at`
+columns — the resolver already shared their hybrid-search semantics), and
+`AnalyticsAgent` to all four. `BookingAgent` also carries `providers` for
+name→code resolution. The remaining specialized read tools
+(`find_active_session`, `list_queue`, `list_available_providers`) stay —
+each carries data or semantics `query` doesn't (`order_code`, wait times,
+working-schedule availability via `available_on`).
 
 ## The `analyze` tool (aggregation)
 
@@ -159,8 +163,9 @@ original customer-record and lookup duties — folded in rather than given
 its own agent, since it already owns provider lookups.
 
 **Busy-provider fallback** is a concrete instance of the ambiguity-surfacing
-pattern above, not a separate mechanism. `ClerkAgent`'s `find_provider`
-always reports `currently_busy`/`next_free_at`; the root catches that (or
+pattern above, not a separate mechanism. `ClerkAgent`'s provider lookup
+(query's `providers` rows) always carries `availability`/`next_free_at`;
+the root catches a busy report (or
 `SessionAgent`'s own conflict report) *before* attempting the write, delegates
 once more to `SessionAgent`'s `list_available_providers` to learn who's
 actually free, then confirms the specific alternative via its own `ask_user`

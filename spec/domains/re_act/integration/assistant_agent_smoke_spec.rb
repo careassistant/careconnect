@@ -19,15 +19,20 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
 
   let(:account) { create(:account) }
 
-  it "delegates an unambiguous customer lookup to the clerk sub-agent and completes" do
+  # match_requests_on drops body matching: clerk's lookup runs through the
+  # query tool, whose CSV observation embeds created_at/recorded_at with
+  # second precision — the smoke clock ticks (deliberately, see
+  # re_act_smoke.rb), so those seconds jitter between recording and replay.
+  it "delegates an unambiguous customer lookup to the clerk sub-agent and completes",
+    vcr: {match_requests_on: %i[method uri]} do
     # Customer::Record#code is derived from the row's raw id (HashID concern), and Postgres
     # sequences advance across process runs even under DatabaseCleaner's transaction
     # strategy — so an auto-assigned id would embed a different code into the LLM prompt
     # on every run, breaking cassette replay. Pin id: (distinct from booking_agent_smoke_spec's
     # 900_000_001 and clerk_agent_cascade_spec's 900_000_002). email/msisdn are also pinned:
-    # the factory's Faker defaults aren't deterministic across process runs, and find_customer's
+    # the factory's Faker defaults aren't deterministic across process runs, and the lookup's
     # result (which embeds them) becomes part of a later LLM request body — an unpinned value
-    # would break replay the same way an unpinned code would.
+    # would leak nondeterminism into the recorded conversation.
     customer = create(
       :customer_record,
       id: 900_000_003,

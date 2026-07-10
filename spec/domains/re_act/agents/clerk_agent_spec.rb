@@ -9,10 +9,8 @@ RSpec.describe ReAct::ClerkAgent do
     expect(config.name).to eq("clerk")
     expect(config.model).to eq("mistral-small-latest")
     expect(config.tools.map(&:name)).to contain_exactly(
-      "find_customer",
       "create_customer",
       "update_customer",
-      "find_provider",
       "find_service",
       "mark_provider_late",
       "mark_provider_unavailable",

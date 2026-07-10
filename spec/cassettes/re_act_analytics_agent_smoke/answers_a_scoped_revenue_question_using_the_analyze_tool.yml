@@ -68,7 +68,7 @@ http_interactions:
         provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name,
-        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        phone, email, patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
         customer (eq; customer name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
         {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number, status, total,
@@ -77,11 +77,11 @@ http_interactions:
         customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability;\n  filters: status (eq/in: active|inactive), provider
-        (eq; provider name or code), availability (eq: available|busy; busy = currently
-        in session).\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
-        anything. If a required detail is\nmissing, proceed with an explicit assumption
-        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
+        provider (eq; provider name or code), availability (eq: available|busy; busy
+        = currently in session).\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"What''s
         total revenue this week?"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
@@ -119,7 +119,7 @@ http_interactions:
         provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name,
-        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        phone, email, patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
         customer (eq; customer name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
         {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number, status, total,
@@ -128,9 +128,9 @@ http_interactions:
         customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability;\n  filters: status (eq/in: active|inactive), provider
-        (eq; provider name or code), availability (eq: available|busy; busy = currently
-        in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
+        provider (eq; provider name or code), availability (eq: available|busy; busy
+        = currently in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
         of: sessions, customers, orders, providers"},"filters":{"type":"string","description":"JSON
         array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
@@ -156,7 +156,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 10 Jul 2026 13:27:43 GMT
+      - Fri, 10 Jul 2026 13:53:03 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -164,35 +164,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=doyzCVvkbw89QatDooA5gqFqdt8FObITzQXQ5DrTZjs-1783690061.9707623-1.0.1.1-0unlpPwZjgf5p1Je6YQGZ7fPikmO4fePYiPvsUrKI_QcTl_mE5ekusJRW75svsqVCcPbEQPDNCQaqfRFTewDXOi1FwzQkL.7Ici.VQd.myHzPooBxVMaoMpeAHigID1B;
+      - __cf_bm=QmcCUZT..Uu8iCQRdGQz43qtUCMuPuMNIvgEMW7Rnpw-1783691582.0336199-1.0.1.1-wmugrWIVNCHgvjNRDn_bFmzCCbWjkLuDjKqkvTyg4k.sX_yT4RL9BUglKWZB2nIG6URrGhi.UPxyojJxCLIKE6ccsYtcCWnYfZgndY0r4HPFAIqzIvTNwxRpOmA6YPwB;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
-        Jul 2026 13:57:43 GMT
+        Jul 2026 14:23:03 GMT
       Mistral-Correlation-Id:
-      - '019f4c36-6904-73f8-b50f-4cbea5201589'
+      - '019f4c4d-9acf-769a-8968-170e6d79325c'
       X-Kong-Request-Id:
-      - '019f4c36-6904-73f8-b50f-4cbea5201589'
+      - '019f4c4d-9acf-769a-8968-170e6d79325c'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '396859'
+      - '396843'
       X-Ratelimit-Tokens-Query-Cost:
-      - '3141'
+      - '3157'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
       - '14'
       X-Envoy-Upstream-Service-Time:
-      - '1141'
+      - '1629'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1142'
+      - '1630'
       X-Kong-Proxy-Latency:
-      - '13'
+      - '17'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -200,15 +200,15 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a18fe84748aca0e9-HKG
+      - a1900d63bc6b7d6c-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"adf84961c2634421b2854e99d4fc91bf","created":1783690062,"model":"mistral-large-latest","usage":{"prompt_tokens":3096,"total_tokens":3141,"completion_tokens":45,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"0jKv8ucGH","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+      string: '{"id":"6e3e9f8bcec14b94b4a6e553f04cd09a","created":1783691582,"model":"mistral-large-latest","usage":{"prompt_tokens":3112,"total_tokens":3157,"completion_tokens":45,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"h3kalC8YX","type":"function","function":{"name":"analyze","arguments":"{\"model\":
         \"orders\", \"metric\": \"revenue\", \"date_range\": \"this_week\", \"filters\":
         \"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Fri, 10 Jul 2026 13:27:43 GMT
+  recorded_at: Fri, 10 Jul 2026 13:53:03 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -277,7 +277,7 @@ http_interactions:
         provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name,
-        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        phone, email, patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
         customer (eq; customer name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
         {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number, status, total,
@@ -286,15 +286,15 @@ http_interactions:
         customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability;\n  filters: status (eq/in: active|inactive), provider
-        (eq; provider name or code), availability (eq: available|busy; busy = currently
-        in session).\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the user
-        anything. If a required detail is\nmissing, proceed with an explicit assumption
-        and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
+        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
+        provider (eq; provider name or code), availability (eq: available|busy; busy
+        = currently in session).\n\nELICITATION POLICY\nBudget: 0 questions. Never
+        ask the user anything. If a required detail is\nmissing, proceed with an explicit
+        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
         the goal is achieved (or cannot be), reply with your final answer\nas plain
         text and call no tools. State any assumptions you made."},{"role":"user","content":"What''s
-        total revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"0jKv8ucGH","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"revenue\n₱0.00\n#
-        metric revenue, recorded_at 2026-07-10T21:27:43+08:00","tool_call_id":"0jKv8ucGH"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        total revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"h3kalC8YX","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"revenue\n₱0.00\n#
+        metric revenue, recorded_at 2026-07-10T21:53:03+08:00","tool_call_id":"h3kalC8YX"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
         aggregation (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
         listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
         — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
@@ -329,7 +329,7 @@ http_interactions:
         provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name,
-        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        phone, email, patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
         customer (eq; customer name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
         {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number, status, total,
@@ -338,9 +338,9 @@ http_interactions:
         customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability;\n  filters: status (eq/in: active|inactive), provider
-        (eq; provider name or code), availability (eq: available|busy; busy = currently
-        in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
+        provider (eq; provider name or code), availability (eq: available|busy; busy
+        = currently in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
         of: sessions, customers, orders, providers"},"filters":{"type":"string","description":"JSON
         array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
@@ -366,7 +366,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 10 Jul 2026 13:27:45 GMT
+      - Fri, 10 Jul 2026 13:53:05 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -374,35 +374,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=VjPXaY7q.HRll39yApYqfkLdLfyvRiimK9KnsNGkbqM-1783690063.5399663-1.0.1.1-uIl8fntaXRY2nZlZDnBGG1xZ9skSCx9VUVwp7ukZ2fcnl3COJeO6wig_embAaUS4pj4cMP6gqkxcZfuODJ8PIlgOA_nqhJ.1JT7Y622SRqL_S4pnbEN6REC8yJ4RDZuw;
+      - __cf_bm=iNbGv5ayUGd9o519WMmZTxk70FMbneKoVFQUZOcEhdc-1783691584.052119-1.0.1.1-gZAsZMm.NSC7pt9L3fgmsKT20uZ2xTKIIhvuLZP9XPiYW60Vzr4_wG4Y6LmW13gCRfTogMnzNSIz4vbRuopG3EXiNX08HEyJRjCw4uY6FIrV4M1pEIhxUdl0UBHWy33D;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
-        Jul 2026 13:57:45 GMT
+        Jul 2026 14:23:05 GMT
       Mistral-Correlation-Id:
-      - '019f4c36-6f1e-7b4a-9cc1-0c221a8e10a9'
+      - '019f4c4d-a2a1-79ba-b1f3-996ad8b96df9'
       X-Kong-Request-Id:
-      - '019f4c36-6f1e-7b4a-9cc1-0c221a8e10a9'
+      - '019f4c4d-a2a1-79ba-b1f3-996ad8b96df9'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '393602'
+      - '393593'
       X-Ratelimit-Tokens-Query-Cost:
-      - '3257'
+      - '3250'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
       - '13'
       X-Envoy-Upstream-Service-Time:
-      - '2221'
+      - '1230'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '2222'
+      - '1232'
       X-Kong-Proxy-Latency:
-      - '13'
+      - '17'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -410,12 +410,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a18fe8511cdaa0e9-HKG
+      - a1900d705c457d6c-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6Ijk5ODcwNjU5M2FjMDQyMWViM2UwOTBiYWFjZDQyZjJjIiwiY3JlYXRlZCI6MTc4MzY5MDA2MywibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjMxODUsInRvdGFsX3Rva2VucyI6MzI1NywiY29tcGxldGlvbl90b2tlbnMiOjcyLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiKipUb3RhbCByZXZlbnVlIHRoaXMgd2VlayAoYXMgb2YgdG9kYXkpOiDigrEwLjAwKipcblxuKkFzc3VtcHRpb25zOipcbi0gUmV2ZW51ZSBpcyBjYWxjdWxhdGVkIGZyb20gKipjb21wbGV0ZWQgb3JkZXJzIG9ubHkqKiAoZXhjbHVkZXMgY2FuY2VsbGVkLCByZWZ1bmRlZCwgb3IgZHJhZnQgb3JkZXJzKS5cbi0gXCJUaGlzIHdlZWtcIiBpcyBhbmNob3JlZCB0byB0aGUgc3lzdGVtJ3MgcmVjb3JkZWQgdGltZXN0YW1wICh3ZWVrIHN0YXJ0aW5nICoqSnVseSA3LCAyMDI2KiopLiJ9fV19
-  recorded_at: Fri, 10 Jul 2026 13:27:45 GMT
+        eyJpZCI6IjdhZTFhZDAxYTY3YzQ2Yzk5NjBmZjYwMzc3MjFmNzM1IiwiY3JlYXRlZCI6MTc4MzY5MTU4NCwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjMyMDEsInRvdGFsX3Rva2VucyI6MzI1MCwiY29tcGxldGlvbl90b2tlbnMiOjQ5LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiKipUb3RhbCByZXZlbnVlIHRoaXMgd2VlayAoYXMgb2YgdG9kYXkpOiDigrEwLjAwKipcblxuKihBc3N1bXB0aW9uOiBcIlRoaXMgd2Vla1wiIGlzIGFuY2hvcmVkIHRvIHRoZSBzeXN0ZW0ncyByZWNvcmRlZCB0aW1lc3RhbXAgb2YgKipKdWx5IDEwLCAyMDI2KiouKSoifX1dfQ==
+  recorded_at: Fri, 10 Jul 2026 13:53:05 GMT
 recorded_with: VCR 6.3.1
