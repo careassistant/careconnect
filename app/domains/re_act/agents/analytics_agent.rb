@@ -17,8 +17,12 @@ module ReAct
       - "List/show the actual records" → query.
 
       ## Using analyze
-      - Aggregates: "revenue this week" → analyze(model:"orders", metric:"revenue", date_range:"this_week").
-      - Rankings: "top services by revenue" → analyze(model:"orders", metric:"revenue", group_by:"service", order:"value desc").
+      - Aggregates: "revenue this week" → analyze(model:"orders", metric:"revenue", date_range:"this_week",
+        filters:'[{"col":"status","op":"eq","value":"completed"}]').
+      - Revenue and money totals count completed orders only — always add that completed status
+        filter unless the user explicitly asks to include cancelled, refunded, or draft orders.
+      - Rankings: "top services by revenue" → analyze(model:"orders", metric:"revenue", group_by:"service",
+        order:"value desc", filters:'[{"col":"status","op":"eq","value":"completed"}]').
       - A per-entity trend needs a filter AND a group_by together: filter to ONE entity,
         group the rest (e.g. one provider's day-by-day session count:
         analyze(model:"sessions", group_by:"day", filters:'[{"col":"provider","value":"#P-ABC"}]')).
