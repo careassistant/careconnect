@@ -1,0 +1,138 @@
+# frozen_string_literal: true
+
+module ReAct
+  module Tools
+    class Query
+      # Validates raw LLM params against a Registry entry and produces a
+      # Validated query value object, or a structured
+      # {code: :invalid_query, detail:} error. The only DB access is the
+      # resolve_id lookup behind :id filters — agents deal in names and
+      # #-codes, never ids, so person references are resolved here and
+      # expanded to concrete (type-pinned where polymorphic) conditions.
+      # Never raises for bad LLM input — errors become corrective tool
+      # observations.
+      module Spec
+        module_function
+
+        RECORD_CAP = 150
+
+        VALUE_OPS = %w[eq in].freeze
+        DATE_OPS  = %w[gt lt gte lte between].freeze
+        VALID_OPS = (VALUE_OPS + DATE_OPS).freeze
+
+        Result    = Struct.new(:query, :error)
+        Validated = Struct.new(:entry, :filters, :date_range, :limit, keyword_init: true)
+
+        PRESETS = {
+          "today" => -> { Time.zone.now.all_day },
+          "yesterday" => -> { 1.day.ago.all_day },
+          "this_week" => -> { Time.zone.now.all_week },
+          "last_week" => -> { 1.week.ago.all_week },
+          "this_month" => -> { Time.zone.now.all_month },
+          "last_month" => -> { 1.month.ago.all_month },
+          "last_7_days" => -> { 7.days.ago.beginning_of_day..Time.zone.now.end_of_day },
+          "last_30_days" => -> { 30.days.ago.beginning_of_day..Time.zone.now.end_of_day }
+        }.freeze
+
+        def call(entry:, filters: nil, date_range: nil, limit: nil)
+          parsed_filters = parse_filters(entry, filters)
+          return parsed_filters if parsed_filters.is_a?(Result)
+
+          range = parse_date_range(entry, date_range)
+          return range if range.is_a?(Result)
+
+          Result.new(
+            Validated.new(entry:, filters: parsed_filters, date_range: range, limit: resolve_limit(limit)),
+            nil
+          )
+        rescue => e
+          fail!(e.message)
+        end
+
+        def fail!(detail)
+          Result.new(nil, {code: :invalid_query, detail: detail})
+        end
+        private_class_method :fail!
+
+        def parse_filters(entry, filters)
+          return [] if filters.blank?
+
+          raw = filters.is_a?(String) ? JSON.parse(filters) : filters
+          parse_filter_array(entry, Array(raw))
+        rescue JSON::ParserError => e
+          fail!("filters not valid JSON: #{e.message}")
+        end
+        private_class_method :parse_filters
+
+        def parse_filter_array(entry, raw)
+          raw.map do |f|
+            key  = (f["col"] || f[:col]).to_s
+            fdef = entry[:filters][key]
+            return fail!("unknown filter column #{key.inspect}") if fdef.nil?
+
+            op = (f["op"] || f[:op] || "eq").to_s
+            return fail!("invalid operator #{op.inspect}") unless VALID_OPS.include?(op)
+            return fail!("operator #{op} not allowed on #{key}") unless op_allowed?(fdef[:kind], op)
+
+            parsed = parse_one_filter(fdef, op, f["value"] || f[:value])
+            return parsed if parsed.is_a?(Result)
+
+            parsed
+          end
+        end
+        private_class_method :parse_filter_array
+
+        # Person filters resolve here: name-or-#-code → ids → concrete
+        # (type-pinned where polymorphic) conditions. Plain filters stay
+        # op-based for the Runner.
+        def parse_one_filter(fdef, opr, value)
+          return {def: fdef, op: opr, value: value} unless fdef[:kind] == :id
+
+          ids = fdef[:resolve_id].call(value.to_s.strip.delete_prefix("#"))
+          return fail!(format(fdef[:not_found], value)) if ids.empty?
+
+          {conditions: fdef[:conditions].call(ids)}
+        end
+        private_class_method :parse_one_filter
+
+        def op_allowed?(kind, opr)
+          case kind
+          when :date then DATE_OPS.include?(opr)
+          when :id then opr == "eq"
+          else VALUE_OPS.include?(opr)
+          end
+        end
+        private_class_method :op_allowed?
+
+        def parse_date_range(entry, date_range)
+          return nil if date_range.blank?
+          return fail!("date_range not supported for this model") if entry[:date_column].nil?
+
+          preset = PRESETS[date_range.to_s]
+          return preset.call if preset
+
+          parse_explicit_date_range(date_range)
+        end
+        private_class_method :parse_date_range
+
+        def parse_explicit_date_range(date_range)
+          parsed = date_range.is_a?(String) ? JSON.parse(date_range) : date_range
+          from   = Time.zone.parse((parsed["from"] || parsed[:from]).to_s).beginning_of_day
+          to     = Time.zone.parse((parsed["to"] || parsed[:to]).to_s).end_of_day
+          from..to
+        rescue JSON::ParserError, TypeError, ArgumentError, NoMethodError
+          fail!("date_range #{date_range.inspect} is not a known preset or {from,to}")
+        end
+        private_class_method :parse_explicit_date_range
+
+        def resolve_limit(limit)
+          requested = limit.to_i
+          return RECORD_CAP if requested <= 0
+
+          [requested, RECORD_CAP].min
+        end
+        private_class_method :resolve_limit
+      end
+    end
+  end
+end

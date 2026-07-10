@@ -1,0 +1,139 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe ReAct::Tools::Query::Spec do
+  let(:entry) { ReAct::Tools::Query::Registry.fetch("sessions") }
+
+  def call(**kwargs)
+    described_class.call(entry:, **kwargs)
+  end
+
+  it "returns a Validated query with defaults for blank params" do
+    result = call
+    expect(result.error).to be_nil
+    expect(result.query.entry).to eq(entry)
+    expect(result.query.filters).to eq([])
+    expect(result.query.date_range).to be_nil
+    expect(result.query.limit).to eq(described_class::RECORD_CAP)
+  end
+
+  describe "filters" do
+    it "parses a valid enum filter and defaults op to eq" do
+      result = call(filters: '[{"col":"status","value":"in_session"}]')
+      expect(result.error).to be_nil
+      expect(result.query.filters.first).to include(op: "eq", value: "in_session")
+    end
+
+    it "accepts in with an array value on an enum column" do
+      result = call(filters: '[{"col":"status","op":"in","value":["upcoming","in_session"]}]')
+      expect(result.error).to be_nil
+      expect(result.query.filters.first).to include(op: "in", value: %w[upcoming in_session])
+    end
+
+    it "accepts date ops on a date column" do
+      result = call(filters: '[{"col":"starts_at","op":"gte","value":"2026-07-01"}]')
+      expect(result.error).to be_nil
+    end
+
+    it "rejects an unknown column" do
+      result = call(filters: '[{"col":"state","op":"eq","value":"open"}]')
+      expect(result.error[:detail]).to include('unknown filter column "state"')
+    end
+
+    it "rejects an invalid operator" do
+      result = call(filters: '[{"col":"status","op":"like","value":"x"}]')
+      expect(result.error[:detail]).to include('invalid operator "like"')
+    end
+
+    it "rejects an op not allowed for the column kind" do
+      result = call(filters: '[{"col":"status","op":"gt","value":"x"}]')
+      expect(result.error[:detail]).to include("operator gt not allowed on status")
+    end
+
+    it "rejects invalid JSON" do
+      result = call(filters: "not json[")
+      expect(result.error[:detail]).to include("filters not valid JSON")
+    end
+  end
+
+  describe "person filters (:id kind)" do
+    it "resolves a provider code to pinned polymorphic owner conditions" do
+      provider = create(:provider_profile)
+      result   = call(filters: %([{"col":"provider","value":"#{provider.code}"}]))
+      expect(result.error).to be_nil
+      expect(result.query.filters.first).to eq(
+        conditions: {owner_type: "Provider::Profile", owner_id: [provider.id]}
+      )
+    end
+
+    it "strips a leading # from a code before resolving" do
+      customer = create(:customer_record)
+      result   = call(filters: %([{"col":"customer","value":"##{customer.code}"}]))
+      expect(result.error).to be_nil
+      expect(result.query.filters.first).to eq(
+        conditions: {customer_type: "Customer::Record", customer_id: [customer.id]}
+      )
+    end
+
+    it "resolves a name matching several people to all their ids" do
+      alice1 = create(:customer_record, name: "Alice Reyes")
+      alice2 = create(:customer_record, name: "Alice Cruz")
+      result = call(filters: '[{"col":"customer","value":"Alice"}]')
+      expect(result.error).to be_nil
+      expect(result.query.filters.first[:conditions][:customer_id]).to include(alice1.id, alice2.id)
+    end
+
+    it "returns the not_found error for an unresolvable reference" do
+      result = call(filters: '[{"col":"provider","value":"P-404"}]')
+      expect(result.error[:detail]).to eq("no provider found matching 'P-404'")
+    end
+
+    it "rejects any op other than eq on a person filter" do
+      result = call(filters: '[{"col":"provider","op":"in","value":["P-A"]}]')
+      expect(result.error[:detail]).to include("operator in not allowed on provider")
+    end
+  end
+
+  describe "date_range" do
+    it "resolves every preset to a Range" do
+      described_class::PRESETS.each_key do |preset|
+        result = call(date_range: preset)
+        expect(result.error).to be_nil, "preset #{preset}: #{result.error&.fetch(:detail)}"
+        expect(result.query.date_range).to be_a(Range)
+      end
+    end
+
+    it "parses an explicit {from,to} JSON range" do
+      result = call(date_range: '{"from":"2026-07-01","to":"2026-07-08"}')
+      expect(result.error).to be_nil
+      expect(result.query.date_range.first).to eq(Time.zone.parse("2026-07-01").beginning_of_day)
+      expect(result.query.date_range.last).to eq(Time.zone.parse("2026-07-08").end_of_day)
+    end
+
+    it "rejects a garbage date_range" do
+      result = call(date_range: "someday")
+      expect(result.error[:detail]).to include("not a known preset")
+    end
+
+    it "rejects date_range for a model without a date column" do
+      providers = ReAct::Tools::Query::Registry.fetch("providers")
+      result    = described_class.call(entry: providers, date_range: "today")
+      expect(result.error[:detail]).to include("date_range not supported")
+    end
+  end
+
+  describe "limit" do
+    it "caps at RECORD_CAP" do
+      expect(call(limit: 9_999).query.limit).to eq(described_class::RECORD_CAP)
+    end
+
+    it "keeps a small explicit limit" do
+      expect(call(limit: 5).query.limit).to eq(5)
+    end
+
+    it "falls back to the cap for non-positive limits" do
+      expect(call(limit: 0).query.limit).to eq(described_class::RECORD_CAP)
+    end
+  end
+end
