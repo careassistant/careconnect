@@ -103,6 +103,19 @@ RSpec.describe Assistant::Tools::TransferCustomer do
       end
     end
 
+    it "returns an invalid error instead of raising when the new provider's slot capacity is full" do
+      bob.working_hours.update_all(slots: 1)
+      Assistant::Tools::QueueCustomer.new.execute(
+        customer_code: create(:customer_record).code,
+        provider_code: bob.code
+      )
+
+      result = described_class.new.execute(customer_code: carl.code, provider_code: bob.code)
+
+      expect(result).to include(error: :invalid)
+      expect(Calendar::Event.status_upcoming.where(customer: carl).first.owner).to eq(alice)
+    end
+
     it "rejects transferring to a provider who is unavailable today" do
       customer = create(:customer_record, name: "Cust Two")
       from     = create(:provider_profile, name: "From Pro")

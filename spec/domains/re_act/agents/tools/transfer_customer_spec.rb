@@ -85,6 +85,17 @@ RSpec.describe ReAct::Tools::TransferCustomer do
       expect(result).to eq(Failure[:tool_error, "provider '#{bruno.code}' is unavailable today"])
     end
 
+    it "returns a failure (not an exception) when the new provider's slot capacity is full" do
+      bruno.working_hours.update_all(slots: 1)
+      Calendar::Event.enqueue!(customer: create(:customer_record), provider: bruno)
+
+      result = tool.call(context: tool_context, customer_code: carl.code, provider_code: bruno.code)
+
+      expect(result).to be_failure
+      expect(result.failure.last).to match(/blocked/i)
+      expect(event.reload.owner).to eq(alice)
+    end
+
     it "returns a failure when the customer is already assigned to that provider" do
       result = tool.call(context: tool_context, customer_code: carl.code, provider_code: alice.code)
       expect(result).to eq(Failure[:tool_error, "customer is already assigned to that provider"])
