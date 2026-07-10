@@ -26,7 +26,10 @@ domain**. The registry is seeded with `sessions`, `customers`, `providers`, and 
 First wired consumer: SessionAgent, scoped to `sessions` only.
 
 Non-goals:
-- Aggregates/metrics/group_by — that stays AnalyticsAgent's lane via `Tools::Analyze`.
+- Aggregates/metrics/group_by — that stays AnalyticsAgent's lane via `Tools::Analyze`. Since
+  written, `Tools::Analyze` was rebuilt as `ReAct`'s own in-domain aggregation twin — no
+  longer an `Assistant::Analytics` delegator — per
+  docs/superpowers/specs/2026-07-10-react-analyze-aggregation-tool-design.md.
 - Any use of `Assistant::Analytics` classes (`Registry`, `Spec`, `Query`). The Query tool
   is fully self-contained in `ReAct`; the Assistant domain is untouched.
 - Write access, new agents, wiring the customers/providers/orders scopes into any agent

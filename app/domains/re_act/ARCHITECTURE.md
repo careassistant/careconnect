@@ -100,11 +100,26 @@ the wired whitelist is a corrective tool_error, not a crash. Person filters
 id — resolved the same way `find_customer`/`find_provider` already do.
 Output is CSV (header from the registry's `columns:`, capped rows, a
 truncation/`recorded_at` footer) rather than JSON, to keep multi-row
-observations small. This is deliberately narrower than `AnalyticsAgent`'s
-`Tools::Analyze`, which owns aggregates/metrics/group_by — `query` is
-records-only. `SessionAgent` is the first wired consumer, scoped to
-`sessions` only; the other three registry entries exist for future agents to
-adopt.
+observations small. Its aggregation twin `Tools::Analyze` owns
+aggregates/metrics/group_by — `query` is records-only. `SessionAgent` is the
+first wired consumer, scoped to `sessions` only; the other three registry
+entries exist for future agents to adopt.
+
+## The `analyze` tool (aggregation)
+
+`ReAct::Tools::Analyze` (`agents/tools/analyze.rb`, plus
+`analyze/{registry,spec,runner}.rb`) is the query tool's aggregation twin:
+read-only counts/sums/averages with group_by dimensions, backed by its own
+registry — zero coupling to `Assistant::Analytics` (the delegator it
+replaced). Registry models: `orders`, `invoices`, `customers`, `sessions`.
+Same composable `Analyze.new(models: %w[...])` whitelist, same person-filter
+rules (name or `#`-code via the shared `Query::Resolvers`), same CSV output
+discipline. Sessions aggregate under the records twin's default scope
+(blocking/marker events never inflate counts or avg_duration); customers are
+deliberately unscoped so historical anonymous walk-ins count. `belongs_to`
+groups are type-pinned so an Organization-owned queue session can't mislabel
+as a provider. `AnalyticsAgent` wires both twins: analyze for aggregates,
+query for listings.
 
 ## Agent tree (current registrations)
 
@@ -113,7 +128,7 @@ flowchart TD
     A["AssistantAgent (root)<br/>mistral-small-latest<br/>tool: ask_user · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| E["SessionAgent<br/>today's queue, sessions, order upsell,<br/>transfer, busy-provider fallback · ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| C["ClerkAgent<br/>customer CRUD, provider/service lookup,<br/>provider attendance · ZERO_BUDGET · max_steps 6"]
-    A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze tool<br/>ZERO_BUDGET · max_steps 6"]
+    A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze + query tools<br/>ZERO_BUDGET · max_steps 6"]
 ```
 
 Only `AssistantAgent` carries a real, budgeted elicitation prompt
