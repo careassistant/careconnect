@@ -59,7 +59,7 @@ module ReAct
         emit(on_turn, chat)
 
         loop do # rubocop:disable Metrics/BlockLength -- the spec §6.1 checkpoint sequence, kept whole
-          sleep 1 if Rails.env.development?
+          # sleep 3 if Rails.env.development?
           trajectory = projection.from(chat)
 
           case signal.status                                        # ①

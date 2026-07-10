@@ -276,6 +276,41 @@ RSpec.describe ReAct::ChatJob do
       expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: "no, wrong time")
     end
 
+    def blocked_root_with_pending_child(child_status)
+      chat      = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      message   = chat.messages.create!(role: "assistant", content: "delegating", created_at: 1.minute.ago)
+      tool_call = message.tool_calls.create!(tool_call_id: "tc-spawn", name: "session", arguments: {})
+      ReAct::Chat.create!(
+        agent: "ReAct::AssistantAgent",
+        goal: "delegated",
+        account:,
+        parent: chat,
+        depth: 1,
+        status: child_status,
+        spawning_tool_call: tool_call
+      )
+      chat.blocked!
+      chat
+    end
+
+    it "rewrites an affirmative when a delegated confirmation parks the root as blocked" do
+      chat = blocked_root_with_pending_child(:awaiting_confirmation)
+      allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Start?"})
+
+      described_class.new.perform(account.id, {"message" => "yes"})
+
+      expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: "approve")
+    end
+
+    it "passes an affirmative through when the delegated pending action awaits input" do
+      chat = blocked_root_with_pending_child(:awaiting_input)
+      allow(ReAct).to receive(:run).and_return({status: :awaiting_input, message: "Which?"})
+
+      described_class.new.perform(account.id, {"message" => "yes"})
+
+      expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: "yes")
+    end
+
     it "echoes what the user typed, not the normalized decision" do
       awaiting_confirmation_chat
       organization = account.current_tenant

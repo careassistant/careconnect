@@ -215,13 +215,33 @@ module ReAct
 
     # The hold-to-confirm gesture sends "yes"; the engine (ApplyDecision) approves
     # only on the canonical "approve". Translate an affirmative reply to "approve"
-    # while the chat awaits confirmation; everything else passes through (the
+    # while a confirmation is pending; everything else passes through (the
     # engine denies and keeps the text as the reason). awaiting_input answers are
     # free text and are never rewritten.
     def normalize_decision(chat, message)
-      return message unless chat.root.status == "awaiting_confirmation"
+      return message unless pending_confirmation?(chat.root)
 
       affirmative?(message) ? ReAct::Application::ApplyDecision::APPROVE : message
+    end
+
+    # A confirm gate parks either the root itself (awaiting_confirmation) or —
+    # when the pending tool is a delegation — a descendant, leaving the root
+    # blocked. The envelope surfaces the descendant's status either way
+    # (RunAgent#blocked_outcome), so the UI shows Approve/Deny for both; the
+    # rewrite must fire for both. Mirrors RunAgent#pending_descendant.
+    def pending_confirmation?(root)
+      case root.status
+      when "awaiting_confirmation" then true
+      when "blocked" then pending_descendant_status(root) == "awaiting_confirmation"
+      else false
+      end
+    end
+
+    def pending_descendant_status(root)
+      pending = root.tree.find do |candidate|
+        ReAct::Application::RunAgent::PENDING_STATUSES.include?(candidate.status.to_s)
+      end
+      pending&.status.to_s
     end
 
     def affirmative?(message)

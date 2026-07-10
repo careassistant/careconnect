@@ -608,8 +608,15 @@ Three broadcasts, all host-owned, in the sequence the UI expects
 The engine owns the domain `Step` structs and emits/consumes the canonical
 decision `"approve"`; the host owns the wire serialisation both ways. Because
 the hold-to-confirm gesture sends `"yes"`, `ChatJob#normalize_decision` rewrites
-an affirmative reply (anchored regex) to `"approve"` while the chat awaits
-confirmation — the engine's strict, regex-only confirmation semantics stay
+an affirmative reply (anchored regex) to `"approve"` while a confirmation is
+pending — whether the gate parked the root itself (`awaiting_confirmation`) or
+a delegated descendant, which leaves the root `blocked` while the child holds
+`awaiting_confirmation` (`pending_confirmation?` mirrors
+`RunAgent#pending_descendant`; the envelope surfaces the child's status either
+way, so the UI shows Approve/Deny for both). Without the blocked branch, a
+delegated "yes" reached `ApplyDecision` untranslated and was stamped as a
+denial (`User denied: … — yes`), which the sub-agent then rationalised in its
+next turn. The engine's strict, regex-only confirmation semantics stay
 untouched. `awaiting_input` answers are free text and pass through.
 
 ## The `run_at` fence
