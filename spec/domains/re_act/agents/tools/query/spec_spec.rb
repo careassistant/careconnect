@@ -18,6 +18,28 @@ RSpec.describe ReAct::Tools::Query::Spec do
     expect(result.query.limit).to eq(described_class::RECORD_CAP)
   end
 
+  describe "virtual filters" do
+    let(:providers) { ReAct::Tools::Query::Registry.fetch("providers") }
+
+    it "accepts a whitelisted value and carries the registry's scope lambda" do
+      result = described_class.call(entry: providers, filters: '[{"col":"availability","value":"busy"}]')
+      expect(result.error).to be_nil
+      filter = result.query.filters.first
+      expect(filter[:scope]).to respond_to(:call)
+      expect(filter[:value]).to eq("busy")
+    end
+
+    it "rejects a value outside the whitelist" do
+      result = described_class.call(entry: providers, filters: '[{"col":"availability","value":"tired"}]')
+      expect(result.error[:detail]).to eq('invalid value "tired"; allowed: available, busy')
+    end
+
+    it "rejects any op other than eq" do
+      result = described_class.call(entry: providers, filters: '[{"col":"availability","op":"in","value":["busy"]}]')
+      expect(result.error[:detail]).to eq("operator in not allowed on availability")
+    end
+  end
+
   describe "filters" do
     it "parses a valid enum filter and defaults op to eq" do
       result = call(filters: '[{"col":"status","value":"in_session"}]')

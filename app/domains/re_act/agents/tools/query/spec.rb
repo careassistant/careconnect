@@ -97,6 +97,7 @@ module ReAct
         # for the Runner.
         def parse_one_filter(fdef, opr, value)
           return parse_between_filter(fdef, opr, value) if fdef[:kind] == :date && opr == "between"
+          return parse_virtual_filter(fdef, value) if fdef[:kind] == :virtual
           return {def: fdef, op: opr, value: value} unless fdef[:kind] == :id
 
           ref = value.to_s.strip.delete_prefix("#")
@@ -108,6 +109,19 @@ module ReAct
           {conditions: fdef[:conditions].call(ids)}
         end
         private_class_method :parse_one_filter
+
+        # Virtual filters back computed attributes (no column) — validate the
+        # value against the registry's whitelist and hand the Runner the
+        # relation-rewriting scope lambda.
+        def parse_virtual_filter(fdef, value)
+          v = value.to_s.strip
+          unless fdef[:values].include?(v)
+            return fail!("invalid value #{value.inspect}; allowed: #{fdef[:values].join(", ")}")
+          end
+
+          {scope: fdef[:scope], value: v}
+        end
+        private_class_method :parse_virtual_filter
 
         # Mirrors parse_explicit_date_range's end_of_day semantics so a
         # between filter's upper bound includes the whole last day instead of
@@ -129,7 +143,7 @@ module ReAct
         def op_allowed?(kind, opr)
           case kind
           when :date then DATE_OPS.include?(opr)
-          when :id then opr == "eq"
+          when :id, :virtual then opr == "eq"
           else VALUE_OPS.include?(opr)
           end
         end

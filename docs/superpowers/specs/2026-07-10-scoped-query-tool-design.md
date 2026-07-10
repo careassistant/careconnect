@@ -138,7 +138,21 @@ MODELS = {
     date_column: nil, # no time axis — date_range rejected for this model
     columns: %w[code full_name status availability],
     filters: {
-      "status" => {column: :status, kind: :enum}
+      "status" => {column: :status, kind: :enum},
+      # Mirrors Provider::Profile#availability: busy == owns an in_session
+      # calendar event right now. :virtual — computed from events, not a
+      # column; Spec validates the value against :values, the Runner applies
+      # the :scope lambda to rewrite the relation ("in session?" == busy).
+      "availability" => {
+        kind: :virtual,
+        values: %w[available busy],
+        hint: "busy = currently in session",
+        scope: lambda { |rel, value|
+          in_session = Calendar::Event.status_in_session
+            .where(owner_type: "Provider::Profile").select(:owner_id)
+          value == "busy" ? rel.where(id: in_session) : rel.where.not(id: in_session)
+        }
+      }
     },
     projection: lambda { |p|
       {code: p.code, full_name: p.full_name, status: p.status, availability: p.availability}
@@ -247,7 +261,11 @@ smaller than the analytics `Spec`:
 - `RECORD_CAP = 150` (server-side limit cap).
 - Filter ops by kind: `:enum` → `eq/in`; `:date` → `gt/lt/gte/lte/between`;
   `:id` → `eq` only (the value is one person reference; multiple matched people still
-  expand to an `IN` internally).
+  expand to an `IN` internally); `:virtual` → `eq` only.
+- `:virtual` filters back computed attributes with no column (e.g. providers
+  `availability`): Spec validates the value against the entry's `values:` whitelist
+  (bad value → structured error listing the allowed values) and hands the Runner the
+  entry's relation-rewriting `scope:` lambda, called as `scope.(rel, value)`.
 - `:id` filters are resolved here: strip a leading `#`, call the registry entry's
   `resolve_id` lambda (the one DB access Spec performs), and expand the returned id
   array through the entry's `conditions` lambda. Empty resolution → structured error
@@ -316,6 +334,8 @@ with the tool, no per-agent role-prompt duplication:
   status rules out of role prompts and into the tool contract.
 - `:id` filter kinds labeled as person references (e.g. "a provider name or code") —
   consistent with the agents' names-and-codes world; no id language anywhere.
+- `:virtual` kinds list their whitelisted values plus the entry's optional `hint:`
+  (e.g. `availability (eq: available|busy; busy = currently in session)`).
 - `date_range` presets listed only when the entry has a `date_column`.
 - States that output is CSV, read-only, and rows are capped.
 

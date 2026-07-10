@@ -136,6 +136,23 @@ RSpec.describe ReAct::Tools::Query::Runner do
     expect(result[:rows].map { |r| r[:code] }).to eq([target.code])
   end
 
+  it "filters providers by the availability virtual filter (busy = in session)" do
+    busy = create(:provider_profile)
+    free = create(:provider_profile)
+    create(:calendar_event, :in_session_customer, to_owner: busy)
+
+    providers = ReAct::Tools::Query::Registry.fetch("providers")
+    rows_for  = lambda do |value|
+      spec = ReAct::Tools::Query::Spec.call(
+        entry: providers, filters: %([{"col":"availability","value":"#{value}"}])
+      )
+      described_class.call(spec.query)[:rows]
+    end
+
+    expect(rows_for.call("busy").map { |r| r[:code] }).to eq([busy.code])
+    expect(rows_for.call("available").map { |r| r[:code] }).to eq([free.code])
+  end
+
   it "lists a model without a date column deterministically" do
     create(:provider_profile)
     create(:provider_profile)

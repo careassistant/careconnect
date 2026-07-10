@@ -90,7 +90,21 @@ module ReAct
             date_column: nil,
             columns: %w[code full_name status availability],
             filters: {
-              "status" => {column: :status, kind: :enum}
+              "status" => {column: :status, kind: :enum},
+              # Mirrors Provider::Profile#availability: busy == owns an
+              # in_session calendar event right now. :virtual — computed
+              # from events, not a column; the scope lambda rewrites the
+              # relation for the validated value.
+              "availability" => {
+                kind: :virtual,
+                values: %w[available busy],
+                hint: "busy = currently in session",
+                scope: lambda { |rel, value|
+                  in_session = Calendar::Event.status_in_session
+                    .where(owner_type: "Provider::Profile").select(:owner_id)
+                  value == "busy" ? rel.where(id: in_session) : rel.where.not(id: in_session)
+                }
+              }
             },
             projection: lambda { |p|
               {code: p.code, full_name: p.full_name, status: p.status, availability: p.availability}

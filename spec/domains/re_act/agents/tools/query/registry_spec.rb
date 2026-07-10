@@ -31,6 +31,13 @@ RSpec.describe ReAct::Tools::Query::Registry do
     expect(described_class.fetch("providers")[:date_column]).to be_nil
   end
 
+  it "exposes availability on providers as a virtual filter mirroring Profile#availability" do
+    fdef = described_class.fetch("providers")[:filters]["availability"]
+    expect(fdef[:kind]).to eq(:virtual)
+    expect(fdef[:values]).to eq(%w[available busy])
+    expect(fdef[:scope]).to respond_to(:call)
+  end
+
   it "names person filters uniformly — orders' attendant association is exposed as provider" do
     expect(described_class.fetch("orders")[:filters].keys).to contain_exactly("status", "customer", "provider")
   end

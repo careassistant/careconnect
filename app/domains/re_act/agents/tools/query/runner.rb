@@ -33,6 +33,9 @@ module ReAct
         end
 
         def apply_filter(rel, filter)
+          # Virtual filters (computed attributes) rewrite the relation
+          # through the registry's scope lambda.
+          return filter[:scope].call(rel, filter[:value]) if filter[:scope]
           # Person filters arrive pre-resolved by Spec as concrete conditions.
           return rel.where(filter[:conditions]) if filter[:conditions]
 
