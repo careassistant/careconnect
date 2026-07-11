@@ -123,8 +123,7 @@ tool was retired in favor of `query`), `ClerkAgent` to
 `customers`/`providers` (its `find_customer`/`find_provider` point lookups
 were retired once the registry gained `phone`/`email` and `next_free_at`
 columns — the resolver already shared their hybrid-search semantics), and
-`AnalyticsAgent` to all five. `BookingAgent` also carries `providers` for
-name→code resolution.
+`AnalyticsAgent` to all five. `AssistantAgent` (root) carries column-scoped customers/providers views for name→code resolution.
 
 The providers rows report a three-valued `availability`: `busy` (owns an
 in_session event right now), `off_today` (an absence marker written by
@@ -157,7 +156,7 @@ query for listings.
 
 ```mermaid
 flowchart TD
-    A["AssistantAgent (root)<br/>deepseek-v4-pro<br/>tool: ask_user · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
+    A["AssistantAgent (root)<br/>deepseek-v4-pro<br/>tools: ask_user + scoped query · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| E["SessionAgent<br/>today's queue, sessions, order upsell,<br/>transfer, busy-provider fallback · ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| C["ClerkAgent<br/>customer CRUD, provider/service lookup,<br/>provider attendance · ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze + query tools<br/>ZERO_BUDGET · max_steps 6"]
@@ -166,12 +165,14 @@ flowchart TD
 The root runs `deepseek-v4-pro` (adopted 2026-07-11 after a four-way live
 comparison — see the comment above its `model` declaration); the four
 leaves stay on mistral models (`mistral-small-latest`, analytics on
-`mistral-large-latest`). Name→code resolution splits by target: customers
-always resolve through clerk; provider names resolve through clerk only
-for SESSION delegations (the busy-provider fallback below needs clerk's
-availability report) — a booking delegation gets the provider name passed
-through verbatim (code preferred when the staff member gave one) and
-resolves it itself via `query(model:"providers")`.
+`mistral-large-latest`). The root resolves every customer/provider name to
+a code ITSELF through a column-scoped query tool
+(`customers(code, full_name)`, `providers(code, full_name, availability,
+next_free_at)`) before delegating an action — the thin customers view is a
+structural capability boundary (no contact columns, so staff lookup
+questions must still route to clerk). Clerk keeps creation: a no-match on
+an action becomes one clerk delegation to create, then the action proceeds
+with the new code.
 
 Only `AssistantAgent` carries a real, budgeted elicitation prompt
 (`ask_user` tool, budget 2/run). The four leaves use
