@@ -114,10 +114,11 @@ module ReAct
       case step
       when ReAct::Domain::Steps::Thought
         {type: :thought, text: step.text}
+      # NOTE: excluded
       # when ReAct::Domain::Steps::Action
       #   {type: :action, tool: step.tool_name, arguments: step.arguments}
-      when ReAct::Domain::Steps::Observation
-        {type: :observation, content: step.content, success: step.success}
+      # when ReAct::Domain::Steps::Observation
+      #   {type: :observation, content: step.content, success: step.success}
       end
     end
 

@@ -95,8 +95,9 @@ RSpec.describe ReAct::ChatJob do
               "status" => "ephemeral",
               "steps" => [
                 a_hash_including("type" => "thought", "text" => "Checking the queue"),
-                a_hash_including("type" => "action", "tool" => "list_queue"),
-                a_hash_including("type" => "observation", "content" => "1 waiting", "success" => true)
+                # NOTE: excluded
+                # a_hash_including("type" => "action", "tool" => "list_queue"),
+                # a_hash_including("type" => "observation", "content" => "1 waiting", "success" => true)
               ]
             )
           )
