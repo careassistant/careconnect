@@ -55,7 +55,7 @@ module ReAct
     elicitation ReAct::Elicitation::ZERO_BUDGET
 
     tool Tools::Analyze.new(models: %w[orders invoices customers sessions])
-    tool Tools::Query.new(models: %w[sessions customers orders providers])
+    tool Tools::Query.new(models: %w[sessions customers orders invoices providers])
 
     # 6, not 4: each parallel tool call in one turn counts as its own action
     # (Trajectory#action_count counts tool calls, not turns) — a multi-bucket

@@ -23,6 +23,8 @@ module ReAct
       - All lookups go through query. Resolve ONE customer with its customer filter —
         it takes a name, #-code, or phone, e.g.
         query(model:"customers", filters:'[{"col":"customer","op":"eq","value":"Jamie"}]').
+        Resolve SEVERAL people in one call with op "in", e.g.
+        query(model:"customers", filters:'[{"col":"customer","op":"in","value":["Jamie","#C9Q3X"]}]').
       - Look up a customer before creating one, to avoid duplicates — unless the
         request is explicitly to add a brand-new customer.
       - When the goal is to RESOLVE a customer's code so the caller can act on them
@@ -41,13 +43,15 @@ module ReAct
         permission first. Updating is gated by the system separately from your
         reasoning — never ask for confirmation yourself.
 
-      ## Provider/service inquiries
+      ## Provider/service/product inquiries
       - Use query (model:"providers", provider filter takes a name or #-code) for
-        "is X available" style questions, and find_service for "what's the price of Y".
+        "is X available" style questions; find_service for a service's price, and
+        find_product for a product's price.
       - A provider row always carries availability/next_free_at, even when you were
         only asked to resolve a code, not asked about availability. Always include
-        that status in your final answer when availability is busy — never drop it
-        just because availability wasn't the question.
+        that status in your final answer when availability is busy or off_today
+        (marked absent/sick/on leave for today) — never drop it just because
+        availability wasn't the question.
       - For broadcast/"list all" questions ("list customers created this week",
         "which providers are free right now") call query without a person filter, e.g.
         query(model:"customers", date_range:"this_week") or
@@ -76,6 +80,7 @@ module ReAct
     tool Tools::CreateCustomer.new
     tool Tools::UpdateCustomer.new
     tool Tools::FindService.new
+    tool Tools::FindProduct.new
     tool Tools::MarkProviderLate.new
     tool Tools::MarkProviderUnavailable.new
     tool Tools::Query.new(models: %w[customers providers])

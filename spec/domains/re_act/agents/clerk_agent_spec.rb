@@ -12,6 +12,7 @@ RSpec.describe ReAct::ClerkAgent do
       "create_customer",
       "update_customer",
       "find_service",
+      "find_product",
       "mark_provider_late",
       "mark_provider_unavailable",
       "query"

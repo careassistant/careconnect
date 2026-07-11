@@ -61,30 +61,39 @@ http_interactions:
         provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\n\n- query: Read-only record listing
-        (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|providers\nsessions
+        (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|invoices|providers\nsessions
         — columns: code, customer_name, provider_code, service, status, starts_at,
         duration;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
         starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
-        provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
-        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
-        last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name,
-        phone, email, patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
-        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
+        provider (eq, or in over several; provider name or code), customer (eq, or
+        in over several; customer name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
-        {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number, status, total,
-        customer_name, attendant_code, created_at, completed_at;\n  filters: status
-        (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
-        customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
-        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
-        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
-        provider (eq; provider name or code), availability (eq: available|busy; busy
-        = currently in session).\n\nELICITATION POLICY\nBudget: 0 questions. Never
-        ask the user anything. If a required detail is\nmissing, proceed with an explicit
-        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"What''s
-        total revenue this week?"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name, phone, email,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number,
+        status, total, customer_name, attendant_code, created_at, completed_at;\n  filters:
+        status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — columns: code, receipt_number, status,
+        direction, total, recipient, created_at;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability,
+        next_free_at;\n  filters: status (eq/in: active|inactive), provider (eq, or
+        in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n\nELICITATION
+        POLICY\nBudget: 0 questions. Never ask the user anything. If a required detail
+        is\nmissing, proceed with an explicit assumption and list every assumption
+        you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
+        be), reply with your final answer\nas plain text and call no tools. State
+        any assumptions you made."},{"role":"user","content":"What''s total revenue
+        this week?"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
         aggregation (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
         listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
         — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
@@ -112,26 +121,34 @@ http_interactions:
         name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
         or \"value asc\""},"limit":{"type":"integer","description":"group cap (capped
         server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
-        record listing (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|providers\nsessions
+        record listing (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|invoices|providers\nsessions
         — columns: code, customer_name, provider_code, service, status, starts_at,
         duration;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
         starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
-        provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
-        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
-        last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name,
-        phone, email, patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
-        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
+        provider (eq, or in over several; provider name or code), customer (eq, or
+        in over several; customer name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
-        {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number, status, total,
-        customer_name, attendant_code, created_at, completed_at;\n  filters: status
-        (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
-        customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
-        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
-        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
-        provider (eq; provider name or code), availability (eq: available|busy; busy
-        = currently in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
-        of: sessions, customers, orders, providers"},"filters":{"type":"string","description":"JSON
+        {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name, phone, email,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number,
+        status, total, customer_name, attendant_code, created_at, completed_at;\n  filters:
+        status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — columns: code, receipt_number, status,
+        direction, total, recipient, created_at;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability,
+        next_free_at;\n  filters: status (eq/in: active|inactive), provider (eq, or
+        in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: sessions, customers, orders, invoices, providers"},"filters":{"type":"string","description":"JSON
         array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
         (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
@@ -156,7 +173,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 10 Jul 2026 13:53:03 GMT
+      - Sat, 11 Jul 2026 00:09:38 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -164,35 +181,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=QmcCUZT..Uu8iCQRdGQz43qtUCMuPuMNIvgEMW7Rnpw-1783691582.0336199-1.0.1.1-wmugrWIVNCHgvjNRDn_bFmzCCbWjkLuDjKqkvTyg4k.sX_yT4RL9BUglKWZB2nIG6URrGhi.UPxyojJxCLIKE6ccsYtcCWnYfZgndY0r4HPFAIqzIvTNwxRpOmA6YPwB;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
-        Jul 2026 14:23:03 GMT
+      - __cf_bm=rvCDTsc4UBBUUq09JmCARoYTkQck8A85ene5ChdWu4M-1783728577.2681222-1.0.1.1-GmEEvX9OlkheJaQXhntLokTjHvh_YmZklVgKXE9K5SV_.pFjbr7lTojDWTxfubuYoVelOZV6M5eFY5IC38dTCy5XPbfWscwuwSJ3m3m6IJBIb9IcsnvXVD_k3Shl5UCR;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 11
+        Jul 2026 00:39:38 GMT
       Mistral-Correlation-Id:
-      - '019f4c4d-9acf-769a-8968-170e6d79325c'
+      - '019f4e82-1b7a-78ac-8f84-cddf3ae80cea'
       X-Kong-Request-Id:
-      - '019f4c4d-9acf-769a-8968-170e6d79325c'
+      - '019f4e82-1b7a-78ac-8f84-cddf3ae80cea'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '396843'
+      - '396449'
       X-Ratelimit-Tokens-Query-Cost:
-      - '3157'
+      - '3551'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
       - '14'
       X-Envoy-Upstream-Service-Time:
-      - '1629'
+      - '1045'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1630'
+      - '1046'
       X-Kong-Proxy-Latency:
-      - '17'
+      - '15'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -200,15 +217,15 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a1900d63bc6b7d6c-HKG
+      - a1939497ec9104ec-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"6e3e9f8bcec14b94b4a6e553f04cd09a","created":1783691582,"model":"mistral-large-latest","usage":{"prompt_tokens":3112,"total_tokens":3157,"completion_tokens":45,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"h3kalC8YX","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+      string: '{"id":"c90e3b75c64346e9a47fc890cb56d068","created":1783728577,"model":"mistral-large-latest","usage":{"prompt_tokens":3506,"total_tokens":3551,"completion_tokens":45,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"YdCMqWjHy","type":"function","function":{"name":"analyze","arguments":"{\"model\":
         \"orders\", \"metric\": \"revenue\", \"date_range\": \"this_week\", \"filters\":
         \"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Fri, 10 Jul 2026 13:53:03 GMT
+  recorded_at: Sat, 11 Jul 2026 00:09:38 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -270,31 +287,40 @@ http_interactions:
         provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
         presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
         last_30_days, or {\"from\",\"to\"} JSON.\n\n- query: Read-only record listing
-        (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|providers\nsessions
+        (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|invoices|providers\nsessions
         — columns: code, customer_name, provider_code, service, status, starts_at,
         duration;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
         starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
-        provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
-        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
-        last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name,
-        phone, email, patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
-        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
+        provider (eq, or in over several; provider name or code), customer (eq, or
+        in over several; customer name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
-        {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number, status, total,
-        customer_name, attendant_code, created_at, completed_at;\n  filters: status
-        (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
-        customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
-        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
-        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
-        provider (eq; provider name or code), availability (eq: available|busy; busy
-        = currently in session).\n\nELICITATION POLICY\nBudget: 0 questions. Never
-        ask the user anything. If a required detail is\nmissing, proceed with an explicit
-        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"What''s
-        total revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"h3kalC8YX","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"revenue\n₱0.00\n#
-        metric revenue, recorded_at 2026-07-10T21:53:03+08:00","tool_call_id":"h3kalC8YX"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name, phone, email,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number,
+        status, total, customer_name, attendant_code, created_at, completed_at;\n  filters:
+        status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — columns: code, receipt_number, status,
+        direction, total, recipient, created_at;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability,
+        next_free_at;\n  filters: status (eq/in: active|inactive), provider (eq, or
+        in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n\nELICITATION
+        POLICY\nBudget: 0 questions. Never ask the user anything. If a required detail
+        is\nmissing, proceed with an explicit assumption and list every assumption
+        you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
+        be), reply with your final answer\nas plain text and call no tools. State
+        any assumptions you made."},{"role":"user","content":"What''s total revenue
+        this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"YdCMqWjHy","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"revenue\n₱0.00\n#
+        metric revenue, recorded_at 2026-07-11T08:09:38+08:00","tool_call_id":"YdCMqWjHy"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
         aggregation (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
         listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
         — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
@@ -322,26 +348,34 @@ http_interactions:
         name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
         or \"value asc\""},"limit":{"type":"integer","description":"group cap (capped
         server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
-        record listing (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|providers\nsessions
+        record listing (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|invoices|providers\nsessions
         — columns: code, customer_name, provider_code, service, status, starts_at,
         duration;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
         starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
-        provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
-        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
-        last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name,
-        phone, email, patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
-        customer (eq; customer name or code).\n  date_range presets: today, yesterday,
+        provider (eq, or in over several; provider name or code), customer (eq, or
+        in over several; customer name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
-        {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number, status, total,
-        customer_name, attendant_code, created_at, completed_at;\n  filters: status
-        (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
-        customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
-        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
-        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
-        status, availability, next_free_at;\n  filters: status (eq/in: active|inactive),
-        provider (eq; provider name or code), availability (eq: available|busy; busy
-        = currently in session).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
-        of: sessions, customers, orders, providers"},"filters":{"type":"string","description":"JSON
+        {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name, phone, email,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number,
+        status, total, customer_name, attendant_code, created_at, completed_at;\n  filters:
+        status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — columns: code, receipt_number, status,
+        direction, total, recipient, created_at;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability,
+        next_free_at;\n  filters: status (eq/in: active|inactive), provider (eq, or
+        in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: sessions, customers, orders, invoices, providers"},"filters":{"type":"string","description":"JSON
         array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
         (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
@@ -366,7 +400,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 10 Jul 2026 13:53:05 GMT
+      - Sat, 11 Jul 2026 00:09:40 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -374,35 +408,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=iNbGv5ayUGd9o519WMmZTxk70FMbneKoVFQUZOcEhdc-1783691584.052119-1.0.1.1-gZAsZMm.NSC7pt9L3fgmsKT20uZ2xTKIIhvuLZP9XPiYW60Vzr4_wG4Y6LmW13gCRfTogMnzNSIz4vbRuopG3EXiNX08HEyJRjCw4uY6FIrV4M1pEIhxUdl0UBHWy33D;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
-        Jul 2026 14:23:05 GMT
+      - __cf_bm=ylSG.Swr1USvZuXs4917jrvkhxW0dQSKnY1GbatCy9s-1783728578.6585238-1.0.1.1-QwAw5Z6jqipjtcRbL6jpjvIx14PNWSvOB1I0ABnLxW4QdtTJOFkZ6hPWFQuB_fZOcrss_V5.uN9EUETreSVs7Fj0GtfyunbH7iMn8uE2dRNgmjC6zpM4HNzY6.0GxJLQ;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 11
+        Jul 2026 00:39:40 GMT
       Mistral-Correlation-Id:
-      - '019f4c4d-a2a1-79ba-b1f3-996ad8b96df9'
+      - '019f4e82-20cf-7244-ab26-7c6839dda7dd'
       X-Kong-Request-Id:
-      - '019f4c4d-a2a1-79ba-b1f3-996ad8b96df9'
+      - '019f4e82-20cf-7244-ab26-7c6839dda7dd'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '393593'
+      - '392809'
       X-Ratelimit-Tokens-Query-Cost:
-      - '3250'
+      - '3640'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
       - '13'
       X-Envoy-Upstream-Service-Time:
-      - '1230'
+      - '1487'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1232'
+      - '1488'
       X-Kong-Proxy-Latency:
-      - '17'
+      - '12'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -410,12 +444,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a1900d705c457d6c-HKG
+      - a19394a098e104ec-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjdhZTFhZDAxYTY3YzQ2Yzk5NjBmZjYwMzc3MjFmNzM1IiwiY3JlYXRlZCI6MTc4MzY5MTU4NCwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjMyMDEsInRvdGFsX3Rva2VucyI6MzI1MCwiY29tcGxldGlvbl90b2tlbnMiOjQ5LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiKipUb3RhbCByZXZlbnVlIHRoaXMgd2VlayAoYXMgb2YgdG9kYXkpOiDigrEwLjAwKipcblxuKihBc3N1bXB0aW9uOiBcIlRoaXMgd2Vla1wiIGlzIGFuY2hvcmVkIHRvIHRoZSBzeXN0ZW0ncyByZWNvcmRlZCB0aW1lc3RhbXAgb2YgKipKdWx5IDEwLCAyMDI2KiouKSoifX1dfQ==
-  recorded_at: Fri, 10 Jul 2026 13:53:05 GMT
+        eyJpZCI6IjVkMWNhZmZhNDU1YzQ0ZGI5MDRjZTg4MjZiMGM0Y2E3IiwiY3JlYXRlZCI6MTc4MzcyODU3OSwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjM1OTUsInRvdGFsX3Rva2VucyI6MzY0MCwiY29tcGxldGlvbl90b2tlbnMiOjQ1LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiVG90YWwgcmV2ZW51ZSB0aGlzIHdlZWsgKGFzIG9mIHRvZGF5KSBpcyAqKuKCsTAuMDAqKi5cblxuKkFzc3VtcHRpb246IFwiVGhpcyB3ZWVrXCIgaXMgYW5jaG9yZWQgdG8gdGhlIGN1cnJlbnQgZGF0ZSAoSnVseSAxMSwgMjAyNikuKiJ9fV19
+  recorded_at: Sat, 11 Jul 2026 00:09:40 GMT
 recorded_with: VCR 6.3.1
