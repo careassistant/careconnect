@@ -92,13 +92,15 @@ the projection and never write to it.
 `query/resolvers.rb`, `query/spec.rb`, `query/runner.rb`) gives a leaf agent a
 read-only, records-listing surface backed by its **own registry** — fully
 self-contained inside `ReAct`, zero coupling to `Assistant::Analytics`. The
-registry is seeded with four models: `sessions`, `customers`, `providers`,
-`orders`. An agent adopts a subset via `Tools::Query.new(models: %w[...])`;
+registry is seeded with five models: `sessions`, `customers`, `providers`,
+`orders`, `invoices`. An agent adopts a subset via `Tools::Query.new(models: %w[...])`;
 an unknown model key raises at construction, and a call for a model outside
 the wired whitelist is a corrective tool_error, not a crash. Person filters
 (`customer`, `provider`) take a full/partial name or a `#`-code — never a raw
 id — resolved through the same hybrid-search-∪-code lookup the retired
-`find_customer`/`find_provider` tools used.
+`find_customer`/`find_provider` tools used; `op: "in"` with an array of refs
+resolves several people in one call (union of their ids — any unresolvable
+ref fails the whole filter rather than silently reading as "no records").
 Output is CSV (header from the registry's `columns:`, capped rows, a
 truncation/`recorded_at` footer) rather than JSON, to keep multi-row
 observations small. Its aggregation twin `Tools::Analyze` owns
@@ -109,8 +111,16 @@ tool was retired in favor of `query`), `ClerkAgent` to
 `customers`/`providers` (its `find_customer`/`find_provider` point lookups
 were retired once the registry gained `phone`/`email` and `next_free_at`
 columns — the resolver already shared their hybrid-search semantics), and
-`AnalyticsAgent` to all four. `BookingAgent` also carries `providers` for
-name→code resolution. The remaining specialized read tools
+`AnalyticsAgent` to all five. `BookingAgent` also carries `providers` for
+name→code resolution.
+
+The providers rows report a three-valued `availability`: `busy` (owns an
+in_session event right now), `off_today` (an absence marker written by
+`mark_provider_unavailable` — richer than `Provider::Profile#availability`,
+which only knows busy/available), or `available` (neither). The projection
+reads preloaded scoped associations (`in_session_events`,
+`todays_absences` on `Provider::Profile`) so a full listing costs two
+batched queries, not two per row. The remaining specialized read tools
 (`find_active_session`, `list_queue`, `list_available_providers`) stay —
 each carries data or semantics `query` doesn't (`order_code`, wait times,
 working-schedule availability via `available_on`).
@@ -165,7 +175,7 @@ its own agent, since it already owns provider lookups.
 **Busy-provider fallback** is a concrete instance of the ambiguity-surfacing
 pattern above, not a separate mechanism. `ClerkAgent`'s provider lookup
 (query's `providers` rows) always carries `availability`/`next_free_at`;
-the root catches a busy report (or
+the root catches a `busy` or `off_today` report (or
 `SessionAgent`'s own conflict report) *before* attempting the write, delegates
 once more to `SessionAgent`'s `list_available_providers` to learn who's
 actually free, then confirms the specific alternative via its own `ask_user`

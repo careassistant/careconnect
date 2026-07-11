@@ -61,50 +61,50 @@ http_interactions:
         behind a busy provider is normal queue\nbehavior — delegate it directly, busy
         or not, without these steps. Booking\nresolves its own future-appointment
         conflicts by finding an alternate slot —\nnever run them for a booking delegation
-        either. If clerk''s provider lookup\nreports the named provider is currently_busy,
-        or if session''s final answer\nreports it could not START the session because
-        the named provider is already\nbusy, follow these steps IN ORDER — never skip
-        step 1 or collapse it into\nstep 2:\n  1. Delegate once more to session with
-        a goal to list currently available\n     providers, so you know WHO the alternative
-        actually is by name and code.\n  2. Call the ask_user tool naming that specific
-        alternative (e.g. \"Alice Cruz\n     is busy — start with Dana Ruiz instead?\")
-        — never ask a generic \"switch or\n     wait?\" question before you know who
-        the alternative is, and never write the\n     question as your own message
-        instead of calling ask_user.\n  3. Once confirmed, delegate the full original
-        action again using the CODES you\n     already resolved for every customer
-        and provider involved (the customer''s\n     code from the earlier clerk resolution,
-        the confirmed alternative''s code\n     from step 1) — never re-send a name
-        at this point, even one you already\n     resolved earlier in this same run.\nIf
-        step 1 finds no one available at all, there is nothing to offer instead —\nskip
-        step 2 and 3 and just delegate the ORIGINAL action with the ORIGINAL\n(busy)
-        provider''s code unchanged; session queues the customer and reports\nplainly
-        that they''re waiting rather than starting immediately.\n\nOut of scope: a
-        request with no connection at all to running the care business\n(the weather,
-        chit-chat, world news) is the only thing you answer yourself —\nbriefly say
-        you can''t help with that and what you do cover. Anything touching\ncustomers,
-        providers, sessions, bookings, orders, or how the platform works\nhas a specialist;
-        when in doubt it is NOT out of scope — route it, or clarify\nit with the ask_user
-        tool, never refuse.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
-        Think before acting.\nBefore each tool call, state in one sentence what you
-        are doing and why.\nRead every observation — including failed ones — as information
-        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
-        ask_user: Ask the human user ONE question when a required detail is missing
-        or the goal is ambiguous. The run pauses until they answer.\n- booking: Delegates
-        future appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, provider
-        code (if known), and the requested date/time or action.\n- session: Delegates
-        today''s walk-in queue and in-progress session management: listing who''s
-        waiting, queueing a customer, cancelling or transferring a queued customer,
-        starting a queued session, adding items/products to an open order, finishing
-        a session, and checking a customer''s active session. Provide the customer
-        code, provider code (if known), service/product code(s) as needed, and the
-        requested action.\n- clerk: Delegates customer record lookups, creation, updates,
-        general customer/provider/service inquiries, provider attendance (late/unavailable),
-        and platform how-it-works questions. Provide the customer''s name/code/phone,
-        the provider''s name/code for attendance flags (plus the absence reason ONLY
-        if the staff member stated one — never invent it), or the inquiry itself.\n-
-        analytics: Delegates operational reporting and analytics queries (revenue,
-        counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        either. If clerk''s provider lookup\nreports the named provider is currently_busy
+        or off_today, or if session''s\nfinal answer reports it could not START the
+        session because the named\nprovider is busy or unavailable, follow these steps
+        IN ORDER — never skip\nstep 1 or collapse it into step 2:\n  1. Delegate once
+        more to session with a goal to list currently available\n     providers, so
+        you know WHO the alternative actually is by name and code.\n  2. Call the
+        ask_user tool naming that specific alternative (e.g. \"Alice Cruz\n     is
+        busy — start with Dana Ruiz instead?\") — never ask a generic \"switch or\n     wait?\"
+        question before you know who the alternative is, and never write the\n     question
+        as your own message instead of calling ask_user.\n  3. Once confirmed, delegate
+        the full original action again using the CODES you\n     already resolved
+        for every customer and provider involved (the customer''s\n     code from
+        the earlier clerk resolution, the confirmed alternative''s code\n     from
+        step 1) — never re-send a name at this point, even one you already\n     resolved
+        earlier in this same run.\nIf step 1 finds no one available at all, there
+        is nothing to offer instead —\nskip step 2 and 3 and just delegate the ORIGINAL
+        action with the ORIGINAL\n(busy) provider''s code unchanged; session queues
+        the customer and reports\nplainly that they''re waiting rather than starting
+        immediately.\n\nOut of scope: a request with no connection at all to running
+        the care business\n(the weather, chit-chat, world news) is the only thing
+        you answer yourself —\nbriefly say you can''t help with that and what you
+        do cover. Anything touching\ncustomers, providers, sessions, bookings, orders,
+        or how the platform works\nhas a specialist; when in doubt it is NOT out of
+        scope — route it, or clarify\nit with the ask_user tool, never refuse.\n\nREASONING\nWork
+        in a loop of Thought, Action, Observation. Think before acting.\nBefore each
+        tool call, state in one sentence what you are doing and why.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
+        ONE question when a required detail is missing or the goal is ambiguous. The
+        run pauses until they answer.\n- booking: Delegates future appointment booking,
+        cancellation, rescheduling, and provider availability lookups for one customer/provider
+        pair. Provide the customer code, provider code (if known), and the requested
+        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
+        session management: listing who''s waiting, queueing a customer, cancelling
+        or transferring a queued customer, starting a queued session, adding items/products
+        to an open order, finishing a session, and checking a customer''s active session.
+        Provide the customer code, provider code (if known), service/product code(s)
+        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
+        creation, updates, general customer/provider/service inquiries, provider attendance
+        (late/unavailable), and platform how-it-works questions. Provide the customer''s
+        name/code/phone, the provider''s name/code for attendance flags (plus the
+        absence reason ONLY if the staff member stated one — never invent it), or
+        the inquiry itself.\n- analytics: Delegates operational reporting and analytics
+        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -173,7 +173,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Fri, 10 Jul 2026 14:10:00 GMT
+      - Sat, 11 Jul 2026 00:21:32 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -181,48 +181,48 @@ http_interactions:
       Connection:
       - keep-alive
       Mistral-Correlation-Id:
-      - '019f4c5d-23e6-79ce-9acf-e4eec4585a98'
+      - '019f4e8d-00b0-7bbb-b23b-4a543a4dda10'
       X-Kong-Request-Id:
-      - '019f4c5d-23e6-79ce-9acf-e4eec4585a98'
+      - '019f4e8d-00b0-7bbb-b23b-4a543a4dda10'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '99934'
+      - '79172'
       X-Ratelimit-Tokens-Query-Cost:
-      - '66'
+      - '2227'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '99'
+      - '92'
       X-Envoy-Upstream-Service-Time:
-      - '385'
+      - '431'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '385'
+      - '432'
       X-Kong-Proxy-Latency:
-      - '19'
+      - '15'
       Cf-Cache-Status:
       - DYNAMIC
       Set-Cookie:
-      - __cf_bm=jAJ5JxuCIg6xPrh6o62OcfBVEO0hjsHVAypIwoMUZl4-1783692600.182801-1.0.1.1-epdgpB8pnm3JKYFn1VKEAq0O5LYpjbl1OZCG87oHKY3QmThclJRULzXanmtsG0KaWBJTWAZZBoPL_L_vH.JQdwSinvU92VC66dvmpBZVLoHUn4yJWQLO2FUqfEUk01lB;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Fri, 10
-        Jul 2026 14:40:00 GMT
+      - __cf_bm=_c9r3dNytWQHUxl5_20IxialSQm6PgXIEsVX.i8mhak-1783729291.2262347-1.0.1.1-At0R51k90.VXRQAVtXAVzClyfWlOMC20UvtwFM6GAAE8_hAqPYeXIfMjF3qrnOsYrxEyfsqFwuQfiywznJOgdomtqbC0mzDvrh2aQ.K_VsDKbSYgs2eBGMo5ZRc3GBUg;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 11
+        Jul 2026 00:51:32 GMT
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
       Cf-Ray:
-      - a190263f29f67aa1-HKG
+      - a193a6062fb1853a-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6ImFkNTM2NjgwYzU4MzQ3MTJhOTJkNDBiMDM2ZDMxMmI0IiwiY3JlYXRlZCI6MTc4MzY5MjYwMCwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjI3NzQsInRvdGFsX3Rva2VucyI6MjgwMiwiY29tcGxldGlvbl90b2tlbnMiOjI4LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MjczNn19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiSSBjYW4ndCBoZWxwIHdpdGggdGhlIHdlYXRoZXIg4oCUIEkgb25seSBhc3Npc3Qgd2l0aCBjdXN0b21lciwgcHJvdmlkZXIsIHNlc3Npb24sIGJvb2tpbmcsIG9yZGVyLCBhbmQgcGxhdGZvcm0tcmVsYXRlZCB0YXNrcy4ifX1dfQ==
-  recorded_at: Wed, 08 Jul 2026 02:00:00 GMT
+        eyJpZCI6ImRlMjUyMTBiMDU2MTQwMjBhN2Y5YmIwZDdlNGU1ZmFjIiwiY3JlYXRlZCI6MTc4MzcyOTI5MSwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjI3NzcsInRvdGFsX3Rva2VucyI6MjgwMywiY29tcGxldGlvbl90b2tlbnMiOjI2LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NTc2fX0sIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNob2ljZXMiOlt7ImluZGV4IjowLCJmaW5pc2hfcmVhc29uIjoic3RvcCIsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsInRvb2xfY2FsbHMiOm51bGwsImNvbnRlbnQiOiJJIGNhbid0IGhlbHAgd2l0aCB0aGUgd2VhdGhlciDigJQgSSBvbmx5IGhhbmRsZSBjdXN0b21lciwgcHJvdmlkZXIsIHNlc3Npb24sIGJvb2tpbmcsIG9yZGVyLCBhbmQgcGxhdGZvcm0gcXVlc3Rpb25zLiJ9fV19
+  recorded_at: Wed, 08 Jul 2026 02:00:01 GMT
 recorded_with: VCR 6.3.1

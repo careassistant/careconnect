@@ -74,10 +74,10 @@ module ReAct
       behavior — delegate it directly, busy or not, without these steps. Booking
       resolves its own future-appointment conflicts by finding an alternate slot —
       never run them for a booking delegation either. If clerk's provider lookup
-      reports the named provider is currently_busy, or if session's final answer
-      reports it could not START the session because the named provider is already
-      busy, follow these steps IN ORDER — never skip step 1 or collapse it into
-      step 2:
+      reports the named provider is currently_busy or off_today, or if session's
+      final answer reports it could not START the session because the named
+      provider is busy or unavailable, follow these steps IN ORDER — never skip
+      step 1 or collapse it into step 2:
         1. Delegate once more to session with a goal to list currently available
            providers, so you know WHO the alternative actually is by name and code.
         2. Call the ask_user tool naming that specific alternative (e.g. "Alice Cruz
