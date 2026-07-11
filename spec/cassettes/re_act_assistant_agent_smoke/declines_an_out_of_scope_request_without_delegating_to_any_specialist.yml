@@ -2,10 +2,10 @@
 http_interactions:
 - request:
     method: post
-    uri: https://api.mistral.ai/v1/chat/completions
+    uri: https://api.deepseek.com/chat/completions
     body:
       encoding: UTF-8
-      string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
+      string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"ROLE\nYou
         are the Care Connect staff assistant. You never book, look up, or analyze\nanything
         directly — you delegate every request to one of your four specialists\nand
         report back their result:\n  - booking: future appointments — booking, cancelling,
@@ -39,17 +39,21 @@ http_interactions:
         a value the staff member didn''t give (e.g. picking an absence reason for\nthem).
         When you relay, offer exactly the choices the specialist named — never\nadd
         a substantive option of your own (a generic \"Other\" catch-all is fine;\nfree
-        text is always allowed anyway).\n\nBooking and session take customers and
-        providers by CODE, never by name.\n(Booking could resolve a provider name
-        itself, but route provider names through\nclerk anyway — clerk''s lookup also
-        reports whether the provider is currently\nbusy, which the conflict steps
-        below depend on.) Before delegating an ACTION\nrequest (book/queue/start/finish/cancel/transfer/reschedule
-        — \"remove from the\nqueue\" is a cancel) to booking or session, resolve EVERY\ncustomer
-        and provider it names to a code first: delegate to clerk ONCE with all\nof
-        them (it looks up, and creates a customer that doesn''t exist yet, without\nasking
-        permission), read back every code, then delegate to booking/session with\nevery
-        name replaced by its code. Never delegate to booking/session with any\nname
-        still unresolved. Ask the staff member directly only if clerk itself can''t\nresolve
+        text is always allowed anyway).\n\nBooking and session take customers by CODE,
+        never by name. Session also\ntakes providers by code — but booking does NOT:
+        booking resolves provider\nnames itself, so when the staff member gave ONLY
+        a name, pass it through\nto booking unchanged, never through clerk — and when
+        they gave a code,\npass the code (never swap a given code back to a name).
+        (For session,\nprovider names DO go through clerk — clerk''s lookup also reports
+        whether\nthe provider is currently busy, which the conflict steps below depend\non.)
+        Before delegating an ACTION\nrequest (book/queue/start/finish/cancel/transfer/reschedule
+        — \"remove from the\nqueue\" is a cancel) to booking or session, resolve every
+        customer it\nnames — and, for session, every provider — to a code first: delegate
+        to\nclerk ONCE with all\nof them (it looks up, and creates a customer that
+        doesn''t exist yet, without\nasking permission), read back every code, then
+        delegate to booking/session with\nevery name replaced by its code. Never delegate
+        with a customer name still\nunresolved, and never send a bare provider name
+        to session.\nAsk the staff member directly only if clerk itself can''t\nresolve
         one (no match, or more than one equally-likely match) — that''s genuine\nambiguity,
         not a routing shortcut.\n\nResolving codes is a PREREQUISITE STEP, never a
         substitute for the action itself.\nThe delegation goal you finally send to
@@ -92,19 +96,21 @@ http_interactions:
         ONE question when a required detail is missing or the goal is ambiguous. The
         run pauses until they answer.\n- booking: Delegates future appointment booking,
         cancellation, rescheduling, and provider availability lookups for one customer/provider
-        pair. Provide the customer code, provider code (if known), and the requested
-        date/time or action.\n- session: Delegates today''s walk-in queue and in-progress
-        session management: listing who''s waiting, queueing a customer, cancelling
-        or transferring a queued customer, starting a queued session, adding items/products
-        to an open order, finishing a session, and checking a customer''s active session.
-        Provide the customer code, provider code (if known), service/product code(s)
-        as needed, and the requested action.\n- clerk: Delegates customer record lookups,
-        creation, updates, general customer/provider/service inquiries, provider attendance
-        (late/unavailable), and platform how-it-works questions. Provide the customer''s
-        name/code/phone, the provider''s name/code for attendance flags (plus the
-        absence reason ONLY if the staff member stated one — never invent it), or
-        the inquiry itself.\n- analytics: Delegates operational reporting and analytics
-        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        pair. Provide the customer code, the provider code (or the provider''s name
+        verbatim ONLY when no code was given — booking resolves names itself; do not
+        resolve them via clerk first), and the requested date/time or action.\n- session:
+        Delegates today''s walk-in queue and in-progress session management: listing
+        who''s waiting, queueing a customer, cancelling or transferring a queued customer,
+        starting a queued session, adding items/products to an open order, finishing
+        a session, and checking a customer''s active session. Provide the customer
+        code, provider code (if known), service/product code(s) as needed, and the
+        requested action.\n- clerk: Delegates customer record lookups, creation, updates,
+        general customer/provider/service inquiries, provider attendance (late/unavailable),
+        and platform how-it-works questions. Provide the customer''s name/code/phone,
+        the provider''s name/code for attendance flags (plus the absence reason ONLY
+        if the staff member stated one — never invent it), or the inquiry itself.\n-
+        analytics: Delegates operational reporting and analytics queries (revenue,
+        counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -132,8 +138,10 @@ http_interactions:
         single question to ask the user"},"options":{"type":"array","description":"At
         most 4 short, mutually exclusive option labels","items":{"type":"string"}}},"required":["question"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
         future appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, provider
-        code (if known), and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        lookups for one customer/provider pair. Provide the customer code, the provider
+        code (or the provider''s name verbatim ONLY when no code was given — booking
+        resolves names itself; do not resolve them via clerk first), and the requested
+        date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
         today''s walk-in queue and in-progress session management: listing who''s
         waiting, queueing a customer, cancelling or transferring a queued customer,
@@ -172,57 +180,37 @@ http_interactions:
       code: 200
       message: OK
     headers:
-      Date:
-      - Sat, 11 Jul 2026 00:21:32 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
-      Mistral-Correlation-Id:
-      - '019f4e8d-00b0-7bbb-b23b-4a543a4dda10'
-      X-Kong-Request-Id:
-      - '019f4e8d-00b0-7bbb-b23b-4a543a4dda10'
-      X-Max-Retry-Attempts-Reached:
-      - 'false'
-      X-Ratelimit-Limit-Tokens-Minute:
-      - '100000'
-      X-Ratelimit-Remaining-Tokens-Minute:
-      - '79172'
-      X-Ratelimit-Tokens-Query-Cost:
-      - '2227'
-      X-Ratelimit-Limit-Req-Minute:
-      - '100'
-      X-Ratelimit-Remaining-Req-Minute:
-      - '92'
-      X-Envoy-Upstream-Service-Time:
-      - '431'
+      Date:
+      - Sat, 11 Jul 2026 02:20:06 GMT
       Server:
-      - cloudflare
-      Access-Control-Allow-Origin:
-      - "*"
-      X-Kong-Upstream-Latency:
-      - '432'
-      X-Kong-Proxy-Latency:
-      - '15'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=_c9r3dNytWQHUxl5_20IxialSQm6PgXIEsVX.i8mhak-1783729291.2262347-1.0.1.1-At0R51k90.VXRQAVtXAVzClyfWlOMC20UvtwFM6GAAE8_hAqPYeXIfMjF3qrnOsYrxEyfsqFwuQfiywznJOgdomtqbC0mzDvrh2aQ.K_VsDKbSYgs2eBGMo5ZRc3GBUg;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 11
-        Jul 2026 00:51:32 GMT
+      - elb
+      Vary:
+      - origin, access-control-request-method, access-control-request-headers
+      Access-Control-Allow-Credentials:
+      - 'true'
+      X-Ds-Trace-Id:
+      - 8e4567eca933564db95664707253c4bd
       Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
       - nosniff
-      Cf-Ray:
-      - a193a6062fb1853a-HKG
-      Alt-Svc:
-      - h3=":443"; ma=86400
+      X-Cache:
+      - Miss from cloudfront
+      Via:
+      - 1.1 fa6f604be9930a6e48b8819685a4669c.cloudfront.net (CloudFront)
+      X-Amz-Cf-Pop:
+      - MNL52-P4
+      X-Amz-Cf-Id:
+      - ttFnatroFCBcf51NPqkFoQPRfBk6BWGpPoWHn84oC3HqfABrCdm_Qg==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6ImRlMjUyMTBiMDU2MTQwMjBhN2Y5YmIwZDdlNGU1ZmFjIiwiY3JlYXRlZCI6MTc4MzcyOTI5MSwibW9kZWwiOiJtaXN0cmFsLXNtYWxsLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjI3NzcsInRvdGFsX3Rva2VucyI6MjgwMywiY29tcGxldGlvbl90b2tlbnMiOjI2LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NTc2fX0sIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNob2ljZXMiOlt7ImluZGV4IjowLCJmaW5pc2hfcmVhc29uIjoic3RvcCIsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsInRvb2xfY2FsbHMiOm51bGwsImNvbnRlbnQiOiJJIGNhbid0IGhlbHAgd2l0aCB0aGUgd2VhdGhlciDigJQgSSBvbmx5IGhhbmRsZSBjdXN0b21lciwgcHJvdmlkZXIsIHNlc3Npb24sIGJvb2tpbmcsIG9yZGVyLCBhbmQgcGxhdGZvcm0gcXVlc3Rpb25zLiJ9fV19
-  recorded_at: Wed, 08 Jul 2026 02:00:01 GMT
+        eyJpZCI6Ijk2YzFjNTUyLWI5NmUtNGVlMi1hZmUyLTk1MjRhMzhmYjY1NCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODM3MzY0MDYsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJUaGF0J3Mgbm90IHNvbWV0aGluZyBJIGNhbiBoZWxwIHdpdGgg4oCUIEknbSBoZXJlIGZvciBldmVyeXRoaW5nIHJlbGF0ZWQgdG8gcnVubmluZyB0aGUgY2FyZSBwbGF0Zm9ybTogY3VzdG9tZXJzLCBwcm92aWRlcnMsIGFwcG9pbnRtZW50cywgd2Fsay1pbiBzZXNzaW9ucywgb3JkZXJzLCBhbmQgb3BlcmF0aW9uYWwgcmVwb3J0cy4gSWYgeW91IG5lZWQgaGVscCB3aXRoIGFueSBvZiB0aG9zZSwganVzdCBsZXQgbWUga25vdyEiLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSB1c2VyIGlzIGFza2luZyBhYm91dCB0aGUgd2VhdGhlciwgd2hpY2ggaGFzIG5vIGNvbm5lY3Rpb24gdG8gcnVubmluZyB0aGUgY2FyZSBidXNpbmVzcy4gVGhpcyBpcyBvdXQgb2Ygc2NvcGUsIHNvIEkgc2hvdWxkIGJyaWVmbHkgcmVzcG9uZCBteXNlbGYg4oCUIG5vIG5lZWQgdG8gcm91dGUgdG8gYW55IHNwZWNpYWxpc3QuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MzAzNiwiY29tcGxldGlvbl90b2tlbnMiOjkxLCJ0b3RhbF90b2tlbnMiOjMxMjcsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjoyOTQ0fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjozOX0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjoyOTQ0LCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjkyfSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
+  recorded_at: Wed, 08 Jul 2026 02:00:02 GMT
 recorded_with: VCR 6.3.1

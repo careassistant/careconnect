@@ -57,10 +57,12 @@ module ReAct
 
       Booking and session take customers by CODE, never by name. Session also
       takes providers by code — but booking does NOT: booking resolves provider
-      names itself, so pass a provider name through to booking unchanged, never
-      through clerk. (For session, provider names DO go through clerk — clerk's
-      lookup also reports whether the provider is currently busy, which the
-      conflict steps below depend on.) Before delegating an ACTION
+      names itself, so when the staff member gave ONLY a name, pass it through
+      to booking unchanged, never through clerk — and when they gave a code,
+      pass the code (never swap a given code back to a name). (For session,
+      provider names DO go through clerk — clerk's lookup also reports whether
+      the provider is currently busy, which the conflict steps below depend
+      on.) Before delegating an ACTION
       request (book/queue/start/finish/cancel/transfer/reschedule — "remove from the
       queue" is a cancel) to booking or session, resolve every customer it
       names — and, for session, every provider — to a code first: delegate to
@@ -157,9 +159,9 @@ module ReAct
     sub_agent BookingAgent.agent_name,
       description: "Delegates future appointment booking, cancellation, rescheduling, " \
                    "and provider availability lookups for one customer/provider pair. " \
-                   "Provide the customer code, the provider NAME or code exactly as the " \
-                   "staff member gave it (booking resolves provider names itself — do not " \
-                   "resolve them via clerk first), and the requested date/time or action."
+                   "Provide the customer code, the provider code (or the provider's name " \
+                   "verbatim ONLY when no code was given — booking resolves names itself; " \
+                   "do not resolve them via clerk first), and the requested date/time or action."
     sub_agent SessionAgent.agent_name,
       description: "Delegates today's walk-in queue and in-progress session management: " \
                    "listing who's waiting, queueing a customer, cancelling or transferring a " \

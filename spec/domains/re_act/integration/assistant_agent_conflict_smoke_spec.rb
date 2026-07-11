@@ -123,9 +123,13 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
   # covers that in isolation; this is the first place it's exercised end-to-end
   # through the agent tree). Per AssistantAgent's role prompt, with nothing to
   # offer instead there's nothing to confirm either: root proceeds with the
-  # ORIGINAL request and provider unchanged. start_queued_session still gates
-  # and still fails the busy check on approve, so the customer ends up queued
+  # ORIGINAL request and provider unchanged, and the customer ends up queued
   # (status_upcoming) behind the very provider they asked for, not started.
+  # The mechanics vary by recording: session may attempt the gated
+  # start_queued_session (park -> approve -> busy-fail -> queue), or queue
+  # directly when the root's goal already carries the role's queue-if-busy
+  # fallback (deepseek-v4-pro does the latter) — the assertion is on the
+  # outcome, approving a gate only if one parks.
   context "with every provider busy and no available alternative for a walk-in session" do
     let!(:alice) { create(:provider_profile, :fixed_code, name: "Alice Cruz") }
     let!(:priya) { create(:provider_profile, code: "P77QRS", name: "Priya Patel") }
@@ -150,12 +154,13 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
         ReAct::AssistantAgent, goal: "Start Eli Fox's Haircut with Alice Cruz.", account:
       )
 
-      parked = ReAct.run(chat:, run_at: Time.current.to_f)
-      expect(parked[:status]).to eq(:awaiting_confirmation)
-      expect(parked[:pending_tool]).to eq("start_queued_session")
+      envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+      if envelope[:status] == :awaiting_confirmation
+        expect(envelope[:pending_tool]).to eq("start_queued_session")
+        envelope = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
+      end
 
-      finished = ReAct.run(chat:, run_at: Time.current.to_f, message: "approve")
-      expect(finished[:status]).to eq(:completed)
+      expect(envelope[:status]).to eq(:completed)
       expect(Calendar::Event.status_upcoming.find_by(customer: eli, owner: alice)).to be_present
       expect(Calendar::Event.status_in_session.where(customer: eli)).not_to exist
     end
