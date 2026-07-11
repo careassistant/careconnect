@@ -27,6 +27,11 @@ RSpec.describe ReAct::BookingAgent do
     end
   end
 
+  it "scopes its query tool to sessions only — the root resolves provider names" do
+    query = described_class.config.tools.find { |t| t.name == "query" }
+    expect(query.models.map(&:key)).to eq(%w[sessions])
+  end
+
   it "is registered in the Agent Registry" do
     expect(ReAct::Agents::Registry.resolve("booking")).to eq(described_class)
   end

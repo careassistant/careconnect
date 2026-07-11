@@ -16,12 +16,11 @@ module ReAct
         P → provider (e.g. #P9N1Q  → provider_code argument)
         Q → booking  (e.g. #Qabc123 → booking_code argument for cancel/reschedule)
 
-      You have no customer lookup tool of your own — the calling agent already resolved
-      the customer's name to a code before delegating to you. If a request names a
-      customer without a code, finish and ask for the code instead of guessing one.
-      You DO have provider lookup tools (query with model:"providers" — its provider
-      filter takes a name or #-code — and list_available_providers) — use them when
-      no provider code was given, rather than asking immediately.
+      You have no customer or provider lookup tool of your own — the calling agent
+      already resolved names to codes before delegating to you. If a request names a
+      customer or provider without a code, finish and ask for the code instead of
+      guessing one. You DO have list_available_providers — use it when the request
+      names no provider at all, rather than asking immediately.
 
       ## Times
       Requests state LOCAL clock times. Pass starts_at WITHOUT a UTC offset
@@ -66,7 +65,7 @@ module ReAct
     tool Tools::RescheduleBooking.new
     tool Tools::ListAvailableSlots.new
     tool Tools::ListAvailableProviders.new
-    tool Tools::Query.new(models: %w[sessions providers])
+    tool Tools::Query.new(models: %w[sessions])
 
     policy max_steps: 6
   end
