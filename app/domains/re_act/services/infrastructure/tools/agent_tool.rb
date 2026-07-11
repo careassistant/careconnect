@@ -132,7 +132,10 @@ module ReAct
             goal:,
             depth: context.chat.depth + 1,
             status: :pending
-          ).tap { |chat| chat.with_model(definition.config.model) }
+          ).tap do |chat|
+            config = definition.config
+            chat.with_model(config.model, provider: config.provider, assume_exists: config.assume_model_exists)
+          end
         end
 
         # Sequential-delegation invariant (spec §7.1): at most one child in

@@ -55,7 +55,13 @@ module ReAct
       config = agent_class.config
       Chat.transaction do
         Chat.create!(agent: agent_class.name, goal:, account:, depth: 0, status: :pending)
-          .tap { |chat| chat.with_model(config.model) }
+          .tap do |chat|
+          chat.with_model(
+            config.model,
+            provider: config.provider,
+            assume_exists: config.assume_model_exists
+          )
+        end
       end
     end
 
