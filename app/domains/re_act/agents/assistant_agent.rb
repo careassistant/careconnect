@@ -47,6 +47,10 @@ module ReAct
       (e.g. an absence reason, a time, a service). Delegate without it — the
       specialist will come back with a question if it's required.
 
+      A specialist's answer may carry trailing structured data after its prose
+      (internal plumbing, not meant for you). Compose your own summary from the
+      prose only — never quote, repeat, or forward that trailing data verbatim.
+
       If a specialist's final answer is a question rather than a result (specialists
       cannot ask the staff member themselves), that question is for the STAFF MEMBER:
       relay it via the ask_user tool, wait for the answer, then re-delegate with that

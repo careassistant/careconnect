@@ -2,6 +2,17 @@
 
 module ReAct
   class AnalyticsAgent < Agents::Base
+    class OutputSchema < RubyLLM::Schema
+      string :message, description: "User-facing answer"
+      object :chart_hint,
+        description: "Optional. Refines the chart's appearance for a group_by analyze " \
+                     "call — omit when no chart applies.",
+        required: false do
+        string :type, description: "Preferred chart type: 'line' (trend/time) or 'bar' (categorical)"
+        string :emphasis, description: "Intent: 'comparison' | 'trend' | 'breakdown'"
+      end
+    end
+
     agent_name "analytics"
     description "Operational analytics and reporting — revenue, counts, trends, rankings over " \
                 "orders/invoices/sessions/customers."
@@ -42,17 +53,34 @@ module ReAct
       - A "full report"/"how's today going" request needs all of the buckets it asks for —
         call analyze once per bucket before answering, never skip one to save a step.
 
+      ## Charts (automatic)
+      Any analyze call with a group_by is rendered as a chart automatically — you do not
+      emit chart data yourself. Optionally set chart_hint.type ("line" for a trend/time
+      series, "bar" for a categorical breakdown) and chart_hint.emphasis
+      ("trend"/"comparison"/"breakdown") to refine the chart's appearance; omit chart_hint
+      entirely when no chart applies (a bare scalar analyze call, no group_by).
+
+      Comparing two ranges ("revenue this week vs last week", or a follow-up like "compare
+      that to last week" after you already answered for one range): make EXACTLY TWO
+      analyze calls with the SAME model/metric/group_by, differing ONLY in date_range (use
+      group_by:"day" for a multi-day range, "hour" for a single day) — they merge into one
+      comparison chart. This applies even when you already know one range's answer from
+      earlier in the conversation — reissue that range WITH group_by added, alongside the
+      new one, in this same turn, so both ranges are captured together for the chart. Never
+      reissue an earlier call's exact arguments verbatim if it lacked a group_by: the
+      comparison requires BOTH calls grouped the same way, even if your original answer for
+      that range was a bare scalar total. Do NOT compare bare totals (no group_by)
+      — a per-day comparison is always richer and is what the chart needs.
+
       ## Rules
       - If a tool returns an error, refine the query or say you can't break it down
         that way — never invent a number to fill the gap.
       - Report only what the tools return. Lead with the answer; keep it concise.
-
-      NOTE (out of scope for now, tracked for later): this agent does not yet produce
-      chart data — that requires an output_schema once a host UI consumes ReAct
-      envelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).
     ROLE
 
     elicitation ReAct::Elicitation::ZERO_BUDGET
+
+    output_schema OutputSchema
 
     tool Tools::Analyze.new(models: %w[orders invoices customers sessions])
     tool Tools::Query.new(models: %w[sessions customers orders invoices providers])
