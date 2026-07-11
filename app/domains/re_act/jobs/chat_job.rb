@@ -149,10 +149,41 @@ module ReAct
       {
         id: message&.id,
         role: "assistant",
-        content: {},
+        content: {charts: charts_for(chat)}.compact_blank,
         text: envelope[:message],
         time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
       }
+    end
+
+    # Chart data for the analytics delegation(s) this root turn made, if any —
+    # see docs/superpowers/specs/2026-07-11-react-analytics-agent-charts-design.md.
+    # Never raises: a chart build failure must never block the text reply.
+    def charts_for(chat)
+      directives = analytics_chats_this_turn(chat.root).flat_map do |analytics_chat|
+        trajectory = Container[:projection].from(analytics_chat)
+        calls      = trajectory.steps.select { |s| s.is_a?(Domain::Steps::Action) && s.tool_name == "analyze" }
+        hint       = trajectory.final_answer&.data&.dig("chart_hint")
+        ChartDeriver.call(tool_calls: calls.map(&:arguments), hint:)
+      end
+      ChartBuilder.call(directives:)
+    rescue => e
+      Rails.logger.warn("[ReAct::ChatJob] chart build failure — #{e.class}: #{e.message}")
+      []
+    end
+
+    # Delegation tool_calls named "analytics", made on the root THIS turn, resolved
+    # to their spawned/reused child chat via spawning_tool_call_id — the same
+    # lookup AgentTool#find_or_spawn itself uses (infrastructure/tools/agent_tool.rb),
+    # so it's correct even across a redelegation within one turn: a reused chat's
+    # FK is overwritten to point at the LATEST delegating tool_call, so an earlier
+    # tool_call from the same turn resolves to nil here and is dropped.
+    def analytics_chats_this_turn(root_chat)
+      boundary_id = root_chat.messages.by(:user).untagged.order(:created_at, :id).last&.id || 0
+      ToolCall
+        .joins(:message)
+        .where(name: AnalyticsAgent.agent_name)
+        .where(assistant_messages: {assistant_chat_id: root_chat.id, id: boundary_id..})
+        .filter_map { |tool_call| Chat.find_by(spawning_tool_call_id: tool_call.id) }
     end
 
     def final_answer_message(chat)

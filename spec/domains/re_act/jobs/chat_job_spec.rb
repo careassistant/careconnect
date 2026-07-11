@@ -333,4 +333,126 @@ RSpec.describe ReAct::ChatJob do
       expect(ReAct).to have_received(:run).with(chat:, run_at: kind_of(Time), message: "yes")
     end
   end
+
+  describe "chart attachment" do
+    def analytics_delegation(root_chat, tool_call_id: "tc-analytics")
+      message   = root_chat.messages.create!(role: "assistant", content: "delegating", created_at: 1.minute.ago)
+      tool_call = message.tool_calls.create!(tool_call_id:, name: "analytics", arguments: {goal: "revenue by status"})
+      ReAct::Chat.create!(
+        agent: ReAct::AnalyticsAgent.name,
+        goal: "revenue by status",
+        account: root_chat.account,
+        parent: root_chat,
+        depth: 1,
+        status: :active,
+        spawning_tool_call: tool_call
+      )
+    end
+
+    def record_analyze_call(chat, args)
+      message = chat.messages.create!(role: "assistant", content: "", created_at: 30.seconds.ago)
+      message.tool_calls.create!(tool_call_id: "tc-analyze-#{message.id}", name: "analyze", arguments: args)
+    end
+
+    def record_final_answer(chat, message: "Here's revenue by status.", chart_hint: nil)
+      content_raw               = {"message" => message}
+      content_raw["chart_hint"] = chart_hint if chart_hint
+      chat.messages.create!(role: "assistant", content_raw:, created_at: 10.seconds.ago)
+    end
+
+    it "attaches a chart derived from the analytics delegation's analyze calls" do
+      organization = account.current_tenant
+      create(:commerce_order, :completed).update_columns(total_cents: 100_00)
+      create(:commerce_order, status: :draft)
+
+      root_chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      analytics = analytics_delegation(root_chat)
+      record_analyze_call(analytics, {"model" => "orders", "metric" => "revenue", "group_by" => "status"})
+      record_final_answer(analytics)
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Revenue by status is shown."})
+
+      expect { described_class.new.perform(account.id, {"message" => "revenue by status"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(
+          a_hash_including(
+            "reply" => a_hash_including(
+              "content" => a_hash_including(
+                "charts" => [a_hash_including("type" => "bar", "title" => "Revenue by Status")]
+              )
+            )
+          )
+        )
+    end
+
+    it "honors chart_hint from the analytics chat's own final answer" do
+      organization = account.current_tenant
+      create(:commerce_order, :completed)
+
+      root_chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      analytics = analytics_delegation(root_chat)
+      record_analyze_call(analytics, {"model" => "orders", "metric" => "count", "group_by" => "day"})
+      record_final_answer(analytics, chart_hint: {"type" => "bar"}) # inferred would be "line"
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Here you go."})
+
+      expect { described_class.new.perform(account.id, {"message" => "orders by day"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(
+          a_hash_including(
+            "reply" => a_hash_including(
+              "content" => a_hash_including("charts" => [a_hash_including("type" => "bar")])
+            )
+          )
+        )
+    end
+
+    it "omits the charts key when the turn never delegated to analytics" do
+      organization = account.current_tenant
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Queued."})
+
+      # role: "assistant" disambiguates from the turn's own role: "user" echo
+      # broadcast, which also carries content: {} (see broadcast_user_echo).
+      expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including("reply" => a_hash_including("role" => "assistant", "content" => {})))
+    end
+
+    it "delivers the text reply and omits charts when chart derivation raises" do
+      organization = account.current_tenant
+      root_chat    = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      analytics_delegation(root_chat)
+      allow(ReAct::ChartDeriver).to receive(:call).and_raise(StandardError, "boom")
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Queued anyway."})
+
+      expect { described_class.new.perform(account.id, {"message" => "revenue"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including("reply" => a_hash_including("text" => "Queued anyway.", "content" => {})))
+    end
+
+    it "does not resurface an earlier turn's analytics chart on a later, unrelated turn" do
+      organization = account.current_tenant
+      create(:commerce_order, :completed)
+
+      root_chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      analytics = analytics_delegation(root_chat)
+      record_analyze_call(analytics, {"model" => "orders", "metric" => "revenue", "group_by" => "status"})
+      record_final_answer(analytics)
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Revenue by status is shown."})
+      # Turn 1 completes (would produce a chart if this were the boundary).
+      described_class.new.perform(account.id, {"message" => "revenue by status"})
+
+      # Turn 2: a later, untagged user message lands on the root — this is the
+      # NEW boundary. Nothing about turn 2 touches analytics.
+      root_chat.messages.create!(role: "user", content: "queue Carl instead", created_at: 1.second.from_now)
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Carl is queued."})
+
+      expect { described_class.new.perform(account.id, {"message" => "queue Carl instead"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including("reply" => a_hash_including("role" => "assistant", "content" => {})))
+    end
+  end
 end
