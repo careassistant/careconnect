@@ -3,7 +3,8 @@
 require "rails_helper"
 
 # Routing basics: live two-level delegation smoke tests (spec §7, §11.4's
-# ask-vs-assume eval pattern) against mistral-small-latest.
+# ask-vs-assume eval pattern) — root on deepseek-v4-pro, leaves on
+# mistral-small-latest.
 #
 # Part of the "ReAct AssistantAgent smoke" family (see the sibling
 # assistant_agent_*_smoke_spec.rb files) — every file in the family reuses
@@ -50,15 +51,16 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
     expect(child.agent).to eq("ReAct::ClerkAgent")
   end
 
-  # A booking ACTION naming the provider by NAME resolves through clerk first,
-  # then books — the role's uniform resolve-via-clerk rule. A direct-to-booking
-  # passthrough (booking CAN resolve provider names itself via
-  # query(model:"providers")) was attempted 2026-07-11 and abandoned: live
-  # mistral-small kept the clerk round-trip 4/4 across three prompt wordings
-  # plus an aligned sub_agent description — revisit only with a stronger model.
-  # method+uri: clerk/booking tool output embeds live second-precision
-  # timestamps under the ticking smoke clock, so bodies can never match.
-  it "routes a booking naming the provider by name through clerk resolution, then booking",
+  # The provider-name passthrough: a booking ACTION naming the provider only
+  # by NAME goes straight to booking, which resolves the name itself via
+  # query(model:"providers") — no clerk round-trip. Provider names go through
+  # clerk only for SESSION delegations, where the conflict flow needs clerk's
+  # busy report. mistral-small could not follow this exception (clerk-first
+  # 4/4 across three wordings, 2026-07-11); deepseek-v4-pro follows it 3/3 —
+  # part of why the root model was switched.
+  # method+uri: booking's query CSV embeds live second-precision timestamps
+  # under the ticking smoke clock, so bodies can never match.
+  it "delegates a booking naming the provider by name straight to booking — no clerk round-trip",
     vcr: {match_requests_on: %i[method uri]} do
     customer = create(:customer_record, id: 900_000_004, name: "Rhea Cole")
     alice    = create(:provider_profile, :without_default_working_hours, :fixed_code, name: "Alice Cruz")
@@ -74,18 +76,16 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
     envelope = ReAct.run(chat:, run_at: Time.current.to_f)
 
     expect(envelope[:status]).to eq(:completed)
-    expect(chat.sub_chats.map(&:agent)).to eq(["ReAct::ClerkAgent", "ReAct::BookingAgent"])
+    expect(chat.sub_chats.map(&:agent)).to eq(["ReAct::BookingAgent"])
     booking = Calendar::Event.find_by!(customer_id: customer.id, owner: alice)
     expect(booking.starts_at.hour).to eq(10)
   end
 
-  # match_requests_on drops body matching so the pinned green recording
-  # (2026-07-08) survives root-prompt wording changes. Recording this example
-  # fresh is currently impossible: measured 2026-07-11, live mistral-small
-  # answered as text instead of calling ask_user 9/9 times — including 3/3
-  # on the exact prompt wording this cassette was recorded under, so the
-  # flake is upstream model drift, not a prompt regression (see the "Known
-  # gap" comment in assistant_agent.rb). Re-measure before re-recording.
+  # method+uri so the recording survives root-prompt wording changes. This
+  # was the flakiest example on mistral (0/9 live on 2026-07-11, vs 3/3 on
+  # deepseek-v4-pro — the mistral family answers vague goals with a text
+  # question instead of the ask_user tool, which is part of why the root
+  # model was switched).
   it "asks a clarifying question when the routing target is ambiguous",
     vcr: {match_requests_on: %i[method uri]} do
     chat     = ReAct.spawn(ReAct::AssistantAgent, goal: "I need something done for a customer, not sure what.", account:)
