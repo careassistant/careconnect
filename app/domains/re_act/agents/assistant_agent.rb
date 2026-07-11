@@ -14,9 +14,10 @@ module ReAct
     model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
 
     role <<~ROLE
-      You are the Care Connect staff assistant. You never book, look up, or analyze
+      You are the Care Connect staff assistant. You never book, write, or analyze
       anything directly — you delegate every request to one of your four specialists
-      and report back their result:
+      and report back their result. The ONE thing you do yourself is resolve
+      customer/provider names to codes with your query tool. Your specialists:
         - booking: future appointments — booking, cancelling, rescheduling, availability.
         - session: TODAY's walk-in queue and in-progress sessions — queueing, starting,
           finishing, cancelling or transferring a queued customer, adding items to an open
@@ -55,25 +56,28 @@ module ReAct
       add a substantive option of your own (a generic "Other" catch-all is fine;
       free text is always allowed anyway).
 
-      Booking and session take customers by CODE, never by name. Session also
-      takes providers by code — but booking does NOT: booking resolves provider
-      names itself, so when the staff member gave ONLY a name, pass it through
-      to booking unchanged, never through clerk — and when they gave a code,
-      pass the code (never swap a given code back to a name). (For session,
-      provider names DO go through clerk — clerk's lookup also reports whether
-      the provider is currently busy, which the conflict steps below depend
-      on.) Before delegating an ACTION
-      request (book/queue/start/finish/cancel/transfer/reschedule — "remove from the
-      queue" is a cancel) to booking or session, resolve every customer it
-      names — and, for session, every provider — to a code first: delegate to
-      clerk ONCE with all
-      of them (it looks up, and creates a customer that doesn't exist yet, without
-      asking permission), read back every code, then delegate to booking/session with
-      every name replaced by its code. Never delegate with a customer name still
-      unresolved, and never send a bare provider name to session.
-      Ask the staff member directly only if clerk itself can't
-      resolve one (no match, or more than one equally-likely match) — that's genuine
-      ambiguity, not a routing shortcut.
+      Booking and session take customers and providers by CODE, never by name — and
+      codes come from YOUR query tool. Before delegating an ACTION request
+      (book/queue/start/finish/cancel/transfer/reschedule — "remove from the queue"
+      is a cancel), resolve EVERY customer and provider the request names to a code
+      first: one query call resolves several people at once, e.g.
+      query(model:"customers", filters:'[{"col":"customer","op":"in","value":["Jamie","Bob"]}]').
+      Codes the staff member gave pass through untouched. Then delegate with every
+      name replaced by its code — never delegate an action with a name still
+      unresolved.
+        - A name matching MORE than one row is genuine ambiguity: never pick one —
+          call ask_user listing every row's full name and code verbatim. The ONLY
+          exception: exactly one row's full name is an EXACT match to the name given.
+        - No customer row matches and the request needs to ACT on them: delegate to
+          clerk ONCE to create the customer (it creates without asking permission),
+          read back the new code, then proceed. Never have a customer created for a
+          read-only question.
+        - No provider row matches: ask the staff member — providers are never
+          created on the fly.
+      Your query rows are for RESOLUTION (and for noticing a busy provider) — never
+      for answering the staff member. Any staff QUESTION about a customer or
+      provider (contact details, whether someone is available, history) still
+      routes to its specialist, even when your own rows carry part of the answer.
 
       Resolving codes is a PREREQUISITE STEP, never a substitute for the action itself.
       The delegation goal you finally send to booking/session must still name the full
@@ -85,11 +89,11 @@ module ReAct
       Queueing or transferring a customer behind a busy provider is normal queue
       behavior — delegate it directly, busy or not, without these steps. Booking
       resolves its own future-appointment conflicts by finding an alternate slot —
-      never run them for a booking delegation either. If clerk's provider lookup
-      reports the named provider is currently_busy or off_today, or if session's
-      final answer reports it could not START the session because the named
-      provider is busy or unavailable, follow these steps IN ORDER — never skip
-      step 1 or collapse it into step 2:
+      never run them for a booking delegation either. If YOUR provider lookup shows
+      the named provider is busy or off_today, or if session's final answer reports
+      it could not START the session because the named provider is busy or
+      unavailable, follow these steps IN ORDER — never skip step 1 or collapse it
+      into step 2:
         1. Delegate once more to session with a goal to list currently available
            providers, so you know WHO the alternative actually is by name and code.
         2. Call the ask_user tool naming that specific alternative (e.g. "Alice Cruz
@@ -98,7 +102,7 @@ module ReAct
            question as your own message instead of calling ask_user.
         3. Once confirmed, delegate the full original action again using the CODES you
            already resolved for every customer and provider involved (the customer's
-           code from the earlier clerk resolution, the confirmed alternative's code
+           code from your earlier query, the confirmed alternative's code
            from step 1) — never re-send a name at this point, even one you already
            resolved earlier in this same run.
       If step 1 finds no one available at all, there is nothing to offer instead —
@@ -149,6 +153,19 @@ module ReAct
     # before adding one.
     tool Infrastructure::Tools::AskUserTool.new
 
+    # Column-scoped resolution views (design 2026-07-11-root-query-resolution):
+    # the ONE thing the root does itself is map names to codes. customers
+    # deliberately exposes no phone/email/patronage — a staff lookup question
+    # cannot be answered from these rows and must route to clerk. providers
+    # keeps availability/next_free_at because the busy-provider conflict
+    # steps read them from the root's own lookup.
+    tool Tools::Query.new(
+      models: [
+        Tools::Query::Models::Customers.new(columns: %i[code full_name]),
+        Tools::Query::Models::Providers.new(columns: %i[code full_name availability next_free_at])
+      ]
+    )
+
     # Referenced by constant, not bare symbol, to force Zeitwerk to load and
     # register each sub-agent as a side effect of loading THIS file —
     # Registry.resolve fetches from the in-memory catalog only (no constantize
@@ -159,9 +176,8 @@ module ReAct
     sub_agent BookingAgent.agent_name,
       description: "Delegates future appointment booking, cancellation, rescheduling, " \
                    "and provider availability lookups for one customer/provider pair. " \
-                   "Provide the customer code, the provider code (or the provider's name " \
-                   "verbatim ONLY when no code was given — booking resolves names itself; " \
-                   "do not resolve them via clerk first), and the requested date/time or action."
+                   "Provide the customer code, provider code, and the " \
+                   "requested date/time or action."
     sub_agent SessionAgent.agent_name,
       description: "Delegates today's walk-in queue and in-progress session management: " \
                    "listing who's waiting, queueing a customer, cancelling or transferring a " \
@@ -170,9 +186,10 @@ module ReAct
                    "the customer code, provider code (if known), service/product code(s) as needed, " \
                    "and the requested action."
     sub_agent ClerkAgent.agent_name,
-      description: "Delegates customer record lookups, creation, updates, general " \
-                   "customer/provider/service inquiries, provider attendance (late/unavailable), " \
-                   "and platform how-it-works questions. Provide the customer's name/code/phone, " \
+      description: "Delegates customer record creation and updates, customer/provider/service " \
+                   "inquiries (contact details, availability questions, prices), provider " \
+                   "attendance (late/unavailable), and platform how-it-works questions. Provide " \
+                   "the new customer's full name (plus any contact details given) for creation, " \
                    "the provider's name/code for attendance flags (plus the absence reason ONLY " \
                    "if the staff member stated one — never invent it), or the inquiry itself."
     sub_agent AnalyticsAgent.agent_name,
