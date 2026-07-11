@@ -724,6 +724,33 @@ denial (`User denied: … — yes`), which the sub-agent then rationalised in it
 next turn. The engine's strict, regex-only confirmation semantics stay
 untouched. `awaiting_input` answers are free text and pass through.
 
+### Chart attachment (analytics delegations)
+
+A `:completed` reply's `content.charts` is populated only when the turn
+delegated to `AnalyticsAgent`. `ChatJob#charts_for` finds the analytics
+sub-chat(s) the root's *current* turn spawned — `#analytics_chats_this_turn`
+resolves each `"analytics"`-named tool call on the root (scoped to the
+turn's boundary: messages at-or-after the root's own last untagged user
+message, so an earlier turn's delegation never resurfaces its chart on a
+later, unrelated turn) to its child chat via `spawning_tool_call_id`, the
+same lookup `AgentTool#find_or_spawn` itself uses. For each resolved chat,
+`ReAct::ChartDeriver`/`ReAct::ChartBuilder` (`app/domains/re_act/charts/`)
+turn its `analyze` tool-call arguments into chart data — **never trusting
+the model's own numbers**: every figure is recomputed server-side via
+`Tools::Analyze::Registry`/`Spec`/`Runner`, the same aggregation path the
+tool call itself ran through. The result is attached to the broadcast
+reply in the shape `AnalyticsChart.jsx` (host UI, unmodified) renders. A
+chart-build failure is caught and logged, never allowed to block the text
+reply (`charts_for`'s `rescue`).
+
+`AnalyticsAgent` is the first ReAct agent to declare an `output_schema`
+(`message` + optional `chart_hint`) in production. Its `chart_hint` is read
+directly off the analytics chat's own persisted final message via
+`Container[:projection]` — not relayed through the root's free-text answer,
+which would be an unreliable channel for structured data. See
+`docs/superpowers/specs/2026-07-11-react-analytics-agent-charts-design.md`
+for the full design rationale.
+
 ## The `run_at` fence
 
 Solves duplicate job deliveries, retries after deploys, double-clicked
@@ -804,3 +831,4 @@ acquire the fence, outermost to innermost — all going through the same
 - Chat status state machine source: [`docs/re_act/chat_status_state_machine.mermaid`](../../../docs/re_act/chat_status_state_machine.mermaid)
 - Example host job: [`docs/re_act/example_sidekiq_agent_job.rb`](../../../docs/re_act/example_sidekiq_agent_job.rb)
 - Assistant-agent tree design: `docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md`
+- Analytics chart-output design: `docs/superpowers/specs/2026-07-11-react-analytics-agent-charts-design.md`
