@@ -37,12 +37,22 @@ query/models/invoices.rb
 
 ### Base DSL (class level)
 
+Scalar attributes use `Dry::Core::ClassAttributes` (`defines` — dry-core is
+already in the bundle and the domain's established style: `ReAct::Container`,
+`ActionContract`). They take VALUES, not blocks — `scope` a lambda,
+`preload` an array — matching the lambda-as-value style of the hash this
+replaces. `Base` sets nil defaults for `date_column`/`scope`/`preload`
+(unset `defines` attributes read as Dry's truthy `Undefined`, which would
+break `Runner`'s presence checks). The `column`/`filter` accumulators stay
+hand-rolled (no dry equivalent for name→block maps).
+
 ```ruby
 class Customers < Base
   key "customers"
-  backing Customer::Record, date_column: :created_at
-  default_scope { |rel| rel.identified.or(rel.anonymous.today) }
-  # preload :assoc, :assoc  — when the projection reads associations
+  backing Customer::Record
+  date_column :created_at
+  scope ->(rel) { rel.identified.or(rel.anonymous.today) }
+  # preload %i[assoc assoc]  — when the projection reads associations
 
   column(:code, &:code)
   column(:full_name, &:full_name)

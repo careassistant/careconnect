@@ -4,9 +4,9 @@
 
 **Goal:** Replace the query registry's 230-line entry hash with declarative model classes supporting per-instance column subsetting, without changing any observable behavior.
 
-**Architecture:** Each registry model becomes a class under `ReAct::Tools::Query::Models::` with a class-level DSL (`key`, `backing`, `default_scope`, `preload`, `column`, `filter`). Instances take an optional `columns:` subset and emit the exact entry hash `Spec`/`Runner` already consume — those two files do not change. CSV header, tool description, and projection all derive from one column→extractor map.
+**Architecture:** Each registry model becomes a class under `ReAct::Tools::Query::Models::` with a class-level DSL — scalar attributes (`key`, `backing`, `date_column`, `scope`, `preload`) via `Dry::Core::ClassAttributes`, plus hand-rolled `column`/`filter` accumulators. Instances take an optional `columns:` subset and emit the exact entry hash `Spec`/`Runner` already consume — those two files do not change. CSV header, tool description, and projection all derive from one column→extractor map.
 
-**Tech Stack:** Rails app, plain Ruby classes (no new gems), RSpec, Zeitwerk autoloading (`app/domains/re_act/agents` is an autoload root, so `agents/tools/query/models/base.rb` defines `ReAct::Tools::Query::Models::Base`).
+**Tech Stack:** Rails app, `Dry::Core::ClassAttributes` for the scalar class-level DSL (dry-core 1.1.0, already in the bundle — same dry-house style as `ReAct::Container`/`ActionContract`), RSpec, Zeitwerk autoloading (`app/domains/re_act/agents` is an autoload root, so `agents/tools/query/models/base.rb` defines `ReAct::Tools::Query::Models::Base`).
 
 **Spec:** `docs/superpowers/specs/2026-07-11-query-model-classes-design.md`
 
@@ -92,7 +92,7 @@ rtk git commit -m "✅ Pin query tool descriptions before registry refactor"
 
 **Interfaces:**
 - Consumes: nothing (pure Ruby)
-- Produces: `Models::Base` with class DSL `key(v)`, `backing(model, date_column: nil)`, `default_scope(&)`, `preload(*assocs)`, `column(name, &extractor)`, `filter(name, **spec)`, `column_names`; instance API `new(columns: <all>)` (raises `ArgumentError` on unknown), `#key → String`, `#columns → [String] (frozen)`, `#entry → Hash` with keys `:model, :date_column, :columns, :scope, :preload, :filters, :projection` — the exact shape `Spec`/`Runner` consume today. Task 5 (and the root-adoption plan) rely on `#key` and `#columns` being public readers.
+- Produces: `Models::Base` with class DSL — scalar attributes via `Dry::Core::ClassAttributes` (`key "..."`, `backing Model`, `date_column :col`, `scope ->(rel) {}`, `preload %i[...]` — values, not blocks) plus hand-rolled accumulators `column(name, &extractor)` and `filter(name, **spec)`, and `column_names`; instance API `new(columns: <all>)` (raises `ArgumentError` on unknown), `#key → String`, `#columns → [String] (frozen)`, `#entry → Hash` with keys `:model, :date_column, :columns, :scope, :preload, :filters, :projection` — the exact shape `Spec`/`Runner` consume today. Task 5 (and the root-adoption plan) rely on `#key` and `#columns` being public readers.
 
 - [ ] **Step 1: Write the failing spec**
 
@@ -107,9 +107,10 @@ RSpec.describe ReAct::Tools::Query::Models::Base do
   let(:model_class) do
     Class.new(described_class) do
       key "widgets"
-      backing Customer::Record, date_column: :created_at
-      default_scope { |rel| rel.all }
-      preload :contacts
+      backing Customer::Record
+      date_column :created_at
+      scope ->(rel) { rel.all }
+      preload %i[contacts]
 
       column(:code, &:code)
       column(:full_name, &:full_name)
@@ -178,39 +179,31 @@ module ReAct
         # Declarative base for the query registry's models (design doc
         # 2026-07-11-query-model-classes-design.md). The class-level DSL
         # declares the backing AR model, columns (name → extractor),
-        # filters, default scope, and preloads ONCE; instances take an
-        # optional columns: subset and emit the same entry hash Spec/Runner
-        # have always consumed — CSV header, tool description, and
-        # projection all derive from the one column map, so they cannot
-        # drift apart.
+        # filters, scope, and preloads ONCE; instances take an optional
+        # columns: subset and emit the same entry hash Spec/Runner have
+        # always consumed — CSV header, tool description, and projection
+        # all derive from the one column map, so they cannot drift apart.
+        # Scalar attributes ride Dry::Core::ClassAttributes (`defines`) —
+        # values, not blocks: `scope ->(rel) { ... }`, `preload %i[...]` —
+        # matching the lambda-as-value style of the hash this replaces.
         class Base
+          extend Dry::Core::ClassAttributes
+
+          defines :key, coerce: proc(&:to_s)
+          defines :backing
+          defines :date_column
+          defines :scope
+          defines :preload
+
+          # Unset ClassAttributes read as Dry's TRUTHY Undefined — these
+          # Base-level nil defaults inherit down so Runner's
+          # `if entry[:preload]`-style checks behave for a model that
+          # declares no scope/preload/date_column.
+          date_column nil
+          scope nil
+          preload nil
+
           class << self
-            def key(value = nil)
-              return @key if value.nil?
-
-              @key = value.to_s
-            end
-
-            def backing(model = nil, date_column: nil)
-              return @backing if model.nil?
-
-              @backing     = model
-              @date_column = date_column
-            end
-
-            attr_reader :date_column
-
-            def default_scope(&block)
-              @default_scope = block if block
-              @default_scope
-            end
-
-            def preload(*assocs)
-              return @preload if assocs.empty?
-
-              @preload = assocs
-            end
-
             def column(name, &extractor)
               columns[name.to_s] = extractor
             end
@@ -249,7 +242,7 @@ module ReAct
               model: self.class.backing,
               date_column: self.class.date_column,
               columns: @columns,
-              scope: self.class.default_scope,
+              scope: self.class.scope,
               preload: self.class.preload,
               filters: self.class.filters,
               projection: projection
@@ -372,17 +365,18 @@ module ReAct
       module Models
         class Sessions < Base
           key "sessions"
-          backing Calendar::Event, date_column: :starts_at
+          backing Calendar::Event
+          date_column :starts_at
           # Only customer-bearing events with known owner types: keeps
           # provider-owned AND generic-line (Organization-owned) queue
           # sessions visible, excludes provider blocking/late-marker events.
-          default_scope do |rel|
+          scope lambda { |rel|
             rel.where(owner_type: ["Provider::Profile", "Organization"])
               .where.not(customer_id: nil)
-          end
+          }
           # Polymorphic associations — preload (not includes/eager_load) to
           # avoid an N+1 per row in the projection.
-          preload :customer, :owner
+          preload %i[customer owner]
 
           column(:code, &:hashid)
           column(:customer_name, &:customer_full_name)
@@ -425,10 +419,11 @@ module ReAct
       module Models
         class Customers < Base
           key "customers"
-          backing Customer::Record, date_column: :created_at
+          backing Customer::Record
+          date_column :created_at
           # Same visibility rule as Resolvers.customer_ids: identified
           # customers plus today's anonymous walk-ins.
-          default_scope { |rel| rel.identified.or(rel.anonymous.today) }
+          scope ->(rel) { rel.identified.or(rel.anonymous.today) }
 
           column(:code, &:code)
           column(:full_name, &:full_name)
@@ -465,7 +460,7 @@ module ReAct
           backing Provider::Profile
           # Scoped associations on Provider::Profile — batch the projection's
           # availability/next_free_at reads instead of two queries per row.
-          preload :in_session_events, :todays_absences
+          preload %i[in_session_events todays_absences]
 
           # The projection's richer availability: off_today (an absence
           # marker for today) outranks busy — a provider marked off may
@@ -533,10 +528,11 @@ module ReAct
       module Models
         class Orders < Base
           key "orders"
-          backing Commerce::Order, date_column: :created_at
+          backing Commerce::Order
+          date_column :created_at
           # Polymorphic associations — preload (not includes/eager_load) to
           # avoid an N+1 per row in the projection.
-          preload :customer, :attendant
+          preload %i[customer attendant]
 
           column(:code, &:hashid)
           column(:receipt_number, &:receipt_number)
@@ -578,8 +574,9 @@ module ReAct
       module Models
         class Invoices < Base
           key "invoices"
-          backing Commerce::Invoice, date_column: :created_at
-          preload :recipient
+          backing Commerce::Invoice
+          date_column :created_at
+          preload %i[recipient]
 
           column(:code, &:hashid)
           column(:receipt_number, &:receipt_number)
