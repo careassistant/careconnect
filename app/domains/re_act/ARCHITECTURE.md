@@ -145,11 +145,21 @@ query for listings.
 
 ```mermaid
 flowchart TD
-    A["AssistantAgent (root)<br/>mistral-small-latest<br/>tool: ask_user · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
+    A["AssistantAgent (root)<br/>deepseek-v4-pro<br/>tool: ask_user · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| E["SessionAgent<br/>today's queue, sessions, order upsell,<br/>transfer, busy-provider fallback · ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| C["ClerkAgent<br/>customer CRUD, provider/service lookup,<br/>provider attendance · ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze + query tools<br/>ZERO_BUDGET · max_steps 6"]
 ```
+
+The root runs `deepseek-v4-pro` (adopted 2026-07-11 after a four-way live
+comparison — see the comment above its `model` declaration); the four
+leaves stay on mistral models (`mistral-small-latest`, analytics on
+`mistral-large-latest`). Name→code resolution splits by target: customers
+always resolve through clerk; provider names resolve through clerk only
+for SESSION delegations (the busy-provider fallback below needs clerk's
+availability report) — a booking delegation gets the provider name passed
+through verbatim (code preferred when the staff member gave one) and
+resolves it itself via `query(model:"providers")`.
 
 Only `AssistantAgent` carries a real, budgeted elicitation prompt
 (`ask_user` tool, budget 2/run). The four leaves use
