@@ -175,6 +175,31 @@ questions must still route to clerk). Clerk keeps creation: a no-match on
 an action becomes one clerk delegation to create, then the action proceeds
 with the new code.
 
+**Cheaper-model re-test (2026-07-11, same day, against this prompt):**
+re-measured `deepseek-v4-flash` and `mistral-small-latest` at the root
+(model line swapped temporarily, cassettes discarded after each candidate —
+production `deepseek-v4-pro` cassettes untouched) to see whether the new
+uniform query-resolution prompt let a cheaper model qualify. Neither did:
+
+| measurement | deepseek-v4-pro | deepseek-v4-flash | mistral-small-latest |
+|---|---|---|---|
+| ambiguous ask_user | 3/3 | 2/3 | 0/3 |
+| booking-name passthrough | 3/3 | 3/3 | 3/3 |
+| create-path (clerk-create→queue) | 3/3 | 3/3 | 2/3 |
+| restraint (contact-detail→clerk) | 1/1 | 1/1 | 1/1 |
+| conflict-flow | 1/1 | 1/1 | 0/1 |
+
+Booking-name passthrough flipped from mistral-small's old 0/4 (see the
+four-way comparison note below) to 3/3 — the new uniform "resolve every
+name via query" rule has no conditional exception left for it to trip on.
+But mistral-small still fails ask_user routing outright (the same
+long-standing family trait: it types the question as final-answer text)
+and now also fails conflict-flow with a new mode — it calls the gated write
+directly (`:awaiting_confirmation`) instead of routing through `ask_user`.
+deepseek-v4-flash is close (one soft miss on the ambiguous measurement) but
+not clean. Root stays on `deepseek-v4-pro`; see project memory
+"mistral-small-prompt-sensitivity" for the full run-by-run detail.
+
 Only `AssistantAgent` carries a real, budgeted elicitation prompt
 (`ask_user` tool, budget 2/run). The four leaves use
 `ReAct::Elicitation::ZERO_BUDGET` — "never ask; state assumptions in the
