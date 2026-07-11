@@ -7,7 +7,9 @@ RSpec.describe ReAct::AssistantAgent do
     config = described_class.config
     expect(config).to be_a(ReAct::Domain::AgentConfig)
     expect(config.name).to eq("assistant")
-    expect(config.model).to eq("mistral-small-latest")
+    expect(config.model).to eq("deepseek-v4-pro")
+    expect(config.provider).to eq(:deepseek)
+    expect(config.assume_model_exists).to be(true)
     expect(config.policy.max_steps).to eq(8)
     expect(config.policy.ask_budget).to eq(2)
   end

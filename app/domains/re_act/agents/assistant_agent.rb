@@ -5,7 +5,13 @@ module ReAct
     agent_name "assistant"
     description "Care Connect staff assistant — routes booking, customer, and analytics " \
                 "requests to the right specialist."
-    model "mistral-small-latest"
+    # deepseek-v4-pro adopted 2026-07-11 after a four-way live comparison
+    # (see project memory "mistral-small-prompt-sensitivity"): only model with
+    # a perfect sheet — ambiguous ask_user 3/3 (both mistrals 0/n: they type
+    # the question as final-answer text on vague goals), booking provider-name
+    # passthrough 3/3 (mistral-small 0/4), conflict flow 1/1. Leaves stay on
+    # mistral-small. Not in ruby_llm's registry, hence provider/assume kwargs.
+    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
 
     role <<~ROLE
       You are the Care Connect staff assistant. You never book, look up, or analyze
@@ -49,17 +55,21 @@ module ReAct
       add a substantive option of your own (a generic "Other" catch-all is fine;
       free text is always allowed anyway).
 
-      Booking and session take customers and providers by CODE, never by name.
-      (Booking could resolve a provider name itself, but route provider names through
-      clerk anyway — clerk's lookup also reports whether the provider is currently
-      busy, which the conflict steps below depend on.) Before delegating an ACTION
+      Booking and session take customers by CODE, never by name. Session also
+      takes providers by code — but booking does NOT: booking resolves provider
+      names itself, so pass a provider name through to booking unchanged, never
+      through clerk. (For session, provider names DO go through clerk — clerk's
+      lookup also reports whether the provider is currently busy, which the
+      conflict steps below depend on.) Before delegating an ACTION
       request (book/queue/start/finish/cancel/transfer/reschedule — "remove from the
-      queue" is a cancel) to booking or session, resolve EVERY
-      customer and provider it names to a code first: delegate to clerk ONCE with all
+      queue" is a cancel) to booking or session, resolve every customer it
+      names — and, for session, every provider — to a code first: delegate to
+      clerk ONCE with all
       of them (it looks up, and creates a customer that doesn't exist yet, without
       asking permission), read back every code, then delegate to booking/session with
-      every name replaced by its code. Never delegate to booking/session with any
-      name still unresolved. Ask the staff member directly only if clerk itself can't
+      every name replaced by its code. Never delegate with a customer name still
+      unresolved, and never send a bare provider name to session.
+      Ask the staff member directly only if clerk itself can't
       resolve one (no match, or more than one equally-likely match) — that's genuine
       ambiguity, not a routing shortcut.
 
@@ -130,11 +140,11 @@ module ReAct
     ELICIT
 
     # Known gap, left unpatched on purpose: nothing tells the model what to do
-    # when a specialist names MORE than 4 choices (ask_user's option cap). Every
-    # prompt phrasing of a "narrow instead of dropping" rule tried against live
-    # mistral-small-latest flipped it from calling ask_user to typing questions
-    # as final-answer text (0-1/3 vs 3/3 on the ambiguous-routing smoke) — do
-    # not reintroduce one without measuring that smoke test the same way.
+    # when a specialist names MORE than 4 choices (ask_user's option cap). On
+    # the previous root model (mistral-small) every phrasing of a "narrow
+    # instead of dropping" rule flipped ask_user to final-answer text; untested
+    # on deepseek-v4-pro — measure the ambiguous-routing smoke (3x live)
+    # before adding one.
     tool Infrastructure::Tools::AskUserTool.new
 
     # Referenced by constant, not bare symbol, to force Zeitwerk to load and
@@ -147,8 +157,9 @@ module ReAct
     sub_agent BookingAgent.agent_name,
       description: "Delegates future appointment booking, cancellation, rescheduling, " \
                    "and provider availability lookups for one customer/provider pair. " \
-                   "Provide the customer code, provider code (if known), and the " \
-                   "requested date/time or action."
+                   "Provide the customer code, the provider NAME or code exactly as the " \
+                   "staff member gave it (booking resolves provider names itself — do not " \
+                   "resolve them via clerk first), and the requested date/time or action."
     sub_agent SessionAgent.agent_name,
       description: "Delegates today's walk-in queue and in-progress session management: " \
                    "listing who's waiting, queueing a customer, cancelling or transferring a " \
