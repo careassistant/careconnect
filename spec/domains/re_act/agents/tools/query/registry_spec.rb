@@ -4,7 +4,8 @@ require "rails_helper"
 
 RSpec.describe ReAct::Tools::Query::Registry do
   it "exposes the seeded model keys" do
-    expect(described_class.model_keys).to contain_exactly("sessions", "customers", "providers", "orders")
+    expect(described_class.model_keys)
+      .to contain_exactly("sessions", "customers", "providers", "orders", "invoices")
   end
 
   it "returns nil for an unknown key" do
@@ -31,11 +32,19 @@ RSpec.describe ReAct::Tools::Query::Registry do
     expect(described_class.fetch("providers")[:date_column]).to be_nil
   end
 
-  it "exposes availability on providers as a virtual filter mirroring Profile#availability" do
+  it "exposes availability on providers as a virtual filter spanning busy AND today's absences" do
     fdef = described_class.fetch("providers")[:filters]["availability"]
     expect(fdef[:kind]).to eq(:virtual)
-    expect(fdef[:values]).to eq(%w[available busy])
+    expect(fdef[:values]).to eq(%w[available busy off_today])
     expect(fdef[:scope]).to respond_to(:call)
+  end
+
+  it "names person filters uniformly on invoices — polymorphic recipient exposed as customer/provider" do
+    entry = described_class.fetch("invoices")
+    expect(entry[:model]).to eq(Commerce::Invoice)
+    expect(entry[:date_column]).to eq(:created_at)
+    expect(entry[:filters].keys)
+      .to contain_exactly("status", "direction", "created_at", "customer", "provider")
   end
 
   it "exposes a name-or-code provider filter on providers" do
@@ -64,7 +73,8 @@ RSpec.describe ReAct::Tools::Query::Registry do
       "sessions" => [:calendar_event, :in_session_customer],
       "customers" => [:customer_record],
       "providers" => [:provider_profile],
-      "orders" => [:commerce_order]
+      "orders" => [:commerce_order],
+      "invoices" => [:commerce_invoice]
     }
     described_class::MODELS.each do |key, entry|
       record = create(*factories.fetch(key))

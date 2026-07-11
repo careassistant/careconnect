@@ -92,6 +92,9 @@ module ReAct
             model: Provider::Profile,
             date_column: nil,
             columns: %w[code full_name status availability next_free_at],
+            # Scoped associations on Provider::Profile — batch the projection's
+            # availability/next_free_at reads instead of two queries per row.
+            preload: %i[in_session_events todays_absences],
             filters: {
               "status" => {column: :status, kind: :enum},
               "provider" => {
@@ -101,18 +104,28 @@ module ReAct
                 conditions: ->(ids) { {id: ids} },
                 not_found: "no provider found matching '%s'"
               },
-              # Mirrors Provider::Profile#availability: busy == owns an
-              # in_session calendar event right now. :virtual — computed
-              # from events, not a column; the scope lambda rewrites the
-              # relation for the validated value.
+              # Richer than Provider::Profile#availability (busy/available):
+              # also folds in today's absence markers (mark_provider_unavailable
+              # writes a Calendar::Schedule absence), so a provider marked off
+              # never reads as free. :virtual — computed from events/schedules,
+              # not a column; the scope lambda rewrites the relation for the
+              # validated value.
               "availability" => {
                 kind: :virtual,
-                values: %w[available busy],
-                hint: "busy = currently in session",
+                values: %w[available busy off_today],
+                hint: "busy = currently in session; off_today = marked absent/sick/on leave today",
                 scope: lambda { |rel, value|
                   in_session = Calendar::Event.status_in_session
                     .where(owner_type: "Provider::Profile").select(:owner_id)
-                  value == "busy" ? rel.where(id: in_session) : rel.where.not(id: in_session)
+                  off_today  = Calendar::Schedule
+                    .where(owner_type: "Provider::Profile")
+                    .where(title: Calendar::Schedule::ABSENCE_TITLES.values, starts_at: Date.current.all_day)
+                    .select(:owner_id)
+                  case value
+                  when "busy" then rel.where(id: in_session)
+                  when "off_today" then rel.where(id: off_today)
+                  else rel.where.not(id: in_session).where.not(id: off_today)
+                  end
                 }
               }
             },
@@ -123,8 +136,8 @@ module ReAct
                 code: p.code,
                 full_name: p.full_name,
                 status: p.status,
-                availability: p.availability,
-                next_free_at: p.bookings.status_in_session.order(:ends_at).first&.ends_at&.iso8601
+                availability: provider_availability(p),
+                next_free_at: p.in_session_events.map(&:ends_at).min&.iso8601
               }
             }
           },
@@ -164,8 +177,55 @@ module ReAct
                 completed_at: o.completed_at&.iso8601
               }
             }
+          },
+          "invoices" => {
+            model: Commerce::Invoice,
+            date_column: :created_at,
+            preload: %i[recipient],
+            columns: %w[code receipt_number status direction total recipient created_at],
+            filters: {
+              "status" => {column: :status, kind: :enum},
+              "direction" => {column: :direction, kind: :enum},
+              "created_at" => {column: :created_at, kind: :date},
+              # recipient is polymorphic (Customer / Provider) — the two person
+              # filters pin recipient_type accordingly, same as the analyze twin.
+              "customer" => {
+                kind: :id,
+                columns: %i[recipient_type recipient_id],
+                resolve_id: ->(ref) { Resolvers.customer_ids(ref) },
+                conditions: ->(ids) { {recipient_type: "Customer::Record", recipient_id: ids} },
+                not_found: "no customer found matching '%s'"
+              },
+              "provider" => {
+                kind: :id,
+                columns: %i[recipient_type recipient_id],
+                resolve_id: ->(ref) { Resolvers.provider_ids(ref) },
+                conditions: ->(ids) { {recipient_type: "Provider::Profile", recipient_id: ids} },
+                not_found: "no provider found matching '%s'"
+              }
+            },
+            projection: lambda { |i|
+              {
+                code: i.hashid,
+                receipt_number: i.receipt_number,
+                status: i.status,
+                direction: i.direction,
+                total: i.total.format,
+                recipient: i.recipient.try(:full_name),
+                created_at: i.created_at.iso8601
+              }
+            }
           }
         }.freeze
+
+        # The projection's richer availability: off_today (an absence marker
+        # for today) outranks busy — a provider marked off may still have a
+        # stale in_session event. Reads only the preloaded associations.
+        def provider_availability(provider)
+          return "off_today" if provider.todays_absences.any?
+
+          provider.in_session_events.any? ? "busy" : "available"
+        end
 
         def fetch(key) = MODELS[key.to_s]
 

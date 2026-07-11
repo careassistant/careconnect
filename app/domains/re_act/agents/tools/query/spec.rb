@@ -100,15 +100,28 @@ module ReAct
           return parse_virtual_filter(fdef, value) if fdef[:kind] == :virtual
           return {def: fdef, op: opr, value: value} unless fdef[:kind] == :id
 
-          ref = value.to_s.strip.delete_prefix("#")
-          return fail!(format(fdef[:not_found], value)) if ref.blank?
-
-          ids = fdef[:resolve_id].call(ref)
-          return fail!(format(fdef[:not_found], value)) if ids.empty?
-
-          {conditions: fdef[:conditions].call(ids)}
+          parse_person_filter(fdef, opr, value)
         end
         private_class_method :parse_one_filter
+
+        # `in` takes an array of person refs and unions everyone they resolve
+        # to; `eq` stays single-ref. Any unresolvable ref fails the whole
+        # filter with its not_found message — a silently dropped person would
+        # make the result read as "they have no records".
+        def parse_person_filter(fdef, opr, value)
+          refs = opr == "in" ? Array(value) : [value]
+          ids  = refs.flat_map do |raw|
+            ref = raw.to_s.strip.delete_prefix("#")
+            return fail!(format(fdef[:not_found], raw)) if ref.blank?
+
+            resolved = fdef[:resolve_id].call(ref)
+            return fail!(format(fdef[:not_found], raw)) if resolved.empty?
+
+            resolved
+          end
+          {conditions: fdef[:conditions].call(ids.uniq)}
+        end
+        private_class_method :parse_person_filter
 
         # Virtual filters back computed attributes (no column) — validate the
         # value against the registry's whitelist and hand the Runner the
@@ -143,7 +156,7 @@ module ReAct
         def op_allowed?(kind, opr)
           case kind
           when :date then DATE_OPS.include?(opr)
-          when :id, :virtual then opr == "eq"
+          when :virtual then opr == "eq"
           else VALUE_OPS.include?(opr)
           end
         end

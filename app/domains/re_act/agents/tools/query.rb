@@ -82,7 +82,7 @@ module ReAct
         when :date
           "#{col} (date: #{Spec::DATE_OPS.join("/")})"
         when :id
-          "#{col} (eq; #{col.tr("_", " ")} name or code)"
+          "#{col} (eq, or in over several; #{col.tr("_", " ")} name or code)"
         when :virtual
           hint = fdef[:hint] ? "; #{fdef[:hint]}" : ""
           "#{col} (eq: #{fdef[:values].join("|")}#{hint})"

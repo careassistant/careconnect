@@ -167,6 +167,69 @@ RSpec.describe ReAct::Tools::Query::Runner do
     expect(rows_for.call("available").map { |r| r[:code] }).to eq([free.code])
   end
 
+  it "treats a provider marked absent today as off_today, never available" do
+    off  = create(:provider_profile)
+    free = create(:provider_profile)
+    Calendar::Schedule.mark_unavailable!(provider: off, reason: :sick)
+
+    providers = ReAct::Tools::Query::Registry.fetch("providers")
+    rows_for  = lambda do |value|
+      spec = ReAct::Tools::Query::Spec.call(
+        entry: providers, filters: %([{"col":"availability","value":"#{value}"}])
+      )
+      described_class.call(spec.query)[:rows]
+    end
+
+    expect(rows_for.call("off_today").map { |r| r[:code] }).to eq([off.code])
+    expect(rows_for.call("available").map { |r| r[:code] }).to eq([free.code])
+
+    all_rows = described_class.call(
+      ReAct::Tools::Query::Spec.call(entry: providers).query
+    )[:rows].index_by { |r| r[:code] }
+    expect(all_rows[off.code][:availability]).to eq("off_today")
+    expect(all_rows[free.code][:availability]).to eq("available")
+  end
+
+  it "answers provider availability/next_free_at from preloaded associations, not per-row queries" do
+    create_list(:provider_profile, 3)
+    providers = ReAct::Tools::Query::Registry.fetch("providers")
+    spec      = ReAct::Tools::Query::Spec.call(entry: providers)
+
+    association_queries = []
+    subscriber          = lambda do |*, payload|
+      next unless payload[:sql].match?(/\ASELECT/i) && payload[:sql].match?(/"calendar_events"|"calendar_schedules"/)
+
+      association_queries << payload[:sql]
+    end
+
+    result = nil
+    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+      result = described_class.call(spec.query)
+    end
+
+    expect(result[:rows].size).to eq(3)
+    # one batched query per preloaded association (IN clause) — not one per row
+    expect(association_queries.size).to eq(2)
+  end
+
+  it "lists invoices and pins the person filters to the polymorphic recipient" do
+    customer = create(:customer_record)
+    invoice  = create(:commerce_invoice, recipient: customer, status: :paid)
+    create(:commerce_invoice, :outbound) # provider payout — other recipient type
+
+    invoices = ReAct::Tools::Query::Registry.fetch("invoices")
+    spec     = ReAct::Tools::Query::Spec.call(
+      entry: invoices, filters: %([{"col":"customer","value":"#{customer.code}"}])
+    )
+
+    result = described_class.call(spec.query)
+
+    expect(result[:rows].map { |r| r[:code] }).to eq([invoice.hashid])
+    expect(result[:rows].first).to include(
+      status: "paid", direction: "inbound", recipient: customer.full_name
+    )
+  end
+
   it "lists a model without a date column deterministically" do
     create(:provider_profile)
     create(:provider_profile)

@@ -28,8 +28,8 @@ RSpec.describe ReAct::Tools::Query do
       expect(tool.description).to include("sessions")
       expect(tool.description).to include("code, customer_name, provider_code, service, status, starts_at, duration")
       expect(tool.description).to include("upcoming|cancelled|occured|in_session|tentative")
-      expect(tool.description).to include("provider (eq; provider name or code)")
-      expect(tool.description).to include("customer (eq; customer name or code)")
+      expect(tool.description).to include("provider (eq, or in over several; provider name or code)")
+      expect(tool.description).to include("customer (eq, or in over several; customer name or code)")
       expect(tool.description).to include("today, yesterday, this_week")
       expect(tool.description).not_to match(/\b(owner_id|customer_id|internal id)\b/)
     end

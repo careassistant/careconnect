@@ -31,7 +31,7 @@ RSpec.describe ReAct::Tools::Query::Spec do
 
     it "rejects a value outside the whitelist" do
       result = described_class.call(entry: providers, filters: '[{"col":"availability","value":"tired"}]')
-      expect(result.error[:detail]).to eq('invalid value "tired"; allowed: available, busy')
+      expect(result.error[:detail]).to eq('invalid value "tired"; allowed: available, busy, off_today')
     end
 
     it "rejects any op other than eq" do
@@ -145,9 +145,23 @@ RSpec.describe ReAct::Tools::Query::Spec do
       expect(result.error[:detail]).to eq("no provider found matching 'P-404'")
     end
 
-    it "rejects any op other than eq on a person filter" do
-      result = call(filters: '[{"col":"provider","op":"in","value":["P-A"]}]')
-      expect(result.error[:detail]).to include("operator in not allowed on provider")
+    it "resolves an in filter over several refs to the union of their ids" do
+      alice  = create(:provider_profile)
+      bruno  = create(:provider_profile)
+      result = call(filters: %([{"col":"provider","op":"in","value":["##{alice.code}","#{bruno.code}"]}]))
+      expect(result.error).to be_nil
+      expect(result.query.filters.first[:conditions][:owner_id]).to contain_exactly(alice.id, bruno.id)
+    end
+
+    it "fails an in filter naming any unresolvable ref" do
+      provider = create(:provider_profile)
+      result   = call(filters: %([{"col":"provider","op":"in","value":["#{provider.code}","P-404"]}]))
+      expect(result.error[:detail]).to eq("no provider found matching 'P-404'")
+    end
+
+    it "rejects date ops on a person filter" do
+      result = call(filters: '[{"col":"provider","op":"gte","value":"P-A"}]')
+      expect(result.error[:detail]).to include("operator gte not allowed on provider")
     end
 
     it "returns the not_found error for a blank person reference without querying" do
