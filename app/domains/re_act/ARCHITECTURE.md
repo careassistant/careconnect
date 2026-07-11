@@ -95,7 +95,18 @@ self-contained inside `ReAct`, zero coupling to `Assistant::Analytics`. The
 registry is seeded with five models: `sessions`, `customers`, `providers`,
 `orders`, `invoices`. An agent adopts a subset via `Tools::Query.new(models: %w[...])`;
 an unknown model key raises at construction, and a call for a model outside
-the wired whitelist is a corrective tool_error, not a crash. Person filters
+the wired whitelist is a corrective tool_error, not a crash. Registry models are declarative classes (`query/models/*.rb`, DSL in
+`query/models/base.rb`): columns are declared once as name→extractor pairs,
+and the CSV header, tool description, and projection all derive from that
+one map. An agent may adopt a **column-scoped view** by passing an instance
+instead of a string — `Tools::Query.new(models:
+[Query::Models::Customers.new(columns: %i[code full_name])])` — a
+structural capability boundary: the tool description and CSV simply do not
+contain the unselected columns. A description-pinning spec keeps
+full-column instances byte-identical to the pre-refactor rendering, so
+leaf cassettes never re-record for this change.
+
+Person filters
 (`customer`, `provider`) take a full/partial name or a `#`-code — never a raw
 id — resolved through the same hybrid-search-∪-code lookup the retired
 `find_customer`/`find_provider` tools used; `op: "in"` with an array of refs
