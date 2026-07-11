@@ -4,7 +4,7 @@ require "rails_helper"
 
 RSpec.describe ReAct::Tools::Query::Models::Base do
   # A tiny concrete model keeps this spec independent of the real registry
-  # models (they get their own equivalence coverage in Task 3).
+  # models (covered by the description-pinning and registry specs).
   let(:model_class) do
     Class.new(described_class) do
       key "widgets"

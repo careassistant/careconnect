@@ -101,8 +101,9 @@ and the CSV header, tool description, and projection all derive from that
 one map. An agent may adopt a **column-scoped view** by passing an instance
 instead of a string — `Tools::Query.new(models:
 [Query::Models::Customers.new(columns: %i[code full_name])])` — a
-structural capability boundary: the tool description and CSV simply do not
-contain the unselected columns. A description-pinning spec keeps
+structural capability boundary: the CSV and the description's column list
+simply do not contain the unselected columns (filters are not subset —
+see the design doc's out-of-scope note). A description-pinning spec keeps
 full-column instances byte-identical to the pre-refactor rendering, so
 leaf cassettes never re-record for this change.
 
