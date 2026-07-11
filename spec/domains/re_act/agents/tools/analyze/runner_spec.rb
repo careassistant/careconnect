@@ -82,6 +82,25 @@ RSpec.describe ReAct::Tools::Analyze::Runner do
     expect(result[:groups]).to eq([["all", Money.new(150_000, "PHP").format]])
   end
 
+  it "exposes the raw numeric magnitude for a money metric in major currency units, not raw cents" do
+    create(:commerce_order, :completed).update_columns(total_cents: 150_000)
+
+    result = run("orders", metric: "revenue")
+
+    expect(result[:raw_values]).to eq([["all", 1_500.0]]) # 150_000 cents / 100 (PHP subunit_to_unit)
+    expect(result[:groups]).to eq([["all", Money.new(150_000, "PHP").format]])
+  end
+
+  it "exposes raw_values for a non-money grouped metric, in the same order as groups" do
+    create(:commerce_order, :completed)
+    create_list(:commerce_order, 2, status: :draft)
+
+    result = run("orders", group_by: "status", order: "value desc")
+
+    expect(result[:raw_values]).to eq([["draft", 2.0], ["completed", 1.0]])
+    expect(result[:groups].map(&:first)).to eq(result[:raw_values].map(&:first))
+  end
+
   it "groups line items by catalog service, summing amount_cents for revenue" do
     order   = create(:commerce_order)
     service = create(:catalog_service)

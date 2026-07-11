@@ -134,16 +134,21 @@ module ReAct
                     else groups
                     end
 
-          money = validated.entry[:money].include?(validated.metric)
-          curr  = currency
-          rows  = ordered.first(validated.limit).map do |key, value|
-            [key.to_s, money ? Money.new(value.to_i, curr).format : value]
-          end
+          money      = validated.entry[:money].include?(validated.metric)
+          curr       = currency
+          limited    = ordered.first(validated.limit)
+          rows       = limited.map { |key, value| [key.to_s, money ? Money.new(value.to_i, curr).format : value] }
+          # Same currency-aware conversion .format uses (Money#to_f divides by
+          # the currency's actual subunit_to_unit, not a hardcoded 100) — a
+          # chart's numeric magnitude for a money metric must be in major
+          # units to match its own formatted display value, not raw cents.
+          raw_values = limited.map { |key, value| [key.to_s, money ? Money.new(value.to_i, curr).to_f : value.to_f] }
 
           {
             metric: validated.metric,
             group_key: validated.group_key,
             groups: rows,
+            raw_values: raw_values,
             truncated: ordered.size > validated.limit,
             recorded_at: Time.current.iso8601
           }
