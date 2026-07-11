@@ -77,6 +77,12 @@ module ReAct
 
     elicitation ReAct::Elicitation::ZERO_BUDGET
 
+    # Clerk is the tree's single resolve-or-create arm: the query lookup and
+    # create_customer pairing (resolve a name; create on no-match when the
+    # caller needs to act on the person) is WHY the root routes every customer
+    # name here instead of session/booking carrying a customers query model —
+    # those agents could resolve existing customers but never create one, and
+    # a ZERO_BUDGET leaf can't ask what to do about a no-match mid-action.
     tool Tools::CreateCustomer.new
     tool Tools::UpdateCustomer.new
     tool Tools::FindService.new

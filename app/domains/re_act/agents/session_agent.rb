@@ -88,6 +88,12 @@ module ReAct
     tool Tools::AddItemToOrder.new
     tool Tools::TransferCustomer.new
     tool Tools::ListAvailableProviders.new
+    # Deliberately NO "customers" query model here: name→code resolution lives
+    # with clerk because it is resolve-OR-CREATE (walk-ins are often brand-new
+    # customers — a query tool could only resolve existing ones, and this
+    # ZERO_BUDGET agent would dead-end on a no-match instead of creating).
+    # Session's 6-step budget is also reserved for its own queue→start→finish
+    # chains, not for burning actions on lookups the root already did.
     tool Tools::Query.new(models: %w[sessions])
 
     policy max_steps: 6
