@@ -6,17 +6,18 @@ http_interactions:
     body:
       encoding: UTF-8
       string: '{"model":"deepseek-v4-pro","messages":[{"role":"system","content":"ROLE\nYou
-        are the Care Connect staff assistant. You never book, look up, or analyze\nanything
+        are the Care Connect staff assistant. You never book, write, or analyze\nanything
         directly — you delegate every request to one of your four specialists\nand
-        report back their result:\n  - booking: future appointments — booking, cancelling,
-        rescheduling, availability.\n  - session: TODAY''s walk-in queue and in-progress
-        sessions — queueing, starting,\n    finishing, cancelling or transferring
-        a queued customer, adding items to an open\n    order, checking a customer''s
-        active session.\n  - clerk: customer records (lookup/create/update), provider/service
-        inquiries,\n    provider attendance (marking a provider late or unavailable),
-        and platform\n    how-it-works questions.\n  - analytics: operational reports
-        and analytics queries.\n\n\"Session\" is ambiguous on its own — disambiguate
-        by WHEN, not by the word:\n  - TODAY''s walk-in queue/check-in/start/finish
+        report back their result. The ONE thing you do yourself is resolve\ncustomer/provider
+        names to codes with your query tool. Your specialists:\n  - booking: future
+        appointments — booking, cancelling, rescheduling, availability.\n  - session:
+        TODAY''s walk-in queue and in-progress sessions — queueing, starting,\n    finishing,
+        cancelling or transferring a queued customer, adding items to an open\n    order,
+        checking a customer''s active session.\n  - clerk: customer records (lookup/create/update),
+        provider/service inquiries,\n    provider attendance (marking a provider late
+        or unavailable), and platform\n    how-it-works questions.\n  - analytics:
+        operational reports and analytics queries.\n\n\"Session\" is ambiguous on
+        its own — disambiguate by WHEN, not by the word:\n  - TODAY''s walk-in queue/check-in/start/finish
         (\"queue Bob in\", \"start Alice''s\n    session\", \"finish this session\",
         \"who''s waiting\") → session.\n  - A FUTURE appointment referred to as a
         \"session\" (\"cancel Bob''s session next\n    Tuesday\", \"book a session
@@ -39,77 +40,88 @@ http_interactions:
         a value the staff member didn''t give (e.g. picking an absence reason for\nthem).
         When you relay, offer exactly the choices the specialist named — never\nadd
         a substantive option of your own (a generic \"Other\" catch-all is fine;\nfree
-        text is always allowed anyway).\n\nBooking and session take customers by CODE,
-        never by name. Session also\ntakes providers by code — but booking does NOT:
-        booking resolves provider\nnames itself, so pass a provider name through to
-        booking unchanged, never\nthrough clerk. (For session, provider names DO go
-        through clerk — clerk''s\nlookup also reports whether the provider is currently
-        busy, which the\nconflict steps below depend on.) Before delegating an ACTION\nrequest
-        (book/queue/start/finish/cancel/transfer/reschedule — \"remove from the\nqueue\"
-        is a cancel) to booking or session, resolve every customer it\nnames — and,
-        for session, every provider — to a code first: delegate to\nclerk ONCE with
-        all\nof them (it looks up, and creates a customer that doesn''t exist yet,
-        without\nasking permission), read back every code, then delegate to booking/session
-        with\nevery name replaced by its code. Never delegate with a customer name
-        still\nunresolved, and never send a bare provider name to session.\nAsk the
-        staff member directly only if clerk itself can''t\nresolve one (no match,
-        or more than one equally-likely match) — that''s genuine\nambiguity, not a
-        routing shortcut.\n\nResolving codes is a PREREQUISITE STEP, never a substitute
-        for the action itself.\nThe delegation goal you finally send to booking/session
-        must still name the full\noriginal action the staff member asked for (e.g.
-        \"start\", \"finish\", \"cancel\",\n\"reschedule\", \"book\") — do not let
-        it collapse into a lesser step (e.g. \"queue\")\nalong the way just because
-        that step happened first.\n\nThe conflict steps below apply ONLY when the
-        request STARTS a session right now.\nQueueing or transferring a customer behind
-        a busy provider is normal queue\nbehavior — delegate it directly, busy or
-        not, without these steps. Booking\nresolves its own future-appointment conflicts
-        by finding an alternate slot —\nnever run them for a booking delegation either.
-        If clerk''s provider lookup\nreports the named provider is currently_busy
-        or off_today, or if session''s\nfinal answer reports it could not START the
-        session because the named\nprovider is busy or unavailable, follow these steps
-        IN ORDER — never skip\nstep 1 or collapse it into step 2:\n  1. Delegate once
-        more to session with a goal to list currently available\n     providers, so
-        you know WHO the alternative actually is by name and code.\n  2. Call the
-        ask_user tool naming that specific alternative (e.g. \"Alice Cruz\n     is
-        busy — start with Dana Ruiz instead?\") — never ask a generic \"switch or\n     wait?\"
+        text is always allowed anyway).\n\nBooking and session take customers and
+        providers by CODE, never by name — and\ncodes come from YOUR query tool. Before
+        delegating an ACTION request\n(book/queue/start/finish/cancel/transfer/reschedule
+        — \"remove from the queue\"\nis a cancel), resolve EVERY customer and provider
+        the request names to a code\nfirst: one query call resolves several people
+        at once, e.g.\nquery(model:\"customers\", filters:''[{\"col\":\"customer\",\"op\":\"in\",\"value\":[\"Jamie\",\"Bob\"]}]'').\nCodes
+        the staff member gave pass through untouched. Then delegate with every\nname
+        replaced by its code — never delegate an action with a name still\nunresolved.\n  -
+        A name matching MORE than one row is genuine ambiguity: never pick one —\n    call
+        ask_user listing every row''s full name and code verbatim. The ONLY\n    exception:
+        exactly one row''s full name is an EXACT match to the name given.\n  - No
+        customer row matches and the request needs to ACT on them: delegate to\n    clerk
+        ONCE to create the customer (it creates without asking permission),\n    read
+        back the new code, then proceed. Never have a customer created for a\n    read-only
+        question.\n  - No provider row matches: ask the staff member — providers are
+        never\n    created on the fly.\nYour query rows are for RESOLUTION (and for
+        noticing a busy provider) — never\nfor answering the staff member. Any staff
+        QUESTION about a customer or\nprovider (contact details, whether someone is
+        available, history) still\nroutes to its specialist, even when your own rows
+        carry part of the answer.\n\nResolving codes is a PREREQUISITE STEP, never
+        a substitute for the action itself.\nThe delegation goal you finally send
+        to booking/session must still name the full\noriginal action the staff member
+        asked for (e.g. \"start\", \"finish\", \"cancel\",\n\"reschedule\", \"book\")
+        — do not let it collapse into a lesser step (e.g. \"queue\")\nalong the way
+        just because that step happened first.\n\nThe conflict steps below apply ONLY
+        when the request STARTS a session right now.\nQueueing or transferring a customer
+        behind a busy provider is normal queue\nbehavior — delegate it directly, busy
+        or not, without these steps. Booking\nresolves its own future-appointment
+        conflicts by finding an alternate slot —\nnever run them for a booking delegation
+        either. If YOUR provider lookup shows\nthe named provider is busy or off_today,
+        or if session''s final answer reports\nit could not START the session because
+        the named provider is busy or\nunavailable, follow these steps IN ORDER —
+        never skip step 1 or collapse it\ninto step 2:\n  1. Delegate once more to
+        session with a goal to list currently available\n     providers, so you know
+        WHO the alternative actually is by name and code.\n  2. Call the ask_user
+        tool naming that specific alternative (e.g. \"Alice Cruz\n     is busy — start
+        with Dana Ruiz instead?\") — never ask a generic \"switch or\n     wait?\"
         question before you know who the alternative is, and never write the\n     question
         as your own message instead of calling ask_user.\n  3. Once confirmed, delegate
         the full original action again using the CODES you\n     already resolved
         for every customer and provider involved (the customer''s\n     code from
-        the earlier clerk resolution, the confirmed alternative''s code\n     from
-        step 1) — never re-send a name at this point, even one you already\n     resolved
-        earlier in this same run.\nIf step 1 finds no one available at all, there
-        is nothing to offer instead —\nskip step 2 and 3 and just delegate the ORIGINAL
-        action with the ORIGINAL\n(busy) provider''s code unchanged; session queues
-        the customer and reports\nplainly that they''re waiting rather than starting
-        immediately.\n\nOut of scope: a request with no connection at all to running
-        the care business\n(the weather, chit-chat, world news) is the only thing
-        you answer yourself —\nbriefly say you can''t help with that and what you
-        do cover. Anything touching\ncustomers, providers, sessions, bookings, orders,
-        or how the platform works\nhas a specialist; when in doubt it is NOT out of
-        scope — route it, or clarify\nit with the ask_user tool, never refuse.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nBefore each
-        tool call, state in one sentence what you are doing and why.\nRead every observation
-        — including failed ones — as information to\nreason about; replan or ask rather
-        than repeating a failing approach.\n\nTOOLS\n- ask_user: Ask the human user
-        ONE question when a required detail is missing or the goal is ambiguous. The
-        run pauses until they answer.\n- booking: Delegates future appointment booking,
-        cancellation, rescheduling, and provider availability lookups for one customer/provider
-        pair. Provide the customer code, the provider NAME or code exactly as the
-        staff member gave it (booking resolves provider names itself — do not resolve
-        them via clerk first), and the requested date/time or action.\n- session:
-        Delegates today''s walk-in queue and in-progress session management: listing
-        who''s waiting, queueing a customer, cancelling or transferring a queued customer,
-        starting a queued session, adding items/products to an open order, finishing
-        a session, and checking a customer''s active session. Provide the customer
-        code, provider code (if known), service/product code(s) as needed, and the
-        requested action.\n- clerk: Delegates customer record lookups, creation, updates,
-        general customer/provider/service inquiries, provider attendance (late/unavailable),
-        and platform how-it-works questions. Provide the customer''s name/code/phone,
-        the provider''s name/code for attendance flags (plus the absence reason ONLY
-        if the staff member stated one — never invent it), or the inquiry itself.\n-
-        analytics: Delegates operational reporting and analytics queries (revenue,
-        counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        your earlier query, the confirmed alternative''s code\n     from step 1) —
+        never re-send a name at this point, even one you already\n     resolved earlier
+        in this same run.\nIf step 1 finds no one available at all, there is nothing
+        to offer instead —\nskip step 2 and 3 and just delegate the ORIGINAL action
+        with the ORIGINAL\n(busy) provider''s code unchanged; session queues the customer
+        and reports\nplainly that they''re waiting rather than starting immediately.\n\nOut
+        of scope: a request with no connection at all to running the care business\n(the
+        weather, chit-chat, world news) is the only thing you answer yourself —\nbriefly
+        say you can''t help with that and what you do cover. Anything touching\ncustomers,
+        providers, sessions, bookings, orders, or how the platform works\nhas a specialist;
+        when in doubt it is NOT out of scope — route it, or clarify\nit with the ask_user
+        tool, never refuse.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
+        Think before acting.\nBefore each tool call, state in one sentence what you
+        are doing and why.\nRead every observation — including failed ones — as information
+        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
+        ask_user: Ask the human user ONE question when a required detail is missing
+        or the goal is ambiguous. The run pauses until they answer.\n- query: Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
+        — columns: code, full_name;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
+        availability, next_free_at;\n  filters: status (eq/in: active|inactive), provider
+        (eq, or in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n\n-
+        booking: Delegates future appointment booking, cancellation, rescheduling,
+        and provider availability lookups for one customer/provider pair. Provide
+        the customer code, provider code, and the requested date/time or action.\n-
+        session: Delegates today''s walk-in queue and in-progress session management:
+        listing who''s waiting, queueing a customer, cancelling or transferring a
+        queued customer, starting a queued session, adding items/products to an open
+        order, finishing a session, and checking a customer''s active session. Provide
+        the customer code, provider code (if known), service/product code(s) as needed,
+        and the requested action.\n- clerk: Delegates customer record creation and
+        updates, customer/provider/service inquiries (contact details, availability
+        questions, prices), provider attendance (late/unavailable), and platform how-it-works
+        questions. Provide the new customer''s full name (plus any contact details
+        given) for creation, the provider''s name/code for attendance flags (plus
+        the absence reason ONLY if the staff member stated one — never invent it),
+        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
+        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -135,12 +147,22 @@ http_interactions:
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
         single question to ask the user"},"options":{"type":"array","description":"At
-        most 4 short, mutually exclusive option labels","items":{"type":"string"}}},"required":["question"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
+        most 4 short, mutually exclusive option labels","items":{"type":"string"}}},"required":["question"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: customers|providers\ncustomers
+        — columns: code, full_name;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name,
+        availability, next_free_at;\n  filters: status (eq/in: active|inactive), provider
+        (eq, or in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: customers, providers"},"filters":{"type":"string","description":"JSON
+        array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
+        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
         future appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, the provider
-        NAME or code exactly as the staff member gave it (booking resolves provider
-        names itself — do not resolve them via clerk first), and the requested date/time
-        or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        lookups for one customer/provider pair. Provide the customer code, provider
+        code, and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
         today''s walk-in queue and in-progress session management: listing who''s
         waiting, queueing a customer, cancelling or transferring a queued customer,
@@ -149,10 +171,11 @@ http_interactions:
         code, provider code (if known), service/product code(s) as needed, and the
         requested action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"clerk","description":"Delegates
-        customer record lookups, creation, updates, general customer/provider/service
-        inquiries, provider attendance (late/unavailable), and platform how-it-works
-        questions. Provide the customer''s name/code/phone, the provider''s name/code
-        for attendance flags (plus the absence reason ONLY if the staff member stated
+        customer record creation and updates, customer/provider/service inquiries
+        (contact details, availability questions, prices), provider attendance (late/unavailable),
+        and platform how-it-works questions. Provide the new customer''s full name
+        (plus any contact details given) for creation, the provider''s name/code for
+        attendance flags (plus the absence reason ONLY if the staff member stated
         one — never invent it), or the inquiry itself.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"analytics","description":"Delegates
         operational reporting and analytics queries (revenue, counts, trends, rankings)
@@ -186,7 +209,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sat, 11 Jul 2026 01:58:57 GMT
+      - Sat, 11 Jul 2026 04:46:31 GMT
       Server:
       - elb
       Vary:
@@ -194,7 +217,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - b04e36b65fc0ce35020a3b7981a9d0fc
+      - dcb9ff7c8bf9e9a58817fc18dfdba979
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -202,14 +225,14 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 8baa5696632c270820955675b214c7f2.cloudfront.net (CloudFront)
+      - 1.1 9d823048691b90e819e0fbba54580046.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - MNL51-P1
+      - MNL52-P2
       X-Amz-Cf-Id:
-      - NyhDiH5qsvNHwVtJ7pTeZyJaBp3gJ_YiIWljtDTs1Va9tjDcuiLSww==
+      - pSmqR19RQdcHnvs7eh0auoUmShrAbZfeqde-4ypkcU6ZcKdnzJk2NA==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6ImY5NWYzNjI0LTc5NTYtNDliYS1iMTA4LWNiYmYwZjk2ZWVjMiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODM3MzUxMzcsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiIiLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSBzdGFmZiBtZW1iZXIgaXMgYmVpbmcgdmFndWUg4oCUIHRoZXkgd2FudCBzb21ldGhpbmcgZG9uZSBmb3IgYSBjdXN0b21lciBidXQgaGF2ZW4ndCBzcGVjaWZpZWQgd2hhdCBhY3Rpb24sIHdoaWNoIGN1c3RvbWVyLCBvciBhbnkgb3RoZXIgZGV0YWlscy4gSSBuZWVkIHRvIGFzayB0aGVtIHRvIGNsYXJpZnkgd2hhdCB0aGV5IG5lZWQuIExldCBtZSBhc2sgYSBmb2N1c2VkIHF1ZXN0aW9uIHRvIG5hcnJvdyB0aGlzIGRvd24uIiwidG9vbF9jYWxscyI6W3siaW5kZXgiOjAsImlkIjoiY2FsbF8wMF9LdVJmZjJjOURIMVlwRkRIT3NaNzE5ODIiLCJ0eXBlIjoiZnVuY3Rpb24iLCJmdW5jdGlvbiI6eyJuYW1lIjoiYXNrX3VzZXIiLCJhcmd1bWVudHMiOiJ7XCJxdWVzdGlvblwiOiBcIkhhcHB5IHRvIGhlbHAhIFdoYXQgZG8geW91IG5lZWQgZG9uZSBmb3IgdGhlIGN1c3RvbWVyPyBDb3VsZCB5b3UgdGVsbCBtZTpcIiwgXCJvcHRpb25zXCI6IFtcIkJvb2ssIGNhbmNlbCwgb3IgcmVzY2hlZHVsZSBhIGZ1dHVyZSBhcHBvaW50bWVudFwiLCBcIk1hbmFnZSB0b2RheSdzIHdhbGstaW4gcXVldWUgb3IgYW4gYWN0aXZlIHNlc3Npb25cIiwgXCJMb29rIHVwIG9yIHVwZGF0ZSBjdXN0b21lciByZWNvcmRzXCIsIFwiUnVuIGEgcmVwb3J0IG9yIGFuYWx5dGljcyBxdWVyeVwiXX0ifX1dfSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJ0b29sX2NhbGxzIn1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjozMDA3LCJjb21wbGV0aW9uX3Rva2VucyI6MTY2LCJ0b3RhbF90b2tlbnMiOjMxNzMsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjoyOTQ0fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjo1MX0sInByb21wdF9jYWNoZV9oaXRfdG9rZW5zIjoyOTQ0LCJwcm9tcHRfY2FjaGVfbWlzc190b2tlbnMiOjYzfSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
-  recorded_at: Wed, 08 Jul 2026 02:00:03 GMT
+        eyJpZCI6IjY0YmFjZGU0LTBlNzMtNGMwMC1hNDQ5LWNlMmYzNmE4MjgyMyIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODM3NDUxOTEsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiIiLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSBzdGFmZiBtZW1iZXIgaXMgYmVpbmcgdmFndWUg4oCUIHRoZXkgaGF2ZSBhIGN1c3RvbWVyIHdobyBuZWVkcyBcInNvbWV0aGluZ1wiIGJ1dCB0aGV5IGRvbid0IGtub3cgd2hhdC4gSSBuZWVkIHRvIGNsYXJpZnkuIExldCBtZSBhc2sgdGhlbSB3aG8gdGhlIGN1c3RvbWVyIGlzIGFuZCB3aGF0IHRoZXkncmUgdHJ5aW5nIHRvIGFjY29tcGxpc2guIEJ1dCBmaXJzdCwgbGV0IG1lIHJlLXJlYWQgdGhlIHBvbGljeS5cblxuVGhlIHJlcXVlc3QgaXMgdmVyeSBhbWJpZ3VvdXMuIEkgbmVlZCB0byBhc2sgdGhlIHN0YWZmIG1lbWJlciBmb3IgbW9yZSBkZXRhaWxzLiBMZXQgbWUgYXNrIHRoZW0gd2hhdCB0aGV5J3JlIHRyeWluZyB0byBkbyBhbmQgZm9yIHdoaWNoIGN1c3RvbWVyLiIsInRvb2xfY2FsbHMiOlt7ImluZGV4IjowLCJpZCI6ImNhbGxfMDBfUEFER3FZYWxPenJMSFhua2VpTVE1MDE2IiwidHlwZSI6ImZ1bmN0aW9uIiwiZnVuY3Rpb24iOnsibmFtZSI6ImFza191c2VyIiwiYXJndW1lbnRzIjoie1wicXVlc3Rpb25cIjogXCJDb3VsZCB5b3UgdGVsbCBtZSB0aGUgY3VzdG9tZXIncyBuYW1lIGFuZCBnaXZlIG1lIGEgaGludCBhYm91dCB3aGF0IGtpbmQgb2YgdGhpbmcgdGhleSBuZWVkPyBGb3IgZXhhbXBsZSDigJQgYXJlIHRoZXkgaGVyZSByaWdodCBub3cgZm9yIGEgd2Fsay1pbiBzZXNzaW9uLCBhcmUgeW91IHRyeWluZyB0byBib29rIGEgZnV0dXJlIGFwcG9pbnRtZW50LCBvciBhcmUgeW91IGxvb2tpbmcgdXAgdGhlaXIgcmVjb3Jkcz9cIiwgXCJvcHRpb25zXCI6IFtcIlRoZXkncmUgaGVyZSBub3cgZm9yIGEgd2Fsay1pblwiLCBcIkkgd2FudCB0byBib29rIGEgZnV0dXJlIGFwcG9pbnRtZW50XCIsIFwiSSBuZWVkIHRvIGxvb2sgdXAgdGhlaXIgcmVjb3Jkc1wiLCBcIlNvbWV0aGluZyBlbHNlIChJJ2xsIGV4cGxhaW4pXCJdfSJ9fV19LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMifV0sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjM1ODQsImNvbXBsZXRpb25fdG9rZW5zIjoyMzIsInRvdGFsX3Rva2VucyI6MzgxNiwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjM0NTZ9LCJjb21wbGV0aW9uX3Rva2Vuc19kZXRhaWxzIjp7InJlYXNvbmluZ190b2tlbnMiOjg2fSwicHJvbXB0X2NhY2hlX2hpdF90b2tlbnMiOjM0NTYsInByb21wdF9jYWNoZV9taXNzX3Rva2VucyI6MTI4fSwic3lzdGVtX2ZpbmdlcnByaW50IjoiZnBfOTk1NGIzMWNhN19wcm9kMDgyMF9mcDhfa3ZjYWNoZV8yMDI2MDQwMiJ9
+  recorded_at: Wed, 08 Jul 2026 02:00:05 GMT
 recorded_with: VCR 6.3.1
