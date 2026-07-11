@@ -30,20 +30,35 @@ http_interactions:
         no filter needed, date_range alone scopes to customers created today.\n- A
         \"full report\"/\"how''s today going\" request needs all of the buckets it
         asks for —\n  call analyze once per bucket before answering, never skip one
-        to save a step.\n\n## Rules\n- If a tool returns an error, refine the query
-        or say you can''t break it down\n  that way — never invent a number to fill
-        the gap.\n- Report only what the tools return. Lead with the answer; keep
-        it concise.\n\nNOTE (out of scope for now, tracked for later): this agent
-        does not yet produce\nchart data — that requires an output_schema once a host
-        UI consumes ReAct\nenvelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nBefore each
-        tool call, state in one sentence what you are doing and why.\nRead every observation
-        — including failed ones — as information to\nreason about; replan or ask rather
-        than repeating a failing approach.\n\nTOOLS\n- analyze: Read-only aggregation
-        (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
-        listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
-        — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
-        day, hour, provider, service, product;\n  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        to save a step.\n\n## Charts (automatic)\nAny analyze call with a group_by
+        is rendered as a chart automatically — you do not\nemit chart data yourself.
+        Optionally set chart_hint.type (\"line\" for a trend/time\nseries, \"bar\"
+        for a categorical breakdown) and chart_hint.emphasis\n(\"trend\"/\"comparison\"/\"breakdown\")
+        to refine the chart''s appearance; omit chart_hint\nentirely when no chart
+        applies (a bare scalar analyze call, no group_by).\n\nComparing two ranges
+        (\"revenue this week vs last week\", or a follow-up like \"compare\nthat to
+        last week\" after you already answered for one range): make EXACTLY TWO\nanalyze
+        calls with the SAME model/metric/group_by, differing ONLY in date_range (use\ngroup_by:\"day\"
+        for a multi-day range, \"hour\" for a single day) — they merge into one\ncomparison
+        chart. This applies even when you already know one range''s answer from\nearlier
+        in the conversation — reissue that range WITH group_by added, alongside the\nnew
+        one, in this same turn, so both ranges are captured together for the chart.
+        Never\nreissue an earlier call''s exact arguments verbatim if it lacked a
+        group_by: the\ncomparison requires BOTH calls grouped the same way, even if
+        your original answer for\nthat range was a bare scalar total. Do NOT compare
+        bare totals (no group_by)\n— a per-day comparison is always richer and is
+        what the chart needs.\n\n## Rules\n- If a tool returns an error, refine the
+        query or say you can''t break it down\n  that way — never invent a number
+        to fill the gap.\n- Report only what the tools return. Lead with the answer;
+        keep it concise.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
+        Think before acting.\nBefore each tool call, state in one sentence what you
+        are doing and why.\nRead every observation — including failed ones — as information
+        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
+        analyze: Read-only aggregation (counts/sums/averages as CSV, groups capped).
+        Never invents numbers.\nRecords listings are the query tool''s job — this
+        tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders —
+        metrics: count, revenue (money), avg_total (money);\n  group_by: status, day,
+        hour, provider, service, product;\n  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
         created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code),
         provider (eq; provider name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
@@ -92,8 +107,9 @@ http_interactions:
         is\nmissing, proceed with an explicit assumption and list every assumption
         you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
         be), reply with your final answer\nas plain text and call no tools. State
-        any assumptions you made."},{"role":"user","content":"What''s total revenue
-        this week?"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        any assumptions you made.\nYour final answer must conform to the declared
+        output schema, including a `message` field with your human-readable summary."},{"role":"user","content":"What''s
+        total revenue this week?"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
         aggregation (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
         listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
         — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
@@ -151,7 +167,12 @@ http_interactions:
         of: sessions, customers, orders, invoices, providers"},"filters":{"type":"string","description":"JSON
         array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
-        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"ReAct__AnalyticsAgent__OutputSchema","schema":{"type":"object","properties":{"message":{"type":"string","description":"User-facing
+        answer"},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        Refines the chart''s appearance for a group_by analyze call — omit when no
+        chart applies."}},"required":["message"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -173,7 +194,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 11 Jul 2026 00:09:38 GMT
+      - Sat, 11 Jul 2026 09:22:21 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -181,35 +202,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=rvCDTsc4UBBUUq09JmCARoYTkQck8A85ene5ChdWu4M-1783728577.2681222-1.0.1.1-GmEEvX9OlkheJaQXhntLokTjHvh_YmZklVgKXE9K5SV_.pFjbr7lTojDWTxfubuYoVelOZV6M5eFY5IC38dTCy5XPbfWscwuwSJ3m3m6IJBIb9IcsnvXVD_k3Shl5UCR;
+      - __cf_bm=CHSSaPsok0ATWfwrQEtDgW.Ux5Q3UOX5jJVIW07bV30-1783761738.5723448-1.0.1.1-H.s4eFvQjAOvZq3cN_.dcQ9moN1Rgb13.bdIK7sTAY62msj3eGv.k31a4cAkc0EK6ooEBitOda44bfm6ZEZgy19wp4MaGylykVURuCYkhEYq9OhQK24sm79E2lO6rtqm;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 11
-        Jul 2026 00:39:38 GMT
+        Jul 2026 09:52:21 GMT
       Mistral-Correlation-Id:
-      - '019f4e82-1b7a-78ac-8f84-cddf3ae80cea'
+      - '019f507c-1bd3-7796-8bec-11614b648541'
       X-Kong-Request-Id:
-      - '019f4e82-1b7a-78ac-8f84-cddf3ae80cea'
+      - '019f507c-1bd3-7796-8bec-11614b648541'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '396449'
+      - '396178'
       X-Ratelimit-Tokens-Query-Cost:
-      - '3551'
+      - '3822'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
       - '14'
       X-Envoy-Upstream-Service-Time:
-      - '1045'
+      - '2467'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1046'
+      - '2470'
       X-Kong-Proxy-Latency:
-      - '15'
+      - '16'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -217,15 +238,15 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a1939497ec9104ec-HKG
+      - a196be321d88cb79-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"c90e3b75c64346e9a47fc890cb56d068","created":1783728577,"model":"mistral-large-latest","usage":{"prompt_tokens":3506,"total_tokens":3551,"completion_tokens":45,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"YdCMqWjHy","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+      string: '{"id":"2ed8c89ca201420fa0b1ffc5b59d4755","created":1783761740,"model":"mistral-large-latest","usage":{"prompt_tokens":3777,"total_tokens":3822,"completion_tokens":45,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"DFqjsrALA","type":"function","function":{"name":"analyze","arguments":"{\"model\":
         \"orders\", \"metric\": \"revenue\", \"date_range\": \"this_week\", \"filters\":
         \"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sat, 11 Jul 2026 00:09:38 GMT
+  recorded_at: Sat, 11 Jul 2026 09:22:21 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -256,20 +277,35 @@ http_interactions:
         no filter needed, date_range alone scopes to customers created today.\n- A
         \"full report\"/\"how''s today going\" request needs all of the buckets it
         asks for —\n  call analyze once per bucket before answering, never skip one
-        to save a step.\n\n## Rules\n- If a tool returns an error, refine the query
-        or say you can''t break it down\n  that way — never invent a number to fill
-        the gap.\n- Report only what the tools return. Lead with the answer; keep
-        it concise.\n\nNOTE (out of scope for now, tracked for later): this agent
-        does not yet produce\nchart data — that requires an output_schema once a host
-        UI consumes ReAct\nenvelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nBefore each
-        tool call, state in one sentence what you are doing and why.\nRead every observation
-        — including failed ones — as information to\nreason about; replan or ask rather
-        than repeating a failing approach.\n\nTOOLS\n- analyze: Read-only aggregation
-        (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
-        listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
-        — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
-        day, hour, provider, service, product;\n  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        to save a step.\n\n## Charts (automatic)\nAny analyze call with a group_by
+        is rendered as a chart automatically — you do not\nemit chart data yourself.
+        Optionally set chart_hint.type (\"line\" for a trend/time\nseries, \"bar\"
+        for a categorical breakdown) and chart_hint.emphasis\n(\"trend\"/\"comparison\"/\"breakdown\")
+        to refine the chart''s appearance; omit chart_hint\nentirely when no chart
+        applies (a bare scalar analyze call, no group_by).\n\nComparing two ranges
+        (\"revenue this week vs last week\", or a follow-up like \"compare\nthat to
+        last week\" after you already answered for one range): make EXACTLY TWO\nanalyze
+        calls with the SAME model/metric/group_by, differing ONLY in date_range (use\ngroup_by:\"day\"
+        for a multi-day range, \"hour\" for a single day) — they merge into one\ncomparison
+        chart. This applies even when you already know one range''s answer from\nearlier
+        in the conversation — reissue that range WITH group_by added, alongside the\nnew
+        one, in this same turn, so both ranges are captured together for the chart.
+        Never\nreissue an earlier call''s exact arguments verbatim if it lacked a
+        group_by: the\ncomparison requires BOTH calls grouped the same way, even if
+        your original answer for\nthat range was a bare scalar total. Do NOT compare
+        bare totals (no group_by)\n— a per-day comparison is always richer and is
+        what the chart needs.\n\n## Rules\n- If a tool returns an error, refine the
+        query or say you can''t break it down\n  that way — never invent a number
+        to fill the gap.\n- Report only what the tools return. Lead with the answer;
+        keep it concise.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
+        Think before acting.\nBefore each tool call, state in one sentence what you
+        are doing and why.\nRead every observation — including failed ones — as information
+        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
+        analyze: Read-only aggregation (counts/sums/averages as CSV, groups capped).
+        Never invents numbers.\nRecords listings are the query tool''s job — this
+        tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders —
+        metrics: count, revenue (money), avg_total (money);\n  group_by: status, day,
+        hour, provider, service, product;\n  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
         created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code),
         provider (eq; provider name or code).\n  date_range presets: today, yesterday,
         this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
@@ -318,9 +354,10 @@ http_interactions:
         is\nmissing, proceed with an explicit assumption and list every assumption
         you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
         be), reply with your final answer\nas plain text and call no tools. State
-        any assumptions you made."},{"role":"user","content":"What''s total revenue
-        this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"YdCMqWjHy","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"revenue\n₱0.00\n#
-        metric revenue, recorded_at 2026-07-11T08:09:38+08:00","tool_call_id":"YdCMqWjHy"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        any assumptions you made.\nYour final answer must conform to the declared
+        output schema, including a `message` field with your human-readable summary."},{"role":"user","content":"What''s
+        total revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"DFqjsrALA","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"revenue\n₱0.00\n#
+        metric revenue, recorded_at 2026-07-11T17:22:21+08:00","tool_call_id":"DFqjsrALA"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
         aggregation (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
         listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
         — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
@@ -378,7 +415,12 @@ http_interactions:
         of: sessions, customers, orders, invoices, providers"},"filters":{"type":"string","description":"JSON
         array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
-        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"ReAct__AnalyticsAgent__OutputSchema","schema":{"type":"object","properties":{"message":{"type":"string","description":"User-facing
+        answer"},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        Refines the chart''s appearance for a group_by analyze call — omit when no
+        chart applies."}},"required":["message"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -400,7 +442,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sat, 11 Jul 2026 00:09:40 GMT
+      - Sat, 11 Jul 2026 09:22:22 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -408,35 +450,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=ylSG.Swr1USvZuXs4917jrvkhxW0dQSKnY1GbatCy9s-1783728578.6585238-1.0.1.1-QwAw5Z6jqipjtcRbL6jpjvIx14PNWSvOB1I0ABnLxW4QdtTJOFkZ6hPWFQuB_fZOcrss_V5.uN9EUETreSVs7Fj0GtfyunbH7iMn8uE2dRNgmjC6zpM4HNzY6.0GxJLQ;
+      - __cf_bm=ndwchqLY4DiB5VhtOCmtCuIMPWvEJoYLpm39wFpT1VQ-1783761741.3942924-1.0.1.1-L9cU_CDxJhLc.gqWJcpSgFWGmtIZnIEpz1yR9q4JLQPD.qhqDZW3Gge0vSKlg2vlSKXY.MmyqLINnq1IJXGAwNT4iJVQEo2LDoWE3k2_42HldyeKQKucf90Q9qDz1Bmn;
         HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 11
-        Jul 2026 00:39:40 GMT
+        Jul 2026 09:52:22 GMT
       Mistral-Correlation-Id:
-      - '019f4e82-20cf-7244-ab26-7c6839dda7dd'
+      - '019f507c-26bf-7209-9465-bb2bd6a7f632'
       X-Kong-Request-Id:
-      - '019f4e82-20cf-7244-ab26-7c6839dda7dd'
+      - '019f507c-26bf-7209-9465-bb2bd6a7f632'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '392809'
+      - '392269'
       X-Ratelimit-Tokens-Query-Cost:
-      - '3640'
+      - '3909'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
       - '13'
       X-Envoy-Upstream-Service-Time:
-      - '1487'
+      - '1182'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1488'
+      - '1183'
       X-Kong-Proxy-Latency:
-      - '12'
+      - '15'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -444,12 +486,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a19394a098e104ec-HKG
+      - a196be43bf82cb79-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjVkMWNhZmZhNDU1YzQ0ZGI5MDRjZTg4MjZiMGM0Y2E3IiwiY3JlYXRlZCI6MTc4MzcyODU3OSwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjM1OTUsInRvdGFsX3Rva2VucyI6MzY0MCwiY29tcGxldGlvbl90b2tlbnMiOjQ1LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiVG90YWwgcmV2ZW51ZSB0aGlzIHdlZWsgKGFzIG9mIHRvZGF5KSBpcyAqKuKCsTAuMDAqKi5cblxuKkFzc3VtcHRpb246IFwiVGhpcyB3ZWVrXCIgaXMgYW5jaG9yZWQgdG8gdGhlIGN1cnJlbnQgZGF0ZSAoSnVseSAxMSwgMjAyNikuKiJ9fV19
-  recorded_at: Sat, 11 Jul 2026 00:09:40 GMT
+        eyJpZCI6IjA1YTA3MmMwYmFkNjQzNDBiNDExYTRhYjBmOWIxYzY3IiwiY3JlYXRlZCI6MTc4Mzc2MTc0MSwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjM4NjYsInRvdGFsX3Rva2VucyI6MzkwOSwiY29tcGxldGlvbl90b2tlbnMiOjQzLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50Ijoie1wibWVzc2FnZVwiOiBcIlRvdGFsIHJldmVudWUgdGhpcyB3ZWVrIChhcyBvZiB0b2RheSkgaXMgKirigrEwLjAwKiouXCIsIFwiY2hhcnRfaGludFwiOiB7XCJ0eXBlXCI6IFwiYmFyXCIsIFwiZW1waGFzaXNcIjogXCJicmVha2Rvd25cIn19In19XX0=
+  recorded_at: Sat, 11 Jul 2026 09:22:22 GMT
 recorded_with: VCR 6.3.1

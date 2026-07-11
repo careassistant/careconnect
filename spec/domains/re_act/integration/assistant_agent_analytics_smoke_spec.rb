@@ -21,10 +21,13 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
   # AnalyticsAgent's analyze tool result is plain CSV (RubyLLMToolAdapter#success_halt
   # passes a String payload through unencoded, not to_json'd) — this proves the tool
   # actually executes for real on each turn of the full delegation round-trip, not
-  # just that the envelope contains prose. Chart-ready structured output (the old
-  # {key,value,magnitude} shape) is explicitly deferred — see AnalyticsAgent's
-  # role-prompt NOTE — so this only checks for non-empty, growing CSV data, not a
-  # chart schema.
+  # just that the envelope contains prose. Also verifies the 2026-07-11 chart design:
+  # the follow-up "Compare that to last week" must reissue BOTH the original and the
+  # new date_range as analyze calls sharing model/metric/group_by in this SAME turn
+  # (ChartDeriver.call only sees one delegation-chat trajectory per turn — see
+  # AnalyticsAgent's "Charts (automatic)" prompt section) — and the root's own final
+  # text must never leak the trailing chart_hint JSON AgentTool#marshal appends to the
+  # analytics tool's observation (design doc §6).
   context "with a revenue report followed by a week-over-week comparison" do
     before do
       create(:commerce_order, :completed, :with_service_item, created_at: Time.current.all_week.begin + 1.day)
@@ -33,8 +36,8 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       create(:commerce_order, :completed, :with_service_item, created_at: 1.week.ago.all_week.begin + 2.days)
     end
 
-    it "answers a revenue question and a follow-up comparison, with the analyze tool " \
-       "actually executing on each turn",
+    it "answers a revenue question and a follow-up comparison, reissuing both date " \
+       "ranges as matching analyze calls for the chart, without leaking chart_hint JSON",
       vcr: {match_requests_on: %i[method uri]} do
       chat  = ReAct.spawn(ReAct::AssistantAgent, goal: "What's the revenue this week?", account:)
       first = ReAct.run(chat:, run_at: Time.current.to_f)
@@ -48,6 +51,25 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
 
       all_rows = analyze_tool_rows(chat)
       expect(all_rows.size).to be > first_rows.size
+
+      # Scope to the analytics chat's OWN current-turn trajectory (its last user
+      # message forward — the redelegation's own turn boundary, set by
+      # AgentTool#reuse) via the exact mechanism ChatJob#charts_for uses, so this
+      # only sees the SECOND delegation's analyze calls, not the first turn's
+      # (which may have had no group_by at all — a plain scalar answer).
+      # Chat#agent stores the fully-qualified class name (constantize-able on
+      # resume), not the short registered agent_name ("analytics") — confirmed
+      # against live Chat rows during this task's own live-recording run.
+      analytics_chat  = chat.sub_chats.find_by(agent: ReAct::AnalyticsAgent.name)
+      trajectory      = ReAct::Container[:projection].from(analytics_chat)
+      analyze_actions = trajectory.steps.select { |s| s.is_a?(ReAct::Domain::Steps::Action) && s.tool_name == "analyze" }
+      group_bys       = analyze_actions.map { |a| a.arguments["group_by"] }.uniq
+      date_ranges     = analyze_actions.filter_map { |a| a.arguments["date_range"] }
+      expect(group_bys).to eq(["day"]) # every call in the comparison turn groups by day
+      expect(date_ranges.uniq.size).to be >= 2 # at least this-week and last-week both present
+
+      expect(second[:message]).not_to match(/chart_hint/i)
+      expect(second[:message]).not_to include('"type"')
     end
 
     # Regression coverage for a harder phrasing: "past week" has no matching
