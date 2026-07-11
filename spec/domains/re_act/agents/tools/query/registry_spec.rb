@@ -57,7 +57,8 @@ RSpec.describe ReAct::Tools::Query::Registry do
   end
 
   it "exposes only name-or-code person filters — never raw ids" do
-    described_class::MODELS.each_value do |entry|
+    described_class::MODELS.each_value do |klass|
+      entry = klass.new.entry
       expect(entry[:filters].keys.grep(/_id\z/)).to be_empty
     end
   end
@@ -76,7 +77,8 @@ RSpec.describe ReAct::Tools::Query::Registry do
       "orders" => [:commerce_order],
       "invoices" => [:commerce_invoice]
     }
-    described_class::MODELS.each do |key, entry|
+    described_class::MODELS.each do |key, klass|
+      entry  = klass.new.entry
       record = create(*factories.fetch(key))
       expect(entry[:projection].call(record).keys.map(&:to_s)).to eq(entry[:columns]),
         "#{key}: projection keys drifted from columns:"
@@ -86,7 +88,8 @@ RSpec.describe ReAct::Tools::Query::Registry do
   # Guard: every column a filter touches must be backed by a DB index —
   # :column for plain kinds, the :columns array for :id kinds.
   it "only declares index-backed filter columns" do
-    described_class::MODELS.each do |key, entry|
+    described_class::MODELS.each do |key, klass|
+      entry   = klass.new.entry
       table   = entry[:model].table_name
       indexed = ActiveRecord::Base.connection.indexes(table).flat_map(&:columns).map(&:to_s)
       indexed << entry[:model].primary_key.to_s

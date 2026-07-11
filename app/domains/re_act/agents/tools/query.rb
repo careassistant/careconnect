@@ -14,11 +14,14 @@ module ReAct
     class Query < Domain::Ports::Tool
       include Dry::Monads[:result]
 
+      attr_reader :models
+
       def initialize(models:)
-        unknown = models - Registry.model_keys
+        refs    = models.map { |m| m.is_a?(Models::Base) ? m : m.to_s }
+        unknown = refs.grep(String).reject { |key| Registry::MODELS.key?(key) }
         raise ArgumentError, "unknown query model(s): #{unknown.join(", ")}" if unknown.any?
 
-        @models = models.map(&:to_s).freeze
+        @models = refs.map { |m| m.is_a?(String) ? Registry::MODELS.fetch(m).new : m }.freeze
         super()
       end
 
@@ -27,13 +30,13 @@ module ReAct
       def description
         @description ||= <<~DESC
           Read-only record listing (CSV output, capped rows). Never invents data.
-          model: #{@models.join("|")}
-          #{@models.map { |key| model_block(key) }.join("\n")}
+          model: #{@models.map(&:key).join("|")}
+          #{@models.map { |instance| model_block(instance) }.join("\n")}
         DESC
       end
 
       def schema
-        model_param            = {type: :string, description: "one of: #{@models.join(", ")}"}
+        model_param            = {type: :string, description: "one of: #{@models.map(&:key).join(", ")}"}
         model_param[:required] = true if @models.size > 1
         {
           model: model_param,
@@ -45,13 +48,14 @@ module ReAct
 
       # rubocop:disable Lint/UnusedMethodArgument
       def call(context:, model: nil, filters: nil, date_range: nil, limit: nil)
-        key = model.presence || @models.first
-        unless @models.include?(key.to_s)
+        key      = (model.presence || @models.first.key).to_s
+        instance = @models.find { |m| m.key == key }
+        unless instance
           return Failure[:tool_error,
-            "model #{key.to_s.inspect} not available to this agent; available: #{@models.join(", ")}"]
+            "model #{key.inspect} not available to this agent; available: #{@models.map(&:key).join(", ")}"]
         end
 
-        entry  = Registry.fetch(key)
+        entry  = instance.entry
         result = Spec.call(entry:, filters:, date_range:, limit:)
         return Failure[:tool_error, result.error[:detail]] if result.error
 
@@ -64,9 +68,9 @@ module ReAct
 
       private
 
-      def model_block(key)
-        entry = Registry.fetch(key)
-        block = ["#{key} — columns: #{entry[:columns].join(", ")};"]
+      def model_block(instance)
+        entry = instance.entry
+        block = ["#{instance.key} — columns: #{entry[:columns].join(", ")};"]
         block << "  filters: #{entry[:filters].map { |col, fdef| filter_doc(entry, col, fdef) }.join(", ")}."
         if entry[:date_column]
           block << "  date_range presets: #{Spec::PRESETS.keys.join(", ")}, or {\"from\",\"to\"} JSON."

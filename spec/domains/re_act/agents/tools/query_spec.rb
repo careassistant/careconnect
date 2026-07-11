@@ -21,6 +21,13 @@ RSpec.describe ReAct::Tools::Query do
       expect { described_class.new(models: %w[sessions nope]) }
         .to raise_error(ArgumentError, /nope/)
     end
+
+    it "accepts Models::Base instances alongside string keys" do
+      tool = described_class.new(
+        models: ["sessions", ReAct::Tools::Query::Models::Customers.new(columns: %i[code full_name])]
+      )
+      expect(tool.models.map(&:key)).to eq(%w[sessions customers])
+    end
   end
 
   describe "#description" do
@@ -37,6 +44,15 @@ RSpec.describe ReAct::Tools::Query do
     it "does not mention unscoped registry models" do
       expect(tool.description).not_to include("orders")
       expect(tool.description).not_to include("providers —")
+    end
+
+    it "advertises only a scoped instance's columns" do
+      scoped = described_class.new(
+        models: [ReAct::Tools::Query::Models::Customers.new(columns: %i[code full_name])]
+      )
+      expect(scoped.description).to include("customers — columns: code, full_name;")
+      expect(scoped.description).not_to include("phone")
+      expect(scoped.description).not_to include("email")
     end
   end
 
