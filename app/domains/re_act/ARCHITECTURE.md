@@ -123,7 +123,8 @@ tool was retired in favor of `query`), `ClerkAgent` to
 `customers`/`providers` (its `find_customer`/`find_provider` point lookups
 were retired once the registry gained `phone`/`email` and `next_free_at`
 columns — the resolver already shared their hybrid-search semantics), and
-`AnalyticsAgent` to all five. `AssistantAgent` (root) carries column-scoped customers/providers views for name→code resolution.
+`AnalyticsAgent` to all five. `AssistantAgent` (root) carries column-scoped
+`customers`/`providers` views for name→code resolution.
 
 The providers rows report a three-valued `availability`: `busy` (owns an
 in_session event right now), `off_today` (an absence marker written by

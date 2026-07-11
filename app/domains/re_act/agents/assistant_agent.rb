@@ -198,7 +198,7 @@ module ReAct
                    "services/products. Provide the metric, time range, and any breakdown needed."
 
     # 8 leaves headroom of 2 over the longest legitimate path — the busy-provider
-    # conflict flow: disambiguation ask, clerk resolution, session start attempt,
+    # conflict flow: disambiguation ask, query resolution, session start attempt,
     # list-available-providers delegation, confirm ask, final start = 6 actions
     # (Trajectory#action_count counts tool calls, including delegations and asks).
     policy max_steps: 8, ask_budget: ASK_BUDGET
