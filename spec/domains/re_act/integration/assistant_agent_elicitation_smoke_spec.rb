@@ -38,6 +38,9 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       envelope = ReAct.run(chat:, run_at: Time.current.to_f)
 
       expect(envelope[:status]).to eq(:awaiting_input)
+      # The root's own query surfaced the multi-match — the question must
+      # come BEFORE any delegation (no clerk resolution child anymore).
+      expect(chat.sub_chats).to be_empty
       expect(envelope[:options].map { |option| option[:label] }).to include(
         a_string_including("Jamie Alvarez"), a_string_including("Jamie Reyes"), a_string_including("Jamie Santos")
       )

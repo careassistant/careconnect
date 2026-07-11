@@ -51,14 +51,10 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
     expect(child.agent).to eq("ReAct::ClerkAgent")
   end
 
-  # The provider-name passthrough: a booking ACTION naming the provider only
-  # by NAME goes straight to booking, which resolves the name itself via
-  # query(model:"providers") — no clerk round-trip. Provider names go through
-  # clerk only for SESSION delegations, where the conflict flow needs clerk's
-  # busy report. mistral-small could not follow this exception (clerk-first
-  # 4/4 across three wordings, 2026-07-11); deepseek-v4-pro follows it 3/3 —
-  # part of why the root model was switched.
-  # method+uri: booking's query CSV embeds live second-precision timestamps
+  # A booking ACTION naming the provider by NAME: the ROOT resolves the name
+  # with its own query and delegates straight to booking with codes — no
+  # clerk round-trip (design 2026-07-11-root-query-resolution).
+  # method+uri: the root's query CSV embeds live second-precision timestamps
   # under the ticking smoke clock, so bodies can never match.
   it "delegates a booking naming the provider by name straight to booking — no clerk round-trip",
     vcr: {match_requests_on: %i[method uri]} do
@@ -79,6 +75,44 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
     expect(chat.sub_chats.map(&:agent)).to eq(["ReAct::BookingAgent"])
     booking = Calendar::Event.find_by!(customer_id: customer.id, owner: alice)
     expect(booking.starts_at.hour).to eq(10)
+  end
+
+  # Resolution no-match on an ACTION: the root's own query finds no such
+  # customer, so it delegates ONCE to clerk to create, reads back the new
+  # code, then delegates the queue — creation stays clerk's, resolution the
+  # root's. Ids pinned: the created customer's code and the queued event's
+  # session code both embed into the recorded conversation.
+  it "creates a brand-new customer via clerk once, then queues them",
+    vcr: {match_requests_on: %i[method uri]} do
+    pin_next_id!("customer_records", 900_000_005)
+    pin_next_id!("calendar_events", 900_000_024)
+    chat     = ReAct.spawn(ReAct::AssistantAgent, goal: "Queue Zara Quill for a walk-in.", account:)
+    envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+    expect(envelope[:status]).to eq(:completed)
+    expect(chat.sub_chats.map(&:agent)).to eq(["ReAct::ClerkAgent", "ReAct::SessionAgent"])
+    zara = Customer::Record.find_by!(first_name: "Zara")
+    expect(Calendar::Event.status_upcoming.where(customer: zara)).to exist
+  end
+
+  # The restraint boundary: the root's own customers view carries no
+  # phone/email, so a contact-detail question is structurally unanswerable
+  # at the root and must route to clerk (whose full-column view has it).
+  it "routes a contact-detail question to clerk instead of answering from its own rows",
+    vcr: {match_requests_on: %i[method uri]} do
+    create(
+      :customer_record,
+      id: 900_000_006,
+      name: "Rex Palmer",
+      email: "rex.palmer@example.test",
+      msisdn: "+12025550166"
+    )
+    chat     = ReAct.spawn(ReAct::AssistantAgent, goal: "What's Rex Palmer's phone number?", account:)
+    envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+    expect(envelope[:status]).to eq(:completed)
+    expect(chat.sub_chats.sole.agent).to eq("ReAct::ClerkAgent")
+    expect(envelope[:message]).to match(/555.?0166/)
   end
 
   # method+uri so the recording survives root-prompt wording changes. This
