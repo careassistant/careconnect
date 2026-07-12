@@ -48,6 +48,9 @@ const ORT_DEST = join(ROOT, "public/ort");
 const WHISPER_MODEL_ID = "Xenova/whisper-tiny.en";
 const WHISPER_MODEL_DEST = join(ROOT, "public/models", WHISPER_MODEL_ID);
 
+const WHISPER_MULTI_MODEL_ID = "Xenova/whisper-tiny";
+const WHISPER_MULTI_MODEL_DEST = join(ROOT, "public/models", WHISPER_MULTI_MODEL_ID);
+
 function copyAll(files, srcDir, destDir, label) {
   let copied = 0;
   for (const file of files) {
@@ -112,6 +115,22 @@ async function main() {
   );
   console.log(
     `Copied ${whisperCopied} whisper model files into ${WHISPER_MODEL_DEST}`,
+  );
+
+  // Multilingual sibling, same size class — kept locally available so
+  // switching whisperTranscriber.js's MODEL_ID is a one-line change with
+  // no re-provisioning step required.
+  console.log(`Ensuring ${WHISPER_MULTI_MODEL_ID} is cached…`);
+  await pipeline("automatic-speech-recognition", WHISPER_MULTI_MODEL_ID, {
+    dtype: "q8",
+  });
+
+  const whisperMultiCopied = copyDirRecursive(
+    join(env.cacheDir, WHISPER_MULTI_MODEL_ID),
+    WHISPER_MULTI_MODEL_DEST,
+  );
+  console.log(
+    `Copied ${whisperMultiCopied} whisper (multilingual) model files into ${WHISPER_MULTI_MODEL_DEST}`,
   );
 }
 

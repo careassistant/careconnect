@@ -6,6 +6,9 @@
 
 import { env, pipeline } from "@huggingface/transformers";
 
+// English-only by default. "Xenova/whisper-tiny" (no .en suffix) is the
+// multilingual sibling at the same size — provisioned alongside this one
+// by bin/fetch-fe-model.mjs — so switching languages is this one line.
 const MODEL_ID = "Xenova/whisper-tiny.en";
 
 env.allowLocalModels = true;
