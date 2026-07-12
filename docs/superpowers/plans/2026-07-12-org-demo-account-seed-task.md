@@ -174,8 +174,20 @@ Expected: FAIL — `LoadError` (`cannot load such file -- .../lib/demo/seeder`),
 
 This is the content-generation portion of `db/seeds/development.rb` (everything from `create_list(:customer_record, 10)` onward), extracted verbatim into a class with `cashier_account:` in place of the local `account` variable:
 
+**[Amended during implementation]** Task 5's implementer found that requiring
+this file outside a context that already loaded `factory_bot`/
+`active_support/testing/time_helpers` (i.e. anywhere other than RSpec or
+`db/seeds/development.rb`, which both happen to require them first) raises
+`NameError: uninitialized constant ActiveSupport::Testing` — `Seeder`
+`include`s both without requiring them itself. Fixed at the source: the two
+requires below were added to the top of this file so `Demo::Seeder` is
+self-contained regardless of caller.
+
 ```ruby
 # frozen_string_literal: true
+
+require "factory_bot"
+require "active_support/testing/time_helpers"
 
 module Demo
   # Builds the demo dataset shared by db/seeds/development.rb and
