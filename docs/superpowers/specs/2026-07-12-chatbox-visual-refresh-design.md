@@ -30,11 +30,15 @@ Today, when a user stacks multiple lines before sending (e.g. three commands typ
 └──────────────────────────────────────────────────┘
 ```
 
-**Mechanism:** the Lexical document model doesn't change — it's still one editor with N paragraphs, still submitted as one multi-line string via `$getRoot().getTextContent()` on send. Only the *visual* representation changes:
+**Mechanism (corrected — verified against `@lexical/plain-text` source):** `PlainTextPlugin` only ever has **one paragraph**; multi-line text is a single paragraph containing `LineBreakNode`s (`<p>line1<br>line2<br>line3</p>`), not one paragraph per line — confirmed in `node_modules/@lexical/plain-text/LexicalPlainText.dev.js`, and already implied by `selectSuggestion()`'s manual use of `$createLineBreakNode()`. There is no per-line paragraph to hide with CSS or remove as a node.
 
-- A new `QueuedChips` component reads the same `rawText` (via its own `editor.registerUpdateListener`, following the existing per-component pattern already used in `AutocompletePlugin` and `SuggestionCards` — no shared state lift needed) and renders one chip per line except the last.
-- The real `ContentEditable` hides every paragraph but the last via CSS (extending the existing `[&>p]:m-0` arbitrary-variant className to add `[&>p:not(:last-child)]:hidden`). Lexical still tracks all paragraphs internally — cursor movement, newlines, and text content are unaffected. Only their rendered box is hidden, and `QueuedChips` provides the visible stand-in.
-- Clicking a chip's "✕" removes that specific paragraph node from the editor (`$getRoot().getChildren()[i].remove()`) inside an `editor.update()` call, then restores selection to the end of the (now shorter) document — mirroring the `selectEnd()` pattern already used in `ClearButton`.
+Instead, "committed" lines move **out of the Lexical editor entirely, into plain React state** owned by `Pill` (in `Box/index.jsx`):
+
+- `Pill` holds `const [committedLines, setCommittedLines] = useState([])`.
+- A new plugin, `CommitLinePlugin`, intercepts `Shift+Enter` (previously: insert a raw line break) and instead reads the active line's text, appends it to `committedLines`, and resets the editor to a single empty paragraph. Plain `Enter` is untouched — `SubmitPlugin` still owns it.
+- `QueuedChips` is a plain presentational component: it receives `lines` (the `committedLines` array) and `onRemove(index)`, and renders one chip per entry. Removing a chip is `setCommittedLines((prev) => prev.filter((_, i) => i !== index))` — no Lexical node surgery.
+- The Lexical editor now only ever contains the **current** line. `SubmitPlugin` and `SendButton` build the final multi-line string as `committedLines` plus the active line's trimmed text (if non-empty), joined with `"\n"`, then reset both the editor and `committedLines`.
+- `AutocompletePlugin.jsx` and `SuggestionCards.jsx` keep their existing `lastLine`/`precedingText` newline-splitting logic **unchanged** — it looks unnecessary now (the editor's own content never contains `"\n"` from typing), but it still guards a real edge case: **pasting** a multi-line block bypasses `Shift+Enter` entirely and can still land raw `LineBreakNode`s in the one active paragraph. Removing that logic would regress paste handling. Pasted multi-line text is explicitly **not** auto-split into chips (see "What is NOT changing").
 
 ### 2. Send gesture: instant on desktop, 500ms hold on touch (down from 1000ms)
 
@@ -69,23 +73,25 @@ The pill and card-strip surfaces keep their current token-driven look (`--cc-inp
 
 | File | Purpose |
 |------|---------|
-| `Box/QueuedChips.jsx` | Renders one removable chip per committed (non-active) line; owns the "remove this line" interaction |
+| `Box/QueuedChips.jsx` | Presentational: renders one removable chip per committed line from `lines`/`onRemove` props. No Lexical coupling. |
+| `Box/CommitLinePlugin.jsx` | Lexical plugin: intercepts `Shift+Enter`, moves the active line's text into `committedLines` (via `onCommitLine` prop) instead of inserting a raw line break |
 
 ### Modified
 
 | File | Change |
 |------|--------|
-| `Box/index.jsx` | Render `<QueuedChips />` inside `Pill`; extend `ContentEditable` className to hide non-last paragraphs; remove `isTouch &&` gate on `DisconnectedBanner`; thread `isTouch` into `SuggestionCards` |
-| `Box/SendButton.jsx` | Branch on `isTouch`: desktop gets a plain `onClick` that fires the existing submit logic immediately; touch keeps `useHoldGesture` but at `duration: 500` |
-| `Box/SuggestionCards.jsx` | `SuggestionButton` gets the same desktop-instant / touch-500ms split for the empty-card send shortcut; accepts `isTouch` prop from parent; delete the commented-out visibility gate |
+| `Box/index.jsx` | `Pill` owns `committedLines` state (`useState`); renders `<QueuedChips>` and `<CommitLinePlugin>`; threads `committedLines` + reset/remove callbacks into `SubmitPlugin`, `SendButton`, `ClearButton`, `SuggestionCards`; removes `isTouch &&` gate on `DisconnectedBanner`; threads `isTouch` into `SuggestionCards` |
+| `Box/SubmitPlugin.jsx` | `handleSubmit` builds the final string from `committedLines` + trimmed active-line text (joined `"\n"`), submits, then clears both the editor and `committedLines` |
+| `Box/SendButton.jsx` | Same submission-building change as `SubmitPlugin`; branches on `isTouch`: desktop gets a plain `onClick` firing immediately, touch keeps `useHoldGesture` at `duration: 500`; `disabled`/`hasText` now also true when `committedLines.length > 0` |
+| `Box/ClearButton.jsx` | Hold-to-clear (`onComplete`, still 3000ms, unchanged duration/devices) now also resets `committedLines`; `hasText` guard (`if (!hasText && !isHolding) return null`) now also true when `committedLines.length > 0`, so the button stays visible when chips exist even if the active line is empty |
+| `Box/SuggestionCards.jsx` | Receives `isTouch` + `committedLines` props; `SuggestionButton` gets the desktop-instant / touch-500ms split for the empty-card send shortcut, and its hold-enable condition is extended so the shortcut never fires while chips are queued (`committedLines.length > 0` added alongside the existing `isSlotted || rawText != ''` check) — prevents silently discarding queued lines; deletes the commented-out visibility gate |
+| `Box/useEditorHasText.js` | No code change — still reports only the active line's text; callers now OR it with `committedLines.length > 0` |
 | `Box/HoldProgressBar.jsx` | No code change — now only ever visualizes touch-submit and clear-hold (desktop submit no longer produces hold state) |
 
 ### Unchanged
 
-- `Box/ClearButton.jsx` and its 3000ms hold, on all devices
-- `Box/AutocompletePlugin.jsx`, `useTemplateMatches.js`, `useCommandTemplates.js` — matching engine and keyboard bindings untouched
+- `Box/AutocompletePlugin.jsx`, `useTemplateMatches.js`, `useCommandTemplates.js` — matching engine, keyboard bindings, and the `lastLine`/`precedingText` newline-splitting logic (kept for paste safety, see above) untouched
 - `Box/HoldStateContext.jsx` — same `idle | submit | clear` shape; touch-submit and clear still flow through it, desktop-submit simply never enters `"submit"` state
-- `Box/SubmitPlugin.jsx` — Enter-to-submit behavior unchanged
 - `Box/FocusPlugin.jsx`, `Box/CyclingPlaceholder.jsx`, `Box/useTouchDevice.js` — untouched
 
 ---
@@ -93,49 +99,64 @@ The pill and card-strip surfaces keep their current token-driven look (`--cc-inp
 ## Data flow (chips)
 
 ```
-editor (Lexical, N paragraphs)
+Pill (Box/index.jsx)
   │
-  ├─ registerUpdateListener → rawText (existing pattern, independently
-  │                            subscribed in AutocompletePlugin,
-  │                            SuggestionCards, and now QueuedChips)
+  ├─ useState: committedLines: string[]
   │
-  ├─ QueuedChips: rawText.split("\n").slice(0, -1) → one chip per line
-  │                 chip "✕" → editor.update(() => remove paragraph i,
-  │                             selectEnd())
+  ├─ CommitLinePlugin: Shift+Enter → read active line text → if non-empty,
+  │                     onCommitLine(text) appends to committedLines,
+  │                     then editor.update(() => root.clear() + append
+  │                     empty paragraph). Plain Enter untouched (SubmitPlugin).
   │
-  └─ ContentEditable: renders all paragraphs (Lexical's normal behavior),
-                       CSS hides all but the last — the visible text a
-                       user sees while typing is only the active line
+  ├─ QueuedChips: renders committedLines.map(...) as chips; chip "✕" →
+  │                setCommittedLines(prev => prev.filter((_, i) => i !== idx))
+  │                — pure React state update, no Lexical involvement
+  │
+  ├─ SubmitPlugin / SendButton: on submit, build
+  │                text = activeLine.trim()
+  │                  ? [...committedLines, activeLine.trim()].join("\n")
+  │                  : committedLines.join("\n")
+  │                (no-op if both are empty), call onSubmit(text), then
+  │                clear the editor AND setCommittedLines([])
+  │
+  └─ ClearButton: hold-to-clear (3000ms, unchanged) → root.clear() AND
+                   setCommittedLines([])
 ```
 
-Submission is unaffected: `SendButton` / `SubmitPlugin` still call `$getRoot().getTextContent()` and submit the full multi-line string, chips included.
+The editor itself only ever holds the current line — no CSS hiding, no multi-paragraph traversal required.
 
 ---
 
 ## Error handling / edge cases
 
-- **Removing a line moves the cursor:** after a chip's paragraph is removed, selection is restored to the end of the document (`$getRoot().selectEnd()`) so typing resumes naturally in the (new) last line — same pattern `ClearButton` already uses after its word-deletion interval.
-- **Removing down to zero lines:** can't happen — chips only render for lines *before* the last, so the last (live) line always remains; the minimum document state is a single empty paragraph, same as today.
+- **Shift+Enter on an empty active line:** no-op (nothing committed, no empty chip created); `CommitLinePlugin` still calls `preventDefault()` so no raw line break leaks through.
+- **Pasting multi-line text:** explicitly out of scope for auto-chipping (see "What is NOT changing") — pasted newlines land as raw `LineBreakNode`s in the single active paragraph, same as today, and are not split into chips. The user can still manually commit lines afterward with `Shift+Enter`.
+- **Backspace from an empty active line does not "pop" the last chip back into the editor** — chip removal is only via the chip's own "✕". This is a deliberate scope cut (see "What is NOT changing"), not an oversight.
+- **Hold-to-clear and chips:** the existing 250ms-interval word-by-word deletion during the 3s hold continues to operate on the active line only (unchanged); `committedLines` are cleared in one shot only when the hold *completes* at 3000ms, alongside the editor. Releasing early cancels everything, chips untouched.
+- **Send/Clear button enablement:** both now must treat `committedLines.length > 0` as "has content," even when the active line is empty (e.g., two lines queued as chips, user backspaced the third line to nothing) — otherwise Send would incorrectly disable with real content still queued.
+- **Suggestion-card direct-send shortcut vs. queued chips:** the card-hold-to-send shortcut (holding an empty, unslotted card) must not fire while `committedLines.length > 0`, or it would silently discard the queued lines. The shortcut's existing enable condition gets `committedLines.length > 0` added alongside `isSlotted || rawText != ''`.
 - **Disconnected mid-hold (touch):** no change from current behavior — `EditablePlugin` already disables editing when `cableConnected` is false, which also disables the hold gesture via its existing `disabled` prop chain.
 
 ---
 
 ## Testing plan
 
-- `QueuedChips.test.jsx` — renders exactly N-1 chips for N lines; clicking a chip's "✕" removes that specific line's text from the editor while leaving other lines and the active line intact; removing the only non-last line drops back to zero chips.
-- `index.test.jsx` — non-last paragraphs are hidden from the rendered `ContentEditable` (not visible to the user) but still included in the text Lexical reports on submit (full multi-line string reaches `onSubmit`).
-- `SendButton.test.jsx` — `isTouch=false`: a plain click (no hold) calls `onSubmit` immediately. `isTouch=true`: requires ~500ms of held pointer-down (fake timers) before firing; releasing early does not submit.
-- `SuggestionCards.test.jsx` — same instant-vs-500ms-hold split, applied to the empty/unslotted card send shortcut.
+- `QueuedChips.test.jsx` — renders one chip per entry in `lines`; clicking a chip's "✕" calls `onRemove` with that entry's index; renders nothing for an empty array.
+- `CommitLinePlugin.test.jsx` — `Shift+Enter` with active-line text calls `onCommitLine` with that text and resets the editor to empty; `Shift+Enter` on an empty active line does not call `onCommitLine`; plain `Enter` is not intercepted (falls through to `SubmitPlugin`).
+- `index.test.jsx` — full flow: type line 1, `Shift+Enter`, type line 2, `Shift+Enter`, type line 3, submit → `onSubmit` receives all three lines joined with `"\n"`; after submit, both the editor and the chip row are empty; removing a chip via its "✕" excludes that line from the eventual submission.
+- `SendButton.test.jsx` — `isTouch=false`: a plain click (no hold) calls `onSubmit` immediately. `isTouch=true`: requires ~500ms of held pointer-down (fake timers) before firing; releasing early does not submit. Button is enabled when `committedLines` is non-empty even if the active line is empty.
+- `ClearButton.test.jsx` — hold-to-clear (unchanged 3000ms) now also empties `committedLines`; button stays visible (not `null`) when chips exist even with an empty active line; existing 3000ms/word-deletion assertions stay as regression coverage.
+- `SuggestionCards.test.jsx` — desktop-instant/touch-500ms split for the empty-card send shortcut; shortcut does not fire while `committedLines` is non-empty.
 - `DisconnectedBanner` (in `index.test.jsx`) — now expected to render on both touch and non-touch when `cableConnected` is false; existing touch-only assertion updated.
-- `ClearButton.test.jsx` — no behavior change expected; existing 3000ms assertions stay as regression coverage.
 
 ---
 
 ## What is NOT changing
 
-- Multi-line-stacked-into-one-submission model (chips are a visual layer on top of the exact same Lexical document)
-- Hold-to-clear gesture and its 3000ms duration, on any device
+- Hold-to-clear gesture and its 3000ms duration, on any device (only *what* it resets grows to include `committedLines`)
 - Autocomplete ghost-text, keyboard bindings (Tab/arrows/Enter cycling), and the `1/2`-style match-count badge
-- `useCommandTemplates` / `useTemplateMatches` matching engine
+- `useCommandTemplates` / `useTemplateMatches` matching engine, and the `lastLine`/`precedingText` newline-splitting logic in `AutocompletePlugin`/`SuggestionCards` (kept for paste safety)
 - Suggestion cards being always-visible (formalized, not altered)
 - Design tokens (`--cc-*` custom properties) — reused, none added or renamed
+- Pasted multi-line text is not auto-split into chips (lands as raw line breaks in the active line, same as today)
+- Backspace does not "pop" a chip back into the editor — chip removal is only via its own "✕"
