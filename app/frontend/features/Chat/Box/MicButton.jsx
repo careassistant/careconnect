@@ -38,6 +38,16 @@ export function MicButton({
     onCancelReady(cancel);
   }, [cancel, onCancelReady]);
 
+  // Release the mic immediately if the cable drops mid-session — the
+  // button becomes disabled below so tapping it to stop is no longer
+  // possible. A graceful stop() still runs one final transcription pass
+  // so any dictated words remain in the input for review once the
+  // connection returns; Send stays gated on cableConnected separately, so
+  // this never risks an unintended submit.
+  useEffect(() => {
+    if (!cableConnected && isListening) stop();
+  }, [cableConnected, isListening, stop]);
+
   const handleClick = useCallback(() => {
     if (isListening) {
       stop();

@@ -153,4 +153,23 @@ describe("MicButton", () => {
     });
     expect(onError).toHaveBeenCalledWith("Microphone permission denied");
   });
+
+  it("calls stop() when the cable disconnects while listening", () => {
+    mockHookState.isListening = true;
+    mockCableConnected = true;
+    const { rerender } = renderMic();
+    expect(mockHookState.stop).not.toHaveBeenCalled();
+
+    mockCableConnected = false;
+    rerender(<MicButton />);
+
+    expect(mockHookState.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call stop() on mount just because cableConnected starts false", () => {
+    mockHookState.isListening = false;
+    mockCableConnected = false;
+    renderMic();
+    expect(mockHookState.stop).not.toHaveBeenCalled();
+  });
 });
