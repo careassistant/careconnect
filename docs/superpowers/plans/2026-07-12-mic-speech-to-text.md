@@ -1598,6 +1598,571 @@ Automated tests mock every browser API involved (`getUserMedia`, `AudioContext`,
 
 ---
 
+### Task 10: Hold-to-clear cancels an active recording
+
+**Not part of the original 8-task plan.** The design spec (§2, "Text insertion behavior") promised that completing hold-to-clear during listening both clears the text and cancels the recording session, but no task ever implemented the `ClearButton`↔mic wiring — found by the final whole-feature review. This task closes that gap.
+
+**Files:**
+- Modify: `app/frontend/features/Chat/Box/useSpeechToText.js`
+- Modify: `app/frontend/features/Chat/Box/MicButton.jsx`
+- Modify: `app/frontend/features/Chat/Box/ClearButton.jsx`
+- Modify: `app/frontend/features/Chat/Box/index.jsx`
+- Test: `app/frontend/features/Chat/Box/__tests__/useSpeechToText.test.js`
+- Test: `app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx`
+- Test: `app/frontend/features/Chat/Box/__tests__/ClearButton.test.jsx`
+- Test: `app/frontend/features/Chat/Box/__tests__/index.test.jsx`
+
+**Interfaces:**
+- Consumes: nothing new from other pending tasks.
+- Produces: `useSpeechToText` gains a `cancel(): void` function in its returned object (alongside the existing `start`/`stop`). `MicButton` gains an `onCancelReady(cancelFn: () => void) => void` prop, called whenever its `cancel` reference changes (effectively once, on mount). `ClearButton` gains an `onCancelRecording: () => void` prop, called from its existing hold-completion handler.
+
+Unlike `stop()` (graceful — awaits any in-flight transcription, then runs one final pass so dictated words remain in the input), `cancel()` is abrupt: it tears down the mic immediately and discards any in-flight or subsequent transcription result, since the whole point is the text is being wiped and must not be silently repopulated by a transcription that resolves moments later.
+
+- [ ] **Step 1: Write the failing tests for `cancel()`**
+
+Add these three tests to `app/frontend/features/Chat/Box/__tests__/useSpeechToText.test.js`, in the existing `describe("useSpeechToText", ...)` block (after the existing `"stop() awaits any in-flight transcription..."` test):
+
+```javascript
+  it("cancel() immediately stops listening and tears down without running a final transcription pass", async () => {
+    transcribe.mockResolvedValue("partial");
+    const onTranscriptChange = jest.fn();
+    const { result } = renderHook(() => useSpeechToText({ onTranscriptChange }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+    pushAudioChunk(fakeAudioContext);
+
+    act(() => {
+      result.current.cancel();
+    });
+
+    expect(result.current.isListening).toBe(false);
+    expect(result.current.isFinalizing).toBe(false);
+    expect(fakeAudioContext.close).toHaveBeenCalled();
+    expect(fakeStream.getTracks()[0].stop).toHaveBeenCalled();
+    // No interim tick has fired (no timer advanced), so transcribe() was
+    // never called at all — cancel() must not trigger one either.
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it("cancel() suppresses a late-arriving interim transcription result", async () => {
+    let resolveTranscribe;
+    transcribe.mockImplementation(
+      () => new Promise((resolve) => { resolveTranscribe = resolve; }),
+    );
+    const onTranscriptChange = jest.fn();
+    const { result } = renderHook(() => useSpeechToText({ onTranscriptChange }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+    pushAudioChunk(fakeAudioContext);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1750); // kicks off an in-flight interim transcribe()
+      await Promise.resolve();
+    });
+    expect(transcribe).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      result.current.cancel();
+    });
+
+    await act(async () => {
+      resolveTranscribe("late result"); // resolves after cancel
+      await Promise.resolve();
+    });
+
+    expect(onTranscriptChange).not.toHaveBeenCalled();
+  });
+
+  it("a new start() after cancel() is not silently suppressed", async () => {
+    transcribe.mockResolvedValue("hello");
+    const onTranscriptChange = jest.fn();
+    const { result } = renderHook(() => useSpeechToText({ onTranscriptChange }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+    act(() => {
+      result.current.cancel();
+    });
+
+    await act(async () => {
+      await result.current.start();
+    });
+    pushAudioChunk(fakeAudioContext);
+    await act(async () => {
+      jest.advanceTimersByTime(1750);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onTranscriptChange).toHaveBeenCalledWith("hello", false);
+  });
+```
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/useSpeechToText.test.js`
+Expected: FAIL — `result.current.cancel is not a function`.
+
+- [ ] **Step 3: Add `cancel()` to the hook**
+
+In `app/frontend/features/Chat/Box/useSpeechToText.js`, add a new ref alongside the existing ones:
+
+```javascript
+  const inFlightRef = useRef(null);
+  const cancelledRef = useRef(false);
+```
+
+Change `runTranscription`'s `.then()` call from:
+
+```javascript
+      promise.then(
+        (text) => onTranscriptChange(text, isFinal),
+        () => onError("Transcription failed"),
+      );
+```
+
+to:
+
+```javascript
+      promise.then(
+        (text) => {
+          if (!cancelledRef.current) onTranscriptChange(text, isFinal);
+        },
+        () => {
+          if (!cancelledRef.current) onError("Transcription failed");
+        },
+      );
+```
+
+Change `start()`'s opening guard line from:
+
+```javascript
+  const start = useCallback(async () => {
+    if (!supported || isListening) return;
+    try {
+```
+
+to:
+
+```javascript
+  const start = useCallback(async () => {
+    if (!supported || isListening) return;
+    cancelledRef.current = false;
+    try {
+```
+
+Add a new `cancel` callback right after `stop`:
+
+```javascript
+  // Abrupt cancel — unlike stop(), does not wait for or run a final
+  // transcription pass; used when the caller (ClearButton's hold-to-clear)
+  // wants the mic released immediately without writing any more
+  // transcribed text into an editor that's being cleared.
+  const cancel = useCallback(() => {
+    if (!isListening) return;
+    cancelledRef.current = true;
+    if (intervalRef.current != null) clearInterval(intervalRef.current);
+    intervalRef.current = null;
+    setIsListening(false);
+    setIsFinalizing(false);
+    teardown();
+  }, [isListening, teardown]);
+```
+
+Change the final return statement from:
+
+```javascript
+  return { supported, isListening, isFinalizing, amplitude, start, stop };
+```
+
+to:
+
+```javascript
+  return { supported, isListening, isFinalizing, amplitude, start, stop, cancel };
+```
+
+- [ ] **Step 4: Run tests to verify they pass**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/useSpeechToText.test.js`
+Expected: PASS, all tests green (15 total).
+
+- [ ] **Step 5: Write the failing test for `MicButton`'s `onCancelReady`**
+
+Add `cancel: jest.fn()` to the `mockHookState` object in `app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx`'s `beforeEach`:
+
+```javascript
+    mockHookState = {
+      supported: true,
+      isListening: false,
+      isFinalizing: false,
+      amplitude: 0,
+      start: jest.fn(),
+      stop: jest.fn(),
+      cancel: jest.fn(),
+    };
+```
+
+Add this test to the file:
+
+```jsx
+  it("reports its cancel function via onCancelReady", () => {
+    const onCancelReady = jest.fn();
+    renderMic({ onCancelReady });
+    expect(onCancelReady).toHaveBeenCalledWith(mockHookState.cancel);
+  });
+```
+
+- [ ] **Step 6: Run test to verify it fails**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx`
+Expected: FAIL — `onCancelReady` was never called (prop doesn't exist yet).
+
+- [ ] **Step 7: Add `onCancelReady` to `MicButton`**
+
+In `app/frontend/features/Chat/Box/MicButton.jsx`, change the function signature from:
+
+```javascript
+export function MicButton({ onListeningChange = () => {}, onError = () => {} }) {
+```
+
+to:
+
+```javascript
+export function MicButton({
+  onListeningChange = () => {},
+  onError = () => {},
+  onCancelReady = () => {},
+}) {
+```
+
+Change the hook destructuring from:
+
+```javascript
+  const { supported, isListening, isFinalizing, amplitude, start, stop } =
+    useSpeechToText({ onTranscriptChange: handleTranscriptChange, onError });
+```
+
+to:
+
+```javascript
+  const { supported, isListening, isFinalizing, amplitude, start, stop, cancel } =
+    useSpeechToText({ onTranscriptChange: handleTranscriptChange, onError });
+```
+
+Add a new effect right after the existing `onListeningChange` effect:
+
+```javascript
+  useEffect(() => {
+    onListeningChange(isListening || isFinalizing);
+  }, [isListening, isFinalizing, onListeningChange]);
+
+  useEffect(() => {
+    onCancelReady(cancel);
+  }, [cancel, onCancelReady]);
+```
+
+- [ ] **Step 8: Run test to verify it passes**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx`
+Expected: PASS, all tests green (13 total).
+
+- [ ] **Step 9: Write the failing test for `ClearButton`'s `onCancelRecording`**
+
+Add this `describe` block to `app/frontend/features/Chat/Box/__tests__/ClearButton.test.jsx`, at the end of the file (before the closing `});` of the outer `describe("ClearButton", ...)`):
+
+```jsx
+  describe("cancel recording", () => {
+    it("calls onCancelRecording after the full 3-second hold", () => {
+      const onCancelRecording = jest.fn();
+      seedText("hello");
+      render(
+        <HoldStateProvider>
+          <ClearButton onCancelRecording={onCancelRecording} />
+        </HoldStateProvider>,
+      );
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(3250);
+        const cbs = window.__rafQueue;
+        window.__rafQueue = [];
+        cbs.forEach((cb) => cb(performance.now()));
+      });
+
+      expect(onCancelRecording).toHaveBeenCalled();
+    });
+  });
+```
+
+- [ ] **Step 10: Run test to verify it fails**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/ClearButton.test.jsx`
+Expected: FAIL — `onCancelRecording` was never called (prop doesn't exist yet).
+
+- [ ] **Step 11: Add `onCancelRecording` to `ClearButton`**
+
+In `app/frontend/features/Chat/Box/ClearButton.jsx`, change the function signature from:
+
+```javascript
+export function ClearButton({ isTouch, committedLines = [], onClearLines = () => {} }) {
+```
+
+to:
+
+```javascript
+export function ClearButton({
+  isTouch,
+  committedLines = [],
+  onClearLines = () => {},
+  onCancelRecording = () => {},
+}) {
+```
+
+Change the `onComplete` callback from:
+
+```javascript
+  const onComplete = useCallback(() => {
+    editor.update(() => {
+      $getRoot().clear();
+      $getRoot().append($createParagraphNode());
+    });
+    onClearLines();
+    editor.focus();
+  }, [editor, onClearLines]);
+```
+
+to:
+
+```javascript
+  const onComplete = useCallback(() => {
+    editor.update(() => {
+      $getRoot().clear();
+      $getRoot().append($createParagraphNode());
+    });
+    onClearLines();
+    onCancelRecording();
+    editor.focus();
+  }, [editor, onClearLines, onCancelRecording]);
+```
+
+- [ ] **Step 12: Run test to verify it passes**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/ClearButton.test.jsx`
+Expected: PASS, all tests green.
+
+- [ ] **Step 13: Write the failing integration test**
+
+Add this test to `app/frontend/features/Chat/Box/__tests__/index.test.jsx`, inside the existing `describe("mic dictation wiring", ...)` block:
+
+```jsx
+  it("cancels an active mic session when hold-to-clear completes", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-04-20T10:00:00Z"));
+    window.__rafQueue = [];
+    window.requestAnimationFrame = jest.fn((cb) => {
+      window.__rafQueue.push(cb);
+      return window.__rafQueue.length;
+    });
+    window.cancelAnimationFrame = jest.fn();
+
+    try {
+      renderChatBox();
+      simulateConnected();
+      const { $getRoot } = require("lexical");
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => "hello"),
+        clear: jest.fn(),
+        append: jest.fn(),
+        selectEnd: jest.fn(),
+      });
+      mockEditor.updateListeners.forEach((l) => {
+        act(() => {
+          l({ editorState: { read: (fn) => fn() } });
+        });
+      });
+
+      await act(async () => {
+        screen.getByRole("button", { name: /start dictation/i }).click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(
+        screen.getByRole("button", { name: /stop dictation/i }),
+      ).toBeInTheDocument();
+
+      const clearBtn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        clearBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(3250);
+        const cbs = window.__rafQueue;
+        window.__rafQueue = [];
+        cbs.forEach((cb) => cb(performance.now()));
+      });
+
+      expect(
+        screen.getByRole("button", { name: /start dictation/i }),
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+```
+
+- [ ] **Step 14: Run test to verify it fails**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/index.test.jsx`
+Expected: FAIL — the mic button is still showing "Stop dictation" after the hold-to-clear completes (nothing wires `ClearButton` to the mic session yet).
+
+- [ ] **Step 15: Wire `ClearButton` and `MicButton` together in `Pill`**
+
+In `app/frontend/features/Chat/Box/index.jsx`, add a ref inside `Pill`, right after `const { cableConnected } = useCareApp();`:
+
+```javascript
+  const micCancelRef = useRef(() => {});
+```
+
+Change the button row from:
+
+```jsx
+      <ClearButton
+        isTouch={isTouch}
+        committedLines={committedLines}
+        onClearLines={onResetLines}
+      />
+      <MicButton onListeningChange={onListeningChange} onError={onMicError} />
+```
+
+to:
+
+```jsx
+      <ClearButton
+        isTouch={isTouch}
+        committedLines={committedLines}
+        onClearLines={onResetLines}
+        onCancelRecording={() => micCancelRef.current()}
+      />
+      <MicButton
+        onListeningChange={onListeningChange}
+        onError={onMicError}
+        onCancelReady={(fn) => {
+          micCancelRef.current = fn;
+        }}
+      />
+```
+
+- [ ] **Step 16: Run test to verify it passes**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/index.test.jsx`
+Expected: PASS, all tests green (73 total).
+
+Then run the full `Chat/Box` suite:
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box`
+Expected: PASS, all suites green.
+
+- [ ] **Step 17: Commit**
+
+```bash
+git add app/frontend/features/Chat/Box/useSpeechToText.js app/frontend/features/Chat/Box/MicButton.jsx app/frontend/features/Chat/Box/ClearButton.jsx app/frontend/features/Chat/Box/index.jsx app/frontend/features/Chat/Box/__tests__/useSpeechToText.test.js app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx app/frontend/features/Chat/Box/__tests__/ClearButton.test.jsx app/frontend/features/Chat/Box/__tests__/index.test.jsx
+git commit -m "feat: cancel an active mic recording when hold-to-clear completes"
+```
+
+---
+
+### Task 11: Auto-stop the mic session when the cable disconnects mid-listening
+
+**Not part of the original 8-task plan.** Found by the final whole-feature review: `MicButton` already disables itself when `!cableConnected`, but nothing stops an *already-listening* session if the cable drops mid-recording — the button becomes unstoppable (disabled) while the mic stream and `AudioContext` stay open, only releasing on unmount.
+
+**Files:**
+- Modify: `app/frontend/features/Chat/Box/MicButton.jsx`
+- Test: `app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx`
+
+**Interfaces:**
+- Consumes: `stop` (already returned by `useSpeechToText`, used internally by `MicButton` since Task 4).
+- Produces: no new props or exports — purely an internal effect addition.
+
+This calls the existing graceful `stop()` (not the `cancel()` added in Task 10) — a final transcription pass still runs so any dictated words remain in the input for review once the connection returns. `Send` is already gated on `cableConnected` separately, so this never risks an unintended submit while disconnected.
+
+- [ ] **Step 1: Write the failing test**
+
+Add this test to `app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx`:
+
+```jsx
+  it("calls stop() when the cable disconnects while listening", () => {
+    mockHookState.isListening = true;
+    mockCableConnected = true;
+    const { rerender } = renderMic();
+    expect(mockHookState.stop).not.toHaveBeenCalled();
+
+    mockCableConnected = false;
+    rerender(<MicButton />);
+
+    expect(mockHookState.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call stop() on mount just because cableConnected starts false", () => {
+    mockHookState.isListening = false;
+    mockCableConnected = false;
+    renderMic();
+    expect(mockHookState.stop).not.toHaveBeenCalled();
+  });
+```
+
+- [ ] **Step 2: Run tests to verify the first one fails**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx`
+Expected: FAIL on "calls stop() when the cable disconnects while listening" — `stop` was never called.
+
+- [ ] **Step 3: Add the auto-stop effect**
+
+In `app/frontend/features/Chat/Box/MicButton.jsx`, add a new effect right after the `onCancelReady` effect added in Task 10:
+
+```javascript
+  useEffect(() => {
+    onCancelReady(cancel);
+  }, [cancel, onCancelReady]);
+
+  // Release the mic immediately if the cable drops mid-session — the
+  // button becomes disabled below so tapping it to stop is no longer
+  // possible. A graceful stop() still runs one final transcription pass
+  // so any dictated words remain in the input for review once the
+  // connection returns; Send stays gated on cableConnected separately, so
+  // this never risks an unintended submit.
+  useEffect(() => {
+    if (!cableConnected && isListening) stop();
+  }, [cableConnected, isListening, stop]);
+```
+
+- [ ] **Step 4: Run tests to verify they pass**
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx`
+Expected: PASS, all tests green (15 total).
+
+Then run the full `Chat/Box` suite:
+
+Run: `npx jest --config jest/jest.config.cjs app/frontend/features/Chat/Box`
+Expected: PASS, all suites green.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add app/frontend/features/Chat/Box/MicButton.jsx app/frontend/features/Chat/Box/__tests__/MicButton.test.jsx
+git commit -m "feat: auto-stop mic dictation when the cable disconnects mid-session"
+```
+
+---
+
 ### Task 9: Also provision `Xenova/whisper-tiny` (multilingual) for a single-line model switch
 
 **Files:**
