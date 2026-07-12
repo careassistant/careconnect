@@ -12,9 +12,14 @@ import { useEditorHasText } from "./useEditorHasText";
 import { useHoldGesture } from "./useHoldGesture";
 import { useHoldState } from "./HoldStateContext";
 
-export function ClearButton({ isTouch }) {
+export function ClearButton({
+  isTouch,
+  committedLines = [],
+  onClearLines = () => {},
+  onCancelRecording = () => {},
+}) {
   const [editor] = useLexicalComposerContext();
-  const hasText = useEditorHasText();
+  const hasText = useEditorHasText() || committedLines.length > 0;
   const { setHoldState, active } = useHoldState();
 
   const onComplete = useCallback(() => {
@@ -22,8 +27,10 @@ export function ClearButton({ isTouch }) {
       $getRoot().clear();
       $getRoot().append($createParagraphNode());
     });
+    onClearLines();
+    onCancelRecording();
     editor.focus();
-  }, [editor]);
+  }, [editor, onClearLines, onCancelRecording]);
 
   const { progress, action, cancel, handlers } = useHoldGesture({
     duration: 3000,

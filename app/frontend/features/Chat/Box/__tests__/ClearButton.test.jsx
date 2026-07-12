@@ -42,11 +42,11 @@ function HoldStateSpy() {
   );
 }
 
-function renderButton({ isTouch } = {}) {
+function renderButton({ isTouch, committedLines = [], onClearLines = jest.fn() } = {}) {
   return render(
     <HoldStateProvider>
       <HoldStateSpy />
-      <ClearButton isTouch={isTouch} />
+      <ClearButton isTouch={isTouch} committedLines={committedLines} onClearLines={onClearLines} />
     </HoldStateProvider>,
   );
 }
@@ -346,6 +346,62 @@ describe("ClearButton", () => {
       // !hasText && !isHolding evaluates true → null render
       expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument();
       expect(holdState()).toHaveAttribute("data-active", "idle");
+    });
+  });
+
+  describe("committed lines", () => {
+    it("stays visible when committedLines is non-empty even with an empty active line", () => {
+      seedText("");
+      renderButton({ committedLines: ["show customers"] });
+      flushUpdateListeners();
+
+      expect(screen.getByRole("button", { name: /clear/i })).toBeInTheDocument();
+    });
+
+    it("calls onClearLines after the full 3-second hold", () => {
+      const onClearLines = jest.fn();
+      seedText("hello");
+      renderButton({ committedLines: ["show customers"], onClearLines });
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(3250);
+        const cbs = window.__rafQueue;
+        window.__rafQueue = [];
+        cbs.forEach((cb) => cb(performance.now()));
+      });
+
+      expect(onClearLines).toHaveBeenCalled();
+    });
+  });
+
+  describe("cancel recording", () => {
+    it("calls onCancelRecording after the full 3-second hold", () => {
+      const onCancelRecording = jest.fn();
+      seedText("hello");
+      render(
+        <HoldStateProvider>
+          <ClearButton onCancelRecording={onCancelRecording} />
+        </HoldStateProvider>,
+      );
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(3250);
+        const cbs = window.__rafQueue;
+        window.__rafQueue = [];
+        cbs.forEach((cb) => cb(performance.now()));
+      });
+
+      expect(onCancelRecording).toHaveBeenCalled();
     });
   });
 });

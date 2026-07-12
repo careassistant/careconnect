@@ -7,20 +7,22 @@ import {
 } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 
-export function SubmitPlugin({ onSubmit }) {
+export function SubmitPlugin({ onSubmit, committedLines = [], onSubmitted = () => {} }) {
   const [editor] = useLexicalComposerContext();
 
   const handleSubmit = useCallback(() => {
     editor.update(() => {
-      const text = $getRoot().getTextContent().trim();
-      if (!text) return;
+      const activeText = $getRoot().getTextContent().trim();
+      const lines = activeText ? [...committedLines, activeText] : committedLines;
+      if (lines.length === 0) return;
 
       $getRoot().clear();
       $getRoot().append($createParagraphNode());
 
-      onSubmit(text);
+      onSubmit(lines.join("\n"));
+      onSubmitted();
     });
-  }, [editor, onSubmit]);
+  }, [editor, onSubmit, committedLines, onSubmitted]);
 
   useEffect(() => {
     return editor.registerCommand(

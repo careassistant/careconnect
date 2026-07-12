@@ -11,6 +11,10 @@ jest.mock("../classifier", () => ({
   isReady: jest.fn(() => false),
 }));
 
+jest.mock("../Box/whisperTranscriber", () => ({
+  warmUp: jest.fn(),
+}));
+
 import { Chat } from "../index";
 import { CareAppProvider, useCareApp } from "../CareAppContext";
 import { mockConsumer, mockSubscription } from "@rails/actioncable";
@@ -63,6 +67,8 @@ function simulateChatReady(account = defaultAccount, cashier = defaultCashier) {
 describe("Chat", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    document.body.dataset.chatMic = "true";
+    document.body.dataset.chatClassifier = "true";
   });
 
   it("creates an ActionCable subscription via CareAppProvider on mount", () => {
@@ -77,6 +83,32 @@ describe("Chat", () => {
     const { unmount } = renderChat();
     unmount();
     expect(mockSubscription.unsubscribe).toHaveBeenCalled();
+  });
+
+  it("warms up the Whisper model on mount", () => {
+    const { warmUp } = require("../Box/whisperTranscriber");
+    renderChat();
+    expect(warmUp).toHaveBeenCalled();
+  });
+
+  it("does not warm up the Whisper model when the chat-mic feature flag is disabled", () => {
+    document.body.dataset.chatMic = "false";
+    const { warmUp } = require("../Box/whisperTranscriber");
+    renderChat();
+    expect(warmUp).not.toHaveBeenCalled();
+  });
+
+  it("warms up the classifier on mount", () => {
+    const { warmUp } = require("../classifier");
+    renderChat();
+    expect(warmUp).toHaveBeenCalled();
+  });
+
+  it("does not warm up the classifier when the chat-classifier feature flag is disabled", () => {
+    document.body.dataset.chatClassifier = "false";
+    const { warmUp } = require("../classifier");
+    renderChat();
+    expect(warmUp).not.toHaveBeenCalled();
   });
 
   describe("before account or cashier are received", () => {

@@ -15,7 +15,7 @@
 // server classification.
 
 import { env, pipeline } from "@huggingface/transformers";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,6 +45,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MODEL_DEST = join(ROOT, "public/models", MODEL_ID);
 const ORT_DEST = join(ROOT, "public/ort");
 
+const WHISPER_MODEL_ID = "Xenova/whisper-tiny.en";
+const WHISPER_MODEL_DEST = join(ROOT, "public/models", WHISPER_MODEL_ID);
+
+const WHISPER_MULTI_MODEL_ID = "Xenova/whisper-tiny";
+const WHISPER_MULTI_MODEL_DEST = join(ROOT, "public/models", WHISPER_MULTI_MODEL_ID);
+
 function copyAll(files, srcDir, destDir, label) {
   let copied = 0;
   for (const file of files) {
@@ -57,6 +63,26 @@ function copyAll(files, srcDir, destDir, label) {
     console.log(`  ${file}`);
   }
   console.log(`Copied ${copied} ${label} files into ${destDir}`);
+}
+
+// Whisper's encoder/decoder ONNX file set varies slightly by export
+// version, so — unlike the curated MODEL_FILES list above — copy the
+// entire cached model directory rather than guessing exact filenames.
+function copyDirRecursive(srcDir, destDir) {
+  if (!existsSync(srcDir)) return 0;
+  let copied = 0;
+  mkdirSync(destDir, { recursive: true });
+  for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
+    const src = join(srcDir, entry.name);
+    const dst = join(destDir, entry.name);
+    if (entry.isDirectory()) {
+      copied += copyDirRecursive(src, dst);
+    } else {
+      copyFileSync(src, dst);
+      copied += 1;
+    }
+  }
+  return copied;
 }
 
 // Resolve onnxruntime-web's dist dir via transformers (its dependent), so the
@@ -77,6 +103,35 @@ async function main() {
 
   copyAll(MODEL_FILES, join(env.cacheDir, MODEL_ID), MODEL_DEST, "model");
   copyAll(ORT_FILES, ortDistDir(), ORT_DEST, "ORT wasm");
+
+  console.log(`Ensuring ${WHISPER_MODEL_ID} is cached…`);
+  await pipeline("automatic-speech-recognition", WHISPER_MODEL_ID, {
+    dtype: "q8",
+  });
+
+  const whisperCopied = copyDirRecursive(
+    join(env.cacheDir, WHISPER_MODEL_ID),
+    WHISPER_MODEL_DEST,
+  );
+  console.log(
+    `Copied ${whisperCopied} whisper model files into ${WHISPER_MODEL_DEST}`,
+  );
+
+  // Multilingual sibling, same size class — kept locally available so
+  // switching whisperTranscriber.js's MODEL_ID is a one-line change with
+  // no re-provisioning step required.
+  console.log(`Ensuring ${WHISPER_MULTI_MODEL_ID} is cached…`);
+  await pipeline("automatic-speech-recognition", WHISPER_MULTI_MODEL_ID, {
+    dtype: "q8",
+  });
+
+  const whisperMultiCopied = copyDirRecursive(
+    join(env.cacheDir, WHISPER_MULTI_MODEL_ID),
+    WHISPER_MULTI_MODEL_DEST,
+  );
+  console.log(
+    `Copied ${whisperMultiCopied} whisper (multilingual) model files into ${WHISPER_MULTI_MODEL_DEST}`,
+  );
 }
 
 main().catch((err) => {

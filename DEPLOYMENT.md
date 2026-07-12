@@ -153,15 +153,22 @@ Then start services for the first time:
 ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl start careconnect-web careconnect-job"
 ```
 
-### 11. Download the in-browser classifier assets
+### 11. Download the in-browser classifier + Whisper mic-dictation assets
 
-The chat UI's browser classifier needs the e5-small ONNX model (~129 MB) and the onnxruntime-web wasm (~60 MB) served from `public/models` and `public/ort`. Both are Capistrano `linked_dirs`, so this is a once-per-environment step (run after the first deploy — it executes `pnpm fetch:model` inside the current release):
+The chat UI's browser classifier and mic dictation both run on-device models served as static files from `public/models` and `public/ort` (both Capistrano `linked_dirs`, so this is a once-per-environment step). A single command fetches everything (run after the first deploy — it executes `pnpm fetch:model` inside the current release):
 
 ```bash
 cap production classifier:fetch_model
 ```
 
-Re-run it after upgrading `@huggingface/transformers` so the wasm matches the bundled onnxruntime-web version. If the assets are missing, chat still works — the browser classifier fails its warm-up and every turn falls back to server-side classification.
+This downloads into `public/models`:
+- `Xenova/multilingual-e5-small` — classifier embedding model (~129 MB)
+- `Xenova/whisper-tiny.en` — English-only mic dictation (~41 MB)
+- `Xenova/whisper-tiny` — multilingual mic dictation, provisioned alongside but not switched to by default (~42 MB)
+
+and the shared onnxruntime-web wasm runtime into `public/ort` (~60 MB), used by both the classifier and Whisper.
+
+Re-run it after upgrading `@huggingface/transformers` so the wasm matches the bundled onnxruntime-web version. If the assets are missing, chat still works — the browser classifier fails its warm-up and every turn falls back to server-side classification, and mic dictation fails its warm-up and surfaces a "Transcription failed" error if tapped. Both features are also gated behind `CHAT_CLASSIFIER_ENABLED` / `CHAT_MIC_DICTATION_ENABLED` (see [Environment variables](#environment-variables)) — leave the relevant flag off if you haven't fetched the corresponding assets yet.
 
 ## Operations
 
@@ -280,3 +287,5 @@ Set these in `/home/deploy/careconnect/shared/.env.production` on the server:
 | `WEB_CONCURRENCY` | | Puma worker count (default: 1) |
 | `GOOD_JOB_MAX_THREADS` | | GoodJob thread count (default: 5) |
 | `RAILS_LOG_LEVEL` | | `debug` or `info` |
+| `CHAT_CLASSIFIER_ENABLED` | | `true` to enable the in-browser chat classifier; requires the assets from step 11 |
+| `CHAT_MIC_DICTATION_ENABLED` | | `true` to enable the mic dictation button; requires the Whisper assets from step 11 |
