@@ -4,6 +4,16 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import RailsPlugin from 'vite-plugin-rails'
 import devtoolsJson from 'vite-plugin-devtools-json'
+import basicSsl from '@vitejs/plugin-basic-ssl'
+
+// Set by vite_ruby (config/vite.json "https", or `VITE_RUBY_HTTPS=true` env
+// var) and re-exported into this process's env — see vite_ruby's
+// Config#to_env. Opt into this when testing via a puma-dev *.test domain
+// (needed for mic/getUserMedia, which requires a secure context): without
+// it, a page loaded over https still fetches the Vite dev server/HMR
+// socket over https on its own port, but that port has no TLS listener,
+// producing ERR_SSL_PROTOCOL_ERROR.
+const useHttps = process.env.VITE_RUBY_HTTPS === 'true'
 
 export default defineConfig({
   plugins: [
@@ -11,7 +21,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
     devtoolsJson(),
+    ...(useHttps ? [basicSsl()] : []),
   ],
+  server: {
+    ...(useHttps ? { hmr: { protocol: 'wss' } } : {}),
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'app/frontend'),
