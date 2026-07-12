@@ -73,6 +73,16 @@ git commit -m "🔧 Make factory_bot/faker loadable outside dev/test for demo se
 
 Create `spec/lib/demo/seeder_spec.rb`:
 
+**[Amended during implementation]** The original brief wrapped nothing in
+`travel_to` and asserted on event titles for the "in-session"/"finished"
+walk-in examples. Both were wrong: `Calendar::WorkingHour.default_for`
+truncates `"23:59"` to `23:00` (a real working-hours gap that made the
+queue-example seeding flaky depending on wall-clock time), and
+`Assistant::SessionOrchestrator.start_from_queue!`/`finish!` legitimately
+overwrite an event's `title` to the joined service names. The code below is
+the corrected, as-built version (frozen `seeding_time`, status/customer-based
+assertions for the walk-in examples).
+
 ```ruby
 # frozen_string_literal: true
 
@@ -81,51 +91,75 @@ require Rails.root.join("lib/demo/seeder")
 
 RSpec.describe Demo::Seeder do
   let(:cashier_account) { create(:account) }
+  # Calendar::WorkingHour.default_for truncates minutes (Chronic#hour), so every
+  # provider's default working hours end at 23:00 rather than 23:59 — a real
+  # 23:00-24:00 gap. seed_queue_examples books a queue event at Time.zone.now, so
+  # running this spec unguarded would intermittently fail depending on the wall
+  # clock. Freeze to a safe mid-day time so the outcome is deterministic.
+  let(:seeding_time) { Time.zone.local(2024, 3, 12, 10, 0, 0) }
 
   describe "#call" do
     it "seeds the catalog services and products" do
-      expect { described_class.new(cashier_account: cashier_account).call }
-        .to change(Catalog::Service, :count).by(3)
-        .and change(Catalog::Product, :count).by(5)
+      travel_to(seeding_time) do
+        expect { described_class.new(cashier_account: cashier_account).call }
+          .to change(Catalog::Service, :count).by(3)
+          .and change(Catalog::Product, :count).by(5)
+      end
     end
 
     it "seeds the four named providers plus Eve from the queue examples" do
-      described_class.new(cashier_account: cashier_account).call
-      expect(Provider::Profile.pluck(:name)).to contain_exactly(
-        "Alice Cruz", "Bob Santos", "Carol Reyes", "Dan Lopez", "Eve Tan"
-      )
+      travel_to(seeding_time) do
+        described_class.new(cashier_account: cashier_account).call
+        expect(Provider::Profile.pluck(:name)).to contain_exactly(
+          "Alice Cruz", "Bob Santos", "Carol Reyes", "Dan Lopez", "Eve Tan"
+        )
+      end
     end
 
     it "builds a two-week commission debit history for the named providers" do
-      described_class.new(cashier_account: cashier_account).call
-      alice = Provider::Profile.find_by!(name: "Alice Cruz")
-      expect(Commerce::Commission.debit.where(recipient: alice)).not_to be_empty
+      travel_to(seeding_time) do
+        described_class.new(cashier_account: cashier_account).call
+        alice = Provider::Profile.find_by!(name: "Alice Cruz")
+        expect(Commerce::Commission.debit.where(recipient: alice)).not_to be_empty
+      end
     end
 
     it "tops up Alice's daily guarantee since her earnings are below her minimum" do
-      described_class.new(cashier_account: cashier_account).call
-      alice = Provider::Profile.find_by!(name: "Alice Cruz")
-      expect(Commerce::Commission.where(guarantee: true, recipient: alice)).to exist
+      travel_to(seeding_time) do
+        described_class.new(cashier_account: cashier_account).call
+        alice = Provider::Profile.find_by!(name: "Alice Cruz")
+        expect(Commerce::Commission.where(guarantee: true, recipient: alice)).to exist
+      end
     end
 
     it "marks Carol late and Dan unavailable for today" do
-      described_class.new(cashier_account: cashier_account).call
-      carol = Provider::Profile.find_by!(name: "Carol Reyes")
-      dan = Provider::Profile.find_by!(name: "Dan Lopez")
-      expect(Calendar::Event.late_markers.where(owner: carol)).to exist
-      expect(dan.schedules.where(title: "Sick")).to exist
+      travel_to(seeding_time) do
+        described_class.new(cashier_account: cashier_account).call
+        carol = Provider::Profile.find_by!(name: "Carol Reyes")
+        dan   = Provider::Profile.find_by!(name: "Dan Lopez")
+        expect(Calendar::Event.late_markers.where(owner: carol)).to exist
+        expect(dan.schedules.where(title: "Sick")).to exist
+      end
     end
 
     it "seeds a waiting, an in-session, and a finished walk-in" do
-      described_class.new(cashier_account: cashier_account).call
-      expect(Calendar::Event.where(title: "Walk-in — waiting")).to exist
-      expect(Calendar::Event.where(title: "Walk-in — in session")).to exist
-      expect(Calendar::Event.where(title: "Walk-in — finished")).to exist
+      travel_to(seeding_time) do
+        described_class.new(cashier_account: cashier_account).call
+        expect(Calendar::Event.where(title: "Walk-in — waiting", status: :upcoming)).to exist
+
+        ian = Customer::Record.find_by!(name: "Ian Session")
+        expect(Calendar::Event.where(customer: ian, status: :in_session)).to exist
+
+        fred = Customer::Record.find_by!(name: "Fred Finished")
+        expect(Calendar::Event.where(customer: fred, status: :occured)).to exist
+      end
     end
 
     it "assigns a cashier owned by the given account as the current cashier" do
-      described_class.new(cashier_account: cashier_account).call
-      expect(Current.cashier.account).to eq(cashier_account)
+      travel_to(seeding_time) do
+        described_class.new(cashier_account: cashier_account).call
+        expect(Current.cashier.account).to eq(cashier_account)
+      end
     end
   end
 end
