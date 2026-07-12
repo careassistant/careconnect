@@ -11,8 +11,16 @@ namespace :demo do
     organization = Organization.find(args[:organization_id])
 
     unless ENV["FORCE"] == "1"
-      print "This will WIPE demo content for '#{organization.name}' (#{organization.tenant_name}) " \
-            "and reseed it. Continue? [y/N] "
+      # Organization#switch doesn't propagate the block's return value (its
+      # last statement is Time.zone=), so assign into an outer-scope variable.
+      counts = nil
+      organization.switch do
+        counts = {customers: Customer::Record.count, providers: Provider::Profile.count, orders: Commerce::Order.count}
+      end
+      print "This will PERMANENTLY DELETE ALL customer, provider, order, invoice, and calendar data " \
+            "for '#{organization.name}' (#{organization.tenant_name}) — #{counts[:customers]} customers, " \
+            "#{counts[:providers]} providers, #{counts[:orders]} orders — then reseed demo data. " \
+            "Continue? [y/N] "
       answer = $stdin.gets&.strip
       abort "Aborted." unless answer&.downcase == "y"
     end

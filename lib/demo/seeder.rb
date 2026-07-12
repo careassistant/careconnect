@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "factory_bot"
+require "faker"
 require "active_support/testing/time_helpers"
 
 module Demo
@@ -16,6 +17,22 @@ module Demo
 
     def initialize(cashier_account:)
       @cashier_account = cashier_account
+      self.class.ensure_factories_loaded!
+    end
+
+    # Outside the test env, nothing calls FactoryBot.find_definitions (that's
+    # normally factory_bot_rails' Railtie, which only auto-requires in the
+    # dev/test Gemfile group) — so `create(:customer_record)` etc. below would
+    # raise KeyError: Factory not registered without this. Deferred to
+    # instantiation time (not file-require time): .rake files load before
+    # Rails' after_initialize callbacks fire, so calling this at require time
+    # would race the dev/test Railtie's own find_definitions call and raise
+    # FactoryBot::DuplicateDefinitionError.
+    def self.ensure_factories_loaded!
+      return if FactoryBot.factories.registered?(:customer_record)
+
+      FactoryBot.definition_file_paths = [Rails.root.join("spec/factories")]
+      FactoryBot.find_definitions
     end
 
     def call

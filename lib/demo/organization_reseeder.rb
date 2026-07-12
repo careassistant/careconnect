@@ -19,8 +19,12 @@ module Demo
     def call
       organization.switch do
         account = admin_account
-        wipe!
-        Demo::Seeder.new(cashier_account: account).call
+        # Atomic: if seeding fails partway (e.g. a transient validation
+        # error), the wipe rolls back too, so the org is never left half-wiped.
+        ActiveRecord::Base.transaction do
+          wipe!
+          Demo::Seeder.new(cashier_account: account).call
+        end
       end
       self
     end
