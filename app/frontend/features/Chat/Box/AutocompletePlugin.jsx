@@ -13,6 +13,7 @@ import {
   KEY_ENTER_COMMAND,
   KEY_ARROW_RIGHT_COMMAND,
   COMMAND_PRIORITY_HIGH,
+  COMMAND_PRIORITY_CRITICAL,
 } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useAutocompleteSuggestions } from "../AutocompleteContext";
@@ -100,6 +101,12 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
       COMMAND_PRIORITY_HIGH,
     );
 
+    // CRITICAL (not HIGH): SubmitPlugin's Enter listener is registered
+    // unconditionally at mount, while this one only registers once matches
+    // appear. Lexical runs same-priority listeners in registration order, so
+    // at equal priority SubmitPlugin's older listener would win the race
+    // regardless of which plugin renders first. A higher priority bucket
+    // sidesteps that ordering entirely.
     const unregisterEnter = editor.registerCommand(
       KEY_ENTER_COMMAND,
       (event) => {
@@ -111,7 +118,7 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
         );
         return true;
       },
-      COMMAND_PRIORITY_HIGH,
+      COMMAND_PRIORITY_CRITICAL,
     );
 
     const unregisterRight = editor.registerCommand(
