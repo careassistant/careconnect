@@ -1,0 +1,75 @@
+import { useCallback, useEffect, useRef } from "react";
+import { $getRoot } from "lexical";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { selectSuggestion } from "./suggestionUtils";
+import { useSpeechToText } from "./useSpeechToText";
+import { useCareApp } from "@/features/Chat/CareAppContext";
+
+// Relative height multipliers for the 4 waveform bars — gives visual
+// variety from a single amplitude signal instead of 4 bars moving in lockstep.
+const BAR_COEFFICIENTS = [0.5, 1, 0.75, 1.15];
+
+export function MicButton({ onListeningChange = () => {}, onError = () => {} }) {
+  const [editor] = useLexicalComposerContext();
+  const { cableConnected } = useCareApp();
+  const baseTextRef = useRef("");
+
+  const handleTranscriptChange = useCallback(
+    (transcript) => {
+      const base = baseTextRef.current;
+      const combined = base && transcript ? `${base} ${transcript}` : base || transcript;
+      selectSuggestion(editor, combined);
+    },
+    [editor],
+  );
+
+  const { supported, isListening, isFinalizing, amplitude, start, stop } =
+    useSpeechToText({ onTranscriptChange: handleTranscriptChange, onError });
+
+  useEffect(() => {
+    onListeningChange(isListening || isFinalizing);
+  }, [isListening, isFinalizing, onListeningChange]);
+
+  const handleClick = useCallback(() => {
+    if (isListening) {
+      stop();
+      return;
+    }
+    editor.getEditorState().read(() => {
+      baseTextRef.current = $getRoot().getTextContent().trim();
+    });
+    start();
+  }, [editor, isListening, start, stop]);
+
+  if (!supported) return null;
+
+  const disabled = !cableConnected || isFinalizing;
+
+  return (
+    <button
+      type="button"
+      aria-label={isListening ? "Stop dictation" : "Start dictation"}
+      title={isListening ? "Tap to stop" : "Tap to speak"}
+      disabled={disabled}
+      onClick={handleClick}
+      className={`flex shrink-0 items-center justify-center rounded-full transition size-11 ${isListening ? "bg-[var(--cc-danger)] text-white" : ""}`}
+    >
+      {isListening ? (
+        <span className="flex h-4 items-center justify-center gap-0.5" data-testid="mic-waveform">
+          {BAR_COEFFICIENTS.map((coef, i) => (
+            <span
+              key={i}
+              className="w-0.5 rounded-full bg-current"
+              style={{ height: `${4 + amplitude * 12 * coef}px` }}
+            />
+          ))}
+        </span>
+      ) : (
+        <svg viewBox="0 0 20 20" fill="currentColor" className="size-4">
+          <path d="M10 2a3 3 0 00-3 3v5a3 3 0 006 0V5a3 3 0 00-3-3z" />
+          <path d="M5.5 9a.5.5 0 00-1 0 5.5 5.5 0 004.75 5.45v1.55H7a.5.5 0 000 1h6a.5.5 0 000-1h-2.25v-1.55A5.5 5.5 0 0016.5 9a.5.5 0 00-1 0 4.5 4.5 0 01-9 0z" />
+        </svg>
+      )}
+    </button>
+  );
+}

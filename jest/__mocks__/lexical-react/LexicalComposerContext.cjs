@@ -34,6 +34,9 @@ const mockEditor = {
   focus: jest.fn(),
   setEditable: jest.fn(),
   getRootElement: jest.fn(() => ({ blur: jest.fn() })),
+  getEditorState: jest.fn(() => ({
+    read: jest.fn((fn) => fn()),
+  })),
   registerCommand: jest.fn((command, handler, priority) => {
     const name = command?.toString?.() || command
     const id = nextHandlerId++
