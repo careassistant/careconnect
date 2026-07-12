@@ -3,6 +3,8 @@ import { transcribe } from "./whisperTranscriber";
 
 const TARGET_SAMPLE_RATE = 16000;
 const RETRANSCRIBE_INTERVAL_MS = 1750;
+const SILENCE_AMPLITUDE_THRESHOLD = 0.02;
+const SILENCE_STOP_MS = 2000;
 
 // Simple linear-interpolation resampler — good enough for short spoken
 // dictation and avoids pulling in a heavier resampling dependency.
@@ -38,6 +40,9 @@ export function useSpeechToText({
   const intervalRef = useRef(null);
   const inFlightRef = useRef(null);
   const cancelledRef = useRef(false);
+  const hasSpokenRef = useRef(false);
+  const silenceStartRef = useRef(null);
+  const stopRef = useRef(() => {});
 
   const supported =
     typeof navigator !== "undefined" &&
@@ -118,6 +123,10 @@ export function useSpeechToText({
       .catch(() => {});
   }, [runTranscription]);
 
+  // Auto-stops after SILENCE_STOP_MS of near-zero amplitude — but only once
+  // hasSpokenRef has seen real speech at least once, so someone who simply
+  // hasn't started talking yet (normal latency right after tapping the mic)
+  // isn't cut off before saying anything.
   const sampleAmplitude = useCallback(() => {
     if (!analyserRef.current) return;
     const data = new Uint8Array(analyserRef.current.frequencyBinCount);
@@ -128,7 +137,20 @@ export function useSpeechToText({
       sumSquares += v * v;
     }
     const rms = Math.sqrt(sumSquares / data.length);
-    setAmplitude(Math.min(1, rms * 4));
+    const amp = Math.min(1, rms * 4);
+    setAmplitude(amp);
+
+    if (amp >= SILENCE_AMPLITUDE_THRESHOLD) {
+      hasSpokenRef.current = true;
+      silenceStartRef.current = null;
+    } else if (hasSpokenRef.current) {
+      if (silenceStartRef.current == null) silenceStartRef.current = performance.now();
+      if (performance.now() - silenceStartRef.current >= SILENCE_STOP_MS) {
+        stopRef.current();
+        return;
+      }
+    }
+
     rafRef.current = requestAnimationFrame(sampleAmplitude);
   }, []);
 
@@ -153,6 +175,8 @@ export function useSpeechToText({
       const processor = audioContext.createScriptProcessor(4096, 1, 1);
       processorRef.current = processor;
       samplesRef.current = [];
+      hasSpokenRef.current = false;
+      silenceStartRef.current = null;
       processor.onaudioprocess = (event) => {
         samplesRef.current.push(
           new Float32Array(event.inputBuffer.getChannelData(0)),
@@ -208,6 +232,10 @@ export function useSpeechToText({
       teardown();
     }
   }, [isListening, runTranscription, teardown]);
+
+  // Read by sampleAmplitude's rAF loop to trigger the silence auto-stop
+  // without adding `stop` to sampleAmplitude's own dependency list.
+  stopRef.current = stop;
 
   // Abrupt cancel — unlike stop(), does not wait for or run a final
   // transcription pass; used when the caller (ClearButton's hold-to-clear)

@@ -364,6 +364,61 @@ describe("useSpeechToText", () => {
     expect(result.current.amplitude).toBeGreaterThan(0);
   });
 
+  it("auto-stops after 2 seconds of silence once speech has been detected", async () => {
+    const { result } = renderHook(() => useSpeechToText());
+    await act(async () => {
+      await result.current.start();
+    });
+
+    // A loud tick establishes that real speech happened.
+    fakeAudioContext.__analyser.getByteTimeDomainData = jest.fn((arr) =>
+      arr.fill(200),
+    );
+    act(() => {
+      fireRAF();
+    });
+    expect(result.current.isListening).toBe(true);
+
+    // Silence from here on.
+    fakeAudioContext.__analyser.getByteTimeDomainData = jest.fn((arr) =>
+      arr.fill(128),
+    );
+    act(() => {
+      fireRAF(); // starts the silence countdown
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+      fireRAF(); // countdown has elapsed — should trigger stop()
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current.isListening).toBe(false);
+    expect(result.current.isFinalizing).toBe(false);
+  });
+
+  it("does not auto-stop from silence if no speech has been detected yet", async () => {
+    const { result } = renderHook(() => useSpeechToText());
+    await act(async () => {
+      await result.current.start();
+    });
+
+    // Silent from the very start — never crosses the speech threshold, so
+    // the silence countdown must never begin.
+    act(() => {
+      fireRAF();
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    act(() => {
+      fireRAF();
+    });
+
+    expect(result.current.isListening).toBe(true);
+  });
+
   it("tears down the stream and audio context on unmount without throwing", async () => {
     const { result, unmount } = renderHook(() => useSpeechToText());
     await act(async () => {
