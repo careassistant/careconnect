@@ -11,6 +11,10 @@ jest.mock("../classifier", () => ({
   isReady: jest.fn(() => false),
 }));
 
+jest.mock("../Box/whisperTranscriber", () => ({
+  warmUp: jest.fn(),
+}));
+
 import { Chat } from "../index";
 import { CareAppProvider, useCareApp } from "../CareAppContext";
 import { mockConsumer, mockSubscription } from "@rails/actioncable";
@@ -77,6 +81,12 @@ describe("Chat", () => {
     const { unmount } = renderChat();
     unmount();
     expect(mockSubscription.unsubscribe).toHaveBeenCalled();
+  });
+
+  it("warms up the Whisper model on mount", () => {
+    const { warmUp } = require("../Box/whisperTranscriber");
+    renderChat();
+    expect(warmUp).toHaveBeenCalled();
   });
 
   describe("before account or cashier are received", () => {

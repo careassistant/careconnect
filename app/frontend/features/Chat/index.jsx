@@ -3,6 +3,7 @@ import { Conversation } from "./Conversation";
 import { AutocompleteProvider } from "./AutocompleteContext";
 import { useCareApp } from "./CareAppContext";
 import { classifyTurn, warmUp } from "./classifier";
+import { warmUp as warmUpWhisper } from "./Box/whisperTranscriber";
 import { useCallback, useEffect, useRef } from "react";
 import clsx from "clsx";
 
@@ -17,10 +18,13 @@ export function Chat({ outlet }) {
     });
   }, [addBroadcastListener]);
 
-  // Warm the in-browser classifier in the background so later turns can be
-  // predicted locally; turns sent before it is ready fall back to the server.
+  // Warm the in-browser classifier and the Whisper mic-dictation model in
+  // the background so both are ready before they're first needed; turns
+  // sent before the classifier is warm fall back to the server, and a mic
+  // tap before Whisper is warm just waits on the in-flight promise.
   useEffect(() => {
     warmUp();
+    warmUpWhisper();
   }, []);
 
   const onSubmit = useCallback(
