@@ -296,6 +296,50 @@ describe("ChatBox", () => {
 
   });
 
+  describe("keyboard submit", () => {
+    // Mocks the editor's text content directly rather than going through
+    // AutocompletePlugin's update-listener path — handleSubmit reads text
+    // from $getRoot() at submit time and doesn't depend on autocomplete state.
+    function setEditorText(text) {
+      const { $getRoot } = require("lexical");
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => text),
+        clear: jest.fn(),
+        append: jest.fn(),
+      });
+    }
+
+    function pressEnter(eventProps = {}) {
+      const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
+      let result;
+      act(() => {
+        result = handler({ preventDefault: jest.fn(), ...eventProps });
+      });
+      return result;
+    }
+
+    it("submits the message on plain Enter", () => {
+      const onSubmit = jest.fn();
+      renderChatBox({ onSubmit });
+      setEditorText("Hello");
+
+      pressEnter();
+
+      expect(onSubmit).toHaveBeenCalledWith("Hello");
+    });
+
+    it("does not submit on Shift+Enter, leaving it to insert a newline", () => {
+      const onSubmit = jest.fn();
+      renderChatBox({ onSubmit });
+      setEditorText("Hello");
+
+      const result = pressEnter({ shiftKey: true });
+
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(result).toBe(false);
+    });
+  });
+
   it("focuses the editor when the container is clicked", async () => {
     renderChatBox();
     const user = userEvent.setup();

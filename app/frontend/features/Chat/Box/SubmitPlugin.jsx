@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import {
   $getRoot,
   $createParagraphNode,
@@ -22,16 +22,18 @@ export function SubmitPlugin({ onSubmit }) {
     });
   }, [editor, onSubmit]);
 
-  editor.registerCommand(
-    KEY_ENTER_COMMAND,
-    (event) => {
-      if (!event?.ctrlKey) return false;
-      event?.preventDefault();
-      handleSubmit();
-      return true;
-    },
-    COMMAND_PRIORITY_HIGH,
-  );
+  useEffect(() => {
+    return editor.registerCommand(
+      KEY_ENTER_COMMAND,
+      (event) => {
+        if (event?.shiftKey) return false;
+        event?.preventDefault();
+        handleSubmit();
+        return true;
+      },
+      COMMAND_PRIORITY_HIGH,
+    );
+  }, [editor, handleSubmit]);
 
   return null;
 }
