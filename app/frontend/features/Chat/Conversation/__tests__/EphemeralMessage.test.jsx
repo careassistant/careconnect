@@ -34,7 +34,7 @@ describe("EphemeralMessage", () => {
 
   const threeSteps = [
     { type: "thought", text: "Checking the queue" },
-    { type: "action", tool: "list_queue", arguments: {} },
+    { type: "action", arguments: { goal: "list_queue" } },
     { type: "observation", content: "1 waiting", success: true },
   ];
 

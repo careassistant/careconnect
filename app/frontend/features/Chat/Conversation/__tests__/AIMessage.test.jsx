@@ -434,19 +434,14 @@ describe("AIMessage", () => {
       useAutocompleteSuggestions.mockReturnValue({ suggestions: [], setSuggestions });
     });
 
-    it("calls setSuggestions with labelled options + Cancel when isLast and more than 2 options", () => {
+    it("calls setSuggestions with the raw options when isLast and more than 2 options", () => {
       const opts = [
         { value: "1", label: "Option A" },
         { value: "2", label: "Option B" },
         { value: "3", label: "Option C" },
       ];
       renderAIMessage({ message: buildMessage({ content: { options: opts } }), isLast: true });
-      expect(setSuggestions).toHaveBeenCalledWith([
-        { label: "1. Option A", value: "1. Option A" },
-        { label: "2. Option B", value: "2. Option B" },
-        { label: "3. Option C", value: "3. Option C" },
-        { label: "Cancel", value: "Cancel" },
-      ]);
+      expect(setSuggestions).toHaveBeenCalledWith(opts);
     });
 
     it("calls setSuggestions([]) when isLast and options are exactly 2 (yes/no)", () => {
