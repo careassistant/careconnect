@@ -80,9 +80,7 @@ function Pill({
         "relative flex items-center gap-2 rounded-2xl px-4 py-2",
         !cableConnected
           ? "animate-spin-border-red-shimmering"
-          : isListening
-            ? "animate-spin-border-red"
-            : active === "submit"
+          : active === "submit"
               ? "animate-spin-border-success"
               : active === "clear"
                 ? "animate-spin-border-red"
