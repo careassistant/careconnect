@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "factory_bot"
+require "active_support/testing/time_helpers"
+
 module Demo
   # Builds the demo dataset shared by db/seeds/development.rb and
   # Demo::OrganizationReseeder: catalog, named providers, a two-week
