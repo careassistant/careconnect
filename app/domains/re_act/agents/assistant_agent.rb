@@ -187,9 +187,9 @@ module ReAct
     # already declared.
     sub_agent BookingAgent.agent_name,
       description: "Delegates future appointment booking, cancellation, rescheduling, " \
-                   "and provider availability lookups for one customer/provider pair. " \
-                   "Provide the customer code, provider code, and the " \
-                   "requested date/time or action."
+                   "check-in (marking a customer arrived for today's booking), and " \
+                   "provider availability lookups for one customer/provider pair. Provide " \
+                   "the customer code, provider code, and the requested date/time or action."
     sub_agent SessionAgent.agent_name,
       description: "Delegates today's walk-in queue and in-progress session management: " \
                    "listing who's waiting, queueing a customer, cancelling or transferring a " \

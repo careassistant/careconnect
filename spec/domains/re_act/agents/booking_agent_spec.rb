@@ -12,6 +12,7 @@ RSpec.describe ReAct::BookingAgent do
       "book_appointment",
       "cancel_booking",
       "reschedule_booking",
+      "check_in_booking",
       "list_available_slots",
       "list_available_providers",
       "query"
