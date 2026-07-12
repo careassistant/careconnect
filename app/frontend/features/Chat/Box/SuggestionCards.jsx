@@ -33,7 +33,7 @@ function highlightSlots(label) {
   );
 }
 
-function SuggestionButton({ rawText, lastLine, match, onPointerDown }) {
+function SuggestionButton({ rawText, lastLine, match, onPointerDown, isTouch, committedLines }) {
   const isSlotted = match.slots?.length > 1;
 
   const { perform, setSending, thinking, sending, cableConnected } = useCareApp();
@@ -46,13 +46,18 @@ function SuggestionButton({ rawText, lastLine, match, onPointerDown }) {
     requestAnimationFrame(() => perform("ask", { message: match.label }));
   }, [perform, setSending, cableConnected]);
 
+  const canDirectSend =
+    cableConnected && idle && !isSlotted && rawText == '' && committedLines.length === 0;
+
   const { progress, action, handlers: holdHanlders } = useHoldGesture({
-    duration: 1000,
+    duration: 500,
     onComplete: onHoldComplete,
-    disabled: cableConnected && idle && (isSlotted || rawText != ''),
+    disabled: cableConnected && idle && (isSlotted || rawText != '' || committedLines.length > 0),
   });
 
   const isHolding = action === "holding";
+
+  const desktopClickProps = { onClick: () => { if (canDirectSend) onHoldComplete(); } };
 
   return (
     <button
@@ -77,13 +82,13 @@ function SuggestionButton({ rawText, lastLine, match, onPointerDown }) {
         cableConnected && idle && "bg-gradient-to-b opacity-100",
         cableConnected && idle && "text-[var(--cc-suggestion-text)]",
         // NOTE: non-slotted empty card: hold-to-send affordance + spin border
-        cableConnected && idle && !isSlotted && rawText == '' && "cursor-pointer select-none touch-none animate-spin-border-5s",
+        canDirectSend && "cursor-pointer select-none touch-none animate-spin-border-5s",
         // NOTE: hold feedback
         cableConnected && idle && isHolding && "opacity-75 scale-[0.99]",
       )}
       style={{ border: "1px solid var(--cc-suggestion-border)" }}
       data-isslotted={isSlotted}
-      {...(!isSlotted ? holdHanlders : {})}
+      {...(!isSlotted ? (canDirectSend && !isTouch ? desktopClickProps : holdHanlders) : {})}
     >
       <div className="line-clamp-3">
         {lastLine ? (
@@ -100,7 +105,7 @@ function SuggestionButton({ rawText, lastLine, match, onPointerDown }) {
             {highlightSlots(match.label)}
           </span>
         )}
-        {cableConnected && idle && !isSlotted && rawText == '' && isHolding && (
+        {isTouch && canDirectSend && isHolding && (
           <div
             className="absolute bottom-0 left-0 h-0.5 rounded-full bg-emerald-400"
             style={{ width: `${progress * 100}%`, transition: "none" }}
@@ -111,7 +116,7 @@ function SuggestionButton({ rawText, lastLine, match, onPointerDown }) {
   )
 }
 
-export function SuggestionCards() {
+export function SuggestionCards({ isTouch, committedLines = [] }) {
   const [editor] = useLexicalComposerContext();
   const { cableConnected } = useCareApp();
   const { active: holdActive } = useHoldState();
@@ -160,10 +165,6 @@ export function SuggestionCards() {
     };
   }, [editor]);
 
-  // NOTE: disabled, always show suggestions card
-  // const visible = isFocused && holdActive === "idle" && cableConnected;
-  // if (!visible || matches.length === 0) return null;
-
   console_log({ matches, size: contextSuggestions.length });
 
   return (
@@ -177,6 +178,8 @@ export function SuggestionCards() {
           rawText={rawText}
           lastLine={lastLine}
           match={match}
+          isTouch={isTouch}
+          committedLines={committedLines}
           onPointerDown={(e) => {
             e.preventDefault();
             selectSuggestion(editor, precedingText + match.value);

@@ -493,4 +493,125 @@ describe("SuggestionCards", () => {
       expect(button.querySelectorAll("span")[0].textContent).toBe("show");
     });
   });
+
+  describe("device-aware send shortcut", () => {
+    let originalRAF;
+
+    beforeEach(() => {
+      originalRAF = window.requestAnimationFrame;
+      window.requestAnimationFrame = jest.fn((cb) => {
+        cb();
+        return 0;
+      });
+    });
+
+    afterEach(() => {
+      window.requestAnimationFrame = originalRAF;
+    });
+
+    it("fires perform immediately on desktop click (no hold)", () => {
+      const perform = jest.fn();
+      useCareApp.mockReturnValue(connectedIdleContext({ perform }));
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards isTouch={false} committedLines={[]} />);
+
+      const button = screen.getByRole("button");
+      act(() => {
+        button.click();
+      });
+
+      expect(perform).toHaveBeenCalledWith("ask", { message: "show customers" });
+    });
+
+    it("does not fire on desktop click when committedLines is non-empty", () => {
+      const perform = jest.fn();
+      useCareApp.mockReturnValue(connectedIdleContext({ perform }));
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards isTouch={false} committedLines={["show customers"]} />);
+
+      const button = screen.getByRole("button");
+      act(() => {
+        button.click();
+      });
+
+      expect(perform).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("touch hold-to-send shortcut (500ms)", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date("2026-04-20T10:00:00Z"));
+      window.__rafQueue = [];
+      window.requestAnimationFrame = jest.fn((cb) => {
+        window.__rafQueue.push(cb);
+        return window.__rafQueue.length;
+      });
+      window.cancelAnimationFrame = jest.fn();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function advanceAndFireRAF(ms) {
+      act(() => {
+        jest.advanceTimersByTime(ms);
+        // Two passes: the first drains the hold's tick() (which may complete
+        // and fire onHoldComplete); onHoldComplete schedules a *second*,
+        // nested requestAnimationFrame(() => perform(...)) call, which the
+        // second pass drains.
+        for (let i = 0; i < 2; i++) {
+          const cbs = window.__rafQueue;
+          window.__rafQueue = [];
+          cbs.forEach((cb) => cb(performance.now()));
+        }
+      });
+    }
+
+    it("fires perform after a 500ms hold", () => {
+      const perform = jest.fn();
+      useCareApp.mockReturnValue(connectedIdleContext({ perform }));
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards isTouch={true} committedLines={[]} />);
+
+      const button = screen.getByRole("button");
+      act(() => {
+        button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      advanceAndFireRAF(700); // 150ms startDelay + 500ms duration + margin
+
+      expect(perform).toHaveBeenCalledWith("ask", { message: "show customers" });
+    });
+
+    it("does not fire on a short touch hold", () => {
+      const perform = jest.fn();
+      useCareApp.mockReturnValue(connectedIdleContext({ perform }));
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards isTouch={true} committedLines={[]} />);
+
+      const button = screen.getByRole("button");
+      act(() => {
+        button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      advanceAndFireRAF(200);
+
+      expect(perform).not.toHaveBeenCalled();
+    });
+
+    it("does not fire the touch hold shortcut when committedLines is non-empty", () => {
+      const perform = jest.fn();
+      useCareApp.mockReturnValue(connectedIdleContext({ perform }));
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards isTouch={true} committedLines={["show customers"]} />);
+
+      const button = screen.getByRole("button");
+      act(() => {
+        button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      advanceAndFireRAF(700);
+
+      expect(perform).not.toHaveBeenCalled();
+    });
+  });
 });
