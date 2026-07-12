@@ -1073,9 +1073,19 @@ Add these two new `describe` blocks at the end of the `describe("SuggestionCards
     function advanceAndFireRAF(ms) {
       act(() => {
         jest.advanceTimersByTime(ms);
-        const cbs = window.__rafQueue;
-        window.__rafQueue = [];
-        cbs.forEach((cb) => cb(performance.now()));
+        // Two passes: the first drains the hold's tick() (which may complete
+        // and call onHoldComplete); onHoldComplete schedules a *second*,
+        // nested requestAnimationFrame(() => perform(...)) call, which the
+        // second pass drains. [Amended during implementation] — the original
+        // single-pass version left that nested call queued but never
+        // invoked, so "fires perform after a 500ms hold" failed with 0 calls
+        // until this was fixed; verified against both the complete (700ms)
+        // and incomplete (200ms) cases.
+        for (let i = 0; i < 2; i++) {
+          const cbs = window.__rafQueue;
+          window.__rafQueue = [];
+          cbs.forEach((cb) => cb(performance.now()));
+        }
       });
     }
 
@@ -1191,7 +1201,7 @@ function SuggestionButton({ rawText, lastLine, match, onPointerDown, isTouch, co
       )}
       style={{ border: "1px solid var(--cc-suggestion-border)" }}
       data-isslotted={isSlotted}
-      {...(!isSlotted ? (isTouch ? holdHanlders : desktopClickProps) : {})}
+      {...(!isSlotted ? (canDirectSend && !isTouch ? desktopClickProps : holdHanlders) : {})}
     >
       <div className="line-clamp-3">
         {lastLine ? (
@@ -1219,6 +1229,20 @@ function SuggestionButton({ rawText, lastLine, match, onPointerDown, isTouch, co
   )
 }
 ```
+
+**[Amended during implementation]** The line above originally read
+`{...(!isSlotted ? (isTouch ? holdHanlders : desktopClickProps) : {})}`. That
+version broke the pre-existing test `"does NOT call selectSuggestion on a
+non-slotted card with rawText typed (holdHandlers spread overrides)"`:
+`desktopClickProps` only carries `onClick`, so on desktop (`isTouch` falsy)
+it no longer shadowed the earlier explicit `onPointerDown` attribute the way
+`holdHanlders` always had — letting `selectSuggestion` leak through on a
+typed-text card where it must not fire. Fixed to
+`canDirectSend && !isTouch ? desktopClickProps : holdHanlders`, which only
+takes the desktop-click branch when the direct-send shortcut is actually
+engaged, and falls back to the old unconditional `holdHanlders` spread
+(preserving the shadow-override) everywhere else. Verified: all 38
+pre-existing `SuggestionCards` tests plus 5 new ones, 43/43 passing.
 
 Update `SuggestionCards` to accept and thread the two new props, and delete the stale commented-out visibility gate:
 
