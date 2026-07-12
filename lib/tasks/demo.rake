@@ -1,11 +1,5 @@
 # frozen_string_literal: true
 
-# Demo::Seeder (loaded transitively via Demo::OrganizationReseeder) relies on
-# FactoryBot and ActiveSupport::Testing::TimeHelpers being required, which
-# only happens automatically in the test environment. db/seeds/development.rb
-# requires them explicitly before loading Demo::Seeder; do the same here.
-require "factory_bot"
-require "active_support/testing/time_helpers"
 require Rails.root.join("lib/demo/organization_reseeder")
 
 namespace :demo do
