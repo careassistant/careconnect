@@ -427,6 +427,70 @@ describe("ChatBox", () => {
 
       expect(screen.queryByText("Hello")).not.toBeInTheDocument();
     });
+
+    it("defers to an active autocomplete suggestion on Shift+Enter — does not commit a chip", () => {
+      const { $getRoot, $createTextNode } = require("lexical");
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => "show"),
+        clear: jest.fn(),
+        append: jest.fn(),
+      });
+      renderChatBox();
+
+      // Flush update listeners so AutocompletePlugin computes a real match
+      // for "show" (a prefix of "show customers") and activates selectedIndex.
+      mockEditor.updateListeners.forEach((listener) => {
+        act(() => {
+          listener({ editorState: { read: (fn) => fn() } });
+        });
+      });
+
+      const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
+      let result;
+      act(() => {
+        result = handler({ preventDefault: jest.fn(), shiftKey: true });
+      });
+
+      // AutocompletePlugin's CRITICAL-priority handler accepted the
+      // suggestion (inserted the full "show customers" text) — it did not
+      // fall through to CommitLinePlugin.
+      expect(result).toBe(true);
+      const insertedText = $createTextNode.mock.calls.at(-1)?.[0];
+      expect(insertedText).toBe("show customers");
+      expect(screen.queryByRole("button", { name: /remove queued line/i })).not.toBeInTheDocument();
+    });
+
+    it("commits as a chip on Shift+Enter once the line has no active autocomplete match", () => {
+      const { $getRoot, $createTextNode } = require("lexical");
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => "attendance: Alice is late"),
+        clear: jest.fn(),
+        append: jest.fn(),
+      });
+      renderChatBox();
+
+      // Flush update listeners: this text matches none of SIMPLE_SUGGESTIONS
+      // or any command template in the default (unseeded) context, so
+      // AutocompletePlugin's matches list is empty and it never registers
+      // KEY_ENTER_COMMAND — CommitLinePlugin has sole control.
+      mockEditor.updateListeners.forEach((listener) => {
+        act(() => {
+          listener({ editorState: { read: (fn) => fn() } });
+        });
+      });
+
+      const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
+      let result;
+      act(() => {
+        result = handler({ preventDefault: jest.fn(), shiftKey: true });
+      });
+
+      expect(result).toBe(true);
+      expect(screen.getByText("attendance: Alice is late")).toBeInTheDocument();
+      // Confirms this went through CommitLinePlugin's commit path, not
+      // AutocompletePlugin's accept-suggestion path (which uses $createTextNode).
+      expect($createTextNode).not.toHaveBeenCalledWith("attendance: Alice is late");
+    });
   });
 
   it("focuses the editor when the container is clicked", async () => {
