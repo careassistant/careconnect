@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
@@ -7,9 +7,11 @@ import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { SubmitPlugin } from "./SubmitPlugin";
+import { CommitLinePlugin } from "./CommitLinePlugin";
 import { FocusPlugin } from "./FocusPlugin";
 import { SendButton } from "./SendButton";
 import { ClearButton } from "./ClearButton";
+import { QueuedChips } from "./QueuedChips";
 import { HoldStateProvider, useHoldState } from "./HoldStateContext";
 import { AutocompletePlugin } from "./AutocompletePlugin";
 import { CyclingPlaceholder } from "./CyclingPlaceholder";
@@ -52,7 +54,17 @@ const initialConfig = {
   },
 };
 
-function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
+function Pill({
+  focusRef,
+  placeholderRef,
+  onSubmit,
+  minHeight,
+  isTouch,
+  committedLines,
+  onCommitLine,
+  onRemoveLine,
+  onResetLines,
+}) {
   const { active } = useHoldState();
   const { cableConnected } = useCareApp();
 
@@ -74,6 +86,7 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
           maxHeight: "240px",
         }}
       >
+        <QueuedChips lines={committedLines} onRemove={onRemoveLine} />
         <div className="flex flex-col justify-center" style={{ minHeight }}>
           <div className="relative">
             <AutocompletePlugin
@@ -103,11 +116,25 @@ function Pill({ focusRef, placeholderRef, onSubmit, minHeight, isTouch }) {
       </div>
       <HistoryPlugin />
       <FocusPlugin focusRef={focusRef} />
-      <SubmitPlugin onSubmit={onSubmit} />
+      <CommitLinePlugin onCommitLine={onCommitLine} />
+      <SubmitPlugin
+        onSubmit={onSubmit}
+        committedLines={committedLines}
+        onSubmitted={onResetLines}
+      />
       <RegisterEditorPlugin />
       <EditablePlugin enabled={cableConnected} />
-      <ClearButton isTouch={isTouch} />
-      <SendButton onSubmit={onSubmit} isTouch={isTouch} />
+      <ClearButton
+        isTouch={isTouch}
+        committedLines={committedLines}
+        onClearLines={onResetLines}
+      />
+      <SendButton
+        onSubmit={onSubmit}
+        isTouch={isTouch}
+        committedLines={committedLines}
+        onSubmitted={onResetLines}
+      />
     </div>
   );
 }
@@ -117,6 +144,17 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   const placeholderRef = useRef(null);
   const isTouch = useTouchDevice();
   const { cableConnected } = useCareApp();
+
+  const [committedLines, setCommittedLines] = useState([]);
+  const commitLine = useCallback(
+    (text) => setCommittedLines((prev) => [...prev, text]),
+    [],
+  );
+  const removeLine = useCallback(
+    (index) => setCommittedLines((prev) => prev.filter((_, i) => i !== index)),
+    [],
+  );
+  const resetLines = useCallback(() => setCommittedLines([]), []);
 
   const handleSubmit = useCallback(
     (text) => {
@@ -132,7 +170,7 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
     >
       <LexicalComposer initialConfig={initialConfig}>
         <HoldStateProvider>
-          {isTouch && !cableConnected && <DisconnectedBanner />}
+          {!cableConnected && <DisconnectedBanner />}
           <div className="relative mb-45">
             <Pill
               focusRef={focusRef}
@@ -140,8 +178,15 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
               onSubmit={handleSubmit}
               minHeight={minHeight}
               isTouch={isTouch}
+              committedLines={committedLines}
+              onCommitLine={commitLine}
+              onRemoveLine={removeLine}
+              onResetLines={resetLines}
             />
-            <SuggestionCards />
+            <SuggestionCards
+              isTouch={isTouch}
+              committedLines={committedLines}
+            />
           </div>
         </HoldStateProvider>
       </LexicalComposer>

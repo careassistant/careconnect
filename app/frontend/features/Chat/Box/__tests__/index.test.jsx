@@ -157,17 +157,24 @@ describe("ChatBox", () => {
 
     it("renders the send button", () => {
       renderChatBox();
-      expect(
-        screen.getByRole("button", { name: /hold to send/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
     });
   });
 
   describe("DisconnectedBanner", () => {
-    it("is hidden on non-touch devices even when disconnected", () => {
+    it("is shown on non-touch devices when disconnected (now device-agnostic)", () => {
       useTouchDevice.mockReturnValue(false);
       renderChatBox();
       // cableConnected starts false (ActionCable mock never fires connected)
+      expect(
+        screen.getByText(/connection lost/i),
+      ).toBeInTheDocument();
+    });
+
+    it("is hidden on non-touch devices when cable is connected", () => {
+      useTouchDevice.mockReturnValue(false);
+      renderChatBox();
+      simulateConnected();
       expect(
         screen.queryByText(/connection lost/i),
       ).not.toBeInTheDocument();
@@ -285,13 +292,13 @@ describe("ChatBox", () => {
       expect(() => renderChatBox()).not.toThrow();
     });
 
-    it("send button is present when onSubmit is provided — prop is wired to hold gesture path", () => {
-      // The full hold-trigger path (pointerdown → 1s hold → onSubmit) is tested
-      // in SendButton.test.jsx. Here we verify the button renders, confirming
-      // the prop is plumbed into the component tree.
+    it("send button is present when onSubmit is provided — prop is wired to the send path", () => {
+      // Touch: pointerdown → 500ms hold → onSubmit (SendButton.test.jsx). Desktop:
+      // click → onSubmit immediately. Here we just verify the button renders,
+      // confirming the prop reaches the component tree.
       const onSubmit = jest.fn();
       renderChatBox({ onSubmit });
-      expect(screen.getByRole("button", { name: /hold to send/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
     });
 
   });
@@ -328,7 +335,7 @@ describe("ChatBox", () => {
       expect(onSubmit).toHaveBeenCalledWith("Hello");
     });
 
-    it("does not submit on Shift+Enter, leaving it to insert a newline", () => {
+    it("does not submit on Shift+Enter — commits the line as a chip instead", () => {
       const onSubmit = jest.fn();
       renderChatBox({ onSubmit });
       setEditorText("Hello");
@@ -336,7 +343,89 @@ describe("ChatBox", () => {
       const result = pressEnter({ shiftKey: true });
 
       expect(onSubmit).not.toHaveBeenCalled();
-      expect(result).toBe(false);
+      expect(result).toBe(true);
+      expect(screen.getByText("Hello")).toBeInTheDocument();
+    });
+  });
+
+  describe("chip-based multi-line queue", () => {
+    function setEditorText(text) {
+      const { $getRoot } = require("lexical");
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => text),
+        clear: jest.fn(),
+        append: jest.fn(),
+      });
+    }
+
+    function pressKey(name, eventProps = {}) {
+      const handler = mockEditor.registeredCommands.get(name);
+      let result;
+      act(() => {
+        result = handler({ preventDefault: jest.fn(), ...eventProps });
+      });
+      return result;
+    }
+
+    it("renders a chip after Shift+Enter and includes it in the eventual submission", () => {
+      const onSubmit = jest.fn();
+      renderChatBox({ onSubmit });
+
+      setEditorText("start new customer jerry");
+      pressKey("KEY_ENTER_COMMAND", { shiftKey: true });
+
+      expect(screen.getByText("start new customer jerry")).toBeInTheDocument();
+
+      setEditorText("show customers");
+      pressKey("KEY_ENTER_COMMAND");
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        "start new customer jerry\nshow customers",
+      );
+    });
+
+    it("removing a chip excludes it from the eventual submission", async () => {
+      const user = userEvent.setup();
+      const onSubmit = jest.fn();
+      renderChatBox({ onSubmit });
+
+      setEditorText("start new customer jerry");
+      pressKey("KEY_ENTER_COMMAND", { shiftKey: true });
+      setEditorText("attendance: Alice is late");
+      pressKey("KEY_ENTER_COMMAND", { shiftKey: true });
+
+      await user.click(
+        screen.getByRole("button", { name: /remove queued line 1/i }),
+      );
+
+      setEditorText("show customers");
+      pressKey("KEY_ENTER_COMMAND");
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        "attendance: Alice is late\nshow customers",
+      );
+    });
+
+    it("clears chips after a successful submit", () => {
+      // Uses "Hello" rather than a real suggestion label (e.g. "show customers")
+      // because with the active line empty, SuggestionCards' own default
+      // suggestion list matches everything (see useTemplateMatches — an empty
+      // query is a prefix of every literal) and renders every SIMPLE_SUGGESTIONS
+      // label as a card regardless of committedLines. Using a queued-line text
+      // that collides with one of those labels makes getByText ambiguous
+      // (both the chip and the suggestion card render the same text) — this is
+      // a real UI overlap in production too, not just a test artifact.
+      const onSubmit = jest.fn();
+      renderChatBox({ onSubmit });
+
+      setEditorText("Hello");
+      pressKey("KEY_ENTER_COMMAND", { shiftKey: true });
+      expect(screen.getByText("Hello")).toBeInTheDocument();
+
+      setEditorText("");
+      pressKey("KEY_ENTER_COMMAND");
+
+      expect(screen.queryByText("Hello")).not.toBeInTheDocument();
     });
   });
 
@@ -348,7 +437,8 @@ describe("ChatBox", () => {
     expect(mockEditor.focus).toHaveBeenCalled();
   });
 
-  it("does not submit on short press of send button", () => {
+  it("does not submit on short press of send button (touch)", () => {
+    useTouchDevice.mockReturnValue(true);
     const { $getRoot } = require("lexical");
     $getRoot.mockReturnValue({
       getTextContent: jest.fn(() => "Hello"),
