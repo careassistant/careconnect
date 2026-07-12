@@ -147,13 +147,26 @@ module ReAct
 
     def final_reply_for(chat, envelope)
       message = final_answer_message(chat)
+      charts  = charts_for(chat)
+      persist_charts!(message, charts) if message && charts.present?
       {
         id: message&.id,
         role: "assistant",
-        content: {charts: charts_for(chat)}.compact_blank,
+        content: {charts: charts}.compact_blank,
         text: envelope[:message],
         time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
       }
+    end
+
+    # Durable copy for Assistant::Message#message_record (the page-reload/
+    # history-scroll read path — a different AR class over this SAME
+    # assistant_messages row) to pick up. charts_for is otherwise computed
+    # fresh for this live broadcast only and never touches the row, so a
+    # reload/history fetch shows the plain prose reply with no chart at all.
+    # Additive key only, never overwrites — a root reply's content_raw is nil
+    # today (AssistantAgent has no output_schema), but stay defensive.
+    def persist_charts!(message, charts)
+      message.update_column(:content_raw, (message.content_raw || {}).merge("charts" => charts))
     end
 
     # Chart data for the analytics delegation(s) this root turn made, if any —

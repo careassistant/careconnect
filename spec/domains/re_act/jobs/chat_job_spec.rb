@@ -433,6 +433,29 @@ RSpec.describe ReAct::ChatJob do
         .with(a_hash_including("reply" => a_hash_including("text" => "Queued anyway.", "content" => {})))
     end
 
+    it "persists the derived chart onto the root message's content_raw for a later history reload" do
+      create(:commerce_order, :completed).update_columns(total_cents: 100_00)
+      create(:commerce_order, status: :draft)
+
+      root_chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      analytics = analytics_delegation(root_chat)
+      record_analyze_call(analytics, {"model" => "orders", "metric" => "revenue", "group_by" => "status"})
+      record_final_answer(analytics)
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Revenue by status is shown."})
+
+      described_class.new.perform(account.id, {"message" => "revenue by status"})
+
+      persisted = root_chat.messages.by(:assistant).untagged.order(:created_at, :id).last
+      expect(persisted.content_raw).to include("charts" => [a_hash_including("type" => "bar", "title" => "Revenue by Status")])
+
+      # Read through Assistant::Message — a different AR class over this SAME
+      # assistant_messages row, and what the history/page-reload endpoint
+      # (Api::Assistant::MessagesController) actually queries. The chart must
+      # survive there too, not just in the live broadcast payload above.
+      reloaded = Assistant::Message.find(persisted.id)
+      expect(reloaded.message_record.dig("reply", "content")).to include("charts" => [a_hash_including("type" => "bar")])
+    end
+
     it "does not resurface an earlier turn's analytics chart on a later, unrelated turn" do
       organization = account.current_tenant
       create(:commerce_order, :completed)

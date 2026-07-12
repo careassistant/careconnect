@@ -133,4 +133,52 @@ RSpec.describe Assistant::Message, type: :model do
       end
     end
   end
+
+  describe "#message_record" do
+    # A ReAct root reply always carries real prose in `content` (it has no
+    # output_schema) with any derived chart data stashed additively into
+    # content_raw by ReAct::ChatJob#persist_charts! — a different AR class
+    # (ReAct::Message) writing the exact same assistant_messages row this
+    # model reads. `content.presence || content_raw` would otherwise let the
+    # prose branch hide that chart data from the reply this model builds.
+    context "when content_raw carries charts alongside prose content" do
+      let(:message) do
+        msg             = chat.messages.build(role: :assistant, content: "Here's the revenue chart.")
+        msg.content_raw = {"charts" => [{"type" => "bar", "title" => "Revenue"}]}
+        msg.save!
+        msg
+      end
+
+      it "merges the persisted charts into the reply content" do
+        expect(message.message_record.dig("reply", "content"))
+          .to eq("charts" => [{"type" => "bar", "title" => "Revenue"}])
+      end
+
+      it "still resolves the prose as the reply text" do
+        expect(message.message_record.dig("reply", "text")).to eq("Here's the revenue chart.")
+      end
+    end
+
+    context "when content_raw is blank" do
+      let(:message) { chat.messages.create!(role: :assistant, content: "Just text, no chart.") }
+
+      it "returns the plain prose string as content, unchanged" do
+        expect(message.message_record.dig("reply", "content")).to eq("Just text, no chart.")
+      end
+    end
+
+    context "when the reply is fully structured with blank prose content (existing/old-system shape)" do
+      let(:message) do
+        msg             = chat.messages.build(role: :assistant, content: nil)
+        msg.content_raw = {"message" => "Revenue by status.", "charts" => [{"type" => "bar"}]}
+        msg.save!
+        msg
+      end
+
+      it "keeps existing behavior: content is the whole content_raw hash" do
+        expect(message.message_record.dig("reply", "content"))
+          .to eq("message" => "Revenue by status.", "charts" => [{"type" => "bar"}])
+      end
+    end
+  end
 end
