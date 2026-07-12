@@ -1572,3 +1572,118 @@ Automated tests mock every browser API involved (`getUserMedia`, `AudioContext`,
 4. Tap the mic again — confirm a brief busy state, then the finalized transcript replaces the interim text and `Send` becomes clickable again.
 5. Deny the permission prompt (or test in a private/incognito context that blocks it) — confirm the error banner appears with "Microphone permission denied" and auto-dismisses after ~4 seconds.
 6. Type some text, then tap the mic and dictate more — confirm the dictated text is appended after the typed text with a single space.
+
+---
+
+### Task 9: Also provision `Xenova/whisper-tiny` (multilingual) for a single-line model switch
+
+**Files:**
+- Modify: `bin/fetch-fe-model.mjs` (Task 2 already modified this file)
+- Modify: `app/frontend/features/Chat/Box/whisperTranscriber.js` (Task 1 already created this file)
+
+**Interfaces:**
+- Consumes: `copyDirRecursive` (Task 2, already in `bin/fetch-fe-model.mjs`).
+- Produces: `public/models/Xenova/whisper-tiny/**` on disk, alongside the existing `public/models/Xenova/whisper-tiny.en/**`. No change to `whisperTranscriber.js`'s runtime behavior or exports — `MODEL_ID` stays `"Xenova/whisper-tiny.en"` by default; this task only makes the multilingual alternative locally available and documents the swap.
+
+English stays the default. This task exists so that switching to multilingual later is a one-line edit to `MODEL_ID` — not also a "go re-run the provisioning script and wait for a download" step. `Xenova/whisper-tiny` (no `.en` suffix) is the multilingual sibling at the same size class (~39M params) as `whisper-tiny.en`, so it doesn't disturb the ~1.75s re-transcription cadence the way a larger multilingual model (e.g. `whisper-base`) would.
+
+- [ ] **Step 1: Add the second model constant and provisioning call**
+
+In `bin/fetch-fe-model.mjs`, add this constant right after the existing `WHISPER_MODEL_DEST` line:
+
+```javascript
+const WHISPER_MULTI_MODEL_ID = "Xenova/whisper-tiny";
+const WHISPER_MULTI_MODEL_DEST = join(ROOT, "public/models", WHISPER_MULTI_MODEL_ID);
+```
+
+Change `main()` from:
+
+```javascript
+  console.log(`Ensuring ${WHISPER_MODEL_ID} is cached…`);
+  await pipeline("automatic-speech-recognition", WHISPER_MODEL_ID, {
+    dtype: "q8",
+  });
+
+  const whisperCopied = copyDirRecursive(
+    join(env.cacheDir, WHISPER_MODEL_ID),
+    WHISPER_MODEL_DEST,
+  );
+  console.log(
+    `Copied ${whisperCopied} whisper model files into ${WHISPER_MODEL_DEST}`,
+  );
+}
+```
+
+to:
+
+```javascript
+  console.log(`Ensuring ${WHISPER_MODEL_ID} is cached…`);
+  await pipeline("automatic-speech-recognition", WHISPER_MODEL_ID, {
+    dtype: "q8",
+  });
+
+  const whisperCopied = copyDirRecursive(
+    join(env.cacheDir, WHISPER_MODEL_ID),
+    WHISPER_MODEL_DEST,
+  );
+  console.log(
+    `Copied ${whisperCopied} whisper model files into ${WHISPER_MODEL_DEST}`,
+  );
+
+  // Multilingual sibling, same size class — kept locally available so
+  // switching whisperTranscriber.js's MODEL_ID is a one-line change with
+  // no re-provisioning step required.
+  console.log(`Ensuring ${WHISPER_MULTI_MODEL_ID} is cached…`);
+  await pipeline("automatic-speech-recognition", WHISPER_MULTI_MODEL_ID, {
+    dtype: "q8",
+  });
+
+  const whisperMultiCopied = copyDirRecursive(
+    join(env.cacheDir, WHISPER_MULTI_MODEL_ID),
+    WHISPER_MULTI_MODEL_DEST,
+  );
+  console.log(
+    `Copied ${whisperMultiCopied} whisper (multilingual) model files into ${WHISPER_MULTI_MODEL_DEST}`,
+  );
+}
+```
+
+- [ ] **Step 2: Run the script and verify both models are provisioned**
+
+```bash
+node bin/fetch-fe-model.mjs
+```
+
+Expected: the e5-small and `whisper-tiny.en` logging (already cached from Task 2, so those steps are fast no-ops this time), followed by `Ensuring Xenova/whisper-tiny is cached…` and `Copied N whisper (multilingual) model files into .../public/models/Xenova/whisper-tiny` with `N > 0`. This downloads the new multilingual model (~40 MB) on this run.
+
+```bash
+find public/models/Xenova/whisper-tiny -type f
+```
+
+Expected: at least a `config.json`, a `tokenizer.json`/`tokenizer_config.json`, and one or more `.onnx` files under an `onnx/` subdirectory — same shape as the `.en` model's directory from Task 2.
+
+- [ ] **Step 3: Document the switch in `whisperTranscriber.js`**
+
+In `app/frontend/features/Chat/Box/whisperTranscriber.js`, change:
+
+```javascript
+const MODEL_ID = "Xenova/whisper-tiny.en";
+```
+
+to:
+
+```javascript
+// English-only by default. "Xenova/whisper-tiny" (no .en suffix) is the
+// multilingual sibling at the same size — provisioned alongside this one
+// by bin/fetch-fe-model.mjs — so switching languages is this one line.
+const MODEL_ID = "Xenova/whisper-tiny.en";
+```
+
+(No behavior change — this is documentation only. Do not change the default model.)
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add bin/fetch-fe-model.mjs app/frontend/features/Chat/Box/whisperTranscriber.js
+git commit -m "feat: provision multilingual whisper-tiny alongside whisper-tiny.en for a one-line model switch"
+```

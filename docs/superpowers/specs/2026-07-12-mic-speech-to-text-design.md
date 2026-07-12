@@ -62,6 +62,8 @@ A new hook, `Box/useSpeechToText.js`, encapsulates:
 
 `Xenova/whisper-tiny.en` (English-only — this app has no locale files besides `en.yml`/`devise.en.yml`, and the smaller English-only model keeps the ~1.5–2s re-transcription cadence responsive) is self-hosted the same way `Xenova/multilingual-e5-small` already is: `bin/fetch-fe-model.mjs` is extended to also provision the Whisper model's config/tokenizer/ONNX files into `public/models/Xenova/whisper-tiny.en/` (gitignored, fetched once per environment via the existing `pnpm fetch:model`-style step). No new CDN dependency; the ORT wasm assets are already shared infrastructure.
 
+English-only is the default, but `bin/fetch-fe-model.mjs` also provisions `Xenova/whisper-tiny` (the multilingual variant, same size class) into `public/models/Xenova/whisper-tiny/` alongside it, so both models are locally available. Switching which one `whisperTranscriber.js` loads is a single-line change to its `MODEL_ID` constant — no re-provisioning needed. This is a same-size swap (kept deliberately at the `tiny` tier to protect the re-transcription cadence); a larger multilingual model for better accuracy is a separate future decision, not part of this plan.
+
 ### 5. Warm-up
 
 Following the existing `warmUp()` convention (`app/frontend/features/Chat/classifier/embedder.js`, invoked eagerly from `app/frontend/features/Chat/index.jsx`), the Whisper pipeline is also warmed up eagerly on `Chat` mount, so the model is already loading (or loaded) by the time a user first taps the mic — avoiding a cold-start delay on first use.
