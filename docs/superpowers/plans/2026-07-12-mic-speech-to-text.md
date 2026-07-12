@@ -262,7 +262,11 @@ function fireRAF() {
 }
 
 function makeFakeStream() {
-  return { getTracks: () => [{ stop: jest.fn() }] };
+  // A real MediaStream.getTracks() returns stable track references across
+  // calls; returning a fresh mock array/track each call makes "was this
+  // track's stop() called" assertions unsatisfiable by any implementation.
+  const track = { stop: jest.fn() };
+  return { getTracks: () => [track] };
 }
 
 function makeFakeAudioContext() {
@@ -580,25 +584,38 @@ export function useSpeechToText({
     return merged;
   }, []);
 
+  // [Amended during implementation] The original draft made runTranscription
+  // an `async function` awaited via `.finally()`. That adds an extra
+  // microtask-queue hop before stop()'s `await inFlightRef.current`
+  // continuation resumes — enough that, under fake-timer test interleaving,
+  // stop()'s own final-pass transcribe() call landed a turn too late and the
+  // "stop() awaits in-flight, then final pass" test hung. Returning the raw
+  // transcribe() promise (with side effects attached via a detached
+  // `.then()` nothing awaits) makes stop()'s await resolve in the same
+  // microtask wave as the interim handler, so it can chain its final pass
+  // immediately. Described behavior is unchanged — only the promise
+  // plumbing needed to actually deliver it under real interleaving.
   const runTranscription = useCallback(
-    async (isFinal) => {
+    (isFinal) => {
       const native = concatenateSamples();
-      if (native.length === 0) return;
+      if (native.length === 0) return Promise.resolve();
       const resampled = resampleTo16k(native, audioContextRef.current.sampleRate);
-      try {
-        const text = await transcribe(resampled);
-        onTranscriptChange(text, isFinal);
-      } catch {
-        onError("Transcription failed");
-      }
+      const promise = transcribe(resampled);
+      promise.then(
+        (text) => onTranscriptChange(text, isFinal),
+        () => onError("Transcription failed"),
+      );
+      return promise;
     },
     [concatenateSamples, onTranscriptChange, onError],
   );
 
   const scheduleInterim = useCallback(() => {
     if (inFlightRef.current) return; // previous interim pass still running
-    inFlightRef.current = runTranscription(false).finally(() => {
-      inFlightRef.current = null;
+    const promise = runTranscription(false);
+    inFlightRef.current = promise;
+    promise.finally(() => {
+      if (inFlightRef.current === promise) inFlightRef.current = null;
     });
   }, [runTranscription]);
 

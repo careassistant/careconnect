@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { transcribe } from "./whisperTranscriber";
+
+const TARGET_SAMPLE_RATE = 16000;
+const RETRANSCRIBE_INTERVAL_MS = 1750;
+
+// Simple linear-interpolation resampler — good enough for short spoken
+// dictation and avoids pulling in a heavier resampling dependency.
+export function resampleTo16k(float32Array, sourceSampleRate) {
+  if (sourceSampleRate === TARGET_SAMPLE_RATE) return float32Array;
+  const ratio = sourceSampleRate / TARGET_SAMPLE_RATE;
+  const newLength = Math.round(float32Array.length / ratio);
+  const result = new Float32Array(newLength);
+  for (let i = 0; i < newLength; i++) {
+    const srcIndex = i * ratio;
+    const i0 = Math.floor(srcIndex);
+    const i1 = Math.min(i0 + 1, float32Array.length - 1);
+    const frac = srcIndex - i0;
+    result[i] = float32Array[i0] * (1 - frac) + float32Array[i1] * frac;
+  }
+  return result;
+}
+
+export function useSpeechToText({
+  onTranscriptChange = () => {},
+  onError = () => {},
+} = {}) {
+  const [isListening, setIsListening] = useState(false);
+  const [isFinalizing, setIsFinalizing] = useState(false);
+  const [amplitude, setAmplitude] = useState(0);
+
+  const streamRef = useRef(null);
+  const audioContextRef = useRef(null);
+  const analyserRef = useRef(null);
+  const processorRef = useRef(null);
+  const samplesRef = useRef([]);
+  const rafRef = useRef(null);
+  const intervalRef = useRef(null);
+  const inFlightRef = useRef(null);
+
+  const supported =
+    typeof navigator !== "undefined" &&
+    !!navigator.mediaDevices?.getUserMedia &&
+    typeof (window.AudioContext || window.webkitAudioContext) === "function";
+
+  const teardown = useCallback(() => {
+    if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    if (intervalRef.current != null) clearInterval(intervalRef.current);
+    intervalRef.current = null;
+    processorRef.current?.disconnect();
+    processorRef.current = null;
+    analyserRef.current?.disconnect();
+    analyserRef.current = null;
+    audioContextRef.current?.close();
+    audioContextRef.current = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    samplesRef.current = [];
+    setAmplitude(0);
+  }, []);
+
+  const concatenateSamples = useCallback(() => {
+    const total = samplesRef.current.reduce((n, chunk) => n + chunk.length, 0);
+    const merged = new Float32Array(total);
+    let offset = 0;
+    for (const chunk of samplesRef.current) {
+      merged.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return merged;
+  }, []);
+
+  // Returns the *raw* transcribe() promise so callers (scheduleInterim,
+  // stop()) can share it via inFlightRef without an extra async-function
+  // indirection layer. That indirection matters: stop() awaits
+  // inFlightRef.current directly, and it must resolve in the same
+  // microtask turn as the interim's own .then() handler below, not a turn
+  // later, so a stop() that arrives while an interim pass is in flight
+  // can chain its own final pass immediately once that pass settles.
+  const runTranscription = useCallback(
+    (isFinal) => {
+      const native = concatenateSamples();
+      if (native.length === 0) return Promise.resolve();
+      const resampled = resampleTo16k(
+        native,
+        audioContextRef.current.sampleRate,
+      );
+      const promise = transcribe(resampled);
+      promise.then(
+        (text) => onTranscriptChange(text, isFinal),
+        () => onError("Transcription failed"),
+      );
+      return promise;
+    },
+    [concatenateSamples, onTranscriptChange, onError],
+  );
+
+  const scheduleInterim = useCallback(() => {
+    if (inFlightRef.current) return; // previous interim pass still running
+    const promise = runTranscription(false);
+    inFlightRef.current = promise;
+    promise.finally(() => {
+      if (inFlightRef.current === promise) inFlightRef.current = null;
+    });
+  }, [runTranscription]);
+
+  const sampleAmplitude = useCallback(() => {
+    if (!analyserRef.current) return;
+    const data = new Uint8Array(analyserRef.current.frequencyBinCount);
+    analyserRef.current.getByteTimeDomainData(data);
+    let sumSquares = 0;
+    for (let i = 0; i < data.length; i++) {
+      const v = (data[i] - 128) / 128;
+      sumSquares += v * v;
+    }
+    const rms = Math.sqrt(sumSquares / data.length);
+    setAmplitude(Math.min(1, rms * 4));
+    rafRef.current = requestAnimationFrame(sampleAmplitude);
+  }, []);
+
+  const start = useCallback(async () => {
+    if (!supported || isListening) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      const audioContext = new AudioContextCtor();
+      audioContextRef.current = audioContext;
+
+      const source = audioContext.createMediaStreamSource(stream);
+
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 256;
+      analyserRef.current = analyser;
+      source.connect(analyser);
+
+      const processor = audioContext.createScriptProcessor(4096, 1, 1);
+      processorRef.current = processor;
+      samplesRef.current = [];
+      processor.onaudioprocess = (event) => {
+        samplesRef.current.push(
+          new Float32Array(event.inputBuffer.getChannelData(0)),
+        );
+      };
+      source.connect(processor);
+      processor.connect(audioContext.destination);
+
+      setIsListening(true);
+      rafRef.current = requestAnimationFrame(sampleAmplitude);
+      intervalRef.current = setInterval(
+        scheduleInterim,
+        RETRANSCRIBE_INTERVAL_MS,
+      );
+    } catch (err) {
+      onError(
+        err?.name === "NotAllowedError"
+          ? "Microphone permission denied"
+          : err?.name === "NotFoundError"
+            ? "No microphone found"
+            : "Could not access microphone",
+      );
+      teardown();
+    }
+  }, [
+    supported,
+    isListening,
+    sampleAmplitude,
+    scheduleInterim,
+    onError,
+    teardown,
+  ]);
+
+  const stop = useCallback(async () => {
+    if (!isListening) return;
+    if (intervalRef.current != null) clearInterval(intervalRef.current);
+    intervalRef.current = null;
+    setIsListening(false);
+    setIsFinalizing(true);
+    if (inFlightRef.current) await inFlightRef.current;
+    await runTranscription(true);
+    setIsFinalizing(false);
+    teardown();
+  }, [isListening, runTranscription, teardown]);
+
+  useEffect(() => teardown, [teardown]);
+
+  return { supported, isListening, isFinalizing, amplitude, start, stop };
+}
