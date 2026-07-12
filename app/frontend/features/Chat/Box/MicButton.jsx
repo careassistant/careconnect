@@ -38,14 +38,24 @@ export function MicButton({
     onCancelReady(cancel);
   }, [cancel, onCancelReady]);
 
-  // Release the mic immediately if the cable drops mid-session — the
-  // button becomes disabled below so tapping it to stop is no longer
-  // possible. A graceful stop() still runs one final transcription pass
-  // so any dictated words remain in the input for review once the
-  // connection returns; Send stays gated on cableConnected separately, so
-  // this never risks an unintended submit.
+  // Release the mic if the cable drops mid-session — the button becomes
+  // disabled below so tapping it to stop is no longer possible. A graceful
+  // stop() still runs one final transcription pass so any dictated words
+  // remain in the input for review once the connection returns; Send stays
+  // gated on cableConnected separately, so this never risks an unintended
+  // submit.
+  //
+  // Debounced rather than immediate: ActionCable's ConnectionMonitor can
+  // force a reconnect (a real, brief cableConnected: false -> true blip)
+  // if the main thread is busy running Whisper inference for longer than
+  // its stale-ping threshold. Stopping on that leading edge would kill
+  // dictation on a connection that was about to recover on its own, which
+  // in practice fires right around when someone's a few seconds into
+  // talking. Only stop once the drop has persisted past a real disconnect.
   useEffect(() => {
-    if (!cableConnected && isListening) stop();
+    if (cableConnected || !isListening) return;
+    const id = setTimeout(stop, 2500);
+    return () => clearTimeout(id);
   }, [cableConnected, isListening, stop]);
 
   const handleClick = useCallback(() => {
@@ -83,7 +93,7 @@ export function MicButton({
           ))}
         </span>
       ) : (
-        <svg viewBox="0 0 20 20" fill="currentColor" className="size-4">
+        <svg viewBox="0 0 20 20" fill="currentColor" className="size-5">
           <path d="M10 2a3 3 0 00-3 3v5a3 3 0 006 0V5a3 3 0 00-3-3z" />
           <path d="M5.5 9a.5.5 0 00-1 0 5.5 5.5 0 004.75 5.45v1.55H7a.5.5 0 000 1h6a.5.5 0 000-1h-2.25v-1.55A5.5 5.5 0 0016.5 9a.5.5 0 00-1 0 4.5 4.5 0 01-9 0z" />
         </svg>

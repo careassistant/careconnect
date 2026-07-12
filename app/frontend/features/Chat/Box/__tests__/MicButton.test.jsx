@@ -154,16 +154,48 @@ describe("MicButton", () => {
     expect(onError).toHaveBeenCalledWith("Microphone permission denied");
   });
 
-  it("calls stop() when the cable disconnects while listening", () => {
-    mockHookState.isListening = true;
-    mockCableConnected = true;
-    const { rerender } = renderMic();
-    expect(mockHookState.stop).not.toHaveBeenCalled();
+  it("calls stop() once the cable disconnect persists past the debounce window", () => {
+    jest.useFakeTimers();
+    try {
+      mockHookState.isListening = true;
+      mockCableConnected = true;
+      const { rerender } = renderMic();
+      expect(mockHookState.stop).not.toHaveBeenCalled();
 
-    mockCableConnected = false;
-    rerender(<MicButton />);
+      mockCableConnected = false;
+      rerender(<MicButton />);
+      expect(mockHookState.stop).not.toHaveBeenCalled();
 
-    expect(mockHookState.stop).toHaveBeenCalledTimes(1);
+      act(() => jest.advanceTimersByTime(2500));
+      expect(mockHookState.stop).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("does not call stop() when the cable reconnects before the debounce window elapses", () => {
+    // Guards against ActionCable's ConnectionMonitor forcing a brief
+    // reconnect (cableConnected flips false then true within ~1-2s) while
+    // Whisper inference is running on the main thread — that transient
+    // blip must not tear down an active recording.
+    jest.useFakeTimers();
+    try {
+      mockHookState.isListening = true;
+      mockCableConnected = true;
+      const { rerender } = renderMic();
+
+      mockCableConnected = false;
+      rerender(<MicButton />);
+      act(() => jest.advanceTimersByTime(1000));
+
+      mockCableConnected = true;
+      rerender(<MicButton />);
+      act(() => jest.advanceTimersByTime(2500));
+
+      expect(mockHookState.stop).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("does not call stop() on mount just because cableConnected starts false", () => {
