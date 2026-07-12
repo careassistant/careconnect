@@ -118,6 +118,7 @@ const PROVIDERS = new List([
 describe("ChatBox", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    document.body.dataset.chatMic = "true";
     mockEditor.updateListeners.length = 0;
     mockEditor.registeredCommands.clear();
     useTouchDevice.mockReturnValue(false);

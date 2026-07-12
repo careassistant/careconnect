@@ -69,7 +69,7 @@ export function MicButton({
     start();
   }, [editor, isListening, start, stop]);
 
-  if (!supported) return null;
+  if (!supported || document.body.dataset.chatMic !== "true") return null;
 
   const disabled = !cableConnected || isFinalizing;
 

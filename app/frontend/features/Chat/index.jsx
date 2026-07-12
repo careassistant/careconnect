@@ -21,10 +21,12 @@ export function Chat({ outlet }) {
   // Warm the in-browser classifier and the Whisper mic-dictation model in
   // the background so both are ready before they're first needed; turns
   // sent before the classifier is warm fall back to the server, and a mic
-  // tap before Whisper is warm just waits on the in-flight promise.
+  // tap before Whisper is warm just waits on the in-flight promise. Both are
+  // gated behind data-chat-* flags on <body> (see layouts/spa.html.slim) so
+  // either can be disabled without a deploy while still stabilizing.
   useEffect(() => {
-    warmUp();
-    warmUpWhisper();
+    if (document.body.dataset.chatClassifier === "true") warmUp();
+    if (document.body.dataset.chatMic === "true") warmUpWhisper();
   }, []);
 
   const onSubmit = useCallback(
@@ -36,10 +38,12 @@ export function Chat({ outlet }) {
       previousUserMessageRef.current = text;
 
       let classifier = null;
-      try {
-        classifier = await classifyTurn({ message: text, previousUserMessage });
-      } catch {
-        classifier = null;
+      if (document.body.dataset.chatClassifier === "true") {
+        try {
+          classifier = await classifyTurn({ message: text, previousUserMessage });
+        } catch {
+          classifier = null;
+        }
       }
 
       perform(

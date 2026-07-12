@@ -34,6 +34,7 @@ describe("MicButton", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCableConnected = true;
+    document.body.dataset.chatMic = "true";
     mockEditor.updateListeners.length = 0;
     mockEditor.registeredCommands.clear();
     seedText("");
@@ -50,6 +51,12 @@ describe("MicButton", () => {
 
   it("renders null when speech-to-text is unsupported", () => {
     mockHookState.supported = false;
+    const { container } = renderMic();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("renders null when the chat-mic feature flag is disabled", () => {
+    document.body.dataset.chatMic = "false";
     const { container } = renderMic();
     expect(container).toBeEmptyDOMElement();
   });

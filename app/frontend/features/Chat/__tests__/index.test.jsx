@@ -67,6 +67,8 @@ function simulateChatReady(account = defaultAccount, cashier = defaultCashier) {
 describe("Chat", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    document.body.dataset.chatMic = "true";
+    document.body.dataset.chatClassifier = "true";
   });
 
   it("creates an ActionCable subscription via CareAppProvider on mount", () => {
@@ -87,6 +89,26 @@ describe("Chat", () => {
     const { warmUp } = require("../Box/whisperTranscriber");
     renderChat();
     expect(warmUp).toHaveBeenCalled();
+  });
+
+  it("does not warm up the Whisper model when the chat-mic feature flag is disabled", () => {
+    document.body.dataset.chatMic = "false";
+    const { warmUp } = require("../Box/whisperTranscriber");
+    renderChat();
+    expect(warmUp).not.toHaveBeenCalled();
+  });
+
+  it("warms up the classifier on mount", () => {
+    const { warmUp } = require("../classifier");
+    renderChat();
+    expect(warmUp).toHaveBeenCalled();
+  });
+
+  it("does not warm up the classifier when the chat-classifier feature flag is disabled", () => {
+    document.body.dataset.chatClassifier = "false";
+    const { warmUp } = require("../classifier");
+    renderChat();
+    expect(warmUp).not.toHaveBeenCalled();
   });
 
   describe("before account or cashier are received", () => {
