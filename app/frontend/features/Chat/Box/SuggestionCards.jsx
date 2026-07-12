@@ -33,7 +33,7 @@ function highlightSlots(label) {
   );
 }
 
-function SuggestionButton({ rawText, match, onPointerDown }) {
+function SuggestionButton({ rawText, lastLine, match, onPointerDown }) {
   const isSlotted = match.slots?.length > 1;
 
   const { perform, setSending, thinking, sending, cableConnected } = useCareApp();
@@ -86,13 +86,13 @@ function SuggestionButton({ rawText, match, onPointerDown }) {
       {...(!isSlotted ? holdHanlders : {})}
     >
       <div className="line-clamp-3">
-        {rawText ? (
+        {lastLine ? (
           <>
             <span>
-              {match.label.slice(0, rawText.length)}
+              {match.label.slice(0, lastLine.length)}
             </span>
             <span className="text-zinc-300 dark:text-zinc-300">
-              {highlightSlots(match.label.slice(rawText.length))}
+              {highlightSlots(match.label.slice(lastLine.length))}
             </span>
           </>
         ) : (
@@ -121,8 +121,16 @@ export function SuggestionCards() {
   const { commandTemplates } = useCommandTemplates();
   const { suggestions: contextSuggestions } = useAutocompleteSuggestions();
 
+  // Only the line the cursor is completing should drive matching — earlier
+  // lines are messages the user already finished typing.
+  const lastNewlineIdx = rawText.lastIndexOf("\n");
+  const lastLine =
+    lastNewlineIdx === -1 ? rawText : rawText.slice(lastNewlineIdx + 1);
+  const precedingText =
+    lastNewlineIdx === -1 ? "" : rawText.slice(0, lastNewlineIdx + 1);
+
   const matches = useTemplateMatches(
-    rawText,
+    lastLine,
     (contextSuggestions?.length >= 1) ? contextSuggestions : SIMPLE_SUGGESTIONS,
     (contextSuggestions?.length >= 1) ? [] : commandTemplates,
   )
@@ -167,10 +175,11 @@ export function SuggestionCards() {
         <SuggestionButton
           key={match.label}
           rawText={rawText}
+          lastLine={lastLine}
           match={match}
           onPointerDown={(e) => {
             e.preventDefault();
-            selectSuggestion(editor, match.value);
+            selectSuggestion(editor, precedingText + match.value);
           }}
           />
       ))}

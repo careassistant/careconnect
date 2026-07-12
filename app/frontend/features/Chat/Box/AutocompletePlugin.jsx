@@ -154,10 +154,14 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
 
   const suggestion = matches[selectedIndex];
 
+  // No flex here: the invisible spacer must flow as normal inline text so
+  // the ghost span that follows lands right after its last rendered line —
+  // a flex container would lay both spans out side-by-side instead, which
+  // misplaces the ghost whenever rawText spans multiple lines.
   return (
     <div
       aria-label="autocomplete"
-      className="pointer-events-none absolute top-0 left-0 right-0 flex items-baseline"
+      className="pointer-events-none absolute top-0 left-0 right-0"
     >
       <span className="invisible whitespace-pre">{rawText}</span>
       <span className="whitespace-pre text-zinc-400">

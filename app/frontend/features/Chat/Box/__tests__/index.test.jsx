@@ -710,6 +710,19 @@ describe("ChatBox", () => {
         expect($createTextNode).toHaveBeenCalledWith("show customers");
         expect($createLineBreakNode).toHaveBeenCalled();
       });
+
+      it("matches the last line's 'start ' trigger even when preceded by a completed order-item line", () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
+        simulateTyping(
+          "add product Hair Gel #PRD-KLWN x 1 to ORD-2026-0117 Ian Session #O87LJ\nstart ",
+        );
+
+        const autocomplete = getAutocomplete();
+        expect(autocomplete).toBeInTheDocument();
+        expect(autocomplete).toHaveTextContent("John Smith");
+        expect(screen.getByText("1/4")).toBeInTheDocument();
+      });
     });
 
     describe("multi-slot templates", () => {
