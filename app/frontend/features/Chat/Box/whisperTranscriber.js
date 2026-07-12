@@ -14,7 +14,15 @@ const MODEL_ID = "Xenova/whisper-tiny.en";
 env.allowLocalModels = true;
 env.localModelPath = "/models";
 env.allowRemoteModels = false;
-if (env.backends?.onnx?.wasm) env.backends.onnx.wasm.wasmPaths = "/ort/";
+if (env.backends?.onnx?.wasm) {
+  env.backends.onnx.wasm.wasmPaths = "/ort/";
+  // Runs the ONNX inference session in a worker thread instead of the
+  // main thread — without this, a Whisper inference pass can block the
+  // main thread long enough to starve unrelated work (e.g. ActionCable's
+  // ping processing), which was observed to trigger a spurious cable
+  // reconnect mid-recording.
+  env.backends.onnx.wasm.proxy = true;
+}
 
 let transcriberPromise = null;
 let ready = false;
@@ -25,6 +33,11 @@ export function warmUp() {
   if (!transcriberPromise) {
     transcriberPromise = pipeline("automatic-speech-recognition", MODEL_ID, {
       dtype: "q8",
+      // Works around an onnxruntime-web graph-optimization bug where the
+      // DequantizeLinear->MatMul fusion into MatMulNBits fails with
+      // "Missing required scale" on this model's legacy per-tensor
+      // quantized embed_tokens weight.
+      session_options: { graphOptimizationLevel: "disabled" },
     })
       .then((transcriber) => {
         ready = true;
