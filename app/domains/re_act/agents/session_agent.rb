@@ -32,8 +32,11 @@ module ReAct
         Don't confuse this with find_active_session, which needs a customer_code and only
         answers for that ONE customer — never use it for "everyone"/"all".
       - Broadcast/"list all" questions over today's sessions ("who's in session right now",
-        "list everyone in-session") → call query, e.g.
-        query(filters:'[{"col":"status","op":"eq","value":"in_session"}]', date_range:"today").
+        "list everyone in-session") → call query with a status filter only, e.g.
+        query(filters:'[{"col":"status","op":"eq","value":"in_session"}]'). Do NOT add
+        date_range:"today" — it filters on when the session STARTED, not whether it's
+        currently active, and would wrongly hide a session that began before midnight
+        and is still running.
       - Queueing is additive — call queue_customer directly, no need to ask permission first.
       - start_queued_session and finish_session both need a REAL session_code from a tool
         result — never invent one, even one shaped like a real code. If the request doesn't
