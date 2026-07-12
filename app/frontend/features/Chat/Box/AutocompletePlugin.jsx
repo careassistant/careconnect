@@ -36,8 +36,16 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
     [contextSuggestions],
   );
 
+  // Only the line the cursor is completing should drive autocomplete —
+  // earlier lines are messages the user already finished typing.
+  const lastNewlineIdx = rawText.lastIndexOf("\n");
+  const lastLine =
+    lastNewlineIdx === -1 ? rawText : rawText.slice(lastNewlineIdx + 1);
+  const precedingText =
+    lastNewlineIdx === -1 ? "" : rawText.slice(0, lastNewlineIdx + 1);
+
   const matches = useTemplateMatches(
-    rawText,
+    lastLine,
     allSimpleSuggestions,
     commandTemplates,
   );
@@ -63,7 +71,7 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
       (event) => {
         event?.preventDefault();
         if (selectedIndex >= 0 && matches.length === 1) {
-          selectSuggestion(editor, matches[0].value);
+          selectSuggestion(editor, precedingText + matches[0].value);
         } else {
           setSelectedIndex((prev) => (prev + 1) % matches.length);
         }
@@ -97,7 +105,10 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
       (event) => {
         if (selectedIndexRef.current < 0) return false;
         event?.preventDefault();
-        selectSuggestion(editor, matches[selectedIndexRef.current].value);
+        selectSuggestion(
+          editor,
+          precedingText + matches[selectedIndexRef.current].value,
+        );
         return true;
       },
       COMMAND_PRIORITY_HIGH,
@@ -108,7 +119,10 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
       (event) => {
         if (selectedIndexRef.current < 0) return false;
         event?.preventDefault();
-        selectSuggestion(editor, matches[selectedIndexRef.current].value);
+        selectSuggestion(
+          editor,
+          precedingText + matches[selectedIndexRef.current].value,
+        );
         return true;
       },
       COMMAND_PRIORITY_HIGH,
@@ -121,7 +135,7 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
       unregisterEnter();
       unregisterRight();
     };
-  }, [isTouch, editor, matches, selectedIndex]);
+  }, [isTouch, editor, matches, selectedIndex, precedingText]);
 
   const isActive = matches.length > 0 && selectedIndex >= 0;
 
@@ -140,7 +154,7 @@ export function AutocompletePlugin({ onActiveChange, isTouch }) {
     >
       <span className="invisible whitespace-pre">{rawText}</span>
       <span className="whitespace-pre text-zinc-400">
-        {suggestion.label.slice(rawText.length)}
+        {suggestion.label.slice(lastLine.length)}
       </span>
       {matches.length > 1 && (
         <span className="ml-2 shrink-0 rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] leading-none text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">

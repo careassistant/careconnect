@@ -8,6 +8,7 @@ module.exports = {
   $getRoot: jest.fn(() => mockRoot),
   $createParagraphNode: jest.fn(() => ({ append: jest.fn() })),
   $createTextNode: jest.fn((text) => ({ text, selectEnd: jest.fn() })),
+  $createLineBreakNode: jest.fn(() => ({})),
   $getSelection: jest.fn(() => null),
   $isRangeSelection: jest.fn(() => false),
   $createNodeSelection: jest.fn(() => ({})),

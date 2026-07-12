@@ -674,6 +674,44 @@ describe("ChatBox", () => {
       });
     });
 
+    describe("multi-line input", () => {
+      function triggerKey(commandName) {
+        const handler = mockEditor.registeredCommands.get(commandName);
+        const event = { preventDefault: jest.fn() };
+        let result;
+        act(() => {
+          result = handler(event);
+        });
+        return result;
+      }
+
+      it("matches against the last line only, ignoring earlier committed lines", () => {
+        renderChatBox();
+        simulateTyping("Hello\nshow");
+
+        expect(getAutocomplete()).toHaveTextContent("customers");
+      });
+
+      it("does not show a match when only an earlier line matches a template", () => {
+        renderChatBox();
+        simulateTyping("show\nHello");
+
+        expect(getAutocomplete()).not.toBeInTheDocument();
+      });
+
+      it("preserves earlier lines when confirming a suggestion", () => {
+        const { $createTextNode, $createLineBreakNode } = require("lexical");
+        renderChatBox();
+        simulateTyping("Hello\nshow");
+
+        triggerKey("KEY_TAB_COMMAND");
+
+        expect($createTextNode).toHaveBeenCalledWith("Hello");
+        expect($createTextNode).toHaveBeenCalledWith("show customers");
+        expect($createLineBreakNode).toHaveBeenCalled();
+      });
+    });
+
     describe("multi-slot templates", () => {
       // The "start" template now uses slot order: customer → service → provider.
       // Trigger phrase is "start " (not the old "start a ").
