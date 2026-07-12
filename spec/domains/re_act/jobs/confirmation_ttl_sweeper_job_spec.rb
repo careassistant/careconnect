@@ -23,7 +23,7 @@ RSpec.describe ReAct::ConfirmationTtlSweeperJob do
       .with(account.id,
         hash_including(
           chat_id: stale.id,
-          decision: ReAct::Application::ApplyDecision::EXPIRE
+          message: ReAct::Application::ApplyDecision::EXPIRE
         ))
   end
 

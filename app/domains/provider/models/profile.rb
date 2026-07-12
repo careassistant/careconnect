@@ -17,6 +17,18 @@ module Provider
 
     enum :status, {active: 0, inactive: 1}, prefix: true
 
+    # Preloadable twins of #availability / #unavailable_on?: batch-read the
+    # events/schedules behind those checks so a caller listing many providers
+    # avoids one query per row.
+    has_many :in_session_events,
+      -> { status_in_session },
+      class_name: "Calendar::Event",
+      as: :owner
+    has_many :todays_absences,
+      -> { where(title: Calendar::Schedule::ABSENCE_TITLES.values, starts_at: Date.current.all_day) },
+      class_name: "Calendar::Schedule",
+      as: :owner
+
     validates :commission_modifier, numericality: {in: 0..40}
 
     code_hashids_fields(

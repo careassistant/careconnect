@@ -14,7 +14,7 @@ module ReAct
 
     TERMINAL_STATUSES = %i[completed failed halted closed].freeze
 
-    def perform(account_id, chat_id:, run_at:, decision: nil)
+    def perform(account_id, chat_id:, run_at:, message: nil)
       account              = Account.find(account_id)
       organization         = account.current_tenant
       Current.account      = account
@@ -23,8 +23,8 @@ module ReAct
       organization.switch do
         chat     = Chat.find(chat_id)
         set_sentry_context(chat)
-        envelope = instrument_run(chat, run_at, decision)
-        Assistant::Broadcaster.push
+        envelope = instrument_run(chat, run_at, message)
+        Broadcaster.push
         clear_fence(chat, envelope)
         Rails.logger.info("[ReAct::AgentRunJob] chat=#{chat.id} status=#{envelope[:status]}")
       end
@@ -43,11 +43,11 @@ module ReAct
     end
     # rubocop:enable Naming/AccessorMethodName
 
-    def instrument_run(chat, run_at, decision)
+    def instrument_run(chat, run_at, message)
       ActiveSupport::Notifications.instrument(
-        "re_act.run", chat_id: chat.id, agent_name: chat.agent, run_at:, decision:
+        "re_act.run", chat_id: chat.id, agent_name: chat.agent, run_at:, message:
       ) do |payload|
-        envelope          = ReAct.run(chat:, run_at:, message: decision)
+        envelope          = ReAct.run(chat:, run_at:, message:)
         payload[:status]  = envelope[:status]
         envelope
       end

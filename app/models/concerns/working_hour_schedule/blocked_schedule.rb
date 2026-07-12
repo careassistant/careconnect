@@ -22,17 +22,22 @@ module WorkingHourSchedule
       ) { datetime.in_working_hours? }
       return Failure([:no_calendar_event, datetime]) unless result
 
-      events_by_range = all_calendar_events.index_by(&:to_range)
-      range_key       = merge_ranges(events_by_range.keys).first
+      events    = all_calendar_events.to_a
+      range_key = covering_range(merge_ranges(events.map(&:to_range).uniq), datetime)
+      return Failure([:no_calendar_event, datetime]) if range_key.blank?
 
-      Success(
-        [
-          :busy_calendar_event,
-          datetime,
-          events_by_range.values.count,
-          events_by_range.values.select { |event| range_key.cover?(event.to_range) }
-        ]
-      )
+      busy = events.select { |event| range_key.cover?(event.to_range) }
+
+      Success([:busy_calendar_event, datetime, busy.count, busy])
+    end
+
+    # The in_working_hours? gate is minute-truncated while ranges keep full
+    # precision, so an on-the-hour probe can pass the gate yet fall in the
+    # sub-minute gap before a range begins — widen begin to the minute rather
+    # than falling back to an arbitrary (first) cluster.
+    def covering_range(ranges, datetime)
+      ranges.find { |range| range.cover?(datetime) } ||
+        ranges.find { |range| range.begin.change(sec: 0) <= datetime && datetime < range.end }
     end
 
     # Events overlapping datetime's specific calendar day — NOT `.on(datetime)`,
@@ -44,11 +49,17 @@ module WorkingHourSchedule
     # query — without it, an already-persisted event re-validating itself
     # same-day (e.g. finishing an in-session walk-in, or rescheduling a
     # booking) would see its own prior range as "blocking" and reject itself.
+    # Memoized per day+exclude: instances are short-lived (one per operation),
+    # and multi-probe callers hit the same day repeatedly.
     def query_calendar_events(datetime, exclude: nil)
-      scope = calendar_events.where(ends_at: datetime.beginning_of_day..)
-        .where(starts_at: ..datetime.end_of_day)
-        .max_date(max_future_date)
-      exclude ? scope.where.not(id: exclude) : scope
+      @day_events                              ||= {}
+      @day_events[[datetime.to_date, exclude]] ||= begin
+        scope = calendar_events.schedule_blocking
+          .where(ends_at: datetime.beginning_of_day..)
+          .where(starts_at: ..datetime.end_of_day)
+          .max_date(max_future_date)
+        (exclude ? scope.where.not(id: exclude) : scope).to_a
+      end
     end
 
     def config_blocked_hours(all_calendar_events)
@@ -60,13 +71,15 @@ module WorkingHourSchedule
       end
 
       event_days.each_with_object({}) do |(wday, ranges), result|
-        time_ranges = ranges.compact
+        time_ranges  = ranges.compact
         next if time_ranges.empty?
-        time_ranges = merge_ranges(time_ranges) if time_ranges.many?
+
+        time_ranges  = merge_ranges(time_ranges) if time_ranges.many?
         # Discard ranges where truncating to "%H:%M" produces an equal start/end —
         # WorkingHours rejects those as "ends before it starts".
-        valid = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
+        valid        = time_ranges.reject { |r| r.begin.strftime("%H:%M") >= r.end.strftime("%H:%M") }
         next if valid.empty?
+
         result[wday] = valid.to_h { |r| [r.begin.strftime("%H:%M"), r.end.strftime("%H:%M")] }
       end
     end

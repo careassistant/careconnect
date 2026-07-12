@@ -16,7 +16,18 @@ module ReAct
         end
 
         def description(value = nil) = dsl_attr(:description, value)
-        def model(value = nil) = dsl_attr(:model, value)
+
+        # provider:/assume_model_exists: for models outside ruby_llm's
+        # registry (e.g. model "deepseek-v4-flash", provider: :deepseek,
+        # assume_model_exists: true) — mirrors chat.with_model's kwargs.
+        def model(value = nil, provider: nil, assume_model_exists: false)
+          return @model if value.nil?
+
+          @model               = value
+          @model_provider      = provider
+          @assume_model_exists = assume_model_exists
+        end
+
         def role(value = nil) = dsl_attr(:role, value)
         def elicitation(value = nil) = dsl_attr(:elicitation, value)
         def output_schema(value = nil) = dsl_attr(:output_schema, value)
@@ -36,6 +47,10 @@ module ReAct
           @policy_options = options
         end
 
+        # Sugar over the facade: MyAgent.find_chat(account:) reads better at
+        # host call sites than ReAct.find_chat(MyAgent, account:).
+        def find_chat(account:) = ReAct.find_chat(self, account:)
+
         def tools = @tools ||= []
 
         def sub_agent_refs = @sub_agent_refs ||= []
@@ -45,6 +60,8 @@ module ReAct
             name: agent_name,
             description: @description,
             model: @model,
+            provider: @model_provider,
+            assume_model_exists: @assume_model_exists || false,
             role_prompt: @role,
             elicitation_prompt: @elicitation,
             tools: tools,

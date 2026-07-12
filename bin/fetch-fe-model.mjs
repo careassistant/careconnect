@@ -29,9 +29,12 @@ const MODEL_FILES = [
   "onnx/model_quantized.onnx",
 ];
 
-// jsep is what transformers.js requests by default; the plain build is kept as a
-// fallback. The small .mjs glue sits next to each .wasm.
+// asyncify is what the ORT wasm backend requests as of onnxruntime-web 1.26
+// (bundled by transformers.js); jsep and plain builds are kept as fallbacks for
+// other execution providers. The small .mjs glue sits next to each .wasm.
 const ORT_FILES = [
+  "ort-wasm-simd-threaded.asyncify.wasm",
+  "ort-wasm-simd-threaded.asyncify.mjs",
   "ort-wasm-simd-threaded.jsep.wasm",
   "ort-wasm-simd-threaded.jsep.mjs",
   "ort-wasm-simd-threaded.wasm",

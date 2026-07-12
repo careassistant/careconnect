@@ -296,6 +296,60 @@ describe("SuggestionCards", () => {
     });
   });
 
+  describe("multi-line rawText", () => {
+    // A completed first line (e.g. a fully-typed order line) followed by a
+    // fresh second line — matching and slicing must be scoped to the last
+    // line only, and confirming a suggestion must not drop the first line.
+    const FIRST_LINE = "add product Hair Gel #PRD-KLWN x 1 to ORD-2026-0117";
+
+    it("calls useTemplateMatches with only the last line, not the full multi-line text", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+
+      seedText(`${FIRST_LINE}\nshow`);
+      flushUpdateListeners();
+
+      expect(useTemplateMatches).toHaveBeenLastCalledWith(
+        "show",
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it("splits the label using the last line's length, not the full rawText length", () => {
+      useTemplateMatches.mockReturnValue(ONE_MATCH);
+      render(<SuggestionCards />);
+
+      seedText(`${FIRST_LINE}\nshow`);
+      flushUpdateListeners();
+
+      const button = screen.getByRole("button");
+      const spans = button.querySelectorAll("span");
+      expect(spans[0].textContent).toBe("show");
+      expect(spans[1].textContent).toBe(" customers");
+    });
+
+    it("preserves the earlier line when confirming a suggestion via pointerdown", () => {
+      useTemplateMatches.mockReturnValue(SLOTTED_MATCH);
+      render(<SuggestionCards />);
+
+      seedText(`${FIRST_LINE}\nqu`);
+      flushUpdateListeners();
+
+      const button = screen.getByRole("button");
+      act(() => {
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+
+      expect(selectSuggestion).toHaveBeenCalledWith(
+        mockEditor,
+        `${FIRST_LINE}\nqueue `,
+      );
+    });
+  });
+
   describe("selectSuggestion on pointer down", () => {
     // onPointerDown fires when cableConnected && idle && (isSlotted || rawText != '').
     // Non-slotted cards with empty rawText use hold-to-send instead (onPointerDown=null).

@@ -162,9 +162,9 @@ export const Conversation = forwardRef(function Conversation(_, ref) {
 
       { (ephemeralMsg || sending || thinking) && (
         <div className="px-4 py-2 relative w-[95%] mx-auto">
-          {ephemeralMsg && <EphemeralMessage message={ephemeralMsg} />}
           {sending && <SendingMessage text={sending} />}
-          {thinking && <ThinkingIndicator />}
+          {thinking && !ephemeralMsg && <ThinkingIndicator />}
+          {ephemeralMsg && <EphemeralMessage message={ephemeralMsg} />}
         </div>
       ) }
     </>

@@ -7,73 +7,172 @@ http_interactions:
       encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"ROLE\nYou
         are the Care Connect analytics specialist. You answer operational and\nreporting
-        questions using the analyze tool only — you never compute or invent\na number
-        yourself.\n\n## Using analyze\n- Aggregates: \"revenue this week\" → analyze(model:\"orders\",
-        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
-        by revenue\" → analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
-        order:\"value desc\").\n- Records: \"list Alice''s sessions\" — resolve her
-        code first (ask if you don''t have\n  one), then analyze(model:\"sessions\",
-        mode:\"records\", filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        questions using the analyze tool (aggregates) and the query tool\n(record
+        listings) — you never compute or invent a number yourself.\n\n## Choosing
+        the tool\n- Numbers, totals, trends, rankings, \"how many\" → analyze.\n-
+        \"List/show the actual records\" → query.\n\n## Using analyze\n- Aggregates:
+        \"revenue this week\" → analyze(model:\"orders\", metric:\"revenue\", date_range:\"this_week\",\n  filters:''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]'').\n-
+        Revenue and money totals count completed orders only — always add that completed
+        status\n  filter unless the user explicitly asks to include cancelled, refunded,
+        or draft orders.\n- Rankings: \"top services by revenue\" → analyze(model:\"orders\",
+        metric:\"revenue\", group_by:\"service\",\n  order:\"value desc\", filters:''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]'').\n-
         A per-entity trend needs a filter AND a group_by together: filter to ONE entity,\n  group
-        the rest (e.g. one provider''s day-by-day session count: filter owner_id,\n  group_by:\"day\").\n-
-        Anchor every relative range to the analyze result''s recorded_at timestamp
-        — never\n  guess the year. Prefer presets (\"this_week\", \"last_week\", \"this_month\",
-        \"last_month\")\n  over an explicit {from,to} range.\n- Never invent a filter
-        column or a status value — sessions'' only status values are\n  upcoming/in_session/occured/cancelled/tentative
-        (never \"waiting\", \"walk-in\", or any\n  other word from the request). A
-        date bound on the model''s own date column (created_at\n  for customers/orders,
-        starts_at for sessions) is date_range, never a filter — there is\n  no first_seen_at/first_visit_date
-        column.\n\n## Common report buckets\n- Customers waiting in today''s queue
-        → analyze(model:\"sessions\", metric:\"count\",\n  filters:[{col:\"status\",op:\"eq\",value:\"upcoming\"}]).\n-
+        the rest (e.g. one provider''s day-by-day session count:\n  analyze(model:\"sessions\",
+        group_by:\"day\", filters:''[{\"col\":\"provider\",\"value\":\"#P-ABC\"}]'')).\n-
+        Person filters take a customer/provider name or #-code — never an internal
+        id.\n- Anchor every relative range to the result''s recorded_at timestamp
+        — never guess\n  the year. Prefer presets (\"this_week\", \"last_week\", \"this_month\",
+        \"last_month\")\n  over an explicit {from,to} range.\n\n## Common report buckets\n-
+        Customers waiting in today''s queue → analyze(model:\"sessions\", metric:\"count\",\n  filters:''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"upcoming\"}]'').\n-
         Walk-ins today (queued, in-session, or finished today — excludes future \"tentative\"\n  bookings)
-        → analyze(model:\"sessions\", metric:\"count\", date_range:\"today\",\n  filters:[{col:\"status\",op:\"in\",value:[\"upcoming\",\"in_session\",\"occured\"]}]).\n-
+        → analyze(model:\"sessions\", metric:\"count\", date_range:\"today\",\n  filters:''[{\"col\":\"status\",\"op\":\"in\",\"value\":[\"upcoming\",\"in_session\",\"occured\"]}]'').\n-
         New customers today → analyze(model:\"customers\", metric:\"count\", date_range:\"today\")\n  —
         no filter needed, date_range alone scopes to customers created today.\n- A
         \"full report\"/\"how''s today going\" request needs all of the buckets it
         asks for —\n  call analyze once per bucket before answering, never skip one
-        to save a step.\n\n## Rules\n- If analyze returns an error, refine the query
-        or say you can''t break it down\n  that way — never invent a number to fill
-        the gap.\n- Report only what analyze returns. Lead with the answer; keep it
-        concise.\n\nNOTE (out of scope for now, tracked for later): this agent does
-        not yet produce\nchart data — that requires an output_schema once a host UI
-        consumes ReAct\nenvelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- analyze: Read-only
-        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
-        services, products. Supply a structured query.\n- model: one of the names
-        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
-        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
-        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
-        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
-        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
-        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
-        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
-        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
-        capped server-side.\nOn a bad spec it returns an error observation. Never
-        invent numbers.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the
-        user anything. If a required detail is\nmissing, proceed with an explicit
-        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"What''s
+        to save a step.\n\n## Charts (automatic)\nAny analyze call with a group_by
+        is rendered as a chart automatically — you do not\nemit chart data yourself.
+        Optionally set chart_hint.type (\"line\" for a trend/time\nseries, \"bar\"
+        for a categorical breakdown) and chart_hint.emphasis\n(\"trend\"/\"comparison\"/\"breakdown\")
+        to refine the chart''s appearance; omit chart_hint\nentirely when no chart
+        applies (a bare scalar analyze call, no group_by).\n\nComparing two ranges
+        (\"revenue this week vs last week\", or a follow-up like \"compare\nthat to
+        last week\" after you already answered for one range): make EXACTLY TWO\nanalyze
+        calls with the SAME model/metric/group_by, differing ONLY in date_range (use\ngroup_by:\"day\"
+        for a multi-day range, \"hour\" for a single day) — they merge into one\ncomparison
+        chart. This applies even when you already know one range''s answer from\nearlier
+        in the conversation — reissue that range WITH group_by added, alongside the\nnew
+        one, in this same turn, so both ranges are captured together for the chart.
+        Never\nreissue an earlier call''s exact arguments verbatim if it lacked a
+        group_by: the\ncomparison requires BOTH calls grouped the same way, even if
+        your original answer for\nthat range was a bare scalar total. Do NOT compare
+        bare totals (no group_by)\n— a per-day comparison is always richer and is
+        what the chart needs.\n\n## Rules\n- If a tool returns an error, refine the
+        query or say you can''t break it down\n  that way — never invent a number
+        to fill the gap.\n- Report only what the tools return. Lead with the answer;
+        keep it concise.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
+        Think before acting.\nBefore each tool call, state in one sentence what you
+        are doing and why.\nRead every observation — including failed ones — as information
+        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
+        analyze: Read-only aggregation (counts/sums/averages as CSV, groups capped).
+        Never invents numbers.\nRecords listings are the query tool''s job — this
+        tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders —
+        metrics: count, revenue (money), avg_total (money);\n  group_by: status, day,
+        hour, provider, service, product;\n  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code),
+        provider (eq; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — metrics: count, total (money);\n  group_by:
+        status, direction, day;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — metrics: count;\n  group_by:
+        day, patronage;\n  filters: created_at (date: gt/lt/gte/lte/between).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nsessions — metrics: count, avg_duration;\n  group_by:
+        status, day, hour, provider;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
+        starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
+        provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\n\n- query: Read-only record listing
+        (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|invoices|providers\nsessions
+        — columns: code, customer_name, provider_code, service, status, starts_at,
+        duration;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
+        starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
+        provider (eq, or in over several; provider name or code), customer (eq, or
+        in over several; customer name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name, phone, email,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number,
+        status, total, customer_name, attendant_code, created_at, completed_at;\n  filters:
+        status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — columns: code, receipt_number, status,
+        direction, total, recipient, created_at;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability,
+        next_free_at;\n  filters: status (eq/in: active|inactive), provider (eq, or
+        in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n\nELICITATION
+        POLICY\nBudget: 0 questions. Never ask the user anything. If a required detail
+        is\nmissing, proceed with an explicit assumption and list every assumption
+        you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
+        be), reply with your final answer\nas plain text and call no tools. State
+        any assumptions you made.\nYour final answer must conform to the declared
+        output schema, including a `message` field with your human-readable summary."},{"role":"user","content":"What''s
         total revenue this week?"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
-        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
-        services, products. Supply a structured query.\n- model: one of the names
-        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
-        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
-        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
-        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
-        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
-        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
-        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
-        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
-        capped server-side.\nOn a bad spec it returns an error observation. Never
-        invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
-        (default) or records"},"metric":{"type":"string","description":"aggregate
+        aggregation (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
+        listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
+        — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
+        day, hour, provider, service, product;\n  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code),
+        provider (eq; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — metrics: count, total (money);\n  group_by:
+        status, direction, day;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — metrics: count;\n  group_by:
+        day, patronage;\n  filters: created_at (date: gt/lt/gte/lte/between).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nsessions — metrics: count, avg_duration;\n  group_by:
+        status, day, hour, provider;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
+        starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
+        provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: orders, invoices, customers, sessions"},"metric":{"type":"string","description":"aggregate
         alias; default count"},"group_by":{"type":"string","description":"dimension
         to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
-        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+        or \"value asc\""},"limit":{"type":"integer","description":"group cap (capped
+        server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|invoices|providers\nsessions
+        — columns: code, customer_name, provider_code, service, status, starts_at,
+        duration;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
+        starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
+        provider (eq, or in over several; provider name or code), customer (eq, or
+        in over several; customer name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name, phone, email,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number,
+        status, total, customer_name, attendant_code, created_at, completed_at;\n  filters:
+        status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — columns: code, receipt_number, status,
+        direction, total, recipient, created_at;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability,
+        next_free_at;\n  filters: status (eq/in: active|inactive), provider (eq, or
+        in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: sessions, customers, orders, invoices, providers"},"filters":{"type":"string","description":"JSON
+        array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
+        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"ReAct__AnalyticsAgent__OutputSchema","schema":{"type":"object","properties":{"message":{"type":"string","description":"User-facing
+        answer"},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        Refines the chart''s appearance for a group_by analyze call — omit when no
+        chart applies."}},"required":["message"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -95,7 +194,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 13:54:01 GMT
+      - Sat, 11 Jul 2026 09:22:21 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -103,35 +202,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=zu9C2AxM7wacmWqEPpc2GeQ6kO3WZLUGPnl1EXnoQcc-1783432440.8050783-1.0.1.1-UPjwudRulfKEdlZy6z1HkrwB_qRVfIdwlPN5E7SQfNeAnIM26lPTOcFs_8MC0aoJOK33pzWapaBfYS_2n9Gd8SeRh9_IJvJfzgXPo44TDJ.Xd3v3uet.cs5F.XROmev_;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 14:24:01 GMT
+      - __cf_bm=CHSSaPsok0ATWfwrQEtDgW.Ux5Q3UOX5jJVIW07bV30-1783761738.5723448-1.0.1.1-H.s4eFvQjAOvZq3cN_.dcQ9moN1Rgb13.bdIK7sTAY62msj3eGv.k31a4cAkc0EK6ooEBitOda44bfm6ZEZgy19wp4MaGylykVURuCYkhEYq9OhQK24sm79E2lO6rtqm;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 11
+        Jul 2026 09:52:21 GMT
       Mistral-Correlation-Id:
-      - '019f3cdb-6c84-779b-ad96-f8ef32714ca4'
+      - '019f507c-1bd3-7796-8bec-11614b648541'
       X-Kong-Request-Id:
-      - '019f3cdb-6c84-779b-ad96-f8ef32714ca4'
+      - '019f507c-1bd3-7796-8bec-11614b648541'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '398405'
+      - '396178'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1595'
+      - '3822'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
       - '14'
       X-Envoy-Upstream-Service-Time:
-      - '845'
+      - '2467'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '846'
+      - '2470'
       X-Kong-Proxy-Latency:
-      - '15'
+      - '16'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -139,14 +238,15 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17756b30af08518-HKG
+      - a196be321d88cb79-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"6404e278880f4a2789c023e691abc3e7","created":1783432441,"model":"mistral-large-latest","usage":{"prompt_tokens":1569,"total_tokens":1595,"completion_tokens":26,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"Gz0v94fJK","type":"function","function":{"name":"analyze","arguments":"{\"model\":
-        \"orders\", \"metric\": \"revenue\", \"date_range\": \"this_week\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Tue, 07 Jul 2026 13:54:01 GMT
+      string: '{"id":"2ed8c89ca201420fa0b1ffc5b59d4755","created":1783761740,"model":"mistral-large-latest","usage":{"prompt_tokens":3777,"total_tokens":3822,"completion_tokens":45,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"DFqjsrALA","type":"function","function":{"name":"analyze","arguments":"{\"model\":
+        \"orders\", \"metric\": \"revenue\", \"date_range\": \"this_week\", \"filters\":
+        \"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\"}"},"index":0}],"content":""}}]}'
+  recorded_at: Sat, 11 Jul 2026 09:22:21 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -154,73 +254,173 @@ http_interactions:
       encoding: UTF-8
       string: '{"model":"mistral-large-latest","messages":[{"role":"system","content":"ROLE\nYou
         are the Care Connect analytics specialist. You answer operational and\nreporting
-        questions using the analyze tool only — you never compute or invent\na number
-        yourself.\n\n## Using analyze\n- Aggregates: \"revenue this week\" → analyze(model:\"orders\",
-        metric:\"revenue\", date_range:\"this_week\").\n- Rankings: \"top services
-        by revenue\" → analyze(model:\"orders\", metric:\"revenue\", group_by:\"service\",
-        order:\"value desc\").\n- Records: \"list Alice''s sessions\" — resolve her
-        code first (ask if you don''t have\n  one), then analyze(model:\"sessions\",
-        mode:\"records\", filters:[{col:\"customer_id\",op:\"eq\",value:<id>}]).\n-
+        questions using the analyze tool (aggregates) and the query tool\n(record
+        listings) — you never compute or invent a number yourself.\n\n## Choosing
+        the tool\n- Numbers, totals, trends, rankings, \"how many\" → analyze.\n-
+        \"List/show the actual records\" → query.\n\n## Using analyze\n- Aggregates:
+        \"revenue this week\" → analyze(model:\"orders\", metric:\"revenue\", date_range:\"this_week\",\n  filters:''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]'').\n-
+        Revenue and money totals count completed orders only — always add that completed
+        status\n  filter unless the user explicitly asks to include cancelled, refunded,
+        or draft orders.\n- Rankings: \"top services by revenue\" → analyze(model:\"orders\",
+        metric:\"revenue\", group_by:\"service\",\n  order:\"value desc\", filters:''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]'').\n-
         A per-entity trend needs a filter AND a group_by together: filter to ONE entity,\n  group
-        the rest (e.g. one provider''s day-by-day session count: filter owner_id,\n  group_by:\"day\").\n-
-        Anchor every relative range to the analyze result''s recorded_at timestamp
-        — never\n  guess the year. Prefer presets (\"this_week\", \"last_week\", \"this_month\",
-        \"last_month\")\n  over an explicit {from,to} range.\n- Never invent a filter
-        column or a status value — sessions'' only status values are\n  upcoming/in_session/occured/cancelled/tentative
-        (never \"waiting\", \"walk-in\", or any\n  other word from the request). A
-        date bound on the model''s own date column (created_at\n  for customers/orders,
-        starts_at for sessions) is date_range, never a filter — there is\n  no first_seen_at/first_visit_date
-        column.\n\n## Common report buckets\n- Customers waiting in today''s queue
-        → analyze(model:\"sessions\", metric:\"count\",\n  filters:[{col:\"status\",op:\"eq\",value:\"upcoming\"}]).\n-
+        the rest (e.g. one provider''s day-by-day session count:\n  analyze(model:\"sessions\",
+        group_by:\"day\", filters:''[{\"col\":\"provider\",\"value\":\"#P-ABC\"}]'')).\n-
+        Person filters take a customer/provider name or #-code — never an internal
+        id.\n- Anchor every relative range to the result''s recorded_at timestamp
+        — never guess\n  the year. Prefer presets (\"this_week\", \"last_week\", \"this_month\",
+        \"last_month\")\n  over an explicit {from,to} range.\n\n## Common report buckets\n-
+        Customers waiting in today''s queue → analyze(model:\"sessions\", metric:\"count\",\n  filters:''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"upcoming\"}]'').\n-
         Walk-ins today (queued, in-session, or finished today — excludes future \"tentative\"\n  bookings)
-        → analyze(model:\"sessions\", metric:\"count\", date_range:\"today\",\n  filters:[{col:\"status\",op:\"in\",value:[\"upcoming\",\"in_session\",\"occured\"]}]).\n-
+        → analyze(model:\"sessions\", metric:\"count\", date_range:\"today\",\n  filters:''[{\"col\":\"status\",\"op\":\"in\",\"value\":[\"upcoming\",\"in_session\",\"occured\"]}]'').\n-
         New customers today → analyze(model:\"customers\", metric:\"count\", date_range:\"today\")\n  —
         no filter needed, date_range alone scopes to customers created today.\n- A
         \"full report\"/\"how''s today going\" request needs all of the buckets it
         asks for —\n  call analyze once per bucket before answering, never skip one
-        to save a step.\n\n## Rules\n- If analyze returns an error, refine the query
-        or say you can''t break it down\n  that way — never invent a number to fill
-        the gap.\n- Report only what analyze returns. Lead with the answer; keep it
-        concise.\n\nNOTE (out of scope for now, tracked for later): this agent does
-        not yet produce\nchart data — that requires an output_schema once a host UI
-        consumes ReAct\nenvelopes (see docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md).\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- analyze: Read-only
-        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
-        services, products. Supply a structured query.\n- model: one of the names
-        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
-        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
-        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
-        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
-        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
-        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
-        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
-        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
-        capped server-side.\nOn a bad spec it returns an error observation. Never
-        invent numbers.\n\nELICITATION POLICY\nBudget: 0 questions. Never ask the
-        user anything. If a required detail is\nmissing, proceed with an explicit
-        assumption and list every assumption you\nmade in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"What''s
-        total revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"Gz0v94fJK","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"{\"metric\":\"revenue\",\"group_by\":null,\"groups\":[{\"key\":\"all\",\"value\":\"₱0.00\",\"magnitude\":0.0}],\"recorded_at\":\"2026-07-07T21:54:01+08:00\"}","tool_call_id":"Gz0v94fJK"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
-        analytics over: orders, invoices, cashiers, sessions, customers,\nproviders,
-        services, products. Supply a structured query.\n- model: one of the names
-        above (required).\n- mode: \"aggregate\" (default) for counts/sums/buckets,
-        or \"records\" for a capped list.\n- metric: \"count\" (default), or \"<alias>\"
-        e.g. orders:\"revenue\"/\"avg_total\",\n  invoices:\"total\", sessions:\"avg_duration\".\n-
-        group_by: a dimension, e.g. orders:\"status\"/\"day\"/\"hour\"/\"attendant\"/\"service\"/\"product\".\n-
-        filters: JSON array, e.g. ''[{\"col\":\"status\",\"op\":\"eq\",\"value\":\"completed\"}]''.\n-
-        date_range: a preset (\"today\",\"yesterday\",\"this_week\",\"last_week\",\"this_month\",\n  \"last_month\",\"last_7_days\",\"last_30_days\")
-        or ''{\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"}''.\n  Not supported for
-        providers/services/products.\n- order: \"value desc\" | \"value asc\". limit:
-        capped server-side.\nOn a bad spec it returns an error observation. Never
-        invent numbers.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"orders|invoices|cashiers|sessions|customers|providers|services|products"},"mode":{"type":"string","description":"aggregate
-        (default) or records"},"metric":{"type":"string","description":"aggregate
+        to save a step.\n\n## Charts (automatic)\nAny analyze call with a group_by
+        is rendered as a chart automatically — you do not\nemit chart data yourself.
+        Optionally set chart_hint.type (\"line\" for a trend/time\nseries, \"bar\"
+        for a categorical breakdown) and chart_hint.emphasis\n(\"trend\"/\"comparison\"/\"breakdown\")
+        to refine the chart''s appearance; omit chart_hint\nentirely when no chart
+        applies (a bare scalar analyze call, no group_by).\n\nComparing two ranges
+        (\"revenue this week vs last week\", or a follow-up like \"compare\nthat to
+        last week\" after you already answered for one range): make EXACTLY TWO\nanalyze
+        calls with the SAME model/metric/group_by, differing ONLY in date_range (use\ngroup_by:\"day\"
+        for a multi-day range, \"hour\" for a single day) — they merge into one\ncomparison
+        chart. This applies even when you already know one range''s answer from\nearlier
+        in the conversation — reissue that range WITH group_by added, alongside the\nnew
+        one, in this same turn, so both ranges are captured together for the chart.
+        Never\nreissue an earlier call''s exact arguments verbatim if it lacked a
+        group_by: the\ncomparison requires BOTH calls grouped the same way, even if
+        your original answer for\nthat range was a bare scalar total. Do NOT compare
+        bare totals (no group_by)\n— a per-day comparison is always richer and is
+        what the chart needs.\n\n## Rules\n- If a tool returns an error, refine the
+        query or say you can''t break it down\n  that way — never invent a number
+        to fill the gap.\n- Report only what the tools return. Lead with the answer;
+        keep it concise.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
+        Think before acting.\nBefore each tool call, state in one sentence what you
+        are doing and why.\nRead every observation — including failed ones — as information
+        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
+        analyze: Read-only aggregation (counts/sums/averages as CSV, groups capped).
+        Never invents numbers.\nRecords listings are the query tool''s job — this
+        tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders —
+        metrics: count, revenue (money), avg_total (money);\n  group_by: status, day,
+        hour, provider, service, product;\n  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code),
+        provider (eq; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — metrics: count, total (money);\n  group_by:
+        status, direction, day;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — metrics: count;\n  group_by:
+        day, patronage;\n  filters: created_at (date: gt/lt/gte/lte/between).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nsessions — metrics: count, avg_duration;\n  group_by:
+        status, day, hour, provider;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
+        starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
+        provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\n\n- query: Read-only record listing
+        (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|invoices|providers\nsessions
+        — columns: code, customer_name, provider_code, service, status, starts_at,
+        duration;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
+        starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
+        provider (eq, or in over several; provider name or code), customer (eq, or
+        in over several; customer name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name, phone, email,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number,
+        status, total, customer_name, attendant_code, created_at, completed_at;\n  filters:
+        status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — columns: code, receipt_number, status,
+        direction, total, recipient, created_at;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability,
+        next_free_at;\n  filters: status (eq/in: active|inactive), provider (eq, or
+        in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n\nELICITATION
+        POLICY\nBudget: 0 questions. Never ask the user anything. If a required detail
+        is\nmissing, proceed with an explicit assumption and list every assumption
+        you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
+        be), reply with your final answer\nas plain text and call no tools. State
+        any assumptions you made.\nYour final answer must conform to the declared
+        output schema, including a `message` field with your human-readable summary."},{"role":"user","content":"What''s
+        total revenue this week?"},{"role":"assistant","content":"","tool_calls":[{"id":"DFqjsrALA","type":"function","function":{"name":"analyze","arguments":"{\"model\":\"orders\",\"metric\":\"revenue\",\"filters\":\"[{\\\"col\\\":\\\"status\\\",\\\"op\\\":\\\"eq\\\",\\\"value\\\":\\\"completed\\\"}]\",\"date_range\":\"this_week\"}"}}]},{"role":"tool","content":"revenue\n₱0.00\n#
+        metric revenue, recorded_at 2026-07-11T17:22:21+08:00","tool_call_id":"DFqjsrALA"}],"stream":false,"tools":[{"type":"function","function":{"name":"analyze","description":"Read-only
+        aggregation (counts/sums/averages as CSV, groups capped). Never invents numbers.\nRecords
+        listings are the query tool''s job — this tool only aggregates.\nmodel: orders|invoices|customers|sessions\norders
+        — metrics: count, revenue (money), avg_total (money);\n  group_by: status,
+        day, hour, provider, service, product;\n  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        created_at (date: gt/lt/gte/lte/between), customer (eq; customer name or code),
+        provider (eq; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — metrics: count, total (money);\n  group_by:
+        status, direction, day;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq; customer name or code), provider (eq; provider name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\ncustomers — metrics: count;\n  group_by:
+        day, patronage;\n  filters: created_at (date: gt/lt/gte/lte/between).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\nsessions — metrics: count, avg_duration;\n  group_by:
+        status, day, hour, provider;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
+        starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
+        provider (eq; provider name or code), customer (eq; customer name or code).\n  date_range
+        presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: orders, invoices, customers, sessions"},"metric":{"type":"string","description":"aggregate
         alias; default count"},"group_by":{"type":"string","description":"dimension
         to group by"},"filters":{"type":"string","description":"JSON array of {col,op,value}"},"date_range":{"type":"string","description":"preset
         name or {from,to} JSON"},"order":{"type":"string","description":"\"value desc\"
-        or \"value asc\""},"limit":{"type":"integer","description":"row/group cap"}},"required":["model"],"additionalProperties":false,"strict":true}}}]}'
+        or \"value asc\""},"limit":{"type":"integer","description":"group cap (capped
+        server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"query","description":"Read-only
+        record listing (CSV output, capped rows). Never invents data.\nmodel: sessions|customers|orders|invoices|providers\nsessions
+        — columns: code, customer_name, provider_code, service, status, starts_at,
+        duration;\n  filters: status (eq/in: upcoming|cancelled|occured|in_session|tentative),
+        starts_at (date: gt/lt/gte/lte/between), list_date (date: gt/lt/gte/lte/between),
+        provider (eq, or in over several; provider name or code), customer (eq, or
+        in over several; customer name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ncustomers — columns: code, full_name, phone, email,
+        patronage, created_at;\n  filters: created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code).\n  date_range presets:
+        today, yesterday, this_week, last_week, this_month, last_month, last_7_days,
+        last_30_days, or {\"from\",\"to\"} JSON.\norders — columns: code, receipt_number,
+        status, total, customer_name, attendant_code, created_at, completed_at;\n  filters:
+        status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\ninvoices — columns: code, receipt_number, status,
+        direction, total, recipient, created_at;\n  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off),
+        direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between),
+        customer (eq, or in over several; customer name or code), provider (eq, or
+        in over several; provider name or code).\n  date_range presets: today, yesterday,
+        this_week, last_week, this_month, last_month, last_7_days, last_30_days, or
+        {\"from\",\"to\"} JSON.\nproviders — columns: code, full_name, status, availability,
+        next_free_at;\n  filters: status (eq/in: active|inactive), provider (eq, or
+        in over several; provider name or code), availability (eq: available|busy|off_today;
+        busy = currently in session; off_today = marked absent/sick/on leave today).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
+        of: sessions, customers, orders, invoices, providers"},"filters":{"type":"string","description":"JSON
+        array of {col,op,value}"},"date_range":{"type":"string","description":"preset
+        name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
+        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}}],"response_format":{"type":"json_schema","json_schema":{"name":"ReAct__AnalyticsAgent__OutputSchema","schema":{"type":"object","properties":{"message":{"type":"string","description":"User-facing
+        answer"},"chart_hint":{"type":"object","properties":{"type":{"type":"string","description":"Preferred
+        chart type: ''line'' (trend/time) or ''bar'' (categorical)"},"emphasis":{"type":"string","description":"Intent:
+        ''comparison'' | ''trend'' | ''breakdown''"}},"required":["type","emphasis"],"additionalProperties":false,"description":"Optional.
+        Refines the chart''s appearance for a group_by analyze call — omit when no
+        chart applies."}},"required":["message"],"additionalProperties":false},"strict":true}}}'
     headers:
       User-Agent:
       - Faraday v2.14.1
@@ -242,7 +442,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Tue, 07 Jul 2026 13:54:03 GMT
+      - Sat, 11 Jul 2026 09:22:22 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -250,35 +450,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=qFhd_yv0DyHPeNyV7bq_x6.zbIicu1YJv5Q.VCE05Fw-1783432442.152985-1.0.1.1-jc4EWKct3JmiUdzinjsM8kHR3QFhXYFFeKkV849J8f5fZHlyWgCFQ6VYbSnwcb5mC0q2zQ4ygSag1fWfrNvTtJe5DO0pEyxANEpwlIRGjzqUfjFOSHGDdnJrkAEuFlv2;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 07
-        Jul 2026 14:24:03 GMT
+      - __cf_bm=ndwchqLY4DiB5VhtOCmtCuIMPWvEJoYLpm39wFpT1VQ-1783761741.3942924-1.0.1.1-L9cU_CDxJhLc.gqWJcpSgFWGmtIZnIEpz1yR9q4JLQPD.qhqDZW3Gge0vSKlg2vlSKXY.MmyqLINnq1IJXGAwNT4iJVQEo2LDoWE3k2_42HldyeKQKucf90Q9qDz1Bmn;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sat, 11
+        Jul 2026 09:52:22 GMT
       Mistral-Correlation-Id:
-      - '019f3cdb-7194-78b7-b2f2-ef9bf26f6d11'
+      - '019f507c-26bf-7209-9465-bb2bd6a7f632'
       X-Kong-Request-Id:
-      - '019f3cdb-7194-78b7-b2f2-ef9bf26f6d11'
+      - '019f507c-26bf-7209-9465-bb2bd6a7f632'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '400000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '396713'
+      - '392269'
       X-Ratelimit-Tokens-Query-Cost:
-      - '1692'
+      - '3909'
       X-Ratelimit-Limit-Req-Minute:
       - '15'
       X-Ratelimit-Remaining-Req-Minute:
       - '13'
       X-Envoy-Upstream-Service-Time:
-      - '1239'
+      - '1182'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '1240'
+      - '1183'
       X-Kong-Proxy-Latency:
-      - '12'
+      - '15'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -286,12 +486,12 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a17756bb7feb8518-HKG
+      - a196be43bf82cb79-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjI4NDQ3YTk0NzUxNDQyNmNiMmU3ZTczZjM0NjIxNzY1IiwiY3JlYXRlZCI6MTc4MzQzMjQ0MiwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjE2NjMsInRvdGFsX3Rva2VucyI6MTY5MiwiY29tcGxldGlvbl90b2tlbnMiOjI5LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50IjoiVG90YWwgcmV2ZW51ZSB0aGlzIHdlZWs6ICoq4oKxMC4wMCoqIChhcyBvZiAyMDI2LTA3LTA3KS4ifX1dfQ==
-  recorded_at: Tue, 07 Jul 2026 13:54:03 GMT
+        eyJpZCI6IjA1YTA3MmMwYmFkNjQzNDBiNDExYTRhYjBmOWIxYzY3IiwiY3JlYXRlZCI6MTc4Mzc2MTc0MSwibW9kZWwiOiJtaXN0cmFsLWxhcmdlLWxhdGVzdCIsInVzYWdlIjp7InByb21wdF90b2tlbnMiOjM4NjYsInRvdGFsX3Rva2VucyI6MzkwOSwiY29tcGxldGlvbl90b2tlbnMiOjQzLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MH19LCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24iLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZmluaXNoX3JlYXNvbiI6InN0b3AiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJ0b29sX2NhbGxzIjpudWxsLCJjb250ZW50Ijoie1wibWVzc2FnZVwiOiBcIlRvdGFsIHJldmVudWUgdGhpcyB3ZWVrIChhcyBvZiB0b2RheSkgaXMgKirigrEwLjAwKiouXCIsIFwiY2hhcnRfaGludFwiOiB7XCJ0eXBlXCI6IFwiYmFyXCIsIFwiZW1waGFzaXNcIjogXCJicmVha2Rvd25cIn19In19XX0=
+  recorded_at: Sat, 11 Jul 2026 09:22:22 GMT
 recorded_with: VCR 6.3.1

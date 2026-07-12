@@ -29,7 +29,7 @@ module ReAct
           chat.root.account_id,
           chat_id: chat.root.id,
           run_at: Time.current.to_f,
-          decision: Application::ApplyDecision::EXPIRE
+          message: Application::ApplyDecision::EXPIRE
         )
       end
     end

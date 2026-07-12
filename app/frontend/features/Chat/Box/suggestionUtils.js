@@ -1,4 +1,5 @@
 import {
+  $createLineBreakNode,
   $createParagraphNode,
   $createTextNode,
   $getRoot,
@@ -15,10 +16,15 @@ export function selectSuggestion(editor, text) {
   editor.update(() => {
     $getRoot().clear();
     const paragraph = $createParagraphNode();
-    const textNode = $createTextNode(text);
-    paragraph.append(textNode);
+    const lines = text.split("\n");
+    let lastTextNode;
+    lines.forEach((line, i) => {
+      if (i > 0) paragraph.append($createLineBreakNode());
+      lastTextNode = $createTextNode(line);
+      paragraph.append(lastTextNode);
+    });
     $getRoot().append(paragraph);
-    textNode.selectEnd();
+    lastTextNode.selectEnd();
   });
   editor.focus();
 }

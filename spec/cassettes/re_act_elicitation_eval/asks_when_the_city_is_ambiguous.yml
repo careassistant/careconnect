@@ -8,17 +8,18 @@ http_interactions:
       string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
         are a city assistant. Ask the user when the target city is ambiguous, then
         look it up.\n\nREASONING\nWork in a loop of Thought, Action, Observation.
-        Think before acting.\nRead every observation — including failed ones — as
-        information to\nreason about; replan or ask rather than repeating a failing
-        approach.\n\nTOOLS\n- ask_user: Ask the human user ONE question when a required
-        detail is missing or the goal is ambiguous. The run pauses until they answer.\n-
-        lookup: Looks up the internal code for a city. Use whenever asked for a city
-        code.\n\nELICITATION POLICY\nAsk at most ONE question, only when the target
-        city is missing or ambiguous. Propose at most 4 options, each with a short
-        label; free text is always allowed. Budget: 1 question. If already spent,
-        proceed with an explicit assumption and state it in your final answer.\n\nOUTPUT\nWhen
-        the goal is achieved (or cannot be), reply with your final answer\nas plain
-        text and call no tools. State any assumptions you made."},{"role":"user","content":"find
+        Think before acting.\nBefore each tool call, state in one sentence what you
+        are doing and why.\nRead every observation — including failed ones — as information
+        to\nreason about; replan or ask rather than repeating a failing approach.\n\nTOOLS\n-
+        ask_user: Ask the human user ONE question when a required detail is missing
+        or the goal is ambiguous. The run pauses until they answer.\n- lookup: Looks
+        up the internal code for a city. Use whenever asked for a city code.\n\nELICITATION
+        POLICY\nAsk at most ONE question, only when the target city is missing or
+        ambiguous. Propose at most 4 options, each with a short label; free text is
+        always allowed. Budget: 1 question. If already spent, proceed with an explicit
+        assumption and state it in your final answer.\n\nOUTPUT\nWhen the goal is
+        achieved (or cannot be), reply with your final answer\nas plain text and call
+        no tools. State any assumptions you made."},{"role":"user","content":"find
         the code for the city"}],"stream":false,"tools":[{"type":"function","function":{"name":"ask_user","description":"Ask
         the human user ONE question when a required detail is missing or the goal
         is ambiguous. The run pauses until they answer.","parameters":{"type":"object","properties":{"question":{"type":"string","description":"The
@@ -47,7 +48,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Mon, 06 Jul 2026 07:24:54 GMT
+      - Wed, 08 Jul 2026 13:48:00 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -55,33 +56,33 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=EMyg5FK1axULtY2TaQGMy8WyZylUVZB80I38PdVvkX0-1783322694.0489423-1.0.1.1-SHuXALaQBSE2mokq97OMPTvtPpIXy.Gw2A8lF.JKHa5uM6FBCjMFsdU4ccuT3cW_CcXnJ5B2O1VS225e9EeImKLukR635mZhWAJSq7SAlD5noFW53ItBnM7toLTSTwPT;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Mon, 06
-        Jul 2026 07:54:54 GMT
+      - __cf_bm=R2yULeEWRfO3feN6jS34GjJCq4ojYJUgpzp0QA4OXtc-1783518479.6614015-1.0.1.1-bXY74qq3eVXlFjv0syd3jpxvq5M5bSdxf4V1sBRypScAOVUXgcOibXvNZvGpIbbtEoNwWCvXDkBMix5_dIroGPZbPZUxZhiQiZbMWEgbzNwSK7oWOYPvLKwrsMLDej7r;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
+        Jul 2026 14:18:00 GMT
       Mistral-Correlation-Id:
-      - '019f3650-d208-7904-8f83-3c10c0986e3e'
+      - '019f41fc-45a5-701b-bc9c-083ee360b37d'
       X-Kong-Request-Id:
-      - '019f3650-d208-7904-8f83-3c10c0986e3e'
+      - '019f41fc-45a5-701b-bc9c-083ee360b37d'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '99505'
+      - '92852'
       X-Ratelimit-Tokens-Query-Cost:
-      - '495'
+      - '511'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '99'
+      - '95'
       X-Envoy-Upstream-Service-Time:
-      - '406'
+      - '372'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '407'
+      - '373'
       X-Kong-Proxy-Latency:
       - '14'
       X-Content-Type-Options:
@@ -91,13 +92,13 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a16cdf55cad4fde8-SIN
+      - a17f8b41ea77dd4e-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"befc6e2c40be46beb740f1c6dafae079","created":1783322694,"model":"mistral-small-latest","usage":{"prompt_tokens":462,"total_tokens":495,"completion_tokens":33,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"FnH0YgYbI","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
+      string: '{"id":"48d33eaa4e0648b4a609b33d9d087dc1","created":1783518479,"model":"mistral-small-latest","usage":{"prompt_tokens":478,"total_tokens":511,"completion_tokens":33,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"reR57rVEL","type":"function","function":{"name":"ask_user","arguments":"{\"question\":
         \"Which city are you referring to?\", \"options\": [\"New York\", \"London\",
         \"Tokyo\", \"Paris\"]}"},"index":0}],"content":""}}]}'
-  recorded_at: Mon, 06 Jul 2026 07:24:54 GMT
+  recorded_at: Wed, 08 Jul 2026 13:48:00 GMT
 recorded_with: VCR 6.3.1

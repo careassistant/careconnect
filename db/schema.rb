@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_07_07_140139) do
+ActiveRecord::Schema[8.0].define(version: 2026_07_10_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -265,9 +265,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_07_140139) do
     t.integer "position"
     t.date "list_date"
     t.index ["created_at"], name: "index_calendar_events_on_created_at"
+    t.index ["customer_type", "customer_id", "list_date"], name: "index_calendar_events_on_active_customer_day", unique: true, where: "((customer_id IS NOT NULL) AND (status = ANY (ARRAY[0, 3, 4])))"
     t.index ["customer_type", "customer_id"], name: "index_calendar_events_on_customer"
     t.index ["embedding"], name: "index_calendar_events_on_embedding", opclass: :vector_cosine_ops, using: :ivfflat
     t.index ["list_date"], name: "index_calendar_events_on_list_date"
+    t.index ["owner_type", "owner_id", "starts_at", "ends_at"], name: "index_calendar_events_on_owner_and_span"
     t.index ["owner_type", "owner_id"], name: "index_calendar_events_on_owner"
     t.index ["starts_at", "ends_at"], name: "index_calendar_events_on_starts_at_and_ends_at"
     t.index ["status"], name: "index_calendar_events_on_status"

@@ -7,11 +7,12 @@ http_interactions:
       encoding: UTF-8
       string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
         are a city-records assistant. Use your tools to look up or archive city records.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- lookup: Looks
-        up the internal code for a city. Use whenever asked for a city code.\n- archive_city:
-        Archives a city record. Irreversible — use only when explicitly asked to archive.\n\nELICITATION
+        in a loop of Thought, Action, Observation. Think before acting.\nBefore each
+        tool call, state in one sentence what you are doing and why.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- lookup: Looks up the internal
+        code for a city. Use whenever asked for a city code.\n- archive_city: Archives
+        a city record. Irreversible — use only when explicitly asked to archive.\n\nELICITATION
         POLICY\nBudget: 0 questions. Never ask the user anything. If a required detail
         is\nmissing, proceed with an explicit assumption and list every assumption
         you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
@@ -43,7 +44,7 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 05 Jul 2026 13:40:02 GMT
+      - Wed, 08 Jul 2026 13:48:49 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
@@ -51,35 +52,35 @@ http_interactions:
       Connection:
       - keep-alive
       Set-Cookie:
-      - __cf_bm=Keg30bIwcosMhGVAqICxNy9QR3QnfWVx6DeNeNW0kE8-1783258802.319904-1.0.1.1-haAITwXQZ5bWQ_yMjcj.oy4U2spoGbVeTyJacEThS4viTnozqI0KwnqWhaG.4BeIuUtkf1sDS4cAIqhJCzycB2hnvLcXP0iXqDUR2hDaMzmuOKKE9nHds4oIhK.W3JH9;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05
-        Jul 2026 14:10:02 GMT
+      - __cf_bm=S.ivuI9NLGt8x7vXzInKSp4SfYrgjMCCnlEDtdY9.SM-1783518528.8067553-1.0.1.1-_Ve0lvebxL1CllI1EVZtF7sbLN.8dfrBXNf0.eGqF2FKIE7IzzNQRybqFAs9hn_cYk27XLQMOsyINlWVmtb88JIxVUaLD3efPFbEgh3ZHI6MZYJiFhOP6kXpUxfZ316Q;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
+        Jul 2026 14:18:49 GMT
       Mistral-Correlation-Id:
-      - '019f3281-e8fd-7102-b4be-90a8f4da2c1e'
+      - '019f41fd-0596-7a56-902f-2ef454014ddc'
       X-Kong-Request-Id:
-      - '019f3281-e8fd-7102-b4be-90a8f4da2c1e'
+      - '019f41fd-0596-7a56-902f-2ef454014ddc'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '99189'
+      - '76299'
       X-Ratelimit-Tokens-Query-Cost:
-      - '407'
+      - '423'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '98'
+      - '91'
       X-Envoy-Upstream-Service-Time:
-      - '299'
+      - '325'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '300'
+      - '327'
       X-Kong-Proxy-Latency:
-      - '11'
+      - '13'
       X-Content-Type-Options:
       - nosniff
       Cf-Cache-Status:
@@ -87,14 +88,14 @@ http_interactions:
       Strict-Transport-Security:
       - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a166c77a7f100901-HKG
+      - a17f8c750fd309e4-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"f7f4c65f860e48f6b08ce0fa3cb91263","created":1783258802,"model":"mistral-small-latest","usage":{"prompt_tokens":397,"total_tokens":407,"completion_tokens":10,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"JNvh6EBhc","type":"function","function":{"name":"lookup","arguments":"{\"city\":
+      string: '{"id":"ef01df908dcb40e3878de9a24c01e0b4","created":1783518528,"model":"mistral-small-latest","usage":{"prompt_tokens":413,"total_tokens":423,"completion_tokens":10,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"BgL4RrDcM","type":"function","function":{"name":"lookup","arguments":"{\"city\":
         \"Paris\"}"},"index":0}],"content":""}}]}'
-  recorded_at: Sun, 05 Jul 2026 13:40:02 GMT
+  recorded_at: Wed, 08 Jul 2026 13:48:49 GMT
 - request:
     method: post
     uri: https://api.mistral.ai/v1/chat/completions
@@ -102,18 +103,19 @@ http_interactions:
       encoding: UTF-8
       string: '{"model":"mistral-small-latest","messages":[{"role":"system","content":"ROLE\nYou
         are a city-records assistant. Use your tools to look up or archive city records.\n\nREASONING\nWork
-        in a loop of Thought, Action, Observation. Think before acting.\nRead every
-        observation — including failed ones — as information to\nreason about; replan
-        or ask rather than repeating a failing approach.\n\nTOOLS\n- lookup: Looks
-        up the internal code for a city. Use whenever asked for a city code.\n- archive_city:
-        Archives a city record. Irreversible — use only when explicitly asked to archive.\n\nELICITATION
+        in a loop of Thought, Action, Observation. Think before acting.\nBefore each
+        tool call, state in one sentence what you are doing and why.\nRead every observation
+        — including failed ones — as information to\nreason about; replan or ask rather
+        than repeating a failing approach.\n\nTOOLS\n- lookup: Looks up the internal
+        code for a city. Use whenever asked for a city code.\n- archive_city: Archives
+        a city record. Irreversible — use only when explicitly asked to archive.\n\nELICITATION
         POLICY\nBudget: 0 questions. Never ask the user anything. If a required detail
         is\nmissing, proceed with an explicit assumption and list every assumption
         you\nmade in your final answer.\n\nOUTPUT\nWhen the goal is achieved (or cannot
         be), reply with your final answer\nas plain text and call no tools. State
         any assumptions you made."},{"role":"user","content":"What is the internal
-        code for Paris? Use your lookup tool, then answer."},{"role":"assistant","content":"","tool_calls":[{"id":"JNvh6EBhc","type":"function","function":{"name":"lookup","arguments":"{\"city\":\"Paris\"}"}}]},{"role":"tool","content":"code
-        for Paris is ZX-99","tool_call_id":"JNvh6EBhc"}],"stream":false,"tools":[{"type":"function","function":{"name":"lookup","description":"Looks
+        code for Paris? Use your lookup tool, then answer."},{"role":"assistant","content":"","tool_calls":[{"id":"BgL4RrDcM","type":"function","function":{"name":"lookup","arguments":"{\"city\":\"Paris\"}"}}]},{"role":"tool","content":"code
+        for Paris is ZX-99","tool_call_id":"BgL4RrDcM"}],"stream":false,"tools":[{"type":"function","function":{"name":"lookup","description":"Looks
         up the internal code for a city. Use whenever asked for a city code.","parameters":{"type":"object","properties":{"city":{"type":"string","description":"City
         name"}},"required":["city"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"archive_city","description":"Archives
         a city record. Irreversible — use only when explicitly asked to archive.","parameters":{"type":"object","properties":{"city":{"type":"string","description":"City
@@ -139,58 +141,57 @@ http_interactions:
       message: OK
     headers:
       Date:
-      - Sun, 05 Jul 2026 13:40:03 GMT
+      - Wed, 08 Jul 2026 13:48:50 GMT
       Content-Type:
       - application/json
       Transfer-Encoding:
       - chunked
       Connection:
       - keep-alive
+      Set-Cookie:
+      - __cf_bm=xe0.dkqYScruqH9NOIhUvoAsvT4sER2Cjwqhuw8tz90-1783518529.4659028-1.0.1.1-U89PJ3_AbcOI7XGqE_5JZigBY_cPWBEICVBmbHR16Mt22IrZo1YFgUVOXOpVbtMLX.MQCxIvYpSR2t1qJbv61fcG4FBYjTMdhhOUKsNW6tXRfmj.gUr4jcc.O1vWcgN_;
+        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Wed, 08
+        Jul 2026 14:18:50 GMT
       Mistral-Correlation-Id:
-      - '019f3281-eb91-7fc8-a767-ed06be1cdd81'
+      - '019f41fd-0821-7449-9833-e8e16c530939'
       X-Kong-Request-Id:
-      - '019f3281-eb91-7fc8-a767-ed06be1cdd81'
+      - '019f41fd-0821-7449-9833-e8e16c530939'
       X-Max-Retry-Attempts-Reached:
       - 'false'
       X-Ratelimit-Limit-Tokens-Minute:
       - '100000'
       X-Ratelimit-Remaining-Tokens-Minute:
-      - '98716'
+      - '75837'
       X-Ratelimit-Tokens-Query-Cost:
-      - '473'
+      - '462'
       X-Ratelimit-Limit-Req-Minute:
       - '100'
       X-Ratelimit-Remaining-Req-Minute:
-      - '97'
+      - '90'
       X-Envoy-Upstream-Service-Time:
-      - '698'
+      - '478'
       Server:
       - cloudflare
       Access-Control-Allow-Origin:
       - "*"
       X-Kong-Upstream-Latency:
-      - '700'
+      - '478'
       X-Kong-Proxy-Latency:
-      - '12'
-      Cf-Cache-Status:
-      - DYNAMIC
-      Set-Cookie:
-      - __cf_bm=1RIJE1M3U95I6cKmkthqKbfEfS4WdQiKiuRAETifShU-1783258802.9788363-1.0.1.1-PsGrAES1lWgKPUDDJvRP_iNQYCHGGTZTqBwolDEDDMnyE4yKUxGls.DJ_d82h.L_zdDcLNqHbKX7A3XzkH1b_dHckm_3zhTUpBQw4P1BbvWOwlleGne5ts3YjCTHjjkk;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai; Expires=Sun, 05
-        Jul 2026 14:10:03 GMT
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
+      - '19'
       X-Content-Type-Options:
       - nosniff
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=15552000; includeSubDomains; preload
       Cf-Ray:
-      - a166c77e994e0901-HKG
+      - a17f8c792ba209e4-HKG
       Alt-Svc:
       - h3=":443"; ma=86400
     body:
       encoding: ASCII-8BIT
-      string: '{"id":"bfa1080109cf4299a95fccf21f066654","created":1783258803,"model":"mistral-small-latest","usage":{"prompt_tokens":418,"total_tokens":473,"completion_tokens":55,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"The
-        internal code for **Paris** is **ZX-99**.\n\n**Assumptions made:**\n- The
-        city name provided (\"Paris\") is accurate and case-insensitive.\n- The lookup
-        tool returned the correct and most up-to-date internal code for the city."}}]}'
-  recorded_at: Sun, 05 Jul 2026 13:40:03 GMT
+      string: '{"id":"1ab24e72aa514f179ed34c0743028785","created":1783518529,"model":"mistral-small-latest","usage":{"prompt_tokens":434,"total_tokens":462,"completion_tokens":28,"prompt_tokens_details":{"cached_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"The
+        internal code for Paris is **ZX-99**.\n\nAssumption: The lookup tool was used
+        to retrieve the city code."}}]}'
+  recorded_at: Wed, 08 Jul 2026 13:48:50 GMT
 recorded_with: VCR 6.3.1

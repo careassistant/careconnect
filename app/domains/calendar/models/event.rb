@@ -10,14 +10,18 @@ module Calendar
 
     LATE_MARKER_TITLE = "Late"
 
+    # Events up to this long are "slot" events: stackable bookings governed by
+    # WorkingHour#slots capacity. Anything longer is a hard block.
+    SLOT_DURATION = 1.hour.freeze
+
     audited except: %i[embedding]
 
     acts_as_list scope: [:owner_type, :owner_id, :list_date, :working_hour_id]
 
     hashid(
-      salt: 'Booking',
+      salt: "Booking",
       code_charset: CODE_CHARSET,
-      prefix: 'Q'
+      prefix: "Q"
     )
 
     to_string :event,
@@ -74,7 +78,7 @@ module Calendar
 
     enum :status,
       {
-        upcoming: 0, # NOTE:queued, checked in
+        upcoming: 0, # NOTE: queued, checked in
         cancelled: 1,
         occured: 2,
         in_session: 3,
@@ -93,7 +97,8 @@ module Calendar
 
     validates :starts_at, presence: true
     validates :starts_at, comparison: {less_than_or_equal_to: -> { Time.zone.now.end_of_day }}, on: :queue
-    validates :ends_at, presence: true, comparison: {greater_than: :starts_at} #, if: [:status_in_session?]
+    validates :ends_at, presence: true, if: [:status_in_session?]
+    validates :ends_at, comparison: {greater_than: :starts_at}, if: -> { starts_at? && ends_at? }
     validates :duration, presence: {unless: :ends_at?}
     validate :verify_schedule_availability,
       unless: lambda {
@@ -109,15 +114,26 @@ module Calendar
     after_initialize do
       if new_record?
         self.duration ||= 1.hour.to_i
-      else
+      elsif ends_at && starts_at
         self.duration = (ends_at - starts_at).to_i
       end
     end
 
-    before_validation do
-      self.ends_at ||= compute_ends_at
+    # First, so the owner's calendar is locked before any validation reads it.
+    # Rails runs validations inside the save transaction, making the
+    # check-then-write sequence race-free; a bare valid? outside a transaction
+    # skips the lock (it doesn't write, and an xact lock would be a no-op).
+    before_validation :lock_owner_schedule
 
-      self.ends_at = compute_ends_at if starts_at_changed? && status_in_session?
+    before_validation do
+      computed_ends_at = compute_ends_at
+      self.ends_at   ||= computed_ends_at
+
+      self.ends_at = computed_ends_at if computed_ends_at && starts_at_changed? && status_in_session?
+
+      # Direct starts_at/ends_at assignment (e.g. rescheduling) leaves the
+      # derived duration stale — refresh it so slot? classifies by the actual span.
+      self.duration = (ends_at - starts_at).to_i if ends_at && starts_at && (ends_at_changed? || starts_at_changed?)
 
       if new_record? && customer.present?
         self.title       ||= customer.full_name
@@ -165,7 +181,13 @@ module Calendar
     def self.book!(customer:, provider:, starts_at:, ends_at: nil, title: nil)
       transaction do
         resolved_title = title.presence || Customer.t(:appointment, name: customer.full_name)
-        event = new(customer: customer, owner: provider, starts_at: starts_at, ends_at: ends_at, status: :tentative)
+        event          = new(
+          customer: customer,
+          owner: provider,
+          starts_at: starts_at,
+          ends_at: ends_at,
+          status: :tentative
+        )
         event.with_details(title: resolved_title)
         event.save!(context: :book)
         event
@@ -185,19 +207,46 @@ module Calendar
         where(starts_at: datetime_range).or(where(ends_at: datetime_range))
       }
 
+    # Events that occupy the owner's schedule: everything not_done plus
+    # status-less rows (late markers save without a status; enum `!=` predicates
+    # exclude NULL), excluding degenerate zero/negative-duration records.
+    scope :schedule_blocking,
+      lambda {
+        where(status: nil).or(not_done)
+          .where(arel_table[:ends_at].gt(arel_table[:starts_at]))
+      }
+
+    # Strict interval intersection with exclusive endpoints, so back-to-back
+    # events do not count as overlapping.
+    scope :overlapping,
+      lambda { |range_start, range_end|
+        where(arel_table[:starts_at].lt(range_end))
+          .where(arel_table[:ends_at].gt(range_start))
+      }
+
     scope :late_markers, -> { where(title: LATE_MARKER_TITLE) }
     scope :ascending_event, -> { order(starts_at: :asc) }
     scope :max_date, ->(maxdate) { where(starts_at: ..maxdate).or(where(ends_at: ..maxdate)) }
     scope :not_done, -> { not_status_cancelled.and(not_status_occured) }
-    scope :list_today, -> { where(list_date: Time.current.to_date).where.not(working_hour_id: nil, position: nil).order(position: :asc) }
-    scope :with_statuses, -> (values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
+    scope :list_today,
+      lambda {
+        where(list_date: Time.current.to_date)
+          .where.not(working_hour_id: nil)
+          .where.not(position: nil)
+          .order(position: :asc)
+      }
+    scope :with_statuses, ->(values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
 
     def date
       starts_at.to_date
     end
 
+    # Classify by the actual span — the derived duration integer truncates
+    # sub-second precision and can go stale on direct timestamp assignment.
     def slot?
-      duration <= 1.hour
+      return duration <= SLOT_DURATION if starts_at.blank? || ends_at.blank?
+
+      (ends_at - starts_at) <= SLOT_DURATION
     end
 
     def covered_days
@@ -219,6 +268,7 @@ module Calendar
         range = to_range
         # Sub-minute events truncate to the same "%H:%M" string and break WorkingHours config.
         return nil if range.begin.strftime("%H:%M") >= range.end.strftime("%H:%M")
+
         return range
       end
 
@@ -252,8 +302,27 @@ module Calendar
       end
     end
 
+    # Serializes calendar writes per tenant+owner (with_advisory_lock gem,
+    # transaction-scoped: released at commit/rollback). Runs on this model's
+    # connection — the tenant-switched one holding the save transaction; the
+    # owner's own connection can differ (Organization is an Apartment-excluded
+    # model pinned to the public schema).
+    def lock_owner_schedule
+      return if owner.blank?
+      return unless self.class.connection.transaction_open?
+
+      self.class.with_advisory_lock!(
+        "#{Apartment::Tenant.current}:calendar:#{owner.class.name}:#{owner.id}",
+        transaction: true
+      ) { nil }
+    end
+
+    # Blocking rules live in WorkingHourSchedule::ScheduleConflicts.
     def verify_schedule_availability
-      errors.add(:ends_at, :blocked) if !status_cancelled? && owner.events.blocked?(ends_at, exclude: id)
+      return if status_cancelled? || status_occured?
+      return if owner.blank? || starts_at.blank? || ends_at.blank?
+
+      errors.add(:ends_at, :blocked) if owner.events.schedule_blocked_for?(self)
     end
 
     def verify_booked_slot_availability
@@ -274,7 +343,7 @@ module Calendar
           errors.add(
             :working_hour,
             :unavailable,
-            datetime: datetime,
+            datetime: datetime
           )
         end
         self.working_hour = working_hour
@@ -408,6 +477,8 @@ module Calendar
     end
 
     def compute_ends_at
+      return nil if starts_at.blank? || duration.blank?
+
       starts_at + duration
     end
   end

@@ -13,9 +13,8 @@ RSpec.describe ReAct::BookingAgent do
       "cancel_booking",
       "reschedule_booking",
       "list_available_slots",
-      "list_bookings",
-      "find_provider",
-      "list_available_providers"
+      "list_available_providers",
+      "query"
     )
     expect(config.elicitation_prompt).to eq(ReAct::Elicitation::ZERO_BUDGET)
     expect(config.policy.max_steps).to eq(6)
@@ -26,6 +25,11 @@ RSpec.describe ReAct::BookingAgent do
     described_class.config.tools.each do |tool|
       expect(tool.confirmable?).to eq(gated.include?(tool.name))
     end
+  end
+
+  it "scopes its query tool to sessions only — the root resolves provider names" do
+    query = described_class.config.tools.find { |t| t.name == "query" }
+    expect(query.models.map(&:key)).to eq(%w[sessions])
   end
 
   it "is registered in the Agent Registry" do

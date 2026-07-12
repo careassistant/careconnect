@@ -30,7 +30,13 @@ module ReAct
       ## Rules
       - "Who's waiting" / queue-status questions → call list_queue directly (no arguments).
         Don't confuse this with find_active_session, which needs a customer_code and only
-        answers for that one customer.
+        answers for that ONE customer — never use it for "everyone"/"all".
+      - Broadcast/"list all" questions over today's sessions ("who's in session right now",
+        "list everyone in-session") → call query with a status filter only, e.g.
+        query(filters:'[{"col":"status","op":"eq","value":"in_session"}]'). Do NOT add
+        date_range:"today" — it filters on when the session STARTED, not whether it's
+        currently active, and would wrongly hide a session that began before midnight
+        and is still running.
       - Queueing is additive — call queue_customer directly, no need to ask permission first.
       - start_queued_session and finish_session both need a REAL session_code from a tool
         result — never invent one, even one shaped like a real code. If the request doesn't
@@ -85,6 +91,13 @@ module ReAct
     tool Tools::AddItemToOrder.new
     tool Tools::TransferCustomer.new
     tool Tools::ListAvailableProviders.new
+    # Deliberately NO "customers" query model here: name→code resolution lives
+    # with clerk because it is resolve-OR-CREATE (walk-ins are often brand-new
+    # customers — a query tool could only resolve existing ones, and this
+    # ZERO_BUDGET agent would dead-end on a no-match instead of creating).
+    # Session's 6-step budget is also reserved for its own queue→start→finish
+    # chains, not for burning actions on lookups the root already did.
+    tool Tools::Query.new(models: %w[sessions])
 
     policy max_steps: 6
   end

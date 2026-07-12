@@ -297,6 +297,28 @@ RSpec.describe ReAct::Infrastructure::Tools::RubyLLMToolAdapter do
     expect(outcomes).to eq([false])
   end
 
+  # Role prompts teach codes as "#C..." display strings; models occasionally
+  # pass the prefix through. Raw codes never contain '#', so the boundary
+  # strips it instead of burning a corrective observation (and a breaker
+  # strike) per slip.
+  it "strips a leading '#' from *_code and *_codes args, leaving others alone" do
+    code_port = Class.new(port_class) do
+      def schema
+        {
+          customer_code: {type: :string, description: "code"},
+          service_codes: {type: :array, description: "codes"},
+          note: {type: :string, description: "free text"}
+        }.freeze
+      end
+    end.new
+
+    adapter(code_port).execute(customer_code: "#C9Q3X", service_codes: ["#SVC1", "SVC2"], note: "#hash stays")
+
+    expect(code_port.calls.sole.last).to eq(
+      customer_code: "C9Q3X", service_codes: %w[SVC1 SVC2], note: "#hash stays"
+    )
+  end
+
   it "halts a timeout as an error observation" do
     slow   = Class.new(port_class) do
       def call(context:, **_args) # rubocop:disable Lint/UnusedMethodArgument

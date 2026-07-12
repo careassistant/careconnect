@@ -12,7 +12,8 @@ Current.account      = Account.first
 Current.organization = Organization.current
 
 @account = Account.first
-@chat = Assistant::Chat.status_open.find_or_create_by!(account: @account)
+# @chat = Assistant::Chat.status_open.find_or_create_by!(account: @account)
+@chat = ReAct::AssistantAgent.find_chat(account: @account)
 @re_act_chat = nil
 
 def chat = @chat # rubocop:disable Style/TrivialAccessors

@@ -93,6 +93,7 @@ export function CareAppProvider({ children }) {
         if (data.reply.content?.status === "ephemeral") setEphemeralMsg(data.reply);
         else setEphemeralMsg(null);
       }
+      if ("clear_trace" in data) setEphemeralMsg(null);
 
       listenersRef.current.forEach((fn) => fn(data));
     },

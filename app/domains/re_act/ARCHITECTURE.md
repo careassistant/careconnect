@@ -1,5 +1,7 @@
 # ReAct Domain Architecture
 
+source: [https://arxiv.org/abs/2210.03629](https://arxiv.org/abs/2210.03629)
+
 `ReAct` is a self-contained Thought → Action → Observation loop framework
 (Yao et al., 2022) plus a delegation mechanism that lets one agent call
 another as a tool. It owns the loop, the persistence model, and the
@@ -49,7 +51,7 @@ lib/re_act/
 ├── models/            Chat, Message, ToolCall, AIModel — over the shared assistant_chats/* tables
 ├── jobs/              AgentRunJob, ConfirmationTtlSweeperJob
 ├── container.rb       dry-container wiring (registry/gate/breaker/session_factory/signal_factory/...)
-└── re_act.rb           facade: ReAct.run(chat:, run_at:, decision:), ReAct.compose, ReAct.spawn
+└── re_act.rb           facade: ReAct.run(chat:, run_at:, message:), ReAct.spawn, ReAct.find_chat, ReAct.compose
 ```
 
 **Dependency rule:** arrows point inward. `ruby_llm`, Redis, and
@@ -84,15 +86,119 @@ the projection and never write to it.
 | `ReAct::AgentRunJob` | The unit of execution — host-app boundary. `run_at` is stamped at enqueue time and never changes across retries. |
 | `ReAct::ConfirmationTtlSweeperJob` | Cron job; deny-by-timeout for trees parked past `policy.confirmation_ttl`. |
 
+## The `query` tool (records-listing)
+
+`ReAct::Tools::Query` (`agents/tools/query.rb`, plus `query/registry.rb`,
+`query/resolvers.rb`, `query/spec.rb`, `query/runner.rb`) gives a leaf agent a
+read-only, records-listing surface backed by its **own registry** — fully
+self-contained inside `ReAct`, zero coupling to `Assistant::Analytics`. The
+registry is seeded with five models: `sessions`, `customers`, `providers`,
+`orders`, `invoices`. An agent adopts a subset via `Tools::Query.new(models: %w[...])`;
+an unknown model key raises at construction, and a call for a model outside
+the wired whitelist is a corrective tool_error, not a crash. Registry models are declarative classes (`query/models/*.rb`, DSL in
+`query/models/base.rb`): columns are declared once as name→extractor pairs,
+and the CSV header, tool description, and projection all derive from that
+one map. An agent may adopt a **column-scoped view** by passing an instance
+instead of a string — `Tools::Query.new(models:
+[Query::Models::Customers.new(columns: %i[code full_name])])` — a
+structural capability boundary: the CSV and the description's column list
+simply do not contain the unselected columns (filters are not subset —
+see the design doc's out-of-scope note). A description-pinning spec keeps
+full-column instances byte-identical to the pre-refactor rendering, so
+leaf cassettes never re-record for this change.
+
+Person filters
+(`customer`, `provider`) take a full/partial name or a `#`-code — never a raw
+id — resolved through the same hybrid-search-∪-code lookup the retired
+`find_customer`/`find_provider` tools used; `op: "in"` with an array of refs
+resolves several people in one call (union of their ids — any unresolvable
+ref fails the whole filter rather than silently reading as "no records").
+Output is CSV (header from the registry's `columns:`, capped rows, a
+truncation/`recorded_at` footer) rather than JSON, to keep multi-row
+observations small. Its aggregation twin `Tools::Analyze` owns
+aggregates/metrics/group_by — `query` is records-only. Wired consumers:
+`SessionAgent` and `BookingAgent` scope to `sessions` (bookings and sessions
+are the same `Calendar::Event` rows — booking's dedicated `list_bookings`
+tool was retired in favor of `query`), `ClerkAgent` to
+`customers`/`providers` (its `find_customer`/`find_provider` point lookups
+were retired once the registry gained `phone`/`email` and `next_free_at`
+columns — the resolver already shared their hybrid-search semantics), and
+`AnalyticsAgent` to all five. `AssistantAgent` (root) carries column-scoped
+`customers`/`providers` views for name→code resolution.
+
+The providers rows report a three-valued `availability`: `busy` (owns an
+in_session event right now), `off_today` (an absence marker written by
+`mark_provider_unavailable` — richer than `Provider::Profile#availability`,
+which only knows busy/available), or `available` (neither). The projection
+reads preloaded scoped associations (`in_session_events`,
+`todays_absences` on `Provider::Profile`) so a full listing costs two
+batched queries, not two per row. The remaining specialized read tools
+(`find_active_session`, `list_queue`, `list_available_providers`) stay —
+each carries data or semantics `query` doesn't (`order_code`, wait times,
+working-schedule availability via `available_on`).
+
+## The `analyze` tool (aggregation)
+
+`ReAct::Tools::Analyze` (`agents/tools/analyze.rb`, plus
+`analyze/{registry,spec,runner}.rb`) is the query tool's aggregation twin:
+read-only counts/sums/averages with group_by dimensions, backed by its own
+registry — zero coupling to `Assistant::Analytics` (the delegator it
+replaced). Registry models: `orders`, `invoices`, `customers`, `sessions`.
+Same composable `Analyze.new(models: %w[...])` whitelist, same person-filter
+rules (name or `#`-code via the shared `Query::Resolvers`), same CSV output
+discipline. Sessions aggregate under the records twin's default scope
+(blocking/marker events never inflate counts or avg_duration); customers are
+deliberately unscoped so historical anonymous walk-ins count. `belongs_to`
+groups are type-pinned so an Organization-owned queue session can't mislabel
+as a provider. `AnalyticsAgent` wires both twins: analyze for aggregates,
+query for listings.
+
 ## Agent tree (current registrations)
 
 ```mermaid
 flowchart TD
-    A["AssistantAgent (root)<br/>mistral-small-latest<br/>tool: ask_user · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
+    A["AssistantAgent (root)<br/>deepseek-v4-pro<br/>tools: ask_user + scoped query · budget 2/run<br/>max_steps 8"] -->|sub_agent| B["BookingAgent<br/>booking / cancel / reschedule<br/>ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| E["SessionAgent<br/>today's queue, sessions, order upsell,<br/>transfer, busy-provider fallback · ZERO_BUDGET · max_steps 6"]
     A -->|sub_agent| C["ClerkAgent<br/>customer CRUD, provider/service lookup,<br/>provider attendance · ZERO_BUDGET · max_steps 6"]
-    A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze tool<br/>ZERO_BUDGET · max_steps 6"]
+    A -->|sub_agent| D["AnalyticsAgent<br/>reporting via analyze + query tools<br/>ZERO_BUDGET · max_steps 6"]
 ```
+
+The root runs `deepseek-v4-pro` (adopted 2026-07-11 after a four-way live
+comparison — see the comment above its `model` declaration); the four
+leaves stay on mistral models (`mistral-small-latest`, analytics on
+`mistral-large-latest`). The root resolves every customer/provider name to
+a code ITSELF through a column-scoped query tool
+(`customers(code, full_name)`, `providers(code, full_name, availability,
+next_free_at)`) before delegating an action — the thin customers view is a
+structural capability boundary (no contact columns, so staff lookup
+questions must still route to clerk). Clerk keeps creation: a no-match on
+an action becomes one clerk delegation to create, then the action proceeds
+with the new code.
+
+**Cheaper-model re-test (2026-07-11, same day, against this prompt):**
+re-measured `deepseek-v4-flash` and `mistral-small-latest` at the root
+(model line swapped temporarily, cassettes discarded after each candidate —
+production `deepseek-v4-pro` cassettes untouched) to see whether the new
+uniform query-resolution prompt let a cheaper model qualify. Neither did:
+
+| measurement | deepseek-v4-pro | deepseek-v4-flash | mistral-small-latest |
+|---|---|---|---|
+| ambiguous ask_user | 3/3 | 2/3 | 0/3 |
+| booking-name passthrough | 3/3 | 3/3 | 3/3 |
+| create-path (clerk-create→queue) | 3/3 | 3/3 | 2/3 |
+| restraint (contact-detail→clerk) | 1/1 | 1/1 | 1/1 |
+| conflict-flow | 1/1 | 1/1 | 0/1 |
+
+Booking-name passthrough flipped from mistral-small's old 0/4 (see the
+four-way comparison note below) to 3/3 — the new uniform "resolve every
+name via query" rule has no conditional exception left for it to trip on.
+But mistral-small still fails ask_user routing outright (the same
+long-standing family trait: it types the question as final-answer text)
+and now also fails conflict-flow with a new mode — it calls the gated write
+directly (`:awaiting_confirmation`) instead of routing through `ask_user`.
+deepseek-v4-flash is close (one soft miss on the ambiguous measurement) but
+not clean. Root stays on `deepseek-v4-pro`; see project memory
+"mistral-small-prompt-sensitivity" for the full run-by-run detail.
 
 Only `AssistantAgent` carries a real, budgeted elicitation prompt
 (`ask_user` tool, budget 2/run). The four leaves use
@@ -116,8 +222,9 @@ original customer-record and lookup duties — folded in rather than given
 its own agent, since it already owns provider lookups.
 
 **Busy-provider fallback** is a concrete instance of the ambiguity-surfacing
-pattern above, not a separate mechanism. `ClerkAgent`'s `find_provider`
-always reports `currently_busy`/`next_free_at`; the root catches that (or
+pattern above, not a separate mechanism. `ClerkAgent`'s provider lookup
+(query's `providers` rows) always carries `availability`/`next_free_at`;
+the root catches a `busy` or `off_today` report (or
 `SessionAgent`'s own conflict report) *before* attempting the write, delegates
 once more to `SessionAgent`'s `list_available_providers` to learn who's
 actually free, then confirms the specific alternative via its own `ask_user`
@@ -561,6 +668,89 @@ enforces the ask_user schema's "at most 4" when the model exceeds it;
 truncated choices stay reachable through free text, which every elicitation
 prompt allows.
 
+## Live UI streaming (host)
+
+`ReAct::ChatJob` — the host, not the engine — pushes turn-by-turn progress to
+the chat UI over `Assistant::ChatChannel` (scoped to `Organization.current`).
+Three broadcasts, all host-owned, in the sequence the UI expects
+(`thinking: true` from `ChatChannel#ask` precedes them all):
+
+- **User echo.** The UI's first expected reply of a turn is its own message
+  echoed back as `{reply: {role: "user", text, …}}` — that event clears the
+  "sending…" bubble (`CareAppContext` keys on `reply.role == "user"`) and
+  appends the user turn to history. On the Assistant path `Assistant::Message`
+  does this via its `after_create` broadcast; `ReAct::Message` has no broadcast
+  callbacks by design, so `broadcast_user_echo` fires at the top of `perform` —
+  before `normalize_decision`, so staff see what they typed ("yes"), not the
+  canonical `"approve"` it becomes. The echo is optimistic (`id: nil`, host
+  timestamps); the persisted row (`persist_plain_message` / `record_decision`)
+  backs it on reload.
+- **Ephemeral per-turn trace.** `RunAgent#emit` hands the job's `on_turn`
+  block the turn's cumulative trajectory steps (`projection.from(chat).steps`);
+  the block serialises them to neutral hashes (`trace_entry`) and broadcasts
+  `{reply: {role: "assistant", content: {status: :ephemeral, steps: […]}}}`.
+  `FinalAnswer` is excluded. The frontend routes `content.status ==
+  "ephemeral"` to a live preview and never appends it to history, so the trace
+  is broadcast-only — it grows as the run progresses and is cleared by the next
+  non-ephemeral reply.
+- **Run outcome.** After `ReAct.run` returns, `broadcast_outcome` always stops
+  the "thinking…" spinner (`thinking: false`) and then, by `envelope[:status]`:
+  - `:completed` with a `message` → the final answer as a normal (non-ephemeral)
+    `{reply: {…, text: envelope[:message]}}`, which clears the trace and lands in
+    the conversation.
+  - `:awaiting_confirmation` / `:awaiting_input` → the suspension prompt as a
+    non-ephemeral `{reply: {…, content: {options}, text}}`. `content.options`
+    drives the frontend's existing affordances: confirm options are remapped to
+    `yes`/`no` values (labels stay Approve/Deny) so the hold-to-confirm gesture
+    fires; ask_user passes the model's options through. The prompt clears the
+    trace and appends. Reload serves the persisted `record_suspension` text (no
+    buttons — accepted asymmetry). `paused` is not surfaced (the engine can't
+    resolve a paused resume) and takes the clear path.
+  - anything else (`:failed`/`:halted`/`:closed`, or completed without a message)
+    → `{thinking: false, clear_trace: true}`, which just clears the lingering
+    trace, no bubble.
+
+The engine owns the domain `Step` structs and emits/consumes the canonical
+decision `"approve"`; the host owns the wire serialisation both ways. Because
+the hold-to-confirm gesture sends `"yes"`, `ChatJob#normalize_decision` rewrites
+an affirmative reply (anchored regex) to `"approve"` while a confirmation is
+pending — whether the gate parked the root itself (`awaiting_confirmation`) or
+a delegated descendant, which leaves the root `blocked` while the child holds
+`awaiting_confirmation` (`pending_confirmation?` mirrors
+`RunAgent#pending_descendant`; the envelope surfaces the child's status either
+way, so the UI shows Approve/Deny for both). Without the blocked branch, a
+delegated "yes" reached `ApplyDecision` untranslated and was stamped as a
+denial (`User denied: … — yes`), which the sub-agent then rationalised in its
+next turn. The engine's strict, regex-only confirmation semantics stay
+untouched. `awaiting_input` answers are free text and pass through.
+
+### Chart attachment (analytics delegations)
+
+A `:completed` reply's `content.charts` is populated only when the turn
+delegated to `AnalyticsAgent`. `ChatJob#charts_for` finds the analytics
+sub-chat(s) the root's *current* turn spawned — `#analytics_chats_this_turn`
+resolves each `"analytics"`-named tool call on the root (scoped to the
+turn's boundary: messages at-or-after the root's own last untagged user
+message, so an earlier turn's delegation never resurfaces its chart on a
+later, unrelated turn) to its child chat via `spawning_tool_call_id`, the
+same lookup `AgentTool#find_or_spawn` itself uses. For each resolved chat,
+`ReAct::ChartDeriver`/`ReAct::ChartBuilder` (`app/domains/re_act/charts/`)
+turn its `analyze` tool-call arguments into chart data — **never trusting
+the model's own numbers**: every figure is recomputed server-side via
+`Tools::Analyze::Registry`/`Spec`/`Runner`, the same aggregation path the
+tool call itself ran through. The result is attached to the broadcast
+reply in the shape `AnalyticsChart.jsx` (host UI, unmodified) renders. A
+chart-build failure is caught and logged, never allowed to block the text
+reply (`charts_for`'s `rescue`).
+
+`AnalyticsAgent` is the first ReAct agent to declare an `output_schema`
+(`message` + optional `chart_hint`) in production. Its `chart_hint` is read
+directly off the analytics chat's own persisted final message via
+`Container[:projection]` — not relayed through the root's free-text answer,
+which would be an unreliable channel for structured data. See
+`docs/superpowers/specs/2026-07-11-react-analytics-agent-charts-design.md`
+for the full design rationale.
+
 ## The `run_at` fence
 
 Solves duplicate job deliveries, retries after deploys, double-clicked
@@ -641,3 +831,4 @@ acquire the fence, outermost to innermost — all going through the same
 - Chat status state machine source: [`docs/re_act/chat_status_state_machine.mermaid`](../../../docs/re_act/chat_status_state_machine.mermaid)
 - Example host job: [`docs/re_act/example_sidekiq_agent_job.rb`](../../../docs/re_act/example_sidekiq_agent_job.rb)
 - Assistant-agent tree design: `docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md`
+- Analytics chart-output design: `docs/superpowers/specs/2026-07-11-react-analytics-agent-charts-design.md`

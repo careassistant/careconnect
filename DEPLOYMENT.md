@@ -153,7 +153,34 @@ Then start services for the first time:
 ssh deploy@careconnect-sg-cpx32-1 "sudo systemctl start careconnect-web careconnect-job"
 ```
 
+### 11. Download the in-browser classifier assets
+
+The chat UI's browser classifier needs the e5-small ONNX model (~129 MB) and the onnxruntime-web wasm (~60 MB) served from `public/models` and `public/ort`. Both are Capistrano `linked_dirs`, so this is a once-per-environment step (run after the first deploy — it executes `pnpm fetch:model` inside the current release):
+
+```bash
+cap production classifier:fetch_model
+```
+
+Re-run it after upgrading `@huggingface/transformers` so the wasm matches the bundled onnxruntime-web version. If the assets are missing, chat still works — the browser classifier fails its warm-up and every turn falls back to server-side classification.
+
 ## Operations
+
+### Pre-migration check: active customer-day unique index (2026-07-10)
+
+Migration `20260710090000` adds a partial unique index on
+`calendar_events (customer_type, customer_id, list_date)` for active statuses
+(0 upcoming, 3 in_session, 4 tentative). If production data contains a
+customer with two active events on the same `list_date`, the migration fails.
+Check per tenant before deploying:
+
+```sql
+SELECT customer_type, customer_id, list_date, COUNT(*)
+FROM calendar_events
+WHERE customer_id IS NOT NULL AND status IN (0, 3, 4)
+GROUP BY 1, 2, 3 HAVING COUNT(*) > 1;
+```
+
+Resolve duplicates by cancelling (`status = 1`) the stale rows.
 
 ### Service control
 

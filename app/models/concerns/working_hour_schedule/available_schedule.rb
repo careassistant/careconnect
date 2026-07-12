@@ -17,7 +17,7 @@ module WorkingHourSchedule
     def eval(wday: :all, &)
       whour_records = query_opening_hours(wday: wday)
       opening_hours = whour_records.any? ? config(whour_records) : WorkingHours::Config.working_hours
-[
+      [
         whour_records,
         WorkingHours::Config.with_config(
           working_hours: opening_hours,
@@ -28,8 +28,11 @@ module WorkingHourSchedule
       ]
     end
 
+    # Filter in Ruby so a loaded relation (or plain array) is queried once and
+    # reused across calls, instead of issuing a WHERE per wday probe.
     def query_opening_hours(wday: :all)
-      wday == :all ? working_hours : working_hours.where(wday: wday)
+      records = working_hours.to_a
+      wday == :all ? records : records.select { |working_hour| working_hour.wday == wday }
     end
 
     def config(opening_hours)

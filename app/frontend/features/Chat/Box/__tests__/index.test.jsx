@@ -296,6 +296,50 @@ describe("ChatBox", () => {
 
   });
 
+  describe("keyboard submit", () => {
+    // Mocks the editor's text content directly rather than going through
+    // AutocompletePlugin's update-listener path — handleSubmit reads text
+    // from $getRoot() at submit time and doesn't depend on autocomplete state.
+    function setEditorText(text) {
+      const { $getRoot } = require("lexical");
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => text),
+        clear: jest.fn(),
+        append: jest.fn(),
+      });
+    }
+
+    function pressEnter(eventProps = {}) {
+      const handler = mockEditor.registeredCommands.get("KEY_ENTER_COMMAND");
+      let result;
+      act(() => {
+        result = handler({ preventDefault: jest.fn(), ...eventProps });
+      });
+      return result;
+    }
+
+    it("submits the message on plain Enter", () => {
+      const onSubmit = jest.fn();
+      renderChatBox({ onSubmit });
+      setEditorText("Hello");
+
+      pressEnter();
+
+      expect(onSubmit).toHaveBeenCalledWith("Hello");
+    });
+
+    it("does not submit on Shift+Enter, leaving it to insert a newline", () => {
+      const onSubmit = jest.fn();
+      renderChatBox({ onSubmit });
+      setEditorText("Hello");
+
+      const result = pressEnter({ shiftKey: true });
+
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(result).toBe(false);
+    });
+  });
+
   it("focuses the editor when the container is clicked", async () => {
     renderChatBox();
     const user = userEvent.setup();
@@ -627,6 +671,57 @@ describe("ChatBox", () => {
         simulateTyping("sh");
 
         expect(getAutocomplete()).toHaveTextContent("ow customers");
+      });
+    });
+
+    describe("multi-line input", () => {
+      function triggerKey(commandName) {
+        const handler = mockEditor.registeredCommands.get(commandName);
+        const event = { preventDefault: jest.fn() };
+        let result;
+        act(() => {
+          result = handler(event);
+        });
+        return result;
+      }
+
+      it("matches against the last line only, ignoring earlier committed lines", () => {
+        renderChatBox();
+        simulateTyping("Hello\nshow");
+
+        expect(getAutocomplete()).toHaveTextContent("customers");
+      });
+
+      it("does not show a match when only an earlier line matches a template", () => {
+        renderChatBox();
+        simulateTyping("show\nHello");
+
+        expect(getAutocomplete()).not.toBeInTheDocument();
+      });
+
+      it("preserves earlier lines when confirming a suggestion", () => {
+        const { $createTextNode, $createLineBreakNode } = require("lexical");
+        renderChatBox();
+        simulateTyping("Hello\nshow");
+
+        triggerKey("KEY_TAB_COMMAND");
+
+        expect($createTextNode).toHaveBeenCalledWith("Hello");
+        expect($createTextNode).toHaveBeenCalledWith("show customers");
+        expect($createLineBreakNode).toHaveBeenCalled();
+      });
+
+      it("matches the last line's 'start ' trigger even when preceded by a completed order-item line", () => {
+        renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
+        simulateCheckedInCashier();
+        simulateTyping(
+          "add product Hair Gel #PRD-KLWN x 1 to ORD-2026-0117 Ian Session #O87LJ\nstart ",
+        );
+
+        const autocomplete = getAutocomplete();
+        expect(autocomplete).toBeInTheDocument();
+        expect(autocomplete).toHaveTextContent("John Smith");
+        expect(screen.getByText("1/4")).toBeInTheDocument();
       });
     });
 

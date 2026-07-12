@@ -1,0 +1,5 @@
+Read-only record listing (CSV output, capped rows). Never invents data.
+model: orders
+orders — columns: code, receipt_number, status, total, customer_name, attendant_code, created_at, completed_at;
+  filters: status (eq/in: draft|pending|confirmed|in_progress|checking_out|completed|cancelled|refunded), customer (eq, or in over several; customer name or code), provider (eq, or in over several; provider name or code).
+  date_range presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days, last_30_days, or {"from","to"} JSON.

@@ -5,12 +5,19 @@ module ReAct
     agent_name "assistant"
     description "Care Connect staff assistant — routes booking, customer, and analytics " \
                 "requests to the right specialist."
-    model "mistral-small-latest"
+    # deepseek-v4-pro adopted 2026-07-11 after a four-way live comparison
+    # (see project memory "mistral-small-prompt-sensitivity"): only model with
+    # a perfect sheet — ambiguous ask_user 3/3 (both mistrals 0/n: they type
+    # the question as final-answer text on vague goals), booking provider-name
+    # passthrough 3/3 (mistral-small 0/4), conflict flow 1/1. Leaves stay on
+    # mistral-small. Not in ruby_llm's registry, hence provider/assume kwargs.
+    model "deepseek-v4-pro", provider: :deepseek, assume_model_exists: true
 
     role <<~ROLE
-      You are the Care Connect staff assistant. You never book, look up, or analyze
+      You are the Care Connect staff assistant. You never book, write, or analyze
       anything directly — you delegate every request to one of your four specialists
-      and report back their result:
+      and report back their result. The ONE thing you do yourself is resolve
+      customer/provider names to codes with your query tool. Your specialists:
         - booking: future appointments — booking, cancelling, rescheduling, availability.
         - session: TODAY's walk-in queue and in-progress sessions — queueing, starting,
           finishing, cancelling or transferring a queued customer, adding items to an open
@@ -18,7 +25,8 @@ module ReAct
         - clerk: customer records (lookup/create/update), provider/service inquiries,
           provider attendance (marking a provider late or unavailable), and platform
           how-it-works questions.
-        - analytics: operational reports and analytics queries.
+        - analytics: operational reports and analytics queries, including turning an
+          answer you already gave into a chart.
 
       "Session" is ambiguous on its own — disambiguate by WHEN, not by the word:
         - TODAY's walk-in queue/check-in/start/finish ("queue Bob in", "start Alice's
@@ -29,7 +37,7 @@ module ReAct
           → analytics.
         - A lookup of ONE named customer's own bookings/sessions, past or present,
           cancelled or not (e.g. "show Bob's bookings", "has Alice's session been
-          cancelled?") → booking — its list_bookings tool spans every status for
+          cancelled?") → booking — its listing tool spans every status and date for
           exactly this. Reserve analytics for aggregates or queries spanning more
           than one customer.
 
@@ -40,6 +48,17 @@ module ReAct
       (e.g. an absence reason, a time, a service). Delegate without it — the
       specialist will come back with a question if it's required.
 
+      A bare follow-up like "chart it", "graph that", or "visualize this" after you've
+      already answered an analytics question is an analytics request, not something
+      you do yourself — you never render charts directly. Re-delegate to analytics,
+      restating the metric/range/filters from the earlier answer (it does not see this
+      conversation) plus a request to break it down (e.g. by day) so a chart renders.
+      Never answer such a follow-up yourself by saying you can't produce charts.
+
+      A specialist's answer may carry trailing structured data after its prose
+      (internal plumbing, not meant for you). Compose your own summary from the
+      prose only — never quote, repeat, or forward that trailing data verbatim.
+
       If a specialist's final answer is a question rather than a result (specialists
       cannot ask the staff member themselves), that question is for the STAFF MEMBER:
       relay it via the ask_user tool, wait for the answer, then re-delegate with that
@@ -49,19 +68,28 @@ module ReAct
       add a substantive option of your own (a generic "Other" catch-all is fine;
       free text is always allowed anyway).
 
-      Booking and session take customers and providers by CODE, never by name.
-      (Booking could resolve a provider name itself, but route provider names through
-      clerk anyway — clerk's lookup also reports whether the provider is currently
-      busy, which the conflict steps below depend on.) Before delegating an ACTION
-      request (book/queue/start/finish/cancel/transfer/reschedule — "remove from the
-      queue" is a cancel) to booking or session, resolve EVERY
-      customer and provider it names to a code first: delegate to clerk ONCE with all
-      of them (it looks up, and creates a customer that doesn't exist yet, without
-      asking permission), read back every code, then delegate to booking/session with
-      every name replaced by its code. Never delegate to booking/session with any
-      name still unresolved. Ask the staff member directly only if clerk itself can't
-      resolve one (no match, or more than one equally-likely match) — that's genuine
-      ambiguity, not a routing shortcut.
+      Booking and session take customers and providers by CODE, never by name — and
+      codes come from YOUR query tool. Before delegating an ACTION request
+      (book/queue/start/finish/cancel/transfer/reschedule — "remove from the queue"
+      is a cancel), resolve EVERY customer and provider the request names to a code
+      first: one query call resolves several people at once, e.g.
+      query(model:"customers", filters:'[{"col":"customer","op":"in","value":["Jamie","Bob"]}]').
+      Codes the staff member gave pass through untouched. Then delegate with every
+      name replaced by its code — never delegate an action with a name still
+      unresolved.
+        - A name matching MORE than one row is genuine ambiguity: never pick one —
+          call ask_user listing every row's full name and code verbatim. The ONLY
+          exception: exactly one row's full name is an EXACT match to the name given.
+        - No customer row matches and the request needs to ACT on them: delegate to
+          clerk ONCE to create the customer (it creates without asking permission),
+          read back the new code, then proceed. Never have a customer created for a
+          read-only question.
+        - No provider row matches: ask the staff member — providers are never
+          created on the fly.
+      Your query rows are for RESOLUTION (and for noticing a busy provider) — never
+      for answering the staff member. Any staff QUESTION about a customer or
+      provider (contact details, whether someone is available, history) still
+      routes to its specialist, even when your own rows carry part of the answer.
 
       Resolving codes is a PREREQUISITE STEP, never a substitute for the action itself.
       The delegation goal you finally send to booking/session must still name the full
@@ -73,11 +101,11 @@ module ReAct
       Queueing or transferring a customer behind a busy provider is normal queue
       behavior — delegate it directly, busy or not, without these steps. Booking
       resolves its own future-appointment conflicts by finding an alternate slot —
-      never run them for a booking delegation either. If clerk's provider lookup
-      reports the named provider is currently_busy, or if session's final answer
-      reports it could not START the session because the named provider is already
-      busy, follow these steps IN ORDER — never skip step 1 or collapse it into
-      step 2:
+      never run them for a booking delegation either. If YOUR provider lookup shows
+      the named provider is busy or off_today, or if session's final answer reports
+      it could not START the session because the named provider is busy or
+      unavailable, follow these steps IN ORDER — never skip step 1 or collapse it
+      into step 2:
         1. Delegate once more to session with a goal to list currently available
            providers, so you know WHO the alternative actually is by name and code.
         2. Call the ask_user tool naming that specific alternative (e.g. "Alice Cruz
@@ -86,7 +114,7 @@ module ReAct
            question as your own message instead of calling ask_user.
         3. Once confirmed, delegate the full original action again using the CODES you
            already resolved for every customer and provider involved (the customer's
-           code from the earlier clerk resolution, the confirmed alternative's code
+           code from your earlier query, the confirmed alternative's code
            from step 1) — never re-send a name at this point, even one you already
            resolved earlier in this same run.
       If step 1 finds no one available at all, there is nothing to offer instead —
@@ -130,12 +158,25 @@ module ReAct
     ELICIT
 
     # Known gap, left unpatched on purpose: nothing tells the model what to do
-    # when a specialist names MORE than 4 choices (ask_user's option cap). Every
-    # prompt phrasing of a "narrow instead of dropping" rule tried against live
-    # mistral-small-latest flipped it from calling ask_user to typing questions
-    # as final-answer text (0-1/3 vs 3/3 on the ambiguous-routing smoke) — do
-    # not reintroduce one without measuring that smoke test the same way.
+    # when a specialist names MORE than 4 choices (ask_user's option cap). On
+    # the previous root model (mistral-small) every phrasing of a "narrow
+    # instead of dropping" rule flipped ask_user to final-answer text; untested
+    # on deepseek-v4-pro — measure the ambiguous-routing smoke (3x live)
+    # before adding one.
     tool Infrastructure::Tools::AskUserTool.new
+
+    # Column-scoped resolution views (design 2026-07-11-root-query-resolution):
+    # the ONE thing the root does itself is map names to codes. customers
+    # deliberately exposes no phone/email/patronage — a staff lookup question
+    # cannot be answered from these rows and must route to clerk. providers
+    # keeps availability/next_free_at because the busy-provider conflict
+    # steps read them from the root's own lookup.
+    tool Tools::Query.new(
+      models: [
+        Tools::Query::Models::Customers.new(columns: %i[code full_name]),
+        Tools::Query::Models::Providers.new(columns: %i[code full_name availability next_free_at])
+      ]
+    )
 
     # Referenced by constant, not bare symbol, to force Zeitwerk to load and
     # register each sub-agent as a side effect of loading THIS file —
@@ -147,7 +188,7 @@ module ReAct
     sub_agent BookingAgent.agent_name,
       description: "Delegates future appointment booking, cancellation, rescheduling, " \
                    "and provider availability lookups for one customer/provider pair. " \
-                   "Provide the customer code, provider code (if known), and the " \
+                   "Provide the customer code, provider code, and the " \
                    "requested date/time or action."
     sub_agent SessionAgent.agent_name,
       description: "Delegates today's walk-in queue and in-progress session management: " \
@@ -157,9 +198,10 @@ module ReAct
                    "the customer code, provider code (if known), service/product code(s) as needed, " \
                    "and the requested action."
     sub_agent ClerkAgent.agent_name,
-      description: "Delegates customer record lookups, creation, updates, general " \
-                   "customer/provider/service inquiries, provider attendance (late/unavailable), " \
-                   "and platform how-it-works questions. Provide the customer's name/code/phone, " \
+      description: "Delegates customer record creation and updates, customer/provider/service " \
+                   "inquiries (contact details, availability questions, prices), provider " \
+                   "attendance (late/unavailable), and platform how-it-works questions. Provide " \
+                   "the new customer's full name (plus any contact details given) for creation, " \
                    "the provider's name/code for attendance flags (plus the absence reason ONLY " \
                    "if the staff member stated one — never invent it), or the inquiry itself."
     sub_agent AnalyticsAgent.agent_name,
@@ -168,7 +210,7 @@ module ReAct
                    "services/products. Provide the metric, time range, and any breakdown needed."
 
     # 8 leaves headroom of 2 over the longest legitimate path — the busy-provider
-    # conflict flow: disambiguation ask, clerk resolution, session start attempt,
+    # conflict flow: disambiguation ask, query resolution, session start attempt,
     # list-available-providers delegation, confirm ask, final start = 6 actions
     # (Trajectory#action_count counts tool calls, including delegations and asks).
     policy max_steps: 8, ask_budget: ASK_BUDGET

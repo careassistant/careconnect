@@ -62,6 +62,8 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
       expect(finished[:status]).to eq(:completed)
       expect(event.reload).to be_status_occured
       expect(order.reload).not_to be_in_progress
+      # $pry=1
+      # binding.pry if $pry
     end
   end
 

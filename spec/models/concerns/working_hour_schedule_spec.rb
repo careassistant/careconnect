@@ -133,6 +133,24 @@ RSpec.describe WorkingHourSchedule, type: :model do
         end
       end
 
+      context "when the only booked event is cancelled" do
+        it "is not blocked" do
+          event = owner.events.create!(starts_at: datetime, ends_at: datetime + 1.hour)
+          event.status_cancelled!
+
+          expect(owner.events.blocked?(datetime)).to be false
+        end
+      end
+
+      context "when the only booked event has occured" do
+        it "is not blocked" do
+          event = owner.events.create!(starts_at: datetime, ends_at: datetime + 1.hour)
+          event.status_occured!
+
+          expect(owner.events.blocked?(datetime)).to be false
+        end
+      end
+
       context "when datetime is max date limit" do
         it "returns true if the datetime is within blocked hours" do
           allow(owner.feature_flags).to receive(:max_future_date).and_return(datetime)
@@ -170,6 +188,39 @@ RSpec.describe WorkingHourSchedule, type: :model do
         it "test blocked? datetime successfully" do
           expect(owner.events.status_in_session.blocked?(datetime)).to be_falsy
           expect(owner.events.blocked?(datetime)).to be_truthy
+        end
+      end
+    end
+
+    describe ".booked" do
+      context "when the covering event has a sub-minute offset and the probe is on the hour" do
+        it "selects the cluster whose truncated minute covers the datetime, not the day's first cluster" do
+          owner.events.create!(starts_at: datetime.change(hour: 9), ends_at: datetime.change(hour: 10))
+          afternoon = owner.events.create!(
+            starts_at: datetime.change(hour: 14) + 40.seconds,
+            ends_at: datetime.change(hour: 15) + 40.seconds
+          )
+
+          result = owner.events.booked(datetime.change(hour: 14))
+
+          expect(result).to be_success
+          _label, _datetime, count, events = result.value!
+          expect(events).to contain_exactly(afternoon)
+          expect(count).to eq(1)
+        end
+      end
+
+      context "when the day has two disjoint busy clusters" do
+        it "returns the events of the cluster covering the datetime, not the first cluster" do
+          owner.events.create!(starts_at: datetime.change(hour: 9), ends_at: datetime.change(hour: 10))
+          afternoon = owner.events.create!(starts_at: datetime.change(hour: 14), ends_at: datetime.change(hour: 15))
+
+          result = owner.events.booked(datetime.change(hour: 14, min: 30))
+
+          expect(result).to be_success
+          _label, _datetime, count, events = result.value!
+          expect(events).to contain_exactly(afternoon)
+          expect(count).to eq(1)
         end
       end
     end

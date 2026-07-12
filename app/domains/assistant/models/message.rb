@@ -34,6 +34,7 @@ module Assistant
     scope :by, -> (role) { where(role:) }
     scope :with_statuses, -> (statuses) { where(status: statuses) }
     scope :exclude_statuses, -> (statuses) { where.not(status: statuses).or(where(status: nil)) }
+    scope :without_tool_calls, -> { where.missing(:tool_calls) }
 
     before_save  :assign_message_status
     after_commit :broadcast_to_account, if: [:assistant?, :text_present?, :parent_chat?]
@@ -51,7 +52,7 @@ module Assistant
         json.thinking false if assistant?
         json.reply do
           json.extract!(self, :id, :role, :created_at)
-          json.content hash_content(content.presence || content_raw)
+          json.content reply_content
           json.text resolve_text.presence
           json.time (created_at.to_f * 1000).to_i
         end
@@ -115,6 +116,21 @@ module Assistant
 
     def inherit_account_from_chat
       self.account_id ||= chat&.account_id
+    end
+
+    # `content.presence || content_raw` picks whichever is present — fine for
+    # the old fully-structured shape (blank prose content_raw wins), but a
+    # ReAct root reply always HAS prose in `content` (no output_schema) with
+    # any derived chart data stashed additively into content_raw by
+    # ReAct::ChatJob#persist_charts! (a different AR class over this SAME
+    # assistant_messages row). Merge that in rather than let the prose branch
+    # hide it — old-system messages have blank content, so this never fires
+    # for them.
+    def reply_content
+      base = hash_content(content.presence || content_raw)
+      return base unless content.present? && content_raw.is_a?(Hash) && content_raw["charts"].present?
+
+      {charts: content_raw["charts"]}
     end
 
     # NOTE: Workaround > ruby_llm stores schema (structured output) responses as Hash in

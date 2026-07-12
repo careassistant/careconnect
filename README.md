@@ -63,6 +63,22 @@ bin/setup
 > [!TIP]
 > The `bin/setup` script is idempotent and is designed to be run often. You should run it every time you pull code that introduces new dependencies or makes other significant changes to the project.
 
+### Download the in-browser classifier assets
+
+The chat UI runs a local classifier in the browser (e5-small embeddings via transformers.js). Its model (~129 MB) and the onnxruntime-web wasm (~60 MB) are served from `public/models` and `public/ort`, which are gitignored — download them once per environment:
+
+```sh
+pnpm fetch:model
+```
+
+Re-run it after upgrading `@huggingface/transformers` (the ORT wasm must match the bundled onnxruntime-web version). If the assets are missing, chat still works — the classifier warm-up fails with a console warning and every turn falls back to server-side classification.
+
+On servers this is provisioned by Capistrano (`public/models` and `public/ort` are linked_dirs, so it survives releases):
+
+```sh
+cap production classifier:fetch_model
+```
+
 ### Run the app!
 
 Start the Rails server with this command:

@@ -9,6 +9,7 @@ module ReAct
       REASONING = <<~TEXT
         REASONING
         Work in a loop of Thought, Action, Observation. Think before acting.
+        Before each tool call, state in one sentence what you are doing and why.
         Read every observation — including failed ones — as information to
         reason about; replan or ask rather than repeating a failing approach.
       TEXT

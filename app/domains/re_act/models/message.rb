@@ -35,6 +35,7 @@ module ReAct
     before_create :assign_chat_account, :assign_chat_status
     scope :by, ->(role) { where(role:) }
     scope :untagged, -> { where(kind: nil) }
+    scope :without_tool_calls, -> { where.missing(:tool_calls) }
 
     def assign_chat_account
       self.account_id = chat&.account_id

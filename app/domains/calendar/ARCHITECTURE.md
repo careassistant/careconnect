@@ -368,7 +368,9 @@ flowchart TD
 | `WorkingHourSchedule` | `app/models/concerns/working_hour_schedule.rb` | The scheduling engine. Declares `has_many :events`, `:working_hours`, `:schedules` with rich collection proxy methods. Mixed into `Provider::Profile` and `Organization`. |
 | `WorkingHourSchedule::ScheduleAvailability` | `app/models/concerns/working_hour_schedule/schedule_availability.rb` | Class-level scopes: `available_on(datetime:)` filters owners to those with working hours and no schedule exceptions; `currently_idle` filters to owners with no in-session events. |
 | `WorkingHourSchedule::AvailableSchedule` | `app/models/concerns/working_hour_schedule/available_schedule.rb` | Service object that evaluates whether a datetime falls within working hours. Bridges per-owner `Calendar::WorkingHour` records with the `working_hours` gem engine. Returns `Dry::Monads` `Success`/`Failure`. |
-| `WorkingHourSchedule::BlockedSchedule` | `app/models/concerns/working_hour_schedule/blocked_schedule.rb` | Service object that checks if a datetime is blocked by existing calendar events. Handles overlapping multi-day events via `MultiRange`. Enforces `max_future_date` from `FeatureFlags`. Returns `Dry::Monads` `Success`/`Failure`. |
+| `WorkingHourSchedule::BlockedSchedule` | `app/models/concerns/working_hour_schedule/blocked_schedule.rb` | Service object that checks if a datetime is blocked by existing calendar events. Only considers `schedule_blocking` events (active statuses + status-less late markers; cancelled/occured events are ignored). Handles overlapping multi-day events via `MultiRange`, and picks the busy cluster that actually covers the datetime when a day has disjoint clusters. Enforces `max_future_date` from `FeatureFlags`. Memoizes day events per instance for multi-probe callers. Returns `Dry::Monads` `Success`/`Failure`. |
+| `WorkingHourSchedule::SlotAvailability` | `app/models/concerns/working_hour_schedule/slot_availability.rb` | Single home for the "can another slot event fit at this datetime?" decision: busy-cluster lookup (via a memoized `BlockedSchedule`) + `WorkingHour#slots` comparison (via per-date memoized `AvailableSchedule`). Backs `events.booked` / `events.booked_slot_availability`. Instances are per-operation — never cached across writes. |
+| `WorkingHourSchedule::ScheduleConflicts` | `app/models/concerns/working_hour_schedule/schedule_conflicts.rb` | Interval-conflict engine behind `verify_schedule_availability` (via `events.schedule_blocked_for?`). Partitions overlapping events into hard blocks vs capacity-aware slot conflicts and consults one shared `SlotAvailability` for the capacity loop, keeping validation query counts flat regardless of conflict count. |
 
 ### Provider Absence and Schedule Expiry
 
@@ -587,7 +589,8 @@ From `app/domains/calendar/models/calendar/event.rb`:
 
 ```ruby
 before_validation do
-  self.ends_at ||= starts_at + duration
+  computed_ends_at = compute_ends_at # nil-safe: nil when starts_at or duration is missing
+  self.ends_at   ||= computed_ends_at
 
   if new_record? && customer.present?
     self.title       ||= customer.full_name
@@ -697,6 +700,59 @@ The `:queue` validation context enforces:
 - The same customer cannot be queued twice on the same day
 
 The `:create_overlapping_event` context intentionally skips all of these checks, allowing manual event creation that overlaps existing bookings.
+
+### Schedule Blocking (`verify_schedule_availability`)
+
+Outside the `:queue` and `:create_overlapping_event` contexts, saving an event
+validates the **whole `starts_at...ends_at` interval** against the owner's
+other events (strict SQL interval intersection via the `overlapping` scope —
+back-to-back events do not conflict). Only `schedule_blocking` events count as
+blockers: `upcoming`, `in_session`, `tentative`, or status-less rows (late
+markers save without a status); cancelled and occured events free their time.
+Degenerate rows where `ends_at <= starts_at` never block.
+
+Conflict resolution is slot- and capacity-aware and lives in
+`WorkingHourSchedule::ScheduleConflicts` (reached through
+`owner.events.schedule_blocked_for?(event)`):
+
+- A **non-slot** blocker (> 1 hour: all-day late markers, multi-hour blocks)
+  blocks any real overlap.
+- A **slot-event conflict is capacity-aware**: slot bookings legitimately
+  stack (identical ranges or partial overlaps alike), so a conflicting slot
+  event only blocks on an explicit `Failure[:scheduled_slot_limit, ...]` from
+  `owner.events.booked_slot_availability(conflict.starts_at, exclude: id)`.
+  Any other failure (conflict outside the owner's current working hours,
+  holiday, horizon) means capacity is undefined there, not full — it never
+  blocks. Owners without a covering working hour are likewise never blocked
+  by slot conflicts.
+- `duration` is refreshed from `ends_at - starts_at` in `before_validation`
+  whenever either timestamp is directly reassigned (e.g. rescheduling), so
+  `slot?` always classifies by the actual span being saved.
+- An **in_session save is never vetoed by slot events** — starting a walk-in
+  session must not conflict with the queued/booked slot events it is drawn
+  from.
+- A **non-slot event saving over slot bookings** (e.g. a multi-hour block on
+  top of existing appointments) is always blocked; capacity semantics don't
+  apply to it.
+
+`ends_at` beyond the owner's `FeatureFlags#max_future_date` horizon is always
+blocked. `ends_at > starts_at` is enforced for **every** status (not just
+in_session). There is deliberately **no DB-level exclusion constraint**: slot
+events must be allowed to overlap up to capacity, which a plain
+`EXCLUDE USING gist` range constraint cannot express. Concurrency is handled
+by serializing writers instead: a leading `before_validation` callback on
+`Calendar::Event` acquires a transaction-scoped advisory lock via the
+`with_advisory_lock` gem (`transaction: true`), keyed by
+`Apartment::Tenant.current` + owner class + id, whenever a transaction is
+open — Rails wraps validations inside the save transaction, so the
+check-then-write sequence cannot race another save for the same owner. The
+lock runs on `Calendar::Event`'s (tenant-switched) connection deliberately:
+`Organization` is an Apartment-excluded model with its own public-schema
+connection, so locking through the owner would target the wrong session. A
+bare `valid?` outside a transaction skips the lock (it doesn't write). Additionally, a partial
+unique index (`index_calendar_events_on_active_customer_day`) backstops the
+customer-uniqueness validation: one active (upcoming/in_session/tentative)
+event per customer per `list_date`, enforced by the database.
 
 ### Slot Capacity (Default 30)
 

@@ -1,0 +1,5 @@
+Read-only record listing (CSV output, capped rows). Never invents data.
+model: invoices
+invoices — columns: code, receipt_number, status, direction, total, recipient, created_at;
+  filters: status (eq/in: draft|issued|partially_paid|paid|void|disputed|written_off), direction (eq/in: inbound|outbound), created_at (date: gt/lt/gte/lte/between), customer (eq, or in over several; customer name or code), provider (eq, or in over several; provider name or code).
+  date_range presets: today, yesterday, this_week, last_week, this_month, last_month, last_7_days, last_30_days, or {"from","to"} JSON.

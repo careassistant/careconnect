@@ -39,6 +39,14 @@ module Assistant
 
         return {error: "already_assigned"} if event.owner == new_owner
 
+        transfer!(event, customer, new_owner)
+      rescue ActiveRecord::RecordInvalid => e
+        {error: :invalid, message: e.to_s}
+      end
+
+      private
+
+      def transfer!(event, customer, new_owner)
         old_owner = event.owner
         event.update!(owner: new_owner)
         broadcast_transfer(event, customer, old_owner, new_owner)
@@ -52,8 +60,6 @@ module Assistant
           summary: "#{customer.full_name} transferred to #{provider_label(new_owner)}"
         }.compact
       end
-
-      private
 
       def upcoming_event_for(customer, session_code = nil)
         scope = Calendar::Event.status_upcoming.where(customer: customer)

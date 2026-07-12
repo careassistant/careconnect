@@ -18,7 +18,7 @@ module ReAct
     # caller used to have to write themselves (see the old
     # `chat.messages.by(:user).create!(...)` + `ReAct.run(chat:, run_at:)`
     # two-step call sites this replaces).
-    def run(chat:, run_at:, message: nil)
+    def run(chat:, run_at:, message: nil, &on_turn)
       return superseded_envelope(chat) if stale?(chat, run_at)
 
       decision = message if chat.root.resumable?
@@ -31,8 +31,13 @@ module ReAct
       # every other `order(:created_at, :id)` query included). Stamping the
       # moment the decision was received keeps it first regardless of how long
       # applying it takes.
-      decided_at = Time.current
-      result     = Application::RunAgent.new.call(chat:, run_at:, decision:)
+      decided_at         = Time.current
+      # &on_turn (optional) fires once per completed turn — the host's per-turn
+      # UI channel (ReAct::ChatJob flushes ReAct::Broadcaster there). Omitted →
+      # RunAgent's NOOP_LISTENER.
+      run_args           = {chat:, run_at:, decision:}
+      run_args[:on_turn] = on_turn if on_turn
+      result             = Application::RunAgent.new.call(**run_args)
       record_decision(chat:, decision:, result:, decided_at:)
 
       envelope = Application::EnvelopeBuilder.new.call(
@@ -50,8 +55,24 @@ module ReAct
       config = agent_class.config
       Chat.transaction do
         Chat.create!(agent: agent_class.name, goal:, account:, depth: 0, status: :pending)
-          .tap { |chat| chat.with_model(config.model) }
+          .tap do |chat|
+          chat.with_model(
+            config.model,
+            provider: config.provider,
+            assume_exists: config.assume_model_exists
+          )
+        end
       end
+    end
+
+    # → the latest engaged root chat for this agent class and account, or nil.
+    # Read-only: staleness/rollover policy stays with the host (spec §8) —
+    # pair with `spawn` (and Chat#close!) when nothing usable comes back.
+    def find_chat(agent_class, account:)
+      Chat.engaged
+        .where(agent: agent_class.name, account:, parent_id: nil)
+        .order(:created_at, :id)
+        .last
     end
 
     # rubocop:disable Metrics/ParameterLists -- design §5.3's full ad-hoc composition surface

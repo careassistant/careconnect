@@ -7,14 +7,30 @@ RSpec.describe ReAct::AssistantAgent do
     config = described_class.config
     expect(config).to be_a(ReAct::Domain::AgentConfig)
     expect(config.name).to eq("assistant")
-    expect(config.model).to eq("mistral-small-latest")
+    expect(config.model).to eq("deepseek-v4-pro")
+    expect(config.provider).to eq(:deepseek)
+    expect(config.assume_model_exists).to be(true)
     expect(config.policy.max_steps).to eq(8)
     expect(config.policy.ask_budget).to eq(2)
   end
 
-  it "carries an ask_user tool plus one delegation tool per sub-agent" do
+  it "carries ask_user, a resolution-scoped query, and one delegation tool per sub-agent" do
     tools = described_class.config.tools
-    expect(tools.map(&:name)).to contain_exactly("ask_user", "booking", "session", "clerk", "analytics")
+    expect(tools.map(&:name)).to contain_exactly(
+      "ask_user", "query", "booking", "session", "clerk", "analytics"
+    )
+  end
+
+  # The capability boundary (design 2026-07-11-root-query-resolution): the
+  # root's customers view carries NO contact columns, so a staff lookup
+  # question is structurally unanswerable here and must route to clerk.
+  it "scopes its query tool to resolution-only column views" do
+    query = described_class.config.tools.find { |t| t.name == "query" }
+    views = query.models.to_h { |m| [m.key, m.columns] }
+    expect(views).to eq(
+      "customers" => %w[code full_name],
+      "providers" => %w[code full_name availability next_free_at]
+    )
   end
 
   it "wires each sub_agent with its slot-3 description" do
