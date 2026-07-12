@@ -14,8 +14,9 @@ Care Connect serves organizations (clinics, salons, service offices) where custo
 
 ```mermaid
 stateDiagram-v2
-    [*] --> tentative : scheduled (future)
-    [*] --> upcoming  : Queue Tool
+    [*]        --> tentative  : scheduled (future)
+    [*]        --> upcoming   : Queue Tool
+    tentative  --> upcoming   : Check-In Tool
     upcoming   --> in_session : StartSession Tool
     upcoming   --> cancelled  : cancel
     in_session --> occured    : FinishSession Tool
@@ -157,7 +158,7 @@ The central table. Each row represents either a queue entry or a scheduled appoi
 | `description` | `text` | Optional description |
 | `starts_at` | `datetime` | Event start time (reset to `now` on session start) |
 | `ends_at` | `datetime` | Event end time (auto-calculated from duration; set to `now` on session finish) |
-| `checkin_at` | `datetime` | Check-in timestamp (reserved, not currently used in queue flow) |
+| `checkin_at` | `datetime` | Check-in timestamp — set when a tentative booking is checked in via the check-in tool, transitioning it to `upcoming` |
 | `embedding` | `vector(1024)` | pgvector embedding for semantic search |
 | `position` | `integer` | Queue position within the `acts_as_list` scope |
 | `list_date` | `date` | Date used for queue grouping (set from `starts_at` on save) |
@@ -259,13 +260,14 @@ flowchart TD
 stateDiagram-v2
     [*]        --> tentative  : scheduled (not yet checked in)
     [*]        --> upcoming   : Queue Tool
+    tentative  --> upcoming   : Check-In Tool
     upcoming   --> in_session : StartSession Tool
     upcoming   --> cancelled  : cancel
     in_session --> occured    : FinishSession Tool
 
     note right of tentative
-        Reserved for future
-        appointment flow
+        checkin_at set on
+        transition to upcoming
     end note
     note right of occured
         ends_at = now
