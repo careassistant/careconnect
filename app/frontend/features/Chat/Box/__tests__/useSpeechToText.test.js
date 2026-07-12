@@ -247,6 +247,85 @@ describe("useSpeechToText", () => {
     expect(result.current.isFinalizing).toBe(false);
   });
 
+  it("cancel() immediately stops listening and tears down without running a final transcription pass", async () => {
+    transcribe.mockResolvedValue("partial");
+    const onTranscriptChange = jest.fn();
+    const { result } = renderHook(() => useSpeechToText({ onTranscriptChange }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+    pushAudioChunk(fakeAudioContext);
+
+    act(() => {
+      result.current.cancel();
+    });
+
+    expect(result.current.isListening).toBe(false);
+    expect(result.current.isFinalizing).toBe(false);
+    expect(fakeAudioContext.close).toHaveBeenCalled();
+    expect(fakeStream.getTracks()[0].stop).toHaveBeenCalled();
+    // No interim tick has fired (no timer advanced), so transcribe() was
+    // never called at all — cancel() must not trigger one either.
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it("cancel() suppresses a late-arriving interim transcription result", async () => {
+    let resolveTranscribe;
+    transcribe.mockImplementation(
+      () => new Promise((resolve) => { resolveTranscribe = resolve; }),
+    );
+    const onTranscriptChange = jest.fn();
+    const { result } = renderHook(() => useSpeechToText({ onTranscriptChange }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+    pushAudioChunk(fakeAudioContext);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1750); // kicks off an in-flight interim transcribe()
+      await Promise.resolve();
+    });
+    expect(transcribe).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      result.current.cancel();
+    });
+
+    await act(async () => {
+      resolveTranscribe("late result"); // resolves after cancel
+      await Promise.resolve();
+    });
+
+    expect(onTranscriptChange).not.toHaveBeenCalled();
+  });
+
+  it("a new start() after cancel() is not silently suppressed", async () => {
+    transcribe.mockResolvedValue("hello");
+    const onTranscriptChange = jest.fn();
+    const { result } = renderHook(() => useSpeechToText({ onTranscriptChange }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+    act(() => {
+      result.current.cancel();
+    });
+
+    await act(async () => {
+      await result.current.start();
+    });
+    pushAudioChunk(fakeAudioContext);
+    await act(async () => {
+      jest.advanceTimersByTime(1750);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onTranscriptChange).toHaveBeenCalledWith("hello", false);
+  });
+
   it("resets isFinalizing and tears down even when the final transcribe() call rejects", async () => {
     const onError = jest.fn();
     transcribe.mockRejectedValue(new Error("transcription failed"));

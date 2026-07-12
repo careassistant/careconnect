@@ -9,7 +9,11 @@ import { useCareApp } from "@/features/Chat/CareAppContext";
 // variety from a single amplitude signal instead of 4 bars moving in lockstep.
 const BAR_COEFFICIENTS = [0.5, 1, 0.75, 1.15];
 
-export function MicButton({ onListeningChange = () => {}, onError = () => {} }) {
+export function MicButton({
+  onListeningChange = () => {},
+  onError = () => {},
+  onCancelReady = () => {},
+}) {
   const [editor] = useLexicalComposerContext();
   const { cableConnected } = useCareApp();
   const baseTextRef = useRef("");
@@ -23,12 +27,16 @@ export function MicButton({ onListeningChange = () => {}, onError = () => {} }) 
     [editor],
   );
 
-  const { supported, isListening, isFinalizing, amplitude, start, stop } =
+  const { supported, isListening, isFinalizing, amplitude, start, stop, cancel } =
     useSpeechToText({ onTranscriptChange: handleTranscriptChange, onError });
 
   useEffect(() => {
     onListeningChange(isListening || isFinalizing);
   }, [isListening, isFinalizing, onListeningChange]);
+
+  useEffect(() => {
+    onCancelReady(cancel);
+  }, [cancel, onCancelReady]);
 
   const handleClick = useCallback(() => {
     if (isListening) {

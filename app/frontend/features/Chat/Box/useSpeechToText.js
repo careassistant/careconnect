@@ -37,6 +37,7 @@ export function useSpeechToText({
   const rafRef = useRef(null);
   const intervalRef = useRef(null);
   const inFlightRef = useRef(null);
+  const cancelledRef = useRef(false);
 
   const supported =
     typeof navigator !== "undefined" &&
@@ -88,8 +89,12 @@ export function useSpeechToText({
       );
       const promise = transcribe(resampled);
       promise.then(
-        (text) => onTranscriptChange(text, isFinal),
-        () => onError("Transcription failed"),
+        (text) => {
+          if (!cancelledRef.current) onTranscriptChange(text, isFinal);
+        },
+        () => {
+          if (!cancelledRef.current) onError("Transcription failed");
+        },
       );
       return promise;
     },
@@ -129,6 +134,7 @@ export function useSpeechToText({
 
   const start = useCallback(async () => {
     if (!supported || isListening) return;
+    cancelledRef.current = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -203,7 +209,21 @@ export function useSpeechToText({
     }
   }, [isListening, runTranscription, teardown]);
 
+  // Abrupt cancel — unlike stop(), does not wait for or run a final
+  // transcription pass; used when the caller (ClearButton's hold-to-clear)
+  // wants the mic released immediately without writing any more
+  // transcribed text into an editor that's being cleared.
+  const cancel = useCallback(() => {
+    if (!isListening) return;
+    cancelledRef.current = true;
+    if (intervalRef.current != null) clearInterval(intervalRef.current);
+    intervalRef.current = null;
+    setIsListening(false);
+    setIsFinalizing(false);
+    teardown();
+  }, [isListening, teardown]);
+
   useEffect(() => teardown, [teardown]);
 
-  return { supported, isListening, isFinalizing, amplitude, start, stop };
+  return { supported, isListening, isFinalizing, amplitude, start, stop, cancel };
 }

@@ -378,4 +378,30 @@ describe("ClearButton", () => {
       expect(onClearLines).toHaveBeenCalled();
     });
   });
+
+  describe("cancel recording", () => {
+    it("calls onCancelRecording after the full 3-second hold", () => {
+      const onCancelRecording = jest.fn();
+      seedText("hello");
+      render(
+        <HoldStateProvider>
+          <ClearButton onCancelRecording={onCancelRecording} />
+        </HoldStateProvider>,
+      );
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /clear/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(3250);
+        const cbs = window.__rafQueue;
+        window.__rafQueue = [];
+        cbs.forEach((cb) => cb(performance.now()));
+      });
+
+      expect(onCancelRecording).toHaveBeenCalled();
+    });
+  });
 });

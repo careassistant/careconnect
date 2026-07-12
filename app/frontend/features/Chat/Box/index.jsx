@@ -72,6 +72,7 @@ function Pill({
 }) {
   const { active } = useHoldState();
   const { cableConnected } = useCareApp();
+  const micCancelRef = useRef(() => {});
 
   return (
     <div
@@ -138,8 +139,15 @@ function Pill({
         isTouch={isTouch}
         committedLines={committedLines}
         onClearLines={onResetLines}
+        onCancelRecording={() => micCancelRef.current()}
       />
-      <MicButton onListeningChange={onListeningChange} onError={onMicError} />
+      <MicButton
+        onListeningChange={onListeningChange}
+        onError={onMicError}
+        onCancelReady={(fn) => {
+          micCancelRef.current = fn;
+        }}
+      />
       <SendButton
         onSubmit={onSubmit}
         isTouch={isTouch}

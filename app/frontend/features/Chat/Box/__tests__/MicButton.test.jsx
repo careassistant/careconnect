@@ -44,6 +44,7 @@ describe("MicButton", () => {
       amplitude: 0,
       start: jest.fn(),
       stop: jest.fn(),
+      cancel: jest.fn(),
     };
   });
 
@@ -136,6 +137,12 @@ describe("MicButton", () => {
     });
 
     expect($createTextNode).toHaveBeenLastCalledWith("just this");
+  });
+
+  it("reports its cancel function via onCancelReady", () => {
+    const onCancelReady = jest.fn();
+    renderMic({ onCancelReady });
+    expect(onCancelReady).toHaveBeenCalledWith(mockHookState.cancel);
   });
 
   it("passes onError through to the parent", () => {

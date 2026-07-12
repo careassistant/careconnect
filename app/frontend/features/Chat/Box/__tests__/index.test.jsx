@@ -1076,5 +1076,59 @@ describe("ChatBox", () => {
 
       expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     });
+
+    it("cancels an active mic session when hold-to-clear completes", async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date("2026-04-20T10:00:00Z"));
+      window.__rafQueue = [];
+      window.requestAnimationFrame = jest.fn((cb) => {
+        window.__rafQueue.push(cb);
+        return window.__rafQueue.length;
+      });
+      window.cancelAnimationFrame = jest.fn();
+
+      try {
+        renderChatBox();
+        simulateConnected();
+        const { $getRoot } = require("lexical");
+        $getRoot.mockReturnValue({
+          getTextContent: jest.fn(() => "hello"),
+          clear: jest.fn(),
+          append: jest.fn(),
+          selectEnd: jest.fn(),
+        });
+        mockEditor.updateListeners.forEach((l) => {
+          act(() => {
+            l({ editorState: { read: (fn) => fn() } });
+          });
+        });
+
+        await act(async () => {
+          screen.getByRole("button", { name: /start dictation/i }).click();
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+        expect(
+          screen.getByRole("button", { name: /stop dictation/i }),
+        ).toBeInTheDocument();
+
+        const clearBtn = screen.getByRole("button", { name: /clear/i });
+        act(() => {
+          clearBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        });
+        act(() => {
+          jest.advanceTimersByTime(3250);
+          const cbs = window.__rafQueue;
+          window.__rafQueue = [];
+          cbs.forEach((cb) => cb(performance.now()));
+        });
+
+        expect(
+          screen.getByRole("button", { name: /start dictation/i }),
+        ).toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 });
