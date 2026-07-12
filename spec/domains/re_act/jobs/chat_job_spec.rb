@@ -479,4 +479,108 @@ RSpec.describe ReAct::ChatJob do
         .with(a_hash_including("reply" => a_hash_including("role" => "assistant", "content" => {})))
     end
   end
+
+  describe "reset" do
+    it "matches bare reset/restart/start over, with optional trailing punctuation or whitespace" do
+      ["reset", "restart", "start over", "Reset", "RESET", "reset.", "reset!", " reset  ", "start over."]
+        .each do |message|
+          expect(described_class::RESET).to match(message), "expected #{message.inspect} to match"
+        end
+    end
+
+    it "does not match a real request that merely contains the word reset" do
+      ["reset Bob's appointment", "can you reset", "restarting"].each do |message|
+        expect(described_class::RESET).not_to match(message), "expected #{message.inspect} not to match"
+      end
+    end
+
+    context "with an engaged chat" do
+      def engaged_chat
+        chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+        chat.messages.create!(role: "assistant", content: "Queued.", created_at: 1.minute.ago)
+        chat
+      end
+
+      before do
+        allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:signal!)
+        allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:clear!)
+      end
+
+      it "broadcasts the reset confirmation instead of running the turn" do
+        engaged_chat
+        organization = account.current_tenant
+
+        expect { described_class.new.perform(account.id, {"message" => "reset"}) }
+          .to have_broadcasted_to(organization)
+          .from_channel(Assistant::ChatChannel)
+          .with(
+            a_hash_including(
+              "thinking" => false,
+              "reply" => a_hash_including("role" => "assistant", "text" => described_class::RESET_REPLY)
+            )
+          )
+        expect(ReAct).not_to have_received(:run)
+      end
+
+      it "closes the whole chat tree" do
+        chat = engaged_chat
+
+        described_class.new.perform(account.id, {"message" => "reset"})
+
+        expect(chat.reload.status).to eq("closed")
+      end
+
+      it "persists the reset confirmation as a real message on the chat" do
+        chat = engaged_chat
+
+        described_class.new.perform(account.id, {"message" => "reset"})
+
+        expect(chat.messages.by(:assistant).last.content).to eq(described_class::RESET_REPLY)
+      end
+
+      it "signals a halt and clears the fence" do
+        chat = engaged_chat
+
+        described_class.new.perform(account.id, {"message" => "reset"})
+
+        expect(ReAct::Infrastructure::Signals::RedisFenceSignal).to have_received(:signal!).with(chat.id, :halt)
+        expect(ReAct::Infrastructure::Signals::RedisFenceSignal).to have_received(:clear!).with(chat.id)
+      end
+    end
+
+    context "with no engaged chat" do
+      before do
+        allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:signal!)
+        allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:clear!)
+      end
+
+      it "still broadcasts the same reset confirmation" do
+        organization = account.current_tenant
+
+        expect { described_class.new.perform(account.id, {"message" => "reset"}) }
+          .to have_broadcasted_to(organization)
+          .from_channel(Assistant::ChatChannel)
+          .with(
+            a_hash_including(
+              "thinking" => false,
+              "reply" => a_hash_including("role" => "assistant", "text" => described_class::RESET_REPLY)
+            )
+          )
+      end
+
+      it "does not spawn a chat or touch the fence signal" do
+        described_class.new.perform(account.id, {"message" => "reset"})
+
+        expect(ReAct::Chat.count).to eq(0)
+        expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:signal!)
+        expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:clear!)
+      end
+    end
+
+    it "still runs the turn through ReAct.run when the message merely mentions reset" do
+      described_class.new.perform(account.id, {"message" => "reset Bob's appointment"})
+
+      expect(ReAct).to have_received(:run)
+    end
+  end
 end

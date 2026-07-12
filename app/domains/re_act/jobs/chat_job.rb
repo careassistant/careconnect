@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module ReAct
-  class ChatJob < ApplicationJob
+  class ChatJob < ApplicationJob # rubocop:disable Metrics/ClassLength
     queue_as :re_act
     retry_on RubyLLM::BadRequestError, wait: :polynomially_longer, attempts: 3
 
@@ -21,6 +21,15 @@ module ReAct
     # Assistant::ConfirmGate::AFFIRMATIVE's regex fast-path; ReAct keeps
     # confirmation regex-matched, never semantic/LLM-decided.
     AFFIRMATIVE = /\A\s*(yes|y|ok|okay|sure|go|do it|proceed|confirm|sige|oo)\s*[.!]?\s*\z/i
+
+    # Deterministic "abandon this chat" escape hatch — mirrors
+    # Assistant::ConfirmGate.reset?'s exact-match check (message.strip == 'reset'), widened to
+    # a couple of common synonyms. Anchored so "reset Bob's appointment" (a real request) never
+    # matches — same anchoring rationale as AFFIRMATIVE above. ReAct keeps this regex-matched,
+    # never semantic/LLM-decided, same rule as every other deterministic gate in this job.
+    RESET = /\A\s*(reset|restart|start over)\s*[.!]?\s*\z/i
+
+    RESET_REPLY = "Reset — closed."
 
     # Suspension states surfaced live as a prompt reply. paused is NOT here:
     # the engine's route_decision can't resolve a paused resume, so a
@@ -43,24 +52,73 @@ module ReAct
       organization.switch do
         message = extract_message(data)
         broadcast_user_echo(message)
-        chat    = resume_or_spawn(account:)
-        message = normalize_decision(chat, message)
 
-        set_sentry_context(chat, message)
-        # Flush the turn's touched records to the live UI as each turn
-        # completes (ReAct::Broadcaster#push), and stream the turn's reasoning
-        # trajectory as an ephemeral trace (broadcast-only, cleared when the
-        # final answer lands).
-        envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) do |steps|
-          Broadcaster.push
-          broadcast_trace(steps)
+        if reset?(message)
+          reset_chat(account)
+        else
+          chat    = resume_or_spawn(account:)
+          message = normalize_decision(chat, message)
+
+          set_sentry_context(chat, message)
+          # Flush the turn's touched records to the live UI as each turn
+          # completes (ReAct::Broadcaster#push), and stream the turn's reasoning
+          # trajectory as an ephemeral trace (broadcast-only, cleared when the
+          # final answer lands).
+          envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) do |steps|
+            Broadcaster.push
+            broadcast_trace(steps)
+          end
+          broadcast_outcome(chat, envelope)
+          clear_fence(chat, envelope)
         end
-        broadcast_outcome(chat, envelope)
-        clear_fence(chat, envelope)
       end
     end
 
     private
+
+    def reset?(message)
+      RESET.match?(message.to_s)
+    end
+
+    # Mirrors Orchestrator#call's reset short-circuit (cancel_pending! -> add message ->
+    # close), rebuilt on ReAct's own primitives:
+    #   1. Signal any in-flight run to stop at its next loop checkpoint (RedisFenceSignal's
+    #      :halt intent — checked every RunAgent#advance iteration, unlike the old system's
+    #      Rails.cache polling this replaces).
+    #   2. Persist the confirmation as a real message BEFORE closing, so it's the true last
+    #      item in the transcript.
+    #   3. Close!, which is already recursive over the whole tree — no manual sub-chat walk
+    #      needed, unlike Orchestrator's close_dispatch!.
+    #   4. Clear the fence/signal keys, same cleanup #clear_fence already does on a normal
+    #      completion, so nothing lingers for whatever chat spawns next.
+    # No engaged chat (fresh account, or already closed) is a no-op past the lookup — the
+    # desired end state (no active chat) already holds, so the same confirmation broadcasts
+    # idempotently rather than a different "nothing to reset" message.
+    # Best-effort like the mechanism it replaces: an LLM call already in flight can't be
+    # cancelled mid-request either way — only the step after it notices the halt.
+    def reset_chat(account)
+      chat        = ReAct::AssistantAgent.find_chat(account:)
+      message_row = nil
+
+      if chat
+        ReAct::Infrastructure::Signals::RedisFenceSignal.signal!(chat.id, :halt)
+        message_row = chat.messages.create!(role: "assistant", content: RESET_REPLY)
+        chat.close!
+        ReAct::Infrastructure::Signals::RedisFenceSignal.clear!(chat.id)
+      end
+
+      Assistant::ChatChannel.broadcast_to(
+        Organization.current,
+        thinking: false,
+        reply: {
+          id: message_row&.id,
+          role: "assistant",
+          content: {},
+          text: RESET_REPLY,
+          time: ((message_row&.created_at || Time.zone.now).to_f * 1000).to_i
+        }
+      )
+    end
 
     # The superseded loser writes nothing it no longer owns — including the
     # fence key the successor is running under (spec §8.2 rule 3).
