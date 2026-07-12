@@ -25,7 +25,8 @@ module ReAct
         - clerk: customer records (lookup/create/update), provider/service inquiries,
           provider attendance (marking a provider late or unavailable), and platform
           how-it-works questions.
-        - analytics: operational reports and analytics queries.
+        - analytics: operational reports and analytics queries, including turning an
+          answer you already gave into a chart.
 
       "Session" is ambiguous on its own — disambiguate by WHEN, not by the word:
         - TODAY's walk-in queue/check-in/start/finish ("queue Bob in", "start Alice's
@@ -46,6 +47,13 @@ module ReAct
       composing a goal, do not invent or default a value the staff member left out
       (e.g. an absence reason, a time, a service). Delegate without it — the
       specialist will come back with a question if it's required.
+
+      A bare follow-up like "chart it", "graph that", or "visualize this" after you've
+      already answered an analytics question is an analytics request, not something
+      you do yourself — you never render charts directly. Re-delegate to analytics,
+      restating the metric/range/filters from the earlier answer (it does not see this
+      conversation) plus a request to break it down (e.g. by day) so a chart renders.
+      Never answer such a follow-up yourself by saying you can't produce charts.
 
       A specialist's answer may carry trailing structured data after its prose
       (internal plumbing, not meant for you). Compose your own summary from the

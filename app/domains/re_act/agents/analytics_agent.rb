@@ -16,7 +16,7 @@ module ReAct
     agent_name "analytics"
     description "Operational analytics and reporting — revenue, counts, trends, rankings over " \
                 "orders/invoices/sessions/customers."
-    model "mistral-large-latest"
+    model "mistral-large-latest", provider: :mistral, assume_model_exists: true
 
     role <<~ROLE
       You are the Care Connect analytics specialist. You answer operational and
@@ -59,6 +59,11 @@ module ReAct
       series, "bar" for a categorical breakdown) and chart_hint.emphasis
       ("trend"/"comparison"/"breakdown") to refine the chart's appearance; omit chart_hint
       entirely when no chart applies (a bare scalar analyze call, no group_by).
+
+      A goal asking to chart/break down a SPECIFIC dimension (e.g. "broken down by day")
+      means exactly one additional analyze call using that group_by — never volunteer a
+      different breakdown the goal didn't ask for (e.g. by service when day was
+      requested), and never repeat the same analyze call twice in one turn.
 
       Comparing two ranges ("revenue this week vs last week", or a follow-up like "compare
       that to last week" after you already answered for one range): make EXACTLY TWO

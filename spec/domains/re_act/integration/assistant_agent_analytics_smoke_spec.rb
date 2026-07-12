@@ -109,6 +109,43 @@ RSpec.describe "ReAct AssistantAgent smoke", :mistral, :vcr do
     end
   end
 
+  # Guards the "chart it" root-routing gap (2026-07-11): a bare follow-up carrying no
+  # metric/range of its own must still be recognized as an analytics request and
+  # re-delegated with the earlier context restated, not answered directly by the root
+  # (which has no analyze tool and cannot render charts itself) — a self-answered
+  # "chart it" never produces the analytics delegation ChatJob#charts_for requires to
+  # attach a chart at all. See docs/superpowers/specs/2026-07-11-react-analytics-agent-charts-design.md.
+  context "with a revenue report followed by a bare 'chart it' follow-up" do
+    before do
+      create(:commerce_order, :completed, :with_service_item, created_at: Time.current.all_week.begin + 1.day)
+      create(:commerce_order, :completed, :with_service_item, created_at: Time.current)
+    end
+
+    it "re-delegates a bare 'chart it' to analytics with a group_by, instead of answering directly",
+      vcr: {match_requests_on: %i[method uri]} do
+      chat  = ReAct.spawn(ReAct::AssistantAgent, goal: "What's the revenue this week?", account:)
+      first = ReAct.run(chat:, run_at: Time.current.to_f)
+      expect(first[:status]).to eq(:completed)
+
+      second = ReAct.run(chat:, run_at: Time.current.to_f, message: "Chart it.")
+      expect(second[:status]).to eq(:completed)
+      expect(second[:message]).not_to match(/can't|cannot|don't have the ability|no ability/i)
+
+      analytics_chat  = chat.sub_chats.find_by(agent: ReAct::AnalyticsAgent.name)
+      trajectory      = ReAct::Container[:projection].from(analytics_chat)
+      analyze_actions = trajectory.steps.select { |s| s.is_a?(ReAct::Domain::Steps::Action) && s.tool_name == "analyze" }
+      call_args       = analyze_actions.map(&:arguments)
+
+      # The requested breakdown must be present — the whole point of "chart it".
+      expect(call_args.map { |a| a["group_by"] }).to include("day")
+      # A bare scalar re-answer alongside it is harmless (ChartDeriver ignores calls
+      # with no group_by), but an exact-duplicate call is a real defect: ChartDeriver
+      # merges same-[model,metric,group_by] calls into one comparison chart, so two
+      # identical calls would render a bogus two-series chart with duplicate series.
+      expect(call_args.uniq.size).to eq(call_args.size)
+    end
+  end
+
   # Multi-bucket status report (root -> analytics -> analyze, chained across
   # several models/filters in one turn). v3 composes this from 3 dedicated
   # report tools (count_walk_ins_today/count_new_customers_today/
