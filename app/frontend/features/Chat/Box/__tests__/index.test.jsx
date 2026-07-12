@@ -1050,6 +1050,12 @@ describe("ChatBox", () => {
 
     it("disables Send while the mic reports listening", async () => {
       renderChatBox();
+      // Both the mic button and Send are gated on cableConnected — without
+      // this, the mic button itself would be disabled (so the click below
+      // would do nothing) and Send would already be disabled by the
+      // cable-disconnected state regardless of isListening, making the
+      // assertion below pass for the wrong reason.
+      simulateConnected();
       const { $getRoot } = require("lexical");
       $getRoot.mockReturnValue({
         getTextContent: jest.fn(() => "hello"),
