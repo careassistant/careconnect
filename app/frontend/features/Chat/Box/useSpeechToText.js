@@ -100,9 +100,17 @@ export function useSpeechToText({
     if (inFlightRef.current) return; // previous interim pass still running
     const promise = runTranscription(false);
     inFlightRef.current = promise;
-    promise.finally(() => {
-      if (inFlightRef.current === promise) inFlightRef.current = null;
-    });
+    // .finally() derives a new promise that rejects if `promise` rejects.
+    // Nothing else consumes that derived promise, so without this .catch()
+    // a failed interim transcription would surface as an unhandled
+    // rejection warning. The rejection itself is already reported via
+    // onError inside runTranscription; inFlightRef.current keeps storing
+    // the raw `promise` untouched, since stop() awaits it directly.
+    promise
+      .finally(() => {
+        if (inFlightRef.current === promise) inFlightRef.current = null;
+      })
+      .catch(() => {});
   }, [runTranscription]);
 
   const sampleAmplitude = useCallback(() => {
@@ -178,10 +186,21 @@ export function useSpeechToText({
     intervalRef.current = null;
     setIsListening(false);
     setIsFinalizing(true);
-    if (inFlightRef.current) await inFlightRef.current;
-    await runTranscription(true);
-    setIsFinalizing(false);
-    teardown();
+    // A rejected transcribe() call (in-flight or final pass) is already
+    // reported via onError inside runTranscription — it must not escape
+    // uncaught here and skip the cleanup below. try/finally (rather than
+    // wrapping the awaited promises in an extra .catch()) keeps these
+    // awaits resolving in the exact same microtask turn as before, per the
+    // ordering requirement described above runTranscription.
+    try {
+      if (inFlightRef.current) await inFlightRef.current;
+      await runTranscription(true);
+    } catch {
+      // already reported via onError inside runTranscription
+    } finally {
+      setIsFinalizing(false);
+      teardown();
+    }
   }, [isListening, runTranscription, teardown]);
 
   useEffect(() => teardown, [teardown]);

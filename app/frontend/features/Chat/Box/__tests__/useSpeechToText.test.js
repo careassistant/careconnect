@@ -247,6 +247,28 @@ describe("useSpeechToText", () => {
     expect(result.current.isFinalizing).toBe(false);
   });
 
+  it("resets isFinalizing and tears down even when the final transcribe() call rejects", async () => {
+    const onError = jest.fn();
+    transcribe.mockRejectedValue(new Error("transcription failed"));
+    const { result } = renderHook(() => useSpeechToText({ onError }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+    pushAudioChunk(fakeAudioContext);
+
+    let stopPromise;
+    await act(async () => {
+      stopPromise = result.current.stop();
+      await stopPromise;
+    });
+
+    expect(onError).toHaveBeenCalledWith("Transcription failed");
+    expect(result.current.isFinalizing).toBe(false);
+    expect(fakeStream.getTracks()[0].stop).toHaveBeenCalled();
+    expect(fakeAudioContext.close).toHaveBeenCalled();
+  });
+
   it("amplitude follows analyser data via the rAF loop", async () => {
     fakeAudioContext.__analyser.getByteTimeDomainData = jest.fn((arr) =>
       arr.fill(200),
