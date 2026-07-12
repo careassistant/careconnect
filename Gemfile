@@ -23,6 +23,8 @@ gem "dry-matcher"
 gem "dry-monads"
 gem "dry-struct"
 gem "dry-transaction"
+gem "factory_bot", require: false
+gem "faker", require: false
 gem "faraday"
 gem "faraday-net_http_persistent"
 gem "good_job"
