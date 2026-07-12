@@ -58,6 +58,17 @@ module ReAct
         end
 
         def wire!
+          # ruby_llm's assume_model_exists is a transient attr_accessor, never
+          # persisted — set once at spawn time (ReAct.spawn/AgentTool#spawn's
+          # with_model call), it's gone the moment this chat is next loaded
+          # fresh from the DB (every resumed turn: ChatJob's per-job
+          # `Chat.find`-style resolve_chat). Without re-setting it here before
+          # the first `to_llm` touch below, any agent declared with
+          # assume_model_exists: true (a model outside ruby_llm's own
+          # registry, e.g. AssistantAgent's deepseek-v4-pro) raises
+          # RubyLLM::ModelNotFoundError on every turn after the first.
+          @chat.assume_model_exists = @config.assume_model_exists
+
           @chat.with_instructions(Application::Prompt.system_for(@config)) if needs_instructions?
           @chat.with_schema(@config.output_schema) if @config.output_schema
           @chat.on_tool_call { |tool_call| @current_tool_call_id = tool_call.id }
