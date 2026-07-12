@@ -121,6 +121,32 @@ describe("ChatBox", () => {
     mockEditor.updateListeners.length = 0;
     mockEditor.registeredCommands.clear();
     useTouchDevice.mockReturnValue(false);
+
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: {
+        getUserMedia: jest
+          .fn()
+          .mockResolvedValue({ getTracks: () => [{ stop: jest.fn() }] }),
+      },
+      configurable: true,
+    });
+    window.AudioContext = jest.fn(() => ({
+      sampleRate: 48000,
+      destination: {},
+      close: jest.fn(),
+      createMediaStreamSource: jest.fn(() => ({ connect: jest.fn() })),
+      createAnalyser: jest.fn(() => ({
+        fftSize: 0,
+        frequencyBinCount: 128,
+        connect: jest.fn(),
+        disconnect: jest.fn(),
+        getByteTimeDomainData: jest.fn(),
+      })),
+      createScriptProcessor: jest.fn(() => ({
+        connect: jest.fn(),
+        disconnect: jest.fn(),
+      })),
+    }));
   });
 
   describe("basic render", () => {
@@ -1011,6 +1037,38 @@ describe("ChatBox", () => {
           "waiting customers",
         );
       });
+    });
+  });
+
+  describe("mic dictation wiring", () => {
+    it("renders the mic button in the pill", () => {
+      renderChatBox();
+      expect(
+        screen.getByRole("button", { name: /start dictation/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("disables Send while the mic reports listening", async () => {
+      renderChatBox();
+      const { $getRoot } = require("lexical");
+      $getRoot.mockReturnValue({
+        getTextContent: jest.fn(() => "hello"),
+        clear: jest.fn(),
+        append: jest.fn(),
+      });
+      mockEditor.updateListeners.forEach((l) => {
+        act(() => {
+          l({ editorState: { read: (fn) => fn() } });
+        });
+      });
+
+      await act(async () => {
+        screen.getByRole("button", { name: /start dictation/i }).click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     });
   });
 });

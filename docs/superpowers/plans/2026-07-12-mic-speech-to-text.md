@@ -1225,6 +1225,12 @@ describe("mic dictation wiring", () => {
 
   it("disables Send while the mic reports listening", async () => {
     renderChatBox();
+    // [Amended during implementation] cableConnected starts false in this
+    // file's default render. Without simulateConnected() here, the mic
+    // button itself would be disabled (its click would do nothing) and
+    // Send would already be disabled by !cableConnected regardless of
+    // isListening — the assertion below would pass for the wrong reason.
+    simulateConnected();
     const { $getRoot } = require("lexical");
     $getRoot.mockReturnValue({
       getTextContent: jest.fn(() => "hello"),

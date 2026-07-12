@@ -11,6 +11,8 @@ import { CommitLinePlugin } from "./CommitLinePlugin";
 import { FocusPlugin } from "./FocusPlugin";
 import { SendButton } from "./SendButton";
 import { ClearButton } from "./ClearButton";
+import { MicButton } from "./MicButton";
+import { MicErrorBanner } from "./MicErrorBanner";
 import { QueuedChips } from "./QueuedChips";
 import { HoldStateProvider, useHoldState } from "./HoldStateContext";
 import { AutocompletePlugin } from "./AutocompletePlugin";
@@ -64,6 +66,9 @@ function Pill({
   onCommitLine,
   onRemoveLine,
   onResetLines,
+  isListening,
+  onListeningChange,
+  onMicError,
 }) {
   const { active } = useHoldState();
   const { cableConnected } = useCareApp();
@@ -72,10 +77,15 @@ function Pill({
     <div
       className={clsx(
         "relative flex items-center gap-2 rounded-2xl px-4 py-2",
-        !cableConnected ? "animate-spin-border-red-shimmering"
-        : active === "submit" ? "animate-spin-border-success"
-        : active === "clear" ? "animate-spin-border-red"
-        : "cc-input-pill",
+        !cableConnected
+          ? "animate-spin-border-red-shimmering"
+          : isListening
+            ? "animate-spin-border-red"
+            : active === "submit"
+              ? "animate-spin-border-success"
+              : active === "clear"
+                ? "animate-spin-border-red"
+                : "cc-input-pill",
       )}
       onClick={() => focusRef.current?.()}
     >
@@ -129,11 +139,13 @@ function Pill({
         committedLines={committedLines}
         onClearLines={onResetLines}
       />
+      <MicButton onListeningChange={onListeningChange} onError={onMicError} />
       <SendButton
         onSubmit={onSubmit}
         isTouch={isTouch}
         committedLines={committedLines}
         onSubmitted={onResetLines}
+        isListening={isListening}
       />
     </div>
   );
@@ -144,6 +156,13 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   const placeholderRef = useRef(null);
   const isTouch = useTouchDevice();
   const { cableConnected } = useCareApp();
+
+  // MicButton calls onListeningChange(isListening || isFinalizing) — this
+  // stays true through the brief finalizing pass too, so Send and the pill
+  // border stay in the "mic active" treatment for the whole span, not just
+  // the listening portion.
+  const [isListening, setIsListening] = useState(false);
+  const [micError, setMicError] = useState(null);
 
   const [committedLines, setCommittedLines] = useState([]);
   const commitLine = useCallback(
@@ -171,6 +190,10 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
       <LexicalComposer initialConfig={initialConfig}>
         <HoldStateProvider>
           {!cableConnected && <DisconnectedBanner />}
+          <MicErrorBanner
+            message={micError}
+            onDismiss={() => setMicError(null)}
+          />
           <div className="relative mb-45">
             <Pill
               focusRef={focusRef}
@@ -182,6 +205,9 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
               onCommitLine={commitLine}
               onRemoveLine={removeLine}
               onResetLines={resetLines}
+              isListening={isListening}
+              onListeningChange={setIsListening}
+              onMicError={setMicError}
             />
             <SuggestionCards
               isTouch={isTouch}
