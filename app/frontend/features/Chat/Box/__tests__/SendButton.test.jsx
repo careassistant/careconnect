@@ -38,7 +38,7 @@ function flushUpdateListeners() {
 function renderSend(props = {}) {
   return render(
     <HoldStateProvider>
-      <SendButton {...props} />
+      <SendButton committedLines={[]} onSubmitted={jest.fn()} {...props} />
     </HoldStateProvider>,
   );
 }
@@ -74,13 +74,13 @@ describe("SendButton", () => {
 
   describe("accessibility", () => {
     it("has an accessible aria-label", () => {
-      renderSend();
+      renderSend({ isTouch: true });
       const btn = screen.getByRole("button", { name: /hold to send/i });
       expect(btn).toBeInTheDocument();
     });
 
     it("has a title attribute", () => {
-      renderSend();
+      renderSend({ isTouch: true });
       expect(screen.getByTitle("Hold to send")).toBeInTheDocument();
     });
   });
@@ -109,11 +109,11 @@ describe("SendButton", () => {
     });
   });
 
-  describe("hold-to-send", () => {
+  describe("hold-to-send (touch)", () => {
     it("does not call onSubmit on a short press", () => {
       const onSubmit = jest.fn();
       seedText("hello");
-      renderSend({ onSubmit });
+      renderSend({ onSubmit, isTouch: true });
       flushUpdateListeners();
 
       const btn = screen.getByRole("button");
@@ -128,17 +128,17 @@ describe("SendButton", () => {
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    it("calls onSubmit once after a 1000ms hold", () => {
+    it("calls onSubmit once after a 500ms hold", () => {
       const onSubmit = jest.fn();
       seedText("hello world");
-      renderSend({ onSubmit });
+      renderSend({ onSubmit, isTouch: true });
       flushUpdateListeners();
 
       const btn = screen.getByRole("button");
       act(() => {
         btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       });
-      advanceAndFireRAF(1200);
+      advanceAndFireRAF(700); // 150ms startDelay + 500ms duration + margin
 
       expect(onSubmit).toHaveBeenCalledTimes(1);
       expect(onSubmit).toHaveBeenCalledWith("hello world");
@@ -147,14 +147,14 @@ describe("SendButton", () => {
     it("trims whitespace from text before passing to onSubmit", () => {
       const onSubmit = jest.fn();
       seedText("  trimmed  ");
-      renderSend({ onSubmit });
+      renderSend({ onSubmit, isTouch: true });
       flushUpdateListeners();
 
       const btn = screen.getByRole("button");
       act(() => {
         btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       });
-      advanceAndFireRAF(1200);
+      advanceAndFireRAF(700);
 
       expect(onSubmit).toHaveBeenCalledWith("trimmed");
     });
@@ -162,14 +162,14 @@ describe("SendButton", () => {
     it("does not fire when input is empty (disabled)", () => {
       const onSubmit = jest.fn();
       seedText("");
-      renderSend({ onSubmit });
+      renderSend({ onSubmit, isTouch: true });
       flushUpdateListeners();
 
       const btn = screen.getByRole("button");
       act(() => {
         btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       });
-      advanceAndFireRAF(1100);
+      advanceAndFireRAF(700);
 
       expect(onSubmit).not.toHaveBeenCalled();
     });
@@ -178,14 +178,14 @@ describe("SendButton", () => {
       mockCableConnected = false;
       const onSubmit = jest.fn();
       seedText("hello");
-      renderSend({ onSubmit });
+      renderSend({ onSubmit, isTouch: true });
       flushUpdateListeners();
 
       const btn = screen.getByRole("button");
       act(() => {
         btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       });
-      advanceAndFireRAF(1100);
+      advanceAndFireRAF(700);
 
       expect(onSubmit).not.toHaveBeenCalled();
     });
@@ -193,7 +193,7 @@ describe("SendButton", () => {
     it("cancels when pointer leaves the button", () => {
       const onSubmit = jest.fn();
       seedText("hi");
-      renderSend({ onSubmit });
+      renderSend({ onSubmit, isTouch: true });
       flushUpdateListeners();
 
       const btn = screen.getByRole("button");
@@ -215,6 +215,66 @@ describe("SendButton", () => {
     });
   });
 
+  describe("send (desktop)", () => {
+    it("calls onSubmit immediately on click, no hold required", () => {
+      const onSubmit = jest.fn();
+      seedText("hello world");
+      renderSend({ onSubmit, isTouch: false });
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button");
+      act(() => {
+        btn.click();
+      });
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit).toHaveBeenCalledWith("hello world");
+    });
+
+    it("does not submit on click when disabled (no text)", () => {
+      const onSubmit = jest.fn();
+      seedText("");
+      renderSend({ onSubmit, isTouch: false });
+      flushUpdateListeners();
+
+      act(() => {
+        screen.getByRole("button").click();
+      });
+
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("committed lines", () => {
+    it("is enabled when committedLines is non-empty even with an empty active line", () => {
+      seedText("");
+      renderSend({ committedLines: ["show customers"] });
+      flushUpdateListeners();
+
+      expect(screen.getByRole("button")).not.toBeDisabled();
+    });
+
+    it("joins committed lines with the active line and calls onSubmitted, on desktop click", () => {
+      const onSubmit = jest.fn();
+      const onSubmitted = jest.fn();
+      seedText("show customers");
+      renderSend({
+        onSubmit,
+        onSubmitted,
+        isTouch: false,
+        committedLines: ["start new customer jerry"],
+      });
+      flushUpdateListeners();
+
+      act(() => {
+        screen.getByRole("button").click();
+      });
+
+      expect(onSubmit).toHaveBeenCalledWith("start new customer jerry\nshow customers");
+      expect(onSubmitted).toHaveBeenCalled();
+    });
+  });
+
   describe("HoldState integration", () => {
     // Verify that SendButton drives HoldStateContext active → 'submit' during hold.
     // We render a consumer sibling that reads HoldState so we can observe it.
@@ -229,7 +289,7 @@ describe("SendButton", () => {
       seedText("hello");
       render(
         <HoldStateProvider>
-          <SendButton />
+          <SendButton isTouch />
           <HoldStateReader onState={(s) => states.push(s)} />
         </HoldStateProvider>,
       );
@@ -251,7 +311,7 @@ describe("SendButton", () => {
       seedText("hello");
       render(
         <HoldStateProvider>
-          <SendButton />
+          <SendButton isTouch />
           <HoldStateReader onState={(s) => states.push(s)} />
         </HoldStateProvider>,
       );
