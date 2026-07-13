@@ -60,6 +60,23 @@ describe("DateTimeChipOverlay", () => {
     expect(screen.getByRole("button")).toHaveTextContent("Jul 15");
   });
 
+  it("reserves width matching the raw underlying text so the chip fully covers it", () => {
+    // The chip's own label ("Jul 15, 2:00 PM") is usually shorter than the raw
+    // ISO text underneath it in the real contentEditable ("2026-07-15T14:00:00"),
+    // which previously let that raw text's tail peek out past the chip's right
+    // edge. An invisible twin span reserving the tail's own width, with the
+    // chip absolutely positioned to fill that exact box, is what fixes it.
+    const { container } = render(
+      <Popover>
+        <DateTimeChipOverlay active={bookActive} isChip pendingDelete={false} spacerText={PREFIX} />
+      </Popover>,
+    );
+    const reservedTailSpan = Array.from(container.querySelectorAll(".invisible")).find(
+      (el) => el.textContent === bookActive.tail,
+    );
+    expect(reservedTailSpan).toBeDefined();
+  });
+
   it("shows a red pending-delete treatment when pendingDelete is true", () => {
     render(
       <Popover>

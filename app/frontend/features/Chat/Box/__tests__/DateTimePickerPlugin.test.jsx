@@ -68,8 +68,7 @@ describe("DateTimePickerPlugin", () => {
     render(<DateTimePickerPlugin />);
     flushUpdateListeners();
 
-    fireEvent.click(screen.getByLabelText("Pick a date and time"));
-
+    // The picker auto-opens as soon as the ghost slot is reached (no click needed).
     await waitFor(() => expect(useAvailableSlots).toHaveBeenCalledWith("P1", expect.any(String)));
   });
 
@@ -83,12 +82,11 @@ describe("DateTimePickerPlugin", () => {
     render(<DateTimePickerPlugin />);
     flushUpdateListeners();
 
-    fireEvent.click(screen.getByLabelText("Pick a date and time"));
-
+    // The picker auto-opens as soon as the ghost slot is reached (no click needed).
     await waitFor(() => expect(useAvailableSlots).toHaveBeenCalledWith("P9", expect.any(String)));
   });
 
-  it("writes the confirmed slot back as plain text via selectSuggestion", async () => {
+  it("writes the confirmed slot back as plain text via selectSuggestion, without needing a click to open the picker", async () => {
     // A slot 2 days out at a fixed hour — computed relative to "now" (not a
     // hardcoded date) so this test doesn't rot once the real date passes it;
     // the panel filters returned slots to ones after "now".
@@ -102,7 +100,6 @@ describe("DateTimePickerPlugin", () => {
     render(<DateTimePickerPlugin />);
     flushUpdateListeners();
 
-    fireEvent.click(screen.getByLabelText("Pick a date and time"));
     fireEvent.click(await screen.findByText("2:00 PM"));
 
     expect(selectSuggestion).toHaveBeenCalledWith(
@@ -129,13 +126,23 @@ describe("DateTimePickerPlugin", () => {
     render(<DateTimePickerPlugin />);
     flushUpdateListeners();
 
-    fireEvent.click(screen.getByLabelText("Pick a date and time"));
     fireEvent.click(await screen.findByText("2:00 PM"));
 
     expect(selectSuggestion).toHaveBeenCalledWith(
       mockEditor,
       `book Carl #C1 with Alice #P1 for ${naiveFutureSlot}`,
     );
+  });
+
+  it("stays open on the calendar view after zooming out to pick a date", async () => {
+    seedText("book Carl #C1 with Alice #P1 for ");
+    render(<DateTimePickerPlugin />);
+    flushUpdateListeners();
+
+    fireEvent.click(await screen.findByText("zoom out to pick a date ↓"));
+
+    expect(screen.getByText("Pick a date")).toBeInTheDocument();
+    expect(screen.getByText("zoom in to today's times")).toBeInTheDocument();
   });
 
   it("select-then-delete: first backspace sets pending-delete without changing text", () => {

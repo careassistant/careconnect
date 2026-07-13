@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import dayjs from "dayjs";
 import { $getRoot, KEY_BACKSPACE_COMMAND, COMMAND_PRIORITY_HIGH } from "lexical";
@@ -40,7 +40,7 @@ function DateTimePickerPanel({ providerCode, initialDate, onConfirm }) {
     const isPrevDisabled = calendarMonth.endOf("month").isBefore(now, "day");
 
     return (
-      <div className="w-80 p-2 text-sm">
+      <div className="w-80 h-72 overflow-y-auto p-2 text-sm">
         <div className="mb-2 flex items-center justify-between">
           <span className="font-semibold">Pick a date</span>
           <button type="button" className="text-xs underline" onClick={() => setView("time")}>
@@ -97,7 +97,7 @@ function DateTimePickerPanel({ providerCode, initialDate, onConfirm }) {
   }
 
   return (
-    <div className="w-80 p-2 text-sm">
+    <div className="w-80 h-72 overflow-y-auto p-2 text-sm">
       <div className="mb-2 flex items-center justify-between">
         <span className="font-semibold">{selectedDate.isSame(now, "day") ? "Today" : selectedDate.format("MMM D")}</span>
         <button type="button" className="text-xs underline" onClick={() => setView("calendar")}>
@@ -132,6 +132,8 @@ export function DateTimePickerPlugin() {
   const { customers } = useCareApp();
   const [rawText, setRawText] = useState("");
   const [pendingDelete, setPendingDelete] = useState(false);
+  const buttonRef = useRef(null);
+  const wasGhostRef = useRef(false);
 
   useEffect(() => {
     return editor.registerUpdateListener(({ editorState }) => {
@@ -174,6 +176,20 @@ export function DateTimePickerPlugin() {
     );
   }, [editor, isChip, pendingDelete, precedingText, lastLine, active]);
 
+  // Auto-open the picker the moment the cursor reaches an empty date/time
+  // slot, without fighting a deliberate user dismiss: this only fires on the
+  // false->true transition into "ghost" (active, not yet a chip), tracked via
+  // a ref rather than the Popover's own open state, so closing the picker
+  // and typing a freeform date/time manually doesn't force it back open on
+  // every render while the slot remains a ghost.
+  const isGhost = Boolean(active) && !isChip;
+  useEffect(() => {
+    if (isGhost && !wasGhostRef.current) {
+      buttonRef.current?.click();
+    }
+    wasGhostRef.current = isGhost;
+  }, [isGhost]);
+
   if (!active) return null;
 
   const prefixText = lastLine.slice(0, active.prefixLength);
@@ -183,8 +199,24 @@ export function DateTimePickerPlugin() {
 
   return (
     <Popover>
-      <DateTimeChipOverlay active={active} isChip={isChip} pendingDelete={pendingDelete} spacerText={spacerText} />
-      <PopoverPanel anchor="bottom start" className="pointer-events-auto z-50">
+      <DateTimeChipOverlay
+        active={active}
+        isChip={isChip}
+        pendingDelete={pendingDelete}
+        spacerText={spacerText}
+        buttonRef={buttonRef}
+      />
+      {/* Popover content is portaled, but React still bubbles its events through
+          the *component* tree, not the DOM tree. Without stopping propagation
+          here, every click inside this panel (zoom out, month nav, day select)
+          would bubble up to Pill's onClick in index.jsx, which refocuses the
+          Lexical editor — and Headless UI's Popover treats any focus landing
+          outside its own button/panel as a reason to close itself. */}
+      <PopoverPanel
+        anchor="bottom start"
+        className="pointer-events-auto z-50"
+        onClick={(event) => event.stopPropagation()}
+      >
         {({ close }) => (
           <DateTimePickerPanel
             providerCode={providerCode}

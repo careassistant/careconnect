@@ -27,30 +27,50 @@ export function findActiveDateTimeSlot(lastLine) {
 // styled chip or an unlabeled clickable hotspot. Must render inside a
 // <Popover> (see DateTimePickerPlugin) so PopoverButton's click opens the
 // picker automatically — this component owns no open/close state itself.
-export function DateTimeChipOverlay({ active, isChip, pendingDelete, spacerText }) {
+export function DateTimeChipOverlay({ active, isChip, pendingDelete, spacerText, buttonRef }) {
   if (!active) return null;
 
-  return (
-    <div className="pointer-events-none absolute top-0 left-0 right-0">
-      <span className="invisible whitespace-pre">{spacerText}</span>
+  // When filled, the real contentEditable text underneath is the raw ISO
+  // string (e.g. "2026-07-15T13:00:00"), which is usually wider than the
+  // friendly label the chip displays (e.g. "Jul 15, 1:00 PM") — rendering the
+  // chip at its own natural width left the raw text's tail peeking out past
+  // the chip's right edge. Reserving the tail's own width via an invisible
+  // twin span, then absolutely positioning the chip to fill that exact box,
+  // guarantees the chip always fully covers the real text regardless of
+  // which string happens to be longer.
+  const chip = isChip ? (
+    <span className="relative inline-block align-baseline">
+      <span className="invisible whitespace-pre">{active.tail}</span>
       <PopoverButton
+        ref={buttonRef}
         as="span"
         role="button"
         aria-label="Pick a date and time"
         className={clsx(
-          "pointer-events-auto inline-block cursor-pointer align-baseline",
-          isChip
-            ? clsx(
-                "rounded-md border px-1.5 py-0 text-xs",
-                pendingDelete
-                  ? "border-red-400 bg-red-100 dark:bg-red-950"
-                  : "border-blue-400 bg-blue-100 dark:bg-blue-950",
-              )
-            : "h-4 min-w-16",
+          "pointer-events-auto absolute inset-0 flex cursor-pointer items-center justify-center whitespace-nowrap",
+          "rounded-md border px-1.5 text-xs",
+          pendingDelete
+            ? "border-red-400 bg-red-100 dark:bg-red-950"
+            : "border-blue-400 bg-blue-100 dark:bg-blue-950",
         )}
       >
-        {isChip ? `📅 ${dayjs(active.tail).format("MMM D, h:mm A")}` : ""}
+        📅 {dayjs(active.tail).format("MMM D, h:mm A")}
       </PopoverButton>
+    </span>
+  ) : (
+    <PopoverButton
+      ref={buttonRef}
+      as="span"
+      role="button"
+      aria-label="Pick a date and time"
+      className="pointer-events-auto inline-block h-4 min-w-16 cursor-pointer align-baseline"
+    />
+  );
+
+  return (
+    <div className="pointer-events-none absolute top-0 left-0 right-0">
+      <span className="invisible whitespace-pre">{spacerText}</span>
+      {chip}
     </div>
   );
 }
