@@ -328,7 +328,7 @@ function bookAppointmentTemplate({ customers, providers }) {
     {
       segments: [
         { type: "literal", text: "book " },
-        { type: "slot", name: "customer", options: customers, freeform: true },
+        { type: "slot", name: "customer", options: [], freeform: true },
         { type: "literal", text: " with " },
         { type: "slot", name: "provider", options: providers },
         { type: "literal", text: " for " },
@@ -341,7 +341,7 @@ function bookAppointmentTemplate({ customers, providers }) {
     {
       segments: [
         { type: "literal", text: "book " },
-        { type: "slot", name: "customer", options: customers, freeform: true },
+        { type: "slot", name: "customer", options: [], freeform: true },
         { type: "literal", text: " " },
         { type: "slot", name: "contact number", options: [], freeform: true },
         { type: "literal", text: " with " },

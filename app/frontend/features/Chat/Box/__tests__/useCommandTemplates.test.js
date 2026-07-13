@@ -1515,7 +1515,7 @@ describe("useCommandTemplates", () => {
       expect(template.segments[5]).toMatchObject({ type: "slot", name: "date & time", freeform: true, options: [] });
     });
 
-    it("customer slot includes any customer regardless of booking status", () => {
+    it("customer slot is freeform with no autocomplete options — any name can be typed", () => {
       const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
 
       act(() => {
@@ -1525,7 +1525,7 @@ describe("useCommandTemplates", () => {
 
       const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ");
       const customerSlot = template.segments.find((s) => s.name === "customer");
-      expect(customerSlot.options).toEqual(["Carl Booking #C-001"]);
+      expect(customerSlot).toMatchObject({ type: "slot", freeform: true, options: [] });
     });
 
     it("provider slot includes all providers regardless of availability", () => {
@@ -1587,8 +1587,7 @@ describe("useCommandTemplates", () => {
           t.segments.every((s) => s.name !== "contact number"),
       );
       const customerSlot = noPhoneVariant.segments.find((s) => s.name === "customer");
-      expect(customerSlot).toMatchObject({ type: "slot", freeform: true });
-      expect(customerSlot.options).toEqual(["Carl Booking #C-001"]);
+      expect(customerSlot).toMatchObject({ type: "slot", freeform: true, options: [] });
     });
 
     it("offers an optional-phone book variant with a contact number slot before the provider", () => {
