@@ -66,8 +66,9 @@ module Assistant
     def resolve_text
       @resolve_text ||= [
         fetch_content('message').compact.last, # NOTE: prioritize value in content
+        fetch_content('charts').compact.flatten.filter_map { |m| m["title"] if m.is_a?(Hash) }.join(" ").presence,
         content,
-        content_raw
+        content_raw&.to_s
       ].compact.first&.gsub("", "\n")
     end
 
@@ -130,7 +131,7 @@ module Assistant
       base = hash_content(content.presence || content_raw)
       return base unless content.present? && content_raw.is_a?(Hash) && content_raw["charts"].present?
 
-      {charts: content_raw["charts"]}
+      content_raw
     end
 
     # NOTE: Workaround > ruby_llm stores schema (structured output) responses as Hash in
