@@ -16,6 +16,7 @@ import { MicErrorBanner } from "./MicErrorBanner";
 import { QueuedChips } from "./QueuedChips";
 import { HoldStateProvider, useHoldState } from "./HoldStateContext";
 import { AutocompletePlugin } from "./AutocompletePlugin";
+import { DateTimePickerPlugin } from "./DateTimePickerPlugin";
 import { CyclingPlaceholder } from "./CyclingPlaceholder";
 import { SuggestionCards } from "./SuggestionCards";
 import { useTouchDevice } from "./useTouchDevice";
@@ -105,6 +106,7 @@ function Pill({
                   placeholderRef.current.style.display = active ? "none" : "";
               }}
             />
+            <DateTimePickerPlugin />
             <PlainTextPlugin
               contentEditable={
                 <ContentEditable
