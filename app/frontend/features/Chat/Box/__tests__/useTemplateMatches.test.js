@@ -342,6 +342,52 @@ describe("useTemplateMatches", () => {
     });
   });
 
+  describe("cross-template disambiguation", () => {
+    it("suppresses a sibling template's bogus ghost when another template already fully matches", () => {
+      // Regression: book_appointment ships two templates sharing "book " + a
+      // freeform customer slot — one plain, one with an optional contact-number
+      // slot before " with ". For "book harold with Carol Reyes #P64W9 for ",
+      // the plain variant fully matches (customer="harold") and correctly
+      // returns []. But the contact-number variant's customer slot splits on
+      // the first bare space too — the same space right after "harold" — so it
+      // treats "with Carol Reyes #P64W9 for " as the contact-number remainder.
+      // That substring's own " with " search then fails (no leading space left
+      // after the split), so it fell through to the "still typing" fallback and
+      // ghosted a bogus " with [provider] for [date & time]" even though the
+      // plain variant already considered the command complete.
+      const PLAIN_VARIANT = {
+        segments: [
+          { type: "literal", text: "book " },
+          { type: "slot", name: "customer", options: [], freeform: true },
+          { type: "literal", text: " with " },
+          { type: "slot", name: "provider", options: ["Carol Reyes #P64W9"] },
+          { type: "literal", text: " for " },
+          { type: "slot", name: "date & time", options: [], freeform: true },
+        ],
+      };
+      const CONTACT_NUMBER_VARIANT = {
+        segments: [
+          { type: "literal", text: "book " },
+          { type: "slot", name: "customer", options: [], freeform: true },
+          { type: "literal", text: " " },
+          { type: "slot", name: "contact number", options: [], freeform: true },
+          { type: "literal", text: " with " },
+          { type: "slot", name: "provider", options: ["Carol Reyes #P64W9"] },
+          { type: "literal", text: " for " },
+          { type: "slot", name: "date & time", options: [], freeform: true },
+        ],
+      };
+
+      const results = match(
+        "book harold with Carol Reyes #P64W9 for ",
+        [],
+        [PLAIN_VARIANT, CONTACT_NUMBER_VARIANT],
+      );
+
+      expect(results).toHaveLength(0);
+    });
+  });
+
   describe("deduplication by label", () => {
     describe("empty-input path", () => {
       it("returns only the first when simpleSuggestions has two entries with the same label", () => {

@@ -248,19 +248,39 @@ export function useTemplateMatches(rawText, simpleSuggestions, templates) {
     results.push(...simpleMatches);
 
     // Template suggestions: run the recursive matcher against each template
-    // starting at segment 0 and input position 0. Each returned match is
-    // promoted into the result shape by prepending rawText (preserving the
-    // user's original casing) to both ghost and insertExtra.
-    for (const template of templates) {
-      const templateResults = matchTemplateAt(input, template.segments, 0, 0);
-      if (templateResults && templateResults.length > 0) {
-        results.push(
-          ...templateResults.map((r) => ({
-            label: rawText + r.ghost,
-            value: rawText + r.insertExtra,
-            slots: buildDisplaySuffix(template.segments, 0).split(/(\[[^\]]+\])/),
-          })),
-        );
+    // starting at segment 0 and input position 0 up front, once, so we can
+    // check for a fully-typed command before deciding what (if anything) to
+    // ghost.
+    const templateMatches = templates.map((template) => ({
+      template,
+      result: matchTemplateAt(input, template.segments, 0, 0),
+    }));
+
+    // If any template already matches the input completely (result is `[]`
+    // — matched, nothing left to ghost), the command is done. Sibling
+    // templates that merely share a literal prefix (e.g. book_appointment's
+    // plain vs. optional-contact-number variants) can still produce a
+    // spurious non-empty match by mis-splitting the same freeform text
+    // differently — without this check that bogus ghost would be the only
+    // suggestion in the list, since the correct template's "complete, done"
+    // answer contributes nothing either way.
+    const alreadyComplete = templateMatches.some(
+      ({ result }) => result !== null && result.length === 0,
+    );
+
+    if (!alreadyComplete) {
+      for (const { template, result } of templateMatches) {
+        if (result && result.length > 0) {
+          results.push(
+            ...result.map((r) => ({
+              label: rawText + r.ghost,
+              value: rawText + r.insertExtra,
+              slots: buildDisplaySuffix(template.segments, 0).split(
+                /(\[[^\]]+\])/,
+              ),
+            })),
+          );
+        }
       }
     }
 
