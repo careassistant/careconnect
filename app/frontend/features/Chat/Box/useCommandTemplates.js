@@ -328,7 +328,22 @@ function bookAppointmentTemplate({ customers, providers }) {
     {
       segments: [
         { type: "literal", text: "book " },
-        { type: "slot", name: "customer", options: customers },
+        { type: "slot", name: "customer", options: customers, freeform: true },
+        { type: "literal", text: " with " },
+        { type: "slot", name: "provider", options: providers },
+        { type: "literal", text: " for " },
+        { type: "slot", name: "date & time", options: [], freeform: true },
+      ],
+    },
+    // Optional-phone variant: mirrors enqueueCustomerTemplates — lets staff
+    // supply a contact number for a brand-new customer (enabling de-dup)
+    // without making it required.
+    {
+      segments: [
+        { type: "literal", text: "book " },
+        { type: "slot", name: "customer", options: customers, freeform: true },
+        { type: "literal", text: " " },
+        { type: "slot", name: "contact number", options: [], freeform: true },
         { type: "literal", text: " with " },
         { type: "slot", name: "provider", options: providers },
         { type: "literal", text: " for " },

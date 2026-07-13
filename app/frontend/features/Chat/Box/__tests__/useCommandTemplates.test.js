@@ -1572,6 +1572,70 @@ describe("useCommandTemplates", () => {
 
       expect(result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ")).toBeDefined();
     });
+
+    it("customer slot is freeform, so a brand-new name (not just existing customers) can be typed", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const noPhoneVariant = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "book " &&
+          t.segments.every((s) => s.name !== "contact number"),
+      );
+      const customerSlot = noPhoneVariant.segments.find((s) => s.name === "customer");
+      expect(customerSlot).toMatchObject({ type: "slot", freeform: true });
+      expect(customerSlot.options).toEqual(["Carl Booking #C-001"]);
+    });
+
+    it("offers an optional-phone book variant with a contact number slot before the provider", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const phoneVariant = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "book " &&
+          t.segments.some((s) => s.type === "slot" && s.name === "contact number"),
+      );
+
+      expect(phoneVariant).toBeDefined();
+      expect(phoneVariant.segments.map((s) => s.name ?? s.text)).toEqual([
+        "book ",
+        "customer",
+        " ",
+        "contact number",
+        " with ",
+        "provider",
+        " for ",
+        "date & time",
+      ]);
+      const contactSlot = phoneVariant.segments.find((s) => s.name === "contact number");
+      expect(contactSlot).toMatchObject({ type: "slot", freeform: true, options: [] });
+    });
+
+    it("keeps a no-phone book variant (phone stays optional)", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const noPhoneVariant = result.current.cmd.commandTemplates.find(
+        (t) =>
+          t.segments[0].text === "book " &&
+          t.segments.every((s) => s.name !== "contact number"),
+      );
+
+      expect(noPhoneVariant).toBeDefined();
+    });
   });
 
   describe("cancel_booking / reschedule_booking / check_in_booking templates", () => {
