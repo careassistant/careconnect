@@ -8,6 +8,26 @@ import {
 
 const console_log = create_console_log(false, "use-command-templates");
 
+// providerCodePattern is unanchored to the trailing literal — tentative_bookings
+// options embed a "(schedule)" parenthetical between the code and the
+// following literal (e.g. "...#Q1 (Jul 15, 2026 10:00 AM - 11:00 AM) to "),
+// so an end-anchored pattern would never match. Each template has exactly
+// one slot of the relevant prefix, so an unanchored first-match is safe.
+export const DATE_TIME_TEMPLATES = [
+  {
+    slotName: "date & time",
+    prefixPattern: /^book .+ with .+ for /,
+    providerCodePattern: /#(P[A-Za-z0-9]+)/,
+    providerSource: "text",
+  },
+  {
+    slotName: "new date & time",
+    prefixPattern: /^reschedule booking .+ to /,
+    providerCodePattern: /#(Q[A-Za-z0-9]+)/,
+    providerSource: "booking",
+  },
+];
+
 // WARN: command templates that require checkedin cashier
 
 function unAssignedWaitingCustomersCommandTemplates({
@@ -301,6 +321,64 @@ function customerUtilsTemplates() {
   ];
 }
 
+function bookAppointmentTemplate({ customers, providers }) {
+  if (customers.length == 0 || providers.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "book " },
+        { type: "slot", name: "customer", options: customers },
+        { type: "literal", text: " with " },
+        { type: "slot", name: "provider", options: providers },
+        { type: "literal", text: " for " },
+        { type: "slot", name: "date & time", options: [], freeform: true },
+      ],
+    },
+  ];
+}
+
+function cancelBookingTemplate({ tentative_bookings }) {
+  if (tentative_bookings.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "cancel booking " },
+        { type: "slot", name: "booking", options: tentative_bookings },
+      ],
+    },
+  ];
+}
+
+function rescheduleBookingTemplate({ tentative_bookings }) {
+  if (tentative_bookings.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "reschedule booking " },
+        { type: "slot", name: "booking", options: tentative_bookings },
+        { type: "literal", text: " to " },
+        { type: "slot", name: "new date & time", options: [], freeform: true },
+      ],
+    },
+  ];
+}
+
+function checkInBookingTemplate({ tentative_bookings }) {
+  if (tentative_bookings.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "check in booking " },
+        { type: "slot", name: "booking", options: tentative_bookings },
+      ],
+    },
+  ];
+}
+
 export function useCommandTemplates() {
   const { account, cashier, services, customers, providers, orders, products } = useCareApp();
 
@@ -336,6 +414,14 @@ export function useCommandTemplates() {
     .toJS();
 
   const all_providers = providers.map((pro) => [pro.name, pro.id].join(" #")).toJS()
+
+  const all_customers = customers.map((c) => [c.name, c.id].join(" #")).toJS();
+
+  const tentative_bookings = filterCustomersByBookings(
+    customers,
+    "Tentative",
+    (booking, customer) => [customer.name, booking.queue_id].join(" #") + ` (${booking.schedule})`,
+  ).toJS();
 
   const checkedInCashier = account && cashier;
 
@@ -380,6 +466,14 @@ export function useCommandTemplates() {
       ...markProviderAttendance({ providers: all_providers }),
 
       ...customerUtilsTemplates(),
+
+      ...bookAppointmentTemplate({ customers: all_customers, providers: all_providers }),
+
+      ...cancelBookingTemplate({ tentative_bookings }),
+
+      ...rescheduleBookingTemplate({ tentative_bookings }),
+
+      ...checkInBookingTemplate({ tentative_bookings }),
     ],
     [account, cashier, services, customers, providers, orders],
   );

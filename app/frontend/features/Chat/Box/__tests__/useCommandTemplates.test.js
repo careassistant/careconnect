@@ -1483,4 +1483,189 @@ describe("useCommandTemplates", () => {
       expect(template.segments.every((s) => s.name !== "provider")).toBe(true);
     });
   });
+
+  describe("book_appointment template", () => {
+    it("appears when there are customers and available providers", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ");
+      expect(template).toBeDefined();
+    });
+
+    it("has the correct structure: book, customer, with, provider, for, date & time", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ");
+      expect(template.segments).toHaveLength(6);
+      expect(template.segments[0]).toMatchObject({ type: "literal", text: "book " });
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "customer" });
+      expect(template.segments[2]).toMatchObject({ type: "literal", text: " with " });
+      expect(template.segments[3]).toMatchObject({ type: "slot", name: "provider" });
+      expect(template.segments[4]).toMatchObject({ type: "literal", text: " for " });
+      expect(template.segments[5]).toMatchObject({ type: "slot", name: "date & time", freeform: true, options: [] });
+    });
+
+    it("customer slot includes any customer regardless of booking status", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ");
+      const customerSlot = template.segments.find((s) => s.name === "customer");
+      expect(customerSlot.options).toEqual(["Carl Booking #C-001"]);
+    });
+
+    it("provider slot includes all providers regardless of availability", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER, UNAVAILABLE_PROVIDER]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ");
+      const providerSlot = template.segments.find((s) => s.name === "provider");
+      expect(providerSlot.options).toEqual(["Dr. Smith #P-001", "Dr. Jones #P-002"]);
+    });
+
+    it("is absent when there are no customers", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      expect(result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ")).toBeUndefined();
+    });
+
+    it("is absent when there are no providers", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+      });
+
+      expect(result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ")).toBeUndefined();
+    });
+
+    it("is available without a checked-in cashier", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      // no simulateCheckedInCashier
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      expect(result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "book ")).toBeDefined();
+    });
+  });
+
+  describe("cancel_booking / reschedule_booking / check_in_booking templates", () => {
+    const TENTATIVE = makeCustomerWithBookings("Carl Booking", "Tentative", {
+      queue_id: "Q-001",
+      schedule: "Jul 15, 2026 10:00 AM - 11:00 AM",
+    });
+
+    it("cancel booking template appears for a tentative booking and has the right structure", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([TENTATIVE]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "cancel booking ");
+      expect(template).toBeDefined();
+      expect(template.segments).toHaveLength(2);
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "booking" });
+      expect(template.segments[1].options).toEqual(["Carl Booking #Q-001 (Jul 15, 2026 10:00 AM - 11:00 AM)"]);
+    });
+
+    it("reschedule booking template has the right structure", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([TENTATIVE]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "reschedule booking ");
+      expect(template).toBeDefined();
+      expect(template.segments).toHaveLength(4);
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "booking" });
+      expect(template.segments[2]).toMatchObject({ type: "literal", text: " to " });
+      expect(template.segments[3]).toMatchObject({ type: "slot", name: "new date & time", freeform: true, options: [] });
+    });
+
+    it("check in booking template has the right structure", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([TENTATIVE]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "check in booking ");
+      expect(template).toBeDefined();
+      expect(template.segments).toHaveLength(2);
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "booking" });
+    });
+
+    it("all three are absent when there are no tentative bookings", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([makeCustomerWithBookings("Alice", "Upcoming")]));
+      });
+
+      expect(result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "cancel booking ")).toBeUndefined();
+      expect(result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "reschedule booking ")).toBeUndefined();
+      expect(result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "check in booking ")).toBeUndefined();
+    });
+
+    it("booking slot excludes non-tentative bookings for the same customer", () => {
+      const multi = {
+        id: "Carl",
+        name: "Carl Booking",
+        bookings: [
+          { queue_status: "Tentative", queue_id: "Q-001", schedule: "Jul 15, 2026 10:00 AM - 11:00 AM" },
+          { queue_status: "Cancelled", queue_id: "Q-002", schedule: "Jul 10, 2026 9:00 AM - 10:00 AM" },
+        ],
+      };
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setCustomers(new List([multi]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "cancel booking ");
+      const bookingSlot = template.segments.find((s) => s.name === "booking");
+      expect(bookingSlot.options).toEqual(["Carl Booking #Q-001 (Jul 15, 2026 10:00 AM - 11:00 AM)"]);
+    });
+  });
+
+  describe("DATE_TIME_TEMPLATES export", () => {
+    it("describes the book_appointment and reschedule_booking date/time slots", () => {
+      const { DATE_TIME_TEMPLATES } = require("../useCommandTemplates");
+      expect(DATE_TIME_TEMPLATES).toHaveLength(2);
+      expect("book with alice for ".match(DATE_TIME_TEMPLATES[0].prefixPattern)).toBeNull();
+      expect("book Carl #C1 with Alice #P1 for ".match(DATE_TIME_TEMPLATES[0].prefixPattern)[0]).toBe(
+        "book Carl #C1 with Alice #P1 for ",
+      );
+      expect("reschedule booking Carl #Q1 to ".match(DATE_TIME_TEMPLATES[1].prefixPattern)[0]).toBe(
+        "reschedule booking Carl #Q1 to ",
+      );
+    });
+  });
 });
