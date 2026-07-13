@@ -307,6 +307,39 @@ describe("useTemplateMatches", () => {
       );
       expect(results).toHaveLength(0);
     });
+
+    it("suppresses duplicate ghost text when a freeform slot's separator search must reach all the way through a fully-typed chain to an empty terminal freeform slot", () => {
+      // Regression: book_appointment's customer slot became freeform (to allow
+      // typing a brand-new name, not just autocompleting existing customers).
+      // Once the customer slot needed its own separator search (for " with "),
+      // the terminal date & time slot being empty made the deepest recursive
+      // call return null instead of []. null told the customer slot's search
+      // loop "dead end" even though the whole rest of the command had already
+      // been typed correctly, so it fell back to re-ghosting
+      // " with [provider] for [date & time]" after text that already contained
+      // "with Alice Cruz #PN6GR for ".
+      const BOOK_TEMPLATE = {
+        segments: [
+          { type: "literal", text: "book " },
+          {
+            type: "slot",
+            name: "customer",
+            options: ["Greg #C1"],
+            freeform: true,
+          },
+          { type: "literal", text: " with " },
+          { type: "slot", name: "provider", options: ["Alice Cruz #PN6GR"] },
+          { type: "literal", text: " for " },
+          { type: "slot", name: "date & time", options: [], freeform: true },
+        ],
+      };
+      const results = match(
+        "book greg 09471398989 with alice cruz #pn6gr for ",
+        [],
+        [BOOK_TEMPLATE],
+      );
+      expect(results).toHaveLength(0);
+    });
   });
 
   describe("deduplication by label", () => {

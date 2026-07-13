@@ -137,7 +137,16 @@ function matchTemplateAt(input, segments, segIdx, inputPos) {
             insertExtra: remaining.length > 0 ? nextSeg.text : "",
           },
         ];
-      } else if (segIdx + 1 >= segments.length && remaining.length > 0) {
+      } else if (segIdx + 1 >= segments.length) {
+        // Terminal freeform slot: whether or not the user has typed anything
+        // into it yet, this is a fully valid match with nothing left to ghost.
+        // Returning null here (as this used to) is indistinguishable from []
+        // when this is the outermost call, but when this recursion is nested
+        // inside an earlier freeform slot's separator search (e.g. a freeform
+        // customer slot followed by " with [provider] for [date & time]"),
+        // null tells that outer search "dead end, keep looking" — so it
+        // exhausts its search and falls back to re-ghosting the whole
+        // remaining template even though the user already typed all of it.
         return [];
       }
       return null;
