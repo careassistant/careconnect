@@ -30,7 +30,7 @@ module ReAct
         working_hours = provider.working_hours.where(wday: parsed_date.wday)
         return Failure[:tool_error, "provider has no working hours on #{parsed_date.iso8601}"] if working_hours.none?
 
-        slots = working_hours.flat_map { |wh| open_slots_for(provider, parsed_date, wh) }
+        slots = WorkingHourSchedule::AvailableSlots.new(owner: provider, date: parsed_date).call
         return Failure[:tool_error, "no open slots for #{parsed_date.iso8601}"] if slots.empty?
 
         Success({provider_code: provider.code, date: parsed_date.iso8601, slots: slots.first(10)})
@@ -43,13 +43,6 @@ module ReAct
         Date.parse(value)
       rescue ArgumentError, TypeError
         nil
-      end
-
-      def open_slots_for(provider, date, working_hour)
-        (working_hour.opening...working_hour.closing).filter_map do |hour|
-          candidate = date.in_time_zone.change(hour:)
-          candidate.iso8601 if provider.events.booked_slot_availability(candidate).success?
-        end
       end
     end
   end
