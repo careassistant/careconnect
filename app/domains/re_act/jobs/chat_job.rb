@@ -107,10 +107,10 @@ module ReAct
       message_row = nil
 
       if chat
-        ReAct::Infrastructure::Signals::RedisFenceSignal.signal!(chat.id, :halt)
+        Infrastructure::Signals::RedisFenceSignal.signal!(chat.id, :halt)
         message_row = chat.messages.create!(role: "assistant", content: RESET_REPLY)
-        chat.close!
-        ReAct::Infrastructure::Signals::RedisFenceSignal.clear!(chat.id)
+        Chat.engaged.where(account: account, parent: nil).map(&:close!)
+        Infrastructure::Signals::RedisFenceSignal.clear!(chat.id)
       end
 
       Assistant::ChatChannel.broadcast_to(
