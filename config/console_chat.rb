@@ -24,8 +24,9 @@ def reset_chat
 end
 
 def reload_chat
-  @chat = Assistant::Chat.status_open.find_or_create_by!(account: @account)
-  @re_act_chat = ReAct::Chat.engaged.find_or_create_by!(account: @account)
+  @chat = ReAct::AssistantAgent.find_chat(account: @account)
+  # @chat = Assistant::Chat.status_open.find_or_create_by!(account: @account)
+  # @re_act_chat = ReAct::Chat.engaged.find_or_create_by!(account: @account)
 end
 
 # NOTE: v2 router/send_message helpers removed in Task 2 of the v3 plan.
