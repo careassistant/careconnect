@@ -119,14 +119,31 @@ RSpec.describe ReAct::ChatJob do
       )
   end
 
-  it "does not broadcast an assistant reply when the run fails" do
+  it "broadcasts a failure reply when the run fails" do
     organization = account.current_tenant
-    allow(ReAct).to receive(:run).and_return({status: :failed, message: "boom"})
+    allow(ReAct).to receive(:run).and_return({status: :failed, reason: :max_steps, message: "boom"})
 
     expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
-      .not_to have_broadcasted_to(organization)
+      .to have_broadcasted_to(organization)
       .from_channel(Assistant::ChatChannel)
-      .with(a_hash_including("reply" => a_hash_including("role" => "assistant")))
+      .with(
+        a_hash_including(
+          "reply" => a_hash_including(
+            "role" => "assistant",
+            "text" => described_class::FAILURE_REPLY,
+            "content" => a_hash_including("status" => "failure")
+          )
+        )
+      )
+  end
+
+  it "persists the failure reply so a reload still shows it" do
+    allow(ReAct).to receive(:run).and_return({status: :failed, reason: :max_steps, message: "boom"})
+
+    described_class.new.perform(account.id, {"message" => "queue Carl"})
+
+    message = ReAct::Chat.sole.messages.by(:assistant).last
+    expect(message.content).to eq(described_class::FAILURE_REPLY)
   end
 
   it "echoes the user's message as a role-user reply" do
@@ -242,13 +259,18 @@ RSpec.describe ReAct::ChatJob do
       )
   end
 
-  it "broadcasts a trace-clear (and no reply) when the run fails" do
+  it "broadcasts a failure reply instead of a trace-clear when the run fails" do
     organization = account.current_tenant
     allow(ReAct).to receive(:run).and_return({status: :failed, message: "boom"})
 
     expect { described_class.new.perform(account.id, {"message" => "book"}) }
       .to have_broadcasted_to(organization).from_channel(Assistant::ChatChannel)
-      .with(a_hash_including("thinking" => false, "clear_trace" => true))
+      .with(
+        a_hash_including(
+          "thinking" => false,
+          "reply" => a_hash_including("role" => "assistant", "content" => a_hash_including("status" => "failure"))
+        )
+      )
   end
 
   describe "confirm-decision normalization" do

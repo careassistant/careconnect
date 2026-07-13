@@ -31,6 +31,12 @@ module ReAct
 
     RESET_REPLY = "Reset — closed."
 
+    # Shown when the engine aborts (max_steps/max_depth/circuit_open/llm_error
+    # — see ReAct::Domain::Policy, spec §5.2). The engine writes no message on
+    # abort, so this host persists one; keep it generic — the technical reason
+    # (envelope[:reason]/[:message]) is for logs, not the user.
+    FAILURE_REPLY = "I couldn't finish that — please rephrase or start a new request."
+
     # Suspension states surfaced live as a prompt reply. paused is NOT here:
     # the engine's route_decision can't resolve a paused resume, so a
     # Resume/Cancel button would be a dead affordance — paused clears the trace.
@@ -200,7 +206,24 @@ module ReAct
         final_reply_for(chat, envelope) if envelope[:message].present?
       when *SUSPENSION_STATUSES
         suspension_reply_for(chat, envelope)
+      when :failed
+        failure_reply_for(chat)
       end
+    end
+
+    # The engine writes no message on abort (a Failure is a state
+    # transition, not a chat turn) — this host persists the user-facing one,
+    # same durability guarantee final_reply_for/suspension_reply_for get from
+    # messages the engine already wrote.
+    def failure_reply_for(chat)
+      message = chat.messages.create!(role: "assistant", content: FAILURE_REPLY)
+      {
+        id: message.id,
+        role: "assistant",
+        content: {status: "failure"},
+        text: FAILURE_REPLY,
+        time: (message.created_at.to_f * 1000).to_i
+      }
     end
 
     def final_reply_for(chat, envelope)
