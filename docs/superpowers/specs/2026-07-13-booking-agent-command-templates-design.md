@@ -103,7 +103,7 @@ In `useCommandTemplates.js`:
 - `tentativeBookingProviderCodes`: a parallel `{ [queue_id]: pro_code }`
   lookup built from the same `Tentative` bookings — not shown to the user;
   feeds the date/time picker's provider resolution for `reschedule_booking`
-  (see 4c).
+  (see 4d).
 
 New `useAvailableSlots(providerCode, date)` hook (same location/pattern as
 the existing `app/frontend/features/Provider/WorkingHours/useWorkingHours.ts`):
@@ -112,25 +112,51 @@ keyed `["provider", providerCode, "available-slots", date]`.
 
 ### 4. Frontend: the date/time chip + popup
 
-**4a. `DateTimeSlotNode`** — a new Lexical `DecoratorNode`
-(`app/frontend/features/Chat/Box/nodes/DateTimeSlotNode.jsx`), registered in
-the Lexical editor config alongside existing nodes. Carries structured data
-(`{ isoDateTime: string | null }`), not text; renders the chip (or an empty
-`[date & time]` ghost state) via its own React component. `SubmitPlugin`'s
-message-building step resolves any `DateTimeSlotNode` to its plain ISO
-string at send time — the outgoing `perform("ask", { message: text })` call
-is otherwise unchanged, and every other slot (customer/provider/booking)
-stays exactly as it works today (plain autocompleted text).
+**Corrected from the originally-approved DecoratorNode approach** — reading
+the actual autocomplete mechanism (`useTemplateMatches.js` +
+`suggestionUtils.js#selectSuggestion`) showed that accepting *any*
+suggestion does `$getRoot().clear()` and rebuilds the whole line as plain
+text nodes; there's no per-slot insertion. A real Lexical `DecoratorNode`
+sitting mid-message would be destroyed the next time a later suggestion is
+accepted. It works out fine because in both templates that have a date/time
+slot (`book_appointment`, `reschedule_booking`) it's the *last* segment — so
+nothing ever gets typed/accepted after it — but that also means a decorator
+node buys nothing a plain-text value plus a visual overlay can't do more
+simply. Revised design:
 
-**4b. `DateTimePickerPlugin.jsx`** — new Lexical plugin, sibling to
-`AutocompletePlugin`/`SuggestionCards` (same established "plugin as
-composer child, `useLexicalComposerContext()`" pattern — no new Lexical
-plumbing). Activates when a `DateTimeSlotNode` is focused/selected. Popup
-renders via Catalyst's existing `Popover`/`PopoverPanel` (anchored to the
-node's DOM element — reuses the app's existing anchored-popover
-infrastructure, no new positioning logic).
+**4a. The date/time value stays plain text** — accepted via the exact same
+`selectSuggestion(editor, precedingText + isoString)` call every other slot
+already uses. No new node type, no registration, no interaction with
+`selectSuggestion`'s clear-and-rebuild — it's just another string.
 
-**4c. Provider resolution — differs per template:**
+**4b. `DateTimeChipOverlay.jsx`** — new component, sibling to
+`AutocompletePlugin`/`SuggestionCards` inside `Pill` (same "plugin as
+composer child, `useLexicalComposerContext()`" pattern, same
+`registerUpdateListener` pattern already used to track `rawText`). Detects
+when the current line's trailing text (after matching a date/time-having
+template's literal prefix) is a parseable ISO datetime, and renders an
+absolutely-positioned styled pill *on top of* that substring — reusing
+`AutocompletePlugin`'s existing "invisible `whitespace-pre` spacer to match
+layout space, then the visible styled span" technique (here the spacer
+covers everything *before* the chip's start; nothing trails it, since it's
+always the last segment). The pill is a real DOM element: `tabIndex`ed and
+clickable, so it can capture focus/click to open the popup, and positioned
+precisely enough that it visually reads as "replacing" the raw text
+underneath.
+
+**4c. `DateTimePickerPlugin.jsx`** — new component (not a true Lexical
+plugin in the decorator sense, just following the same sibling/composer-
+context pattern as everything else in `Pill`). Opens when: (a) the cursor
+sits at the ghost `[date & time]` position of an active date/time slot
+(create mode), or (b) the chip overlay (4b) is clicked/focused (edit mode,
+pre-filled). Renders via Catalyst's existing `Popover`/`PopoverPanel`
+(anchored to the relevant DOM element — reuses the app's existing anchored-
+popover infrastructure, no new positioning logic). On confirm, calls
+`selectSuggestion(editor, precedingText + isoString)` — same mechanism as
+confirming any other slot, just supplying a value chosen via the popup UI
+instead of typed/autocompleted text.
+
+**4d. Provider resolution — differs per template:**
 - `book_appointment`: provider is already-typed literal `#P<code>` text
   earlier in the same message (from the `all_providers`-sourced slot). The
   plugin regexes the last `#P[A-Za-z0-9]+` out of the message text so far.
@@ -143,7 +169,7 @@ infrastructure, no new positioning logic).
 - `check_in_booking` has no date/time slot at all — check-in doesn't take a
   new time, so provider resolution is moot for it.
 
-**4d. Popup internals:**
+**4e. Popup internals:**
 - **Time view** (default): calls `useAvailableSlots(providerCode,
   selectedDate)`, renders returned ISO times as a grid; client-side filters
   out any time `<= now` (the picker-level-only past-time guard — see
@@ -152,18 +178,21 @@ infrastructure, no new positioning logic).
   `< today` disabled/struck-through, `>= today` clickable. Picking a day
   switches back to the time view for that day, re-triggering
   `useAvailableSlots` with the new date.
-- **Confirm** writes the picked ISO datetime into the `DateTimeSlotNode`,
-  closes the popup, renders the chip.
+- **Confirm** calls `selectSuggestion(editor, precedingText + isoString)`
+  (4a), closing the popup; `DateTimeChipOverlay` (4b) then detects the new
+  trailing ISO text on the next `registerUpdateListener` tick and renders
+  the chip over it — no direct node write, same reactive detection as the
+  create-mode ghost state.
 
-**4e. Chip interactions:**
-- Click/focus → reopens the same popup, pre-filled to the chip's current
-  value, anchored under the chip.
-- Backspace with cursor immediately after the chip → **select-then-delete**:
-  first press highlights the chip as a unit (not yet deleted, guards
-  against an accidental single-keystroke slip right after confirming a
-  date), second press deletes it and reverts the node to its empty
-  `[date & time]` state. Standard Lexical atomic-node deletion pattern
-  (`KEY_BACKSPACE_COMMAND` handling scoped to this node type).
+**4f. Chip interactions:**
+- Click/focus on the overlay → reopens the same popup, pre-filled to the
+  chip's current value, anchored under the overlay.
+- Backspace with cursor immediately after the chip → **select-then-delete**
+  (4b/4d): first press sets the overlay's "pending delete" visual state
+  (guards against an accidental single-keystroke slip right after
+  confirming a date), second press splices the ISO substring out via
+  `selectSuggestion`, reverting the line to its empty `[date & time]` ghost
+  state.
 
 ### 5. The 4 templates
 
@@ -172,12 +201,12 @@ tier (not the checked-in-cashier-only tier):
 
 1. **book_appointment**: `book {customer} with {provider} for {date & time}`
    — customer from `all_customers`, provider from `all_providers`, date/time
-   is a `DateTimeSlotNode`.
+   is a plain-text slot rendered with the chip overlay (4a-4b).
 2. **cancel_booking**: `cancel booking {booking}` — booking from
    `tentative_bookings`.
 3. **reschedule_booking**: `reschedule booking {booking} to {new date & time}`
-   — booking from `tentative_bookings`, date/time is a `DateTimeSlotNode`
-   (provider resolved per 4c).
+   — booking from `tentative_bookings`, date/time is the same chip-overlaid
+   plain-text slot (provider resolved per 4d).
 4. **check_in_booking**: `check in booking {booking}` — booking from
    `tentative_bookings`, no date/time slot.
 
@@ -195,17 +224,20 @@ tier (not the checked-in-cashier-only tier):
 - `app/frontend/features/Chat/Box/useCommandTemplates.js` — 4 new
   templates + `all_customers`/`tentative_bookings`/
   `tentativeBookingProviderCodes` derived lists.
-- `app/frontend/features/Chat/Box/nodes/DateTimeSlotNode.jsx` — new.
+- `app/frontend/features/Chat/Box/DateTimeChipOverlay.jsx` — new.
 - `app/frontend/features/Chat/Box/DateTimePickerPlugin.jsx` — new.
 - `app/frontend/features/Chat/Box/useAvailableSlots.js` — new. Lives with
-  the other new chat-box-specific files (`DateTimeSlotNode.jsx`,
+  the other new chat-box-specific files (`DateTimeChipOverlay.jsx`,
   `DateTimePickerPlugin.jsx`) rather than under
   `app/frontend/features/Provider/` alongside `useWorkingHours.ts`, since
   it's a booking-picker concern, not a general provider-management one.
-- `app/frontend/features/Chat/Box/index.jsx` (or wherever the Lexical
-  editor's node list / plugin tree is composed) — register the new node +
-  plugin.
-- `SubmitPlugin.jsx` — resolve `DateTimeSlotNode` → ISO string at send time.
+- `app/frontend/features/Chat/Box/index.jsx` (`Pill`) — render
+  `DateTimeChipOverlay`/`DateTimePickerPlugin` as new siblings of
+  `AutocompletePlugin`, same as every existing plugin. No Lexical node
+  registration needed (4a-4c) — nothing new goes in `initialConfig`.
+- `SubmitPlugin.jsx` — **unchanged.** The date/time value is already plain
+  text by send time (4a), so the existing `$getRoot().getTextContent()` /
+  `onSubmit(lines.join("\n"))` path needs no modification.
 
 ## Testing
 
@@ -215,7 +247,7 @@ tier (not the checked-in-cashier-only tier):
   404 on unknown provider code, JSON shape); existing
   `list_available_slots_spec.rb` (ReAct tool) re-run to confirm unchanged
   behavior after the extraction.
-- **Frontend:** Jest+RTL specs for `DateTimeSlotNode`/`DateTimePickerPlugin`
+- **Frontend:** Jest+RTL specs for `DateTimeChipOverlay`/`DateTimePickerPlugin`
   (chip vs empty state, popup open/close, calendar zoom, select-then-delete
   backspace) and `useAvailableSlots` (mocked `apiFetch`); extend
   `useCommandTemplates.test.js` for the 4 new templates' segment shapes and
@@ -228,12 +260,16 @@ tier (not the checked-in-cashier-only tier):
 
 ## Risks / open considerations
 
-- `DateTimeSlotNode` is new Lexical machinery for this codebase (the first
-  `DecoratorNode`, vs. every existing plugin working purely with
-  text/ghost-text). Real but bounded — Lexical's decorator-node API is
-  standard/documented, and positioning/plugin-registration reuse existing
-  patterns (Catalyst popovers, sibling-plugin composition).
-- Regex-extracting `#P<code>`/`#Q<code>` from message text so far (4c) is
+- The chip is a visual illusion, not real structured content: the overlay
+  (4b) must re-detect the trailing ISO string from plain `rawText` on every
+  keystroke/update, same as `AutocompletePlugin` already does for ghost
+  text. If the user manually edits the raw ISO text underneath (e.g. via
+  copy-paste into the middle of the line, an edge case outside the normal
+  slot-filling flow), the overlay could mis-render or fail to detect it —
+  acceptable since the same class of edge case already exists for every
+  other slot's plain-text value today, not something this feature
+  introduces.
+- Regex-extracting `#P<code>`/`#Q<code>` from message text so far (4d) is
   coupled to the exact literal wording of the `book_appointment`/
   `reschedule_booking` templates. If those templates' literal segments
   change later, the extraction regex needs to move with them — acceptable
