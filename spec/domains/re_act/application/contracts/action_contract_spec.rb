@@ -45,4 +45,11 @@ RSpec.describe ReAct::Application::Contracts::ActionContract do
     expect(contract.call(options: %w[a b])).to be_success
     expect(contract.call(options: "not-an-array")).to be_failure
   end
+
+  it "accepts either a string or a hash for a string_or_hash param" do
+    contract = described_class.for({date_range: {type: :string_or_hash}})
+    expect(contract.call(date_range: "last_7_days")).to be_success
+    expect(contract.call(date_range: {"from" => "2026-06-29", "to" => "2026-07-05"})).to be_success
+    expect(contract.call(date_range: 5)).to be_failure
+  end
 end

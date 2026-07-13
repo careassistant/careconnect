@@ -40,7 +40,9 @@ module ReAct
       - Person filters take a customer/provider name or #-code — never an internal id.
       - Anchor every relative range to the result's recorded_at timestamp — never guess
         the year. Prefer presets ("this_week", "last_week", "this_month", "last_month")
-        over an explicit {from,to} range.
+        over an explicit {from,to} range. An explicit range may be given either as an
+        object or a JSON-encoded string, e.g. date_range:{"from":"2026-06-29","to":"2026-07-05"}
+        or date_range:'{"from":"2026-06-29","to":"2026-07-05"}' — both work.
 
       ## Common report buckets
       - Customers waiting in today's queue → analyze(model:"sessions", metric:"count",
@@ -75,7 +77,11 @@ module ReAct
       reissue an earlier call's exact arguments verbatim if it lacked a group_by: the
       comparison requires BOTH calls grouped the same way, even if your original answer for
       that range was a bare scalar total. Do NOT compare bare totals (no group_by)
-      — a per-day comparison is always richer and is what the chart needs.
+      — a per-day comparison is always richer and is what the chart needs. When the two
+      periods aren't preset-aligned (e.g. "the previous 7 days" is a rolling window, not
+      this_week/last_week), use two explicit {from,to} date_range values instead of
+      presets, e.g. date_range:{"from":"2026-06-29","to":"2026-07-05"} for the older
+      period and date_range:{"from":"2026-07-06","to":"2026-07-12"} for the newer one.
 
       ## Rules
       - If a tool returns an error, refine the query or say you can't break it down
