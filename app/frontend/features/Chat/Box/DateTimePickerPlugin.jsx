@@ -25,7 +25,13 @@ function DateTimePickerPanel({ providerCode, initialDate, onConfirm }) {
   const now = dayjs();
 
   const { data, isLoading } = useAvailableSlots(providerCode, selectedDate.format("YYYY-MM-DD"));
-  const slots = (data?.slots ?? []).filter((iso) => dayjs(iso).isAfter(now));
+  // Backend slots are offset-bearing ISO8601 (business tz). dayjs has no tz plugin
+  // loaded here, so dayjs(iso) would reinterpret the offset through the browser's
+  // local timezone instead of preserving the business-local wall clock. Strip the
+  // offset immediately (first 19 chars of ISO8601-with-offset are always the naive
+  // YYYY-MM-DDTHH:mm:ss local portion) so every downstream dayjs() call in this
+  // component treats the digits as opaque local time, not an absolute instant.
+  const slots = (data?.slots ?? []).map((iso) => iso.slice(0, 19)).filter((naive) => dayjs(naive).isAfter(now));
 
   if (view === "calendar") {
     const startOfMonth = calendarMonth.startOf("month");
@@ -105,14 +111,14 @@ function DateTimePickerPanel({ providerCode, initialDate, onConfirm }) {
       )}
       {providerCode && !isLoading && slots.length > 0 && (
         <div className="grid grid-cols-3 gap-1">
-          {slots.map((iso) => (
+          {slots.map((naive) => (
             <button
-              key={iso}
+              key={naive}
               type="button"
               className="rounded border px-1 py-1 hover:bg-blue-100 dark:hover:bg-blue-950"
-              onClick={() => onConfirm(dayjs(iso).format("YYYY-MM-DDTHH:mm:ss"))}
+              onClick={() => onConfirm(naive)}
             >
-              {dayjs(iso).format("h:mm A")}
+              {dayjs(naive).format("h:mm A")}
             </button>
           ))}
         </div>

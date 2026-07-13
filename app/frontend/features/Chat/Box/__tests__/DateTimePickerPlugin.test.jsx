@@ -111,6 +111,33 @@ describe("DateTimePickerPlugin", () => {
     );
   });
 
+  it("strips the backend's UTC offset instead of reinterpreting it through the browser's local timezone", async () => {
+    // Same "2 days out, fixed hour" pattern as the plain-slot test above, but this
+    // slot carries an explicit, non-zero UTC offset the way the real backend does
+    // (candidate.iso8601). dayjs has no tz plugin loaded, so dayjs(iso) would
+    // reinterpret "+08:00" through the test runner's local timezone rather than
+    // preserving the business-local wall clock digits. This must pass no matter
+    // what TZ the runner happens to be in — that's the whole point of the test.
+    const dayjs = require("dayjs");
+    const naiveFutureSlot = dayjs().add(2, "day").hour(14).minute(0).second(0).format("YYYY-MM-DDTHH:mm:ss");
+    const offsetSlotISO = `${naiveFutureSlot}+08:00`;
+    useAvailableSlots.mockReturnValue({
+      data: { slots: [offsetSlotISO] },
+      isLoading: false,
+    });
+    seedText("book Carl #C1 with Alice #P1 for ");
+    render(<DateTimePickerPlugin />);
+    flushUpdateListeners();
+
+    fireEvent.click(screen.getByLabelText("Pick a date and time"));
+    fireEvent.click(await screen.findByText("2:00 PM"));
+
+    expect(selectSuggestion).toHaveBeenCalledWith(
+      mockEditor,
+      `book Carl #C1 with Alice #P1 for ${naiveFutureSlot}`,
+    );
+  });
+
   it("select-then-delete: first backspace sets pending-delete without changing text", () => {
     seedText("book Carl #C1 with Alice #P1 for 2026-07-15T14:00:00");
     render(<DateTimePickerPlugin />);
