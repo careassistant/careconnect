@@ -6,7 +6,7 @@ if Rails.env.development?
   include FactoryBot::Syntax::Methods # NOTE: Include FactoryBot methods
 end
 
-Organization.last.switch! if Rails.env.development?
+Organization.first.switch! if Rails.env.development?
 
 Current.account      = Account.first
 Current.organization = Organization.current
