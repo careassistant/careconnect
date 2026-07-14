@@ -1718,6 +1718,80 @@ describe("useCommandTemplates", () => {
     });
   });
 
+  describe("show booked customers / show bookings for <customer> / show bookings with <provider> templates", () => {
+    it("show booked customers is always present regardless of context", () => {
+      const { result } = renderHook(() => useCommandTemplates(), {
+        wrapper: CareAppProvider,
+      });
+
+      const template = result.current.commandTemplates.find(
+        (t) => t.segments.length === 1 && t.segments[0].text === "show booked customers",
+      );
+      expect(template).toBeDefined();
+    });
+
+    it("show bookings for <customer> has a freeform customer name slot with no autocomplete options", () => {
+      const { result } = renderHook(() => useCommandTemplates(), { wrapper: CareAppProvider });
+
+      const template = result.current.commandTemplates.find(
+        (t) => t.segments[0].text === "show bookings for ",
+      );
+      expect(template).toBeDefined();
+      expect(template.segments).toHaveLength(2);
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "customer", freeform: true, options: [] });
+    });
+
+    it("show bookings for <customer> is always present regardless of context", () => {
+      const { result } = renderHook(() => useCommandTemplates(), { wrapper: CareAppProvider });
+
+      expect(
+        result.current.commandTemplates.find((t) => t.segments[0].text === "show bookings for "),
+      ).toBeDefined();
+    });
+
+    it("show bookings with <provider> appears when there are providers, with a provider slot", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      act(() => {
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER, UNAVAILABLE_PROVIDER]));
+      });
+
+      const template = result.current.cmd.commandTemplates.find(
+        (t) => t.segments[0].text === "show bookings with ",
+      );
+      expect(template).toBeDefined();
+      expect(template.segments).toHaveLength(2);
+      expect(template.segments[1]).toMatchObject({ type: "slot", name: "provider" });
+      // uses all_providers, not available_providers — unavailable providers can still be looked up
+      expect(template.segments[1].options).toEqual(["Dr. Smith #P-001", "Dr. Jones #P-002"]);
+    });
+
+    it("show bookings with <provider> is absent when there are no providers", () => {
+      const { result } = renderHook(() => useCommandTemplates(), { wrapper: CareAppProvider });
+
+      expect(
+        result.current.commandTemplates.find((t) => t.segments[0].text === "show bookings with "),
+      ).toBeUndefined();
+    });
+
+    it("show bookings templates are available without a checked-in cashier", () => {
+      const { result } = renderHook(() => useCombined(), { wrapper: CareAppProvider });
+
+      // no simulateCheckedInCashier
+      act(() => {
+        result.current.ctx.setCustomers(new List([{ id: "C-001", name: "Carl Booking" }]));
+        result.current.ctx.setProviders(new List([AVAILABLE_PROVIDER]));
+      });
+
+      expect(
+        result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "show bookings for "),
+      ).toBeDefined();
+      expect(
+        result.current.cmd.commandTemplates.find((t) => t.segments[0].text === "show bookings with "),
+      ).toBeDefined();
+    });
+  });
+
   describe("DATE_TIME_TEMPLATES export", () => {
     it("describes the book_appointment and reschedule_booking date/time slots", () => {
       const { DATE_TIME_TEMPLATES } = require("../useCommandTemplates");

@@ -394,6 +394,38 @@ function checkInBookingTemplate({ tentative_bookings }) {
   ];
 }
 
+function showBookedCustomersTemplate() {
+  return [
+    {
+      segments: [{ type: "literal", text: "show booked customers" }],
+    },
+  ];
+}
+
+function bookingsForCustomerTemplate() {
+  return [
+    {
+      segments: [
+        { type: "literal", text: "show bookings for " },
+        { type: "slot", name: "customer", options: [], freeform: true },
+      ],
+    },
+  ];
+}
+
+function bookingsWithProviderTemplate({ providers }) {
+  if (providers.length == 0) return [];
+
+  return [
+    {
+      segments: [
+        { type: "literal", text: "show bookings with " },
+        { type: "slot", name: "provider", options: providers },
+      ],
+    },
+  ];
+}
+
 export function useCommandTemplates() {
   const { account, cashier, services, customers, providers, orders, products } = useCareApp();
 
@@ -489,6 +521,12 @@ export function useCommandTemplates() {
       ...rescheduleBookingTemplate({ tentative_bookings }),
 
       ...checkInBookingTemplate({ tentative_bookings }),
+
+      ...showBookedCustomersTemplate(),
+
+      ...bookingsForCustomerTemplate(),
+
+      ...bookingsWithProviderTemplate({ providers: all_providers }),
     ],
     [account, cashier, services, customers, providers, orders],
   );
