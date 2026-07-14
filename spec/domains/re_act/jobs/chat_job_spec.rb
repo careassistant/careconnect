@@ -59,6 +59,13 @@ RSpec.describe ReAct::ChatJob do
       .with(chat: ReAct::Chat.sole, run_at: kind_of(Time), message: "walk-in for Ana")
   end
 
+  it "accepts a Hash payload with a symbol :message key" do
+    described_class.new.perform(account.id, {message: "walk-in for Ana"})
+
+    expect(ReAct).to have_received(:run)
+      .with(chat: ReAct::Chat.sole, run_at: kind_of(Time), message: "walk-in for Ana")
+  end
+
   it "flushes the per-turn broadcaster on each turn ReAct.run reports" do
     allow(ReAct::Broadcaster).to receive(:push)
     allow(ReAct).to receive(:run) do |**_kwargs, &on_turn|
@@ -119,14 +126,91 @@ RSpec.describe ReAct::ChatJob do
       )
   end
 
-  it "does not broadcast an assistant reply when the run fails" do
+  it "broadcasts a failure reply when the run fails" do
     organization = account.current_tenant
-    allow(ReAct).to receive(:run).and_return({status: :failed, message: "boom"})
+    allow(ReAct).to receive(:run).and_return({status: :failed, reason: :max_steps, message: "boom"})
 
     expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
-      .not_to have_broadcasted_to(organization)
+      .to have_broadcasted_to(organization)
       .from_channel(Assistant::ChatChannel)
-      .with(a_hash_including("reply" => a_hash_including("role" => "assistant")))
+      .with(
+        a_hash_including(
+          "reply" => a_hash_including(
+            "role" => "assistant",
+            "text" => described_class::FAILURE_REPLY,
+            "content" => a_hash_including("status" => "failure")
+          )
+        )
+      )
+  end
+
+  it "persists the failure reply so a reload still shows it" do
+    allow(ReAct).to receive(:run).and_return({status: :failed, reason: :max_steps, message: "boom"})
+
+    described_class.new.perform(account.id, {"message" => "queue Carl"})
+
+    message = ReAct::Chat.sole.messages.by(:assistant).last
+    expect(message.content).to eq(described_class::FAILURE_REPLY)
+  end
+
+  describe "fence clearing" do
+    before { allow(ReAct::Infrastructure::Signals::RedisFenceSignal).to receive(:clear!) }
+
+    it "clears the fence when the run completes" do
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Queued."})
+
+      described_class.new.perform(account.id, {"message" => "queue Carl"})
+
+      expect(ReAct::Infrastructure::Signals::RedisFenceSignal)
+        .to have_received(:clear!).with(ReAct::Chat.sole.id)
+    end
+
+    it "clears the fence when the run fails" do
+      allow(ReAct).to receive(:run).and_return({status: :failed, reason: :max_steps, message: "boom"})
+
+      described_class.new.perform(account.id, {"message" => "queue Carl"})
+
+      expect(ReAct::Infrastructure::Signals::RedisFenceSignal)
+        .to have_received(:clear!).with(ReAct::Chat.sole.id)
+    end
+
+    it "does not clear the fence when the run was superseded by a newer dispatch" do
+      allow(ReAct).to receive(:run).and_return({status: :halted, reason: :superseded})
+
+      described_class.new.perform(account.id, {"message" => "queue Carl"})
+
+      expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:clear!)
+    end
+
+    it "does not clear the fence while the run is merely suspended, awaiting a reply" do
+      allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Approve?"})
+
+      described_class.new.perform(account.id, {"message" => "book carl"})
+
+      expect(ReAct::Infrastructure::Signals::RedisFenceSignal).not_to have_received(:clear!)
+    end
+  end
+
+  describe "ephemeral trace clearing" do
+    it "clears the trace instead of replying when a completed run carries no message" do
+      organization = account.current_tenant
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: nil})
+
+      expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including("thinking" => false, "clear_trace" => true))
+    end
+
+    it "clears the trace for an outcome that is neither completed, suspended, nor failed (e.g. paused)" do
+      organization = account.current_tenant
+      allow(ReAct).to receive(:run).and_return({status: :paused})
+
+      expect { described_class.new.perform(account.id, {"message" => "queue Carl"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including("thinking" => false, "clear_trace" => true))
+    end
   end
 
   it "echoes the user's message as a role-user reply" do
@@ -242,13 +326,18 @@ RSpec.describe ReAct::ChatJob do
       )
   end
 
-  it "broadcasts a trace-clear (and no reply) when the run fails" do
+  it "broadcasts a failure reply instead of a trace-clear when the run fails" do
     organization = account.current_tenant
     allow(ReAct).to receive(:run).and_return({status: :failed, message: "boom"})
 
     expect { described_class.new.perform(account.id, {"message" => "book"}) }
       .to have_broadcasted_to(organization).from_channel(Assistant::ChatChannel)
-      .with(a_hash_including("thinking" => false, "clear_trace" => true))
+      .with(
+        a_hash_including(
+          "thinking" => false,
+          "reply" => a_hash_including("role" => "assistant", "content" => a_hash_including("status" => "failure"))
+        )
+      )
   end
 
   describe "confirm-decision normalization" do

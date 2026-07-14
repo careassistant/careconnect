@@ -641,8 +641,9 @@ describe("ChatBox", () => {
         simulateCheckedInCashier();
         simulateTyping("s");
 
-        // Matches: "show customers" + "start [customer]..." + "start [new customer name]..." = 3
-        expect(screen.getByText("1/3")).toBeInTheDocument();
+        // Matches: "show customers" + "start [customer]..." + "start [new customer name]..."
+        // + "show booked customers" + "show bookings for [customer]" + "show bookings with [provider]" = 6
+        expect(screen.getByText("1/6")).toBeInTheDocument();
       });
 
       it("shows 'show customers' as the first match for 's'", () => {
@@ -716,9 +717,10 @@ describe("ChatBox", () => {
         renderChatBox();
         simulateTyping("s");
 
-        // Only "show customers" matches — no "start" template because there
-        // are no available providers
-        expect(screen.queryByText(/\d+\/\d+/)).not.toBeInTheDocument();
+        // "show customers" + "show booked customers" + "show bookings for [customer]"
+        // match — no "start" template because there are no available providers, and
+        // "show bookings with [provider]" is absent too (no providers to list)
+        expect(screen.getByText("1/3")).toBeInTheDocument();
         expect(getAutocomplete()).toHaveTextContent("how customers");
       });
 
@@ -760,12 +762,14 @@ describe("ChatBox", () => {
         expect(getAutocomplete()).toHaveTextContent(
           "tart [customer] [service] with [provider]",
         );
-        expect(screen.getByText("2/3")).toBeInTheDocument();
+        expect(screen.getByText("2/6")).toBeInTheDocument();
       });
 
       it("confirms suggestion on Tab with single match", () => {
         renderChatBox({}, { services: SERVICES, customers: CUSTOMERS, providers: PROVIDERS });
-        simulateTyping("show");
+        // "show custome" (not "show") to stay a single match — "show" alone now
+        // also matches "show booked customers" and "show bookings for/with".
+        simulateTyping("show custome");
 
         triggerKey("KEY_TAB_COMMAND");
 
@@ -789,13 +793,17 @@ describe("ChatBox", () => {
         simulateCheckedInCashier();
         simulateTyping("s");
 
-        // 3 matches: "show customers", "start [customer]...", "start [new customer name]..."
+        // 6 matches: "show customers", "start [customer]...", "start [new customer name]...",
+        // "show booked customers", "show bookings for [customer]", "show bookings with [provider]"
+        triggerKey("KEY_ARROW_DOWN_COMMAND");
+        triggerKey("KEY_ARROW_DOWN_COMMAND");
+        triggerKey("KEY_ARROW_DOWN_COMMAND");
         triggerKey("KEY_ARROW_DOWN_COMMAND");
         triggerKey("KEY_ARROW_DOWN_COMMAND");
         triggerKey("KEY_ARROW_DOWN_COMMAND");
 
         expect(getAutocomplete()).toHaveTextContent("how customers");
-        expect(screen.getByText("1/3")).toBeInTheDocument();
+        expect(screen.getByText("1/6")).toBeInTheDocument();
       });
 
       it("wraps to last suggestion on ArrowUp from first", () => {
@@ -805,10 +813,11 @@ describe("ChatBox", () => {
 
         triggerKey("KEY_ARROW_UP_COMMAND");
 
-        // Last match: the walk-in "start new customer [new customer name] [service] with [provider]"
+        // Last match: "show bookings with [provider]"
         expect(getAutocomplete()).toHaveTextContent(
-          "tart new customer [new customer name] [service] with [provider]",
+          "how bookings with [provider]",
         );
+        expect(screen.getByText("6/6")).toBeInTheDocument();
       });
 
       it("moves up through suggestions with ArrowUp", () => {
@@ -883,7 +892,9 @@ describe("ChatBox", () => {
       it("preserves earlier lines when confirming a suggestion", () => {
         const { $createTextNode, $createLineBreakNode } = require("lexical");
         renderChatBox();
-        simulateTyping("Hello\nshow");
+        // "show custome" (not "show") to stay a single match — "show" alone now
+        // also matches "show booked customers" and "show bookings for".
+        simulateTyping("Hello\nshow custome");
 
         triggerKey("KEY_TAB_COMMAND");
 

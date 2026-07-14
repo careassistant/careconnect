@@ -40,4 +40,20 @@ RSpec.describe "ReAct BookingAgent smoke", :mistral, vcr: {match_requests_on: %i
     expect(envelope[:status]).to eq(:completed)
     expect(Calendar::Event.where(customer: carl, owner: alice)).to exist
   end
+
+  before { create(:calendar_working_hour, owner: alice, wday: Date.current.wday, opening: 9, closing: 17, slots: 1) }
+
+  it "checks in a customer who has arrived for today's booking" do
+    pin_next_id!("calendar_events", 900_000_101)
+    booking = Calendar::Event.book!(customer: carl, provider: alice, starts_at: Time.zone.now.change(hour: 10))
+
+    goal = "Customer ##{carl.code} has arrived for booking ##{booking.hashid}. Check them in."
+    chat = ReAct.spawn(ReAct::BookingAgent, goal:, account:)
+
+    envelope = ReAct.run(chat:, run_at: Time.current.to_f)
+
+    expect(envelope[:status]).to eq(:completed)
+    expect(booking.reload).to be_status_upcoming
+    expect(booking.checkin_at).to be_present
+  end
 end

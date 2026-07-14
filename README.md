@@ -94,6 +94,29 @@ bin/dev assets
 
 The app will be located at <http://localhost:3000/>.
 
+### Accessing via a custom domain (lvh.test)
+
+Some browser APIs (mic dictation, WebAuthn/biometric login) only work in a
+[secure context](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) —
+that's satisfied by `http://localhost` automatically, but not by another
+hostname unless it's served over HTTPS. To test those features under a
+real-looking domain, this app runs behind [puma-dev](https://github.com/puma/puma-dev),
+which reverse-proxies `lvh.test` (a domain that always resolves to `127.0.0.1`)
+to the Rails server on port 3000, over both HTTP and HTTPS with its own local CA.
+
+1. `brew install puma-dev && sudo puma-dev -setup`
+2. Point it at this app: `echo 3000 > ~/.puma-dev/lvh`
+3. Start the app with HTTPS enabled for the Vite dev server too, so its HMR
+   client and assets match the page's protocol:
+   ```sh
+   VITE_RUBY_HTTPS=true bin/dev
+   ```
+4. Visit <https://lvh.test/app>.
+
+`lvh.test` is already allow-listed in `vite.config.ts`'s `server.allowedHosts`
+(Vite blocks requests from hosts it doesn't recognize by default). If you use
+a different custom domain, add it there too.
+
 ## Frontend (React + Vite)
 
 The app has a React SPA served at `/app` alongside the traditional Rails views. It uses [Vite](https://vite.dev) via the `vite_rails` gem for bundling, with [React Router](https://reactrouter.com) for client-side navigation and [Tailwind CSS v4](https://tailwindcss.com) for styling.

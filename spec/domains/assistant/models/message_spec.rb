@@ -154,8 +154,13 @@ RSpec.describe Assistant::Message, type: :model do
           .to eq("charts" => [{"type" => "bar", "title" => "Revenue"}])
       end
 
-      it "still resolves the prose as the reply text" do
-        expect(message.message_record.dig("reply", "text")).to eq("Here's the revenue chart.")
+      # resolve_text's own priority is separate from the content-field merge above:
+      # the chart title outranks prose in the TEXT field whenever content isn't
+      # itself a JSON blob carrying its own "charts" key (i.e. this is plain prose,
+      # not the old fully-structured shape) — see the "fully structured" context
+      # below for the other side of that split.
+      it "resolves the chart's title as the reply text, ahead of the plain prose" do
+        expect(message.message_record.dig("reply", "text")).to eq("Revenue")
       end
     end
 
@@ -164,6 +169,61 @@ RSpec.describe Assistant::Message, type: :model do
 
       it "returns the plain prose string as content, unchanged" do
         expect(message.message_record.dig("reply", "content")).to eq("Just text, no chart.")
+      end
+    end
+
+    context "when content_raw carries charts with no prose content at all" do
+      let(:message) do
+        msg             = chat.messages.build(role: :assistant, content: nil)
+        msg.content_raw = {"charts" => [{"type" => "bar", "title" => "Revenue"}]}
+        msg.save!
+        msg
+      end
+
+      it "falls back to the chart's title as the reply text" do
+        expect(message.message_record.dig("reply", "text")).to eq("Revenue")
+      end
+    end
+
+    context "when content_raw carries several charts with no prose content" do
+      let(:message) do
+        msg             = chat.messages.build(role: :assistant, content: nil)
+        msg.content_raw = {
+          "charts" => [{"type" => "bar", "title" => "Revenue"}, {"type" => "line", "title" => "Sessions"}]
+        }
+        msg.save!
+        msg
+      end
+
+      it "joins every chart's title into the fallback text" do
+        expect(message.message_record.dig("reply", "text")).to eq("Revenue Sessions")
+      end
+    end
+
+    context "when content_raw has charts but none carry a title" do
+      let(:message) do
+        msg             = chat.messages.build(role: :assistant, content: nil)
+        msg.content_raw = {"charts" => [{"type" => "bar"}]}
+        msg.save!
+        msg
+      end
+
+      it "falls through to the raw content_raw hash instead of an empty string" do
+        expect(message.message_record.dig("reply", "text")).to eq(message.content_raw.to_s)
+      end
+    end
+
+    context "when content_raw is a Hash with no charts key at all" do
+      let(:message) do
+        msg             = chat.messages.build(role: :assistant, content: nil)
+        msg.content_raw = {"status" => "done"}
+        msg.save!
+        msg
+      end
+
+      it "does not raise, and falls through to the raw content_raw hash" do
+        expect { message.message_record }.not_to raise_error
+        expect(message.message_record.dig("reply", "text")).to eq(message.content_raw.to_s)
       end
     end
 

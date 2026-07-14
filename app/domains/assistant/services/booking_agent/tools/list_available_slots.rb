@@ -22,7 +22,7 @@ module Assistant
           working_hours = provider.working_hours.where(wday: parsed_date.wday)
           return {error: "no_working_hours", date: parsed_date.iso8601} if working_hours.none?
 
-          slots = working_hours.flat_map { |wh| open_slots_for(provider, parsed_date, wh) }
+          slots = WorkingHourSchedule::AvailableSlots.new(owner: provider, date: parsed_date).call
           return {error: "no_slots_available", date: parsed_date.iso8601} if slots.empty?
 
           {provider_code: provider.code, date: parsed_date.iso8601, slots: slots.first(10)}
@@ -34,13 +34,6 @@ module Assistant
           Date.parse(value)
         rescue ArgumentError, TypeError
           nil
-        end
-
-        def open_slots_for(provider, date, working_hour)
-          (working_hour.opening...working_hour.closing).filter_map do |hour|
-            candidate = date.in_time_zone.change(hour: hour)
-            candidate.iso8601 if provider.events.booked_slot_availability(candidate).success?
-          end
         end
       end
     end

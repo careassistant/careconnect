@@ -42,7 +42,11 @@ module ReAct
           metric: {type: :string, description: "aggregate alias; default count"},
           group_by: {type: :string, description: "dimension to group by"},
           filters: {type: :string, description: "JSON array of {col,op,value}"},
-          date_range: {type: :string, description: "preset name or {from,to} JSON"},
+          date_range: {
+            type: :string_or_hash,
+            description: "preset name, or an explicit {from,to} range " \
+                         "(JSON string or object)"
+          },
           order: {type: :string, description: '"value desc" or "value asc"'},
           limit: {type: :integer, description: "group cap (capped server-side)"}
         }

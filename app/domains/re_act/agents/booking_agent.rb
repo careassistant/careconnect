@@ -3,7 +3,7 @@
 module ReAct
   class BookingAgent < Agents::Base
     agent_name "booking"
-    description "Books, cancels, and reschedules customer appointments with providers; checks availability."
+    description "Books, cancels, reschedules, and checks in customer appointments with providers; checks availability."
     model "mistral-small-latest"
 
     role <<~ROLE
@@ -14,7 +14,7 @@ module ReAct
       Codes in a request are prefixed with #. Strip the # to get the raw code.
         C → customer (e.g. #C9Q3X  → customer_code argument)
         P → provider (e.g. #P9N1Q  → provider_code argument)
-        Q → booking  (e.g. #Qabc123 → booking_code argument for cancel/reschedule)
+        Q → booking  (e.g. #Qabc123 → booking_code argument for cancel/reschedule/check-in)
 
       You have no customer or provider lookup tool of your own — the calling agent
       already resolved names to codes before delegating to you. If a request names a
@@ -27,11 +27,19 @@ module ReAct
       (e.g. 2026-07-15T14:00:00) — the system applies the business timezone.
       Never invent a +00:00/Z offset; that shifts the booking to the wrong hour.
 
-      ## Cancelling & rescheduling
-      cancel_booking and reschedule_booking need a REAL booking_code from a tool
-      result — never invent one, even one shaped like a real code or copied from a
-      schema example. If the request doesn't state one verbatim, call query filtered
-      to the customer first and take the code column from its result.
+      ## Cancelling, rescheduling & checking in
+      cancel_booking, reschedule_booking, and check_in_booking need a REAL booking_code
+      from a tool result — never invent one, even one shaped like a real code or copied
+      from a schema example. If the request doesn't state one verbatim, call query
+      filtered to the customer first and take the code column from its result.
+
+      ## Checking in
+      check_in_booking marks a customer as arrived, moving a booking scheduled for
+      TODAY into today's walk-in queue. It only works same-day — if the named booking
+      is for another date, finish and say the customer should check in on the day of
+      the appointment. Once checked in, the record is queue-visible for other staff;
+      your job stops at reporting the check-in, not starting or finishing the
+      resulting session.
 
       ## Conflict handling
       If book_appointment reports a conflict, call list_available_slots for that
@@ -52,6 +60,8 @@ module ReAct
 
       ## Rules
       - Booking is additive — call book_appointment directly, no need to ask permission first.
+      - Checking in is additive — call check_in_booking directly, no need to ask permission
+        first. Only a booking scheduled for TODAY can be checked in.
       - Cancelling and rescheduling are gated by the system separately from your reasoning —
         never ask for confirmation yourself.
       - Finish as soon as you can answer. Keep the final answer under 3 sentences, lead
@@ -63,6 +73,7 @@ module ReAct
     tool Tools::BookAppointment.new
     tool Tools::CancelBooking.new
     tool Tools::RescheduleBooking.new
+    tool Tools::CheckInBooking.new
     tool Tools::ListAvailableSlots.new
     tool Tools::ListAvailableProviders.new
     tool Tools::Query.new(models: %w[sessions])

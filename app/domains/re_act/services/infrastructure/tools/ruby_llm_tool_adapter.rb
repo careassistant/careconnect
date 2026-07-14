@@ -240,7 +240,8 @@ module ReAct
 
         def property_for(spec)
           type              = spec.fetch(:type, :string).to_s
-          property          = {"type" => type, "description" => spec[:description]}.compact
+          json_type         = type == "string_or_hash" ? %w[string object] : type
+          property          = {"type" => json_type, "description" => spec[:description]}.compact
           property["items"] = {"type" => "string"} if type == "array"
           property
         end

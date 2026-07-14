@@ -41,7 +41,11 @@ module ReAct
         {
           model: model_param,
           filters: {type: :string, description: "JSON array of {col,op,value}"},
-          date_range: {type: :string, description: "preset name or {from,to} JSON"},
+          date_range: {
+            type: :string_or_hash,
+            description: "preset name, or an explicit {from,to} range " \
+                         "(JSON string or object)"
+          },
           limit: {type: :integer, description: "row cap (capped server-side)"}
         }
       end

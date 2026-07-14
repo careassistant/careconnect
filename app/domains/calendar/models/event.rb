@@ -64,6 +64,7 @@ module Calendar
         :service,
         :session_duration,
         :queue_status,
+        :schedule,
         :updated_at
       ]
 
