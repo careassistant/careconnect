@@ -17,10 +17,6 @@
 #
 # These run after deploy:migrate (Ruby env + pnpm deps are ready by then).
 
-after "deploy:migrate", "classifier:export_examples"
-after "classifier:export_examples", "classifier:build_centroids"
-after "classifier:build_centroids", "classifier:calibrate"
-
 namespace :classifier do
   desc "Export CategoryCentroids::EXAMPLES to examples.json (sets version hash)"
   task :export_examples do
@@ -60,3 +56,7 @@ namespace :classifier do
     end
   end
 end
+
+after "deploy:migrate", "classifier:export_examples"
+after "classifier:export_examples", "classifier:build_centroids"
+after "classifier:build_centroids", "classifier:calibrate"
