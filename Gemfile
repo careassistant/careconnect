@@ -79,7 +79,7 @@ group :development, :test do
   gem "brakeman", require: false
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   # gem "debug", require: false, group: :development, platforms: :mri
-  gem "factory_bot_rails"
+  gem "factory_bot_rails", require: false
   # gem "i18n-debug"
   gem "pgcli-rails"
   gem "pry-byebug"
