@@ -32,4 +32,12 @@ namespace :api do
     resources :available_slots, only: [:index], module: :providers
     resources :payouts, only: [:index, :create, :show], module: :providers
   end
+
+  resources :customers, only: [:index, :show, :create, :update] do
+    member do
+      get :session_summary, to: "customers/session_summary#show"
+      get :bookings, to: "customers/bookings#index"
+      get :invoices, to: "customers/invoices#index"
+    end
+  end
 end
