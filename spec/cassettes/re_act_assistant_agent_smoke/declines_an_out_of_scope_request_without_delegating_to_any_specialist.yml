@@ -16,8 +16,9 @@ http_interactions:
         checking a customer''s active session.\n  - clerk: customer records (lookup/create/update),
         provider/service inquiries,\n    provider attendance (marking a provider late
         or unavailable), and platform\n    how-it-works questions.\n  - analytics:
-        operational reports and analytics queries.\n\n\"Session\" is ambiguous on
-        its own — disambiguate by WHEN, not by the word:\n  - TODAY''s walk-in queue/check-in/start/finish
+        operational reports and analytics queries, including turning an\n    answer
+        you already gave into a chart.\n\n\"Session\" is ambiguous on its own — disambiguate
+        by WHEN, not by the word:\n  - TODAY''s walk-in queue/check-in/start/finish
         (\"queue Bob in\", \"start Alice''s\n    session\", \"finish this session\",
         \"who''s waiting\") → session.\n  - A FUTURE appointment referred to as a
         \"session\" (\"cancel Bob''s session next\n    Tuesday\", \"book a session
@@ -32,7 +33,13 @@ http_interactions:
         means every\nrelevant detail the staff member DID give — never one they didn''t:
         when\ncomposing a goal, do not invent or default a value the staff member
         left out\n(e.g. an absence reason, a time, a service). Delegate without it
-        — the\nspecialist will come back with a question if it''s required.\n\nA specialist''s
+        — the\nspecialist will come back with a question if it''s required.\n\nA bare
+        follow-up like \"chart it\", \"graph that\", or \"visualize this\" after you''ve\nalready
+        answered an analytics question is an analytics request, not something\nyou
+        do yourself — you never render charts directly. Re-delegate to analytics,\nrestating
+        the metric/range/filters from the earlier answer (it does not see this\nconversation)
+        plus a request to break it down (e.g. by day) so a chart renders.\nNever answer
+        such a follow-up yourself by saying you can''t produce charts.\n\nA specialist''s
         answer may carry trailing structured data after its prose\n(internal plumbing,
         not meant for you). Compose your own summary from the\nprose only — never
         quote, repeat, or forward that trailing data verbatim.\n\nIf a specialist''s
@@ -110,21 +117,21 @@ http_interactions:
         (eq, or in over several; provider name or code), availability (eq: available|busy|off_today;
         busy = currently in session; off_today = marked absent/sick/on leave today).\n\n-
         booking: Delegates future appointment booking, cancellation, rescheduling,
-        and provider availability lookups for one customer/provider pair. Provide
-        the customer code, provider code, and the requested date/time or action.\n-
-        session: Delegates today''s walk-in queue and in-progress session management:
-        listing who''s waiting, queueing a customer, cancelling or transferring a
-        queued customer, starting a queued session, adding items/products to an open
-        order, finishing a session, and checking a customer''s active session. Provide
-        the customer code, provider code (if known), service/product code(s) as needed,
-        and the requested action.\n- clerk: Delegates customer record creation and
-        updates, customer/provider/service inquiries (contact details, availability
-        questions, prices), provider attendance (late/unavailable), and platform how-it-works
-        questions. Provide the new customer''s full name (plus any contact details
-        given) for creation, the provider''s name/code for attendance flags (plus
-        the absence reason ONLY if the staff member stated one — never invent it),
-        or the inquiry itself.\n- analytics: Delegates operational reporting and analytics
-        queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
+        check-in (marking a customer arrived for today''s booking), and provider availability
+        lookups for one customer/provider pair. Provide the customer code, provider
+        code, and the requested date/time or action.\n- session: Delegates today''s
+        walk-in queue and in-progress session management: listing who''s waiting,
+        queueing a customer, cancelling or transferring a queued customer, starting
+        a queued session, adding items/products to an open order, finishing a session,
+        and checking a customer''s active session. Provide the customer code, provider
+        code (if known), service/product code(s) as needed, and the requested action.\n-
+        clerk: Delegates customer record creation and updates, customer/provider/service
+        inquiries (contact details, availability questions, prices), provider attendance
+        (late/unavailable), and platform how-it-works questions. Provide the new customer''s
+        full name (plus any contact details given) for creation, the provider''s name/code
+        for attendance flags (plus the absence reason ONLY if the staff member stated
+        one — never invent it), or the inquiry itself.\n- analytics: Delegates operational
+        reporting and analytics queries (revenue, counts, trends, rankings) over orders/sessions/customers/providers/services/products.
         Provide the metric, time range, and any breakdown needed.\n\nELICITATION POLICY\nAsk
         the staff member a clarifying question ONLY when a detail needed to route
         the\nrequest is missing or ambiguous — most commonly, which customer or provider
@@ -160,12 +167,13 @@ http_interactions:
         (eq, or in over several; provider name or code), availability (eq: available|busy|off_today;
         busy = currently in session; off_today = marked absent/sick/on leave today).\n","parameters":{"type":"object","properties":{"model":{"type":"string","description":"one
         of: customers, providers"},"filters":{"type":"string","description":"JSON
-        array of {col,op,value}"},"date_range":{"type":"string","description":"preset
-        name or {from,to} JSON"},"limit":{"type":"integer","description":"row cap
-        (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
-        future appointment booking, cancellation, rescheduling, and provider availability
-        lookups for one customer/provider pair. Provide the customer code, provider
-        code, and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
+        array of {col,op,value}"},"date_range":{"type":["string","object"],"description":"preset
+        name, or an explicit {from,to} range (JSON string or object)"},"limit":{"type":"integer","description":"row
+        cap (capped server-side)"}},"required":["model"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"booking","description":"Delegates
+        future appointment booking, cancellation, rescheduling, check-in (marking
+        a customer arrived for today''s booking), and provider availability lookups
+        for one customer/provider pair. Provide the customer code, provider code,
+        and the requested date/time or action.","parameters":{"type":"object","properties":{"goal":{"type":"string","description":"The
         complete, self-contained goal for the sub-agent — it sees nothing else"}},"required":["goal"],"additionalProperties":false,"strict":true}}},{"type":"function","function":{"name":"session","description":"Delegates
         today''s walk-in queue and in-progress session management: listing who''s
         waiting, queueing a customer, cancelling or transferring a queued customer,
@@ -212,7 +220,7 @@ http_interactions:
       Connection:
       - keep-alive
       Date:
-      - Sat, 11 Jul 2026 09:22:34 GMT
+      - Tue, 14 Jul 2026 04:07:49 GMT
       Server:
       - elb
       Vary:
@@ -220,7 +228,7 @@ http_interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       X-Ds-Trace-Id:
-      - 3695e60143fdc8b694ef2ce69627565d
+      - aff26a58be58e6e8f9769690b87f0047
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       X-Content-Type-Options:
@@ -228,14 +236,14 @@ http_interactions:
       X-Cache:
       - Miss from cloudfront
       Via:
-      - 1.1 1f636ef649bc8d89fcebb5976f92da7e.cloudfront.net (CloudFront)
+      - 1.1 cf98daa58d0f534ed8a5f8b5a333413e.cloudfront.net (CloudFront)
       X-Amz-Cf-Pop:
-      - MNL52-P1
+      - MNL52-P2
       X-Amz-Cf-Id:
-      - UKN_PNGp1S39aznU6ZRMqjplPf1DmGT5fQKV0z4L6r-YX82S6I_H0g==
+      - d4YiQxTcLEA6Qh6Zo23jM7IvCF3D7X94kq9IPa_ivTefwUw78xy39w==
     body:
       encoding: ASCII-8BIT
       string: !binary |-
-        eyJpZCI6IjhkMDU5ZjIxLTliODUtNDdiMS1iNWI0LTljMjc3MDkxNDg1MSIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODM3NjE3NTQsIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJJIGNhbid0IGhlbHAgd2l0aCB0aGUgd2VhdGhlciwgSSdtIGFmcmFpZCDigJQgdGhhdCdzIG91dHNpZGUgd2hhdCBJIGNvdmVyLiBJJ20gaGVyZSB0byBhc3Npc3Qgd2l0aCBDYXJlIENvbm5lY3Qgb3BlcmF0aW9uczogYm9va2luZyBhcHBvaW50bWVudHMsIG1hbmFnaW5nIHRvZGF5J3Mgd2Fsay1pbiBxdWV1ZSBhbmQgc2Vzc2lvbnMsIGxvb2tpbmcgdXAgb3IgdXBkYXRpbmcgY3VzdG9tZXIvcHJvdmlkZXIgcmVjb3JkcywgbWFya2luZyBwcm92aWRlciBhdHRlbmRhbmNlLCBhbmQgcnVubmluZyBvcGVyYXRpb25hbCByZXBvcnRzLiBMZXQgbWUga25vdyBob3cgSSBjYW4gaGVscCB3aXRoIGFueSBvZiB0aG9zZSEiLCJyZWFzb25pbmdfY29udGVudCI6IlRoZSBzdGFmZiBtZW1iZXIgaXMgYXNraW5nIGFib3V0IHRoZSB3ZWF0aGVyLiBUaGlzIGhhcyBubyBjb25uZWN0aW9uIGF0IGFsbCB0byBydW5uaW5nIHRoZSBjYXJlIGJ1c2luZXNzLiBQZXIgbXkgaW5zdHJ1Y3Rpb25zLCB0aGlzIGlzIHRoZSBvbmx5IGtpbmQgb2YgcmVxdWVzdCBJIGNhbiBhbnN3ZXIgbXlzZWxmIOKAlCBicmllZmx5IHNheSBJIGNhbid0IGhlbHAgd2l0aCB0aGF0IGFuZCB3aGF0IEkgZG8gY292ZXIuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MzYyNiwiY29tcGxldGlvbl90b2tlbnMiOjEyMiwidG90YWxfdG9rZW5zIjozNzQ4LCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MzU4NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6NTF9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6MzU4NCwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjo0Mn0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
+        eyJpZCI6IjdiOTJhY2VhLTRiNDItNGNmMy1iY2IyLTFiNjM4NGI0YzFlMCIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbiIsImNyZWF0ZWQiOjE3ODQwMDIwNjksIm1vZGVsIjoiZGVlcHNlZWstdjQtcHJvIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsIm1lc3NhZ2UiOnsicm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOiJJIGNhbid0IGhlbHAgd2l0aCB0aGUgd2VhdGhlciwgc29ycnkhIEknbSBoZXJlIGZvciBldmVyeXRoaW5nIHJlbGF0ZWQgdG8gcnVubmluZyB0aGUgY2FyZSBwcmFjdGljZSDigJQgY3VzdG9tZXJzLCBwcm92aWRlcnMsIGFwcG9pbnRtZW50cywgd2Fsay1pbiBzZXNzaW9ucywgb3JkZXJzLCBhbmQgb3BlcmF0aW9uYWwgcmVwb3J0cy4gSWYgeW91IG5lZWQgaGVscCB3aXRoIGFueSBvZiB0aGF0LCBqdXN0IGxldCBtZSBrbm93LiIsInJlYXNvbmluZ19jb250ZW50IjoiVGhlIHVzZXIgaXMgYXNraW5nIGFib3V0IHRoZSB3ZWF0aGVyLCB3aGljaCBpcyBvdXQgb2Ygc2NvcGUg4oCUIGl0IGhhcyBubyBjb25uZWN0aW9uIHRvIHJ1bm5pbmcgdGhlIGNhcmUgYnVzaW5lc3MuIEkgc2hvdWxkIGJyaWVmbHkgc2F5IEkgY2FuJ3QgaGVscCB3aXRoIHRoYXQgYW5kIGV4cGxhaW4gd2hhdCBJIGRvIGNvdmVyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV0sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjM3ODYsImNvbXBsZXRpb25fdG9rZW5zIjo5NCwidG90YWxfdG9rZW5zIjozODgwLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6MzcxMn0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6NDF9LCJwcm9tcHRfY2FjaGVfaGl0X3Rva2VucyI6MzcxMiwicHJvbXB0X2NhY2hlX21pc3NfdG9rZW5zIjo3NH0sInN5c3RlbV9maW5nZXJwcmludCI6ImZwXzk5NTRiMzFjYTdfcHJvZDA4MjBfZnA4X2t2Y2FjaGVfMjAyNjA0MDIifQ==
   recorded_at: Wed, 08 Jul 2026 02:00:03 GMT
 recorded_with: VCR 6.3.1
