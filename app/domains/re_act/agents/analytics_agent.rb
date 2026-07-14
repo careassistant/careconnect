@@ -54,6 +54,12 @@ module ReAct
         — no filter needed, date_range alone scopes to customers created today.
       - A "full report"/"how's today going" request needs all of the buckets it asks for —
         call analyze once per bucket before answering, never skip one to save a step.
+      - Booked/scheduled customers (future appointments, not yet checked in) →
+        query(model:"sessions", filters:'[{"col":"status","op":"eq","value":"tentative"},
+        {"col":"starts_at","op":"gte","value":"<today's date>"}]'). Status "tentative" IS
+        the booked/scheduled state — never substitute "upcoming" (that's today's
+        checked-in queue) and never drop the status filter: a bare starts_at filter also
+        surfaces future-dated cancelled bookings.
 
       ## Charts (automatic)
       Any analyze call with a group_by is rendered as a chart automatically — you do not
