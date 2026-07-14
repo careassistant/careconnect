@@ -10,13 +10,8 @@ RSpec.describe "API::Customers::BookingsController", type: :request do
 
   describe "GET /api/customers/:id/bookings" do
     it "returns upcoming and tentative bookings ascending by start time" do
-      # Create with proper factory methods using real create() calls with validated dates
-      # Don't specify customer: so each creates its own
-      event1 = create(:calendar_event, :queued_customer, booked_date: 1.hour.from_now)
-      event2 = create(:calendar_event, :tentative_booking, booked_date: 3.days.from_now)
-      # Reassign to correct customer for assertion
-      event1.update!(customer: customer)
-      event2.update!(customer: customer)
+      event1 = create(:calendar_event, :queued_customer, customer: customer, booked_date: 1.hour.from_now)
+      event2 = create(:calendar_event, :tentative_booking, customer: customer, booked_date: 3.days.from_now)
 
       get "/api/customers/#{customer.hashid}/bookings"
 
