@@ -41,7 +41,10 @@ export function useCreateCustomer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch("/api/customers", { method: "POST", body: JSON.stringify(data) }),
+      apiFetch("/api/customers", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
   });
 }
@@ -50,7 +53,10 @@ export function useUpdateCustomer(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch(`/api/customers/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+      apiFetch(`/api/customers/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
   });
 }
