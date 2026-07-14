@@ -13,12 +13,27 @@ export PORT="${PORT:-3000}"
 export RUBY_DEBUG_OPEN="true"
 export RUBY_DEBUG_LAZY="true"
 
+# foreman only auto-loads `.env` for the processes it spawns (web, css, vite).
+# Rails loads `.env.development(.local)` itself via the dotenv gem when the
+# `web` process boots, but sibling processes like `vite dev` never see those
+# files unless we tell foreman to load them too - otherwise vars like
+# VITE_RUBY_HTTPS can disagree between Rails' proxy and the actual vite dev
+# server. Order matches dotenv-rails precedence (.local wins), reversed
+# because foreman's --env applies files last-one-wins.
+rails_env="${RAILS_ENV:-${RACK_ENV:-development}}"
+env_files=""
+for f in ".env" ".env.${rails_env}" ".env.local" ".env.${rails_env}.local"; do
+  if [ -f "$f" ]; then
+    env_files="${env_files:+$env_files,}$f"
+  fi
+done
+
 case "${1}" in
   assets)
     shift
-    exec foreman start -f Procfile.assets "$@"
+    exec foreman start -f Procfile.assets ${env_files:+--env "$env_files"} "$@"
     ;;
   *)
-    exec foreman start -f Procfile.dev "$@"
+    exec foreman start -f Procfile.dev ${env_files:+--env "$env_files"} "$@"
     ;;
 esac

@@ -24,6 +24,12 @@ export default defineConfig({
     ...(useHttps ? [basicSsl()] : []),
   ],
   server: {
+    // Vite's DNS-rebinding protection 403s any Host header other than
+    // localhost/*.localhost/an IP by default — the client's HMR ping (which
+    // hits this dev server directly, bypassing the Rails proxy) gets
+    // rejected for a puma-dev *.test domain, and the reload-on-reconnect
+    // logic then reloads the page in a loop once a ping does succeed.
+    allowedHosts: ['lvh.test'],
     ...(useHttps ? { hmr: { protocol: 'wss' } } : {}),
   },
   resolve: {
