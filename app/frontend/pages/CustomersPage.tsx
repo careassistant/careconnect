@@ -1,18 +1,15 @@
-import { Heading } from "@/components/catalyst/heading";
+import { Route, Routes } from "react-router-dom";
+import { CustomerList } from "@/features/Customer/CustomerList";
+import { CustomerFormPage } from "@/pages/CustomerFormPage";
+import { CustomerDetailPage } from "@/pages/CustomerDetailPage";
 
 export function CustomersPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
-      <Heading>Customers</Heading>
-
-      <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 py-20 text-center dark:border-zinc-700">
-        <p className="text-lg font-medium text-zinc-700 dark:text-zinc-200">
-          Coming soon
-        </p>
-        <p className="text-sm text-zinc-500">
-          Customer management is on the way.
-        </p>
-      </div>
-    </div>
+    <Routes>
+      <Route index element={<CustomerList />} />
+      <Route path="new" element={<CustomerFormPage />} />
+      <Route path=":id" element={<CustomerDetailPage />} />
+      <Route path=":id/edit" element={<CustomerFormPage />} />
+    </Routes>
   );
 }
