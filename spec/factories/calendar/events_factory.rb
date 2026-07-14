@@ -43,5 +43,16 @@ FactoryBot.define do
         e.save!(context: :book)
       end
     end
+
+    trait :occured_session do
+      customer factory: %i[customer_record]
+
+      to_create do |e|
+        e.queue_with_details(title: Customer.t(:appointment, name: e.customer.full_name))
+        e.save!(context: :queue)
+        e.status_in_session!
+        e.update!(status: :occured, ends_at: e.starts_at + 30.minutes, duration: nil)
+      end
+    end
   end
 end
