@@ -82,4 +82,64 @@ RSpec.describe "API::CustomersController", type: :request do
       end
     end
   end
+
+  describe "POST /api/customers" do
+    it "creates a customer with email" do
+      expect do
+        post "/api/customers", params: {name: "Maria Santos", email: "maria@example.com"}
+      end.to change(Customer::Record, :count).by(1)
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body["name"]).to eq("Maria Santos")
+    end
+
+    it "creates a customer with phone only" do
+      post "/api/customers", params: {name: "Maria Santos", msisdn: "+639171234567"}
+      expect(response).to have_http_status(:created)
+    end
+
+    it "returns 422 contact_required when neither email nor phone is given" do
+      expect do
+        post "/api/customers", params: {name: "Maria Santos"}
+      end.not_to change(Customer::Record, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["error"]).to eq("contact_required")
+    end
+
+    it "returns 422 with validation errors for an invalid email" do
+      post "/api/customers", params: {name: "Maria Santos", email: "not-an-email"}
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["errors"]).to be_present
+    end
+  end
+
+  describe "PATCH /api/customers/:id" do
+    let(:customer) { create(:customer_record, name: "Jane Cruz") }
+
+    it "updates the customer's name" do
+      patch "/api/customers/#{customer.hashid}", params: {name: "Jane C. Reyes"}
+      expect(response).to have_http_status(:ok)
+      expect(customer.reload.name).to eq("Jane C. Reyes")
+    end
+
+    context "when the customer is anonymous and gains an email" do
+      let(:customer) { create(:customer_record, :anonymous, name: "Walk In") }
+
+      it "identifies the customer" do
+        patch "/api/customers/#{customer.hashid}", params: {email: "walkin@example.com"}
+        expect(response).to have_http_status(:ok)
+        expect(customer.reload.identified?).to be true
+      end
+    end
+
+    context "when clearing both email and phone leaves no contact" do
+      it "returns 422 contact_required and does not save" do
+        patch "/api/customers/#{customer.hashid}", params: {email: "", msisdn: ""}
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["error"]).to eq("contact_required")
+        expect(customer.reload.email).to be_present
+      end
+    end
+  end
 end

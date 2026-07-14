@@ -2,7 +2,7 @@
 
 module API
   class CustomersController < API::BaseController
-    before_action :set_customer, only: [:show]
+    before_action :set_customer, only: [:show, :update]
 
     def index
       scope = case params[:scope]
@@ -18,12 +18,40 @@ module API
       render json: customer_detail(@customer)
     end
 
+    def create
+      customer = Customer::Record.new(customer_params)
+      return render_error(:contact_required, :unprocessable_entity) if contact_missing?(customer)
+
+      customer.save!
+      render json: customer_detail(customer), status: :created
+    rescue ActiveRecord::RecordInvalid => e
+      render json: {errors: e.record.errors.full_messages}, status: :unprocessable_entity
+    end
+
+    def update
+      @customer.assign_attributes(customer_params)
+      return render_error(:contact_required, :unprocessable_entity) if contact_missing?(@customer)
+
+      @customer.save!
+      render json: customer_detail(@customer)
+    rescue ActiveRecord::RecordInvalid => e
+      render json: {errors: e.record.errors.full_messages}, status: :unprocessable_entity
+    end
+
     private
 
     def set_customer
       @customer = Customer::Record.find_by_hashid(params[:id])
     rescue ActiveRecord::RecordNotFound
       render_error(:customer_not_found, :not_found)
+    end
+
+    def contact_missing?(customer)
+      customer.email.blank? && customer.msisdn.blank?
+    end
+
+    def customer_params
+      params.permit(:name, :email, :msisdn, :age, :birth_date, :full_address)
     end
 
     def customer_summary(customer)
