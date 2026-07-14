@@ -15,6 +15,7 @@ RSpec.describe "API::Customers::InvoicesController", type: :request do
       new_invoice = create(:commerce_invoice, :inbound, :issued, recipient: customer)
       new_invoice.update_column(:created_at, 1.day.ago)
       create(:commerce_invoice, :outbound, :paid) # different recipient, outbound — must not appear
+      create(:commerce_invoice, :outbound, :paid, recipient: customer) # same customer, but outbound — must not appear
 
       get "/api/customers/#{customer.hashid}/invoices"
 
