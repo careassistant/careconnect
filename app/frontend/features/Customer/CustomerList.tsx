@@ -90,22 +90,29 @@ export function CustomerList() {
           </TableHead>
           <TableBody>
             {customers.map((customer) => (
-              <TableRow key={customer.id}>
+              <TableRow
+                key={customer.id}
+                href={
+                  !customer.identified
+                    ? `/customers/${customer.id}/edit`
+                    : undefined
+                }
+              >
                 <TableCell className="text-zinc-400 text-sm font-mono">
                   {customer.code}
                 </TableCell>
                 <TableCell className="font-medium">
-                  <Link
-                    to={
-                      customer.identified
-                        ? `/customers/${customer.id}`
-                        : `/customers/${customer.id}/edit`
-                    }
-                    className="hover:underline"
-                    style={{ color: "var(--cc-accent)" }}
-                  >
-                    {customer.name}
-                  </Link>
+                  {customer.identified ? (
+                    <Link
+                      to={`/customers/${customer.id}`}
+                      className="hover:underline"
+                      style={{ color: "var(--cc-accent)" }}
+                    >
+                      {customer.name}
+                    </Link>
+                  ) : (
+                    customer.name
+                  )}
                 </TableCell>
                 <TableCell>
                   {customer.email || customer.msisdn || (

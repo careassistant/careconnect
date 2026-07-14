@@ -69,4 +69,38 @@ describe("CustomerList", () => {
       "/customers/C-1/edit",
     );
   });
+
+  it("makes entire anonymous row clickable via Code cell", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          id: "C-2",
+          code: "C-2",
+          name: "John Doe",
+          email: null,
+          msisdn: null,
+          identified: false,
+        },
+      ],
+    });
+
+    renderCustomerList();
+    await screen.findByText("John Doe");
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Anonymous" }));
+
+    // Wait for anonymous customers to load
+    await screen.findByText("John Doe");
+
+    // The Code cell should have the row-level link overlay
+    const codeCell = screen.getByText("C-2").closest("td");
+    const rowLink = codeCell?.querySelector(
+      "[data-row-link]",
+    ) as HTMLAnchorElement;
+
+    expect(rowLink).toHaveAttribute("href", "/customers/C-2/edit");
+  });
 });
