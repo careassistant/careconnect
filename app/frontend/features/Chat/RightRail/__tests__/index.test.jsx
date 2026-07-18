@@ -6,11 +6,12 @@ import { CareAppProvider, useCareApp } from "../../CareAppContext";
 import { RightRail } from "../index";
 
 function ContextSeeder({ seed, children }) {
-  const { setCustomers, setOrders, setProviders } = useCareApp();
+  const { setCustomers, setOrders, setProviders, setBookings } = useCareApp();
   useEffect(() => {
     if (seed?.customers) setCustomers(seed.customers);
     if (seed?.orders) setOrders(seed.orders);
     if (seed?.providers) setProviders(seed.providers);
+    if (seed?.bookings) setBookings(seed.bookings);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return children;
 }
@@ -69,7 +70,7 @@ const PROVIDERS = new List([
 ]);
 
 describe("RightRail", () => {
-  it("renders four rail icons (Queue, Register, Providers, Analytics)", () => {
+  it("renders four rail icons (Queue, Register, Providers, Bookings)", () => {
     renderRail();
     expect(screen.getByRole("link", { name: /queue/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /register/i })).toBeInTheDocument();
@@ -77,7 +78,7 @@ describe("RightRail", () => {
       screen.getByRole("link", { name: /providers/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /analytics/i }),
+      screen.getByRole("link", { name: /bookings/i }),
     ).toBeInTheDocument();
   });
 
@@ -113,10 +114,14 @@ describe("RightRail", () => {
     expect(provLink).toHaveTextContent("1");
   });
 
-  it("never shows an analytics badge", () => {
-    renderRail({ seed: { customers: WAITING_CUSTOMERS } });
-    const analyticsLink = screen.getByRole("link", { name: /analytics/i });
-    expect(analyticsLink).not.toHaveTextContent(/\d/);
+  it("shows a bookings badge counting visible bookings in the next 7 days", () => {
+    const bookings = new List([
+      { event_id: "Q1", status: "tentative", starts_at: new Date().toISOString() },
+      { event_id: "Q2", status: "upcoming", starts_at: new Date().toISOString() }, // no checkin_at, excluded
+    ]);
+    renderRail({ seed: { bookings } });
+    const bookingsLink = screen.getByRole("link", { name: /bookings/i });
+    expect(bookingsLink).toHaveTextContent("1");
   });
 
   it("navigates to / when the close button is clicked", () => {

@@ -24,7 +24,7 @@ import { OrderCheckoutPanel } from "@/features/Chat/OrderCheckoutPanel";
 import { QueuePanel } from "@/features/Chat/QueuePanel";
 import { OrdersPanel } from "@/features/Chat/OrdersPanel";
 import { ProvidersPanel } from "@/features/Chat/ProvidersPanel";
-import { AnalyticsPanel } from "@/features/Chat/AnalyticsPanel";
+import { BookingPanel } from "@/features/Chat/BookingPanel";
 import { CareAppProvider } from "@/features/Chat/CareAppContext";
 import { BiometricEnrollmentModal } from "@/features/Auth/BiometricEnrollmentModal";
 
@@ -52,7 +52,7 @@ export default function App() {
           <Route path="queue" element={<QueuePanel />} />
           <Route path="register" element={<OrdersPanel />} />
           <Route path="providers" element={<ProvidersPanel />} />
-          <Route path="analytics" element={<AnalyticsPanel />} />
+          <Route path="bookings" element={<BookingPanel />} />
           <Route path="checkout/:orderIds" element={<OrderCheckoutPanel />} />
           <Route
             path="checkout/:orderIds/payment"

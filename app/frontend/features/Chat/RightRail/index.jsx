@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   IdentificationIcon,
-  ChartBarIcon,
+  CalendarDaysIcon,
   XMarkIcon,
 } from "@heroicons/react/24/solid";
 import {
@@ -10,15 +10,17 @@ import {
   filterCustomersByBookings,
   filterOrdersByStatus,
 } from "../CareAppContext";
+import { isBookingVisible } from "../BookingPanel/dateRange";
 import { useSidebarCollapse } from "@/layouts/AppSidebarLayout";
 import { RailIcon } from "./RailIcon";
 import { CashRegisterIcon } from "./CashRegisterIcon";
 import { QueueIcon } from "./QueueIcon";
+import dayjs from "dayjs";
 
 export function RightRail() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { customers, orders, providers } = useCareApp();
+  const { customers, orders, providers, bookings } = useCareApp();
   const { collapse } = useSidebarCollapse();
 
   const isOpen = location.pathname !== "/";
@@ -37,6 +39,12 @@ export function RightRail() {
     () => filterOrdersByStatus(orders, "checking_out").size,
     [orders],
   );
+  const bookingsCount = useMemo(() => {
+    const horizon = dayjs().add(7, "day");
+    return bookings.filter(
+      (b) => isBookingVisible(b) && !dayjs(b.starts_at).isAfter(horizon),
+    ).size;
+  }, [bookings]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -75,10 +83,10 @@ export function RightRail() {
         icon={<IdentificationIcon className="size-6" />}
       />
       <RailIcon
-        to="/analytics"
-        label="Analytics"
-        badge={0}
-        icon={<ChartBarIcon className="size-6" />}
+        to="/bookings"
+        label="Bookings"
+        badge={bookingsCount}
+        icon={<CalendarDaysIcon className="size-6" />}
       />
 
       <div className="flex-1" />
