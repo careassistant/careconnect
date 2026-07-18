@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import dayjs from "dayjs";
 import { AgendaRow, colorForProvider } from "../AgendaRow";
 
 const booking = {
@@ -17,7 +18,7 @@ describe("AgendaRow", () => {
   it("shows the customer name and start time", () => {
     render(<AgendaRow booking={booking} />);
     expect(screen.getByText("Jane Doe")).toBeInTheDocument();
-    expect(screen.getByText("2:00 PM")).toBeInTheDocument();
+    expect(screen.getByText(dayjs(booking.starts_at).format("h:mm A"))).toBeInTheDocument();
   });
 
   it("does not show provider detail until expanded", () => {
