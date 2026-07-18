@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { $getRoot } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { MicrophoneIcon } from "@heroicons/react/20/solid";
 import { selectSuggestion } from "./suggestionUtils";
 import { useSpeechToText } from "./useSpeechToText";
 import { useCareApp } from "@/features/Chat/CareAppContext";
@@ -93,10 +94,7 @@ export function MicButton({
           ))}
         </span>
       ) : (
-        <svg viewBox="0 0 20 20" fill="currentColor" className="size-5">
-          <path d="M10 2a3 3 0 00-3 3v5a3 3 0 006 0V5a3 3 0 00-3-3z" />
-          <path d="M5.5 9a.5.5 0 00-1 0 5.5 5.5 0 004.75 5.45v1.55H7a.5.5 0 000 1h6a.5.5 0 000-1h-2.25v-1.55A5.5 5.5 0 0016.5 9a.5.5 0 00-1 0 4.5 4.5 0 01-9 0z" />
-        </svg>
+        <MicrophoneIcon className="size-5" />
       )}
     </button>
   );
