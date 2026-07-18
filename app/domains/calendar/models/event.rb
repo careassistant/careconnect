@@ -68,6 +68,20 @@ module Calendar
         :updated_at
       ]
 
+    to_string :booking,
+      locale: false,
+      attributes: [
+        :event_id,
+        :starts_at,
+        :ends_at,
+        :status,
+        :checkin_at,
+        :customer_full_name,
+        :pro_full_name,
+        :pro_code,
+        :service
+      ]
+
     embedding_attributes(
       :event_id,
       :title,
@@ -237,6 +251,15 @@ module Calendar
           .order(position: :asc)
       }
     scope :with_statuses, ->(values) { where(status: values.map { |sym| statuses.fetch(sym) }) }
+
+    # Bookings the Booking panel shows: not-yet-arrived tentative bookings,
+    # and arrived-but-not-yet-started ones (checked in via CheckInBooking but
+    # not yet picked up by SessionAgent). Excludes plain walk-in queue entries
+    # (status: :upcoming with no checkin_at — never booked).
+    scope :booking_panel,
+      lambda {
+        status_tentative.or(status_upcoming.where.not(checkin_at: nil))
+      }
 
     def date
       starts_at.to_date
