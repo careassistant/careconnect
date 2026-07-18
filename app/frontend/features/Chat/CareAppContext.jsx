@@ -7,14 +7,14 @@ const console_log = create_console_log(true, "care-app-context");
 
 const CareAppContext = createContext(null);
 
-export function updateCollection(collection) {
+export function updateCollection(collection, idKey = "id") {
   return (existing) => {
     // console_log("updateCollection", { existing: existing.toJS(), collection });
 
-    const incomingById = Object.fromEntries(collection.map((c) => [c.id, c]));
-    const updated = existing.map((c) => incomingById[c.id] ?? c);
-    const existingIds = new Set(existing.map((c) => c.id).toArray());
-    const brandNew = collection.filter((c) => !existingIds.has(c.id));
+    const incomingById = Object.fromEntries(collection.map((c) => [c[idKey], c]));
+    const updated = existing.map((c) => incomingById[c[idKey]] ?? c);
+    const existingIds = new Set(existing.map((c) => c[idKey]).toArray());
+    const brandNew = collection.filter((c) => !existingIds.has(c[idKey]));
 
     // console_log("updateCollection", {
     //   incomingById,
@@ -55,6 +55,7 @@ export function CareAppProvider({ children }) {
   const [services, setServices] = useState(new List([]));
   const [customers, setCustomers] = useState(new List([]));
   const [providers, setProviders] = useState(new List([]));
+  const [bookings, setBookings] = useState(new List([]));
   const [sessions, setSessions] = useState(new List([]));
   const [cashier, setCashier] = useState(null);
   const [currency, setCurrency] = useState("PHP");
@@ -83,6 +84,7 @@ export function CareAppProvider({ children }) {
       if ("invoices" in data) setInvoices(updateCollection(data.invoices));
       if ("customers" in data) setCustomers(updateCollection(data.customers));
       if ("sessions" in data) setSessions(updateCollection(data.sessions));
+      if ("bookings" in data) setBookings(updateCollection(data.bookings, "event_id"));
       if ("currency" in data) setCurrency(data.currency);
       if ("cashier" in data) setCashier(data.cashier);
       if ("cashier_error" in data) setCashierError(data.cashier_error);
@@ -144,6 +146,8 @@ export function CareAppProvider({ children }) {
         setCustomers,
         providers,
         setProviders,
+        bookings,
+        setBookings,
         cashier,
         setCashier,
         currency,

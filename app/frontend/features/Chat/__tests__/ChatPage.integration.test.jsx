@@ -5,7 +5,7 @@ import { ChatPage } from "@/pages/ChatPage";
 import { QueuePanel } from "../QueuePanel";
 import { OrdersPanel } from "../OrdersPanel";
 import { ProvidersPanel } from "../ProvidersPanel";
-import { AnalyticsPanel } from "../AnalyticsPanel";
+import { BookingPanel } from "../BookingPanel";
 import { mockConsumer } from "@rails/actioncable";
 
 jest.mock("@/features/Chat", () => ({
@@ -21,7 +21,7 @@ function renderAt(initialPath) {
             <Route path="queue" element={<QueuePanel />} />
             <Route path="register" element={<OrdersPanel />} />
             <Route path="providers" element={<ProvidersPanel />} />
-            <Route path="analytics" element={<AnalyticsPanel />} />
+            <Route path="bookings" element={<BookingPanel />} />
           </Route>
         </Routes>
       </CareAppProvider>

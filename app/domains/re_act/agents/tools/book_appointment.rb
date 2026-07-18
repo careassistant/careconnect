@@ -48,6 +48,7 @@ module ReAct
         )
         broadcast_customer(customer)
         broadcast_provider(provider)
+        broadcast_booking(event)
 
         Success(
           {

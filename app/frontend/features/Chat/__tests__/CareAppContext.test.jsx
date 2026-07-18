@@ -40,6 +40,19 @@ describe("updateCollection", () => {
     const result = updateCollection(incoming)(existing);
     expect(result.find((o) => o.id === "1").name).toBe("Alice");
   });
+
+  it("merges and dedupes using a custom idKey instead of 'id'", () => {
+    const existing = new List([
+      { event_id: "E1", status: "tentative" },
+      { event_id: "E2", status: "tentative" },
+    ]);
+    const incoming = [{ event_id: "E2", status: "confirmed" }];
+    const result = updateCollection(incoming, "event_id")(existing);
+
+    expect(result.size).toBe(2);
+    expect(result.find((b) => b.event_id === "E1").status).toBe("tentative");
+    expect(result.find((b) => b.event_id === "E2").status).toBe("confirmed");
+  });
 });
 
 describe("filterCustomersByBookings", () => {
@@ -333,6 +346,28 @@ describe("CareAppProvider / useCareApp", () => {
     });
     expect(result.current.cashier).toEqual({ hashid: "T-ABC", state: "open" });
   });
+
+  it("provides an initial empty Immutable List for bookings", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper });
+    expect(List.isList(result.current.bookings)).toBe(true);
+    expect(result.current.bookings.size).toBe(0);
+  });
+
+  it("exposes a setter for bookings", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper });
+    expect(typeof result.current.setBookings).toBe("function");
+  });
+
+  it("updates bookings when setBookings is called", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper });
+    const newBookings = new List([{ event_id: "Q1", status: "tentative" }]);
+
+    act(() => {
+      result.current.setBookings(newBookings);
+    });
+
+    expect(result.current.bookings.size).toBe(1);
+  });
 });
 
 describe("CareAppProvider received()", () => {
@@ -355,5 +390,41 @@ describe("CareAppProvider received()", () => {
 
     act(() => handler().received({ clear_trace: true }));
     expect(result.current.ephemeralMsg).toBeNull();
+  });
+
+  it("merges bookings from a received broadcast", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper: CareAppProvider });
+
+    act(() =>
+      handler().received({ bookings: [{ event_id: "Q1", status: "tentative" }] }),
+    );
+
+    expect(result.current.bookings.size).toBe(1);
+    expect(result.current.bookings.get(0).event_id).toBe("Q1");
+  });
+
+  it("preserves prior bookings when a later broadcast delivers a new booking (seed then delta)", () => {
+    const { result } = renderHook(() => useCareApp(), { wrapper: CareAppProvider });
+
+    act(() =>
+      handler().received({
+        bookings: [
+          { event_id: "Q1", status: "tentative" },
+          { event_id: "Q2", status: "tentative" },
+        ],
+      }),
+    );
+    expect(result.current.bookings.size).toBe(2);
+
+    act(() =>
+      handler().received({ bookings: [{ event_id: "Q3", status: "tentative" }] }),
+    );
+
+    expect(result.current.bookings.size).toBe(3);
+    expect(result.current.bookings.map((b) => b.event_id).toArray().sort()).toEqual([
+      "Q1",
+      "Q2",
+      "Q3",
+    ]);
   });
 });

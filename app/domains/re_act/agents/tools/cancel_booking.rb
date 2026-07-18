@@ -34,6 +34,7 @@ module ReAct
         event.status_cancelled!
         broadcast_customer(event.customer) if event.customer
         broadcast_provider(event.owner) if event.owner.is_a?(Provider::Profile)
+        broadcast_booking(event)
 
         Success(
           {

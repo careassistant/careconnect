@@ -33,4 +33,26 @@ RSpec.describe ReAct::Tools::Broadcasts do
       expect(ReAct::Broadcaster.providers.count(provider)).to eq(1)
     end
   end
+
+  describe "#broadcast_booking" do
+    it "appends the event to ReAct::Broadcaster.bookings" do
+      event = Calendar::Event.book!(
+        customer: create(:customer_record),
+        provider: create(:provider_profile),
+        starts_at: Date.current.next_occurring(:monday).in_time_zone.change(hour: 10)
+      )
+      tool.broadcast_booking(event)
+      expect(ReAct::Broadcaster.bookings).to include(event)
+    end
+
+    it "does not append the same booking twice" do
+      event = Calendar::Event.book!(
+        customer: create(:customer_record),
+        provider: create(:provider_profile),
+        starts_at: Date.current.next_occurring(:monday).in_time_zone.change(hour: 10)
+      )
+      2.times { tool.broadcast_booking(event) }
+      expect(ReAct::Broadcaster.bookings.count(event)).to eq(1)
+    end
+  end
 end

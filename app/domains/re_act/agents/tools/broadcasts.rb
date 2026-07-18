@@ -30,6 +30,12 @@ module ReAct
 
         Broadcaster.orders << order
       end
+
+      def broadcast_booking(event)
+        return if event.in?(Broadcaster.bookings)
+
+        Broadcaster.bookings << event
+      end
     end
   end
 end

@@ -50,6 +50,12 @@ RSpec.describe ReAct::Tools::BookAppointment do
       expect(tool).to have_received(:broadcast_provider).with(alice)
     end
 
+    it "broadcasts the booking" do
+      allow(tool).to receive(:broadcast_booking)
+      tool.call(context: tool_context, customer_code: carl.code, provider_code: alice.code, starts_at: starts_at.iso8601)
+      expect(tool).to have_received(:broadcast_booking).with(an_instance_of(Calendar::Event))
+    end
+
     it "returns a failure for an unknown customer_code" do
       result = tool.call(context: tool_context, customer_code: "CZZZZZ", provider_code: alice.code, starts_at: starts_at.iso8601)
       expect(result).to eq(Failure[:tool_error, "no customer found for code 'CZZZZZ'"])
