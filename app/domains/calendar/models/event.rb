@@ -83,7 +83,7 @@ module Calendar
         cancelled: 1,
         occured: 2,
         in_session: 3,
-        tentative: 4 # NOTE: scheduled not yet checked in
+        tentative: 4 # NOTE: scheduled/booked not yet checked in
       },
       prefix: true
 
