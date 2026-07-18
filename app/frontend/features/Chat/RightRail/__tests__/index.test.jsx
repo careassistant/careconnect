@@ -115,9 +115,16 @@ describe("RightRail", () => {
   });
 
   it("shows a bookings badge counting visible bookings in the next 7 days", () => {
+    const now = new Date();
     const bookings = new List([
-      { event_id: "Q1", status: "tentative", starts_at: new Date().toISOString() },
-      { event_id: "Q2", status: "upcoming", starts_at: new Date().toISOString() }, // no checkin_at, excluded
+      // Visible booking within 7-day window (should be included)
+      { event_id: "Q1", status: "tentative", starts_at: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString() },
+      // Visible booking beyond 7 days (should be excluded)
+      { event_id: "Q2", status: "tentative", starts_at: new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000).toISOString() },
+      // Visible booking in the past (should be excluded - this is the bug fix)
+      { event_id: "Q3", status: "tentative", starts_at: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString() },
+      // Not visible (should be excluded)
+      { event_id: "Q4", status: "upcoming", starts_at: new Date().toISOString() }, // no checkin_at, excluded
     ]);
     renderRail({ seed: { bookings } });
     const bookingsLink = screen.getByRole("link", { name: /bookings/i });

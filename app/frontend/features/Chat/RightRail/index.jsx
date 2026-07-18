@@ -40,9 +40,10 @@ export function RightRail() {
     [orders],
   );
   const bookingsCount = useMemo(() => {
-    const horizon = dayjs().add(7, "day");
+    const now = dayjs();
+    const horizon = now.add(7, "day");
     return bookings.filter(
-      (b) => isBookingVisible(b) && !dayjs(b.starts_at).isAfter(horizon),
+      (b) => isBookingVisible(b) && !dayjs(b.starts_at).isBefore(now) && !dayjs(b.starts_at).isAfter(horizon),
     ).size;
   }, [bookings]);
 
