@@ -34,5 +34,18 @@ RSpec.describe ReAct::Broadcaster do
       expect { described_class.push }
         .not_to have_broadcasted_to(Organization.current).from_channel(Assistant::ChatChannel)
     end
+
+    it "includes bookings in the broadcast payload" do
+      described_class.bookings << Calendar::Event.book!(
+        customer: create(:customer_record),
+        provider: create(:provider_profile),
+        starts_at: Date.current.next_occurring(:monday).in_time_zone.change(hour: 10)
+      )
+
+      expect { described_class.push }
+        .to have_broadcasted_to(Organization.current)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including("bookings"))
+    end
   end
 end
