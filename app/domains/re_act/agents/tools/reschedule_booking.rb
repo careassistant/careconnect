@@ -49,6 +49,7 @@ module ReAct
         apply_reschedule(event, parsed_starts_at, duration_minutes)
         broadcast_customer(event.customer) if event.customer
         broadcast_provider(event.owner) if event.owner.is_a?(Provider::Profile)
+        broadcast_booking(event)
 
         Success(
           {

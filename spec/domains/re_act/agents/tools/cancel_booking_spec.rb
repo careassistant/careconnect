@@ -51,12 +51,14 @@ RSpec.describe ReAct::Tools::CancelBooking do
       expect(result.value![:summary]).to match(/Carl Booking/)
     end
 
-    it "broadcasts the customer and provider owner" do
+    it "broadcasts the customer, provider owner, and booking" do
       allow(tool).to receive(:broadcast_customer)
       allow(tool).to receive(:broadcast_provider)
+      allow(tool).to receive(:broadcast_booking)
       tool.call(context: tool_context, booking_code: booking.hashid)
       expect(tool).to have_received(:broadcast_customer).with(carl)
       expect(tool).to have_received(:broadcast_provider).with(alice)
+      expect(tool).to have_received(:broadcast_booking).with(booking)
     end
 
     it "returns a failure for an unknown booking_code" do

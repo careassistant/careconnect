@@ -18,6 +18,7 @@ module ReAct
       end
 
       # rubocop:disable Lint/UnusedMethodArgument -- context: is the port's keyword interface
+      # rubocop:disable Metrics/MethodLength
       def call(context:, booking_code:)
         event = find_booking(booking_code)
         return Failure[:tool_error, "no booking found for code '#{booking_code}'"] unless event
@@ -37,6 +38,7 @@ module ReAct
         broadcast_customer(event.customer) if event.customer
         broadcast_provider(event.owner) if event.owner.is_a?(Provider::Profile)
         broadcast_session(event)
+        broadcast_booking(event)
 
         Success(
           {
@@ -49,6 +51,7 @@ module ReAct
       rescue ActiveRecord::RecordInvalid => e
         Failure[:tool_error, e.message]
       end
+      # rubocop:enable Metrics/MethodLength
       # rubocop:enable Lint/UnusedMethodArgument
     end
   end
