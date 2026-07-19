@@ -60,6 +60,16 @@ RSpec.describe "API::Catalog::ServicesController", type: :request do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it "includes max_commission_amount_cents and timestamps" do
+      priced = create(:catalog_service, price: Money.new(100_000), max_commission_rate: 40)
+
+      get "/api/catalog/services/#{priced.id}"
+
+      expect(response.parsed_body["max_commission_amount_cents"]).to eq(40_000)
+      expect(response.parsed_body["created_at"]).to be_present
+      expect(response.parsed_body["updated_at"]).to be_present
+    end
   end
 
   describe "POST /api/catalog/services" do

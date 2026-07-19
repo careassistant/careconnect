@@ -66,7 +66,10 @@ module API
           price_cents: service.price_cents,
           status: service.status,
           commission_rate: service.commission_rate,
-          max_commission_rate: service.max_commission_rate
+          max_commission_rate: service.max_commission_rate,
+          max_commission_amount_cents: service.max_commission_amount.cents,
+          created_at: service.created_at,
+          updated_at: service.updated_at
         }
       end
     end
