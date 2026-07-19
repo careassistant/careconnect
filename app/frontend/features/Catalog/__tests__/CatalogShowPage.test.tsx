@@ -103,7 +103,12 @@ describe("CatalogShowPage", () => {
       data: {
         ...adminUser,
         organizations: [
-          { id: "org-1", roles: ["staff"], current: true, organization: "Acme" },
+          {
+            id: "org-1",
+            roles: ["staff"],
+            current: true,
+            organization: "Acme",
+          },
         ],
       },
       isLoading: false,

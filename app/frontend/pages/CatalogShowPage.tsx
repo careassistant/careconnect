@@ -40,7 +40,9 @@ function StatTile({ label, value }: { label: string; value: string }) {
 export function CatalogShowPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const kind = location.pathname.includes("/products/") ? "products" : "services";
+  const kind = location.pathname.includes("/products/")
+    ? "products"
+    : "services";
   const [days, setDays] = useState<ReportDays>(30);
 
   const { data: me, isLoading: meLoading } = useCurrentUser();
@@ -120,7 +122,9 @@ export function CatalogShowPage() {
           </p>
           <div className="grid grid-cols-3 gap-4 text-sm pt-2 border-t border-zinc-200 dark:border-zinc-700">
             <div>
-              <p style={{ color: "var(--cc-text-muted, #9ca3af)" }}>Commission</p>
+              <p style={{ color: "var(--cc-text-muted, #9ca3af)" }}>
+                Commission
+              </p>
               <p className="font-medium">{item.commission_rate}%</p>
             </div>
             <div>
@@ -187,7 +191,10 @@ export function CatalogShowPage() {
       />
 
       {item && (
-        <p className="text-xs" style={{ color: "var(--cc-text-muted, #9ca3af)" }}>
+        <p
+          className="text-xs"
+          style={{ color: "var(--cc-text-muted, #9ca3af)" }}
+        >
           Created {dayjs(item.created_at).format("MMM D, YYYY")} · Updated{" "}
           {dayjs(item.updated_at).format("MMM D, YYYY")}
         </p>

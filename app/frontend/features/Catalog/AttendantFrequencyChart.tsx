@@ -33,19 +33,35 @@ export function AttendantFrequencyChart({ frequency, isLoading }: Props) {
 
   return (
     <div className="rounded-2xl px-4 py-4 cc-input-pill">
-      <h3 className="text-sm font-semibold mb-4" style={{ color: "var(--cc-text)" }}>
+      <h3
+        className="text-sm font-semibold mb-4"
+        style={{ color: "var(--cc-text)" }}
+      >
         Provider Frequency
       </h3>
-      <ResponsiveContainer width="100%" height={Math.max(160, frequency.length * 40)}>
+      <ResponsiveContainer
+        width="100%"
+        height={Math.max(160, frequency.length * 40)}
+      >
         <BarChart
           layout="vertical"
           data={frequency}
           margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
         >
           <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
-          <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11 }} />
+          <YAxis
+            type="category"
+            dataKey="name"
+            width={120}
+            tick={{ fontSize: 11 }}
+          />
           <Tooltip />
-          <Bar dataKey="count" name="Orders" fill="#6366f1" radius={[0, 4, 4, 0]} />
+          <Bar
+            dataKey="count"
+            name="Orders"
+            fill="#6366f1"
+            radius={[0, 4, 4, 0]}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

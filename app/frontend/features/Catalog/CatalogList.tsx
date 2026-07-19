@@ -29,7 +29,9 @@ function formatPrice(cents: number): string {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  return <Badge color={status === "available" ? "green" : "zinc"}>{status}</Badge>;
+  return (
+    <Badge color={status === "available" ? "green" : "zinc"}>{status}</Badge>
+  );
 }
 
 // function MoreOptionsMenu({

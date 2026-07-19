@@ -16,15 +16,23 @@ type Tab = "services" | "products";
 
 export function CatalogPage() {
   const location = useLocation();
-  const tab: Tab = location.pathname.endsWith("/products") ? "products" : "services";
+  const tab: Tab = location.pathname.endsWith("/products")
+    ? "products"
+    : "services";
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
 
-  const { data: services = [], isLoading: loadingServices, error: servicesError } =
-    useCatalogServices(q || undefined);
-  const { data: products = [], isLoading: loadingProducts, error: productsError } =
-    useCatalogProducts(q || undefined);
+  const {
+    data: services = [],
+    isLoading: loadingServices,
+    error: servicesError,
+  } = useCatalogServices(q || undefined);
+  const {
+    data: products = [],
+    isLoading: loadingProducts,
+    error: productsError,
+  } = useCatalogProducts(q || undefined);
 
   const deleteService = useDeleteService();
   const deleteProduct = useDeleteProduct();
@@ -50,7 +58,11 @@ export function CatalogPage() {
         {isAdmin && (
           <Button
             onClick={() =>
-              navigate(tab === "services" ? "/catalogs/services/new" : "/catalogs/products/new")
+              navigate(
+                tab === "services"
+                  ? "/catalogs/services/new"
+                  : "/catalogs/products/new",
+              )
             }
           >
             + New Item

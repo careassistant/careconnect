@@ -21,7 +21,9 @@ const UNAVAILABLE: CatalogService = {
   status: "unavailable",
 };
 
-function renderList(overrides: Partial<React.ComponentProps<typeof CatalogList>> = {}) {
+function renderList(
+  overrides: Partial<React.ComponentProps<typeof CatalogList>> = {},
+) {
   const props = {
     items: [SERVICE],
     kind: "services" as const,
@@ -30,7 +32,14 @@ function renderList(overrides: Partial<React.ComponentProps<typeof CatalogList>>
     onDelete: jest.fn(),
     ...overrides,
   };
-  return { ...render(<MemoryRouter><CatalogList {...props} /></MemoryRouter>), ...props };
+  return {
+    ...render(
+      <MemoryRouter>
+        <CatalogList {...props} />
+      </MemoryRouter>,
+    ),
+    ...props,
+  };
 }
 
 describe("CatalogList", () => {
@@ -59,7 +68,9 @@ describe("CatalogList", () => {
   describe("when isAdmin is false", () => {
     it("does not render the Edit button", () => {
       renderList({ isAdmin: false });
-      expect(screen.queryByRole("button", { name: /edit/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /edit/i }),
+      ).not.toBeInTheDocument();
     });
 
     it("does not render the more-options menu button", () => {
