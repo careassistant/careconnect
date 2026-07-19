@@ -100,6 +100,7 @@ export function CatalogPage() {
       {!isLoading && !error && (
         <CatalogList
           items={items}
+          kind={tab}
           isAdmin={isAdmin}
           onEdit={handleEdit}
           onDelete={handleDelete}
