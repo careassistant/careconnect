@@ -12,6 +12,9 @@ const SERVICE: CatalogService = {
   status: "available",
   commission_rate: 30,
   max_commission_rate: 40,
+  max_commission_amount_cents: 14_000,
+  created_at: "2026-07-01T00:00:00Z",
+  updated_at: "2026-07-10T00:00:00Z",
 };
 
 const UNAVAILABLE: CatalogService = {

@@ -123,4 +123,16 @@ describe("CatalogShowPage", () => {
     renderPage();
     expect(screen.queryByText("catalog list")).not.toBeInTheDocument();
   });
+
+  it("does not flash the chart empty state while the current user is loading", () => {
+    mockUseCurrentUser.mockReturnValue({ data: undefined, isLoading: true });
+    mockUseCatalogServiceReport.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    });
+    renderPage();
+    expect(
+      screen.queryByText("No orders for this period"),
+    ).not.toBeInTheDocument();
+  });
 });

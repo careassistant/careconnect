@@ -187,7 +187,7 @@ export function CatalogShowPage() {
 
       <AttendantFrequencyChart
         frequency={report?.attendant_frequency}
-        isLoading={reportLoading}
+        isLoading={reportLoading || meLoading}
       />
 
       {item && (
