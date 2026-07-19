@@ -7,7 +7,11 @@ html lang="en" class="h-full dark"
     = csrf_meta_tags
     javascript:
       (function(){try{var t=localStorage.getItem('theme');var p=matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||((!t||t==='system')&&p))document.documentElement.classList.add('dark')}catch(e){}})();
-    = vite_client_tag
+    / vite_client_tag opens the HMR websocket; without it (VITE_HMR unset)
+    / the client retries the socket forever in the console. Modules are
+    / served without hot-context imports when server.hmr is false, so
+    / skipping the tag fully disables HMR client-side.
+    = vite_client_tag if ENV['VITE_HMR'] == 'true'
     = vite_react_refresh_tag
     = vite_javascript_tag 'app.tsx', type: 'module'
   body class="h-full bg-zinc-50 dark:bg-zinc-900" data-biometric-prompt="#{current_account&.identities&.webauthn_id&.none?}" data-account-id="#{current_account&.id}" data-chat-mic="#{ENV['CHAT_MIC_DICTATION_ENABLED'] == 'true'}" data-chat-classifier="#{ENV['CHAT_CLASSIFIER_ENABLED'] == 'true'}"
