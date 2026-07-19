@@ -338,20 +338,4 @@ describe("SendButton", () => {
       expect(btn.className).toContain("size-11");
     });
   });
-
-  describe("disabled while listening", () => {
-    it("is disabled when isListening is true, even with text and a connected cable", () => {
-      seedText("hello");
-      renderSend({ isListening: true });
-      flushUpdateListeners();
-      expect(screen.getByRole("button")).toBeDisabled();
-    });
-
-    it("is enabled when isListening is false, with text and a connected cable", () => {
-      seedText("hello");
-      renderSend({ isListening: false });
-      flushUpdateListeners();
-      expect(screen.getByRole("button")).not.toBeDisabled();
-    });
-  });
 });

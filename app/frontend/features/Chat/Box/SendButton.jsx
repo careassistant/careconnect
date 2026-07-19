@@ -11,7 +11,6 @@ export function SendButton({
   isTouch,
   committedLines = [],
   onSubmitted = () => {},
-  isListening = false,
 }) {
   const [editor] = useLexicalComposerContext();
   const hasText = useEditorHasText() || committedLines.length > 0;
@@ -35,7 +34,7 @@ export function SendButton({
   const { progress, action, handlers } = useHoldGesture({
     duration: 500,
     onComplete,
-    disabled: !hasText || !cableConnected || isListening || (active !== "idle" && active !== "submit"),
+    disabled: !hasText || !cableConnected || (active !== "idle" && active !== "submit"),
   });
 
   useEffect(() => {
@@ -44,7 +43,7 @@ export function SendButton({
   }, [action, progress, active, setHoldState]);
 
   const isHolding = action === "holding";
-  const disabled = !hasText || !cableConnected || isListening;
+  const disabled = !hasText || !cableConnected;
 
   const eventProps = isTouch ? handlers : { onClick: () => { if (!disabled) onComplete(); } };
 

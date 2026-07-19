@@ -9,9 +9,8 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { SubmitPlugin } from "./SubmitPlugin";
 import { CommitLinePlugin } from "./CommitLinePlugin";
 import { FocusPlugin } from "./FocusPlugin";
-import { SendButton } from "./SendButton";
 import { ClearButton } from "./ClearButton";
-import { MicButton } from "./MicButton";
+import { Toolbar } from "./Toolbar";
 import { MicErrorBanner } from "./MicErrorBanner";
 import { QueuedChips } from "./QueuedChips";
 import { HoldStateProvider, useHoldState } from "./HoldStateContext";
@@ -20,6 +19,7 @@ import { DateTimePickerPlugin } from "./DateTimePickerPlugin";
 import { CyclingPlaceholder } from "./CyclingPlaceholder";
 import { SuggestionCards } from "./SuggestionCards";
 import { useTouchDevice } from "./useTouchDevice";
+import { useDictation } from "./useDictation";
 import { useCareApp } from "@/features/Chat/CareAppContext";
 import { selectSuggestion } from "./suggestionUtils";
 
@@ -67,18 +67,16 @@ function Pill({
   onCommitLine,
   onRemoveLine,
   onResetLines,
-  isListening,
-  onListeningChange,
   onMicError,
 }) {
   const { active } = useHoldState();
   const { cableConnected } = useCareApp();
-  const micCancelRef = useRef(() => {});
+  const dictation = useDictation({ onError: onMicError });
 
   return (
     <div
       className={clsx(
-        "relative flex items-center gap-2 rounded-2xl px-4 py-2",
+        "relative flex flex-col gap-1 rounded-2xl px-4 py-2",
         !cableConnected
           ? "animate-spin-border-red-shimmering"
           : active === "submit"
@@ -89,41 +87,49 @@ function Pill({
       )}
       onClick={() => focusRef.current?.()}
     >
-      <div
-        className="flex-1 overflow-y-auto text-sm"
-        style={{
-          color: "var(--cc-input-text)",
-          maxHeight: "240px",
-        }}
-      >
-        <QueuedChips lines={committedLines} onRemove={onRemoveLine} />
-        <div className="flex flex-col justify-center" style={{ minHeight }}>
-          <div className="relative">
-            <AutocompletePlugin
-              isTouch={isTouch}
-              onActiveChange={(active) => {
-                if (placeholderRef.current)
-                  placeholderRef.current.style.display = active ? "none" : "";
-              }}
-            />
-            <DateTimePickerPlugin />
-            <PlainTextPlugin
-              contentEditable={
-                <ContentEditable
-                  className="outline-none [&>p]:m-0"
-                  aria-placeholder="Type a message..."
-                  placeholder={
-                    <CyclingPlaceholder
-                      placeholderRef={placeholderRef}
-                      isTouch={isTouch}
-                    />
-                  }
-                />
-              }
-              ErrorBoundary={LexicalErrorBoundary}
-            />
+      <div className="flex items-start gap-2">
+        <div
+          className="flex-1 overflow-y-auto text-sm"
+          style={{
+            color: "var(--cc-input-text)",
+            maxHeight: "240px",
+          }}
+        >
+          <QueuedChips lines={committedLines} onRemove={onRemoveLine} />
+          <div className="flex flex-col justify-center" style={{ minHeight }}>
+            <div className="relative">
+              <AutocompletePlugin
+                isTouch={isTouch}
+                onActiveChange={(active) => {
+                  if (placeholderRef.current)
+                    placeholderRef.current.style.display = active ? "none" : "";
+                }}
+              />
+              <DateTimePickerPlugin />
+              <PlainTextPlugin
+                contentEditable={
+                  <ContentEditable
+                    className="outline-none [&>p]:m-0"
+                    aria-placeholder="Type a message..."
+                    placeholder={
+                      <CyclingPlaceholder
+                        placeholderRef={placeholderRef}
+                        isTouch={isTouch}
+                      />
+                    }
+                  />
+                }
+                ErrorBoundary={LexicalErrorBoundary}
+              />
+            </div>
           </div>
         </div>
+        <ClearButton
+          isTouch={isTouch}
+          committedLines={committedLines}
+          onClearLines={onResetLines}
+          onCancelRecording={dictation.cancel}
+        />
       </div>
       <HistoryPlugin />
       <FocusPlugin focusRef={focusRef} />
@@ -135,25 +141,12 @@ function Pill({
       />
       <RegisterEditorPlugin />
       <EditablePlugin enabled={cableConnected} />
-      <ClearButton
+      <Toolbar
+        dictation={dictation}
         isTouch={isTouch}
         committedLines={committedLines}
-        onClearLines={onResetLines}
-        onCancelRecording={() => micCancelRef.current()}
-      />
-      <MicButton
-        onListeningChange={onListeningChange}
-        onError={onMicError}
-        onCancelReady={(fn) => {
-          micCancelRef.current = fn;
-        }}
-      />
-      <SendButton
         onSubmit={onSubmit}
-        isTouch={isTouch}
-        committedLines={committedLines}
         onSubmitted={onResetLines}
-        isListening={isListening}
       />
     </div>
   );
@@ -165,11 +158,6 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
   const isTouch = useTouchDevice();
   const { cableConnected } = useCareApp();
 
-  // MicButton calls onListeningChange(isListening || isFinalizing) — this
-  // stays true through the brief finalizing pass too, so Send and the pill
-  // border stay in the "mic active" treatment for the whole span, not just
-  // the listening portion.
-  const [isListening, setIsListening] = useState(false);
   const [micError, setMicError] = useState(null);
 
   const [committedLines, setCommittedLines] = useState([]);
@@ -213,8 +201,6 @@ export function ChatBox({ onSubmit = () => {}, className = "", minHeight }) {
               onCommitLine={commitLine}
               onRemoveLine={removeLine}
               onResetLines={resetLines}
-              isListening={isListening}
-              onListeningChange={setIsListening}
               onMicError={setMicError}
             />
             <SuggestionCards
