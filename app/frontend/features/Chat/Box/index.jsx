@@ -87,16 +87,21 @@ function Pill({
       )}
       onClick={() => focusRef.current?.()}
     >
-      <div className="flex items-start gap-2">
-        <div
-          className="flex-1 overflow-y-auto text-sm"
-          style={{
-            color: "var(--cc-input-text)",
-            maxHeight: "240px",
-          }}
-        >
-          <QueuedChips lines={committedLines} onRemove={onRemoveLine} />
-          <div className="flex flex-col justify-center" style={{ minHeight }}>
+      <div
+        className="overflow-y-auto text-sm"
+        style={{
+          color: "var(--cc-input-text)",
+          maxHeight: "240px",
+        }}
+      >
+        <QueuedChips lines={committedLines} onRemove={onRemoveLine} />
+        {/* Clear sits in this row (not beside the whole editable area) so it
+            always aligns with the active input line, below any queued chips. */}
+        <div className="flex items-center gap-2">
+          <div
+            className="flex flex-1 flex-col justify-center"
+            style={{ minHeight }}
+          >
             <div className="relative">
               <AutocompletePlugin
                 isTouch={isTouch}
@@ -123,13 +128,13 @@ function Pill({
               />
             </div>
           </div>
+          <ClearButton
+            isTouch={isTouch}
+            committedLines={committedLines}
+            onClearLines={onResetLines}
+            onCancelRecording={dictation.cancel}
+          />
         </div>
-        <ClearButton
-          isTouch={isTouch}
-          committedLines={committedLines}
-          onClearLines={onResetLines}
-          onCancelRecording={dictation.cancel}
-        />
       </div>
       <HistoryPlugin />
       <FocusPlugin focusRef={focusRef} />
