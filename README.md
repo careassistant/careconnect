@@ -156,6 +156,9 @@ To run Vite separately:
 bin/vite dev
 ```
 
+> [!TIP]
+> puma-dev -install -d lvh.test:vite.test
+
 Hot module replacement (HMR) is active at `http://localhost:3036`. The Rails app proxies Vite assets automatically — no manual configuration needed.
 
 ### Adding new pages

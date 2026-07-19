@@ -270,7 +270,9 @@ describe("SendButton", () => {
         screen.getByRole("button").click();
       });
 
-      expect(onSubmit).toHaveBeenCalledWith("start new customer jerry\nshow customers");
+      expect(onSubmit).toHaveBeenCalledWith(
+        "start new customer jerry\nshow customers",
+      );
       expect(onSubmitted).toHaveBeenCalled();
     });
   });
@@ -332,26 +334,10 @@ describe("SendButton", () => {
   });
 
   describe("button size", () => {
-    it("renders with size-11 (44px) touch target", () => {
+    it("renders with the compact size-8 target", () => {
       renderSend();
       const btn = screen.getByRole("button");
-      expect(btn.className).toContain("size-11");
-    });
-  });
-
-  describe("disabled while listening", () => {
-    it("is disabled when isListening is true, even with text and a connected cable", () => {
-      seedText("hello");
-      renderSend({ isListening: true });
-      flushUpdateListeners();
-      expect(screen.getByRole("button")).toBeDisabled();
-    });
-
-    it("is enabled when isListening is false, with text and a connected cable", () => {
-      seedText("hello");
-      renderSend({ isListening: false });
-      flushUpdateListeners();
-      expect(screen.getByRole("button")).not.toBeDisabled();
+      expect(btn.className).toContain("size-8");
     });
   });
 });

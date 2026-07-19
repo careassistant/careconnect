@@ -22,6 +22,18 @@ jest.mock("../HoldStateContext", () => {
   };
 });
 
+// jsdom has no getUserMedia, so the real hook reports supported: false and
+// the mic never renders in the older tests below. Dictation tests override
+// mockSpeechState to force a supported mic.
+let mockSpeechState;
+let lastSpeechArgs;
+jest.mock("../useSpeechToText", () => ({
+  useSpeechToText: jest.fn((args) => {
+    lastSpeechArgs = args;
+    return mockSpeechState;
+  }),
+}));
+
 const { useTouchDevice } = require("../useTouchDevice");
 
 // jsdom does not implement PointerEvent; minimal MouseEvent-based polyfill
@@ -119,6 +131,15 @@ describe("ChatBox", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     document.body.dataset.chatMic = "true";
+    mockSpeechState = {
+      supported: false,
+      isListening: false,
+      isFinalizing: false,
+      amplitude: 0,
+      start: jest.fn(),
+      stop: jest.fn(),
+      cancel: jest.fn(),
+    };
     mockEditor.updateListeners.length = 0;
     mockEditor.registeredCommands.clear();
     useTouchDevice.mockReturnValue(false);
@@ -1053,78 +1074,89 @@ describe("ChatBox", () => {
   });
 
   describe("mic dictation wiring", () => {
+    // These predate the Toolbar/useDictation rewrite and previously drove the
+    // mic through the real (browser-mocked) useSpeechToText hook. That hook
+    // is now mocked at module level for this whole file (mockSpeechState),
+    // so visibility and dictation state must be set directly on the mock
+    // rather than by clicking through a real state machine — see the
+    // "toolbar dictation mode" describe block below for the fuller
+    // component-level coverage this rewrite introduced.
     it("renders the mic button in the pill", () => {
+      mockSpeechState.supported = true;
       renderChatBox();
       expect(
         screen.getByRole("button", { name: /start dictation/i }),
       ).toBeInTheDocument();
     });
 
-    it("disables Send while the mic reports listening", async () => {
+    it("hides Send while the mic reports listening", () => {
+      mockSpeechState.supported = true;
+      mockSpeechState.isListening = true;
       renderChatBox();
       // Both the mic button and Send are gated on cableConnected — without
-      // this, the mic button itself would be disabled (so the click below
-      // would do nothing) and Send would already be disabled by the
-      // cable-disconnected state regardless of isListening, making the
-      // assertion below pass for the wrong reason.
+      // this, the assertion below would pass for the wrong reason (no
+      // toolbar controls rendered at all because the cable is disconnected).
       simulateConnected();
-      const { $getRoot } = require("lexical");
-      $getRoot.mockReturnValue({
-        getTextContent: jest.fn(() => "hello"),
-        clear: jest.fn(),
-        append: jest.fn(),
-      });
-      mockEditor.updateListeners.forEach((l) => {
-        act(() => {
-          l({ editorState: { read: (fn) => fn() } });
-        });
-      });
 
-      await act(async () => {
-        screen.getByRole("button", { name: /start dictation/i }).click();
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-
-      expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+      // The toolbar unmounts Send entirely while dictating (swapped for the
+      // waveform + discard/accept controls), rather than merely disabling it.
+      expect(
+        screen.queryByRole("button", { name: /^send$/i }),
+      ).not.toBeInTheDocument();
     });
 
-    it("cancels an active mic session when hold-to-clear completes", async () => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date("2026-04-20T10:00:00Z"));
-      window.__rafQueue = [];
-      window.requestAnimationFrame = jest.fn((cb) => {
-        window.__rafQueue.push(cb);
-        return window.__rafQueue.length;
-      });
-      window.cancelAnimationFrame = jest.fn();
-
+    it("cancels an active mic session when hold-to-clear completes — cancel, not discard (no base-text restore)", async () => {
       try {
+        mockSpeechState.supported = true;
         renderChatBox();
         simulateConnected();
-        const { $getRoot } = require("lexical");
+
+        const { $getRoot, $createTextNode } = require("lexical");
+        const BASE_TEXT = "existing draft text";
         $getRoot.mockReturnValue({
-          getTextContent: jest.fn(() => "hello"),
+          getTextContent: jest.fn(() => BASE_TEXT),
           clear: jest.fn(),
           append: jest.fn(),
           selectEnd: jest.fn(),
         });
+
+        // Real useDictation.start() reads the editor's current text into its
+        // baseTextRef before delegating to the (mocked) speech-to-text start.
+        // BASE_TEXT is exactly what discard() would restore into the editor —
+        // and exactly what cancel() must NOT restore.
+        await userEvent.click(
+          screen.getByRole("button", { name: /start dictation/i }),
+        );
+
+        // Flush update listeners so useEditorHasText picks up BASE_TEXT —
+        // ClearButton renders null while hasText is false.
         mockEditor.updateListeners.forEach((l) => {
           act(() => {
             l({ editorState: { read: (fn) => fn() } });
           });
         });
 
-        await act(async () => {
-          screen.getByRole("button", { name: /start dictation/i }).click();
-          await Promise.resolve();
-          await Promise.resolve();
+        // Simulate an interim transcript streaming in via the callback
+        // useSpeechToText was invoked with — lastSpeechArgs was previously
+        // captured but unused in this file.
+        act(() => {
+          lastSpeechArgs.onTranscriptChange("some dictated text", false);
         });
-        expect(
-          screen.getByRole("button", { name: /stop dictation/i }),
-        ).toBeInTheDocument();
 
         const clearBtn = screen.getByRole("button", { name: /clear/i });
+
+        // Only calls made from here on are relevant to whether a restore ran.
+        $createTextNode.mockClear();
+
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date("2026-04-20T10:00:00Z"));
+        window.__rafQueue = [];
+        window.requestAnimationFrame = jest.fn((cb) => {
+          window.__rafQueue.push(cb);
+          return window.__rafQueue.length;
+        });
+        window.cancelAnimationFrame = jest.fn();
+
         act(() => {
           clearBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
         });
@@ -1135,12 +1167,91 @@ describe("ChatBox", () => {
           cbs.forEach((cb) => cb(performance.now()));
         });
 
-        expect(
-          screen.getByRole("button", { name: /start dictation/i }),
-        ).toBeInTheDocument();
+        // ClearButton's onCancelRecording is wired to dictation.cancel in Pill.
+        expect(mockSpeechState.cancel).toHaveBeenCalledTimes(1);
+        // Discriminates cancel from discard: discard() additionally calls
+        // selectSuggestion(editor, baseTextRef.current), which would run
+        // $createTextNode(BASE_TEXT) to restore the pre-dictation text into
+        // the editor ClearButton just cleared. cancel() alone never does.
+        expect($createTextNode).not.toHaveBeenCalledWith(BASE_TEXT);
+        expect($createTextNode).not.toHaveBeenCalled();
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  describe("toolbar dictation mode", () => {
+    function renderWithMic() {
+      mockSpeechState.supported = true;
+      const view = renderChatBox();
+      simulateConnected();
+      return view;
+    }
+
+    it("renders mic and send in the toolbar in normal mode", () => {
+      renderWithMic();
+      expect(
+        screen.getByRole("button", { name: /start dictation/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /send/i })).toBeInTheDocument();
+      expect(screen.queryByTestId("waveform-strip")).not.toBeInTheDocument();
+    });
+
+    it("pressing the mic starts recording", async () => {
+      renderWithMic();
+      await userEvent.click(
+        screen.getByRole("button", { name: /start dictation/i }),
+      );
+      expect(mockSpeechState.start).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows waveform + discard/accept while listening, hiding mic and send", () => {
+      mockSpeechState.isListening = true;
+      renderWithMic();
+      expect(screen.getByTestId("waveform-strip")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /accept dictation/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /discard dictation/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /start dictation/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^send$/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("accept calls stop()", async () => {
+      mockSpeechState.isListening = true;
+      renderWithMic();
+      await userEvent.click(
+        screen.getByRole("button", { name: /accept dictation/i }),
+      );
+      expect(mockSpeechState.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it("discard calls cancel()", async () => {
+      mockSpeechState.isListening = true;
+      renderWithMic();
+      await userEvent.click(
+        screen.getByRole("button", { name: /discard dictation/i }),
+      );
+      expect(mockSpeechState.cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("disables discard and accept while finalizing", () => {
+      mockSpeechState.isListening = false;
+      mockSpeechState.isFinalizing = true;
+      renderWithMic();
+      expect(
+        screen.getByRole("button", { name: /accept dictation/i }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: /discard dictation/i }),
+      ).toBeDisabled();
     });
   });
 });

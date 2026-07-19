@@ -65,8 +65,9 @@ function SuggestionButton({ rawText, lastLine, match, onPointerDown, isTouch, co
       type="button"
       onPointerDown={cableConnected && idle && (isSlotted || rawText != '') ? onPointerDown : null}
       className={clsx(
-        // NOTE: base layout & shape
-        "max-h-[85px] min-h-[44px]",
+        // NOTE: base layout & shape — width hugs the label, capped so long
+        // slotted templates wrap into line-clamp instead of stretching
+        "max-h-[85px] min-h-[44px] max-w-[280px] shrink-0",
         "overflow-hidden rounded-xl",
         "px-3 py-2",
         "text-left text-sm font-medium",
@@ -169,8 +170,7 @@ export function SuggestionCards({ isTouch, committedLines = [] }) {
 
   return (
     <div
-      className={`absolute top-full mx-2 left-0 right-0 pt-4 pb-24 grid grid-flow-col gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] grid-rows-1`}
-      style={{ gridAutoColumns: "minmax(240px, 280px)" }}
+      className={`absolute top-full mx-2 left-0 right-0 pt-4 pb-24 flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]`}
     >
       {matches.map((match) => (
         <SuggestionButton
