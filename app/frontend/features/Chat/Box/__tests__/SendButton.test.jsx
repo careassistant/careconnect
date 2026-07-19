@@ -334,10 +334,10 @@ describe("SendButton", () => {
   });
 
   describe("button size", () => {
-    it("renders with size-11 (44px) touch target", () => {
+    it("renders with the compact size-8 target", () => {
       renderSend();
       const btn = screen.getByRole("button");
-      expect(btn.className).toContain("size-11");
+      expect(btn.className).toContain("size-8");
     });
   });
 });
