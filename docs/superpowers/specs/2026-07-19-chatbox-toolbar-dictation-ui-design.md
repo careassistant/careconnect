@@ -54,12 +54,16 @@ New hook **`Box/useDictation.js`** — `useDictation(editor, { onError })`:
   - base-text capture + combining (`baseTextRef` + `selectSuggestion`),
   - the debounced (2.5s) cable-drop auto-`stop()`.
 - Returns `{ supported, dictating, finalizing, amplitude, start, stop,
-  cancel }` where `dictating = isListening || isFinalizing`.
-- Its `cancel` wraps the hook's `cancel()` **and restores the
-  pre-dictation base text** into the editor via `selectSuggestion`. The
-  raw hook cancel only suppresses future transcript writes — interim
-  text already streamed into the editor would otherwise remain.
-  (ClearButton is unaffected: it clears the editor right after.)
+  cancel, discard }` where `dictating = isListening || isFinalizing`.
+- **`discard`** (used by the ✕ button) wraps the hook's `cancel()` **and
+  restores the pre-dictation base text** into the editor via
+  `selectSuggestion` — the raw hook cancel only suppresses future
+  transcript writes; interim text already streamed into the editor would
+  otherwise remain.
+- **`cancel`** stays raw (no text restore) and goes to ClearButton, whose
+  `onComplete` clears the editor *before* calling `onCancelRecording` — a
+  restoring cancel there would resurrect the base text into the editor it
+  just cleared.
 
 `Pill` calls `useDictation` and wires everything. Consequences:
 
@@ -75,7 +79,7 @@ New hook **`Box/useDictation.js`** — `useDictation(editor, { onError })`:
 
 ## Dictation controls
 
-- **✕ (cancel):** calls `useDictation`'s `cancel`. Discards the
+- **✕ (discard):** calls `useDictation`'s `discard`. Discards the
   transcript and restores the pre-dictation text (see State ownership).
   Neutral/muted styling.
 - **✓ (accept):** calls `stop()`. Triggers the final Whisper pass; text
