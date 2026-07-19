@@ -41,11 +41,17 @@ export function useDictation({ onError = () => {} } = {}) {
   // connection that was about to recover on its own. A graceful stop()
   // still runs one final transcription pass so dictated words remain in
   // the input for review once the connection returns.
+  // Keyed on the disconnect event only — reading stop through a ref keeps
+  // the 2.5s timer from restarting when stop's identity changes mid-render
+  // (it derives from the consumer's onError; an unstable onError would
+  // otherwise reset the timer every amplitude frame and defeat it).
+  const stopRef = useRef(stop);
+  stopRef.current = stop;
   useEffect(() => {
     if (cableConnected || !isListening) return;
-    const id = setTimeout(stop, 2500);
+    const id = setTimeout(() => stopRef.current(), 2500);
     return () => clearTimeout(id);
-  }, [cableConnected, isListening, stop]);
+  }, [cableConnected, isListening]);
 
   const start = useCallback(() => {
     editor.getEditorState().read(() => {

@@ -151,4 +151,25 @@ describe("useDictation", () => {
     renderHook(() => useDictation());
     expect(mockHookState.stop).not.toHaveBeenCalled();
   });
+
+  it("debounce survives stop identity changes and calls the latest stop", () => {
+    jest.useFakeTimers();
+    try {
+      mockHookState.isListening = true;
+      const { rerender } = renderHook(() => useDictation());
+
+      mockCableConnected = false;
+      rerender();
+      act(() => jest.advanceTimersByTime(1000));
+
+      const newStop = jest.fn();
+      mockHookState = { ...mockHookState, stop: newStop };
+      rerender();
+      act(() => jest.advanceTimersByTime(1500));
+
+      expect(newStop).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
