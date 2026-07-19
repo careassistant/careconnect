@@ -1105,38 +1105,58 @@ describe("ChatBox", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("cancels an active mic session when hold-to-clear completes", () => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date("2026-04-20T10:00:00Z"));
-      window.__rafQueue = [];
-      window.requestAnimationFrame = jest.fn((cb) => {
-        window.__rafQueue.push(cb);
-        return window.__rafQueue.length;
-      });
-      window.cancelAnimationFrame = jest.fn();
-
+    it("cancels an active mic session when hold-to-clear completes — cancel, not discard (no base-text restore)", async () => {
       try {
         mockSpeechState.supported = true;
-        mockSpeechState.isListening = true;
         renderChatBox();
         simulateConnected();
-        const { $getRoot } = require("lexical");
+
+        const { $getRoot, $createTextNode } = require("lexical");
+        const BASE_TEXT = "existing draft text";
         $getRoot.mockReturnValue({
-          getTextContent: jest.fn(() => "hello"),
+          getTextContent: jest.fn(() => BASE_TEXT),
           clear: jest.fn(),
           append: jest.fn(),
           selectEnd: jest.fn(),
         });
+
+        // Real useDictation.start() reads the editor's current text into its
+        // baseTextRef before delegating to the (mocked) speech-to-text start.
+        // BASE_TEXT is exactly what discard() would restore into the editor —
+        // and exactly what cancel() must NOT restore.
+        await userEvent.click(
+          screen.getByRole("button", { name: /start dictation/i }),
+        );
+
+        // Flush update listeners so useEditorHasText picks up BASE_TEXT —
+        // ClearButton renders null while hasText is false.
         mockEditor.updateListeners.forEach((l) => {
           act(() => {
             l({ editorState: { read: (fn) => fn() } });
           });
         });
-        expect(
-          screen.getByRole("button", { name: /accept dictation/i }),
-        ).toBeInTheDocument();
+
+        // Simulate an interim transcript streaming in via the callback
+        // useSpeechToText was invoked with — lastSpeechArgs was previously
+        // captured but unused in this file.
+        act(() => {
+          lastSpeechArgs.onTranscriptChange("some dictated text", false);
+        });
 
         const clearBtn = screen.getByRole("button", { name: /clear/i });
+
+        // Only calls made from here on are relevant to whether a restore ran.
+        $createTextNode.mockClear();
+
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date("2026-04-20T10:00:00Z"));
+        window.__rafQueue = [];
+        window.requestAnimationFrame = jest.fn((cb) => {
+          window.__rafQueue.push(cb);
+          return window.__rafQueue.length;
+        });
+        window.cancelAnimationFrame = jest.fn();
+
         act(() => {
           clearBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
         });
@@ -1149,6 +1169,12 @@ describe("ChatBox", () => {
 
         // ClearButton's onCancelRecording is wired to dictation.cancel in Pill.
         expect(mockSpeechState.cancel).toHaveBeenCalledTimes(1);
+        // Discriminates cancel from discard: discard() additionally calls
+        // selectSuggestion(editor, baseTextRef.current), which would run
+        // $createTextNode(BASE_TEXT) to restore the pre-dictation text into
+        // the editor ClearButton just cleared. cancel() alone never does.
+        expect($createTextNode).not.toHaveBeenCalledWith(BASE_TEXT);
+        expect($createTextNode).not.toHaveBeenCalled();
       } finally {
         jest.useRealTimers();
       }
