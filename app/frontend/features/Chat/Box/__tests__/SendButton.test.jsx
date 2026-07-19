@@ -270,7 +270,9 @@ describe("SendButton", () => {
         screen.getByRole("button").click();
       });
 
-      expect(onSubmit).toHaveBeenCalledWith("start new customer jerry\nshow customers");
+      expect(onSubmit).toHaveBeenCalledWith(
+        "start new customer jerry\nshow customers",
+      );
       expect(onSubmitted).toHaveBeenCalled();
     });
   });

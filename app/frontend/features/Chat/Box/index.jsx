@@ -80,10 +80,10 @@ function Pill({
         !cableConnected
           ? "animate-spin-border-red-shimmering"
           : active === "submit"
-              ? "animate-spin-border-success"
-              : active === "clear"
-                ? "animate-spin-border-red"
-                : "cc-input-pill",
+            ? "animate-spin-border-success"
+            : active === "clear"
+              ? "animate-spin-border-red"
+              : "cc-input-pill",
       )}
       onClick={() => focusRef.current?.()}
     >

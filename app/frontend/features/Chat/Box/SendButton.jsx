@@ -20,7 +20,9 @@ export function SendButton({
   const onComplete = useCallback(() => {
     editor.update(() => {
       const activeText = $getRoot().getTextContent().trim();
-      const lines = activeText ? [...committedLines, activeText] : committedLines;
+      const lines = activeText
+        ? [...committedLines, activeText]
+        : committedLines;
       if (lines.length === 0) return;
 
       $getRoot().clear();
@@ -34,7 +36,8 @@ export function SendButton({
   const { progress, action, handlers } = useHoldGesture({
     duration: 500,
     onComplete,
-    disabled: !hasText || !cableConnected || (active !== "idle" && active !== "submit"),
+    disabled:
+      !hasText || !cableConnected || (active !== "idle" && active !== "submit"),
   });
 
   useEffect(() => {
@@ -45,7 +48,13 @@ export function SendButton({
   const isHolding = action === "holding";
   const disabled = !hasText || !cableConnected;
 
-  const eventProps = isTouch ? handlers : { onClick: () => { if (!disabled) onComplete(); } };
+  const eventProps = isTouch
+    ? handlers
+    : {
+        onClick: () => {
+          if (!disabled) onComplete();
+        },
+      };
 
   return (
     <button
@@ -55,9 +64,11 @@ export function SendButton({
       disabled={disabled}
       className={`flex shrink-0 items-center justify-center rounded-full transition size-11 ${isHolding ? "scale-95 opacity-80" : ""}`}
       style={{
-        background: !cableConnected ? "var(--cc-danger)"
-          : disabled ? "var(--cc-accent-disabled)"
-          : "var(--cc-accent)",
+        background: !cableConnected
+          ? "var(--cc-danger)"
+          : disabled
+            ? "var(--cc-accent-disabled)"
+            : "var(--cc-accent)",
         color: "var(--cc-accent-text)",
       }}
       onMouseEnter={(e) => {
