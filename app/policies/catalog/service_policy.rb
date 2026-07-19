@@ -6,4 +6,5 @@ class Catalog::ServicePolicy < ApplicationPolicy
   def create?  = admin?
   def update?  = admin?
   def destroy? = admin?
+  def report?  = admin?
 end

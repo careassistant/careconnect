@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { CatalogList } from "../CatalogList";
 import type { CatalogService } from "../useCatalog";
 
@@ -11,6 +12,9 @@ const SERVICE: CatalogService = {
   status: "available",
   commission_rate: 30,
   max_commission_rate: 40,
+  max_commission_amount_cents: 14_000,
+  created_at: "2026-07-01T00:00:00Z",
+  updated_at: "2026-07-10T00:00:00Z",
 };
 
 const UNAVAILABLE: CatalogService = {
@@ -20,15 +24,25 @@ const UNAVAILABLE: CatalogService = {
   status: "unavailable",
 };
 
-function renderList(overrides: Partial<React.ComponentProps<typeof CatalogList>> = {}) {
+function renderList(
+  overrides: Partial<React.ComponentProps<typeof CatalogList>> = {},
+) {
   const props = {
     items: [SERVICE],
+    kind: "services" as const,
     isAdmin: false,
     onEdit: jest.fn(),
     onDelete: jest.fn(),
     ...overrides,
   };
-  return { ...render(<CatalogList {...props} />), ...props };
+  return {
+    ...render(
+      <MemoryRouter>
+        <CatalogList {...props} />
+      </MemoryRouter>,
+    ),
+    ...props,
+  };
 }
 
 describe("CatalogList", () => {
@@ -57,12 +71,21 @@ describe("CatalogList", () => {
   describe("when isAdmin is false", () => {
     it("does not render the Edit button", () => {
       renderList({ isAdmin: false });
-      expect(screen.queryByRole("button", { name: /edit/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /edit/i }),
+      ).not.toBeInTheDocument();
     });
 
     it("does not render the more-options menu button", () => {
       renderList({ isAdmin: false });
       expect(screen.queryByLabelText(/more options/i)).not.toBeInTheDocument();
+    });
+
+    it("renders plain text names for non-admins", () => {
+      renderList({ isAdmin: false });
+      expect(
+        screen.queryByRole("link", { name: SERVICE.name }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -71,6 +94,12 @@ describe("CatalogList", () => {
       const { onEdit } = renderList({ isAdmin: true });
       fireEvent.click(screen.getByRole("button", { name: /edit/i }));
       expect(onEdit).toHaveBeenCalledWith(SERVICE.id);
+    });
+
+    it("links item names to the show page for admins", () => {
+      renderList({ isAdmin: true });
+      const link = screen.getByRole("link", { name: SERVICE.name });
+      expect(link).toHaveAttribute("href", `/catalogs/services/${SERVICE.id}`);
     });
 
     xit("renders Delete option and calls onDelete with item id when confirmed", () => {

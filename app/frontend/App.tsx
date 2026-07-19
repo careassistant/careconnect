@@ -14,6 +14,7 @@ import { WorkingHoursPage } from "@/pages/WorkingHoursPage";
 import { ProviderPayoutsPage } from "@/pages/ProviderPayoutsPage";
 import { ProviderPayoutDetailPage } from "@/pages/ProviderPayoutDetailPage";
 import { CatalogPage } from "@/pages/CatalogPage";
+import { CatalogShowPage } from "@/pages/CatalogShowPage";
 import { CustomersPage } from "@/pages/CustomersPage";
 import { ServiceFormPage } from "@/pages/ServiceFormPage";
 import { ProductFormPage } from "@/pages/ProductFormPage";
@@ -65,17 +66,34 @@ export default function App() {
         <Route path="/providers/new" element={<ProviderFormPage />} />
         <Route path="/providers/:id/edit" element={<ProviderFormPage />} />
         <Route path="/providers/:id" element={<ProviderDashboardPage />} />
-        <Route path="/providers/:id/working-hours" element={<WorkingHoursPage />} />
-        <Route path="/providers/:id/payouts" element={<ProviderPayoutsPage />} />
-        <Route path="/providers/:id/payouts/:receipt" element={<ProviderPayoutDetailPage />} />
+        <Route
+          path="/providers/:id/working-hours"
+          element={<WorkingHoursPage />}
+        />
+        <Route
+          path="/providers/:id/payouts"
+          element={<ProviderPayoutsPage />}
+        />
+        <Route
+          path="/providers/:id/payouts/:receipt"
+          element={<ProviderPayoutDetailPage />}
+        />
         <Route path="/customers/*" element={<CustomersPage />} />
         <Route path="/catalogs" element={<CatalogPage />} />
         <Route path="/catalogs/services" element={<CatalogPage />} />
         <Route path="/catalogs/products" element={<CatalogPage />} />
         <Route path="/catalogs/services/new" element={<ServiceFormPage />} />
-        <Route path="/catalogs/services/:id/edit" element={<ServiceFormPage />} />
+        <Route
+          path="/catalogs/services/:id/edit"
+          element={<ServiceFormPage />}
+        />
         <Route path="/catalogs/products/new" element={<ProductFormPage />} />
-        <Route path="/catalogs/products/:id/edit" element={<ProductFormPage />} />
+        <Route
+          path="/catalogs/products/:id/edit"
+          element={<ProductFormPage />}
+        />
+        <Route path="/catalogs/services/:id" element={<CatalogShowPage />} />
+        <Route path="/catalogs/products/:id" element={<CatalogShowPage />} />
         <Route path="/account/settings" element={<AccountSettingsPage />} />
       </Route>
     </Routes>

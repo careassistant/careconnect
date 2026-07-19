@@ -3,7 +3,7 @@
 module API
   module Catalog
     class ServicesController < API::BaseController
-      before_action :set_service, only: [:show, :update, :destroy]
+      before_action :set_service, only: [:show, :update, :destroy, :report]
 
       def index
         scope = ::Catalog::Service.order(:name)
@@ -40,6 +40,11 @@ module API
         head :no_content
       end
 
+      def report
+        authorize! @service, to: :report?
+        render json: ::Catalog::ItemReport.new(item: @service, days: params[:days]).call
+      end
+
       private
 
       def set_service
@@ -61,7 +66,10 @@ module API
           price_cents: service.price_cents,
           status: service.status,
           commission_rate: service.commission_rate,
-          max_commission_rate: service.max_commission_rate
+          max_commission_rate: service.max_commission_rate,
+          max_commission_amount_cents: service.max_commission_amount.cents,
+          created_at: service.created_at,
+          updated_at: service.updated_at
         }
       end
     end

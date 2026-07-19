@@ -3,7 +3,7 @@
 module API
   module Catalog
     class ProductsController < API::BaseController
-      before_action :set_product, only: [:show, :update, :destroy]
+      before_action :set_product, only: [:show, :update, :destroy, :report]
 
       def index
         scope = ::Catalog::Product.order(:name)
@@ -40,6 +40,11 @@ module API
         head :no_content
       end
 
+      def report
+        authorize! @product, to: :report?
+        render json: ::Catalog::ItemReport.new(item: @product, days: params[:days]).call
+      end
+
       private
 
       def set_product
@@ -62,7 +67,10 @@ module API
           price_cents: product.price_cents,
           status: product.status,
           commission_rate: product.commission_rate,
-          max_commission_rate: product.max_commission_rate
+          max_commission_rate: product.max_commission_rate,
+          max_commission_amount_cents: product.max_commission_amount.cents,
+          created_at: product.created_at,
+          updated_at: product.updated_at
         }
       end
     end

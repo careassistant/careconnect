@@ -10,6 +10,9 @@ export type CatalogService = {
   status: "available" | "unavailable";
   commission_rate: number;
   max_commission_rate: number;
+  max_commission_amount_cents: number;
+  created_at: string;
+  updated_at: string;
 };
 
 export type CatalogProduct = {
@@ -22,6 +25,19 @@ export type CatalogProduct = {
   status: "available" | "out_of_stock";
   commission_rate: number;
   max_commission_rate: number;
+  max_commission_amount_cents: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ReportDays = 7 | 30 | 90;
+
+export type CatalogReport = {
+  days: number;
+  orders_count: number;
+  revenue_cents: number;
+  last_ordered_at: string | null;
+  attendant_frequency: { name: string; count: number }[];
 };
 
 export type MeOrganization = {
@@ -48,7 +64,10 @@ export function useCurrentUser() {
 export function useSwitchOrganization() {
   return useMutation({
     mutationFn: (id: string) =>
-      apiFetch("/api/me", { method: "PATCH", body: JSON.stringify({ op: "switch", id }) }),
+      apiFetch("/api/me", {
+        method: "PATCH",
+        body: JSON.stringify({ op: "switch", id }),
+      }),
     onSuccess: () => window.location.reload(),
   });
 }
@@ -78,12 +97,24 @@ export function useCatalogService(id: number | string) {
   });
 }
 
+export function useCatalogServiceReport(id: number | string, days: ReportDays) {
+  return useQuery<CatalogReport>({
+    queryKey: ["catalog", "services", id, "report", days],
+    queryFn: () => apiFetch(`/api/catalog/services/${id}/report?days=${days}`),
+    enabled: Boolean(id),
+  });
+}
+
 export function useCreateService() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch("/api/catalog/services", { method: "POST", body: JSON.stringify(data) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
+      apiFetch("/api/catalog/services", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
   });
 }
 
@@ -91,8 +122,12 @@ export function useUpdateService(id: number | string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch(`/api/catalog/services/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
+      apiFetch(`/api/catalog/services/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
   });
 }
 
@@ -101,7 +136,8 @@ export function useDeleteService() {
   return useMutation({
     mutationFn: (id: number | string) =>
       apiFetch(`/api/catalog/services/${id}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["catalog", "services"] }),
   });
 }
 
@@ -124,12 +160,24 @@ export function useCatalogProduct(id: number | string) {
   });
 }
 
+export function useCatalogProductReport(id: number | string, days: ReportDays) {
+  return useQuery<CatalogReport>({
+    queryKey: ["catalog", "products", id, "report", days],
+    queryFn: () => apiFetch(`/api/catalog/products/${id}/report?days=${days}`),
+    enabled: Boolean(id),
+  });
+}
+
 export function useCreateProduct() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch("/api/catalog/products", { method: "POST", body: JSON.stringify(data) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
+      apiFetch("/api/catalog/products", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
   });
 }
 
@@ -137,8 +185,12 @@ export function useUpdateProduct(id: number | string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch(`/api/catalog/products/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
+      apiFetch(`/api/catalog/products/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
   });
 }
 
@@ -147,6 +199,7 @@ export function useDeleteProduct() {
   return useMutation({
     mutationFn: (id: number | string) =>
       apiFetch(`/api/catalog/products/${id}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["catalog", "products"] }),
   });
 }

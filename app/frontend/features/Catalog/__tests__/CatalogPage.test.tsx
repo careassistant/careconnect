@@ -8,6 +8,7 @@ jest.mock("@/features/Catalog/useCatalog", () => ({
       {
         id: 1, code: "SVC-1", name: "Haircut", description: null,
         price_cents: 35_000, status: "available", commission_rate: 30, max_commission_rate: 40,
+        max_commission_amount_cents: 14_000, created_at: "2026-07-01T00:00:00Z", updated_at: "2026-07-10T00:00:00Z",
       },
     ],
     isLoading: false,
@@ -18,6 +19,7 @@ jest.mock("@/features/Catalog/useCatalog", () => ({
       {
         id: 2, code: "PRD-1", sku: "SKU-001", name: "Shampoo", description: null,
         price_cents: 55_000, status: "available", commission_rate: 20, max_commission_rate: 30,
+        max_commission_amount_cents: 16_500, created_at: "2026-07-02T00:00:00Z", updated_at: "2026-07-11T00:00:00Z",
       },
     ],
     isLoading: false,

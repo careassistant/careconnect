@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/catalyst/badge";
 import { Button } from "@/components/catalyst/button";
 import {
@@ -14,6 +15,7 @@ type CatalogItem = CatalogService | CatalogProduct;
 
 type Props = {
   items: CatalogItem[];
+  kind: "services" | "products";
   isAdmin: boolean;
   onEdit: (id: number) => void;
   onDelete: (id: number) => void;
@@ -27,7 +29,9 @@ function formatPrice(cents: number): string {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  return <Badge color={status === "available" ? "green" : "zinc"}>{status}</Badge>;
+  return (
+    <Badge color={status === "available" ? "green" : "zinc"}>{status}</Badge>
+  );
 }
 
 // function MoreOptionsMenu({
@@ -65,7 +69,7 @@ function StatusBadge({ status }: { status: string }) {
 //   );
 // }
 
-export function CatalogList({ items, isAdmin, onEdit, onDelete }: Props) {
+export function CatalogList({ items, kind, isAdmin, onEdit, onDelete }: Props) {
   if (items.length === 0) {
     return (
       <p className="text-sm text-zinc-500 py-8 text-center">No items yet.</p>
@@ -93,7 +97,19 @@ export function CatalogList({ items, isAdmin, onEdit, onDelete }: Props) {
             <TableCell className="text-zinc-400 text-sm font-mono">
               {item.code}
             </TableCell>
-            <TableCell className="font-medium">{item.name}</TableCell>
+            <TableCell className="font-medium">
+              {isAdmin ? (
+                <Link
+                  to={`/catalogs/${kind}/${item.id}`}
+                  className="hover:underline"
+                  style={{ color: "var(--cc-accent)" }}
+                >
+                  {item.name}
+                </Link>
+              ) : (
+                item.name
+              )}
+            </TableCell>
             <TableCell>{formatPrice(item.price_cents)}</TableCell>
             <TableCell>
               <StatusBadge status={item.status} />

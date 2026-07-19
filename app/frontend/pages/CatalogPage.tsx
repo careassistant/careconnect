@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { Button } from "@/components/catalyst/button";
+import { Heading } from "@/components/catalyst/heading";
+import { Input } from "@/components/catalyst/input";
 import { CatalogList } from "@/features/Catalog/CatalogList";
 import {
   useCatalogServices,
@@ -13,15 +16,23 @@ type Tab = "services" | "products";
 
 export function CatalogPage() {
   const location = useLocation();
-  const tab: Tab = location.pathname.endsWith("/products") ? "products" : "services";
+  const tab: Tab = location.pathname.endsWith("/products")
+    ? "products"
+    : "services";
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
 
-  const { data: services = [], isLoading: loadingServices, error: servicesError } =
-    useCatalogServices(q || undefined);
-  const { data: products = [], isLoading: loadingProducts, error: productsError } =
-    useCatalogProducts(q || undefined);
+  const {
+    data: services = [],
+    isLoading: loadingServices,
+    error: servicesError,
+  } = useCatalogServices(q || undefined);
+  const {
+    data: products = [],
+    isLoading: loadingProducts,
+    error: productsError,
+  } = useCatalogProducts(q || undefined);
 
   const deleteService = useDeleteService();
   const deleteProduct = useDeleteProduct();
@@ -43,22 +54,23 @@ export function CatalogPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-zinc-900 dark:text-white">Catalog</h1>
+        <Heading>Catalog</Heading>
         {isAdmin && (
-          <button
-            type="button"
-            aria-label="New item"
+          <Button
             onClick={() =>
-              navigate(tab === "services" ? "/catalogs/services/new" : "/catalogs/products/new")
+              navigate(
+                tab === "services"
+                  ? "/catalogs/services/new"
+                  : "/catalogs/products/new",
+              )
             }
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
           >
             + New Item
-          </button>
+          </Button>
         )}
       </div>
 
-      <div className="flex gap-2 border-b border-zinc-200 dark:border-zinc-700">
+      <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800 w-fit">
         {(["services", "products"] as Tab[]).map((t) => (
           <button
             key={t}
@@ -68,24 +80,25 @@ export function CatalogPage() {
               setQ("");
               navigate(`/catalogs/${t}`);
             }}
-            className={[
-              "px-4 py-2 text-sm font-medium capitalize",
+            className="px-4 py-1.5 rounded-lg text-sm font-medium capitalize transition"
+            style={
               tab === t
-                ? "border-b-2 border-zinc-900 dark:border-white text-zinc-900 dark:text-white"
-                : "text-zinc-500 hover:text-zinc-700",
-            ].join(" ")}
+                ? {
+                    background: "var(--cc-accent)",
+                    color: "var(--cc-accent-text)",
+                  }
+                : { color: "var(--cc-text)" }
+            }
           >
             {t}
           </button>
         ))}
       </div>
 
-      <input
-        type="text"
+      <Input
         placeholder="Search by name or code…"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
       />
 
       {isLoading && (
@@ -99,6 +112,7 @@ export function CatalogPage() {
       {!isLoading && !error && (
         <CatalogList
           items={items}
+          kind={tab}
           isAdmin={isAdmin}
           onEdit={handleEdit}
           onDelete={handleDelete}
