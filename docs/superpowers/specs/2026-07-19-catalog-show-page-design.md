@@ -41,6 +41,7 @@ Response shape:
 
 ```json
 {
+  "days": 30,
   "orders_count": 12,
   "revenue_cents": 720000,
   "last_ordered_at": "2026-07-15",
@@ -70,6 +71,8 @@ Semantics:
   within the window.
 - `last_ordered_at` is the most recent `completed_at` within the window, or
   `null`.
+- `days` echoes the effective window after whitelist fallback, so the client
+  can confirm what window the numbers describe.
 - Product semantics note: `attendant` lives on the order, not the item, so for
   products the chart reads as **seller attribution** — which provider's orders
   most often include this product. This matches commission attribution and is
