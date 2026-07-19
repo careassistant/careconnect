@@ -15,6 +15,13 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 // producing ERR_SSL_PROTOCOL_ERROR.
 const useHttps = process.env.VITE_RUBY_HTTPS === 'true'
 
+// HMR is opt-in (VITE_HMR=true): with it off the client never opens the HMR
+// websocket, so the waitForSuccessfulPing loop (and its
+// ERR_SSL_PROTOCOL_ERROR spam when the page is served over puma-dev https
+// without VITE_RUBY_HTTPS) never starts. The cost is no React Fast
+// Refresh/live reload — refresh the page manually after edits.
+const useHmr = process.env.VITE_HMR === 'true'
+
 export default defineConfig({
   plugins: [
     RailsPlugin(),
@@ -30,7 +37,7 @@ export default defineConfig({
     // rejected for a puma-dev *.test domain, and the reload-on-reconnect
     // logic then reloads the page in a loop once a ping does succeed.
     allowedHosts: ['lvh.test'],
-    ...(useHttps ? { hmr: { protocol: 'wss' } } : {}),
+    hmr: useHmr ? (useHttps ? { protocol: 'wss' } : true) : false,
   },
   resolve: {
     alias: {
