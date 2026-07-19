@@ -3,7 +3,7 @@
 module API
   module Catalog
     class ServicesController < API::BaseController
-      before_action :set_service, only: [:show, :update, :destroy]
+      before_action :set_service, only: [:show, :update, :destroy, :report]
 
       def index
         scope = ::Catalog::Service.order(:name)
@@ -38,6 +38,11 @@ module API
         authorize! @service
         @service.destroy!
         head :no_content
+      end
+
+      def report
+        authorize! @service, to: :report?
+        render json: ::Catalog::ItemReport.new(item: @service, days: params[:days]).call
       end
 
       private

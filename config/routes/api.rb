@@ -4,8 +4,12 @@ namespace :api do
   resource :me, only: [:show, :update], controller: :me
 
   namespace :catalog do
-    resources :services, only: [:index, :show, :create, :update, :destroy]
-    resources :products, only: [:index, :show, :create, :update, :destroy]
+    resources :services, only: [:index, :show, :create, :update, :destroy] do
+      member { get :report }
+    end
+    resources :products, only: [:index, :show, :create, :update, :destroy] do
+      member { get :report }
+    end
   end
 
   namespace :assistant do

@@ -170,4 +170,61 @@ RSpec.describe "API::Catalog::ProductsController", type: :request do
       end
     end
   end
+
+  describe "GET /api/catalog/products/:id/report" do
+    let!(:product) { create(:catalog_product, name: "Shampoo") }
+
+    context "when authenticated as non-admin" do
+      before { sign_in account }
+
+      it "returns 403" do
+        get "/api/catalog/products/#{product.id}/report"
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context "when authenticated as admin" do
+      before { sign_in admin }
+
+      it "returns an empty report with default 30-day window" do
+        get "/api/catalog/products/#{product.id}/report"
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to include(
+          "days" => 30,
+          "orders_count" => 0,
+          "revenue_cents" => 0,
+          "last_ordered_at" => nil,
+          "attendant_frequency" => []
+        )
+      end
+
+      it "includes attendant frequency from completed orders" do
+        provider = create(:provider_profile, name: "Maria Cruz")
+        order    = create(:commerce_order, attendant: provider)
+        create(
+          :commerce_order_item,
+          order:,
+          kind: :product,
+          description: "Shampoo",
+          catalog_item: product,
+          unit_price: Money.new(5_000),
+          unit_qty: 1
+        )
+        order.update_columns(status: "completed", completed_at: Time.current)
+
+        get "/api/catalog/products/#{product.id}/report"
+
+        expect(response.parsed_body["orders_count"]).to eq(1)
+        expect(response.parsed_body["attendant_frequency"]).to eq(
+          [{"name" => "Maria Cruz", "count" => 1}]
+        )
+      end
+
+      it "returns 404 for unknown id" do
+        get "/api/catalog/products/0/report"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
 end
