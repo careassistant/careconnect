@@ -10,6 +10,9 @@ export type CatalogService = {
   status: "available" | "unavailable";
   commission_rate: number;
   max_commission_rate: number;
+  max_commission_amount_cents: number;
+  created_at: string;
+  updated_at: string;
 };
 
 export type CatalogProduct = {
@@ -22,6 +25,19 @@ export type CatalogProduct = {
   status: "available" | "out_of_stock";
   commission_rate: number;
   max_commission_rate: number;
+  max_commission_amount_cents: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ReportDays = 7 | 30 | 90;
+
+export type CatalogReport = {
+  days: number;
+  orders_count: number;
+  revenue_cents: number;
+  last_ordered_at: string | null;
+  attendant_frequency: { name: string; count: number }[];
 };
 
 export type MeOrganization = {
@@ -78,6 +94,14 @@ export function useCatalogService(id: number | string) {
   });
 }
 
+export function useCatalogServiceReport(id: number | string, days: ReportDays) {
+  return useQuery<CatalogReport>({
+    queryKey: ["catalog", "services", id, "report", days],
+    queryFn: () => apiFetch(`/api/catalog/services/${id}/report?days=${days}`),
+    enabled: Boolean(id),
+  });
+}
+
 export function useCreateService() {
   const qc = useQueryClient();
   return useMutation({
@@ -120,6 +144,14 @@ export function useCatalogProduct(id: number | string) {
   return useQuery<CatalogProduct>({
     queryKey: ["catalog", "products", id],
     queryFn: () => apiFetch(`/api/catalog/products/${id}`),
+    enabled: Boolean(id),
+  });
+}
+
+export function useCatalogProductReport(id: number | string, days: ReportDays) {
+  return useQuery<CatalogReport>({
+    queryKey: ["catalog", "products", id, "report", days],
+    queryFn: () => apiFetch(`/api/catalog/products/${id}/report?days=${days}`),
     enabled: Boolean(id),
   });
 }
