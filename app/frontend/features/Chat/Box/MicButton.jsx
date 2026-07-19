@@ -12,7 +12,7 @@ export function MicButton({ supported, disabled = false, onPress }) {
       title="Tap to speak"
       disabled={disabled}
       onClick={onPress}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--cc-input-icon-muted)] transition"
+      className="flex size-8 shrink-0 items-center justify-center rounded text-[var(--cc-input-icon-muted)] transition"
     >
       <MicrophoneIcon className="size-5" />
     </button>

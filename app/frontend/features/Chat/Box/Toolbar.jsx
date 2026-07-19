@@ -30,7 +30,7 @@ export function Toolbar({
           title="Discard"
           disabled={dictation.finalizing}
           onClick={dictation.discard}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--cc-input-icon-muted)] transition hover:text-[var(--cc-danger)] disabled:opacity-50"
+          className="flex size-8 shrink-0 items-center justify-center rounded text-[var(--cc-input-icon-muted)] transition hover:text-[var(--cc-danger)] disabled:opacity-50"
         >
           <XMarkIcon className="size-5" />
         </button>
@@ -40,7 +40,7 @@ export function Toolbar({
           title="Accept"
           disabled={dictation.finalizing}
           onClick={dictation.stop}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full transition disabled:opacity-50"
+          className="flex size-8 shrink-0 items-center justify-center rounded transition disabled:opacity-50"
           style={{
             background: dictation.finalizing
               ? "var(--cc-accent-disabled)"
