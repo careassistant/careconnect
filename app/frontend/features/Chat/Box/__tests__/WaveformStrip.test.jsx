@@ -17,7 +17,7 @@ describe("WaveformStrip", () => {
 
   it("accumulates one sample bar per interval tick", () => {
     render(<WaveformStrip amplitude={0.5} />);
-    act(() => jest.advanceTimersByTime(300));
+    act(() => jest.advanceTimersByTime(150));
     const bars = screen.getByTestId("waveform-strip").querySelectorAll("span");
     expect(bars.length).toBe(3);
   });
@@ -31,9 +31,9 @@ describe("WaveformStrip", () => {
 
   it("scales bar height with amplitude", () => {
     const { rerender } = render(<WaveformStrip amplitude={0} />);
-    act(() => jest.advanceTimersByTime(100));
+    act(() => jest.advanceTimersByTime(50));
     rerender(<WaveformStrip amplitude={1} />);
-    act(() => jest.advanceTimersByTime(100));
+    act(() => jest.advanceTimersByTime(50));
     const bars = screen.getByTestId("waveform-strip").querySelectorAll("span");
     expect(bars[0].style.height).toBe("2px");
     expect(bars[1].style.height).toBe("16px");
@@ -41,7 +41,7 @@ describe("WaveformStrip", () => {
 
   it("stops sampling and dims while paused", () => {
     const { rerender } = render(<WaveformStrip amplitude={0.5} />);
-    act(() => jest.advanceTimersByTime(200));
+    act(() => jest.advanceTimersByTime(100));
     rerender(<WaveformStrip amplitude={0.5} paused />);
     act(() => jest.advanceTimersByTime(500));
     const strip = screen.getByTestId("waveform-strip");

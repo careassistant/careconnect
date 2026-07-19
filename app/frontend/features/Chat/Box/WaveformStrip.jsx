@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 
-const SAMPLE_INTERVAL_MS = 100;
+const SAMPLE_INTERVAL_MS = 50;
 const MAX_SAMPLES = 48;
 const MIN_BAR_PX = 2;
 const MAX_BAR_PX = 16;
