@@ -321,4 +321,25 @@ RSpec.describe Commerce::Commission, type: :model do
       expect(commission.reload.invoice_id).to eq(source_invoice_id)
     end
   end
+
+  describe "manual entry columns" do
+    it "defaults manual to false" do
+      commission = create(:commerce_commission)
+
+      expect(commission.manual).to be(false)
+    end
+
+    it "stores manual, note and earned_on" do
+      commission = create(
+        :commerce_commission,
+        :manual,
+        note: "May 2026 paper ledger",
+        earned_on: Date.new(2026, 5, 31)
+      )
+
+      expect(commission.manual).to be(true)
+      expect(commission.note).to eq("May 2026 paper ledger")
+      expect(commission.earned_on).to eq(Date.new(2026, 5, 31))
+    end
+  end
 end
