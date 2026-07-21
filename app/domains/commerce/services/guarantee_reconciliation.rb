@@ -4,8 +4,8 @@ module Commerce
   # Computes each rostered, on-time provider's same-day commission earnings and,
   # when below their per-provider daily minimum, creates (or updates) a single
   # "guarantee" debit Commission for the shortfall. Idempotent per provider/day,
-  # keyed off a per-day org-billed source invoice. Tips and credit commissions
-  # are excluded from the earnings sum.
+  # keyed off a per-day org-billed source invoice. Tips, credit commissions, and
+  # manual entries are excluded from the earnings sum.
   class GuaranteeReconciliation
     PROVIDER_TYPE = "Provider::Profile"
     CURRENCY      = "PHP"
