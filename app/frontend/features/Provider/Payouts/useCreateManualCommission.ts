@@ -11,7 +11,11 @@ export function useCreateManualCommission(id: number | string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ amount_cents, earned_on, note }: CreateManualCommissionInput) =>
+    mutationFn: ({
+      amount_cents,
+      earned_on,
+      note,
+    }: CreateManualCommissionInput) =>
       apiFetch(`/api/providers/${id}/commissions`, {
         method: "POST",
         body: JSON.stringify({ amount_cents, earned_on, note }),

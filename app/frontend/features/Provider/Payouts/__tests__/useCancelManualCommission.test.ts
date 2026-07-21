@@ -7,7 +7,9 @@ jest.mock("@tanstack/react-query", () => ({
   useQueryClient: jest.fn(() => ({ invalidateQueries: jest.fn() })),
 }));
 
-jest.mock("@/lib/apiFetch", () => ({ apiFetch: jest.fn().mockResolvedValue({}) }));
+jest.mock("@/lib/apiFetch", () => ({
+  apiFetch: jest.fn().mockResolvedValue({}),
+}));
 
 const { useMutation } = require("@tanstack/react-query");
 const { apiFetch } = require("@/lib/apiFetch");
@@ -27,9 +29,12 @@ describe("useCancelManualCommission", () => {
     renderHook(() => useCancelManualCommission("P9N1Q"));
     await mutationFn({ commission_id: "42" });
 
-    expect(apiFetch).toHaveBeenCalledWith("/api/providers/P9N1Q/commissions/42", {
-      method: "DELETE",
-    });
+    expect(apiFetch).toHaveBeenCalledWith(
+      "/api/providers/P9N1Q/commissions/42",
+      {
+        method: "DELETE",
+      },
+    );
   });
 
   it("invalidates the payouts query on success", () => {
@@ -46,6 +51,8 @@ describe("useCancelManualCommission", () => {
     renderHook(() => useCancelManualCommission("P9N1Q"));
     onSuccess!();
 
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["provider", "P9N1Q", "payouts"] });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["provider", "P9N1Q", "payouts"],
+    });
   });
 });

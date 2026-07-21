@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { Dialog, DialogTitle, DialogBody, DialogActions } from "@/components/catalyst/dialog";
+import {
+  Dialog,
+  DialogTitle,
+  DialogBody,
+  DialogActions,
+} from "@/components/catalyst/dialog";
 import { Button } from "@/components/catalyst/button";
 import { Input } from "@/components/catalyst/input";
 import { useCreateManualCommission } from "./useCreateManualCommission";
@@ -42,12 +47,14 @@ export function AddBalanceDialog({ id, open, onClose }: Props) {
       <DialogTitle>Add carried-forward balance</DialogTitle>
       <DialogBody className="space-y-4">
         <p className="text-sm text-zinc-500">
-          Record commission this provider earned before they were tracked here. It joins
-          their outstanding balance and can be paid out normally.
+          Record commission this provider earned before they were tracked here.
+          It joins their outstanding balance and can be paid out normally.
         </p>
 
         <div className="space-y-1">
-          <label className="text-sm font-medium" htmlFor="balance-amount">Amount</label>
+          <label className="text-sm font-medium" htmlFor="balance-amount">
+            Amount
+          </label>
           <Input
             id="balance-amount"
             type="number"
@@ -59,7 +66,9 @@ export function AddBalanceDialog({ id, open, onClose }: Props) {
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm font-medium" htmlFor="balance-earned-on">Earned on</label>
+          <label className="text-sm font-medium" htmlFor="balance-earned-on">
+            Earned on
+          </label>
           <Input
             id="balance-earned-on"
             type="date"
@@ -70,7 +79,9 @@ export function AddBalanceDialog({ id, open, onClose }: Props) {
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm font-medium" htmlFor="balance-note">Note</label>
+          <label className="text-sm font-medium" htmlFor="balance-note">
+            Note
+          </label>
           <Input
             id="balance-note"
             type="text"
@@ -81,8 +92,12 @@ export function AddBalanceDialog({ id, open, onClose }: Props) {
         </div>
       </DialogBody>
       <DialogActions>
-        <Button plain onClick={onClose}>Cancel</Button>
-        <Button disabled={!valid || isPending} onClick={confirm}>Confirm</Button>
+        <Button plain onClick={onClose}>
+          Cancel
+        </Button>
+        <Button disabled={!valid || isPending} onClick={confirm}>
+          Confirm
+        </Button>
       </DialogActions>
     </Dialog>
   );

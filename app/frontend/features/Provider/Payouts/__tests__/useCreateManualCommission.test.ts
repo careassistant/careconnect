@@ -7,13 +7,19 @@ jest.mock("@tanstack/react-query", () => ({
   useQueryClient: jest.fn(() => ({ invalidateQueries: jest.fn() })),
 }));
 
-jest.mock("@/lib/apiFetch", () => ({ apiFetch: jest.fn().mockResolvedValue({}) }));
+jest.mock("@/lib/apiFetch", () => ({
+  apiFetch: jest.fn().mockResolvedValue({}),
+}));
 
 const { useMutation } = require("@tanstack/react-query");
 const { apiFetch } = require("@/lib/apiFetch");
 
 describe("useCreateManualCommission", () => {
-  let mutationFn: (input: { amount_cents: number; earned_on: string; note: string }) => Promise<unknown>;
+  let mutationFn: (input: {
+    amount_cents: number;
+    earned_on: string;
+    note: string;
+  }) => Promise<unknown>;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -25,11 +31,19 @@ describe("useCreateManualCommission", () => {
 
   it("POSTs amount, earned_on and note to the provider commissions endpoint", async () => {
     renderHook(() => useCreateManualCommission("P9N1Q"));
-    await mutationFn({ amount_cents: 1840000, earned_on: "2026-05-31", note: "May ledger" });
+    await mutationFn({
+      amount_cents: 1840000,
+      earned_on: "2026-05-31",
+      note: "May ledger",
+    });
 
     expect(apiFetch).toHaveBeenCalledWith("/api/providers/P9N1Q/commissions", {
       method: "POST",
-      body: JSON.stringify({ amount_cents: 1840000, earned_on: "2026-05-31", note: "May ledger" }),
+      body: JSON.stringify({
+        amount_cents: 1840000,
+        earned_on: "2026-05-31",
+        note: "May ledger",
+      }),
     });
   });
 
@@ -47,7 +61,11 @@ describe("useCreateManualCommission", () => {
     renderHook(() => useCreateManualCommission("P9N1Q"));
     onSuccess!();
 
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["provider", "P9N1Q", "payouts"] });
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["provider", "P9N1Q", "earnings"] });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["provider", "P9N1Q", "payouts"],
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["provider", "P9N1Q", "earnings"],
+    });
   });
 });

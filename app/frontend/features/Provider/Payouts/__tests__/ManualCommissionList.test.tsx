@@ -25,7 +25,13 @@ const orderRow: UnpaidCommission = {
 };
 
 function renderList(commissions: UnpaidCommission[]) {
-  return render(<ManualCommissionList id="P9N1Q" commissions={commissions} isLoading={false} />);
+  return render(
+    <ManualCommissionList
+      id="P9N1Q"
+      commissions={commissions}
+      isLoading={false}
+    />,
+  );
 }
 
 describe("ManualCommissionList", () => {
@@ -42,13 +48,17 @@ describe("ManualCommissionList", () => {
   it("offers cancel only on manual rows", () => {
     renderList([manualRow, orderRow]);
 
-    expect(screen.getAllByRole("button", { name: /cancel entry/i })).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: /cancel entry/i }),
+    ).toHaveLength(1);
   });
 
   it("cancels the manual entry by its code", async () => {
     renderList([manualRow, orderRow]);
 
-    await userEvent.click(screen.getByRole("button", { name: /cancel entry/i }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /cancel entry/i }),
+    );
 
     expect(mockMutate).toHaveBeenCalledWith({ commission_id: "42" });
   });
