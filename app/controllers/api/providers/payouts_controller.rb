@@ -103,8 +103,10 @@ module API
       def unpaid_row(commission)
         {
           code: commission.id.to_s,
-          date: commission.created_at.to_date.iso8601,
-          remaining: money(commission.remaining_amount)
+          date: (commission.earned_on || commission.created_at.to_date).iso8601,
+          remaining: money(commission.remaining_amount),
+          manual: commission.manual,
+          note: commission.note
         }
       end
 

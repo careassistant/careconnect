@@ -35,6 +35,7 @@ namespace :api do
       module: :providers
     resources :available_slots, only: [:index], module: :providers
     resources :payouts, only: [:index, :create, :show], module: :providers
+    resources :commissions, only: [:create, :destroy], module: :providers
   end
 
   resources :customers, only: [:index, :show, :create, :update] do
