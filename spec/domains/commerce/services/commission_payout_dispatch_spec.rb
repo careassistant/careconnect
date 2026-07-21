@@ -92,4 +92,53 @@ RSpec.describe Commerce::CommissionPayoutDispatch do
       end.to raise_error(described_class::AmountExceedsOutstanding)
     end
   end
+
+  def manual_commission(amount_cents:)
+    Commerce::ManualCommissionEntry.new(
+      provider: provider,
+      amount: Money.new(amount_cents, "PHP"),
+      earned_on: Date.current - 30
+    ).call
+  end
+
+  describe "manual commission entries" do
+    it "pays out a manual commission through the untouched dispatch path" do
+      commission = manual_commission(amount_cents: 18_400_00)
+
+      invoice = described_class.new(
+        provider: provider,
+        amount: Money.new(18_400_00, "PHP")
+      ).call
+
+      expect(invoice.direction).to eq("outbound")
+      expect(invoice.recipient).to eq(provider)
+      expect(commission.reload.status).to eq("paid")
+      expect(commission.remaining_amount).to eq(Money.new(0, "PHP"))
+    end
+
+    it "allocates across manual and order-derived commissions oldest-first" do
+      manual        = manual_commission(amount_cents: 1_000_00)
+      order_derived = create(
+        :commerce_commission,
+        recipient: provider,
+        direction: :debit,
+        commission_amount_cents: 500_00,
+        tip_amount_cents: 0
+      )
+
+      described_class.new(provider: provider, amount: Money.new(1_200_00, "PHP")).call
+
+      expect(manual.reload.status).to eq("paid")
+      expect(order_derived.reload.status).to eq("partially_paid")
+    end
+
+    it "excludes a cancelled manual commission from outstanding" do
+      commission = manual_commission(amount_cents: 18_400_00)
+      Commerce::ManualCommissionCancellation.new(commission: commission).call
+
+      expect do
+        described_class.new(provider: provider, amount: Money.new(100_00, "PHP")).call
+      end.to raise_error(described_class::AmountExceedsOutstanding)
+    end
+  end
 end
