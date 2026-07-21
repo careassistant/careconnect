@@ -15,7 +15,9 @@ module ReAct
           column(:status, &:status)
           column(:direction, &:direction)
           column(:total) { |i| i.total.format }
-          column(:recipient) { |i| i.recipient.try(:full_name) }
+          # Recipient is polymorphic: Customer/Provider answer to full_name, but
+          # Organization (recipient of GUARANTEE-/MANUAL- anchor invoices) only has name.
+          column(:recipient) { |i| i.recipient.try(:full_name) || i.recipient.try(:name) }
           column(:created_at) { |i| i.created_at.iso8601 }
 
           filter "status", column: :status, kind: :enum
