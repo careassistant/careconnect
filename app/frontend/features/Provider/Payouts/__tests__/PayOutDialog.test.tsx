@@ -9,8 +9,8 @@ jest.mock("@/features/Provider/Payouts/useCreatePayout", () => ({
 const PHP = (cents: number) => ({ cents, currency_iso: "PHP" });
 
 const UNPAID = [
-  { code: "C-901", date: "2026-06-02", remaining: PHP(50000) },
-  { code: "C-905", date: "2026-06-03", remaining: PHP(50000) },
+  { code: "C-901", date: "2026-06-02", remaining: PHP(50000), manual: false, note: null },
+  { code: "C-905", date: "2026-06-03", remaining: PHP(50000), manual: false, note: null },
 ];
 
 function setup(props = {}) {
