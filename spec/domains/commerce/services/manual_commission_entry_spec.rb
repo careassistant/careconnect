@@ -91,5 +91,27 @@ RSpec.describe Commerce::ManualCommissionEntry do
       expect(commission.remaining_amount).to eq(Money.new(18_400_00, "PHP"))
       expect(commission.paid_amount).to eq(Money.new(0, "PHP"))
     end
+
+    # `with_advisory_lock!(transaction: true)` raises ArgumentError unless a transaction
+    # is already open (see with_advisory_lock's core_advisory.rb). Under RSpec's
+    # transactional fixtures every example already runs inside an open transaction, so a
+    # behavioral test cannot tell the difference between #call opening its own transaction
+    # and #call relying on the ambient spec transaction — both pass either way. This
+    # structural assertion pins the fix: #call must open its own transaction. Do not
+    # replace this with a behavioral test; it cannot catch a regression here.
+    #
+    # anchor_invoice is stubbed to skip the real find_or_create_by! lookup: Rails 8's
+    # create_or_find_by! internally wraps invoice creation in its own
+    # ApplicationRecord.transaction call, which would satisfy a bare "received" expectation
+    # even without this fix. Stubbing isolates the one explicit transaction #call itself
+    # must open.
+    it "opens its own transaction so the advisory lock does not depend on an ambient one" do
+      service = entry
+      invoice = create(:commerce_invoice, direction: :inbound, recipient: Organization.current, status: :issued)
+      allow(service).to receive(:anchor_invoice).and_return(invoice)
+      expect(ApplicationRecord).to receive(:transaction).once.and_call_original
+
+      service.call
+    end
   end
 end

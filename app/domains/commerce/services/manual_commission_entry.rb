@@ -20,20 +20,22 @@ module Commerce
 
     def call
       validate!
-      Commerce::Commission.create!(
-        recipient: provider,
-        invoice: anchor_invoice,
-        direction: :debit,
-        manual: true,
-        guarantee: false,
-        base_amount: zero,
-        commission_rate: 0,
-        commission_amount: amount,
-        tip_amount: zero,
-        status: :pending,
-        note: note,
-        earned_on: earned_on
-      )
+      ApplicationRecord.transaction do
+        Commerce::Commission.create!(
+          recipient: provider,
+          invoice: anchor_invoice,
+          direction: :debit,
+          manual: true,
+          guarantee: false,
+          base_amount: zero,
+          commission_rate: 0,
+          commission_amount: amount,
+          tip_amount: zero,
+          status: :pending,
+          note: note,
+          earned_on: earned_on
+        )
+      end
     end
 
     private
