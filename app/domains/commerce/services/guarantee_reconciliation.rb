@@ -58,7 +58,7 @@ module Commerce
 
     def day_earnings(provider)
       cents = Commerce::Commission
-        .where(recipient: provider, direction: :debit, guarantee: false)
+        .where(recipient: provider, direction: :debit, guarantee: false, manual: false)
         .where(created_at: date.all_day)
         .sum(:commission_amount_cents)
       Money.new(cents, CURRENCY)
