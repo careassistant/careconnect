@@ -360,6 +360,10 @@ RSpec.describe ReAct::ChatJob do
     it "passes a non-affirmative reply through unchanged while awaiting confirmation" do
       chat = awaiting_confirmation_chat
       allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Book Carl?"})
+      # "no, wrong time" isn't a BARE negative, so routing falls through to the
+      # reranker (see TaskScheduler::NEGATIVE) — stub it deterministic so this
+      # example tests normalize_decision, not the cross-encoder's judgment.
+      allow(ReAct::Infrastructure::ResponseGate).to receive(:response_to_options?).and_return(true)
 
       described_class.new.perform(account.id, {"message" => "no, wrong time"})
 

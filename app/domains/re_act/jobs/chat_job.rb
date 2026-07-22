@@ -78,9 +78,10 @@ module ReAct
 
     def run_scheduled_turn(account, message)
       backfill_legacy_task(account)
-      routing = ReAct::TaskScheduler.new(account:).route(message)
-      chat    = routing.chat
-      message = normalize_decision(chat, message)
+      scheduler = ReAct::TaskScheduler.new(account:)
+      routing   = scheduler.route(message)
+      chat      = routing.chat
+      message   = normalize_decision(chat, message)
 
       set_sentry_context(chat, message)
       # Flush the turn's touched records to the live UI as each turn
@@ -91,7 +92,7 @@ module ReAct
         Broadcaster.push
         broadcast_trace(steps)
       end
-      ReAct::TaskScheduler.new(account:).record_outcome(task: routing.task, envelope:)
+      scheduler.record_outcome(task: routing.task, envelope:)
       broadcast_outcome(chat, envelope)
       clear_fence(chat, envelope)
     end

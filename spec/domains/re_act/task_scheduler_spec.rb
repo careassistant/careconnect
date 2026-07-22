@@ -59,6 +59,22 @@ RSpec.describe ReAct::TaskScheduler do
       expect(routing.chat).to eq(task.root_chat)
     end
 
+    it "treats a bare negative as an answer to the focused parked task without the reranker" do
+      task    = parked_task
+      expect(ReAct::Infrastructure::ResponseGate).not_to receive(:response_to_options?)
+      routing = scheduler.route("no")
+      expect(routing.chat).to eq(task.root_chat)
+    end
+
+    it "spawns a NEW task for a request verb that merely starts with a negative word ('cancel')" do
+      parked  = parked_task(label: "start Neil")
+      allow(ReAct::Infrastructure::ResponseGate).to receive(:response_to_options?).and_return(false)
+      routing = scheduler.route("cancel Bob's appointment")
+      expect(routing.chat).not_to eq(parked.root_chat)
+      expect(routing.chat.agent).to eq("ReAct::AssistantAgent")
+      expect(parked.reload).to be_parked
+    end
+
     it "closes an idle focused chat and spawns fresh" do
       first = scheduler.route("old business")
       first.chat.messages.create!(role: "assistant", content: "Done.", created_at: 7.hours.ago)
@@ -83,6 +99,36 @@ RSpec.describe ReAct::TaskScheduler do
       scheduler.record_outcome(task:, envelope: {status: :awaiting_confirmation, message: "Start Neil with Alice?"})
       expect(task.reload).to be_parked
       expect(task.label).to eq("Start Neil with Alice?")
+    end
+
+    it "leaves a parked task untouched on a superseded halted envelope" do
+      task = parked_task
+      scheduler.record_outcome(task:, envelope: {status: :halted, reason: :superseded})
+      expect(task.reload).to be_parked
+    end
+  end
+
+  describe "#parked? (private)" do
+    def blocked_root_with_awaiting_input_child
+      chat      = spawn_chat
+      message   = chat.messages.create!(role: "assistant", content: "delegating", created_at: 1.minute.ago)
+      tool_call = message.tool_calls.create!(tool_call_id: "tc-spawn", name: "session", arguments: {})
+      ReAct::Chat.create!(
+        agent: "ReAct::AssistantAgent",
+        goal: "delegated",
+        account:,
+        parent: chat,
+        depth: 1,
+        status: :awaiting_input,
+        spawning_tool_call: tool_call
+      )
+      chat.blocked!
+      chat
+    end
+
+    it "is true for a blocked root whose tree contains an awaiting_input descendant" do
+      chat = blocked_root_with_awaiting_input_child
+      expect(scheduler.send(:parked?, chat)).to be(true)
     end
   end
 end

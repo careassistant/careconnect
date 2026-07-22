@@ -15,7 +15,12 @@ module ReAct
     # Anchored, mirrors ChatJob::AFFIRMATIVE / the new NEGATIVE — a confirmation
     # decision is a response to the focused parked task, no reranker needed.
     AFFIRMATIVE = /\A\s*(yes|y|ok|okay|sure|go|do it|proceed|confirm|sige|oo)\s*[.!]?\s*\z/i
-    NEGATIVE    = /\A\s*(no|nope|don't|do not|deny|cancel|stop|hindi|huwag)\b/i
+    # Fully-anchored, BARE negatives only — "cancel"/"stop" are excluded because
+    # they're request verbs in this domain ("cancel Bob's appointment", "stop by
+    # later and book Bob"), not denials. A non-bare negative ("no, she's on
+    # leave") falls through to ResponseGate, which still classifies it as a
+    # denial-response — deny-with-reason still works, just via the reranker.
+    NEGATIVE    = /\A\s*(no|nope|nah|don't|do not|deny|hindi|huwag)\s*[.!]?\s*\z/i
 
     CONFIRM_LABELS = %w[Approve Deny].freeze
 
@@ -45,6 +50,8 @@ module ReAct
     end
 
     def record_outcome(task:, envelope:)
+      return if envelope[:reason] == :superseded
+
       case envelope[:status]
       when :completed, :halted, :closed, :failed
         task.update!(status: envelope[:status] == :completed ? :done : :cancelled)
@@ -91,11 +98,11 @@ module ReAct
     def parked?(chat)
       chat.status == "awaiting_confirmation" ||
         chat.status == "awaiting_input" ||
-        (chat.status == "blocked" && pending_descendant_confirmation?(chat))
+        (chat.status == "blocked" && pending_descendant?(chat))
     end
 
-    def pending_descendant_confirmation?(chat)
-      chat.tree.any? { |c| c.status == "awaiting_confirmation" }
+    def pending_descendant?(chat)
+      chat.tree.any? { |c| PENDING_STATUSES.include?(c.status) }
     end
 
     def answers?(message, chat)
