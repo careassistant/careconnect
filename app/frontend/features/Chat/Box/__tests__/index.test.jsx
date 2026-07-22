@@ -131,6 +131,7 @@ describe("ChatBox", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     document.body.dataset.chatMic = "true";
+    document.body.dataset.chatPressHold = "true";
     mockSpeechState = {
       supported: false,
       isListening: false,

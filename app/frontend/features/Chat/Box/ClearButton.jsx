@@ -40,6 +40,10 @@ export function ClearButton({
 
   const isHolding = action === "holding";
 
+  // Press-and-hold (hold-to-clear) is feature-flagged (default off). When
+  // disabled, only the click-to-delete-word interaction remains.
+  const pressHold = document.body.dataset.chatPressHold === "true";
+
   // Reset to idle when the hold ends OR when the component unmounts (no text left).
   // This effect must NOT include progress in deps — adding it would cause the cleanup
   // to fire on every tick, removing and re-adding the animation class and restarting it.
@@ -87,8 +91,8 @@ export function ClearButton({
   return (
     <button
       type="button"
-      aria-label="Hold to clear (3 seconds)"
-      title="Hold to clear"
+      aria-label={pressHold ? "Hold to clear (3 seconds)" : "Delete last word"}
+      title={pressHold ? "Hold to clear" : "Delete last word"}
       onClick={ onClickDeleteWord }
       className={clsx(
         "flex items-center justify-center rounded-lg transition duration-300",
@@ -96,7 +100,7 @@ export function ClearButton({
         isTouch ? "size-11" : "size-8",
         isHolding && "scale-95 opacity-80 bg-[var(--cc-input-icon-hover-bg)]",
       )}
-      {...handlers}
+      {...(pressHold ? handlers : {})}
     >
       <ClearChatIcon className="size-5" />
     </button>

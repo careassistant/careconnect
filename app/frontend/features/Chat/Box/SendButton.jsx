@@ -49,7 +49,11 @@ export function SendButton({
   const isHolding = action === "holding";
   const disabled = !hasText || !cableConnected;
 
-  const eventProps = isTouch
+  // Press-and-hold is feature-flagged (default off). When disabled, touch
+  // devices fall back to the same tap-to-send behaviour as desktop.
+  const pressHold = isTouch && document.body.dataset.chatPressHold === "true";
+
+  const eventProps = pressHold
     ? handlers
     : {
         onClick: () => {
@@ -60,8 +64,8 @@ export function SendButton({
   return (
     <button
       type="button"
-      aria-label={isTouch ? "Hold to send (half a second)" : "Send"}
-      title={isTouch ? "Hold to send" : "Send"}
+      aria-label={pressHold ? "Hold to send (half a second)" : "Send"}
+      title={pressHold ? "Hold to send" : "Send"}
       disabled={disabled}
       className={`flex shrink-0 items-center justify-center rounded transition size-8 ${isHolding ? "scale-95 opacity-80" : ""}`}
       style={{

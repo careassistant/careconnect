@@ -87,10 +87,12 @@ describe("ClearButton", () => {
     });
     window.cancelAnimationFrame = jest.fn();
     jest.clearAllMocks();
+    document.body.dataset.chatPressHold = "true";
   });
 
   afterEach(() => {
     jest.useRealTimers();
+    delete document.body.dataset.chatPressHold;
   });
 
   it("renders nothing when editor is empty", () => {
@@ -376,6 +378,64 @@ describe("ClearButton", () => {
       });
 
       expect(onClearLines).toHaveBeenCalled();
+    });
+  });
+
+  describe("press-and-hold disabled (flag off)", () => {
+    beforeEach(() => {
+      document.body.dataset.chatPressHold = "false";
+    });
+
+    it("labels the button 'Delete last word' instead of 'Hold to clear'", () => {
+      seedText("hello");
+      renderButton();
+      flushUpdateListeners();
+      expect(
+        screen.getByRole("button", { name: /delete last word/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /hold to clear/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("still deletes one word backwards on click", async () => {
+      const { $getSelection, $isRangeSelection } = require("lexical");
+      const mockSelection = { deleteWord: jest.fn() };
+      $getSelection.mockReturnValue(mockSelection);
+      $isRangeSelection.mockReturnValue(true);
+
+      seedText("hello world");
+      renderButton();
+      flushUpdateListeners();
+
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(
+        screen.getByRole("button", { name: /delete last word/i }),
+      );
+
+      expect(mockEditor.update).toHaveBeenCalledTimes(1);
+      expect(mockSelection.deleteWord).toHaveBeenCalledWith(true);
+    });
+
+    it("does not clear the editor on a full 3-second hold", () => {
+      seedText("hello");
+      renderButton();
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button", { name: /delete last word/i });
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      act(() => {
+        jest.advanceTimersByTime(3250);
+        const cbs = window.__rafQueue;
+        window.__rafQueue = [];
+        cbs.forEach((cb) => cb(performance.now()));
+      });
+
+      expect(mockEditor.update).not.toHaveBeenCalled();
+      expect(mockEditor.focus).not.toHaveBeenCalled();
+      expect(holdState()).toHaveAttribute("data-active", "idle");
     });
   });
 
