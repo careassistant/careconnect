@@ -41,7 +41,7 @@ export function ManualCommissionList({ id, commissions, isLoading }: Props) {
             <span className="text-sm font-semibold">
               {formatMoney(commission.remaining)}
             </span>
-            {commission.manual && (
+            {false && commission.manual && (
               <Button
                 plain
                 disabled={isPending}

@@ -12,10 +12,22 @@ module Commerce
     option :commission
 
     def call
-      validate!
-      # NOTE: cancelled_at is written explicitly — Commerce::Commission does not
-      # include StampStatusAt, so {status}_at columns are not auto-stamped here.
-      commission.update!(status: :cancelled, cancelled_at: Time.current)
+      # NOTE: The advisory lock serializes cancellation against a concurrent
+      # CommissionPayoutDispatch for the same provider, so the AlreadyPaid guard and the
+      # status write are atomic with respect to payout allocation — a payout can never be
+      # created against this commission between the guard check and the cancellation.
+      # Peer lock lives in CommissionPayoutDispatch#call, keyed identically per provider.
+      ApplicationRecord.transaction do
+        Commerce::Commission.with_advisory_lock!(
+          "#{Apartment::Tenant.current}:provider_payout:#{commission.recipient_id}",
+          transaction: true
+        ) do
+          validate!
+          # NOTE: cancelled_at is written explicitly — Commerce::Commission does not
+          # include StampStatusAt, so {status}_at columns are not auto-stamped here.
+          commission.update!(status: :cancelled, cancelled_at: Time.current)
+        end
+      end
       commission
     end
 
