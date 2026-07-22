@@ -9,7 +9,10 @@ jest.mock("../../CareAppContext", () => ({
 }));
 
 jest.mock("../../AutocompleteContext", () => ({
-  useAutocompleteSuggestions: jest.fn(() => ({ suggestions: [], setSuggestions: jest.fn() })),
+  useAutocompleteSuggestions: jest.fn(() => ({
+    suggestions: [],
+    setSuggestions: jest.fn(),
+  })),
   AutocompleteProvider: ({ children }) => children,
 }));
 
@@ -48,7 +51,11 @@ function renderAIMessage(props = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: true });
+  useCareApp.mockReturnValue({
+    perform: jest.fn(),
+    setSending: jest.fn(),
+    cableConnected: true,
+  });
   useHoldGesture.mockReturnValue({
     progress: 0,
     action: "idle",
@@ -284,7 +291,11 @@ describe("AIMessage", () => {
     });
 
     it("passes disabled=false when not connected regardless of isYesNo and isLast", () => {
-      useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: false });
+      useCareApp.mockReturnValue({
+        perform: jest.fn(),
+        setSending: jest.fn(),
+        cableConnected: false,
+      });
       renderAIMessage({
         message: buildMessage({ content: {} }),
         isLast: false,
@@ -294,7 +305,11 @@ describe("AIMessage", () => {
     });
 
     it("passes disabled=false when not connected even with yes/no options and isLast=true", () => {
-      useCareApp.mockReturnValue({ perform: jest.fn(), setSending: jest.fn(), cableConnected: false });
+      useCareApp.mockReturnValue({
+        perform: jest.fn(),
+        setSending: jest.fn(),
+        cableConnected: false,
+      });
       renderAIMessage({
         message: buildMessage({ content: { options: yesNoOptions } }),
         isLast: true,
@@ -318,9 +333,10 @@ describe("AIMessage", () => {
       useCareApp.mockReturnValue({ perform, setSending, cableConnected: true });
 
       // perform is called inside requestAnimationFrame — flush it synchronously
-      jest
-        .spyOn(window, "requestAnimationFrame")
-        .mockImplementation((cb) => { cb(); return 0; });
+      jest.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+        cb();
+        return 0;
+      });
 
       renderAIMessage({
         message: buildMessage({ content: { options: yesNoOptions } }),
@@ -358,11 +374,11 @@ describe("AIMessage", () => {
       });
       // Progress bar has style width: 0% only when holding — when idle the
       // element itself is absent
-      const bars = document
-        .querySelectorAll('[style*="width"]');
+      const bars = document.querySelectorAll('[style*="width"]');
       // None of those elements should be the progress bar (height h-0.5)
       const progressBar = Array.from(bars).find(
-        (el) => el.style.height === "" && el.classList.contains("bg-emerald-400"),
+        (el) =>
+          el.style.height === "" && el.classList.contains("bg-emerald-400"),
       );
       expect(progressBar).toBeUndefined();
     });
@@ -431,7 +447,10 @@ describe("AIMessage", () => {
 
     beforeEach(() => {
       setSuggestions = jest.fn();
-      useAutocompleteSuggestions.mockReturnValue({ suggestions: [], setSuggestions });
+      useAutocompleteSuggestions.mockReturnValue({
+        suggestions: [],
+        setSuggestions,
+      });
     });
 
     it("calls setSuggestions with the raw options when isLast and more than 2 options", () => {
@@ -440,13 +459,19 @@ describe("AIMessage", () => {
         { value: "2", label: "Option B" },
         { value: "3", label: "Option C" },
       ];
-      renderAIMessage({ message: buildMessage({ content: { options: opts } }), isLast: true });
+      renderAIMessage({
+        message: buildMessage({ content: { options: opts } }),
+        isLast: true,
+      });
       expect(setSuggestions).toHaveBeenCalledWith(opts);
     });
 
     it("calls setSuggestions([]) when isLast and options are exactly 2 (yes/no)", () => {
       const yesNoOptions = [{ value: "yes" }, { value: "no" }];
-      renderAIMessage({ message: buildMessage({ content: { options: yesNoOptions } }), isLast: true });
+      renderAIMessage({
+        message: buildMessage({ content: { options: yesNoOptions } }),
+        isLast: true,
+      });
       expect(setSuggestions).toHaveBeenCalledWith([]);
     });
 
@@ -461,7 +486,10 @@ describe("AIMessage", () => {
         { value: "2", label: "B" },
         { value: "3", label: "C" },
       ];
-      renderAIMessage({ message: buildMessage({ content: { options: opts } }), isLast: false });
+      renderAIMessage({
+        message: buildMessage({ content: { options: opts } }),
+        isLast: false,
+      });
       expect(setSuggestions).not.toHaveBeenCalled();
     });
   });
@@ -490,7 +518,9 @@ describe("AIMessage", () => {
         message: buildMessage({ content: { options: yesNoOptions } }),
         isLast: true,
       });
-      expect(container.querySelector(".animate-spin-border")).toBeInTheDocument();
+      expect(
+        container.querySelector(".animate-spin-border"),
+      ).toBeInTheDocument();
     });
 
     it("does NOT apply animate-spin-border when isLast=true but no yes/no options (isStale ref is always truthy, !isStale always false)", () => {
@@ -520,6 +550,25 @@ describe("AIMessage", () => {
       const { container } = renderAIMessage({ isLast: false });
       const bubble = container.querySelector(".bg-white.ring-1.ring-zinc-200");
       expect(bubble).toBeInTheDocument();
+    });
+  });
+
+  describe("parked tasks", () => {
+    const withParked = {
+      content: { tasks: [{ id: 1, label: "Start Neil?", status: "parked" }] },
+    };
+
+    it("surfaces a parked task on the last message", () => {
+      renderAIMessage({ message: buildMessage(withParked), isLast: true });
+      expect(screen.getByText("Start Neil?")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /resume/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("does not surface parked tasks on an older (non-last) message", () => {
+      renderAIMessage({ message: buildMessage(withParked), isLast: false });
+      expect(screen.queryByText("Start Neil?")).not.toBeInTheDocument();
     });
   });
 });
