@@ -643,6 +643,162 @@ instead. See **Delegation reuse across turns** above.
 
 (source: [`docs/re_act/chat_status_state_machine.mermaid`](../../../docs/re_act/chat_status_state_machine.mermaid))
 
+## Multi-task host scheduler (`ReAct::Task`, `ReAct::TaskScheduler`)
+
+A staff member's chat surface can hold several independent requests in
+flight at once — start Neil's session (parked on a confirmation), queue
+Mark, ask about Bob's booking — without the next unrelated message being
+force-fed to a parked confirmation as its answer (the bug this replaces:
+"queue Mark" mis-read as a denial of Neil's pending confirmation). **Each
+task is an ordinary `AssistantAgent` root chat.** The "manager" is a
+deterministic host scheduler, not an LLM, so `RunAgent`, the fence, and
+cascade are completely unchanged — parking one task's tree never touches
+another's, because they are separate chat trees with separate `run_at`
+fences.
+
+### `ReAct::Task` — a thin reference, not a copy of chat state
+
+`ReAct::Task` (`app/domains/re_act/models/task.rb`) is a tenant-scoped row
+— same per-tenant table pattern as every other ReAct model — with
+`belongs_to :root_chat, class_name: "ReAct::Chat"`, a display `label`, and
+an enum `status` (`active`/`parked`/`done`/`cancelled`, default `:active`).
+A unique index on `root_chat_id` enforces exactly one `Task` per root chat.
+`status` **mirrors** the chat's real ReAct status — written by the
+scheduler after every run (`#record_outcome`, below) — so **the chat, not
+the Task row, is the routing source of truth**; `Task` exists for display
+(`label`) and recency ordering (the `.open` scope: `active`+`parked`,
+`updated_at desc, id desc`).
+
+### `ReAct::TaskScheduler#route` — routing decision, per message
+
+```ruby
+def route(message)
+  focused = open_tasks.first
+  return spawn_task(message) if focused.nil? || close_if_stale!(focused)
+
+  if parked?(focused.root_chat)
+    return Routing.new(task: touch(focused), chat: focused.root_chat) if answers?(message, focused.root_chat)
+
+    return spawn_task(message) # interruption of a parked task → a new parallel task
+  end
+
+  Routing.new(task: touch(focused), chat: focused.root_chat) # idle/active focused → continue it
+end
+```
+
+(`app/domains/re_act/services/task_scheduler.rb:38`)
+
+- **Focused task** = the account's most-recently-active open (`active` or
+  `parked`) `Task` — recency, not an explicit pointer. `close_if_stale!`
+  closes (and cancels) a focused task whose chat has had no message in
+  `IDLE_AFTER` (6 hours), rolling it over to a fresh task.
+- **No focused task, or it's stale** → `spawn_task`: a brand-new
+  `AssistantAgent` root chat (`ReAct.spawn`) plus its `Task` row, labelled
+  from the message text (truncated to 80 chars).
+- **Focused task is parked** (`parked?` — its root is
+  `awaiting_confirmation`/`awaiting_input`, or `blocked` with a pending
+  descendant somewhere in `chat.tree`) — this is the fork that fixes the
+  original bug:
+  - `#answers?(message, chat)` → route to the focused chat as a
+    decision/answer. Anchored `AFFIRMATIVE`/`NEGATIVE` regexes (mirroring
+    `ChatJob`'s own `AFFIRMATIVE`; bare "cancel"/"stop" are deliberately
+    **excluded** from `NEGATIVE` because they're request verbs in this
+    domain, not denials) short-circuit first; otherwise
+    `Infrastructure::ResponseGate.response_to_options?(message,
+    option_labels)` — the pending chat's actual options (`Approve`/`Deny`
+    for a confirmation, or the `ask_user` tool's own `options` argument for
+    an `awaiting_input` chat).
+  - Otherwise → `spawn_task(message)`: a genuinely new, unrelated request
+    is never routed to the parked chat, so it can never be mis-read as a
+    denial of it. It becomes a new parallel task; the interrupted one stays
+    parked untouched.
+- **Focused task is active/idle (not parked)** → continue it (the ordinary
+  single-task path, unchanged in effect).
+
+`#record_outcome(task:, envelope:)` mirrors the run's outcome onto
+`task.status` after `ReAct.run` returns: `:completed` → `done`;
+`:halted`/`:closed`/`:failed` → `cancelled`; `:awaiting_confirmation`/
+`:awaiting_input` → `parked` (refreshing `label` to the envelope's message,
+so the task list reads the pending prompt itself); anything else →
+`active`. A `:superseded` envelope is a no-op, so a stale/fenced-out
+delivery can never clobber a status a newer dispatch already wrote.
+
+**Discrepancy vs. the design spec:** the spec (§3, steps 2 and 4) describes
+the scheduler also (a) resolving explicit task selection — `resume <n>` or
+a tapped task in the UI — and (b) when the focused task doesn't claim an
+interrupting message, ranking it against *every other* parked task's
+pending prompt via the reranker, switching focus to a clear winner before
+falling back to spawning a new task. **Neither is implemented.** The actual
+`#route` only ever checks the single focused task; a non-answer while
+parked always spawns a brand-new task regardless of whether another parked
+task was the real target. Likewise, `ChatJob`'s `resume?`/`RESUME` handles
+only a bare `resume`/`retry`/`continue` — there is no numeric or
+tapped-task variant; `resume_focused_parked` always targets the **oldest**
+parked task for the account, not a staff-selected one.
+
+### `ChatJob` wiring
+
+- **`backfill_legacy_task(account)`** adopts a chat engaged before this
+  feature existed (found via the pre-scheduler
+  `ReAct::AssistantAgent.find_chat`) into the `Task` table via
+  `create_or_find_by!(root_chat_id:)` — race-safe under the unique index,
+  a no-op once a chat already has a `Task`. Runs at the top of
+  `run_scheduled_turn`, ahead of `TaskScheduler#route`, so `#route` never
+  sees an untracked engaged chat.
+- **`run_scheduled_turn`**: `backfill_legacy_task` → `TaskScheduler#route`
+  → `normalize_decision` (unchanged: hold-to-confirm `"yes"` → `"approve"`
+  rewrite) → `ReAct.run` → `scheduler.record_outcome` → `broadcast_outcome`
+  → `clear_fence`.
+- A `:completed` reply's broadcast content now also carries **`tasks`**
+  (`open_tasks_payload` — `id`/`label`/`status` for every open `Task` on the
+  account) and a one-shot **`reminder`** (`reminder_for`) naming any *other*
+  still-parked tasks by label ("You still have a task waiting: *start
+  Neil's session*. Reply "resume" to pick it up.") — composed mechanically
+  from `Task#label`, no LLM involved.
+- **`resume?`** (bare `resume`/`retry`/`continue`, anchored — mirrors
+  `RESET`'s anchoring rationale) routes to **`resume_focused_parked`**
+  instead of running the engine: it picks the **oldest** parked `Task` for
+  the account (`order(:updated_at, :id).first`), `touch`es it (so it
+  becomes the scheduler's next `open.first`), and re-broadcasts its
+  already-stored suspension prompt/options directly from the chat's
+  persisted `confirmation` message — no engine re-run, since a parked chat
+  has no supported no-decision resume.
+
+### Detector port — `ReAct::Infrastructure::Reranker` / `ResponseGate`
+
+Deliberate, self-contained copies of `Assistant::Reranker` /
+`Assistant::ResponseGate`'s **bounded-options path only** (the open-ended
+prompt/pronoun/catalog machinery is dropped — confirmations and asks here
+always have fixed option labels), so the ReAct domain gains no new
+`Assistant::` dependency beyond the pre-existing `Assistant::ChatChannel`.
+`Reranker.rank` wraps the local `informers` `jina-reranker-v2-base-multilingual`
+pipeline — no API call, no cost. `ResponseGate.response_to_options?` ranks
+the reply against the option labels plus a fixed `SENTINEL` ("a different
+or unrelated task"); the reply counts as answering the options only if the
+top-ranked entry isn't the sentinel and beats it by `MARGIN` (0.03). On
+`Reranker::Error`, the safe default is `true` — treat the message as a
+response to the focused task rather than silently spawning a rogue new one
+or dropping the pending prompt.
+
+### Why the engine needs no changes
+
+Each task-chat is an ordinary `AssistantAgent` tree exactly as before; the
+scheduler only decides which chat a message is driven against.
+`ReAct.run`, `RunAgent`, the `run_at` fence, and the confirmation cascade
+all keep their current semantics unchanged — the scheduler never reaches
+inside a tree, it only picks the tree and reads its status.
+
+```mermaid
+flowchart TD
+    msg([incoming staff message]) --> foc{focused task?<br/>most-recent open Task}
+    foc -->|none, or idle > 6h| spawn1["spawn_task<br/>new AssistantAgent root + Task"]
+    foc -->|found| parked{focused chat parked?<br/>awaiting_confirmation/input<br/>or blocked w/ pending descendant}
+    parked -->|no — active/idle| continue["route to focused chat<br/>(ordinary single-task path)"]
+    parked -->|yes| ans{"answers?<br/>AFFIRMATIVE/NEGATIVE regex,<br/>else ResponseGate.response_to_options?"}
+    ans -->|yes| decision["route to focused chat<br/>as decision/answer"]
+    ans -->|no| spawn2["spawn_task<br/>interruption → new parallel task<br/>(focused task stays parked, untouched)"]
+```
+
 ## The result envelope
 
 Every run — root or delegated — returns one hash via `EnvelopeBuilder`:
@@ -832,3 +988,4 @@ acquire the fence, outermost to innermost — all going through the same
 - Example host job: [`docs/re_act/example_sidekiq_agent_job.rb`](../../../docs/re_act/example_sidekiq_agent_job.rb)
 - Assistant-agent tree design: `docs/superpowers/specs/2026-07-06-re-act-assistant-agents-design.md`
 - Analytics chart-output design: `docs/superpowers/specs/2026-07-11-react-analytics-agent-charts-design.md`
+- Multi-task host scheduler design: `docs/superpowers/specs/2026-07-22-multi-task-host-scheduler-design.md`
