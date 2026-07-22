@@ -315,11 +315,18 @@ module ReAct
     # resume_or_spawn relied on (ReAct.find_chat) — a one-time migration cost
     # paid inline instead of a separate backfill script. A no-op once the
     # chat already has a task (the normal case going forward).
+    # create_or_find_by! (paired with the unique index on root_chat_id) makes
+    # this race-safe: two concurrent jobs adopting the same not-yet-tracked
+    # chat can't both win and create a duplicate Task for it.
     def backfill_legacy_task(account)
       chat = ReAct::AssistantAgent.find_chat(account:)
-      return if chat.nil? || ReAct::Task.for_account(account).exists?(root_chat_id: chat.id)
+      return if chat.nil?
 
-      ReAct::Task.create!(account_id: account.id, root_chat: chat, status: :active, label: chat.goal)
+      ReAct::Task.create_or_find_by!(root_chat_id: chat.id) do |task|
+        task.account_id = account.id
+        task.status     = :active
+        task.label      = chat.goal
+      end
     end
 
     def set_sentry_context(chat, message)
