@@ -67,7 +67,7 @@ export function SendButton({
       aria-label={pressHold ? "Hold to send (half a second)" : "Send"}
       title={pressHold ? "Hold to send" : "Send"}
       disabled={disabled}
-      className={`flex shrink-0 items-center justify-center rounded transition size-8 ${isHolding ? "scale-95 opacity-80" : ""}`}
+      className={`flex shrink-0 items-center justify-center rounded-lg transition size-8 ${isHolding ? "scale-95 opacity-80" : ""}`}
       style={{
         background: !cableConnected
           ? "var(--cc-danger)"
