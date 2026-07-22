@@ -25,6 +25,11 @@ module ReAct
     # never semantic/LLM-decided, same rule as every other deterministic gate in this job.
     RESET = /\A\s*(reset|restart|start over)\s*[.!]?\s*\z/i
 
+    # Bare "resume"/"retry"/"continue" — re-focuses and re-surfaces the oldest
+    # parked task's stored prompt without re-running the engine (a parked chat
+    # has no supported no-decision resume). Same anchoring rationale as RESET.
+    RESUME = /\A\s*(resume|retry|continue)\s*[.!]?\s*\z/i
+
     RESET_REPLY = "Reset — closed."
 
     # Shown when the engine aborts (max_steps/max_depth/circuit_open/llm_error
@@ -37,6 +42,10 @@ module ReAct
     # the engine's route_decision can't resolve a paused resume, so a
     # Resume/Cancel button would be a dead affordance — paused clears the trace.
     SUSPENSION_STATUSES = %i[awaiting_confirmation awaiting_input].freeze
+
+    # String-keyed twin of SUSPENSION_STATUSES — chat.status (unlike the
+    # envelope's symbol status) is a plain string column.
+    PENDING_CHAT_STATUSES = %w[awaiting_confirmation awaiting_input].freeze
 
     # Confirm options carry yes/no VALUES so the frontend's hold-to-confirm
     # gesture fires (it keys on value "yes"/"no"); labels stay Approve/Deny.
@@ -57,32 +66,80 @@ module ReAct
 
         if reset?(message)
           reset_chat(account)
+        elsif resume?(message)
+          resume_focused_parked(account)
         else
-          backfill_legacy_task(account)
-          routing = ReAct::TaskScheduler.new(account:).route(message)
-          chat    = routing.chat
-          message = normalize_decision(chat, message)
-
-          set_sentry_context(chat, message)
-          # Flush the turn's touched records to the live UI as each turn
-          # completes (ReAct::Broadcaster#push), and stream the turn's reasoning
-          # trajectory as an ephemeral trace (broadcast-only, cleared when the
-          # final answer lands).
-          envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) do |steps|
-            Broadcaster.push
-            broadcast_trace(steps)
-          end
-          ReAct::TaskScheduler.new(account:).record_outcome(task: routing.task, envelope:)
-          broadcast_outcome(chat, envelope)
-          clear_fence(chat, envelope)
+          run_scheduled_turn(account, message)
         end
       end
     end
 
     private
 
+    def run_scheduled_turn(account, message)
+      backfill_legacy_task(account)
+      routing = ReAct::TaskScheduler.new(account:).route(message)
+      chat    = routing.chat
+      message = normalize_decision(chat, message)
+
+      set_sentry_context(chat, message)
+      # Flush the turn's touched records to the live UI as each turn
+      # completes (ReAct::Broadcaster#push), and stream the turn's reasoning
+      # trajectory as an ephemeral trace (broadcast-only, cleared when the
+      # final answer lands).
+      envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) do |steps|
+        Broadcaster.push
+        broadcast_trace(steps)
+      end
+      ReAct::TaskScheduler.new(account:).record_outcome(task: routing.task, envelope:)
+      broadcast_outcome(chat, envelope)
+      clear_fence(chat, envelope)
+    end
+
     def reset?(message)
       RESET.match?(message.to_s)
+    end
+
+    def resume?(message)
+      RESUME.match?(message.to_s)
+    end
+
+    # No engine re-run: a parked chat has no supported no-decision resume.
+    # Instead, re-focus the oldest parked task (so the scheduler's `open.first`
+    # picks it up next) and re-broadcast the prompt already stored on its
+    # chat, so the next yes/no routes to it.
+    def resume_focused_parked(account)
+      task = ReAct::Task.for_account(account).where(status: :parked).order(:updated_at, :id).first
+      return broadcast_outcome_noop unless task
+
+      task.touch # re-focus: becomes the scheduler's `open.first`
+      message = suspension_message(task.root_chat)
+      Assistant::ChatChannel.broadcast_to(
+        Organization.current,
+        thinking: false,
+        reply: {
+          id: message&.id,
+          role: "assistant",
+          content: {options: reparked_options(task.root_chat)},
+          text: message&.content,
+          time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
+        }
+      )
+    end
+
+    def reparked_options(chat)
+      pending = chat.tree.find { |c| PENDING_CHAT_STATUSES.include?(c.status) }
+      return CONFIRM_OPTIONS unless pending&.status == "awaiting_input"
+
+      Array(pending.pending_tool_call&.arguments&.dig("options"))
+    end
+
+    def broadcast_outcome_noop
+      Assistant::ChatChannel.broadcast_to(Organization.current, thinking: false, clear_trace: true)
+    end
+
+    def open_tasks_payload(account)
+      ReAct::Task.for_account(account).open.map { |t| {id: t.id, label: t.label, status: t.status} }
     end
 
     # Mirrors Orchestrator#call's reset short-circuit (cancel_pending! -> add message ->
@@ -229,10 +286,15 @@ module ReAct
       message = final_answer_message(chat)
       charts  = charts_for(chat)
       persist_charts!(message, charts) if message && charts.present?
+      content = {
+        charts: charts,
+        tasks: open_tasks_payload(chat.account),
+        reminder: reminder_for(chat.account)
+      }.compact_blank
       {
         id: message&.id,
         role: "assistant",
-        content: {charts: charts}.compact_blank,
+        content: content,
         text: envelope[:message],
         time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
       }
@@ -305,6 +367,16 @@ module ReAct
 
     def suspension_message(chat)
       chat.root.messages.by(:assistant).where(kind: "confirmation").order(:created_at, :id).last
+    end
+
+    # One-shot nudge appended to a completion reply when other tasks are still
+    # parked, so staff aren't left to remember them unprompted.
+    def reminder_for(account)
+      parked = ReAct::Task.for_account(account).where(status: :parked).order(:updated_at, :id)
+      return nil if parked.empty?
+
+      noun = parked.size == 1 ? "a task" : "#{parked.size} tasks"
+      "You still have #{noun} waiting: #{parked.map(&:label).to_sentence}. Reply “resume” to pick it up."
     end
 
     # ReAct::TaskScheduler#route only sees ReAct::Task rows — an engaged root

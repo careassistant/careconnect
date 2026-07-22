@@ -700,4 +700,42 @@ RSpec.describe ReAct::ChatJob do
       expect(task.label).to eq("Start Neil with Alice?")
     end
   end
+
+  describe "task list + resume" do
+    let(:organization) { account.current_tenant }
+
+    it "attaches the open task list to the completion broadcast" do
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Mark queued."})
+      allow(ReAct::Infrastructure::ResponseGate).to receive(:response_to_options?).and_return(false)
+      parked = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      parked.update!(status: :awaiting_confirmation)
+      ReAct::Task.create!(account_id: account.id, root_chat: parked, status: :parked, label: "Start Neil with Alice?")
+
+      expect { described_class.new.perform(account.id, {"message" => "queue mark"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including(reply: a_hash_including(role: "assistant"))) do |data|
+          expect(data.dig(:reply, :content, :tasks)&.map { |t| t[:label] }).to include("Start Neil with Alice?")
+        end
+    end
+
+    it "re-focuses and re-surfaces the oldest parked task's prompt on 'resume' (no engine re-run)" do
+      parked = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      parked.update!(status: :awaiting_confirmation)
+      parked.messages.by(:assistant).create!(content: "Start Neil with Alice?", kind: "confirmation")
+      task   = ReAct::Task.create!(account_id: account.id, root_chat: parked, status: :parked, label: "Start Neil with Alice?")
+      task.update!(updated_at: 1.hour.ago)
+
+      expect(ReAct).not_to receive(:run)
+      expect { described_class.new.perform(account.id, {"message" => "resume"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including(reply: a_hash_including(role: "assistant"))) do |data|
+          expect(data.dig(:reply, :text)).to eq("Start Neil with Alice?")
+        end
+
+      expect(task.reload.updated_at).to be > 2.minutes.ago # re-focused
+      expect(task).to be_parked                              # still parked, ready to approve
+    end
+  end
 end
