@@ -5,10 +5,6 @@ module ReAct
     queue_as :re_act
     retry_on RubyLLM::BadRequestError, wait: :polynomially_longer, attempts: 3
 
-    # Host policy, not ReAct's: how long a conversation stays resumable
-    # before a new message starts a fresh chat instead.
-    IDLE_AFTER = 6.hours
-
     # A static descriptor, not per-turn intent: the root assistant chat is an
     # open-ended conversation, so its goal column can't hold "what the staff
     # wants" without going stale. Each turn — including the first — travels
@@ -62,7 +58,9 @@ module ReAct
         if reset?(message)
           reset_chat(account)
         else
-          chat    = resume_or_spawn(account:)
+          backfill_legacy_task(account)
+          routing = ReAct::TaskScheduler.new(account:).route(message)
+          chat    = routing.chat
           message = normalize_decision(chat, message)
 
           set_sentry_context(chat, message)
@@ -74,6 +72,7 @@ module ReAct
             Broadcaster.push
             broadcast_trace(steps)
           end
+          ReAct::TaskScheduler.new(account:).record_outcome(task: routing.task, envelope:)
           broadcast_outcome(chat, envelope)
           clear_fence(chat, envelope)
         end
@@ -308,24 +307,19 @@ module ReAct
       chat.root.messages.by(:assistant).where(kind: "confirmation").order(:created_at, :id).last
     end
 
-    # → the chat to run. The message always rides as the turn (ReAct.run
-    # persists it): the first user turn on a fresh spawn, the next turn /
-    # pending decision on a resumed chat.
-    def resume_or_spawn(account:)
-      resolve_chat(account:) || ReAct.spawn(ReAct::AssistantAgent, goal: ASSISTANT_GOAL, account:)
-    end
-
-    def resolve_chat(account:)
+    # ReAct::TaskScheduler#route only sees ReAct::Task rows — an engaged root
+    # chat predating this scheduler (or from anything that bypassed it) has
+    # none, so #route would abandon it in favor of a brand-new task every
+    # turn. Adopt it into the Task table the first time its account's next
+    # message arrives, using the same read-only lookup the old single-chat
+    # resume_or_spawn relied on (ReAct.find_chat) — a one-time migration cost
+    # paid inline instead of a separate backfill script. A no-op once the
+    # chat already has a task (the normal case going forward).
+    def backfill_legacy_task(account)
       chat = ReAct::AssistantAgent.find_chat(account:)
-      return chat if chat.nil? || !idle?(chat)
+      return if chat.nil? || ReAct::Task.for_account(account).exists?(root_chat_id: chat.id)
 
-      chat.close!
-      nil
-    end
-
-    def idle?(chat)
-      last_activity_at = chat.messages.maximum(:created_at) || chat.created_at
-      last_activity_at < IDLE_AFTER.ago
+      ReAct::Task.create!(account_id: account.id, root_chat: chat, status: :active, label: chat.goal)
     end
 
     def set_sentry_context(chat, message)

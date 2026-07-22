@@ -672,4 +672,32 @@ RSpec.describe ReAct::ChatJob do
       expect(ReAct).to have_received(:run)
     end
   end
+
+  describe "multi-task scheduling" do
+    it "starts a new task-chat instead of denying the parked one" do
+      # First turn parks a confirmation on chat A (simulate by parking directly).
+      chat_a = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      chat_a.update!(status: :awaiting_confirmation)
+      ReAct::Task.create!(account_id: account.id, root_chat: chat_a, status: :parked, label: "start Neil")
+
+      allow(ReAct::Infrastructure::ResponseGate).to receive(:response_to_options?).and_return(false)
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Mark queued."})
+
+      described_class.new.perform(account.id, {"message" => "queue customer mark"})
+
+      # chat A is untouched (still parked, no denial injected)
+      expect(chat_a.reload.status).to eq("awaiting_confirmation")
+      # a new task-chat handled "queue customer mark"
+      new_task = ReAct::Task.for_account(account).where.not(root_chat_id: chat_a.id).sole
+      expect(ReAct).to have_received(:run).with(chat: new_task.root_chat, run_at: kind_of(Time), message: "queue customer mark")
+    end
+
+    it "records the task's outcome from the run envelope" do
+      allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Start Neil with Alice?"})
+      described_class.new.perform(account.id, {"message" => "start neil with alice"})
+      task = ReAct::Task.for_account(account).sole
+      expect(task).to be_parked
+      expect(task.label).to eq("Start Neil with Alice?")
+    end
+  end
 end
