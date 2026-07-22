@@ -67,3 +67,18 @@ RSpec.describe "ReAct ChatJob smoke", :mistral, :vcr do
     expect(chat_a.reload.status).to be_in(%w[awaiting_confirmation awaiting_input blocked])
   end
 end
+
+# The :vcr smoke above stubs ResponseGate for determinism and CI-safety: the
+# local cross-encoder is a multi-GB runtime download that the smoke's active
+# WebMock would block on a cache miss, and CI excludes :reranker. This opt-in
+# check closes the gap — it runs the REAL model (RUN_RERANKER_TESTS=1) and
+# proves the stubbed verdict (false = new intent) is faithful for the exact
+# turn-2 message the smoke sends.
+RSpec.describe "ReAct ChatJob smoke — reranker fidelity", :reranker do
+  it "the real cross-encoder agrees the smoke's turn-2 message is a new intent, not a decision" do
+    verdict = ReAct::Infrastructure::ResponseGate.response_to_options?(
+      "actually, queue Walt Kline for a walk-in", %w[Approve Deny]
+    )
+    expect(verdict).to be(false)
+  end
+end
