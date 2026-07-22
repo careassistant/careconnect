@@ -33,7 +33,7 @@ module ReAct
     def route(message)
       focused = open_tasks.first
 
-      return spawn_task(message) if focused.nil? || stale?(focused)
+      return spawn_task(message) if focused.nil? || close_if_stale!(focused)
 
       if parked?(focused.root_chat)
         return Routing.new(task: touch(focused), chat: focused.root_chat) if answers?(message, focused.root_chat)
@@ -62,9 +62,11 @@ module ReAct
     end
 
     def spawn_task(message)
-      chat = ReAct.spawn(ReAct::AssistantAgent, goal: ChatJob::ASSISTANT_GOAL, account:)
-      task = Task.create!(account_id: account.id, root_chat: chat, status: :active, label: message.to_s.truncate(80))
-      Routing.new(task:, chat:)
+      Task.transaction do
+        chat = ReAct.spawn(ReAct::AssistantAgent, goal: ChatJob::ASSISTANT_GOAL, account:)
+        task = Task.create!(account_id: account.id, root_chat: chat, status: :active, label: message.to_s.truncate(80))
+        Routing.new(task:, chat:)
+      end
     end
 
     def touch(task)
@@ -72,15 +74,17 @@ module ReAct
       task
     end
 
-    def stale?(task)
+    def close_if_stale!(task)
       last = task.root_chat.messages.maximum(:created_at) || task.root_chat.created_at
       close_task!(task) if last < IDLE_AFTER.ago
       task.cancelled?
     end
 
     def close_task!(task)
-      task.root_chat.close!
-      task.update!(status: :cancelled)
+      Task.transaction do
+        task.root_chat.close!
+        task.update!(status: :cancelled)
+      end
     end
 
     def parked?(chat)
