@@ -64,12 +64,14 @@ describe("SendButton", () => {
     window.cancelAnimationFrame = jest.fn();
     jest.clearAllMocks();
     mockCableConnected = true;
+    document.body.dataset.chatPressHold = "true";
     mockEditor.updateListeners.length = 0;
     mockEditor.registeredCommands.clear();
   });
 
   afterEach(() => {
     jest.useRealTimers();
+    delete document.body.dataset.chatPressHold;
   });
 
   describe("accessibility", () => {
@@ -330,6 +332,53 @@ describe("SendButton", () => {
 
       const lastState = states[states.length - 1];
       expect(lastState.active).toBe("idle");
+    });
+  });
+
+  describe("press-and-hold disabled (flag off)", () => {
+    beforeEach(() => {
+      document.body.dataset.chatPressHold = "false";
+    });
+
+    it("labels the button 'Send' on touch instead of 'Hold to send'", () => {
+      seedText("hello");
+      renderSend({ isTouch: true });
+      flushUpdateListeners();
+      expect(
+        screen.getByRole("button", { name: /^send$/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /hold to send/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("sends immediately on tap (touch), without a hold", () => {
+      const onSubmit = jest.fn();
+      seedText("hello world");
+      renderSend({ onSubmit, isTouch: true });
+      flushUpdateListeners();
+
+      act(() => {
+        screen.getByRole("button").click();
+      });
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit).toHaveBeenCalledWith("hello world");
+    });
+
+    it("does not submit on a held pointer-press (touch)", () => {
+      const onSubmit = jest.fn();
+      seedText("hello");
+      renderSend({ onSubmit, isTouch: true });
+      flushUpdateListeners();
+
+      const btn = screen.getByRole("button");
+      act(() => {
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      });
+      advanceAndFireRAF(700);
+
+      expect(onSubmit).not.toHaveBeenCalled();
     });
   });
 
