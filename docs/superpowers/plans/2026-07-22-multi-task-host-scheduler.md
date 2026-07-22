@@ -27,7 +27,7 @@
 - `app/domains/re_act/services/infrastructure/response_gate.rb` — `ReAct::Infrastructure::ResponseGate`: bounded-options answer-vs-shift decision over the reranker. (ported, options-path only)
 - `db/migrate/20260722120000_create_re_act_tasks.rb` — the `re_act_tasks` table.
 - `app/domains/re_act/models/task.rb` — `ReAct::Task`: reference to a task's root chat + display/lifecycle metadata.
-- `app/domains/re_act/services/application/task_scheduler.rb` — `ReAct::TaskScheduler`: the routing brain (pick focused/new, manage Task rows).
+- `app/domains/re_act/services/task_scheduler.rb` — `ReAct::TaskScheduler`: the routing brain (pick focused/new, manage Task rows).
 - `app/domains/re_act/jobs/chat_job.rb` — MODIFY: delegate chat resolution to the scheduler; record task outcome; task-list + reminder broadcast; `resume` keyword.
 - Specs mirror each under `spec/domains/re_act/...`.
 
@@ -389,8 +389,8 @@ git commit -m "✨ Add ReAct::Task (tenant-scoped task-chat reference)"
 ### Task 4: `ReAct::TaskScheduler` — routing
 
 **Files:**
-- Create: `app/domains/re_act/services/application/task_scheduler.rb`
-- Test: `spec/domains/re_act/application/task_scheduler_spec.rb`
+- Create: `app/domains/re_act/services/task_scheduler.rb`
+- Test: `spec/domains/re_act/task_scheduler_spec.rb`
 
 **Interfaces:**
 - Consumes: `ReAct::Task` (Task 3), `ReAct::Infrastructure::ResponseGate.response_to_options?` (Task 2), `ReAct.spawn`, `ReAct::AssistantAgent`, `ReAct::Chat`.
@@ -405,7 +405,7 @@ git commit -m "✨ Add ReAct::Task (tenant-scoped task-chat reference)"
 - [ ] **Step 1: Write the failing test**
 
 ```ruby
-# spec/domains/re_act/application/task_scheduler_spec.rb
+# spec/domains/re_act/task_scheduler_spec.rb
 # frozen_string_literal: true
 
 require "rails_helper"
@@ -497,13 +497,13 @@ end
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `with-rvm bin/rspec spec/domains/re_act/application/task_scheduler_spec.rb`
+Run: `with-rvm bin/rspec spec/domains/re_act/task_scheduler_spec.rb`
 Expected: FAIL — `uninitialized constant ReAct::TaskScheduler`.
 
 - [ ] **Step 3: Write the implementation**
 
 ```ruby
-# app/domains/re_act/services/application/task_scheduler.rb
+# app/domains/re_act/services/task_scheduler.rb
 # frozen_string_literal: true
 
 module ReAct
@@ -614,13 +614,13 @@ end
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `with-rvm bin/rspec spec/domains/re_act/application/task_scheduler_spec.rb`
+Run: `with-rvm bin/rspec spec/domains/re_act/task_scheduler_spec.rb`
 Expected: 8 examples, 0 failures.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add app/domains/re_act/services/application/task_scheduler.rb spec/domains/re_act/application/task_scheduler_spec.rb
+git add app/domains/re_act/services/task_scheduler.rb spec/domains/re_act/task_scheduler_spec.rb
 git commit -m "✨ Add ReAct::TaskScheduler routing (focused/new task)"
 ```
 
@@ -866,7 +866,7 @@ Expected: 2 examples pass.
 
 - [ ] **Step 5: Run the whole file + touched-file rubocop**
 
-Run: `with-rvm bin/rspec spec/domains/re_act/jobs/chat_job_spec.rb && with-rvm bundle exec rubocop app/domains/re_act/jobs/chat_job.rb app/domains/re_act/services/application/task_scheduler.rb`
+Run: `with-rvm bin/rspec spec/domains/re_act/jobs/chat_job_spec.rb && with-rvm bundle exec rubocop app/domains/re_act/jobs/chat_job.rb app/domains/re_act/services/task_scheduler.rb`
 Expected: specs green; rubocop clean (fix any offenses, e.g. `ClassLength` may need the existing `rubocop:disable` extended).
 
 - [ ] **Step 6: Commit**
@@ -883,8 +883,8 @@ git commit -m "✨ Task-list broadcast, reminder, and resume keyword"
 Include this only if you want implicit switching among several parked tasks now; the core plan already supports explicit switching via `resume`. This adds the "rank the message against every *other* parked task" branch.
 
 **Files:**
-- Modify: `app/domains/re_act/services/application/task_scheduler.rb` (`#route`)
-- Test: `spec/domains/re_act/application/task_scheduler_spec.rb`
+- Modify: `app/domains/re_act/services/task_scheduler.rb` (`#route`)
+- Test: `spec/domains/re_act/task_scheduler_spec.rb`
 
 **Interfaces:**
 - Consumes: `ReAct::Infrastructure::Reranker.rank` (for cross-task ranking) or repeated `ResponseGate.response_to_options?` per parked task.
@@ -916,7 +916,7 @@ end
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `with-rvm bin/rspec spec/domains/re_act/application/task_scheduler_spec.rb -e "switches to another parked task"`
+Run: `with-rvm bin/rspec spec/domains/re_act/task_scheduler_spec.rb -e "switches to another parked task"`
 Expected: FAIL — currently a non-answer to the focused parked task spawns a NEW task instead of switching.
 
 - [ ] **Step 3: Add the switch branch to `#route`**
@@ -942,13 +942,13 @@ Add the private method:
 
 - [ ] **Step 4: Run to verify it passes**
 
-Run: `with-rvm bin/rspec spec/domains/re_act/application/task_scheduler_spec.rb`
+Run: `with-rvm bin/rspec spec/domains/re_act/task_scheduler_spec.rb`
 Expected: all examples pass (the new switch example + the earlier core examples — the "spawn a NEW task" example still passes because in it no *other* parked task answers).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add app/domains/re_act/services/application/task_scheduler.rb spec/domains/re_act/application/task_scheduler_spec.rb
+git add app/domains/re_act/services/task_scheduler.rb spec/domains/re_act/task_scheduler_spec.rb
 git commit -m "✨ TaskScheduler: switch to a non-focused parked task on a matching answer"
 ```
 
