@@ -67,17 +67,23 @@ lossily.
    fire; the host applies `defer` deterministically (sibling of approve/deny).
 4. **Defer captures the original request, neutralizes the parked subtree, and
    redirects to the new turn** in one operation. The original staff request is
-   snapshotted into a small `DeferredAction` record at the one moment it is
+   snapshotted into a small `Task` record at the one moment it is
    unambiguous; the pending marker(s) are stamped with a neutral,
    non-rationalizable observation; the parked subtree is `close!`d; the new
    message runs as a fresh turn.
 5. **Re-offer by re-running the original request fresh** (stale-aware), never by
    resurrecting frozen `ToolCall` args. A `resume`/`retry` keyword pops the
-   oldest pending `DeferredAction` and replays its text through the root.
+   oldest pending `Task` and replays its text through the root.
 6. **A one-shot reminder** surfaces when the tree returns to idle after the
    substitute request; the deferral stays resumable by keyword regardless.
-7. **No new chat status.** `DeferredAction` carries detection, reminder text,
-   and lifecycle; the spent subtree is simply `close!`d.
+7. **No new chat status.** A small host-authored `Task` record carries the
+   set-aside request, its lifecycle, and the reminder text; the spent subtree is
+   simply `close!`d.
+8. **A lean multi-task view (choice B).** Deferrals are surfaced as a `Task`
+   list, but only **deferred** tasks are persisted — the **active** task is the
+   live turn, derived, never a row. The view a user sees (active + pending) can
+   show several tasks while at most one row per deferral exists on disk. The list
+   is host-authored and deterministic — never an LLM tool (that is Layer 3, §9).
 
 ## 3. Detection (host)
 
@@ -177,7 +183,7 @@ A new application service (SRP: `ApplyDecision` *resolves* a pending action;
    (`run_agent.rb:187`). For `awaiting_confirmation` that is a descendant (or the
    root itself); for `awaiting_input` it is the root.
 2. **Capture** the original request — `chat.root.messages.by(:user).untagged.last`
-   — into `DeferredAction.create!(root_chat_id: chat.root.id, request:
+   — into `Task.create!(root_chat_id: chat.root.id, request:
    captured_text, status: :pending)`. This is unambiguous **here**: the decision
    path does not persist the incoming message (`re_act.rb:25` only persists when
    `decision.nil?`), so at defer time the root's last untagged user turn is still
@@ -222,14 +228,18 @@ turn-scoping (since last untagged user message) excludes it from the new turn's
 ### 4.4 Resume
 
 ```ruby
-def resume_deferred(chat:, run_at:, &on_turn)
-  deferred = DeferredAction.pending.for_root(chat.root).order(:created_at, :id).first
-  return no_deferral_envelope(chat) unless deferred
+def resume_deferred(chat:, run_at:, task_id: nil, &on_turn)
+  scope = Task.pending.for_root(chat.root)
+  task  = task_id ? scope.find_by(id: task_id) : scope.order(:created_at, :id).first
+  return no_deferral_envelope(chat) unless task
 
-  deferred.update!(status: :resumed)
-  run(chat:, run_at:, message: deferred.request, &on_turn)   # replay original text, fresh
+  task.update!(status: :resumed)
+  run(chat:, run_at:, message: task.request, &on_turn)       # replay original text, fresh
 end
 ```
+
+`task_id` is optional: omitted, it pops the oldest pending task (the keyword
+path, §6.2); supplied, it resumes a specific one (the task-list pick affordance).
 
 Re-running the original text re-resolves codes and re-hits the gate — a **new**
 Approve/Deny card reflecting the world **now** (Alice free or still busy),
@@ -238,7 +248,33 @@ preflight against live state (ARCHITECTURE.md — busy-ness is validated on
 approve, not parked). If the situation has changed (Neil already served), the
 fresh run reports that cleanly instead of executing a stale write.
 
-## 5. Persistence — `ReAct::DeferredAction`
+## 5. Persistence — `ReAct::Task`
+
+### 5.1 What a Task is (and isn't)
+
+A **Task** is one tracked staff intent for a root conversation. The list widens
+the narrow "deferred action" into the multi-task view the branch name promises —
+but **leanly** (design choice B): only **deferred** tasks are persisted; the
+**active** task is the live turn, derived, never a row.
+
+| Task | Persisted? | Source |
+|---|---|---|
+| **active** — what the root is working on now | no — it *is* the current turn (`root.messages.by(:user).untagged.last`) | derived |
+| **deferred** — set aside, awaiting resume | yes — one `Task` row | `DeferPending` (§4.2) |
+| **done** — a completed turn | no — not tracked | — |
+
+So in the worked example, the list shows **two** tasks — *active:* "queue Mark"
+(derived from the live turn) and *deferred:* "start Neil's session" (one row) —
+but only **one row** exists on disk. Most requests complete without ever
+deferring, so they never touch the table at all.
+
+**Not an LLM tool.** Task rows are written only by the engine's deterministic
+defer/resume operations, invoked by the host — never by the model via tool-use
+(§4, and the blocked-tree constraint that forbids it). The list steers control
+flow, so it stays host-authored. An agent-facing task tool (add/complete/reorder)
+is Layer 3, out of scope (§9).
+
+### 5.2 Model
 
 A small dedicated model over a new table, deliberately **outside** the message
 log so the engine's projection / `order_messages_for_llm` / turn-anchoring
@@ -246,7 +282,7 @@ semantics stay untouched (the ReAct design's highest-value invariant, and the
 explicit lesson of the sibling thought-editing spec):
 
 ```
-create_table :re_act_deferred_actions do |t|
+create_table :re_act_tasks do |t|
   t.references :root_chat, null: false          # assistant_chats FK (root only)
   t.text    :request, null: false               # the staff's original request text
   t.integer :status,  null: false, default: 0   # pending | resumed | cancelled
@@ -255,51 +291,73 @@ end
 ```
 
 ```ruby
-class ReAct::DeferredAction < ApplicationRecord
+class ReAct::Task < ApplicationRecord
   enum :status, {pending: 0, resumed: 1, cancelled: 2}, default: :pending
   belongs_to :root_chat, class_name: "ReAct::Chat"
   scope :for_root, ->(chat) { where(root_chat_id: chat.root.id) }
 end
 ```
 
-Lifecycle:
-- **create** — `pending`, by `DeferPending` (§4.2).
+Every persisted row is a deferred task, so no `origin` column is needed under
+choice B — if a second task source ever appears (user-added, agent-planned),
+that is when an `origin`/`kind` column earns its place, not before.
+
+### 5.3 Lifecycle
+
+- **create** — `pending`, by `DeferPending` (§4.2), holding the deferred
+  request's text.
 - **resumed** — by `resume_deferred` (§4.4).
 - **cancelled** — cascade from `Chat#close!` / `ChatJob#reset_chat`: all
   `pending` rows `for_root` are cancelled when the root tree is closed or reset,
-  so a stale deferral never re-surfaces on a fresh conversation.
+  so a stale task never re-surfaces on a fresh conversation.
 
 Multiple deferrals are allowed (defer Neil, handle Mark which itself suspends,
-defer Mark). They queue; `resume` pops the oldest `pending`.
+defer Mark) — several `pending` rows coexist. `resume` pops the oldest
+`pending` (§4.4); the task-list view (§6) shows all of them alongside the
+derived active task.
 
-## 6. Reminder (host)
+## 6. Task-list view and reminder (host)
 
-When a turn returns the tree to idle — envelope `:completed` and no pending
-`DeferredAction`-blocking suspension — and `DeferredAction.pending.for_root(root)`
-is non-empty, `ChatJob#broadcast_outcome` appends a **one-shot** reminder to the
-final reply:
+### 6.1 The view
 
-> "You still have a deferred action: *start Neil's Haircut with Alice*. Reply
-> **resume** to retry it."
+The multi-task view is host-derived, never a stored list: at any moment it is
+the **derived active task** (the live turn, if the tree is running) plus the
+**stored pending tasks** (`Task.pending.for_root(root)`, oldest first). In the
+worked example, mid-run the view is *active: "queue Mark"* + *pending: "start
+Neil's session"*; at idle it is just the pending set. This is presentation only
+— it reads existing rows and the current turn, and writes nothing.
+
+### 6.2 The reminder
+
+When a turn returns the tree to idle — envelope `:completed` and no
+suspension holding the tree — and `Task.pending.for_root(root)` is non-empty,
+`ChatJob#broadcast_outcome` appends a **one-shot** reminder to the final reply,
+naming the pending task(s):
+
+> "You still have a task waiting: *start Neil's Haircut with Alice*. Reply
+> **resume** to pick it up."
 
 - Surfaced **once**, on the completion immediately following the defer's
-  substitute request. No per-turn re-nag — the row stays `pending` and `resume`
+  substitute request. No per-turn re-nag — rows stay `pending` and `resume`
   works at any later point regardless of whether the reminder is on screen.
 - The `resume`/`retry` keyword is a new anchored regex in `ChatJob`, mirroring
   `RESET`: `/\A\s*(resume|retry|continue)\s*[.!]?\s*\z/i`, checked ahead of
-  `normalize_decision`. On match, the host calls `ReAct.resume_deferred` instead
-  of `ReAct.run`.
+  `normalize_decision`. On match, the host calls `ReAct.resume_deferred`, which
+  pops the oldest `pending` task (§4.4). Selecting a *specific* task when several
+  are pending is a host-UI affordance (tap a task in the view) layered on the
+  same `resume_deferred(task_id:)` operation — left to the frontend, out of this
+  spec.
 
 If the substitute request *itself* suspends (needs its own confirmation/ask),
-the tree is not idle, no reminder fires, and the Neil `DeferredAction` simply
-waits — the one-pending-prompt-at-a-time invariant is preserved throughout.
+the tree is not idle, no reminder fires, and the pending task simply waits — the
+one-pending-prompt-at-a-time invariant is preserved throughout.
 
 ## 7. Interaction with existing mechanisms
 
 | Mechanism | Interaction |
 |---|---|
-| `RESET` | Still wins outright; also cancels pending `DeferredAction`s for the root (§5). |
-| `run_at` fence | `defer_and_run`/`resume_deferred` peek `stale?` at the top exactly like `run`; a superseded dispatch writes nothing (no `DeferPending`, no `DeferredAction`). |
+| `RESET` | Still wins outright; also cancels pending `Task`s for the root (§5). |
+| `run_at` fence | `defer_and_run`/`resume_deferred` peek `stale?` at the top exactly like `run`; a superseded dispatch writes nothing (no `DeferPending`, no `Task`). |
 | Cascade | `DeferPending` neutralizes the same markers the cascade set; `close!` removes the descendant from `blocked_outcome`'s tree-search so the root unblocks. |
 | Delegation reuse | The retired subtree is never reused: `find_or_spawn` keys idempotency on `spawning_tool_call_id` and reuse on `:active` status — a `closed` child matches neither, so resume's fresh delegation spawns a new child (correct). |
 | `ApplyDecision` | Untouched. Defer is a separate service; approve/deny/answer behavior is unchanged, so every existing confirm/deny/resume spec stays green. |
@@ -315,7 +373,7 @@ waits — the one-pending-prompt-at-a-time invariant is preserved throughout.
   behavior).
 - **Defer operation (engine):** `ReActScripted` (no-LLM, deterministic) drives a
   parked confirmation cascade in the existing `cascade_spec` shape, then a
-  `:new_intent` message. Assert: (a) `DeferredAction` created with the original
+  `:new_intent` message. Assert: (a) `Task` created with the original
   request text; (b) every pending marker carries `NEUTRAL_STANDDOWN`,
   `tool_success: false`; (c) the descendant subtree is `closed`; (d) the
   sub-agent does **not** rationalize (no busy-path replan appears); (e) the new
@@ -323,7 +381,7 @@ waits — the one-pending-prompt-at-a-time invariant is preserved throughout.
 - **`awaiting_input` defer:** same, with the ask parked on the root — asserts no
   subtree close, marker neutralized, fresh turn runs.
 - **Resume:** `resume_deferred` replays the stored text → re-hits the gate → new
-  confirmation envelope; `DeferredAction` flips `resumed`.
+  confirmation envelope; `Task` flips `resumed`.
 - **Reminder + keyword (host):** `ChatJob` spec — reminder broadcast fires once
   on idle with a pending deferral; `resume` keyword routes to `resume_deferred`;
   `RESET`/`close!` cancels pending deferrals.
@@ -342,11 +400,20 @@ waits — the one-pending-prompt-at-a-time invariant is preserved throughout.
   re-delegates fresh (`find_or_spawn` can't re-reach the old child), so
   resurrection would need an out-of-band descendant-resume path and splits the
   root's narrative. Re-run-fresh is simpler and stale-aware.
-- **`deferred` chat status** — dropped; `DeferredAction` carries all behavior,
+- **`deferred` chat status** — dropped; `Task` carries all behavior,
   and a new value on the shared `Assistant::Chat::STATUSES` enum + check
   constraint earns nothing functional.
 - **LLM-called `defer` tool** — impossible at defer time (blocked tree can't run
   the loop) and against the engine's deterministic-decision ethos.
+- **Agent-facing task tool (Layer 3)** — a `RubyLLM` tool letting the model
+  add/complete/reorder its own tasks (proactive planning). Deferred: it puts the
+  control-flow-steering task list under LLM authorship (a new hallucination
+  surface) and is a separate, larger feature that would sit *on top of* the
+  deterministic `Task` model here, not replace it.
+- **Persisting the active task (choice A)** — rejected for v1: the active task is
+  the live turn and is derived, so a row-per-request (created then immediately
+  `done` for the common no-defer case) buys uniformity we don't need. Only
+  deferred tasks are stored.
 - **Open-ended answer-vs-shift** (`response_to_prompt?`, pronoun/catalog
   recovery) — not ported; confirmations are always bounded Approve/Deny.
 - **Explicit "drop this deferral" affordance** — YAGNI; deferrals clear on
@@ -357,7 +424,7 @@ waits — the one-pending-prompt-at-a-time invariant is preserved throughout.
 
 | Risk | Mitigation |
 |---|---|
-| Cross-encoder misclassifies a real decision as new-intent | Recoverable, not lost — becomes a `DeferredAction` the reminder re-surfaces; UI Approve/Deny buttons carry clean values that hit the regex fast-path, bypassing the model. |
+| Cross-encoder misclassifies a real decision as new-intent | Recoverable, not lost — becomes a `Task` the reminder re-surfaces; UI Approve/Deny buttons carry clean values that hit the regex fast-path, bypassing the model. |
 | `informers` model load/latency on every ambiguous parked reply | Only reached when a parked reply is neither affirmative nor leading-negative nor `RESET`; local, no API; safe-default on error → today's behavior. |
 | Neutral stamp still nudges the model | Wording is a pure stand-down with no cause; verified by the "no busy-path replan" assertion (§8). Smoke-check per model family (mistral-small prompt sensitivity is known). |
 | Ported detector drifts from `Assistant::` original | Copy is intentional and frozen; both are thin wrappers over the same pinned `informers` model. Divergence is acceptable (different domains). |
