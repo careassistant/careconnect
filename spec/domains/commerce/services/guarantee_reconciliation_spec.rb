@@ -132,5 +132,20 @@ RSpec.describe Commerce::GuaranteeReconciliation do
       expect(Commerce::Commission.where(recipient: provider, guarantee: true).count).to eq(1)
       expect(first.reload.commission_amount).to eq(Money.new(150_00, "PHP"))
     end
+
+    it "excludes manual commission entries from the earnings sum" do
+      provider = create(:provider_profile, daily_guarantee_minimum_cents: 500_00)
+      roster!(provider)
+      earn!(provider, 100_00)
+      Commerce::ManualCommissionEntry.new(
+        provider: provider,
+        amount: Money.new(18_400_00, "PHP"),
+        earned_on: Date.current - 30
+      ).call
+
+      described_class.call(date: date)
+
+      expect(guarantee_for(provider)&.commission_amount).to eq(Money.new(400_00, "PHP"))
+    end
   end
 end

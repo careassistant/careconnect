@@ -78,7 +78,8 @@ module Assistant
               status: i.status,
               direction: i.direction,
               total: i.total.format,
-              recipient_name: i.recipient.try(:full_name)
+              # Organization recipients (anchor invoices) have name, not full_name.
+              recipient_name: i.recipient.try(:full_name) || i.recipient.try(:name)
             }
           }
         },

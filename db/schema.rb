@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_07_10_090000) do
+ActiveRecord::Schema[8.0].define(version: 2026_07_21_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -416,9 +416,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_10_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "guarantee", default: false, null: false
+    t.boolean "manual", default: false, null: false
+    t.string "note"
+    t.date "earned_on"
     t.index ["direction"], name: "index_commerce_commissions_on_direction"
     t.index ["guarantee"], name: "index_commerce_commissions_on_guarantee"
     t.index ["invoice_id"], name: "index_commerce_commissions_on_invoice_id"
+    t.index ["manual"], name: "index_commerce_commissions_on_manual"
     t.index ["recipient_type", "recipient_id"], name: "index_commerce_commissions_on_recipient", where: "(recipient_id IS NOT NULL)"
     t.index ["status"], name: "index_commerce_commissions_on_status"
   end

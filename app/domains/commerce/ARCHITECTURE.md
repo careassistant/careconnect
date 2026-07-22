@@ -95,6 +95,32 @@ Providers marked unavailable for the day via `Provider::Profile#unavailable_on?`
 are also skipped by reconciliation — they are skipped inside the reconciliation loop via
 `Provider#unavailable_on?`, the same mechanism used to skip late-flagged providers.
 
+### Manual Commission Entry
+
+Organization admins can record commission a provider earned **outside this system**, so
+balances carried over from a previous manual process can be paid out normally. Entry
+happens on `/providers/:id/payouts`.
+
+`Commerce::ManualCommissionEntry` creates a plain debit `Commission` flagged
+`manual: true`, anchored to a synthetic inbound invoice billed to the `Organization`
+(`reference: "MANUAL-<earned_on>"`, one per period), mirroring the guarantee anchor.
+`base_amount` and `commission_rate` are zero; the full amount sits in `commission_amount`.
+Because the row is an ordinary non-cancelled debit commission, `CommissionPayoutDispatch`
+picks it up with **no changes to payout math**.
+
+Entries are append-only. Corrections are made by cancelling
+(`Commerce::ManualCommissionCancellation`) and re-entering — credit commissions are *not*
+used, because both payout paths filter `.debit` and would silently ignore them, while both
+already exclude `status: :cancelled`. Cancellation is refused once any payout is allocated
+(`AlreadyPaid`) and on non-manual commissions (`NotManual`).
+
+`GuaranteeReconciliation#day_earnings` excludes `manual: true` rows, so a carried-forward
+balance entered today cannot suppress that provider's daily guarantee top-up.
+
+API: `POST /api/providers/:provider_id/commissions` and
+`DELETE /api/providers/:provider_id/commissions/:id` (cancels, never deletes), both gated to
+`admin?` via `Commerce::CommissionPolicy`.
+
 ### CommissionPayout (`Commerce::CommissionPayout`)
 
 A join/allocation table between `Commission` and an outbound `Invoice`. Enables partial and batch payouts — a single commission can be paid across multiple payout invoices, and one payout invoice can settle multiple commissions. After creation, it automatically recalculates the parent commission's payment status. Validates that the payout amount does not exceed the commission's remaining unpaid balance.
@@ -660,6 +686,9 @@ Returns a serialized invoice.
 | `commission_amount_cents` / `_currency` | integer / string | Calculated commission |
 | `tip_amount_cents` / `_currency` | integer / string | Tips passed through in full |
 | `guarantee` | boolean | Marks a daily-minimum top-up; excluded from the earnings aggregate. Default false, indexed |
+| `manual` | boolean | Marks an admin-entered carried-forward balance; excluded from guarantee earnings. Default false, indexed |
+| `note` | string | Free-text label for a manual entry (e.g. "May 2026 paper ledger") |
+| `earned_on` | date | Period a manual entry's money is from; keys the anchor invoice. Display only |
 | `completed_at` | datetime | |
 | `cancelled_at` | datetime | |
 | `invoiced_at` | datetime | Set when payout invoice created |
@@ -727,6 +756,9 @@ Returns a serialized invoice.
 | `spec/requests/api/orders/line_items_spec.rb` | Active | Destroy: success, order not found, line item not found, order not modifiable, last item guard |
 | `spec/requests/api/invoices_spec.rb` | Active | POST: success (single + multi-order), missing order_ids, missing recipient_name, orders not found, orders not ready, payment validation failure; GET: success, not found |
 | `spec/domains/commerce/services/guarantee_reconciliation_spec.rb` | Active | Guarantee upsert, idempotency, late-provider exclusion, last-cashier-close gate |
+| `spec/domains/commerce/services/manual_commission_entry_spec.rb` | Active | Manual debit creation, anchor invoice reuse per period, amount/earned_on/tenant validation |
+| `spec/domains/commerce/services/manual_commission_cancellation_spec.rb` | Active | Cancel + stamp, NotManual, AlreadyPaid, anchor and siblings untouched |
+| `spec/requests/api/providers/commissions_spec.rb` | Active | Create/cancel happy paths, each error key, non-admin rejection |
 
 ### Factory Patterns
 

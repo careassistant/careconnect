@@ -14,7 +14,13 @@ export type PayoutSummary = {
   oldest_unpaid_date: string | null;
 };
 
-export type UnpaidCommission = { code: string; date: string; remaining: MoneyValue };
+export type UnpaidCommission = {
+  code: string;
+  date: string;
+  remaining: MoneyValue;
+  manual: boolean;
+  note: string | null;
+};
 
 export type PayoutRow = {
   receipt: string;

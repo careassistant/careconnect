@@ -37,5 +37,13 @@ FactoryBot.define do
       commission_rate { 0 }
       commission_amount_cents { 500_00 }
     end
+
+    trait :manual do
+      manual { true }
+      base_amount_cents { 0 }
+      commission_rate { 0 }
+      commission_amount_cents { 1_840_000 }
+      earned_on { Date.current }
+    end
   end
 end

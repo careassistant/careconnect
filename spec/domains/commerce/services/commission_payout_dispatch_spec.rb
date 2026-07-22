@@ -92,4 +92,61 @@ RSpec.describe Commerce::CommissionPayoutDispatch do
       end.to raise_error(described_class::AmountExceedsOutstanding)
     end
   end
+
+  def manual_commission(amount_cents:)
+    Commerce::ManualCommissionEntry.new(
+      provider: provider,
+      amount: Money.new(amount_cents, "PHP"),
+      earned_on: Date.current - 30
+    ).call
+  end
+
+  describe "manual commission entries" do
+    it "pays out a manual commission through the untouched dispatch path" do
+      commission = manual_commission(amount_cents: 18_400_00)
+
+      invoice = described_class.new(
+        provider: provider,
+        amount: Money.new(18_400_00, "PHP")
+      ).call
+
+      expect(invoice.direction).to eq("outbound")
+      expect(invoice.recipient).to eq(provider)
+      expect(commission.reload.status).to eq("paid")
+      expect(commission.remaining_amount).to eq(Money.new(0, "PHP"))
+    end
+
+    it "pays manual entries first even when an order-derived commission is older" do
+      # order_derived is older by created_at, so plain oldest-first would pay it first.
+      order_derived = earn!(500_00, created_at: 2.days.ago)
+      manual        = manual_commission(amount_cents: 1_000_00)
+
+      described_class.new(provider: provider, amount: money(1_200_00)).call
+
+      expect(manual.reload.status).to eq("paid")
+      expect(order_derived.reload.status).to eq("partially_paid")
+      expect(order_derived.reload.paid_amount).to eq(money(200_00))
+    end
+
+    it "allocates oldest-first among manual entries" do
+      newer = manual_commission(amount_cents: 500_00)
+      newer.update!(created_at: Time.current)
+      older = manual_commission(amount_cents: 500_00)
+      older.update!(created_at: 2.days.ago)
+
+      described_class.new(provider: provider, amount: money(700_00)).call
+
+      expect(older.reload.status).to eq("paid")
+      expect(newer.reload.status).to eq("partially_paid")
+    end
+
+    it "excludes a cancelled manual commission from outstanding" do
+      commission = manual_commission(amount_cents: 18_400_00)
+      Commerce::ManualCommissionCancellation.new(commission: commission).call
+
+      expect do
+        described_class.new(provider: provider, amount: Money.new(100_00, "PHP")).call
+      end.to raise_error(described_class::AmountExceedsOutstanding)
+    end
+  end
 end

@@ -16,14 +16,23 @@ module Commerce
     option :payment_method, default: -> { :cash }
 
     def call
-      validate!
+      # NOTE: The advisory lock serializes payout allocation against a concurrent
+      # ManualCommissionCancellation (and against other payouts) for the same provider,
+      # so outstanding/allocation is computed from a set no other writer can mutate
+      # mid-flight. Keyed per provider; see ManualCommissionCancellation for the peer.
       ApplicationRecord.transaction do
-        invoice = build_invoice
-        allocate.each do |commission, portion|
-          Commerce::CommissionPayout.create!(commission: commission, invoice: invoice, amount: portion)
+        Commerce::Commission.with_advisory_lock!(
+          "#{Apartment::Tenant.current}:provider_payout:#{provider.id}",
+          transaction: true
+        ) do
+          validate!
+          invoice = build_invoice
+          allocate.each do |commission, portion|
+            Commerce::CommissionPayout.create!(commission: commission, invoice: invoice, amount: portion)
+          end
+          invoice.payments.in_full_cash!
+          invoice
         end
-        invoice.payments.in_full_cash!
-        invoice
       end
     end
 
@@ -59,11 +68,15 @@ module Commerce
       unpaid_commissions.sum(Money.new(0, currency), &:remaining_amount)
     end
 
+    # NOTE: manual entries carry forward balances earned before the provider was tracked
+    # here, so they are paid first; within each group allocation is oldest-first by entry
+    # time. Serialization against concurrent cancellation is handled by the advisory lock
+    # in #call, not here.
     def unpaid_commissions
       @unpaid_commissions ||= Commerce::Commission.debit
         .where(recipient: provider)
         .where.not(status: :cancelled)
-        .order(created_at: :asc)
+        .order(manual: :desc, created_at: :asc)
         .select { |commission| commission.remaining_amount.positive? }
     end
 
