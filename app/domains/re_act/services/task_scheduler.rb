@@ -63,8 +63,9 @@ module ReAct
 
     def spawn_task(message)
       Task.transaction do
-        chat = ReAct.spawn(ReAct::AssistantAgent, goal: ChatJob::ASSISTANT_GOAL, account:)
-        task = Task.create!(account_id: account.id, root_chat: chat, status: :active, label: message.to_s.truncate(80))
+        chat  = ReAct.spawn(ReAct::AssistantAgent, goal: ChatJob::ASSISTANT_GOAL, account:)
+        label = message.to_s.strip.truncate(80).presence || "New task"
+        task  = Task.create!(account_id: account.id, root_chat: chat, status: :active, label:)
         Routing.new(task:, chat:)
       end
     end
