@@ -639,6 +639,20 @@ RSpec.describe ReAct::ChatJob do
         expect(ReAct::Infrastructure::Signals::RedisFenceSignal).to have_received(:signal!).with(chat.id, :halt)
         expect(ReAct::Infrastructure::Signals::RedisFenceSignal).to have_received(:clear!).with(chat.id)
       end
+
+      # assistant_chats is shared with Assistant::Chat (design §3.2), whose rows
+      # carry no goal. Closing must not reach across the domain boundary and
+      # trip ReAct::Chat's goal presence validation.
+      it "leaves the account's Assistant chats alone" do
+        chat            = engaged_chat
+        assistant_chat  = Assistant::Chat.create!(account:)
+
+        expect { described_class.new.perform(account.id, {"message" => "reset"}) }
+          .not_to raise_error
+
+        expect(chat.reload.status).to eq("closed")
+        expect(assistant_chat.reload.status).to eq("open")
+      end
     end
 
     context "with no engaged chat" do

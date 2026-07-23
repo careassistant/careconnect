@@ -156,7 +156,11 @@ module ReAct
     #   2. Persist the confirmation as a real message BEFORE closing, so it's the true last
     #      item in the transcript.
     #   3. Close!, which is already recursive over the whole tree — no manual sub-chat walk
-    #      needed, unlike Orchestrator's close_dispatch!.
+    #      needed, unlike Orchestrator's close_dispatch!. Scoped by agent for the same reason
+    #      ReAct.find_chat is: assistant_chats is shared with Assistant::Chat (design §3.2),
+    #      whose rows carry no goal, so an unfiltered sweep would hand ReAct::Chat a row it
+    #      doesn't own and trip its goal presence validation. Roots are always AssistantAgent
+    #      (TaskScheduler#spawn) — sub-agent chats are reached through the tree, not this scope.
     #   4. Clear the fence/signal keys, same cleanup #clear_fence already does on a normal
     #      completion, so nothing lingers for whatever chat spawns next.
     # No engaged chat (fresh account, or already closed) is a no-op past the lookup — the
@@ -171,7 +175,7 @@ module ReAct
       if chat
         Infrastructure::Signals::RedisFenceSignal.signal!(chat.id, :halt)
         message_row = chat.messages.create!(role: "assistant", content: RESET_REPLY)
-        Chat.engaged.where(account: account, parent: nil).map(&:close!)
+        Chat.engaged.where(agent: AssistantAgent.name, account: account, parent: nil).map(&:close!)
         Infrastructure::Signals::RedisFenceSignal.clear!(chat.id)
       end
 
