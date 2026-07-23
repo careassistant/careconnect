@@ -67,7 +67,7 @@ export function ParkedTasks({ tasks, reminder }) {
       >
         <span className="inline-flex items-center gap-1">
           <HandRaisedIcon className="size-3" />
-          Resume
+          Hold to Resume
         </span>
         {isHolding && (
           <span
