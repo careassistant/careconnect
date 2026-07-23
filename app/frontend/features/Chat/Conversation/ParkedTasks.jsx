@@ -2,12 +2,13 @@ import { useCallback } from "react";
 import { ClockIcon } from "@heroicons/react/24/outline";
 import { useCareApp } from "@/features/Chat/CareAppContext";
 
-// Surfaces the parked tasks the host broadcasts on a completion reply
+// Surfaces the parked tasks the host attaches to a completion reply
 // (message.content.tasks) plus a single Resume action. "resume" rides the
 // same send seam as the hold-to-confirm gesture (perform("ask", {message})),
 // and the host resumes the oldest parked task. Renders nothing unless at
-// least one task is parked. Live-broadcast only — like content.charts, this
-// is not restored on reload (AIMessage gates it to the last message).
+// least one task is parked. AIMessage gates it to the last reply; the host
+// persists tasks/reminder onto that reply (ReAct::ChatJob#persist_reply_extras!),
+// so the card is restored on reload too — like content.charts.
 export function ParkedTasks({ tasks, reminder }) {
   const { perform, setSending, cableConnected } = useCareApp();
 

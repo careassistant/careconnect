@@ -723,6 +723,41 @@ RSpec.describe ReAct::ChatJob do
         end
     end
 
+    it "persists the open task list and reminder onto the completed reply for a later history reload" do
+      # A separate task stays parked while this turn completes on the focused
+      # chat, so the completion reply carries both the open-task list and the
+      # one-shot reminder — and must keep them on a reload, not just live.
+      parked      = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      parked.update!(status: :awaiting_confirmation)
+      parked_task = ReAct::Task.create!(
+        account_id: account.id, root_chat: parked, status: :parked, label: "Start Neil with Alice?"
+      )
+      parked_task.update!(updated_at: 1.hour.ago) # keep it behind the focused chat below
+
+      root_chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      root_chat.messages.create!(role: "assistant", content: "Mark is queued.", created_at: 10.seconds.ago)
+      ReAct::Task.create!(account_id: account.id, root_chat:, status: :active, label: "queue mark")
+
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Mark is queued."})
+
+      described_class.new.perform(account.id, {"message" => "queue mark"})
+
+      persisted = root_chat.messages.by(:assistant).untagged.order(:created_at, :id).last
+      expect(persisted.content_raw).to include(
+        "tasks" => [a_hash_including("label" => "Start Neil with Alice?", "status" => "parked")],
+        "reminder" => a_string_including("Start Neil with Alice?")
+      )
+
+      # Read through Assistant::Message — the AR class the history/page-reload
+      # endpoint queries. The task list + reminder must survive there too, not
+      # only in the live broadcast payload.
+      reloaded = Assistant::Message.find(persisted.id)
+      expect(reloaded.message_record.dig("reply", "content")).to include(
+        "tasks" => [a_hash_including("label" => "Start Neil with Alice?")],
+        "reminder" => a_string_including("Start Neil with Alice?")
+      )
+    end
+
     it "re-focuses and re-surfaces the oldest parked task's prompt on 'resume' (no engine re-run)" do
       parked = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
       parked.update!(status: :awaiting_confirmation)

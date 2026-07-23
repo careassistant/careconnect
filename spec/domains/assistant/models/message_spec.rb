@@ -137,7 +137,7 @@ RSpec.describe Assistant::Message, type: :model do
   describe "#message_record" do
     # A ReAct root reply always carries real prose in `content` (it has no
     # output_schema) with any derived chart data stashed additively into
-    # content_raw by ReAct::ChatJob#persist_charts! — a different AR class
+    # content_raw by ReAct::ChatJob#persist_reply_extras! — a different AR class
     # (ReAct::Message) writing the exact same assistant_messages row this
     # model reads. `content.presence || content_raw` would otherwise let the
     # prose branch hide that chart data from the reply this model builds.
@@ -161,6 +161,32 @@ RSpec.describe Assistant::Message, type: :model do
       # below for the other side of that split.
       it "resolves the chart's title as the reply text, ahead of the plain prose" do
         expect(message.message_record.dig("reply", "text")).to eq("Revenue")
+      end
+    end
+
+    # Same additive-merge path as charts, for the parked-task list + reminder
+    # ReAct::ChatJob#persist_reply_extras! stashes onto a completion reply, so
+    # the pinned "N tasks waiting" card survives a page reload.
+    context "when content_raw carries the task list and reminder alongside prose content" do
+      let(:message) do
+        msg             = chat.messages.build(role: :assistant, content: "Mark is queued.")
+        msg.content_raw = {
+          "tasks" => [{"id" => 1, "label" => "Start Neil with Alice?", "status" => "parked"}],
+          "reminder" => "You still have a task waiting: Start Neil with Alice?."
+        }
+        msg.save!
+        msg
+      end
+
+      it "merges the persisted task list and reminder into the reply content" do
+        expect(message.message_record.dig("reply", "content")).to eq(
+          "tasks" => [{"id" => 1, "label" => "Start Neil with Alice?", "status" => "parked"}],
+          "reminder" => "You still have a task waiting: Start Neil with Alice?."
+        )
+      end
+
+      it "keeps the prose as the reply text" do
+        expect(message.message_record.dig("reply", "text")).to eq("Mark is queued.")
       end
     end
 

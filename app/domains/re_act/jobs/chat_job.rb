@@ -285,31 +285,42 @@ module ReAct
 
     def final_reply_for(chat, envelope)
       message = final_answer_message(chat)
-      charts  = charts_for(chat)
-      persist_charts!(message, charts) if message && charts.present?
-      content = {
-        charts: charts,
-        tasks: open_tasks_payload(chat.account),
-        reminder: reminder_for(chat.account)
-      }.compact_blank
+      extras  = reply_extras(chat)
+      persist_reply_extras!(message, extras) if message
       {
         id: message&.id,
         role: "assistant",
-        content: content,
+        content: extras,
         text: envelope[:message],
         time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
       }
     end
 
+    # Additive display data attached to a completion reply: analytics charts
+    # for the turn (if any), the account's still-open task list, and the
+    # one-shot reminder. compact_blank drops whichever are empty so `content`
+    # stays minimal (a bare prose turn keeps content: {}).
+    def reply_extras(chat)
+      {
+        charts: charts_for(chat),
+        tasks: open_tasks_payload(chat.account),
+        reminder: reminder_for(chat.account)
+      }.compact_blank
+    end
+
     # Durable copy for Assistant::Message#message_record (the page-reload/
     # history-scroll read path — a different AR class over this SAME
-    # assistant_messages row) to pick up. charts_for is otherwise computed
-    # fresh for this live broadcast only and never touches the row, so a
-    # reload/history fetch shows the plain prose reply with no chart at all.
-    # Additive key only, never overwrites — a root reply's content_raw is nil
-    # today (AssistantAgent has no output_schema), but stay defensive.
-    def persist_charts!(message, charts)
-      message.update_column(:content_raw, (message.content_raw || {}).merge("charts" => charts))
+    # assistant_messages row) to pick up. The reply extras (charts, the open
+    # task list, the reminder) are otherwise computed fresh for this live
+    # broadcast only and never touch the row, so a reload/history fetch would
+    # show the plain prose reply with none of them — the pinned task card
+    # would vanish. Additive keys only, never overwrites — a root reply's
+    # content_raw is nil today (AssistantAgent has no output_schema), but stay
+    # defensive.
+    def persist_reply_extras!(message, extras)
+      return if extras.blank?
+
+      message.update_column(:content_raw, (message.content_raw || {}).merge(extras.stringify_keys))
     end
 
     # Chart data for the analytics delegation(s) this root turn made, if any —
