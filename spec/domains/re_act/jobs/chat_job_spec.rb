@@ -360,6 +360,10 @@ RSpec.describe ReAct::ChatJob do
     it "passes a non-affirmative reply through unchanged while awaiting confirmation" do
       chat = awaiting_confirmation_chat
       allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Book Carl?"})
+      # "no, wrong time" isn't a BARE negative, so routing falls through to the
+      # reranker (see TaskScheduler::NEGATIVE) — stub it deterministic so this
+      # example tests normalize_decision, not the cross-encoder's judgment.
+      allow(ReAct::Infrastructure::ResponseGate).to receive(:response_to_options?).and_return(true)
 
       described_class.new.perform(account.id, {"message" => "no, wrong time"})
 
@@ -670,6 +674,107 @@ RSpec.describe ReAct::ChatJob do
       described_class.new.perform(account.id, {"message" => "reset Bob's appointment"})
 
       expect(ReAct).to have_received(:run)
+    end
+  end
+
+  describe "multi-task scheduling" do
+    it "starts a new task-chat instead of denying the parked one" do
+      # First turn parks a confirmation on chat A (simulate by parking directly).
+      chat_a = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      chat_a.update!(status: :awaiting_confirmation)
+      ReAct::Task.create!(account_id: account.id, root_chat: chat_a, status: :parked, label: "start Neil")
+
+      allow(ReAct::Infrastructure::ResponseGate).to receive(:response_to_options?).and_return(false)
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Mark queued."})
+
+      described_class.new.perform(account.id, {"message" => "queue customer mark"})
+
+      # chat A is untouched (still parked, no denial injected)
+      expect(chat_a.reload.status).to eq("awaiting_confirmation")
+      # a new task-chat handled "queue customer mark"
+      new_task = ReAct::Task.for_account(account).where.not(root_chat_id: chat_a.id).sole
+      expect(ReAct).to have_received(:run).with(chat: new_task.root_chat, run_at: kind_of(Time), message: "queue customer mark")
+    end
+
+    it "records the task's outcome from the run envelope" do
+      allow(ReAct).to receive(:run).and_return({status: :awaiting_confirmation, message: "Start Neil with Alice?"})
+      described_class.new.perform(account.id, {"message" => "start neil with alice"})
+      task = ReAct::Task.for_account(account).sole
+      expect(task).to be_parked
+      expect(task.label).to eq("Start Neil with Alice?")
+    end
+  end
+
+  describe "task list + resume" do
+    let(:organization) { account.current_tenant }
+
+    it "attaches the open task list to the completion broadcast" do
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Mark queued."})
+      allow(ReAct::Infrastructure::ResponseGate).to receive(:response_to_options?).and_return(false)
+      parked = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      parked.update!(status: :awaiting_confirmation)
+      ReAct::Task.create!(account_id: account.id, root_chat: parked, status: :parked, label: "Start Neil with Alice?")
+
+      expect { described_class.new.perform(account.id, {"message" => "queue mark"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including(reply: a_hash_including(role: "assistant"))) do |data|
+          expect(data.dig(:reply, :content, :tasks)&.map { |t| t[:label] }).to include("Start Neil with Alice?")
+        end
+    end
+
+    it "persists the open task list and reminder onto the completed reply for a later history reload" do
+      # A separate task stays parked while this turn completes on the focused
+      # chat, so the completion reply carries both the open-task list and the
+      # one-shot reminder — and must keep them on a reload, not just live.
+      parked      = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      parked.update!(status: :awaiting_confirmation)
+      parked_task = ReAct::Task.create!(
+        account_id: account.id, root_chat: parked, status: :parked, label: "Start Neil with Alice?"
+      )
+      parked_task.update!(updated_at: 1.hour.ago) # keep it behind the focused chat below
+
+      root_chat = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      root_chat.messages.create!(role: "assistant", content: "Mark is queued.", created_at: 10.seconds.ago)
+      ReAct::Task.create!(account_id: account.id, root_chat:, status: :active, label: "queue mark")
+
+      allow(ReAct).to receive(:run).and_return({status: :completed, message: "Mark is queued."})
+
+      described_class.new.perform(account.id, {"message" => "queue mark"})
+
+      persisted = root_chat.messages.by(:assistant).untagged.order(:created_at, :id).last
+      expect(persisted.content_raw).to include(
+        "tasks" => [a_hash_including("label" => "Start Neil with Alice?", "status" => "parked")],
+        "reminder" => a_string_including("Start Neil with Alice?")
+      )
+
+      # Read through Assistant::Message — the AR class the history/page-reload
+      # endpoint queries. The task list + reminder must survive there too, not
+      # only in the live broadcast payload.
+      reloaded = Assistant::Message.find(persisted.id)
+      expect(reloaded.message_record.dig("reply", "content")).to include(
+        "tasks" => [a_hash_including("label" => "Start Neil with Alice?")],
+        "reminder" => a_string_including("Start Neil with Alice?")
+      )
+    end
+
+    it "re-focuses and re-surfaces the oldest parked task's prompt on 'resume' (no engine re-run)" do
+      parked = ReAct.spawn(ReAct::AssistantAgent, goal: described_class::ASSISTANT_GOAL, account:)
+      parked.update!(status: :awaiting_confirmation)
+      parked.messages.by(:assistant).create!(content: "Start Neil with Alice?", kind: "confirmation")
+      task   = ReAct::Task.create!(account_id: account.id, root_chat: parked, status: :parked, label: "Start Neil with Alice?")
+      task.update!(updated_at: 1.hour.ago)
+
+      expect(ReAct).not_to receive(:run)
+      expect { described_class.new.perform(account.id, {"message" => "resume"}) }
+        .to have_broadcasted_to(organization)
+        .from_channel(Assistant::ChatChannel)
+        .with(a_hash_including(reply: a_hash_including(role: "assistant"))) do |data|
+          expect(data.dig(:reply, :text)).to eq("Start Neil with Alice?")
+        end
+
+      expect(task.reload.updated_at).to be > 2.minutes.ago # re-focused
+      expect(task).to be_parked                              # still parked, ready to approve
     end
   end
 end

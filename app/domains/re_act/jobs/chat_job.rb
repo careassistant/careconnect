@@ -5,10 +5,6 @@ module ReAct
     queue_as :re_act
     retry_on RubyLLM::BadRequestError, wait: :polynomially_longer, attempts: 3
 
-    # Host policy, not ReAct's: how long a conversation stays resumable
-    # before a new message starts a fresh chat instead.
-    IDLE_AFTER = 6.hours
-
     # A static descriptor, not per-turn intent: the root assistant chat is an
     # open-ended conversation, so its goal column can't hold "what the staff
     # wants" without going stale. Each turn — including the first — travels
@@ -29,6 +25,11 @@ module ReAct
     # never semantic/LLM-decided, same rule as every other deterministic gate in this job.
     RESET = /\A\s*(reset|restart|start over)\s*[.!]?\s*\z/i
 
+    # Bare "resume"/"retry"/"continue" — re-focuses and re-surfaces the oldest
+    # parked task's stored prompt without re-running the engine (a parked chat
+    # has no supported no-decision resume). Same anchoring rationale as RESET.
+    RESUME = /\A\s*(resume|retry|continue)\s*[.!]?\s*\z/i
+
     RESET_REPLY = "Reset — closed."
 
     # Shown when the engine aborts (max_steps/max_depth/circuit_open/llm_error
@@ -41,6 +42,10 @@ module ReAct
     # the engine's route_decision can't resolve a paused resume, so a
     # Resume/Cancel button would be a dead affordance — paused clears the trace.
     SUSPENSION_STATUSES = %i[awaiting_confirmation awaiting_input].freeze
+
+    # String-keyed twin of SUSPENSION_STATUSES — chat.status (unlike the
+    # envelope's symbol status) is a plain string column.
+    PENDING_CHAT_STATUSES = %w[awaiting_confirmation awaiting_input].freeze
 
     # Confirm options carry yes/no VALUES so the frontend's hold-to-confirm
     # gesture fires (it keys on value "yes"/"no"); labels stay Approve/Deny.
@@ -61,29 +66,86 @@ module ReAct
 
         if reset?(message)
           reset_chat(account)
+        elsif resume?(message)
+          resume_focused_parked(account)
         else
-          chat    = resume_or_spawn(account:)
-          message = normalize_decision(chat, message)
-
-          set_sentry_context(chat, message)
-          # Flush the turn's touched records to the live UI as each turn
-          # completes (ReAct::Broadcaster#push), and stream the turn's reasoning
-          # trajectory as an ephemeral trace (broadcast-only, cleared when the
-          # final answer lands).
-          envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) do |steps|
-            Broadcaster.push
-            broadcast_trace(steps)
-          end
-          broadcast_outcome(chat, envelope)
-          clear_fence(chat, envelope)
+          run_scheduled_turn(account, message)
         end
       end
     end
 
     private
 
+    def run_scheduled_turn(account, message)
+      backfill_legacy_task(account)
+      scheduler = ReAct::TaskScheduler.new(account:)
+      routing   = scheduler.route(message)
+      chat      = routing.chat
+      message   = normalize_decision(chat, message)
+
+      set_sentry_context(chat, message)
+      # Flush the turn's touched records to the live UI as each turn
+      # completes (ReAct::Broadcaster#push), and stream the turn's reasoning
+      # trajectory as an ephemeral trace (broadcast-only, cleared when the
+      # final answer lands).
+      envelope = ReAct.run(chat:, run_at: Time.zone.now, message:) do |steps|
+        Broadcaster.push
+        broadcast_trace(steps)
+      end
+      scheduler.record_outcome(task: routing.task, envelope:)
+      broadcast_outcome(chat, envelope)
+      clear_fence(chat, envelope)
+    end
+
     def reset?(message)
       RESET.match?(message.to_s)
+    end
+
+    def resume?(message)
+      RESUME.match?(message.to_s)
+    end
+
+    # No engine re-run: a parked chat has no supported no-decision resume.
+    # Instead, re-focus the oldest parked task (so the scheduler's `open.first`
+    # picks it up next) and re-broadcast the prompt already stored on its
+    # chat, so the next yes/no routes to it.
+    def resume_focused_parked(account)
+      task = ReAct::Task.for_account(account).where(status: :parked).order(:updated_at, :id).first
+      return broadcast_outcome_noop unless task
+
+      task.touch # re-focus: becomes the scheduler's `open.first`
+      message = suspension_message(task.root_chat)
+      Assistant::ChatChannel.broadcast_to(
+        Organization.current,
+        thinking: false,
+        reply: {
+          id: message&.id,
+          role: "assistant",
+          content: {options: reparked_options(task.root_chat)},
+          text: message&.content,
+          time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
+        }
+      )
+    end
+
+    def reparked_options(chat)
+      pending = chat.tree.find { |c| PENDING_CHAT_STATUSES.include?(c.status) }
+      return CONFIRM_OPTIONS unless pending&.status == "awaiting_input"
+
+      Array(pending.pending_tool_call&.arguments&.dig("options"))
+    end
+
+    def broadcast_outcome_noop
+      Assistant::ChatChannel.broadcast_to(Organization.current, thinking: false, clear_trace: true)
+    end
+
+    # Oldest-first, so the first parked row the card surfaces is exactly the
+    # task `resume` picks up (resume_focused_parked → oldest parked). The
+    # shared `open` scope stays newest-first for the scheduler's `focused`
+    # pick, so reorder here rather than flip the scope.
+    def open_tasks_payload(account)
+      ReAct::Task.for_account(account).open.reorder(:updated_at, :id)
+        .map { |t| {id: t.id, label: t.label, status: t.status} }
     end
 
     # Mirrors Orchestrator#call's reset short-circuit (cancel_pending! -> add message ->
@@ -228,26 +290,42 @@ module ReAct
 
     def final_reply_for(chat, envelope)
       message = final_answer_message(chat)
-      charts  = charts_for(chat)
-      persist_charts!(message, charts) if message && charts.present?
+      extras  = reply_extras(chat)
+      persist_reply_extras!(message, extras) if message
       {
         id: message&.id,
         role: "assistant",
-        content: {charts: charts}.compact_blank,
+        content: extras,
         text: envelope[:message],
         time: ((message&.created_at || Time.zone.now).to_f * 1000).to_i
       }
     end
 
+    # Additive display data attached to a completion reply: analytics charts
+    # for the turn (if any), the account's still-open task list, and the
+    # one-shot reminder. compact_blank drops whichever are empty so `content`
+    # stays minimal (a bare prose turn keeps content: {}).
+    def reply_extras(chat)
+      {
+        charts: charts_for(chat),
+        tasks: open_tasks_payload(chat.account),
+        reminder: reminder_for(chat.account)
+      }.compact_blank
+    end
+
     # Durable copy for Assistant::Message#message_record (the page-reload/
     # history-scroll read path — a different AR class over this SAME
-    # assistant_messages row) to pick up. charts_for is otherwise computed
-    # fresh for this live broadcast only and never touches the row, so a
-    # reload/history fetch shows the plain prose reply with no chart at all.
-    # Additive key only, never overwrites — a root reply's content_raw is nil
-    # today (AssistantAgent has no output_schema), but stay defensive.
-    def persist_charts!(message, charts)
-      message.update_column(:content_raw, (message.content_raw || {}).merge("charts" => charts))
+    # assistant_messages row) to pick up. The reply extras (charts, the open
+    # task list, the reminder) are otherwise computed fresh for this live
+    # broadcast only and never touch the row, so a reload/history fetch would
+    # show the plain prose reply with none of them — the pinned task card
+    # would vanish. Additive keys only, never overwrites — a root reply's
+    # content_raw is nil today (AssistantAgent has no output_schema), but stay
+    # defensive.
+    def persist_reply_extras!(message, extras)
+      return if extras.blank?
+
+      message.update_column(:content_raw, (message.content_raw || {}).merge(extras.stringify_keys))
     end
 
     # Chart data for the analytics delegation(s) this root turn made, if any —
@@ -308,24 +386,36 @@ module ReAct
       chat.root.messages.by(:assistant).where(kind: "confirmation").order(:created_at, :id).last
     end
 
-    # → the chat to run. The message always rides as the turn (ReAct.run
-    # persists it): the first user turn on a fresh spawn, the next turn /
-    # pending decision on a resumed chat.
-    def resume_or_spawn(account:)
-      resolve_chat(account:) || ReAct.spawn(ReAct::AssistantAgent, goal: ASSISTANT_GOAL, account:)
+    # One-shot nudge appended to a completion reply when other tasks are still
+    # parked, so staff aren't left to remember them unprompted.
+    def reminder_for(account)
+      parked = ReAct::Task.for_account(account).where(status: :parked).order(:updated_at, :id)
+      return nil if parked.empty?
+
+      noun = parked.size == 1 ? "a task" : "#{parked.size} tasks"
+      "You still have #{noun} waiting: #{parked.map(&:label).to_sentence}. Reply “resume” to pick it up."
     end
 
-    def resolve_chat(account:)
+    # ReAct::TaskScheduler#route only sees ReAct::Task rows — an engaged root
+    # chat predating this scheduler (or from anything that bypassed it) has
+    # none, so #route would abandon it in favor of a brand-new task every
+    # turn. Adopt it into the Task table the first time its account's next
+    # message arrives, using the same read-only lookup the old single-chat
+    # resume_or_spawn relied on (ReAct.find_chat) — a one-time migration cost
+    # paid inline instead of a separate backfill script. A no-op once the
+    # chat already has a task (the normal case going forward).
+    # create_or_find_by! (paired with the unique index on root_chat_id) makes
+    # this race-safe: two concurrent jobs adopting the same not-yet-tracked
+    # chat can't both win and create a duplicate Task for it.
+    def backfill_legacy_task(account)
       chat = ReAct::AssistantAgent.find_chat(account:)
-      return chat if chat.nil? || !idle?(chat)
+      return if chat.nil?
 
-      chat.close!
-      nil
-    end
-
-    def idle?(chat)
-      last_activity_at = chat.messages.maximum(:created_at) || chat.created_at
-      last_activity_at < IDLE_AFTER.ago
+      ReAct::Task.create_or_find_by!(root_chat_id: chat.id) do |task|
+        task.account_id = account.id
+        task.status     = :active
+        task.label      = chat.goal
+      end
     end
 
     def set_sentry_context(chat, message)

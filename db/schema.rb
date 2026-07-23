@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_07_21_090000) do
+ActiveRecord::Schema[8.0].define(version: 2026_07_22_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -1025,6 +1025,18 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_21_090000) do
     t.index ["roles"], name: "index_provider_profiles_on_roles"
     t.index ["status"], name: "index_provider_profiles_on_status"
     t.index ["tsv_name"], name: "index_provider_profiles_on_tsv_name", using: :gin
+  end
+
+  create_table "re_act_tasks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "root_chat_id", null: false
+    t.string "label", null: false
+    t.integer "status", default: 0, null: false
+    t.integer "position"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_re_act_tasks_on_account_id"
+    t.index ["root_chat_id"], name: "index_re_act_tasks_on_root_chat_id", unique: true
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

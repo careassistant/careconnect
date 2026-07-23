@@ -122,14 +122,15 @@ module Assistant
     # `content.presence || content_raw` picks whichever is present — fine for
     # the old fully-structured shape (blank prose content_raw wins), but a
     # ReAct root reply always HAS prose in `content` (no output_schema) with
-    # any derived chart data stashed additively into content_raw by
-    # ReAct::ChatJob#persist_charts! (a different AR class over this SAME
-    # assistant_messages row). Merge that in rather than let the prose branch
-    # hide it — old-system messages have blank content, so this never fires
-    # for them.
+    # any reply extras (charts, the open task list, the reminder) stashed
+    # additively into content_raw by ReAct::ChatJob#persist_reply_extras!
+    # (a different AR class over this SAME assistant_messages row). Return that
+    # hash rather than let the prose branch hide it — old-system messages have
+    # blank content, so this never fires for them.
     def reply_content
       base = hash_content(content.presence || content_raw)
-      return base unless content.present? && content_raw.is_a?(Hash) && content_raw["charts"].present?
+      return base unless content.present? && content_raw.is_a?(Hash) &&
+        content_raw.keys.intersect?(%w[charts tasks reminder])
 
       content_raw
     end
