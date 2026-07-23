@@ -139,8 +139,13 @@ module ReAct
       Assistant::ChatChannel.broadcast_to(Organization.current, thinking: false, clear_trace: true)
     end
 
+    # Oldest-first, so the first parked row the card surfaces is exactly the
+    # task `resume` picks up (resume_focused_parked → oldest parked). The
+    # shared `open` scope stays newest-first for the scheduler's `focused`
+    # pick, so reorder here rather than flip the scope.
     def open_tasks_payload(account)
-      ReAct::Task.for_account(account).open.map { |t| {id: t.id, label: t.label, status: t.status} }
+      ReAct::Task.for_account(account).open.reorder(:updated_at, :id)
+        .map { |t| {id: t.id, label: t.label, status: t.status} }
     end
 
     # Mirrors Orchestrator#call's reset short-circuit (cancel_pending! -> add message ->

@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 describe("ParkedTasks", () => {
-  it("lists the parked tasks under a waiting heading", () => {
+  it("counts every waiting task but shows only the first (Resume-target) row", () => {
     renderParkedTasks({
       tasks: [
         { id: 1, label: "Start Neil with Alice?", status: "parked" },
@@ -45,9 +45,11 @@ describe("ParkedTasks", () => {
       ],
     });
 
-    expect(screen.getByText("Start Neil with Alice?")).toBeInTheDocument();
-    expect(screen.getByText("Cancel Bob's booking?")).toBeInTheDocument();
+    // Heading reflects the total still waiting…
     expect(screen.getByText(/2 tasks waiting/i)).toBeInTheDocument();
+    // …but only the first parked row (the one Resume picks up) is rendered.
+    expect(screen.getByText("Start Neil with Alice?")).toBeInTheDocument();
+    expect(screen.queryByText("Cancel Bob's booking?")).not.toBeInTheDocument();
   });
 
   it("uses the singular heading for one parked task", () => {

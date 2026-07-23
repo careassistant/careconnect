@@ -47,15 +47,16 @@ export function ParkedTasks({ tasks, reminder }) {
         <ClockIcon className="size-4 shrink-0" />
         <span>{heading}</span>
       </div>
-      <ul className="mt-1 space-y-0.5 text-zinc-600 dark:text-zinc-300">
-        {parked.map((task) => (
-          <li key={task.id} className="flex gap-1.5">
-            <span aria-hidden="true" className="text-amber-500">
-              •
-            </span>
-            <span>{task.label}</span>
-          </li>
-        ))}
+      <ul className="my-1 space-y-0.5 text-zinc-600 dark:text-zinc-300">
+        {/* Only the first row — the oldest parked task, which is exactly
+            what Resume targets (resume_focused_parked). The heading still
+            counts every waiting task, so staff know more are queued. */}
+        <li className="flex gap-1.5">
+          <span aria-hidden="true" className="text-amber-500">
+            •
+          </span>
+          <span>{parked[0].label}</span>
+        </li>
       </ul>
       <div className="mt-2 flex justify-end">
         <button

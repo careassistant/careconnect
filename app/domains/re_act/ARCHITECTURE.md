@@ -751,10 +751,14 @@ parked task for the account, not a staff-selected one.
   → `clear_fence`.
 - A `:completed` reply's broadcast content now also carries **`tasks`**
   (`open_tasks_payload` — `id`/`label`/`status` for every open `Task` on the
-  account) and a one-shot **`reminder`** (`reminder_for`) naming any *other*
-  still-parked tasks by label ("You still have a task waiting: *start
-  Neil's session*. Reply "resume" to pick it up.") — composed mechanically
-  from `Task#label`, no LLM involved. `final_reply_for` gathers these plus
+  account, ordered **oldest-first** so the first parked row lines up with the
+  task `resume` picks up; the shared `open` scope stays newest-first for the
+  scheduler's `focused`) and a one-shot **`reminder`** (`reminder_for`) naming
+  any *other* still-parked tasks by label ("You still have a task waiting:
+  *start Neil's session*. Reply "resume" to pick it up.") — composed
+  mechanically from `Task#label`, no LLM involved. The card counts every
+  waiting task in its heading but surfaces only that first row (the
+  `resume` target). `final_reply_for` gathers these plus
   any analytics `charts` via **`reply_extras`** and stashes them onto the
   reply message's `content_raw` through **`persist_reply_extras!`** (the
   generalization of the old `persist_charts!`), so the pinned "N tasks
