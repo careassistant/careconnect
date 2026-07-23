@@ -129,35 +129,45 @@ export function AIMessage({ message, isLast, avatar = false }) {
     <div>
       <div className="flex items-end gap-2">
         {avatar && <AIAvatar />}
-        <div
-          className={clsx(
-            "relative overflow-hidden rounded-2xl rounded-bl-sm shadow-sm px-4 py-2.5 text-sm text-zinc-800",
-            "dark:text-zinc-100",
-            "prose prose-sm dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
-            "min-w-[50%] max-w-full",
-            isLast && (!isStale || isYesNo)
-              ? "animate-spin-border"
-              : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
-            isYesNo && isLast && "cursor-pointer select-none touch-none",
-            isHolding && "opacity-75 scale-[0.99]",
-          )}
-          {...(isYesNo && isLast ? handlers : {})}
-        >
-          <Markdown remarkPlugins={[remarkGfm, remarkAlert, remarkBreaks]}>
-            {message.text}
-          </Markdown>
-          {isYesNo && isLast && (
-            <div className="mt-2 flex justify-end">
-              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
-                <HandRaisedIcon className="size-3" />
-                Hold to confirm
-              </span>
-            </div>
-          )}
-          {isYesNo && isHolding && (
-            <div
-              className="absolute bottom-0 left-0 h-0.5 rounded-full bg-emerald-400"
-              style={{ width: `${progress * 100}%`, transition: "none" }}
+        {/* Shared-width column so the ParkedTasks card matches the bubble's
+            width exactly (both stretch to this column, sized to the wider of
+            the two, floored at 50% and capped at full). */}
+        <div className="flex min-w-[50%] max-w-full flex-col">
+          <div
+            className={clsx(
+              "relative overflow-hidden rounded-2xl rounded-bl-sm shadow-sm px-4 py-2.5 text-sm text-zinc-800",
+              "dark:text-zinc-100",
+              "prose prose-sm dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1",
+              isLast && (!isStale || isYesNo)
+                ? "animate-spin-border"
+                : "bg-white ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700",
+              isYesNo && isLast && "cursor-pointer select-none touch-none",
+              isHolding && "opacity-75 scale-[0.99]",
+            )}
+            {...(isYesNo && isLast ? handlers : {})}
+          >
+            <Markdown remarkPlugins={[remarkGfm, remarkAlert, remarkBreaks]}>
+              {message.text}
+            </Markdown>
+            {isYesNo && isLast && (
+              <div className="mt-2 flex justify-end">
+                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
+                  <HandRaisedIcon className="size-3" />
+                  Hold to confirm
+                </span>
+              </div>
+            )}
+            {isYesNo && isHolding && (
+              <div
+                className="absolute bottom-0 left-0 h-0.5 rounded-full bg-emerald-400"
+                style={{ width: `${progress * 100}%`, transition: "none" }}
+              />
+            )}
+          </div>
+          {isLast && Array.isArray(message.content?.tasks) && (
+            <ParkedTasks
+              tasks={message.content.tasks}
+              reminder={message.content?.reminder}
             />
           )}
         </div>
@@ -167,12 +177,6 @@ export function AIMessage({ message, isLast, avatar = false }) {
         message.content.charts.map((chart, i) => (
           <AnalyticsChart key={i} chart={chart} />
         ))}
-      {isLast && Array.isArray(message.content?.tasks) && (
-        <ParkedTasks
-          tasks={message.content.tasks}
-          reminder={message.content?.reminder}
-        />
-      )}
       <MessageTime time={message.time} className={avatar ? "pl-10" : ""}>
         {statusConfig && (
           <>

@@ -1,6 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ParkedTasks } from "../ParkedTasks";
+
+// Flush the fake requestAnimationFrame queue the hold gesture drives — same
+// pattern as Box/__tests__/useHoldGesture.test.jsx.
+function fireRAF() {
+  const callbacks = window.__rafQueue || [];
+  window.__rafQueue = [];
+  callbacks.forEach((cb) => cb(performance.now()));
+}
 
 // useCareApp is the send seam — mock it the same way AIMessage.test does
 // (jest matches by resolved file path, so this covers the component's
@@ -66,18 +74,48 @@ describe("ParkedTasks", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("resumes the oldest parked task when Resume is clicked", async () => {
-    const perform = jest.fn();
-    const setSending = jest.fn();
-    useCareApp.mockReturnValue({ perform, setSending, cableConnected: true });
-
-    renderParkedTasks({
-      tasks: [{ id: 1, label: "Start Neil?", status: "parked" }],
+  it("resumes the oldest parked task when Resume is held to completion", () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-04-20T10:00:00Z"));
+    window.__rafQueue = [];
+    window.requestAnimationFrame = jest.fn((cb) => {
+      window.__rafQueue.push(cb);
+      return window.__rafQueue.length;
     });
-    await userEvent.click(screen.getByRole("button", { name: /resume/i }));
+    window.cancelAnimationFrame = jest.fn();
 
-    expect(setSending).toHaveBeenCalledWith("resume");
-    expect(perform).toHaveBeenCalledWith("ask", { message: "resume" });
+    try {
+      const perform = jest.fn();
+      const setSending = jest.fn();
+      useCareApp.mockReturnValue({ perform, setSending, cableConnected: true });
+
+      renderParkedTasks({
+        tasks: [{ id: 1, label: "Start Neil?", status: "parked" }],
+      });
+      const button = screen.getByRole("button", { name: /resume/i });
+
+      // A quick press that never completes the hold must NOT resume.
+      act(() => {
+        fireEvent.pointerDown(button);
+      });
+      act(() => {
+        jest.advanceTimersByTime(400);
+        fireRAF();
+      });
+      expect(perform).not.toHaveBeenCalled();
+
+      // Holding past the 1s duration completes and resumes.
+      act(() => {
+        jest.advanceTimersByTime(800);
+        fireRAF();
+      });
+
+      expect(setSending).toHaveBeenCalledWith("resume");
+      expect(perform).toHaveBeenCalledWith("ask", { message: "resume" });
+    } finally {
+      jest.useRealTimers();
+      delete window.__rafQueue;
+    }
   });
 
   it("disables Resume while the cable is disconnected", async () => {

@@ -1,22 +1,33 @@
 import { useCallback } from "react";
-import { ClockIcon } from "@heroicons/react/24/outline";
+import clsx from "clsx";
+import { ClockIcon, HandRaisedIcon } from "@heroicons/react/24/outline";
 import { useCareApp } from "@/features/Chat/CareAppContext";
+import { useHoldGesture } from "../Box/useHoldGesture";
 
 // Surfaces the parked tasks the host attaches to a completion reply
-// (message.content.tasks) plus a single Resume action. "resume" rides the
-// same send seam as the hold-to-confirm gesture (perform("ask", {message})),
-// and the host resumes the oldest parked task. Renders nothing unless at
-// least one task is parked. AIMessage gates it to the last reply; the host
-// persists tasks/reminder onto that reply (ReAct::ChatJob#persist_reply_extras!),
-// so the card is restored on reload too — like content.charts.
+// (message.content.tasks) plus a single Resume action. AIMessage gates it to
+// the last reply; the host persists tasks/reminder onto that reply
+// (ReAct::ChatJob#persist_reply_extras!), so the card is restored on reload too.
+//
+// Resume follows the same hold-to-confirm gesture as the yes/no bubble
+// (useHoldGesture): press and hold for a beat, a progress bar fills, and on
+// completion "resume" rides the same send seam as hold-to-confirm
+// (perform("ask", {message})). The host resumes the oldest parked task.
+// Renders nothing unless at least one task is parked.
 export function ParkedTasks({ tasks, reminder }) {
   const { perform, setSending, cableConnected } = useCareApp();
 
   const onResume = useCallback(() => {
-    if (!cableConnected) return;
     setSending("resume");
     perform("ask", { message: "resume" });
-  }, [perform, setSending, cableConnected]);
+  }, [perform, setSending]);
+
+  const { progress, action, handlers } = useHoldGesture({
+    duration: 1000,
+    onComplete: onResume,
+    disabled: !cableConnected,
+  });
+  const isHolding = action === "holding";
 
   const parked = Array.isArray(tasks)
     ? tasks.filter((task) => task.status === "parked")
@@ -46,14 +57,29 @@ export function ParkedTasks({ tasks, reminder }) {
           </li>
         ))}
       </ul>
-      <div className="mt-2">
+      <div className="mt-2 flex justify-end">
         <button
           type="button"
-          onClick={onResume}
+          aria-label="Hold to resume"
+          title="Hold to resume"
           disabled={!cableConnected}
-          className="rounded-md bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50 dark:bg-amber-500 dark:hover:bg-amber-400"
+          className={clsx(
+            "relative overflow-hidden select-none touch-none rounded-md px-3 py-1 text-xs font-semibold text-white",
+            "bg-amber-600 hover:bg-amber-700 disabled:opacity-50 dark:bg-amber-500 dark:hover:bg-amber-400",
+            isHolding && "scale-[0.99] opacity-75",
+          )}
+          {...handlers}
         >
-          Resume
+          <span className="inline-flex items-center gap-1">
+            <HandRaisedIcon className="size-3" />
+            Resume
+          </span>
+          {isHolding && (
+            <span
+              className="absolute bottom-0 left-0 h-0.5 rounded-full bg-white/80"
+              style={{ width: `${progress * 100}%`, transition: "none" }}
+            />
+          )}
         </button>
       </div>
     </div>
