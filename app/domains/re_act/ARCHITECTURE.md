@@ -756,15 +756,21 @@ parked task for the account, not a staff-selected one.
   scheduler's `focused`) and a one-shot **`reminder`** (`reminder_for`) naming
   any *other* still-parked tasks by label ("You still have a task waiting:
   *start Neil's session*. Reply "resume" to pick it up.") — composed
-  mechanically from `Task#label`, no LLM involved. The card counts every
-  waiting task in its heading but surfaces only that first row (the
-  `resume` target). `final_reply_for` gathers these plus
-  any analytics `charts` via **`reply_extras`** and stashes them onto the
-  reply message's `content_raw` through **`persist_reply_extras!`** (the
-  generalization of the old `persist_charts!`), so the pinned "N tasks
-  waiting" card the frontend gates to the last reply survives a page reload
-  too — `Assistant::Message#reply_content` surfaces any of
+  mechanically from `Task#label`, no LLM involved. `final_reply_for` gathers
+  these plus any analytics `charts` via **`reply_extras`** and stashes them
+  onto the reply message's `content_raw` through **`persist_reply_extras!`**
+  (the generalization of the old `persist_charts!`), so the pinned nudge the
+  frontend gates to the last reply survives a page reload too —
+  `Assistant::Message#reply_content` surfaces any of
   `charts`/`tasks`/`reminder` from `content_raw`, not just charts.
+- **Client (`ParkedTasks.jsx`, gated to the last reply in `AIMessage.jsx`):**
+  a single amber sentence — *"N task(s) waiting: ‹label›"* — surfacing only the
+  first (oldest, `resume`-target) task, while the count still reflects every
+  waiting task so staff know more are queued. Its **Hold to Resume** control
+  reuses the yes/no bubble's hold-to-confirm gesture (`useHoldGesture` —
+  press-and-hold, progress fill), sending bare `"resume"` over the same `ask`
+  seam. The nudge shares one flex column with the bubble, so it is
+  width-matched to the message above it.
 - **`resume?`** (bare `resume`/`retry`/`continue`, anchored — mirrors
   `RESET`'s anchoring rationale) routes to **`resume_focused_parked`**
   instead of running the engine: it picks the **oldest** parked `Task` for
