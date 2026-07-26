@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_07_22_130000) do
+ActiveRecord::Schema[8.0].define(version: 2026_07_26_065613) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "paradedb.pg_search"
   enable_extension "pg_catalog.plpgsql"
@@ -367,7 +367,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_22_130000) do
     t.bigint "account_id"
     t.integer "opening_cash_cents", default: 0, null: false
     t.string "opening_cash_currency", default: "PHP", null: false
-    t.integer "closing_cash_cents", default: 0, null: false
+    t.integer "closing_cash_cents", default: 0
     t.string "closing_cash_currency", default: "PHP", null: false
     t.integer "orders_total_cents", default: 0, null: false
     t.string "orders_total_currency", default: "PHP", null: false
@@ -377,6 +377,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_22_130000) do
     t.datetime "closed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "auto_closed", default: false, null: false
     t.index ["account_id"], name: "index_commerce_cashiers_on_account_id"
     t.index ["account_id"], name: "index_open_cashier_per_account", unique: true, where: "((state)::text = 'open'::text)"
     t.index ["branch_id"], name: "index_commerce_cashiers_on_branch_id"

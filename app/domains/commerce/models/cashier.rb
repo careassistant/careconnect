@@ -45,7 +45,7 @@ module Commerce
     validate :single_open_cashier_per_account, on: :create
 
     monetize :opening_cash_cents
-    monetize :closing_cash_cents
+    monetize :closing_cash_cents, allow_nil: true
 
     after_update :reconcile_daily_guarantees, if: [:saved_change_to_state?, :closed?]
 

@@ -122,6 +122,19 @@ RSpec.describe Commerce::Cashier, type: :model do
     end
   end
 
+  describe "auto-close columns" do
+    it "defaults auto_closed to false" do
+      cashier = create(:commerce_cashier)
+      expect(cashier.auto_closed).to be(false)
+    end
+
+    it "allows a nil closing_cash" do
+      cashier = create(:commerce_cashier)
+      cashier.update!(state: :closed, closing_cash_cents: nil)
+      expect(cashier.reload.closing_cash).to be_nil
+    end
+  end
+
   describe "chat serialization" do
     it "exposes the fields the cashier UI needs" do
       cashier = create(:commerce_cashier, account: create(:account),
