@@ -33,6 +33,15 @@ RSpec.describe Commerce::CashierAutoCloseJob do
     expect(cashier.reload).to be_open
   end
 
+  it "does not enqueue guarantee reconciliation for the day just started" do
+    create(:commerce_cashier, state: :open) # the only open cashier
+
+    travel_to(manila_midnight) do
+      expect { described_class.perform_now }
+        .not_to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
+    end
+  end
+
   it "continues processing when one organization raises" do
     allow(Organization).to receive(:find_each).and_yield(org).and_yield(org)
     call_count = 0
@@ -46,6 +55,22 @@ RSpec.describe Commerce::CashierAutoCloseJob do
       expect { described_class.perform_now }.not_to raise_error
     end
 
-    expect(call_count).to be >= 1
+    expect(call_count).to eq(2)
+  end
+
+  it "closes the other cashiers in the same org when one cashier's close raises" do
+    # find_each processes in id order, so the failing cashier must be created
+    # first to prove the surviving one (processed after it) still gets closed.
+    failing   = create(:commerce_cashier, state: :open)
+    surviving = create(:commerce_cashier, state: :open)
+    allow(Commerce::CashierCheckout).to receive(:call).and_call_original
+    allow(Commerce::CashierCheckout).to receive(:call).with(cashier: failing, auto: true).and_raise("boom")
+
+    travel_to(manila_midnight) do
+      expect { described_class.perform_now }.not_to raise_error
+    end
+
+    expect(surviving.reload).to be_closed
+    expect(failing.reload).to be_open
   end
 end

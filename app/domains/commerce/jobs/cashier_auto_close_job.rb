@@ -14,6 +14,10 @@ module Commerce
 
             Commerce::Cashier.open.find_each do |cashier|
               Commerce::CashierCheckout.call(cashier:, auto: true)
+            rescue => e
+              Rails.logger.error(
+                "[CashierAutoClose] org=#{organization.id} cashier=#{cashier.id} #{e.class}: #{e.message}"
+              )
             end
           end
         end

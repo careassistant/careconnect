@@ -75,7 +75,14 @@ module Commerce
 
     # Only enqueue when this is the last open cashier, so reconciliation runs once
     # after the true end-of-day (all registers closed).
+    #
+    # Auto-closed cashiers are skipped entirely: CashierAutoCloseJob force-closes at
+    # org-local midnight, when Time.zone.today has already rolled over to the new day
+    # (D+1) — reconciling "today" here would wrongly reconcile D+1's near-zero earnings
+    # instead of the day that just ended. Commerce::DailyGuaranteeSweepJob already
+    # reconciles Date.yesterday at org-local 01:00, correctly covering the closed day.
     def reconcile_daily_guarantees
+      return if auto_closed?
       return if Commerce::Cashier.open.where.not(id:).exists?
 
       Commerce::GuaranteeReconciliationJob.perform_later(date: Time.zone.today)

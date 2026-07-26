@@ -4,9 +4,11 @@ module Commerce
   # Closes a cash-register session. The human check-out path records the counted
   # closing cash and snapshots the live order/invoice totals. The auto path
   # (used by the daily CashierAutoCloseJob) closes without a counted cash: it
-  # leaves closing_cash nil and flags the session as auto_closed. Either way,
-  # closing the last open cashier triggers GuaranteeReconciliationJob via the
-  # Cashier#after_update callback.
+  # leaves closing_cash nil and flags the session as auto_closed. On the human
+  # path, closing the last open cashier triggers GuaranteeReconciliationJob via
+  # the Cashier#after_update callback; the auto path skips that callback (see
+  # Cashier#reconcile_daily_guarantees) since DailyGuaranteeSweepJob already
+  # covers the closed day.
   class CashierCheckout < ApplicationBase
     def call(cashier:, closing_cash_cents: nil, auto: false)
       attributes = {

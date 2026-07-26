@@ -66,6 +66,22 @@ RSpec.describe Commerce::Cashier, type: :model do
         cashier.update!(opening_cash_cents: 1_000_00)
       end.not_to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
     end
+
+    it "does not enqueue when the cashier was auto-closed, even as the last open cashier" do
+      cashier = create(:commerce_cashier) # open, and the only open cashier
+
+      expect do
+        cashier.update!(state: :closed, auto_closed: true)
+      end.not_to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
+    end
+
+    it "still enqueues on the human check-out path when it is the last open cashier" do
+      cashier = create(:commerce_cashier) # open, and the only open cashier
+
+      expect do
+        cashier.update!(state: :closed, auto_closed: false)
+      end.to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
+    end
   end
 
   describe "#orders_total" do
