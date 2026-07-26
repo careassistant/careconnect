@@ -133,6 +133,11 @@ Represents a cash register session tied to an `Account` and optionally a `Branch
 
 - **Check-in** (`Commerce::CashierCheckin`) opens a new cashier with an `opening_cash_cents` float. Only one open cashier per account is permitted, enforced by a model validation (`single_open_cashier_per_account`, on create) and a partial unique index `index_open_cashier_per_account` on `commerce_cashiers (account_id) WHERE state = 'open'`.
 - **Check-out** (`Commerce::CashierCheckout`) records the counted closing cash, snapshots the live `orders_total`/`invoices_total` into `orders_total_cents`/`invoices_total_cents`, sets `closed_at`, and transitions state to `closed`. Closing the last open cashier triggers `Commerce::GuaranteeReconciliationJob` via the existing `after_update` callback on `Commerce::Cashier`.
+- **Auto-close** (`Commerce::CashierAutoCloseJob`, hourly cron) force-closes every open
+  cashier at each organization's local midnight via `Commerce::CashierCheckout.call(cashier:, auto: true)`.
+  The auto path records no counted cash (`closing_cash` is `nil`) and sets the `auto_closed`
+  flag, distinguishing a system close from a human-counted check-out. Reconciliation still
+  fires once via the `Cashier#after_update` callback when the last open cashier closes.
 - **`Current.cashier`** is lazily derived from the open cashier for `Current.account`. New `Commerce::Order` and `Commerce::Invoice` records are auto-assigned via `before_create { self.cashier ||= Current.cashier }` — an explicit `cashier:` argument always wins, and existing records are never reassigned.
 - **Transport**: `Assistant::ChatChannel#checkin` / `#checkout` execute the respective service inline and broadcast a `cashier` payload (or `cashier_error`) over the channel. `BroadcastOnSubscribeJob` includes the current `cashier` and the org `currency` on subscribe. The org-level `currency` setting (`organizations.currency`, default `"PHP"`) drives money currency and UI labels.
 
