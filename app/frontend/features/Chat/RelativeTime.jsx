@@ -35,7 +35,7 @@ export function fullDateFormat(date) {
 
 const FORMATS = [relativeDateFormat, fullDateFormat];
 
-export function MessageTime({
+export function RelativeTime({
   time,
   align = "left",
   className = "",

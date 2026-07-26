@@ -105,7 +105,7 @@ describe("AIMessage", () => {
   describe("status icons", () => {
     it("renders an svg icon when status is 'idle' (no content.status)", () => {
       renderAIMessage({ message: buildMessage({ content: undefined }) });
-      // MessageTime renders children — idle shows an icon (svg)
+      // RelativeTime renders children — idle shows an icon (svg)
       const svgs = document.querySelectorAll("svg");
       expect(svgs.length).toBeGreaterThan(0);
     });

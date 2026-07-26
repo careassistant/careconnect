@@ -22,7 +22,7 @@ describe("EphemeralMessage", () => {
 
   it("does not render a timestamp", () => {
     render(<EphemeralMessage message={makeMessage("Processing...")} />);
-    // MessageTime renders a <time> element — ephemeral messages must not have one
+    // RelativeTime renders a <time> element — ephemeral messages must not have one
     expect(document.querySelector("time")).toBeNull();
   });
 

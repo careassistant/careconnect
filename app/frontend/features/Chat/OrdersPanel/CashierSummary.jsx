@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCareApp } from "../CareAppContext";
 import { formatMoney } from "../moneyUtils";
 import { CheckoutModal } from "@/features/Chat/Cashier/CheckoutModal";
-import { MessageTime } from "@/features/Chat/Conversation/MessageTime";
+import { RelativeTime } from "@/features/Chat/RelativeTime";
 import { Button } from "@/components/catalyst/button";
 import { Divider } from "@/components/catalyst/divider";
 import {
@@ -95,7 +95,7 @@ export function CashierSummary() {
                   <TableCell>{inv.recipient?.name ?? "—"}</TableCell>
                   <TableCell>
                     {inv.created_at ? (
-                      <MessageTime
+                      <RelativeTime
                         time={inv.created_at}
                         className="mt-0 cursor-pointer whitespace-nowrap"
                       />

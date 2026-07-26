@@ -2,7 +2,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import { UserAvatar } from "./UserAvatar";
-import { MessageTime } from "./MessageTime";
+import { RelativeTime } from "../RelativeTime";
 
 export function UserMessage({ message, avatar = false }) {
   return (
@@ -15,7 +15,7 @@ export function UserMessage({ message, avatar = false }) {
         </div>
         {avatar && <UserAvatar />}
       </div>
-      <MessageTime
+      <RelativeTime
         time={message.time}
         align="right"
         className={avatar ? "pr-10" : ""}
