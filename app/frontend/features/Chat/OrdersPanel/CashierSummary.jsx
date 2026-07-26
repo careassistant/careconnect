@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCareApp } from "../CareAppContext";
 import { formatMoney } from "../moneyUtils";
 import { CheckoutModal } from "@/features/Chat/Cashier/CheckoutModal";
+import { MessageTime } from "@/features/Chat/Conversation/MessageTime";
 import { Button } from "@/components/catalyst/button";
 import { Divider } from "@/components/catalyst/divider";
 import {
@@ -78,6 +79,7 @@ export function CashierSummary() {
               <TableRow>
                 <TableHeader>Receipt #</TableHeader>
                 <TableHeader>Customer</TableHeader>
+                <TableHeader>Created</TableHeader>
                 <TableHeader className="text-right">Total</TableHeader>
               </TableRow>
             </TableHead>
@@ -91,6 +93,16 @@ export function CashierSummary() {
                     {inv.receipt_number}
                   </TableCell>
                   <TableCell>{inv.recipient?.name ?? "—"}</TableCell>
+                  <TableCell>
+                    {inv.created_at ? (
+                      <MessageTime
+                        time={inv.created_at}
+                        className="mt-0 cursor-pointer whitespace-nowrap"
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatMoney(inv.total)}
                   </TableCell>
