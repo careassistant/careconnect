@@ -19,7 +19,7 @@ function csrfToken() {
 }
 
 async function fetchCashierInvoices() {
-  const res = await fetch("/api/invoices?current_cashier=1&period=month", {
+  const res = await fetch("/api/invoices?current_cashier=1&period=month&per_page=1000", {
     headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() },
     credentials: "same-origin",
   });
