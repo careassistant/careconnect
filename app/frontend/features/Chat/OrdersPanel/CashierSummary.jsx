@@ -77,9 +77,8 @@ export function CashierSummary() {
           <Table dense>
             <TableHead>
               <TableRow>
-                <TableHeader>Receipt #</TableHeader>
+                <TableHeader width="35%">Receipt #</TableHeader>
                 <TableHeader>Customer</TableHeader>
-                <TableHeader>Created</TableHeader>
                 <TableHeader className="text-right">Total</TableHeader>
               </TableRow>
             </TableHead>
@@ -89,11 +88,8 @@ export function CashierSummary() {
                   key={inv.id}
                   title={inv.receipt_number}
                 >
-                  <TableCell className="font-mono text-xs">
-                    {inv.receipt_number}
-                  </TableCell>
-                  <TableCell>{inv.recipient?.name ?? "—"}</TableCell>
                   <TableCell>
+                    <span className="font-mono text-xs">{inv.receipt_number}</span>
                     {inv.created_at ? (
                       <RelativeTime
                         time={inv.created_at}
@@ -103,6 +99,7 @@ export function CashierSummary() {
                       "—"
                     )}
                   </TableCell>
+                  <TableCell>{inv.recipient?.name ?? "—"}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatMoney(inv.total)}
                   </TableCell>
