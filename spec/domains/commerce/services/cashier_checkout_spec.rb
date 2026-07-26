@@ -24,5 +24,28 @@ RSpec.describe Commerce::CashierCheckout do
       expect(cashier.reload.invoices_total_cents).to eq(120_000)
       expect(cashier.reload.orders_total_cents).to eq(845_000)
     end
+
+    context "when auto-closing" do
+      it "closes without a counted cash and flags auto_closed" do
+        described_class.call(cashier: cashier, auto: true)
+
+        cashier.reload
+        expect(cashier).to be_closed
+        expect(cashier.auto_closed).to be(true)
+        expect(cashier.closing_cash).to be_nil
+        expect(cashier.closed_at).to be_present
+      end
+
+      it "still snapshots order and invoice totals" do
+        create(:commerce_invoice, :paid, cashier: cashier, total_cents: 120_000)
+        create(:commerce_order, cashier: cashier).update_columns(status: "completed", total_cents: 845_000)
+
+        described_class.call(cashier: cashier, auto: true)
+
+        cashier.reload
+        expect(cashier.invoices_total_cents).to eq(120_000)
+        expect(cashier.orders_total_cents).to eq(845_000)
+      end
+    end
   end
 end
