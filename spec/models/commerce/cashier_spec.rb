@@ -66,6 +66,22 @@ RSpec.describe Commerce::Cashier, type: :model do
         cashier.update!(opening_cash_cents: 1_000_00)
       end.not_to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
     end
+
+    it "does not enqueue when the cashier was auto-closed, even as the last open cashier" do
+      cashier = create(:commerce_cashier) # open, and the only open cashier
+
+      expect do
+        cashier.update!(state: :closed, auto_closed: true)
+      end.not_to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
+    end
+
+    it "still enqueues on the human check-out path when it is the last open cashier" do
+      cashier = create(:commerce_cashier) # open, and the only open cashier
+
+      expect do
+        cashier.update!(state: :closed, auto_closed: false)
+      end.to have_enqueued_job(Commerce::GuaranteeReconciliationJob)
+    end
   end
 
   describe "#orders_total" do
@@ -119,6 +135,19 @@ RSpec.describe Commerce::Cashier, type: :model do
     it "allows different accounts to each have an open cashier" do
       create(:commerce_cashier, account: account)
       expect(build(:commerce_cashier, account: create(:account))).to be_valid
+    end
+  end
+
+  describe "auto-close columns" do
+    it "defaults auto_closed to false" do
+      cashier = create(:commerce_cashier)
+      expect(cashier.auto_closed).to be(false)
+    end
+
+    it "allows a nil closing_cash" do
+      cashier = create(:commerce_cashier)
+      cashier.update!(state: :closed, closing_cash_cents: nil)
+      expect(cashier.reload.closing_cash).to be_nil
     end
   end
 

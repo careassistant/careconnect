@@ -26,6 +26,11 @@ Rails.application.configure do
       cron: "0 * * * *",
       queue: "cron"
     },
+    cashier_auto_close: {
+      class: "Commerce::CashierAutoCloseJob",
+      cron: "0 * * * *",
+      queue: "cron"
+    },
     expire_schedules: {
       class: "Calendar::ExpireSchedulesJob",
       cron: "0 16 * * *",
