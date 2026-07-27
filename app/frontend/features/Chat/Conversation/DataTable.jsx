@@ -1,4 +1,4 @@
-import { MessageTime } from "./MessageTime";
+import { RelativeTime } from "../RelativeTime";
 import { create_console_log } from "@/console_log";
 
 const console_log = create_console_log(false, "data-table");
@@ -14,7 +14,7 @@ function formatValue(value) {
   if (value === null || value === undefined || value === "") return "—";
   const str = String(value);
   if (ISO_DATETIME.test(str) || ISO_DATE.test(str))
-    return <MessageTime className="w-[140px]" textColor="" time={str} />;
+    return <RelativeTime className="w-[140px]" textColor="" time={str} />;
   return str;
 }
 

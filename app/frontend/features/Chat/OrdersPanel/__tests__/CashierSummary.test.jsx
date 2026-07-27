@@ -108,7 +108,11 @@ describe("CashierSummary", () => {
     });
 
     it("renders '—' for invoices with no recipient", async () => {
-      renderSummary({ fetchInvoices: [{ ...INVOICE_A, recipient: null }] });
+      renderSummary({
+        fetchInvoices: [
+          { ...INVOICE_A, recipient: null, created_at: "2026-07-26T10:00:00Z" },
+        ],
+      });
       expect(await screen.findByText("—")).toBeInTheDocument();
     });
   });

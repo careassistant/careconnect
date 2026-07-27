@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCareApp } from "../CareAppContext";
 import { formatMoney } from "../moneyUtils";
 import { CheckoutModal } from "@/features/Chat/Cashier/CheckoutModal";
+import { RelativeTime } from "@/features/Chat/RelativeTime";
 import { Button } from "@/components/catalyst/button";
 import { Divider } from "@/components/catalyst/divider";
 import {
@@ -19,7 +20,7 @@ function csrfToken() {
 }
 
 async function fetchCashierInvoices() {
-  const res = await fetch("/api/invoices?current_cashier=1&period=month", {
+  const res = await fetch("/api/invoices?current_cashier=1&period=month&per_page=1000", {
     headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() },
     credentials: "same-origin",
   });
@@ -76,7 +77,7 @@ export function CashierSummary() {
           <Table dense>
             <TableHead>
               <TableRow>
-                <TableHeader>Receipt #</TableHeader>
+                <TableHeader width="35%">Receipt #</TableHeader>
                 <TableHeader>Customer</TableHeader>
                 <TableHeader className="text-right">Total</TableHeader>
               </TableRow>
@@ -87,8 +88,16 @@ export function CashierSummary() {
                   key={inv.id}
                   title={inv.receipt_number}
                 >
-                  <TableCell className="font-mono text-xs">
-                    {inv.receipt_number}
+                  <TableCell>
+                    <span className="font-mono text-xs">{inv.receipt_number}</span>
+                    {inv.created_at ? (
+                      <RelativeTime
+                        time={inv.created_at}
+                        className="mt-0 cursor-pointer whitespace-nowrap"
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
                   <TableCell>{inv.recipient?.name ?? "—"}</TableCell>
                   <TableCell className="text-right tabular-nums">

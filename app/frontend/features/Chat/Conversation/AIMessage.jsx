@@ -17,7 +17,7 @@ import { AIAvatar } from "./AIAvatar";
 import { DataTable } from "./DataTable";
 import { AnalyticsChart } from "./AnalyticsChart";
 import { ParkedTasks } from "./ParkedTasks";
-import { MessageTime } from "./MessageTime";
+import { RelativeTime } from "../RelativeTime";
 import { useAutocompleteSuggestions } from "@/features/Chat/AutocompleteContext.jsx";
 import { useCareApp } from "@/features/Chat/CareAppContext";
 import { useHoldGesture } from "../Box/useHoldGesture";
@@ -177,7 +177,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
         message.content.charts.map((chart, i) => (
           <AnalyticsChart key={i} chart={chart} />
         ))}
-      <MessageTime time={message.time} className={avatar ? "pl-10" : ""}>
+      <RelativeTime time={message.time} className={avatar ? "pl-10" : ""}>
         {statusConfig && (
           <>
             <statusConfig.icon
@@ -186,7 +186,7 @@ export function AIMessage({ message, isLast, avatar = false }) {
             <span className="mx-2 text-zinc-300 dark:text-zinc-600">|</span>
           </>
         )}
-      </MessageTime>
+      </RelativeTime>
     </div>
   );
 }
