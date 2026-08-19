@@ -9,6 +9,11 @@ include FactoryBot::Syntax::Methods
 include ActiveSupport::Testing::TimeHelpers
 # rubocop:enable Style/MixinUsage
 
+# factory_bot_rails is `require: false` in the Gemfile, so its Railtie never
+# auto-registers factories here — without this, `create(:account, ...)` below
+# raises KeyError: Factory not registered.
+Demo::Seeder.ensure_factories_loaded!
+
 # NOTE: confirmed account
 account         = Account.find_or_initialize_by(email: "account@example.com")
 if account.new_record?
