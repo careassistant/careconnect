@@ -209,3 +209,59 @@ the live channel, revisit this — most likely by adding a nullable
   across turns) never interact with each other's state — same independence
   property `TaskScheduler`'s own test suite already asserts, re-verified here
   because it's a new call path into the same primitives.
+
+## 10. Appendix: flow diagram
+
+Two turns of the same conversation: turn 1 starts a task that parks
+(§4 `start_task`, §5 relay); turn 2 grounds against `list_tasks` and resumes it
+(§4 `resume_task`, `list_tasks`). Both turns run through the same
+`ReAct::TaskManagerJob` → `TaskManagerAgent` path; nothing here touches
+`AgentTool`/`sub_agent` (§2).
+
+```mermaid
+sequenceDiagram
+    participant Staff
+    participant Job as ReAct::TaskManagerJob
+    participant Mgr as TaskManagerAgent<br/>(persistent root chat)
+    participant Tool as start_task / resume_task / list_tasks
+    participant Task as ReAct::Task (persistence)
+    participant AA as AssistantAgent<br/>(independent root chat)
+
+    rect rgb(235, 245, 255)
+    note over Staff,AA: Turn 1 — start a task, it parks
+    Staff->>Job: message: "book Alice for a haircut at 3pm"
+    Job->>Mgr: ReAct.run(chat:, message:)
+    Mgr->>Tool: start_task(request:)
+    Tool->>AA: ReAct.spawn(AssistantAgent, goal: StartTask::GOAL)
+    Tool->>AA: ReAct.run(chat:, message: request)
+    AA-->>Tool: envelope (status: awaiting_confirmation, message/options)
+    Tool->>Task: create!(root_chat:, status:, label:)
+    Tool-->>Mgr: Success("task #12: awaiting_confirmation — Alice is busy, start with Dana instead?")
+    Mgr-->>Job: FinalAnswer (prose relaying the pending prompt)
+    Job-->>Staff: "Alice's 3pm is booked — but she's busy right now, want Dana instead?"
+    end
+
+    rect rgb(235, 255, 240)
+    note over Staff,AA: Turn 2 — staff replies, manager grounds and resumes
+    Staff->>Job: message: "yes"
+    Job->>Mgr: ReAct.run(chat:, message: "yes")
+    Mgr->>Tool: list_tasks()
+    Tool->>Task: for_account(account).open
+    Task-->>Tool: [task #12: awaiting_confirmation, pending_prompt: "...Dana instead?"]
+    Tool-->>Mgr: [{handle: 12, matches_current_message: true, ...}]
+    Mgr->>Tool: resume_task(handle: 12, response: "yes")
+    Tool->>Tool: normalize via ChatJob::AFFIRMATIVE → "approve"
+    Tool->>AA: ReAct.run(task.root_chat, message: "approve")
+    AA-->>Tool: envelope (status: completed)
+    Tool->>Task: update status from envelope
+    Tool-->>Mgr: Success("task #12: completed — Dana booked for 3pm")
+    Mgr-->>Job: FinalAnswer
+    Job-->>Staff: "Dana's booked for 3pm."
+    end
+```
+
+Note what never appears above: `AgentTool`, `ensure_sequential!`, or
+`SuspendingGate` on the manager's own chat — every manager-side arrow is a
+plain tool call/return (§4), and the manager's `FinalAnswer` is the only thing
+that ever reaches `Job`/`Staff` directly. All suspension/parking happens
+one hop away, inside the independent `AssistantAgent` chat.
