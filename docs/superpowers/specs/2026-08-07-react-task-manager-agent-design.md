@@ -219,6 +219,13 @@ Two turns of the same conversation: turn 1 starts a task that parks
 `AgentTool`/`sub_agent` (§2).
 
 ```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'noteBkgColor': '#334155', 'noteTextColor': '#f1f5f9', 'noteBorderColor': '#64748b',
+  'actorBkg': '#1e293b', 'actorTextColor': '#f1f5f9', 'actorBorder': '#64748b',
+  'signalColor': '#e2e8f0', 'signalTextColor': '#f1f5f9',
+  'labelBoxBkgColor': '#1e293b', 'labelBoxBorderColor': '#64748b', 'labelTextColor': '#f1f5f9',
+  'activationBkgColor': '#334155', 'activationBorderColor': '#64748b'
+}}}%%
 sequenceDiagram
     participant Staff
     participant Job as ReAct::TaskManagerJob
@@ -227,7 +234,7 @@ sequenceDiagram
     participant Task as ReAct::Task (persistence)
     participant AA as AssistantAgent<br/>(independent root chat)
 
-    rect rgb(235, 245, 255)
+    rect rgb(30, 41, 59)
     note over Staff,AA: Turn 1 — start a task, it parks
     Staff->>Job: message: "book Alice for a haircut at 3pm"
     Job->>Mgr: ReAct.run(chat:, message:)
@@ -241,7 +248,7 @@ sequenceDiagram
     Job-->>Staff: "Alice's 3pm is booked — but she's busy right now, want Dana instead?"
     end
 
-    rect rgb(235, 255, 240)
+    rect rgb(20, 46, 38)
     note over Staff,AA: Turn 2 — staff replies, manager grounds and resumes
     Staff->>Job: message: "yes"
     Job->>Mgr: ReAct.run(chat:, message: "yes")
